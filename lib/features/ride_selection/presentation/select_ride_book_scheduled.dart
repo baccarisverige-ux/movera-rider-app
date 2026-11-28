@@ -141,7 +141,45 @@ extension _SelectRideBookScheduled on _SelectRideState {
         }
 
         var agreed = bookable.price;
-        for (var attempt = 0; ; attempt++) {
+        var repriced = false;
+        // R2 (owner 2026-11-20): the server's price for the booked ride is
+        // not the one held here (or it ran out). Before, nothing was
+        // booked, the old price stayed and every retry failed the same
+        // way. Now the ride is priced again once from the confirmed
+        // pickup, the rider agrees to a higher price first, and it is
+        // booked. False: stop (said to the rider, or they said no).
+        Future<bool> reprice(Object error, StackTrace stack) async {
+          if (!mounted) return false;
+          final fresh = repriced ? null : await _repriceAtPickup(booked);
+          repriced = true;
+          if (!mounted) return false;
+          if (fresh == null) {
+            failed(error, stack);
+            // The price that could not be booked does not stay.
+            unawaited(_loadQuotes());
+            return false;
+          }
+          // v0.18.174: only a rise is asked; a drop books the lower price.
+          if (priceChangeNeedsAsk(
+                _selection.moneyOf(agreed),
+                _selection.moneyOf(fresh.price),
+              ) &&
+              !await _acceptNewPrice(agreed, fresh.price, booked)) {
+            if (!mounted) return false;
+            // ignore: invalid_use_of_protected_member
+            setState(() {});
+            unawaited(_loadQuotes());
+            return false;
+          }
+          if (!mounted) return false;
+          if (_walletCannotPay(fresh.price)) return false;
+          if (fresh.price > agreed) priceAccepted = true;
+          agreed = fresh.price;
+          return true;
+        }
+
+        while (true) {
+          if (!mounted) return;
           try {
             created = await ScheduledRideCheckout.run(
               context,
@@ -180,6 +218,14 @@ extension _SelectRideBookScheduled on _SelectRideState {
             );
             break;
           } on ApiError catch (error, stack) {
+            // Stale quote (2026-11-28): the quote ran out on the server
+            // (409 conflict, reason quote_expired). It is priced once
+            // more from the confirmed pickup, as R2 below: a rise asks
+            // the v8 popup, a drop or the same price books.
+            if (isQuoteExpired(error)) {
+              if (!await reprice(error, stack)) return;
+              continue;
+            }
             // v0.18.174 (contract.json#priceChangeAsk): the server booked a
             // higher price than the one agreed: the v8 popup shows the
             // server's price; a yes sends it again with priceAccepted.
@@ -199,36 +245,7 @@ extension _SelectRideBookScheduled on _SelectRideState {
             if (!mounted) return;
             priceAccepted = true;
           } on ScheduledQuoteRequiredException catch (error, stack) {
-            // R2 (owner 2026-11-20): the server's price for the booked
-            // ride is not the one held here. Before, nothing was booked,
-            // the old price stayed and every retry failed the same way.
-            // Now the ride is priced again from the confirmed pickup, the
-            // rider agrees to a new price first, and it is booked.
-            if (!mounted) return;
-            final fresh = attempt == 0 ? await _repriceAtPickup(booked) : null;
-            if (!mounted) return;
-            if (fresh == null) {
-              failed(error, stack);
-              // The price that could not be booked does not stay.
-              unawaited(_loadQuotes());
-              return;
-            }
-            // v0.18.174: only a rise is asked; a drop books the lower price.
-            if (priceChangeNeedsAsk(
-                  _selection.moneyOf(agreed),
-                  _selection.moneyOf(fresh.price),
-                ) &&
-                !await _acceptNewPrice(agreed, fresh.price, booked)) {
-              if (!mounted) return;
-              // ignore: invalid_use_of_protected_member
-              setState(() {});
-              unawaited(_loadQuotes());
-              return;
-            }
-            if (!mounted) return;
-            if (_walletCannotPay(fresh.price)) return;
-            if (fresh.price > agreed) priceAccepted = true;
-            agreed = fresh.price;
+            if (!await reprice(error, stack)) return;
           } catch (error, stack) {
             failed(error, stack);
             return;

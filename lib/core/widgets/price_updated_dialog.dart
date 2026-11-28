@@ -17,6 +17,12 @@ bool priceChangeNeedsAsk(Money agreed, Money fresh) =>
 bool isPriceChangedAsk(Object error) =>
     error is ApiError && error.reason == 'price_changed_ask';
 
+/// A 409 `conflict` with reason `quote_expired` (movera-server
+/// src/trips/service.ts, src/reservations/service.ts): the quote booked ran
+/// out on the server, so the ride is priced again once.
+bool isQuoteExpired(Object error) =>
+    error is ApiError && error.reason == 'quote_expired';
+
 /// The server's fresh price from a `price_changed_ask` answer (its details
 /// line `fresh:<minor> <currency>`), or null when it is not there.
 Money? priceChangedAskFresh(Object error) {
