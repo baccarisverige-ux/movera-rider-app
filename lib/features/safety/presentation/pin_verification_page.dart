@@ -19,6 +19,8 @@ class _PinVerificationPageState extends State<PinVerificationPage> {
   void initState() {
     super.initState();
     _ctl.addListener(_onChange);
+    // v0.18.175: the rider's own choice may have changed on another phone.
+    if (!_ctl.serverKeepsSettings) _ctl.refreshPinAlways();
   }
 
   @override
@@ -95,26 +97,80 @@ class _PinVerificationPageState extends State<PinVerificationPage> {
           // ("Could not update PIN verification."); the page now says how
           // it works instead. The switch stays where the rider's own
           // setting is served (demo and test builds).
-          if (!_ctl.serverKeepsSettings)
+          // v0.18.175 (contract.json#pinPerZone.rider; owner 2026-11-28 "the
+          // rider can turn on PIN on all my rides"): on movera-server the
+          // rider's own switch (Rider.safety.pinAlways); the area note shows
+          // under it when the zone asks for a PIN anyway (features.pin).
+          // The old "decided by area" note (pinDecidedByArea) is kept in the
+          // texts (Rule 21) and no longer shown.
+          if (!_ctl.serverKeepsSettings) ...[
             Container(
-              key: const ValueKey<String>('pin-decided-by-area'),
+              key: const ValueKey<String>('pin-always-card'),
               decoration: SafetyUi.cardDecoration(),
-              padding: const EdgeInsets.all(18),
-              child: Row(
+              padding: const EdgeInsets.fromLTRB(18, 12, 12, 14),
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.info_outline_rounded, size: 20),
-                  const SizedBox(width: 12),
-                  Expanded(
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          context.l10n.pinAlwaysTitle,
+                          style: SafetyUi.text(15.5, weight: FontWeight.w500),
+                        ),
+                      ),
+                      Switch.adaptive(
+                        key: const ValueKey<String>('pin-always-switch'),
+                        value: _ctl.pinAlways,
+                        activeThumbColor: adaptiveSwitchThumbColor(
+                          context,
+                          SafetyUi.accent,
+                        ),
+                        activeTrackColor: adaptiveSwitchTrackColor(
+                          context,
+                          SafetyUi.accent,
+                        ),
+                        onChanged: (value) => runSafetyChange(
+                          context,
+                          _ctl,
+                          () => _ctl.setPinAlways(value),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
                     child: Text(
-                      context.l10n.pinDecidedByArea,
-                      style: SafetyUi.text(14.5, height: 1.45),
+                      context.l10n.pinAlwaysHelp,
+                      style: SafetyUi.text(
+                        14,
+                        color: SafetyUi.muted,
+                        height: 1.45,
+                      ),
                     ),
                   ),
                 ],
               ),
-            )
-          else ...[
+            ),
+            if (_ctl.areaPinOn) ...[
+              const SizedBox(height: 12),
+              Row(
+                key: const ValueKey<String>('pin-area-always'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.info_outline_rounded, size: 18),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      context.l10n.pinAreaAlways,
+                      style: SafetyUi.text(14, height: 1.45),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ] else ...[
             Container(
               decoration: SafetyUi.cardDecoration(),
               padding: const EdgeInsets.fromLTRB(18, 10, 12, 10),

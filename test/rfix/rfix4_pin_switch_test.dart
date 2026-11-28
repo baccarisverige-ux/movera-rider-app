@@ -94,7 +94,8 @@ void main() {
   );
 
   testWidgets(
-    'live server: no switch that can only fail; the page says who decides',
+    'live server: no switch that can only fail; v0.18.175 the switch is the '
+    "rider's own PIN on all my rides (Rider.safety.pinAlways)",
     (tester) async {
       final calls = <String>[];
       final ctl = liveController(calls);
@@ -103,12 +104,12 @@ void main() {
       await tester.pumpWidget(app(PinVerificationPage(controller: ctl)));
       await tester.pumpAndSettle();
 
-      expect(find.byType(Switch), findsNothing);
-      expect(find.byKey(const ValueKey('pin-decided-by-area')), findsOneWidget);
-      expect(
-        find.textContaining('Movera turns the PIN check on per area'),
-        findsOneWidget,
-      );
+      // v0.18.175 (owner 2026-11-28): one switch, bound to the profile, not
+      // the old per-phone setting that could only fail.
+      expect(find.byType(Switch), findsOneWidget);
+      expect(find.byKey(const ValueKey('pin-always-switch')), findsOneWidget);
+      expect(find.byKey(const ValueKey('pin-decided-by-area')), findsNothing);
+      expect(find.text('PIN on all my rides'), findsOneWidget);
       // No PIN of the phone's own and no "Change PIN": the ride's PIN is the
       // server's and shows on the ride screen.
       expect(find.text('Change PIN'), findsNothing);
@@ -118,22 +119,21 @@ void main() {
     },
   );
 
-  testWidgets('live server: the Safety list says "Set per area", not Off', (
-    tester,
-  ) async {
-    // G1 (trip-pin-check 2026-11-27): the row shows on live only while the
-    // zone's PIN switch is on (features.pin).
+  testWidgets('live server, area PIN on: the Safety list says On (v0.18.175; '
+      'was "Set per area")', (tester) async {
     ServerFeatures.apply({'pin': true});
     addTearDown(ServerFeatures.clear);
     final ctl = liveController(<String>[]);
     await ctl.load();
-    expect(ctl.pinStatusLabel(), 'Set per area');
+    expect(ctl.pinStatusLabel(), 'On');
     await tester.pumpWidget(app(SafetyHub(controller: ctl)));
     await tester.pumpAndSettle();
-    expect(find.text('Set per area'), findsOneWidget);
+    expect(find.text('Set per area'), findsNothing);
+    expect(find.text('PIN verification'), findsOneWidget);
   });
 
-  testWidgets('G1 live server, PIN switch off (default): no Safety > PIN row', (
+  testWidgets('v0.18.175 live server, PIN switch off (default): the Safety > '
+      'PIN row still shows (owner 2026-11-28; replaces G1 hiding), Off', (
     tester,
   ) async {
     ServerFeatures.clear();
@@ -142,12 +142,13 @@ void main() {
     await tester.pumpWidget(app(SafetyHub(controller: ctl)));
     await tester.pumpAndSettle();
     expect(find.text('Set per area'), findsNothing);
-    expect(find.text('PIN verification'), findsNothing);
+    expect(find.text('PIN verification'), findsOneWidget);
+    expect(ctl.pinStatusLabel(), 'Off');
     // The other rows stay.
     expect(find.text('Emergency contacts'), findsOneWidget);
   });
 
-  testWidgets('G1 live server, features.pin false: no Safety > PIN row', (
+  testWidgets('v0.18.175 live server, features.pin false: the row shows, Off', (
     tester,
   ) async {
     ServerFeatures.apply({'pin': false});
@@ -157,6 +158,7 @@ void main() {
     await tester.pumpWidget(app(SafetyHub(controller: ctl)));
     await tester.pumpAndSettle();
     expect(find.text('Set per area'), findsNothing);
+    expect(find.text('PIN verification'), findsOneWidget);
   });
 
   testWidgets('G1 demo wire: the PIN row stays', (tester) async {

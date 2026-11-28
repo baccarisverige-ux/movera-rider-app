@@ -115,18 +115,20 @@ void main() {
     // spFavoritesHeader, spOtherPlacesHeader, spSavePlace (saved_places).
     // v0.18.174 (owner v8 price popup): + priceRecalculatedTitle,
     // priceUpdatedRecalculated, bookCategoryForPrice, priceUpdatedClose.
+    // v0.18.175 (pinPerZone, owner OK 2026-11-28): + pinAlwaysTitle,
+    // pinAlwaysHelp, pinAreaAlways (safety area).
     const before = {
       'en': (
-        '09a03cbdfea48a65a9f59ed9cdd58bf62a12a6732db98ae4f87268eba1608966',
-        2466,
+        '033f025e1b0d8911e6b26b4180958c31fb17076521b0bb7f948848d15b285ee2',
+        2472,
       ),
       'fr': (
-        '43fccb40ab0b7f98e3991826435d30574d390c1f0dfd8db5dce0111e3ba91907',
-        1889,
+        '6860bf7c4209057550c66cc19fe7d47d47101ec21d7ca8371b44292da6381f03',
+        1892,
       ),
       'sv': (
-        '4e6911e42b04f9e5f8f93e27933b9b83d9a960a833b6b7938ccdc95c3fce51b1',
-        1889,
+        'fa7ea5f13da329d9618dfbb37e0211b5aeca450a029ee0c4547930baf1b7ef1b',
+        1892,
       ),
     };
     for (final lang in _langs) {
