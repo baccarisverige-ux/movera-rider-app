@@ -135,9 +135,16 @@ void main() {
           throwsA(anything),
         );
         expect(store.contacts, isEmpty);
+        // v0.18.175 (contract.json#pinPerZone.riderChoice): the load also
+        // reads the rider's own PIN choice from the contract's profile route.
         expect(
-          r.calls.every((c) => c.endsWith('/api/v1/rider/emergency-contacts')),
+          r.calls.every(
+            (c) =>
+                c.endsWith('/api/v1/rider/emergency-contacts') ||
+                c == 'GET /api/v1/rider/profile',
+          ),
           isTrue,
+          reason: '${r.calls}',
         );
         expect(r.calls.where((c) => c.contains('/safety/')), isEmpty);
       },
