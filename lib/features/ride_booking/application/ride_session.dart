@@ -103,6 +103,10 @@ class RideSession {
   /// RideSnapshot.bookedFareMinor). Set by booking and by restore.
   int? bookedFareMinor;
 
+  /// v0.18.174 (contract.json#priceChangeAsk): the quote [rideId] was booked
+  /// on, whose price the rider saw. Set by booking and by restore.
+  String? bookedQuoteId;
+
   /// Strict client-side mutation path. Local/UI actions must obey the graph.
   RideStatus localTransition(RideStatus next) {
     status = transitionRide(status, next);
@@ -149,6 +153,7 @@ class RideSession {
       bookedPaymentMethodId = null;
       bookedMaxOfferMinor = null;
       bookedFareMinor = null;
+      bookedQuoteId = null;
     } else if (!_isFreshBackendProjection(
       backendStatus,
       version: version,
@@ -265,6 +270,7 @@ class RideSession {
     bookedPaymentMethodId = null;
     bookedMaxOfferMinor = null;
     bookedFareMinor = null;
+    bookedQuoteId = null;
     tripStatus = TripStatus.draft;
     paymentStatus = PaymentStatus.notStarted;
     ratingStatus = RatingStatus.notRequested;

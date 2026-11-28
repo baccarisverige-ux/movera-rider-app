@@ -115,7 +115,12 @@ class SetPickupFare {
     this.promotionPercent,
     this.walletKr = 0,
     this.currency = Money.defaultCurrency,
+    this.quoteId,
   });
+
+  /// v0.18.174 (contract.json#priceChangeAsk): the server quote this fare
+  /// shows, when known; the booking sends it as `agreedQuoteId`.
+  final String? quoteId;
 
   /// Amounts are whole units of [currency] (the pickup's zone, Q7).
   final double totalKr;
@@ -163,8 +168,12 @@ class SetPickupResult {
     required this.address,
     required this.bagLevel,
     this.fareTotalKr,
+    this.fareQuoteId,
     this.hold,
   });
+
+  /// v0.18.174: the quote of the total shown at Confirm, when known.
+  final String? fareQuoteId;
 
   /// Set pickup still on screen (opened with `holdOnConfirm`): the caller
   /// replaces or closes it once the ride is booked or refused.
@@ -275,6 +284,7 @@ class SetPickupPage extends StatefulWidget {
                     address: result.address,
                     bagLevel: result.bagLevel,
                     fareTotalKr: result.fareTotalKr,
+                    fareQuoteId: result.fareQuoteId,
                     hold: hold,
                   ),
                 );
@@ -934,6 +944,7 @@ class _SetPickupPageState extends State<SetPickupPage>
       address: address,
       bagLevel: _bags,
       fareTotalKr: _fare.totalKr,
+      fareQuoteId: _fare.quoteId,
     );
     final held = widget.onHeldConfirm;
     if (held != null) {

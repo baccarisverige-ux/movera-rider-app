@@ -103,6 +103,11 @@ abstract final class RideProjection {
       // Google line; one that does not decode is no line (the map never
       // keeps an older one for it).
       routePolyline: routePolylineOf(ride),
+      // v0.18.174: the quote the trip was booked on (TripProjection.quote).
+      quoteId: switch (ride['quote']) {
+        final Map<dynamic, dynamic> quote => _string(quote['quoteId']),
+        _ => null,
+      },
     );
   }
 

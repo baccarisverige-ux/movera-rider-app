@@ -12,8 +12,12 @@ extension _SelectRideBookingHelpers on _SelectRideState {
       );
       return null;
     }
-    if (_selection.moneyOf(reviewed).amountMinor != bookable.quote.totalMinor &&
-        !await _acceptNewPrice(reviewed, bookable.price)) {
+    // v0.18.174: only a rise is asked; a drop saves the lower price.
+    if (priceChangeNeedsAsk(
+          _selection.moneyOf(reviewed),
+          Money(bookable.quote.totalMinor, bookable.quote.currency),
+        ) &&
+        !await _acceptNewPrice(reviewed, bookable.price, ride)) {
       return null;
     }
     return mounted ? bookable.price : null;
@@ -94,6 +98,8 @@ extension _SelectRideBookingHelpers on _SelectRideState {
             ? promotion?.percentOff
             : null,
         currency: _selection.currency,
+        // v0.18.174: the quote whose price Set pickup shows first.
+        quoteId: quote?.id,
       ),
       payment: paymentLine(),
       brandMark: _brandMark,
@@ -113,6 +119,7 @@ extension _SelectRideBookingHelpers on _SelectRideState {
         promotionPercent: fare.promotionPercent,
         walletKr: _selection.walletAppliedKr(fare.totalKr),
         currency: fare.currency,
+        quoteId: fare.quoteId,
       ),
       initialBagLevel: _notes.bagLevel,
       home: home,
