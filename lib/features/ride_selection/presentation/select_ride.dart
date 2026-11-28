@@ -7,8 +7,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:movera_rider/core/config/rider_app_config.dart';
-import 'package:movera_rider/core/widgets/price_updated_dialog.dart'
-    show isQuoteExpired;
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/core/config/rider_zones_controller.dart';

@@ -219,10 +219,11 @@ extension _SelectRideBookScheduled on _SelectRideState {
             break;
           } on ApiError catch (error, stack) {
             // Stale quote (2026-11-28): the quote ran out on the server
-            // (409 conflict, reason quote_expired). It is priced once
+            // (409 conflict, reason quote_expired: movera-server
+            // src/trips/service.ts:85). It is priced once
             // more from the confirmed pickup, as R2 below: a rise asks
             // the v8 popup, a drop or the same price books.
-            if (isQuoteExpired(error)) {
+            if (error.reason == 'quote_expired') {
               if (!await reprice(error, stack)) return;
               continue;
             }
