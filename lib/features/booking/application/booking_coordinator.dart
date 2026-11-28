@@ -924,7 +924,8 @@ class BookingCoordinator {
       ..bookedCategoryId = rideType
       ..bookedPaymentMethodId = paymentMethod
       ..bookedMaxOfferMinor = maxOfferMinor
-      ..bookedFareMinor = bookedFareMinor;
+      ..bookedFareMinor = bookedFareMinor
+      ..bookedQuoteId = quoteId;
     final now = DateTime.now();
     // ARCH-1 / RIDE-17: the first snapshot already carries the server's
     // ordering (version + updatedAt) and the stops, so a reload in the first
@@ -954,6 +955,8 @@ class BookingCoordinator {
         rideId: id,
         notes: notes,
         walletAmountMinor: _walletMinorFrom(json) ?? walletAmountMinor,
+        // v0.18.174: the quote booked, for a later rebook's agreedQuoteId.
+        quoteId: quoteId,
         // v0.18.169 (contract.json#riderTripRouteLine): the trip view's
         // line, else the Google line of the quote it was booked on.
         routePolyline:

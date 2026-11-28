@@ -558,6 +558,7 @@ class RideRestoreCoordinator {
         snapshot.maxOfferMinor ?? session.bookedMaxOfferMinor;
     session.bookedFareMinor =
         snapshot.bookedFareMinor ?? session.bookedFareMinor;
+    session.bookedQuoteId = snapshot.quoteId ?? session.bookedQuoteId;
   }
 
   Future<Widget> root() async {

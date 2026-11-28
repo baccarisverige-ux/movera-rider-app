@@ -117,6 +117,10 @@ extension _SelectRideBookNow on _SelectRideState {
     var shown = spot.fareTotalKr;
     // v0.18.174: the rider said yes to a higher price in the popup.
     var priceAccepted = false;
+    // v0.18.174 (contract.json#priceChangeAsk): the quote whose price the
+    // rider SAW (Set pickup's, then the one a yes was given to); it is sent
+    // as agreedQuoteId, never simply the quote being booked.
+    var seenQuoteId = spot.fareQuoteId;
     // v0.18.174 (owner 2026-11-28): only a RISE is asked; a drop or the
     // same price books silently at the fresh (lower) price.
     while (bookable != null &&
@@ -136,6 +140,7 @@ extension _SelectRideBookNow on _SelectRideState {
       }
       if (!mounted) return;
       priceAccepted = true;
+      seenQuoteId = bookable.quote.id;
       // rider-u190: the dialog has no time limit. A quote that ran out
       // while it was open is priced again; a new price is asked again.
       shown = bookable.price;
@@ -188,7 +193,7 @@ extension _SelectRideBookNow on _SelectRideState {
           notes: _notes,
           useWalletFirst: _selection.useWalletFirst,
           walletAmountMinor: walletSplit.walletMinor,
-          agreedQuoteId: quote.id,
+          agreedQuoteId: seenQuoteId ?? quote.id,
           priceAccepted: priceAccepted,
         );
         if (rideId.trim().isEmpty) {

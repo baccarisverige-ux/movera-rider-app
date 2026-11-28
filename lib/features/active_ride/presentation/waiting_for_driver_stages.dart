@@ -96,6 +96,11 @@ extension _WaitingStages on _WaitingForDriverState {
       // quote the rider saw; a 409 price_changed_ask shows the server's
       // price in the v8 popup and a yes sends it again with priceAccepted.
       var searchPrice = next;
+      // v0.18.174: the quote whose price the rider SAW: the popup's after a
+      // yes, else the one this trip was booked on.
+      final seenQuoteId = priceAccepted
+          ? quote.id
+          : AppScope.instance.ride.bookedQuoteId;
       for (var priceAsk = 0; ; priceAsk++) {
         try {
           await booking.submitFinding(
@@ -123,7 +128,7 @@ extension _WaitingStages on _WaitingForDriverState {
                 RiderOutstanding.current.value.inCurrency(quote.currency) !=
                     null,
             walletAmountMinor: widget.walletAmountMinor,
-            agreedQuoteId: quote.id,
+            agreedQuoteId: seenQuoteId,
             priceAccepted: priceAccepted,
           );
           break;

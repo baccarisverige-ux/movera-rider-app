@@ -589,6 +589,12 @@ class _FindingDriversState extends State<FindingDrivers>
     // v0.18.174 (contract.json#priceChangeAsk): the booking names the quote
     // the rider saw; a 409 price_changed_ask shows the server's price in the
     // v8 popup and a yes sends it again with priceAccepted (asked once).
+    // v0.18.174 (contract.json#priceChangeAsk): the quote whose price the
+    // rider SAW: the popup's after a yes, else the one the ended ride was
+    // booked on. It stays the same on a resend after a 409.
+    final seenQuoteId = _rebookPriceAccepted
+        ? quote.id
+        : (ended.quoteId ?? AppScope.instance.ride.bookedQuoteId);
     for (var priceAsk = 0; ; priceAsk++) {
       try {
         rideId = await booking.submitFinding(
@@ -615,7 +621,7 @@ class _FindingDriversState extends State<FindingDrivers>
               widget.walletAmountMinor > 0 ||
               RiderOutstanding.current.value.inCurrency(quote.currency) != null,
           walletAmountMinor: widget.walletAmountMinor,
-          agreedQuoteId: quote.id,
+          agreedQuoteId: seenQuoteId,
           priceAccepted: _rebookPriceAccepted,
         );
         break;

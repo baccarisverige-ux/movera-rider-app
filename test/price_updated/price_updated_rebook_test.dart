@@ -30,6 +30,8 @@ import 'package:movera_rider/features/finding_driver/presentation/finding_driver
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
+import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
+import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
@@ -114,6 +116,68 @@ class _Backend extends http.BaseClient {
   }
 }
 
+/// v0.18.174: records what each rebook says about the agreed price.
+class _SpyBooking extends BookingController {
+  _SpyBooking({super.store});
+  final List<String?> agreed = [];
+  final List<String?> booked = [];
+  final List<bool> accepted = [];
+
+  @override
+  Future<String> submitFinding({
+    required String pickupAddress,
+    required String destinationAddress,
+    required double pickupLat,
+    required double pickupLng,
+    required double destinationLat,
+    required double destinationLng,
+    required String rideType,
+    required double price,
+    required String paymentMethod,
+    String? quoteId,
+    String? quoteSignedPayload,
+    DateTime? quoteExpiresAt,
+    int? quoteTotalMinor,
+    String quoteCurrency = 'SEK',
+    String? rideTypeLabel,
+    String? paymentMethodLabel,
+    RideNotes notes = RideNotes.empty,
+    List<RouteStop> stops = const <RouteStop>[],
+    bool useWalletFirst = false,
+    int walletAmountMinor = 0,
+    String? agreedQuoteId,
+    bool priceAccepted = false,
+  }) {
+    agreed.add(agreedQuoteId);
+    booked.add(quoteId);
+    accepted.add(priceAccepted);
+    return super.submitFinding(
+      pickupAddress: pickupAddress,
+      destinationAddress: destinationAddress,
+      pickupLat: pickupLat,
+      pickupLng: pickupLng,
+      destinationLat: destinationLat,
+      destinationLng: destinationLng,
+      rideType: rideType,
+      price: price,
+      paymentMethod: paymentMethod,
+      quoteId: quoteId,
+      quoteSignedPayload: quoteSignedPayload,
+      quoteExpiresAt: quoteExpiresAt,
+      quoteTotalMinor: quoteTotalMinor,
+      quoteCurrency: quoteCurrency,
+      rideTypeLabel: rideTypeLabel,
+      paymentMethodLabel: paymentMethodLabel,
+      notes: notes,
+      stops: stops,
+      useWalletFirst: useWalletFirst,
+      walletAmountMinor: walletAmountMinor,
+      agreedQuoteId: agreedQuoteId,
+      priceAccepted: priceAccepted,
+    );
+  }
+}
+
 Widget _app(GlobalKey<NavigatorState> nav, String home) => framed(
   ScreenUtilInit(
     designSize: const Size(393, 852),
@@ -175,6 +239,7 @@ void main() {
     late InProcessMockClient server;
     late _Backend backend;
     late MockRideRealtime realtime;
+    late _SpyBooking spy;
 
     Future<FindingDriverController> noDriverFound(
       WidgetTester tester,
@@ -210,7 +275,9 @@ void main() {
         ..status = RideStatus.findingDriver
         ..authoritativeVersion = 1
         ..bookedCategoryId = 'economy'
-        ..bookedPaymentMethodId = 'cash';
+        ..bookedPaymentMethodId = 'cash'
+        // v0.18.174: the quote the searched ride was booked on.
+        ..bookedQuoteId = 'qte_seen_7930';
       final controller = FindingDriverController(realtime: realtime, api: api);
       final nav = GlobalKey<NavigatorState>();
       await tester.pumpWidget(_app(nav, 'accueil'));
@@ -228,7 +295,7 @@ void main() {
             realtime: realtime,
             searchStartedAt: DateTime.now(),
             controller: controller,
-            booking: BookingController(
+            booking: spy = _SpyBooking(
               store: BookingRepository(
                 coordinator: BookingCoordinator(api: api),
               ),
@@ -302,10 +369,16 @@ void main() {
       // The drop books silently; the server answers 409 with 82,00 €.
       await pumpUntil(tester, () => _dialog.evaluate().isNotEmpty);
       expect(backend.asked, 1);
+      // GM: the quote the rider SAW (the ride's), not the fresh one booked.
+      expect(spy.agreed.single, 'qte_seen_7930');
+      expect(spy.booked.single, isNot('qte_seen_7930'));
+      expect(spy.accepted.single, isFalse);
       expectPopup(drop, 8200);
       await tester.tap(_accept);
       await pumpUntil(tester, () => backend.rideBookings.isNotEmpty);
       expect(backend.rideBookings, hasLength(1));
+      expect(spy.agreed, ['qte_seen_7930', 'qte_seen_7930']);
+      expect(spy.accepted, [false, true]);
       await tester.pumpWidget(const SizedBox());
     });
     testWidgets('case5: a drop 79,30 -> 79,20 € opens no popup and starts the '

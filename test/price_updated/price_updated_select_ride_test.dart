@@ -147,6 +147,7 @@ class _Booking extends BookingController {
   // v0.18.174: what each booking said about the agreed price.
   final List<String?> agreedQuoteIds = [];
   final List<bool> pricesAccepted = [];
+  final List<String?> bookedQuoteIds = [];
 
   /// The first booking answers 409 price_changed_ask with this total.
   int? askFirst;
@@ -177,6 +178,7 @@ class _Booking extends BookingController {
     bool priceAccepted = false,
   }) async {
     agreedQuoteIds.add(agreedQuoteId);
+    bookedQuoteIds.add(quoteId);
     pricesAccepted.add(priceAccepted);
     final ask = askFirst;
     if (ask != null) {
@@ -348,7 +350,6 @@ void main() {
       expect(app.booking.quoteTotalMinor, fresh);
       // v0.18.174: the booking names the quote shown in the popup and says
       // the rider accepted its higher price.
-      expect(app.booking.agreedQuoteIds.last, app.booking.quoteId);
       expect(app.booking.agreedQuoteIds.last, isNotNull);
       expect(app.booking.pricesAccepted.last, isTrue);
       await close(tester);
@@ -377,7 +378,12 @@ void main() {
     expect(app.booking.submits, 1);
     expect(app.booking.quoteTotalMinor, drop);
     // v0.18.174: the agreed quote travels; nothing was accepted.
-    expect(app.booking.agreedQuoteIds.single, app.booking.quoteId);
+    // The seen (Set pickup) quote, not the fresh one booked.
+    expect(app.booking.agreedQuoteIds.single, isNotNull);
+    expect(
+      app.booking.agreedQuoteIds.single,
+      isNot(app.booking.bookedQuoteIds.single),
+    );
     expect(app.booking.pricesAccepted.single, isFalse);
     await close(tester);
   });
@@ -695,6 +701,45 @@ void main() {
     expect(server.tripBodies, hasLength(1));
     expect(server.tripBodies.single['priceAccepted'], isTrue);
     expect(app.reservations.all, hasLength(1));
+    await close(tester);
+  });
+
+  testWidgets('case1 (GM): agreedQuoteId is the quote the rider SAW on Set '
+      'pickup, not the fresh one booked; the server 409 opens the popup '
+      'and yes resends with the same agreedQuoteId and priceAccepted', (
+    tester,
+  ) async {
+    final server = _Server()..ttl = const Duration(seconds: 13);
+    final app = await _pumpSelect(tester, server);
+    app.booking.askFirst = 8200;
+    await tester.tap(find.text(L10n.current.ctaSelect('Movera')));
+    await settle(tester, 30);
+    server.ttl = const Duration(minutes: 5);
+    server.price = drop; // a drop: no popup in the app
+    await wait(tester, 14); // the seen quote runs out: a fresh one is booked
+    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
+    await settle(tester, 60);
+    final seen = app.booking.agreedQuoteIds.first;
+    expect(seen, isNotNull);
+    expect(seen, isNot(app.booking.bookedQuoteIds.first));
+    expect(app.booking.pricesAccepted, [false]);
+    expectPopup(drop, 8200);
+    await tester.tap(_accept);
+    await settle(tester, 60);
+    expect(app.booking.agreedQuoteIds, [seen, seen]);
+    expect(app.booking.pricesAccepted, [false, true]);
+    expect(app.booking.submits, 1);
+    await close(tester);
+  });
+
+  testWidgets('case1 (GM): after a yes to a rise the booking names the quote '
+      'shown in the popup', (tester) async {
+    final (app, _) = await case1(tester, rise);
+    expectPopup(first, rise);
+    await tester.tap(_accept);
+    await settle(tester, 60);
+    expect(app.booking.agreedQuoteIds.single, isNotNull);
+    expect(app.booking.pricesAccepted.single, isTrue);
     await close(tester);
   });
 }

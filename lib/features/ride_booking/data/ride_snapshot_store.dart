@@ -48,6 +48,7 @@ class RideSnapshot {
     this.arrivalAnnounced = false,
     this.completedAt,
     this.routePolyline,
+    this.quoteId,
   }) : createdAt = createdAt ?? savedAt;
 
   final RideStatus status;
@@ -141,6 +142,11 @@ class RideSnapshot {
   /// the pickup, a stop or the drop-off drops it. Null: none.
   final String? routePolyline;
 
+  /// v0.18.174 (contract.json#priceChangeAsk): the quote this ride was
+  /// booked on, whose price the rider saw; a rebook sends it as
+  /// `agreedQuoteId`.
+  final String? quoteId;
+
   DateTime get searchStart => searchStartedAt ?? createdAt;
 
   /// [price] as contract Money, with [currency]'s exponent.
@@ -194,6 +200,7 @@ class RideSnapshot {
     bool? arrivalAnnounced,
     DateTime? completedAt,
     String? routePolyline,
+    String? quoteId,
   }) {
     // v0.18.169: the line belongs to these places; another route drops it.
     final sameRoute =
@@ -233,6 +240,7 @@ class RideSnapshot {
       arrivalAnnounced: arrivalAnnounced ?? this.arrivalAnnounced,
       completedAt: completedAt ?? this.completedAt,
       routePolyline: routePolyline ?? (sameRoute ? this.routePolyline : null),
+      quoteId: quoteId ?? this.quoteId,
     );
   }
 
@@ -280,6 +288,7 @@ class RideSnapshot {
     if (completedAt != null)
       'completedAt': completedAt!.toUtc().toIso8601String(),
     if (routePolyline != null) 'routePolyline': routePolyline,
+    if (quoteId != null) 'quoteId': quoteId,
   };
 
   static RideSnapshot? fromJson(Map<String, dynamic> json) {
@@ -372,6 +381,7 @@ class RideSnapshot {
           Money.normalizeCurrency(json['currency']) ?? Money.defaultCurrency,
       completedAt: _utcOrNull(json['completedAt']),
       routePolyline: _nonEmpty(json['routePolyline']),
+      quoteId: _nonEmpty(json['quoteId']),
     );
   }
 }

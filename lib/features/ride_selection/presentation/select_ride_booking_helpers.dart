@@ -98,6 +98,8 @@ extension _SelectRideBookingHelpers on _SelectRideState {
             ? promotion?.percentOff
             : null,
         currency: _selection.currency,
+        // v0.18.174: the quote whose price Set pickup shows first.
+        quoteId: quote?.id,
       ),
       payment: paymentLine(),
       brandMark: _brandMark,
@@ -117,6 +119,7 @@ extension _SelectRideBookingHelpers on _SelectRideState {
         promotionPercent: fare.promotionPercent,
         walletKr: _selection.walletAppliedKr(fare.totalKr),
         currency: fare.currency,
+        quoteId: fare.quoteId,
       ),
       initialBagLevel: _notes.bagLevel,
       home: home,

@@ -91,6 +91,7 @@ extension _SelectRideQuotes on _SelectRideState {
         quote.currency,
       ).major,
       currency: quote.currency,
+      quoteId: quote.id,
     );
   }
 
