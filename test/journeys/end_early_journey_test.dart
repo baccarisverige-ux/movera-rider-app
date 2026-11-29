@@ -131,7 +131,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.text('Why are you ending the trip?'), findsOneWidget);
-    await tester.tap(find.text('Skip'));
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('cancel-reason-submit')),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('cancel-reason-submit')));
     await _waitFor(tester, find.byType(RideCompleted), tries: 60);
 
     expect(find.byType(RideCompleted), findsOneWidget);

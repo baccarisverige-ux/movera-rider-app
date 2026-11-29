@@ -51,6 +51,7 @@ part 'finding_driver_controller_outbox.dart';
 part 'finding_driver_controller_outcome.dart';
 part 'finding_driver_controller_raise.dart';
 part 'finding_driver_controller_search.dart';
+part 'finding_driver_controller_upgrade.dart';
 
 /// What happened when the rider cancelled the search (cancel-first).
 enum SearchCancelResult {

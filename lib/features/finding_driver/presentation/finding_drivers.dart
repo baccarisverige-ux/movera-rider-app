@@ -26,6 +26,10 @@ import 'package:flutter/scheduler.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
+import 'package:movera_rider/app/navigator_key.dart';
+import 'package:movera_rider/features/finding_driver/presentation/ride_cancelled_sheet.dart';
+import 'package:movera_rider/features/finding_driver/presentation/upgrade_offer.dart';
 import 'package:movera_rider/core/config/api_rider_config_repository.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
@@ -47,9 +51,7 @@ import 'package:movera_rider/features/ride_booking/application/ride_restore_coor
 import 'package:movera_rider/features/ride_complete/presentation/ride_completed.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/api/rider_error_kind.dart';
-import 'package:movera_rider/features/finding_driver/domain/cancellation_reason.dart';
 import 'package:movera_rider/features/finding_driver/domain/nearby_vehicle.dart';
-import 'package:movera_rider/features/finding_driver/presentation/cancel_reason_sheet.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_ride_sheet.dart';
 import 'package:movera_rider/features/finding_driver/presentation/ride_details_sheet.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
@@ -242,6 +244,9 @@ class _FindingDriversState extends State<FindingDrivers>
 
   /// Tells an open "Cancel ride?" sheet that a driver accepted (RIDE-15).
   final ValueNotifier<bool> _driverMatched = ValueNotifier<bool>(false);
+
+  /// v0.18.186: the optional reason picked on the cancel sheet.
+  final ValueNotifier<String?> _cancelReason = ValueNotifier<String?>(null);
   RideStatus? _terminalPending;
 
   /// 2026-11-27 (stuck Finding): a completed status seen while searching
@@ -254,6 +259,68 @@ class _FindingDriversState extends State<FindingDrivers>
   bool _sheetExpanded = false;
   int _nearbyPaintKey = 0;
   final SheetController _sheetController = SheetController();
+
+  /// v0.18.186 (contract.json#upgradeWhileSearching): the server's upgrade
+  /// price shown on the sheet; asked again when it runs out, and not before
+  /// the server's retry time when it said "not yet".
+  UpgradeQuote? _upgrade;
+  bool _upgradeAsking = false;
+  bool _upgradeOff = false;
+  DateTime _upgradeNextTry = DateTime.fromMillisecondsSinceEpoch(0);
+
+  Future<void> _refreshUpgrade() async {
+    if (_upgradeAsking || _upgradeOff || _leaving || !mounted) return;
+    if (widget.paymentMethod != 'cash') return;
+    final now = DateTime.now();
+    final current = _upgrade;
+    if (current != null && (current.isRaise || current.secondsLeft(now) > 0)) {
+      return;
+    }
+    if (now.isBefore(_upgradeNextTry)) return;
+    _upgradeAsking = true;
+    Duration? wait;
+    final json = await _match.fetchUpgradeQuote(retryAfter: (d) => wait = d);
+    _upgradeAsking = false;
+    if (!mounted) return;
+    final quote = json == null ? null : UpgradeQuote.fromJson(json);
+    _upgradeNextTry = DateTime.now().add(wait ?? const Duration(seconds: 30));
+    if (json == null && wait == null) _upgradeOff = current == null;
+    setState(() => _upgrade = quote);
+  }
+
+  /// "Byt": confirm (mockup c), then the switch; a price that ran out shows
+  /// the new one, a driver who accepted first keeps the ride as it is.
+  Future<void> _switchUpgrade(BuildContext sheetContext) async {
+    final quote = _upgrade;
+    if (quote == null || quote.isRaise || quote.fare == null) return;
+    final ok = await showUpgradeConfirmSheet(
+      sheetContext,
+      quote: quote,
+      fromName: upgradeCategoryName(quote.fromCategoryId),
+      toName: upgradeCategoryName(quote.toCategoryId!),
+      currentFare: Money(
+        quote.fare!.amountMinor - quote.difference!.amountMinor,
+        quote.fare!.currency,
+      ),
+    );
+    if (!ok || !mounted) return;
+    final result = await _match.confirmUpgrade(quote.upgradeQuoteId!);
+    if (!mounted) return;
+    switch (result) {
+      case UpgradeConfirmed():
+        setState(() => _upgrade = null);
+        _upgradeOff = true;
+      case UpgradeExpired(:final fresh):
+        setState(
+          () => _upgrade = fresh == null ? null : UpgradeQuote.fromJson(fresh),
+        );
+        _showCancelNotice(context.l10n.scUpgradeExpired);
+      case UpgradeTooLate():
+        _showCancelNotice(context.l10n.scUpgradeTooLate);
+      case UpgradeFailed():
+        _showCancelNotice(context.l10n.routeCouldNotReach);
+    }
+  }
 
   /// Green pickup pin (the rider waits there).
   BitmapDescriptor? _riderPuck;
@@ -380,6 +447,7 @@ class _FindingDriversState extends State<FindingDrivers>
         setState(() {});
         _syncSheetOverlay();
         _openSheetForPriceBump();
+        unawaited(_refreshUpgrade());
       },
       onMatched: () {
         if (!mounted || _leaving) return;
@@ -829,11 +897,29 @@ class _FindingDriversState extends State<FindingDrivers>
     }
     _cancelSheetOpen = true;
     Future<SearchCancelResult>? request;
+    final upgrade = _upgrade;
     await showCancelSearchSheet(
       context,
       takingLonger: _match.isDelayed,
       driverMatched: _driverMatched,
       feeNote: _bookedCancelNote(),
+      reasonOut: _cancelReason,
+      publishedReasons: _zoneConfig?.cancelReasons.map((r) => r.code),
+      upgradeCard:
+          upgrade == null ||
+              upgrade.isRaise ||
+              upgrade.secondsLeft(DateTime.now()) == 0
+          ? null
+          : Builder(
+              builder: (sheetContext) => UpgradeCountdownCard(
+                quote: upgrade,
+                categoryName: upgradeCategoryName(upgrade.toCategoryId!),
+                onSwitch: () {
+                  Navigator.pop(sheetContext, false);
+                  unawaited(_switchUpgrade(context));
+                },
+              ),
+            ),
       commit: () async {
         final result = await (request ??= _match.cancelSearch());
         return _isCommitted(result);
@@ -898,16 +984,43 @@ class _FindingDriversState extends State<FindingDrivers>
     _terminalPending = null;
     _matchedPending = false;
     setState(() {});
-    final feedback = await showCancelReasonSheet(
-      context,
-      phase: CancelPhase.searching,
-      committed: true,
-      publishedReasons: _zoneConfig?.cancelReasons.map((r) => r.code),
-    );
-    final reason = feedback.reasonId;
+    // v0.18.186 (contract.json#cancelScreens): a reason picked on the cancel
+    // sheet is sent at once; without one the optional why-sheet asks.
+    // The reasons are on the cancel sheet itself now (mockup d), so the
+    // separate why-sheet (showCancelReasonSheet committed) is not shown here.
+    final reason = _cancelReason.value;
     if (reason != null) unawaited(_match.sendCancelReason(reason));
     if (!mounted) return;
+    // Mockup e: "Resan är avbokad · Ingen avgift" with Beställ igen.
+    final again = await showRideCancelledSheet(
+      context,
+      route:
+          '${_pickupAddress.split(',').first} → ${widget.destinationAddress.split(',').first}',
+    );
+    if (!mounted) return;
     RideNavigator.home(context);
+    if (again) {
+      final pickupAddress = _pickupAddress;
+      final pickupPosition = _pickupPosition;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final nav = moveraNavigatorKey.currentState;
+        if (nav == null) return;
+        unawaited(
+          nav.push(
+            MaterialPageRoute<void>(
+              settings: const RouteSettings(name: AppRoutes.selectRide),
+              builder: (_) => SelectRide(
+                pickupAddress: pickupAddress,
+                destinationAddress: widget.destinationAddress,
+                pickupPosition: pickupPosition,
+                destinationPosition: widget.destinationPosition,
+                preferredCategoryId: AppScope.instance.ride.bookedCategoryId,
+              ),
+            ),
+          ),
+        );
+      });
+    }
   }
 
   void _showCancelNotice(String message) {

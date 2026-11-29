@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/finding_driver/domain/cancellation_reason.dart';
+import 'package:movera_rider/features/finding_driver/presentation/cancel_look.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_reason_sheet.dart';
 import 'package:movera_rider/features/ride_booking/application/sheet_coordinator.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
@@ -20,6 +20,23 @@ Future<CancelOutcome> showCancelRideSheet(
   String? feeNote,
   bool offerDestinationChange = false,
 }) async {
+  // v0.18.186 (contract.json#cancelScreens, mockup "driver on the way"): with
+  // a driver on the way it is ONE sheet: the case line, the optional
+  // reasons, the server's fee note, Behåll resan / Avboka resan.
+  if (phase == CancelPhase.matched) {
+    final outcome = await showCancelReasonSheet(
+      context,
+      phase: phase,
+      offerDestinationChange: offerDestinationChange,
+      subtitle: context.l10n.cancelBodyMatched,
+      note: feeNote,
+    );
+    if (outcome.cancelled && onCancelConfirmed != null) {
+      await onCancelConfirmed();
+    }
+    return outcome;
+  }
+  final picked = ValueNotifier<String?>(null);
   SheetCoordinator.instance.open(RideSheet.cancel);
   final confirmed = await MoveraSheet.show<bool>(
     context: context,
@@ -29,11 +46,18 @@ Future<CancelOutcome> showCancelRideSheet(
       takingLonger: takingLonger,
       phase: phase,
       feeNote: feeNote,
+      reasonOut: picked,
     ),
   );
   SheetCoordinator.instance.close(RideSheet.cancel);
   if (confirmed != true || !context.mounted) {
     return const CancelOutcome.keep();
+  }
+
+  // v0.18.186: while searching the reasons are on the sheet itself.
+  if (phase == CancelPhase.searching) {
+    if (onCancelConfirmed != null) await onCancelConfirmed();
+    return CancelOutcome.cancel(reasonId: picked.value);
   }
 
   final outcome = await showCancelReasonSheet(
@@ -66,6 +90,9 @@ Future<bool> showCancelSearchSheet(
   required Future<bool> Function() commit,
   ValueListenable<bool>? driverMatched,
   String? feeNote,
+  Widget? upgradeCard,
+  ValueNotifier<String?>? reasonOut,
+  Iterable<String>? publishedReasons,
 }) async {
   SheetCoordinator.instance.open(RideSheet.cancel);
   final committed = await MoveraSheet.show<bool>(
@@ -79,6 +106,9 @@ Future<bool> showCancelSearchSheet(
       driverMatched: driverMatched,
       // v0.18.152: a booked ride's cancel line (the server's preview).
       feeNote: feeNote,
+      upgradeCard: upgradeCard,
+      reasonOut: reasonOut,
+      publishedReasons: publishedReasons,
     ),
   );
   SheetCoordinator.instance.close(RideSheet.cancel);
@@ -93,7 +123,20 @@ class CancelRideSheet extends StatefulWidget {
     this.onConfirm,
     this.driverMatched,
     this.feeNote,
+    this.upgradeCard,
+    this.reasonOut,
+    this.publishedReasons,
   });
+
+  /// v0.18.186 (contract.json#upgradeWhileSearching): the upgrade card the
+  /// "taking long" sheet shows (mockup d2); null = no offer.
+  final Widget? upgradeCard;
+
+  /// v0.18.186: where the optional reason picked here is written.
+  final ValueNotifier<String?>? reasonOut;
+
+  /// The zone's published reason codes (rider-u105).
+  final Iterable<String>? publishedReasons;
 
   final bool takingLonger;
   final CancelPhase phase;
@@ -160,259 +203,112 @@ class _CancelRideSheetState extends State<CancelRideSheet> {
     }
   }
 
+  /// v0.18.186 (contract.json#cancelScreens): the optional reason picked on
+  /// the searching sheet (sent after the cancel as feedback).
+  String? _reason;
+
+  /// v0.18.186: the "taking long" sheet with the upgrade card shows first;
+  /// its "Avboka" opens the reasons.
+  bool _showReasons = false;
+
+  Future<void> _confirmWithReason() async {
+    widget.reasonOut?.value = _reason;
+    await _confirm();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final takingLonger = widget.takingLonger;
     final phase = widget.phase;
     final inset = MediaQuery.paddingOf(context).bottom;
     final matched = phase == CancelPhase.matched;
     final inTrip = phase == CancelPhase.inTrip;
-    // UI-01: on board this is the contract's end-early, not a cancel: the
-    // trip ends here and the rider pays for the distance driven.
-    final driverPhase = matched || inTrip;
-    final body = inTrip
-        ? context.l10n.cancelBodyInTrip
-        : matched
-        ? context.l10n.cancelBodyMatched
-        : takingLonger
-        ? context.l10n.cancelBodyTakingLonger
-        : context.l10n.cancelBodySearching;
+    final searching = phase == CancelPhase.searching;
+    final upgrade = widget.upgradeCard;
+    // Mockup d2: taking long with an upgrade offer comes first.
+    final upgradeFirst =
+        searching && takingLonger && upgrade != null && !_showReasons;
+    final String title;
+    final String body;
+    if (upgradeFirst) {
+      title = l10n.scTakingLongTitle;
+      body = l10n.scTakingLongSub;
+    } else if (inTrip) {
+      title = l10n.endTripHereQ;
+      body = l10n.cancelBodyInTrip;
+    } else if (matched) {
+      title = l10n.cancelRideQ;
+      body = l10n.cancelBodyMatched;
+    } else {
+      title = l10n.cancelRideQ;
+      body = widget.feeNote == null
+          ? l10n.scCancelSearchingSub
+          : l10n.cancelBodySearching;
+    }
+    final reasons = searching && !upgradeFirst
+        ? [
+            for (final r in CancellationReason.forPhase(
+              CancelPhase.searching,
+              published: widget.publishedReasons,
+            ))
+              (r.id, r.label),
+          ]
+        : const <(String, String)>[];
+    final keepLabel = (matched || inTrip)
+        ? l10n.keepRide
+        : upgradeFirst
+        ? l10n.keepSearching
+        : l10n.keepRide;
+    final cancelLabel = inTrip
+        ? l10n.endTripHere
+        : upgradeFirst
+        ? l10n.scSearchingCancel
+        : l10n.cancelTrip;
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + inset),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              if (!driverPhase) const SizedBox(width: 40),
-              Expanded(
-                child: Text(
-                  inTrip ? context.l10n.endTripHereQ : context.l10n.cancelRideQ,
-                  textAlign: driverPhase ? TextAlign.start : TextAlign.center,
-                  style: GoogleFonts.poppins(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF1D252C),
-                  ),
-                ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CancelSheetHeader(
+              title: title,
+              subtitle: body,
+              onClose: _busy ? null : () => _close(false),
+            ),
+            if (upgradeFirst) ...[const SizedBox(height: 16), upgrade],
+            if (reasons.isNotEmpty)
+              CancelReasonList(
+                reasons: reasons,
+                selected: _reason,
+                onSelect: (code) => setState(() => _reason = code),
               ),
-              Material(
-                color: driverPhase
-                    ? const Color(0xFFF1F5F7)
-                    : Colors.transparent,
-                shape: const CircleBorder(),
-                child: IconButton(
-                  onPressed: _busy ? null : () => _close(false),
-                  icon: const Icon(Icons.close_rounded),
-                  tooltip: context.l10n.close,
-                ),
+            if (widget.feeNote != null && !upgradeFirst) ...[
+              const SizedBox(height: 12),
+              CancelNote(
+                text: widget.feeNote!,
+                noteKey: const ValueKey('cancel-fee-note'),
               ),
             ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            inTrip
-                ? context.l10n.endBeforeDestinationQ
-                : context.l10n.sureToCancelQ,
-            style: GoogleFonts.poppins(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: const Color(0xFF1D252C),
+            const SizedBox(height: 18),
+            CancelMainButton(
+              key: const ValueKey('cancel-ride-keep'),
+              label: keepLabel,
+              onPressed: _busy ? null : () => _close(false),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            body,
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              height: 1.4,
-              color: const Color(0xFF5C656C),
-            ),
-          ),
-          if (widget.feeNote != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              widget.feeNote!,
-              key: const ValueKey('cancel-fee-note'),
-              style: GoogleFonts.poppins(
-                fontSize: 14,
-                height: 1.4,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF1D252C),
-              ),
+            const SizedBox(height: 4),
+            CancelTextButton(
+              key: const ValueKey('cancel-ride-confirm'),
+              label: cancelLabel,
+              busy: _busy,
+              busyLabel: inTrip ? l10n.endingTrip : l10n.cancelling,
+              onPressed: upgradeFirst
+                  ? () => setState(() => _showReasons = true)
+                  : _confirmWithReason,
             ),
           ],
-          const SizedBox(height: 20),
-          // Owner 2026-11-23: with a driver on the ride (screens 2 and 3)
-          // the black "Behåll resan" pill comes first and the cancel / end
-          // action is red text below it; searching keeps today's order.
-          if (driverPhase) ...[
-            SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: FilledButton(
-                onPressed: _busy ? null : () => _close(false),
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF111614),
-                  shape: driverPhase
-                      ? const StadiumBorder()
-                      : RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                ),
-                child: Text(
-                  (matched || inTrip)
-                      ? context.l10n.keepRide
-                      : takingLonger
-                      ? context.l10n.keepSearching
-                      : context.l10n.waitForDriver,
-                  style: GoogleFonts.poppins(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 16,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 6),
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: TextButton(
-                key: const ValueKey('cancel-ride-confirm'),
-                onPressed: _busy ? null : _confirm,
-                style: TextButton.styleFrom(
-                  backgroundColor: driverPhase ? null : const Color(0xFFF4F5F6),
-                  foregroundColor: const Color(0xFFB42318),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                child: _busy
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Color(0xFFB42318),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            inTrip
-                                ? context.l10n.endingTrip
-                                : context.l10n.cancelling,
-                            style: GoogleFonts.poppins(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 15,
-                              color: const Color(0xFFB42318),
-                            ),
-                          ),
-                        ],
-                      )
-                    : Text(
-                        // Owner 2026-11-07: once a driver is on the ride it
-                        // is the ride the rider cancels, not a request.
-                        inTrip
-                            ? context.l10n.endTripHere
-                            : matched
-                            ? context.l10n.cancelRide
-                            : context.l10n.cancelRequest,
-                        style: GoogleFonts.poppins(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
-                        ),
-                      ),
-              ),
-            ),
-          ] else ...[
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: TextButton(
-                key: const ValueKey('cancel-ride-confirm'),
-                onPressed: _busy ? null : _confirm,
-                style: TextButton.styleFrom(
-                  backgroundColor: driverPhase ? null : const Color(0xFFF4F5F6),
-                  foregroundColor: const Color(0xFFB42318),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                child: _busy
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Color(0xFFB42318),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            inTrip
-                                ? context.l10n.endingTrip
-                                : context.l10n.cancelling,
-                            style: GoogleFonts.poppins(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 15,
-                              color: const Color(0xFFB42318),
-                            ),
-                          ),
-                        ],
-                      )
-                    : Text(
-                        // Owner 2026-11-07: once a driver is on the ride it
-                        // is the ride the rider cancels, not a request.
-                        inTrip
-                            ? context.l10n.endTripHere
-                            : matched
-                            ? context.l10n.cancelRide
-                            : context.l10n.cancelRequest,
-                        style: GoogleFonts.poppins(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
-                        ),
-                      ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: FilledButton(
-                onPressed: _busy ? null : () => _close(false),
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF111614),
-                  shape: driverPhase
-                      ? const StadiumBorder()
-                      : RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                ),
-                child: Text(
-                  (matched || inTrip)
-                      ? context.l10n.keepRide
-                      : takingLonger
-                      ? context.l10n.keepSearching
-                      : context.l10n.waitForDriver,
-                  style: GoogleFonts.poppins(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 16,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }

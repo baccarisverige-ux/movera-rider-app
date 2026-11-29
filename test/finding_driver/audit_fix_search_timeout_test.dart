@@ -375,8 +375,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Cancel ride?'), findsOneWidget);
-      // The sheet's own "Keep searching" closes it without cancelling.
-      await tester.tap(find.text('Keep searching').last);
+      // The sheet's own keep button closes it without cancelling (v0.18.186).
+      await tester.tap(find.byKey(const ValueKey('cancel-ride-keep')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Cancel ride?'), findsNothing);

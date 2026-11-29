@@ -1,0 +1,175 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/features/finding_driver/domain/cancellation_reason.dart';
+import 'package:movera_rider/features/finding_driver/presentation/cancel_ride_sheet.dart';
+import 'package:movera_rider/features/finding_driver/presentation/ride_cancelled_sheet.dart';
+import 'package:movera_rider/features/finding_driver/presentation/upgrade_offer.dart';
+
+/// v0.18.186 (contract.json#upgradeWhileSearching, #cancelScreens; owner
+/// 2026-11-29 "Everything now"): the server's upgrade price, the "taking
+/// long" sheet with its count-down, the optional reasons and the cancelled
+/// state. Fails on main (none of these exist).
+void main() {
+  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+
+  Future<void> phone(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  }
+
+  final now = DateTime.utc(2026, 11, 29, 12);
+  Map<String, dynamic> server({int left = 30}) => {
+    'kind': 'category',
+    'tripId': 'trp_1',
+    'fromCategoryId': 'economy',
+    'toCategoryId': 'priority',
+    'upgradeQuoteId': 'qte_1',
+    'fare': {'amountMinor': 33900, 'currency': 'SEK'},
+    'difference': {'amountMinor': 8000, 'currency': 'SEK'},
+    'etaMinutes': 4,
+    'expiresAt': now.add(Duration(seconds: left)).toIso8601String(),
+    'validitySeconds': 30,
+  };
+
+  test(
+    'the quote is the server answer; add price; a broken answer is no offer',
+    () {
+      final q = UpgradeQuote.fromJson(server())!;
+      expect(q.toCategoryId, 'priority');
+      expect(q.fare, const Money(33900, 'SEK'));
+      expect(q.difference, const Money(8000, 'SEK'));
+      expect(q.secondsLeft(now), 30);
+      expect(q.secondsLeft(now.add(const Duration(seconds: 31))), 0);
+      final raise = UpgradeQuote.fromJson({
+        'kind': 'raise',
+        'tripId': 'trp_1',
+        'fromCategoryId': 'premium',
+      })!;
+      expect(raise.isRaise, isTrue);
+      expect(
+        UpgradeQuote.fromJson({
+          'kind': 'category',
+          'fromCategoryId': 'economy',
+        }),
+        isNull,
+      );
+      expect(upgradeCategoryName('economy'), 'Movera');
+    },
+  );
+
+  testWidgets(
+    'taking long: the upgrade card with Valid 0:30 first, then the optional reasons',
+    (tester) async {
+      await phone(tester);
+      final reason = ValueNotifier<String?>(null);
+      var switched = false;
+      var committed = false;
+      final q = UpgradeQuote.fromJson(server())!;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CancelRideSheet(
+              takingLonger: true,
+              reasonOut: reason,
+              onConfirm: () async => committed = true,
+              upgradeCard: UpgradeCountdownCard(
+                quote: q,
+                categoryName: 'Priority',
+                clock: () => now,
+                onSwitch: () => switched = true,
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('It is taking longer than usual'), findsOneWidget);
+      expect(find.textContaining('Switch to Priority for +80'), findsOneWidget);
+      expect(find.text('Valid 0:30'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('upgrade-switch')));
+      expect(switched, isTrue);
+      await tester.tap(find.byKey(const ValueKey('cancel-ride-confirm')));
+      await tester.pump();
+      expect(find.text('REASON · OPTIONAL'), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey('cancel-reason-wait_too_long')),
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('cancel-ride-confirm')));
+      await tester.pump();
+      expect(reason.value, 'wait_too_long');
+      expect(committed, isTrue);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'driver on the way: one sheet, optional reasons, the server fee note',
+    (tester) async {
+      await phone(tester);
+      CancelOutcome? outcome;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => outcome = await showCancelRideSheet(
+                context,
+                takingLonger: false,
+                phase: CancelPhase.matched,
+                feeNote: 'SERVER FEE LINE',
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(find.text('Driver or car is not suitable'), findsOneWidget);
+      expect(find.text('SERVER FEE LINE'), findsOneWidget);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('cancel-reason-submit')),
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('cancel-reason-submit')));
+      await tester.pumpAndSettle();
+      expect(outcome?.cancelled, isTrue);
+      expect(outcome?.reasonId, isNull);
+    },
+  );
+
+  testWidgets(
+    'confirm switch shows old, new and difference; cancelled offers Book again',
+    (tester) async {
+      await phone(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: UpgradeConfirmSheet(
+              quote: UpgradeQuote.fromJson(server())!,
+              fromName: 'Movera',
+              toName: 'Priority',
+              currentFare: const Money(25900, 'SEK'),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Switch to Priority?'), findsOneWidget);
+      expect(find.textContaining('+80'), findsOneWidget);
+      expect(
+        find.text('Pickup in about 4 min · Pay in the car'),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: RideCancelledSheet(route: 'A → B')),
+        ),
+      );
+      expect(find.text('The ride is cancelled'), findsOneWidget);
+      expect(find.text('Book again'), findsOneWidget);
+    },
+  );
+}

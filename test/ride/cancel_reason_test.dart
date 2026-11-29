@@ -48,7 +48,9 @@ void main() {
     );
   });
 
-  testWidgets('Cancel ride stays disabled until a reason is selected', (
+  // v0.18.186 (contract.json#cancelScreens, "Orsak · valfritt"): the reason
+  // is optional, so the cancel button works with or without one.
+  testWidgets('the reason is optional: Cancel works without one', (
     tester,
   ) async {
     await phoneSurface(tester);
@@ -57,10 +59,11 @@ void main() {
         home: Scaffold(body: CancelReasonSheet(phase: CancelPhase.searching)),
       ),
     );
-    final cancel = find.widgetWithText(TextButton, 'Cancel ride');
-    expect(tester.widget<TextButton>(cancel).onPressed, isNull);
-    await tester.tap(find.text('Plans changed'));
-    await tester.pump();
+    expect(find.text('REASON · OPTIONAL'), findsOneWidget);
+    final cancel = find.descendant(
+      of: find.byKey(const ValueKey('cancel-reason-submit')),
+      matching: find.byType(TextButton),
+    );
     expect(tester.widget<TextButton>(cancel).onPressed, isNotNull);
   });
 
@@ -84,7 +87,11 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Skip'));
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('cancel-reason-submit')),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('cancel-reason-submit')));
     await tester.pumpAndSettle();
     expect(outcome?.cancelled, isTrue);
     expect(outcome?.reasonId, isNull);
@@ -112,13 +119,18 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    expect(find.text('Driver/ride details are not suitable'), findsOneWidget);
+    // v0.18.186 (mockup "driver on the way"): the matched wording.
+    expect(find.text('Driver or car is not suitable'), findsOneWidget);
     expect(find.text('The wait is taking too long'), findsNothing);
-    final cancel = find.widgetWithText(TextButton, 'Cancel ride');
-    expect(tester.widget<TextButton>(cancel).onPressed, isNull);
-    await tester.tap(find.text('Driver/ride details are not suitable'));
+    await tester.ensureVisible(find.text('Driver or car is not suitable'));
     await tester.pump();
-    await tester.tap(cancel);
+    await tester.tap(find.text('Driver or car is not suitable'));
+    await tester.pump();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('cancel-reason-submit')),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('cancel-reason-submit')));
     await tester.pumpAndSettle();
     expect(outcome?.cancelled, isTrue);
     expect(outcome?.reasonId, 'driver_not_suitable');
@@ -172,7 +184,7 @@ void main() {
 
     await tester.tap(find.text('open-matched-reasons'));
     await tester.pumpAndSettle();
-    expect(find.text('Why are you cancelling?'), findsOneWidget);
+    expect(find.text('Cancel ride?'), findsOneWidget);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -180,7 +192,7 @@ void main() {
     expect(outcome?.cancelled, isFalse);
   });
 
-  testWidgets('Cancel request then shows why, Skip still cancels', (
+  testWidgets('searching: the reasons are on the cancel sheet (v0.18.186)', (
     tester,
   ) async {
     await phoneSurface(tester);
@@ -199,12 +211,10 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    expect(find.text('Cancel request'), findsOneWidget);
-    await tester.tap(find.text('Cancel request'));
+    expect(find.text('REASON · OPTIONAL'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('cancel-ride-confirm')));
     await tester.pumpAndSettle();
-    expect(find.text('Why are you cancelling?'), findsOneWidget);
-    await tester.tap(find.text('Skip'));
-    await tester.pumpAndSettle();
+    expect(find.text('Why are you cancelling?'), findsNothing);
     expect(outcome?.cancelled, isTrue);
     expect(outcome?.reasonId, isNull);
   });

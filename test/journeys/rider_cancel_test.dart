@@ -114,21 +114,22 @@ void main() {
     await openCancelViaMenu(tester);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.tap(find.widgetWithText(TextButton, 'Cancel request'));
+    // v0.18.186 (contract.json#cancelScreens): the reason on the sheet.
+    await tester.tap(find.text('Plans changed'));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('cancel-ride-confirm')));
     for (var i = 0; i < 40; i++) {
       await tester.pump(const Duration(milliseconds: 50));
-      if (find.text('Plans changed').evaluate().isNotEmpty) break;
+      if (find.text('The ride is cancelled').evaluate().isNotEmpty) break;
     }
     await tester.pump(const Duration(milliseconds: 400));
 
-    // Committed before the reason is asked for.
+    // Committed; the cancelled state shows.
     expect(AppScope.instance.ride.status, RideStatus.cancelledByRider);
     expect(await RideSnapshotStore.read(), isNull);
     expect(find.text('Keep ride'), findsNothing);
 
-    await tester.tap(find.text('Plans changed'));
-    await tester.pump();
-    await tester.tap(find.widgetWithText(TextButton, 'Send'));
+    await tester.tap(find.byKey(const ValueKey('cancelled-home')));
     for (var i = 0; i < 40; i++) {
       await tester.pump(const Duration(milliseconds: 50));
       if (find.byType(FindingDrivers).evaluate().isEmpty) break;
@@ -181,11 +182,16 @@ void main() {
 
     await openCancelViaMenu(tester);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Cancel ride'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Driver/ride details are not suitable'));
+    // v0.18.186: one sheet with a driver on the way (mockup).
+    await tester.ensureVisible(find.text('Driver or car is not suitable'));
     await tester.pump();
-    await tester.tap(find.widgetWithText(TextButton, 'Cancel ride'));
+    await tester.tap(find.text('Driver or car is not suitable'));
+    await tester.pump();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('cancel-reason-submit')),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('cancel-reason-submit')));
     for (var i = 0; i < 40; i++) {
       await tester.pump(const Duration(milliseconds: 50));
       if (find.byType(WaitingForDriver).evaluate().isEmpty) break;

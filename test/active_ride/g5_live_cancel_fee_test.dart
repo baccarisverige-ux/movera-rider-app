@@ -105,11 +105,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     await openCancelViaMenu(tester);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Cancel ride'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Driver/ride details are not suitable'));
+    // v0.18.186: one sheet with a driver.
+    await tester.ensureVisible(find.text('Driver or car is not suitable'));
     await tester.pump();
-    await tester.tap(find.widgetWithText(TextButton, 'Cancel ride'));
+    await tester.tap(find.text('Driver or car is not suitable'));
+    await tester.pump();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('cancel-reason-submit')),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('cancel-reason-submit')));
     for (var i = 0; i < 80; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
