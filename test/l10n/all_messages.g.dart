@@ -486,7 +486,12 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'completeRateBody': l.completeRateBody,
   'readyForFeedback': l.readyForFeedback,
   'completeDefaultBody': l.completeDefaultBody,
-  'droppedPinLabel': l.droppedPinLabel('<lat>', '<latSide>', '<lng>', '<lngSide>'),
+  'droppedPinLabel': l.droppedPinLabel(
+    '<lat>',
+    '<latSide>',
+    '<lng>',
+    '<lngSide>',
+  ),
   'compassNorth': l.compassNorth,
   'compassSouth': l.compassSouth,
   'compassEast': l.compassEast,
@@ -1584,6 +1589,19 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'pinAlwaysTitle': l.pinAlwaysTitle,
   'pinAlwaysHelp': l.pinAlwaysHelp,
   'pinAreaAlways': l.pinAreaAlways,
+  'shareTripAddNumber': l.shareTripAddNumber,
+  'shareTripName': l.shareTripName,
+  'shareTripOptional': l.shareTripOptional,
+  'shareTripPhone': l.shareTripPhone,
+  'shareTripAdd': l.shareTripAdd,
+  'shareTripViaWhatsApp': l.shareTripViaWhatsApp,
+  'shareTripSms': l.shareTripSms,
+  'shareTripSentMark': l.shareTripSentMark,
+  'shareTripNextMark': l.shareTripNextMark,
+  'shareTripProgress': l.shareTripProgress('<sent>', '<next>', 37, 37),
+  'shareTripContinueTo': l.shareTripContinueTo('<name>'),
+  'shareTripAllSent': l.shareTripAllSent(37),
+  'shareTripAddFailed': l.shareTripAddFailed,
   'placeGym': l.placeGym,
   'placeMall': l.placeMall,
   'placeSchool': l.placeSchool,
@@ -1855,7 +1873,10 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'supportExit': l.supportExit,
   'supportFailed': l.supportFailed,
   'supportPriceCancelled': l.supportPriceCancelled('<price>'),
-  'supportPriceCancelledExtra': l.supportPriceCancelledExtra('<price>', '<extra>'),
+  'supportPriceCancelledExtra': l.supportPriceCancelledExtra(
+    '<price>',
+    '<extra>',
+  ),
   'supportIssueAck': l.supportIssueAck,
   'supportFollowUp': l.supportFollowUp,
   'supportWelcomeRide': l.supportWelcomeRide,
@@ -1919,6 +1940,8 @@ Map<String, String> allMessagesWithOne(AppLocalizations l) => {
   'driverTripsCompleted': l.driverTripsCompleted(1),
   'tripSharingStarted': l.tripSharingStarted(1),
   'safetyContactsCount': l.safetyContactsCount(1),
+  'shareTripProgress': l.shareTripProgress('<sent>', '<next>', 1, 1),
+  'shareTripAllSent': l.shareTripAllSent(1),
   'homeRideCount': l.homeRideCount(1),
 };
 
@@ -2131,6 +2154,9 @@ const messagePlaceholders = <String, List<String>>{
   'contactPrimaryFailed': ['name'],
   'contactCodeSentTo': ['email'],
   'shareTripMessage': ['url'],
+  'shareTripProgress': ['sent', 'next'],
+  'shareTripContinueTo': ['name'],
+  'shareTripAllSent': [],
   'spReplaceQ': ['label'],
   'spReplaceBody': ['label', 'location'],
   'spReplaceConfirm': ['label'],
@@ -2170,6 +2196,8 @@ const messageCounts = <String, List<String>>{
   'driverTripsCompleted': ['count'],
   'tripSharingStarted': ['count'],
   'safetyContactsCount': ['count'],
+  'shareTripProgress': ['done', 'total'],
+  'shareTripAllSent': ['total'],
   'homeRideCount': ['count'],
 };
 
@@ -3140,7 +3168,12 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get completeDefaultBody => '';
   @override
-  String droppedPinLabel(String lat, String latSide, String lng, String lngSide) => '';
+  String droppedPinLabel(
+    String lat,
+    String latSide,
+    String lng,
+    String lngSide,
+  ) => '';
   @override
   String get compassNorth => '';
   @override
@@ -5335,6 +5368,32 @@ class _Exhaustive implements AppLocalizations {
   String get pinAlwaysHelp => '';
   @override
   String get pinAreaAlways => '';
+  @override
+  String get shareTripAddNumber => '';
+  @override
+  String get shareTripName => '';
+  @override
+  String get shareTripOptional => '';
+  @override
+  String get shareTripPhone => '';
+  @override
+  String get shareTripAdd => '';
+  @override
+  String get shareTripViaWhatsApp => '';
+  @override
+  String get shareTripSms => '';
+  @override
+  String get shareTripSentMark => '';
+  @override
+  String get shareTripNextMark => '';
+  @override
+  String shareTripProgress(String sent, String next, int done, int total) => '';
+  @override
+  String shareTripContinueTo(String name) => '';
+  @override
+  String shareTripAllSent(int total) => '';
+  @override
+  String get shareTripAddFailed => '';
   @override
   String get placeGym => '';
   @override

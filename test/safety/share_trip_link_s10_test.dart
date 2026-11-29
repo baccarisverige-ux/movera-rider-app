@@ -118,6 +118,7 @@ void main() {
   late SafetyController safety;
   late List<Uri> sms;
   late List<String> shared;
+  late List<Uri> whatsApp;
   late PreferencesSafetyLocalDataSource local;
 
   SafetyController controllerOn(PreferencesSafetyLocalDataSource store) =>
@@ -137,6 +138,7 @@ void main() {
     server = _Server();
     sms = [];
     shared = [];
+    whatsApp = [];
     local = PreferencesSafetyLocalDataSource(memoryOnly: true);
     safety = controllerOn(local);
     SafetyController.sharedForTest = safety;
@@ -145,6 +147,11 @@ void main() {
       return true;
     };
     ShareTripActions.sharer = (text) async => shared.add(text);
+    // v0.18.185: WhatsApp (wa.me) opens through its own launcher.
+    ShareTripActions.appLauncher = (uri) async {
+      whatsApp.add(uri);
+      return true;
+    };
   });
 
   tearDown(() {
@@ -243,7 +250,8 @@ void main() {
     await pumpSheet(tester);
     expect(find.text('Anna'), findsOneWidget);
     expect(server.calls.where((c) => c.startsWith('POST')), isEmpty);
-    await tap(tester, find.byKey(const ValueKey('share-trip-send-0')));
+    // v0.18.185: Anna (shareTrips) is ticked; "Send SMS (1)".
+    await tap(tester, find.byKey(const ValueKey('share-trip-sms')));
     expect(sms, hasLength(1));
     expect(sms.single.scheme, 'sms');
     expect(sms.single.path, '+46701740661');
@@ -251,45 +259,50 @@ void main() {
       sms.single.query.substring('body='.length),
     );
     expect(body, 'Follow my Movera ride live: $_url');
-    await tap(tester, find.byKey(const ValueKey('share-trip-send-0')));
+    await tap(tester, find.byKey(const ValueKey('share-trip-sms')));
     expect(sms, hasLength(2));
     expect(server.calls.where((c) => c == 'POST $_sharePath'), hasLength(1));
   });
 
-  testWidgets('Share with… hands the message to the system share sheet', (
-    tester,
-  ) async {
-    await tester.runAsync(safety.load);
+  testWidgets('v0.18.185: "Share with…" is not shown (kept in code, owner '
+      '2026-11-29); WhatsApp sends the message with the link', (tester) async {
+    await tester.runAsync(addAnna);
     await pumpSheet(tester);
-    await tap(tester, find.byKey(const ValueKey('share-trip-with')));
-    expect(shared, ['Follow my Movera ride live: $_url']);
+    expect(find.byKey(const ValueKey('share-trip-with')), findsNothing);
+    await tap(tester, find.byKey(const ValueKey('share-trip-whatsapp')));
+    expect(whatsApp.single.host, 'wa.me');
+    expect(
+      whatsApp.single.queryParameters['text'],
+      'Follow my Movera ride live: $_url',
+    );
   });
 
   testWidgets('Stop sharing calls DELETE and the kept link is gone', (
     tester,
   ) async {
-    await tester.runAsync(safety.load);
+    await tester.runAsync(addAnna);
     await pumpSheet(tester);
     expect(find.byKey(const ValueKey('share-trip-stop')), findsNothing);
-    await tap(tester, find.byKey(const ValueKey('share-trip-with')));
+    await tap(tester, find.byKey(const ValueKey('share-trip-whatsapp')));
     await tap(tester, find.byKey(const ValueKey('share-trip-stop')));
     expect(server.calls, contains('DELETE $_sharePath'));
     expect(server.links, isEmpty);
     expect(find.byKey(const ValueKey('share-trip-stop')), findsNothing);
     // The next share makes a new link: the old URL was not kept.
-    await tap(tester, find.byKey(const ValueKey('share-trip-with')));
+    await tap(tester, find.byKey(const ValueKey('share-trip-whatsapp')));
     expect(server.calls.where((c) => c == 'POST $_sharePath'), hasLength(2));
   });
 
   testWidgets('403 share_trip_off: the sheet says sharing is not available '
       'here and opens nothing', (tester) async {
     server.zoneOff = true;
-    await tester.runAsync(safety.load);
+    await tester.runAsync(addAnna);
     await pumpSheet(tester);
-    await tap(tester, find.byKey(const ValueKey('share-trip-with')));
+    await tap(tester, find.byKey(const ValueKey('share-trip-whatsapp')));
     expect(shared, isEmpty);
+    expect(whatsApp, isEmpty);
     expect(find.text('Trip sharing is not available here.'), findsOneWidget);
-    expect(find.byKey(const ValueKey('share-trip-with')), findsNothing);
+    expect(find.byKey(const ValueKey('share-trip-whatsapp')), findsNothing);
   });
 
   test('auto-share makes no link by itself on movera-server (a link goes '
@@ -468,9 +481,18 @@ void main() {
     await tap(tester, find.byIcon(Icons.ios_share_rounded));
     await settle(tester);
     expect(find.byType(ShareTripSheet), findsOneWidget);
-    await tap(tester, find.byKey(const ValueKey('share-trip-with')));
+    // v0.18.185: no saved number, so the add popup opens first.
+    expect(find.byKey(const ValueKey('share-trip-add-dialog')), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('share-trip-add-phone')),
+      '0701740661',
+    );
+    await tester.pump();
+    await tap(tester, find.byKey(const ValueKey('share-trip-add-save')));
     await settle(tester);
-    expect(shared, ['Follow my Movera ride live: $_url']);
+    await tap(tester, find.byKey(const ValueKey('share-trip-whatsapp')));
+    await settle(tester);
+    expect(whatsApp.single.path, '/46701740661');
     expect(server.calls, contains('POST $_sharePath'));
   });
 
@@ -538,9 +560,9 @@ void main() {
 
   testWidgets('410 from the server shows ended, not an error', (tester) async {
     server.ended = true;
-    await tester.runAsync(safety.load);
+    await tester.runAsync(addAnna);
     await pumpSheet(tester);
-    await tap(tester, find.byKey(const ValueKey('share-trip-with')));
+    await tap(tester, find.byKey(const ValueKey('share-trip-whatsapp')));
     await settle(tester);
     expect(shared, isEmpty);
     expect(find.byKey(const ValueKey('share-trip-ended')), findsOneWidget);

@@ -1,6 +1,6 @@
 {
   "contract": "movera",
-  "version": "0.18.182",
+  "version": "0.18.185",
   "note": "Canonical cross-app contract for Rider, Driver and Admin. Frontend-only today; a future single backend implements it. Every app ships an identical copy under contracts/ and runs contract tests against it.",
   "wire": {
     "ids": {
@@ -12333,6 +12333,118 @@
         "sv": "PIN (gammal — ställs per område i Dispatch › Säkerhet)",
         "fr": "PIN (ancien — réglé par zone dans Dispatch › Sécurité)",
         "en": "PIN (old — set per zone in Dispatch › Safety)"
+      }
+    }
+  },
+  "carCatalogue": {
+    "since": "0.18.183",
+    "note": "v0.18.183 (car make/model picker; owner 2026-11-28 \"car make/model picker on driver 'Lägg till bil' = common SE+FR taxi cars, searchable, admin can add more, 'Annat' lets driver type\", \"the TYPED text is saved as is\"; Rules plan/PLAN-0.18.178-car-catalogue.md; Rule 0; X-Api-Version stays `0.5`; additive, optional; server migration 0145): the catalogue is a help to pick; make/model are always the stored strings; makeId/modelId null means the driver typed it (Annat). The server never refuses a car because it is not in the list. No enum.",
+    "ids": "Text ids, fixed in the seed file (never computed at boot, never changed by a rename): makeId = slug(make) (NFKD, accents removed, lower case, '+' is read as ' plus ', every run of characters other than a-z0-9 becomes '-' (no '-' at either end), e.g. Škoda -> skoda, Mercedes-Benz -> mercedes-benz); modelId = makeId + '.' + slug(model) (e.g. volkswagen.id-4). An admin-added row gets 'a-' + a random UUID. Pattern ^[a-z0-9][a-z0-9.-]{0,79}$.",
+    "driverRead": "GET /driver/car-catalogue (driver auth) -> CarCatalogue { version, attribution, makes: [ { makeId, name, models: [ { modelId, name } ] } ] }: only rows that are not hidden, makes and models sorted by name (accents kept). version grows on every admin change; the answer carries ETag \"<version>\" and If-None-Match answers 304, so the app keeps a cached copy. If the call fails the app's fields work as plain text (never blocks adding a car).",
+    "vehicleIds": "VehicleRequest.makeId / modelId and Vehicle.makeId / modelId are optional (null or missing = typed by hand = 'other'). POST /driver/vehicles with a makeId: it must exist (hidden rows count, an old app cache) else 400 invalid_request reason unknown_make; the stored make string becomes the catalogue name (uniform spelling). A modelId must belong to that make, else 400 invalid_request reason unknown_model; it needs a makeId. With no ids the typed make/model are stored as today (trimmed, 1-80 characters).",
+    "adminVehicle": "PATCH /admin/vehicles/{vehicleId} also takes makeId / modelId (nullable). Changing make by hand without sending makeId in the same call clears make_id AND model_id (the text is no longer the catalogue's); changing only model clears model_id.",
+    "admin": "GET /admin/car-catalogue (drivers.read): every make with its models, hidden rows included, each with source eea | admin and hidden. POST /admin/car-catalogue/makes { name } and POST /admin/car-catalogue/makes/{makeId}/models { name } (vehicles.edit, audit): a name that already exists under the same parent (case- and accent-insensitive, hidden rows included) is 409 conflict reason make_exists / model_exists with details [id, hidden or shown], nothing is created. PATCH /admin/car-catalogue/makes/{makeId} and /admin/car-catalogue/models/{modelId} { name?, hidden? } (vehicles.edit, audit). A rename changes the catalogue only: the make/model strings stored on existing cars are never changed. No DELETE (Rule 21: hide, never delete).",
+    "seed": "The starter rows (40 makes, 317 models, source eea) ship in the server image (data/car-catalogue) and are loaded at boot after migrate with INSERT ... ON CONFLICT (id) DO NOTHING: a re-seed only adds ids it has never seen and never writes name or hidden of an existing row, so an admin rename or hide is never undone.",
+    "search": "Apps match the search accent- and case-insensitively on the name (skoda finds Škoda).",
+    "pickerClose": "Driver picker (owner 2026-11-28): closing the sheet (✕, swipe down, back) or keyboard Klar while the list shows at least one match changes nothing (the field keeps its previous value and ids). Only when NOTHING matches is the typed text saved as is (ids null). Empty search + close = unchanged. A catalogue row is chosen only by tapping it. The bottom row 'Annat – skriv själv' (empty search) / 'Använd ”{query}”' (with text) is always there.",
+    "attribution": {
+      "en": "Contains data from the European Environment Agency (EEA), CO2 monitoring of new passenger cars, CC BY 4.0.",
+      "fr": "Contient des données de l'Agence européenne pour l'environnement (AEE), suivi du CO2 des voitures neuves, CC BY 4.0.",
+      "sv": "Innehåller data från Europeiska miljöbyrån (EEA), CO2-övervakning av nya personbilar, CC BY 4.0."
+    },
+    "source": "EEA 'Monitoring of CO2 emissions from passenger cars' (2010-2025), licence on the EEA page: 'License CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Copyright holder: Directorate-General for Climate Action (DG-CLIMA).' (read 2026-11-28). Movera editorial short list of common SE/FR taxi and VTC cars.",
+    "driver": "Driver app: Märke and Modell on both add-car screens (fleet Lägg till bil and onboarding Lägg till fordon) open the picker; the onboarding draft keeps makeId/modelId and sends them.",
+    "rider": "Rider app not affected: it shows the make/model strings it already receives; makeId/modelId are not sent to riders."
+  },
+  "smsProviders": {
+    "since": "0.18.184",
+    "note": "v0.18.184 (SMS company Infobip first, 46elks as backup; owner 2026-11-26 \"Am going to change company sms to infobip\", \"Infobip + 46elks en secours (Recommandé)\", then 2026-11-29 \"Switch to Infobip now\", order \"Infobip first, 46elks backup\"; was drafted as 0.18.168; Rule 0; X-Api-Version stays `0.5`; additive, optional; no migration; follows v0.18.183): the sign-in code SMS (contract.json#smsSignIn) and the SOS contacts SMS (contract.json#sosContactsSms.send) go out through two companies, one try each, the second only when the first surely did not take the SMS. Default order: Infobip first, 46elks as backup. Infobip is used only when its keys are set, so with no Infobip keys every SMS goes out with 46elks as before. The order can be changed per country by an admin for the sign-in codes; the SOS contacts SMS use defaultOrder.",
+    "providers": [
+      "infobip",
+      "46elks"
+    ],
+    "defaultOrder": [
+      "infobip",
+      "46elks"
+    ],
+    "serverKeys": {
+      "infobip": [
+        "INFOBIP_BASE_URL",
+        "INFOBIP_API_KEY"
+      ],
+      "46elks": [
+        "ELKS_API_USERNAME",
+        "ELKS_API_PASSWORD"
+      ]
+    },
+    "serverKeysNote": "Names of the server's environment variables only (values are set by the owner on the server host, never in a repository). INFOBIP_BASE_URL is the account's own API address (like xxxxx.api.infobip.com, https assumed); INFOBIP_API_KEY is sent as `Authorization: App <key>`. A company whose keys are not all set is skipped; only one company set = that company alone; none set = no SMS sender (smsSignIn.active as before). SMS_SENDER_NAME (smsSignIn.sender rules) is the sender name for both companies.",
+    "infobip": "Infobip SMS API v3: POST {INFOBIP_BASE_URL}/sms/3/messages, header `Authorization: App <key>`, JSON { messages: [ { sender, destinations: [ { to } ], content: { text } } ] }, the number without its +. Accepted: a 2xx answer whose message status group is not REJECTED (the messageId is kept as the provider reference). Same time limit as 46elks.",
+    "setting": "CountryRules.smsSignIn.providerOrder (country standard) and CountryRules.smsSignInOtherCountries.providerOrder (home country standard, super admins, the numbers of every other country): 1 or 2 different values of providers, first tried first. Missing or wrong = defaultOrder. Another value, a repeat, an empty list or more than 2: 400 invalid_request, reason invalid_document. Admin › Pricing › Tips & limits per country, on the cards \"Real SMS sign-in codes\" and \"SMS sign-in, other countries\", field \"SMS company order\" with an i text.",
+    "fallback": "One try per company, in the order. The next company that has keys gets the same SMS once only when the first SURELY did not take it: an error answer (4xx, 5xx, a wrong key), a 2xx whose message is REJECTED, or no connection at all (the name did not resolve, the connection was refused). A time-out or a connection cut after the request was sent may mean the SMS went out: no other company is asked (never two SMS for one code) and the answer is as before (smsSignIn.delivery: 503 sms_not_sent). When a company took it, no other company is asked. A company in the order without keys is skipped; when no company of the order has keys, a company that has keys sends it (an order never leaves a country without codes). When none took it: 503 sms_not_sent as before.",
+    "logs": "sms_outbox.provider is the company that took the SMS (infobip or 46elks), or the last one tried when none did. The log line says which company was used and whether a backup was needed, never the number, the text or the code.",
+    "driver": "Driver app: no change (the sign-in screen and its answers are the same).",
+    "rider": "Rider app: no change (the sign-in screen and its answers are the same).",
+    "admin": "Admin › Pricing › Tips & limits per country: \"SMS company order\" on both SMS cards (Infobip then 46elks by default, or the other way, or one alone), with an i text."
+  },
+  "shareTripV3": {
+    "since": "0.18.185",
+    "note": "v0.18.185 (Share trip v3; owner 2026-11-29 \"Çan share with whatsup it's easy no ?\", \"if there is saved number so showed the number like liste and can tap one or more\", \"Cannot open popup to Add nimber and saved in setting ?\", \"keep the SMS\", \"Remove row logos\", \"Yes, build v3\"; Rules decisions/session-2026-11-29.md, plan/screens-2026-11-29/share-trip/new-mockup-v3; Rule 0; X-Api-Version stays 0.5; additive, optional; server migration 0146): the rider's Share trip sheet becomes a tick list of the saved contacts with a WhatsApp send and an SMS send, a number can be added from the sheet, and the Säkerhet › Dela resestatus switches are kept on the server (they could not stay on: the rider app had no server place for them). Black and white; the only colour is the real WhatsApp (#25D366) and SMS (#34C759) logos.",
+    "sheet": "Rider Share trip sheet (live trip, the same openers as shareTrip.rider): at the top the unchanged privacy text (shareTripWhatTheySee), then one row per saved emergency contact that is on (tick box, name, number; no logo on a row), ticked at open when the contact has shareTrips true (or is ticked on Dela resestatus while Resedelning is on); then a row '+ Lägg till nummer'; at the bottom a black button 'Dela via WhatsApp (N)' with the WhatsApp logo and a text button 'Skicka SMS (N)' with the SMS logo, N = the ticked rows (no count and disabled at 0); the footer shareTripEndsAtDropoff. 'Sluta dela' shows while a live link exists (unchanged). Zone off and ended states are unchanged.",
+    "whatsApp": "'Dela via WhatsApp (N)' makes or reuses the trip's live link (POST /rider/trips/{tripId}/share, unchanged) and opens https://wa.me/<digits>?text=<shareTrip.texts.<lang>.message with {url}> for the first ticked contact (digits = the E.164 number without '+' or spaces). One contact at a time: when the rider comes back to the app the sheet shows the progress state (the sent row says 'Skickat ✓', the next row 'Nästa', the line shareTripProgress, the black button becomes 'Fortsätt till <name>' and a text button 'Avbryt' stops the round); a tap opens the next one. After the last one the line shareTripAllSent shows. The server sends nothing to a contact.",
+    "sms": "'Skicka SMS (N)' uses the existing SMS send (sms:<number>?body=<message>, the share sheet when no SMS app takes it) for each ticked contact, one after another, with the same progress state. Later (owner 2026-11-29): an SMS company (Infobip) sends automatically at trip start; not in this version.",
+    "shareWithHidden": "The phone share menu button 'Dela med…' (shareTrip.rider 'Share with…') is NOT SHOWN on the sheet from v0.18.185; its code is kept (Rule 21), not removed.",
+    "addContact": "'+ Lägg till nummer' opens a popup 'Lägg till nummer' with Namn (optional, hint Valfritt) and Telefonnummer, buttons Avbryt and Lägg till. Lägg till saves the contact in the rider's emergency contacts on the server (PUT /rider/emergency-contacts with the whole list, the new item with shareTrips true; a contact with no name is saved with the number as its name, EmergencyContact.name needs 1-80 characters), so it shows in Säkerhet › Nödkontakter, and it appears ticked in the sheet. A refused number (invalid, already saved, the 5-contact limit) shows the reason in the popup and nothing is saved. With no saved contact the popup opens first, on top of the sheet.",
+    "autoShare": "With Dela resestatus 'Dela varje resa automatiskt' on (Rider.safety.tripShareAuto true and tripShare true) the sheet still opens by itself once at trip start (shareTrip.autoShare), with the trip-share contacts already ticked.",
+    "preferences": "Bug fix (owner 2026-11-29 'Dela resestatus switches cannot stay on'): on movera-server the rider app had no server place for its Trip share settings (it called the never-served /safety/preferences, so every save failed and the switch was undone). Rider.safety gains tripShare (boolean, 'Resedelning') and tripShareAuto (boolean, 'Dela varje resa automatiskt'), both always sent on GET / PATCH /rider/profile and the admin rider view, default false, not masked. PATCH /rider/profile safety now takes any of pinAlways, tripShare, tripShareAuto (at least one; a field left out is kept; a non-boolean is 400 invalid_body), with expectedVersion as today (version + 1). A change is audited like pinAlways (admin_audit rider.safety_changed, adminId null, detail { <field>: { from, to } } for each changed field). The ticked contacts of Dela resestatus are the contacts' own shareTrips on the server list (EmergencyContact.shareTrips, v0.18.116): the rider app now sends and reads shareTrips on GET / PUT /rider/emergency-contacts.",
+    "migration": "Server migration 0146: riders.trip_share_on and riders.trip_share_auto, boolean NOT NULL DEFAULT false (no backfill).",
+    "driver": "Not affected: the driver app calls no rider share or rider profile route.",
+    "admin": "Dispatch › Safety 'Share trip link' card help says the rider sends the link with WhatsApp or SMS from the phone. No new setting; the switch 'Riders can share a live trip link' is unchanged.",
+    "oldApps": "An app built before v0.18.185 sends safety { pinAlways } as before and ignores the new fields.",
+    "texts": {
+      "sv": {
+        "shareTripAddNumber": "Lägg till nummer",
+        "shareTripName": "Namn",
+        "shareTripOptional": "Valfritt",
+        "shareTripPhone": "Telefonnummer",
+        "shareTripAdd": "Lägg till",
+        "shareTripViaWhatsApp": "Dela via WhatsApp",
+        "shareTripSms": "Skicka SMS",
+        "shareTripSentMark": "Skickat",
+        "shareTripNextMark": "Nästa",
+        "shareTripProgress": "Skickat till {sent}. Nästa: {next} ({done} av {total})",
+        "shareTripContinueTo": "Fortsätt till {name}",
+        "shareTripAllSent": "Skickat till alla ({total}).",
+        "shareTripAddFailed": "Det gick inte att spara numret. Försök igen."
+      },
+      "fr": {
+        "shareTripAddNumber": "Ajouter un numéro",
+        "shareTripName": "Nom",
+        "shareTripOptional": "Facultatif",
+        "shareTripPhone": "Numéro de téléphone",
+        "shareTripAdd": "Ajouter",
+        "shareTripViaWhatsApp": "Partager via WhatsApp",
+        "shareTripSms": "Envoyer un SMS",
+        "shareTripSentMark": "Envoyé",
+        "shareTripNextMark": "Suivant",
+        "shareTripProgress": "Envoyé à {sent}. Suivant : {next} ({done} sur {total})",
+        "shareTripContinueTo": "Continuer vers {name}",
+        "shareTripAllSent": "Envoyé à tous ({total}).",
+        "shareTripAddFailed": "Impossible d’enregistrer le numéro. Réessayez."
+      },
+      "en": {
+        "shareTripAddNumber": "Add number",
+        "shareTripName": "Name",
+        "shareTripOptional": "Optional",
+        "shareTripPhone": "Phone number",
+        "shareTripAdd": "Add",
+        "shareTripViaWhatsApp": "Share via WhatsApp",
+        "shareTripSms": "Send SMS",
+        "shareTripSentMark": "Sent",
+        "shareTripNextMark": "Next",
+        "shareTripProgress": "Sent to {sent}. Next: {next} ({done} of {total})",
+        "shareTripContinueTo": "Continue to {name}",
+        "shareTripAllSent": "Sent to everyone ({total}).",
+        "shareTripAddFailed": "Could not save the number. Try again."
       }
     }
   }

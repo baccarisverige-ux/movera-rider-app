@@ -121,5 +121,18 @@
   "shareTripEnded": "Delningen av resan har avslutats. Länken fungerar inte längre.",
   "pinAlwaysTitle": "PIN på alla mina resor",
   "pinAlwaysHelp": "Föraren måste skriva in din kod innan resan startar. Visa koden för föraren i bilen.",
-  "pinAreaAlways": "Det här området kräver alltid en PIN."
+  "pinAreaAlways": "Det här området kräver alltid en PIN.",
+  "shareTripAddNumber": "Lägg till nummer",
+  "shareTripName": "Namn",
+  "shareTripOptional": "Valfritt",
+  "shareTripPhone": "Telefonnummer",
+  "shareTripAdd": "Lägg till",
+  "shareTripViaWhatsApp": "Dela via WhatsApp",
+  "shareTripSms": "Skicka SMS",
+  "shareTripSentMark": "Skickat",
+  "shareTripNextMark": "Nästa",
+  "shareTripProgress": "Skickat till {sent}. Nästa: {next} ({done} av {total})",
+  "shareTripContinueTo": "Fortsätt till {name}",
+  "shareTripAllSent": "Skickat till alla ({total}).",
+  "shareTripAddFailed": "Det gick inte att spara numret. Försök igen."
 }

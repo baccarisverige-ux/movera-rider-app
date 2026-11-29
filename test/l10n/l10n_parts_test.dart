@@ -117,18 +117,20 @@ void main() {
     // priceUpdatedRecalculated, bookCategoryForPrice, priceUpdatedClose.
     // v0.18.175 (pinPerZone, owner OK 2026-11-28): + pinAlwaysTitle,
     // pinAlwaysHelp, pinAreaAlways (safety area).
+    // v0.18.185 (shareTripV3, owner "Yes, build v3" 2026-11-29): + 13
+    // shareTrip* texts of the Share sheet v3 (safety area).
     const before = {
       'en': (
-        '033f025e1b0d8911e6b26b4180958c31fb17076521b0bb7f948848d15b285ee2',
-        2472,
+        '5e04f8b6c835daba72c5d50e8f21cceb9fd8409b412c49a0ed24f5c08fcac655',
+        2498,
       ),
       'fr': (
-        '6860bf7c4209057550c66cc19fe7d47d47101ec21d7ca8371b44292da6381f03',
-        1892,
+        '58698aa84060f6b86a13027b8377c7ab5dbb01a660f5f3ac498d690d2e272feb',
+        1905,
       ),
       'sv': (
-        'fa7ea5f13da329d9618dfbb37e0211b5aeca450a029ee0c4547930baf1b7ef1b',
-        1892,
+        '452fe5e9b4ff01d629d77f7301dffe3dab3737b7de2c3c4a04f3cf0ba9044649',
+        1905,
       ),
     };
     for (final lang in _langs) {

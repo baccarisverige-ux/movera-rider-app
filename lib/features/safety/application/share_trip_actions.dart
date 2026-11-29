@@ -15,12 +15,19 @@ abstract final class ShareTripActions {
   static ShareTripLauncher launcher = _launch;
   static ShareTripSharer sharer = _share;
 
+  /// Opens WhatsApp (contract v0.18.185 `shareTripV3.whatsApp`).
+  static ShareTripLauncher appLauncher = _launchApp;
+
   static void reset() {
     launcher = _launch;
     sharer = _share;
+    appLauncher = _launchApp;
   }
 
   static Future<bool> _launch(Uri uri) => launchUrl(uri);
+
+  static Future<bool> _launchApp(Uri uri) =>
+      launchUrl(uri, mode: LaunchMode.externalApplication);
 
   static Future<void> _share(String text) =>
       SharePlus.instance.share(ShareParams(text: text));
@@ -39,4 +46,15 @@ abstract final class ShareTripActions {
     ).catchError((Object _) => false);
     if (!opened) await sharer(text);
   }
+
+  /// `https://wa.me/<digits>?text=<text>`: WhatsApp, ready to send to one
+  /// contact (digits = the E.164 number without '+' or spaces).
+  static Uri whatsAppUri(String phoneE164, String text) => Uri.parse(
+    'https://wa.me/${phoneE164.replaceAll(RegExp(r'[^0-9]'), '')}'
+    '?text=${Uri.encodeComponent(text)}',
+  );
+
+  /// Opens WhatsApp for [phoneE164] with [text]; false when nothing took it.
+  static Future<bool> sendWhatsApp(String phoneE164, String text) =>
+      appLauncher(whatsAppUri(phoneE164, text)).catchError((Object _) => false);
 }

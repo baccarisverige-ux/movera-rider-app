@@ -64,7 +64,13 @@ void main() {
         'PUT /api/v1/rider/emergency-contacts',
       ]);
       expect(server['items'], [
-        {'name': 'Sara', 'phone': '+46701234567', 'relation': 'Family'},
+        // v0.18.185 (shareTripV3.addContact): "Share trips" goes up too.
+        {
+          'name': 'Sara',
+          'phone': '+46701234567',
+          'relation': 'Family',
+          'shareTrips': false,
+        },
       ]);
       calls.clear();
       final again = await r.syncContacts(const []);

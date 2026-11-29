@@ -11,6 +11,12 @@ import 'package:movera_rider/shared/design_system/movera_toast.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
+/// SafetyUi.cardDecoration as a Material shape (radius 24, line border).
+const _cardShape = RoundedRectangleBorder(
+  borderRadius: BorderRadius.all(Radius.circular(24)),
+  side: BorderSide(color: SafetyUi.line),
+);
+
 class TripSharePage extends StatefulWidget {
   const TripSharePage({super.key, required this.controller});
   final SafetyController controller;
@@ -83,67 +89,77 @@ class _TripSharePageState extends State<TripSharePage> {
             style: SafetyUi.text(15, color: SafetyUi.muted, height: 1.45),
           ),
           const SizedBox(height: 20),
-          Container(
-            decoration: SafetyUi.cardDecoration(),
-            padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        context.l10n.protectSharingTitle,
-                        style: SafetyUi.text(15.5, weight: FontWeight.w500),
+          // The rows draw their tap ripple on the card's own Material (a
+          // coloured Container hid it: "ink splashes may be invisible").
+          Material(
+            key: const ValueKey('trip-share-settings-card'),
+            color: SafetyUi.card,
+            shape: _cardShape,
+            clipBehavior: Clip.antiAlias,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          context.l10n.protectSharingTitle,
+                          style: SafetyUi.text(15.5, weight: FontWeight.w500),
+                        ),
                       ),
-                    ),
-                    Switch.adaptive(
-                      value: prefs.tripShareEnabled,
-                      activeThumbColor: adaptiveSwitchThumbColor(
-                        context,
-                        SafetyUi.accent,
-                      ),
-                      activeTrackColor: adaptiveSwitchTrackColor(
-                        context,
-                        SafetyUi.accent,
-                      ),
-                      onChanged: (value) => runSafetyChange(
-                        context,
-                        _ctl,
-                        () => _ctl.setTripShare(enabled: value),
-                      ),
-                    ),
-                  ],
-                ),
-                const Divider(height: 1, color: SafetyUi.line),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(context.l10n.shareAuto, style: SafetyUi.text(15)),
-                  subtitle: Text(
-                    context.l10n.shareAutoBody,
-                    style: SafetyUi.text(12.5, color: SafetyUi.muted),
-                  ),
-                  value: prefs.tripShareMode == TripShareMode.auto,
-                  activeThumbColor: adaptiveSwitchThumbColor(
-                    context,
-                    SafetyUi.accent,
-                  ),
-                  activeTrackColor: adaptiveSwitchTrackColor(
-                    context,
-                    SafetyUi.accent,
-                  ),
-                  onChanged: prefs.tripShareEnabled
-                      ? (value) => runSafetyChange(
+                      Switch.adaptive(
+                        value: prefs.tripShareEnabled,
+                        activeThumbColor: adaptiveSwitchThumbColor(
+                          context,
+                          SafetyUi.accent,
+                        ),
+                        activeTrackColor: adaptiveSwitchTrackColor(
+                          context,
+                          SafetyUi.accent,
+                        ),
+                        onChanged: (value) => runSafetyChange(
                           context,
                           _ctl,
-                          () => _ctl.setTripShare(
-                            mode: value
-                                ? TripShareMode.auto
-                                : TripShareMode.manual,
-                          ),
-                        )
-                      : null,
-                ),
-              ],
+                          () => _ctl.setTripShare(enabled: value),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Divider(height: 1, color: SafetyUi.line),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      context.l10n.shareAuto,
+                      style: SafetyUi.text(15),
+                    ),
+                    subtitle: Text(
+                      context.l10n.shareAutoBody,
+                      style: SafetyUi.text(12.5, color: SafetyUi.muted),
+                    ),
+                    value: prefs.tripShareMode == TripShareMode.auto,
+                    activeThumbColor: adaptiveSwitchThumbColor(
+                      context,
+                      SafetyUi.accent,
+                    ),
+                    activeTrackColor: adaptiveSwitchTrackColor(
+                      context,
+                      SafetyUi.accent,
+                    ),
+                    onChanged: prefs.tripShareEnabled
+                        ? (value) => runSafetyChange(
+                            context,
+                            _ctl,
+                            () => _ctl.setTripShare(
+                              mode: value
+                                  ? TripShareMode.auto
+                                  : TripShareMode.manual,
+                            ),
+                          )
+                        : null,
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 18),
@@ -157,8 +173,11 @@ class _TripSharePageState extends State<TripSharePage> {
             style: SafetyUi.text(13, color: SafetyUi.muted, height: 1.4),
           ),
           const SizedBox(height: 12),
-          Container(
-            decoration: SafetyUi.cardDecoration(),
+          Material(
+            key: const ValueKey('trip-share-contacts-card'),
+            color: SafetyUi.card,
+            shape: _cardShape,
+            clipBehavior: Clip.antiAlias,
             child: shareable.isEmpty
                 ? MoveraEmptyState(
                     icon: Icons.group_add_outlined,

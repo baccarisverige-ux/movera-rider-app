@@ -639,7 +639,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ShareTripSheet), findsOneWidget);
-    expect(find.text('Share with…'), findsOneWidget);
+    // v0.18.185 (owner 2026-11-29, v3): "Share with…" is not shown (kept in
+    // code, Rule 21); the WhatsApp send is there.
+    expect(find.text('Share with…'), findsNothing);
+    expect(find.byKey(const ValueKey('share-trip-whatsapp')), findsOneWidget);
     expect(find.text('Safety tools'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -683,7 +686,8 @@ void main() {
     };
     addTearDown(ShareTripActions.reset);
     await tester.runAsync(() async {
-      await tester.tap(find.byKey(const ValueKey('share-trip-send-0')));
+      // v0.18.185: the contact is ticked; "Send SMS (1)" sends to it.
+      await tester.tap(find.byKey(const ValueKey('share-trip-sms')));
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
     await tester.pumpAndSettle();

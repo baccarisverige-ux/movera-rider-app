@@ -175,6 +175,17 @@ void main() {
       ),
     );
     await tester.pump();
+    // v0.18.185: with no saved number the add popup opens first; these
+    // tests are about the link, so it is closed.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+    final cancel = find.byKey(const ValueKey('share-trip-add-cancel'));
+    if (cancel.evaluate().isNotEmpty) {
+      await tester.tap(cancel);
+      await tester.pump(const Duration(milliseconds: 400));
+    }
   }
 
   Future<void> tap(WidgetTester tester, Finder finder) async {
@@ -344,7 +355,9 @@ void main() {
     await settle(tester);
     expect(find.byKey(const ValueKey('share-trip-ended')), findsNothing);
     expect(find.byKey(const ValueKey('share-trip-stop')), findsNothing);
-    expect(find.byKey(const ValueKey('share-trip-with')), findsOneWidget);
+    // v0.18.185: the WhatsApp / SMS sends ("Share with…" is not shown).
+    expect(find.byKey(const ValueKey('share-trip-whatsapp')), findsOneWidget);
+    expect(find.byKey(const ValueKey('share-trip-with')), findsNothing);
     final posts = server.keys.length;
     await tester.runAsync(() async {
       expect(await safety.shareLink('t1'), _url);
@@ -357,13 +370,16 @@ void main() {
     expect(safety.shareEndedFor('t1'), isFalse);
   });
 
-  // 4: no off-palette grey in the sheet.
-  testWidgets('4: every text in the sheet is Movera ink #12201C', (
+  // 4: no off-palette colour in the sheet. v0.18.185 (owner 2026-11-29
+  // "black and white, simple and classy"): black text, the quiet grey for
+  // the number and the footer; the only colour is the real logos.
+  testWidgets('4: every text in the sheet is black or the quiet grey', (
     tester,
   ) async {
+    ShareTripActions.appLauncher = (_) async => true;
     await tester.runAsync(() => addAnna());
     await pumpSheet(tester);
-    await tap(tester, find.byKey(const ValueKey('share-trip-with')));
+    await tap(tester, find.byKey(const ValueKey('share-trip-whatsapp')));
     final texts = tester.widgetList<Text>(
       find.descendant(
         of: find.byType(ShareTripSheet),
@@ -377,7 +393,7 @@ void main() {
       checked++;
       expect(
         color.toARGB32() & 0xFFFFFF,
-        0x12201C,
+        anyOf(0x000000, 0x6B6B6B),
         reason: '"${text.data}" is ${color.toARGB32().toRadixString(16)}',
       );
     }
