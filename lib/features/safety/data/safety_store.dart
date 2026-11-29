@@ -186,6 +186,22 @@ class SafetyStore {
       }
       // Contract v0.18.175 (contract.json#pinPerZone.riderChoice).
       await refreshPinAlways();
+      // Contract v0.18.185 (tripSharePrefs): the Dela resestatus
+      // switches as the server keeps them.
+      if (remote is ContractContactsRemoteDataSource) {
+        try {
+          _cache.preferences = ContractContactsRemoteDataSource.prefsOf(
+            (await remote.readSafety()),
+            _cache.preferences,
+          );
+          await _local.save(_cache);
+        } catch (error) {
+          AppLog.warning(
+            'safety.prefs_read_failed',
+            extra: {'error': error.runtimeType.toString()},
+          );
+        }
+      }
       _loaded = true;
       return;
     }
@@ -1101,6 +1117,10 @@ class ContractContactsRemoteDataSource extends UnservedSafetyRemoteDataSource {
   static const _path = '/api/v1/rider/emergency-contacts';
   static const _profilePath = '/api/v1/rider/profile';
 
+  /// `Rider.safety` of `GET /rider/profile` (null from an older server).
+  Future<Object?> readSafety() async =>
+      (await _api.get(_profilePath))['safety'];
+
   /// Contract v0.18.175 (contract.json#pinPerZone.riderChoice): the rider's
   /// own "PIN on all my rides", `Rider.safety.pinAlways` of
   /// `GET /rider/profile` (false when an older server sends none).
@@ -1114,23 +1134,62 @@ class ContractContactsRemoteDataSource extends UnservedSafetyRemoteDataSource {
   /// the version is read first, and a `409 version_mismatch` reads it again
   /// and sends once more. Returns what the server saved.
   Future<bool> setPinAlways(bool on) async {
+    final safety = await _patchSafety({'pinAlways': on});
+    return safety is Map ? safety['pinAlways'] == true : on;
+  }
+
+  /// `PATCH /rider/profile { expectedVersion, safety: {...} }` (contract
+  /// v0.18.185: any of pinAlways / tripShare / tripShareAuto); returns the
+  /// saved `Rider.safety`.
+  Future<Object?> _patchSafety(Map<String, bool> safety) async {
     for (var attempt = 0; ; attempt++) {
       final version = (await _api.get(_profilePath))['version'];
       try {
         final saved = await _api.patch(
           _profilePath,
-          body: {
-            'expectedVersion': version,
-            'safety': {'pinAlways': on},
-          },
+          body: {'expectedVersion': version, 'safety': safety},
         );
-        final safety = saved['safety'];
-        return safety is Map ? safety['pinAlways'] == true : on;
+        return saved['safety'];
       } on ApiError catch (error) {
         if (attempt == 0 && error.code == 'version_mismatch') continue;
         rethrow;
       }
     }
+  }
+
+  /// Contract v0.18.185 (contract.json#tripSharePrefs; owner
+  /// 2026-11-29 "Dela resestatus switches cannot stay on"): the Dela
+  /// resestatus switches live on the server as `Rider.safety.tripShare` /
+  /// `tripShareAuto`. Before, this wire answered NOT_SERVED, so every save
+  /// failed and the switch was undone. The ticked contacts are the server
+  /// list's own `shareTrips`; [SafetyPreferences.tripShareContactIds] stays
+  /// on the phone (the store keeps it).
+  static SafetyPreferences prefsOf(Object? safety, SafetyPreferences base) {
+    if (safety is! Map) return base;
+    return base.copyWith(
+      tripShareEnabled: safety['tripShare'] == true,
+      tripShareMode: safety['tripShareAuto'] == true
+          ? TripShareMode.auto
+          : TripShareMode.manual,
+    );
+  }
+
+  @override
+  Future<SafetyPreferences> getPreferences() async => prefsOf(
+    (await _api.get(_profilePath))['safety'],
+    const SafetyPreferences(),
+  );
+
+  @override
+  Future<SafetyPreferences> patchPreferences(
+    SafetyPreferences next, {
+    String? idempotencyKey,
+  }) async {
+    final saved = await _patchSafety({
+      'tripShare': next.tripShareEnabled,
+      'tripShareAuto': next.tripShareMode == TripShareMode.auto,
+    });
+    return prefsOf(saved, next);
   }
 
   List<EmergencyContact> _known = const <EmergencyContact>[];
@@ -1162,6 +1221,7 @@ class ContractContactsRemoteDataSource extends UnservedSafetyRemoteDataSource {
       final phone = item['phone'] as String;
       final mine = local.where((c) => c.phoneE164 == phone).firstOrNull;
       final relation = item['relation'];
+      final shares = item['shareTrips'];
       out.add(
         (mine ??
                 EmergencyContact(
@@ -1174,16 +1234,20 @@ class ContractContactsRemoteDataSource extends UnservedSafetyRemoteDataSource {
             .copyWith(
               name: item['name'] as String,
               relationship: relation is String ? relation : null,
+              // v0.18.185: the server keeps "Share trips" (v0.18.116).
+              shareTrips: shares is bool ? shares : null,
             ),
       );
     }
     return out;
   }
 
-  static Map<String, String> itemOf(EmergencyContact c) => {
+  static Map<String, Object> itemOf(EmergencyContact c) => {
     'name': c.name.trim(),
     'phone': c.phoneE164.replaceAll(RegExp(r'[\s()-]'), ''),
     if (c.relationship.trim().isNotEmpty) 'relation': c.relationship.trim(),
+    // v0.18.185 (tripSharePrefs.contacts): the server keeps "Share trips".
+    'shareTrips': c.shareTrips,
   };
 
   static String _sharePath(String tripId) =>
