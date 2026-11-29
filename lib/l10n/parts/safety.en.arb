@@ -174,5 +174,11 @@
   "shareTripWhatTheySee": "They see the car, the plate and the arrival time. The car’s position shows only while you are in the car, and not near the pickup, a stop or the drop-off.",
   "@shareTripWhatTheySee": {"description": "Share trip sheet: what the link shows"},
   "shareTripEnded": "Trip sharing has ended. The link no longer works.",
-  "@shareTripEnded": {"description": "Share trip sheet: the link ended by itself (drop-off, 410 share_ended)"}
+  "@shareTripEnded": {"description": "Share trip sheet: the link ended by itself (drop-off, 410 share_ended)"},
+  "pinAlwaysTitle": "PIN on all my rides",
+  "@pinAlwaysTitle": {"description": "Contract v0.18.175 (contract.json#pinPerZone.texts.riderSwitch, owner OK 2026-11-28): Safety > PIN switch."},
+  "pinAlwaysHelp": "The driver must enter your code before the trip starts. Show the code to the driver in the car.",
+  "@pinAlwaysHelp": {"description": "Contract v0.18.175 (pinPerZone.texts.riderSwitchHelp, owner OK 2026-11-28): help under the switch."},
+  "pinAreaAlways": "This area always asks for a PIN.",
+  "@pinAreaAlways": {"description": "Contract v0.18.175 (pinPerZone.texts.riderAreaNote, owner OK 2026-11-28): shown when the zone asks for a PIN (features.pin)."}
 }

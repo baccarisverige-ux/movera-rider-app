@@ -124,6 +124,37 @@ class SafetyStore {
   bool failNextWrite = false;
 
   SafetyPreferences get preferences => _cache.preferences;
+
+  /// Contract v0.18.175: the rider's own "PIN on all my rides" on
+  /// movera-server (null until read, or when the server keeps none).
+  bool? pinAlways;
+
+  /// Reads [pinAlways] again (the Safety PIN page opens it).
+  Future<void> refreshPinAlways() async {
+    final remote = _remote;
+    if (remote is! ContractContactsRemoteDataSource) return;
+    try {
+      pinAlways = await remote.getPinAlways();
+    } catch (error) {
+      AppLog.warning(
+        'safety.pin_always_read_failed',
+        extra: {'error': error.runtimeType.toString()},
+      );
+    }
+  }
+
+  /// Saves [pinAlways] on the server; throws when it could not.
+  Future<void> setPinAlways(bool on) async {
+    final remote = _remote;
+    if (remote is! ContractContactsRemoteDataSource) {
+      throw SafetyException(
+        UnservedSafetyRemoteDataSource.code,
+        L10n.current.safetyNotOnServer,
+      );
+    }
+    pinAlways = await remote.setPinAlways(on);
+  }
+
   RidePin get pin => _cache.pin;
   List<EmergencyContact> get contacts => List.unmodifiable(_cache.contacts);
   RideCheckPolicy get rideCheck => _cache.rideCheck;
@@ -153,6 +184,8 @@ class SafetyStore {
           );
         }
       }
+      // Contract v0.18.175 (contract.json#pinPerZone.riderChoice).
+      await refreshPinAlways();
       _loaded = true;
       return;
     }
@@ -1066,6 +1099,40 @@ class ContractContactsRemoteDataSource extends UnservedSafetyRemoteDataSource {
 
   final ApiClient _api;
   static const _path = '/api/v1/rider/emergency-contacts';
+  static const _profilePath = '/api/v1/rider/profile';
+
+  /// Contract v0.18.175 (contract.json#pinPerZone.riderChoice): the rider's
+  /// own "PIN on all my rides", `Rider.safety.pinAlways` of
+  /// `GET /rider/profile` (false when an older server sends none).
+  Future<bool> getPinAlways() async {
+    final rider = await _api.get(_profilePath);
+    final safety = rider['safety'];
+    return safety is Map && safety['pinAlways'] == true;
+  }
+
+  /// `PATCH /rider/profile { expectedVersion, safety: { pinAlways } }`;
+  /// the version is read first, and a `409 version_mismatch` reads it again
+  /// and sends once more. Returns what the server saved.
+  Future<bool> setPinAlways(bool on) async {
+    for (var attempt = 0; ; attempt++) {
+      final version = (await _api.get(_profilePath))['version'];
+      try {
+        final saved = await _api.patch(
+          _profilePath,
+          body: {
+            'expectedVersion': version,
+            'safety': {'pinAlways': on},
+          },
+        );
+        final safety = saved['safety'];
+        return safety is Map ? safety['pinAlways'] == true : on;
+      } on ApiError catch (error) {
+        if (attempt == 0 && error.code == 'version_mismatch') continue;
+        rethrow;
+      }
+    }
+  }
+
   List<EmergencyContact> _known = const <EmergencyContact>[];
 
   /// The server's list; when the server never had one, [local] goes up once.

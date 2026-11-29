@@ -171,13 +171,41 @@ class SafetyController extends ChangeNotifier {
   List<EmergencyContact> get contacts => _session.contacts;
   RideCheckPolicy get rideCheckPolicy => _session.rideCheck;
 
-  /// R4: on movera-server the PIN check is Movera's switch per area, so
-  /// the Safety list says that instead of an "Off" the rider cannot change.
+  /// Contract v0.18.175 (contract.json#pinPerZone.rider): on movera-server
+  /// the rider's own "PIN on all my rides" (Rider.safety.pinAlways).
+  bool get pinAlways => _session.pinAlways ?? false;
+
+  /// The zone asks for a PIN on every ride (features.pin, served from the
+  /// zone's pickupPin.required since v0.18.175).
+  bool get areaPinOn => ServerFeatures.of('pin') == true;
+
+  /// R4 / v0.18.175: on movera-server On when the area or the rider's own
+  /// choice asks for a PIN, else Off (was "Set per area").
   String pinStatusLabel() => !serverKeepsSettings
-      ? L10n.current.pinStatusByArea
+      ? (areaPinOn || pinAlways ? L10n.current.on : L10n.current.off)
       : preferences.pinRequired
       ? L10n.current.on
       : L10n.current.off;
+
+  /// Turns the rider's own "PIN on all my rides" on or off (PATCH
+  /// /rider/profile). A failure keeps the old value and sets [error].
+  Future<void> setPinAlways(bool value) async {
+    error = null;
+    try {
+      await _session.setPinAlways(value);
+      record(SafetyKind.ridePin);
+      AppLog.info('safety.pin.always', extra: {'on': value});
+    } catch (_) {
+      error = L10n.current.safetyPinUpdateFailed;
+    }
+    notifyListeners();
+  }
+
+  /// Reads the rider's choice again when the PIN page opens.
+  Future<void> refreshPinAlways() async {
+    await _session.refreshPinAlways();
+    notifyListeners();
+  }
 
   String contactsStatusLabel() {
     if (contacts.isEmpty) return L10n.current.safetyContactsNone;

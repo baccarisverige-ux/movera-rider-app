@@ -1581,6 +1581,9 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'shareTripOffInZone': l.shareTripOffInZone,
   'shareTripWhatTheySee': l.shareTripWhatTheySee,
   'shareTripEnded': l.shareTripEnded,
+  'pinAlwaysTitle': l.pinAlwaysTitle,
+  'pinAlwaysHelp': l.pinAlwaysHelp,
+  'pinAreaAlways': l.pinAreaAlways,
   'placeGym': l.placeGym,
   'placeMall': l.placeMall,
   'placeSchool': l.placeSchool,
@@ -5326,6 +5329,12 @@ class _Exhaustive implements AppLocalizations {
   String get shareTripWhatTheySee => '';
   @override
   String get shareTripEnded => '';
+  @override
+  String get pinAlwaysTitle => '';
+  @override
+  String get pinAlwaysHelp => '';
+  @override
+  String get pinAreaAlways => '';
   @override
   String get placeGym => '';
   @override
