@@ -6,6 +6,7 @@ import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_look.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
+import 'package:movera_rider/features/home/presentation/widgets/premium_top_actions.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 
@@ -86,6 +87,10 @@ class UpgradeQuote {
   }
 }
 
+/// Owner 2026-11-29 ("make some blue colors here on the cadre and the
+/// electricity logo"): the app's existing blue (the Home pin blue).
+const Color upgradeBlue = PremiumTopActions.pinBlue;
+
 String _plus(Money m) => '+${formatMoney(m)}';
 
 String _clock(int seconds) =>
@@ -117,7 +122,7 @@ class UpgradeSearchCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: CancelLook.line, width: 1.5),
+        border: Border.all(color: upgradeBlue, width: 1.5),
       ),
       child: Row(
         children: [
@@ -215,7 +220,7 @@ class _UpgradeCountdownCardState extends State<UpgradeCountdownCard> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: CancelLook.ink, width: 1.5),
+        border: Border.all(color: upgradeBlue, width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -296,7 +301,7 @@ class _UpgradeCountdownCardState extends State<UpgradeCountdownCard> {
               value: share,
               minHeight: 3,
               backgroundColor: const Color(0xFFEEF0F1),
-              color: CancelLook.ink,
+              color: upgradeBlue,
             ),
           ),
         ],
@@ -314,7 +319,7 @@ class _BoltBox extends StatelessWidget {
       width: 36,
       height: 36,
       decoration: BoxDecoration(
-        color: CancelLook.ink,
+        color: upgradeBlue,
         borderRadius: BorderRadius.circular(12),
       ),
       child: const Icon(Icons.bolt_rounded, size: 20, color: Colors.white),

@@ -89,6 +89,24 @@ void main() {
       expect(find.text('It is taking longer than usual'), findsOneWidget);
       expect(find.textContaining('Switch to Priority for +80'), findsOneWidget);
       expect(find.text('Valid 0:30'), findsOneWidget);
+      // Owner 2026-11-29: blue frame and bolt square (the app's pin blue).
+      final card = tester.widget<Container>(
+        find.byKey(const ValueKey('upgrade-countdown-card')),
+      );
+      expect(
+        ((card.decoration! as BoxDecoration).border! as Border).top.color,
+        upgradeBlue,
+      );
+      expect(upgradeBlue, const Color(0xFF1A73E8));
+      final bolt = tester.widget<Container>(
+        find
+            .ancestor(
+              of: find.byIcon(Icons.bolt_rounded),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      expect((bolt.decoration! as BoxDecoration).color, upgradeBlue);
       await tester.tap(find.byKey(const ValueKey('upgrade-switch')));
       expect(switched, isTrue);
       await tester.tap(find.byKey(const ValueKey('cancel-ride-confirm')));
