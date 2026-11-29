@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/safety/application/safety_controller.dart';
 import 'package:movera_rider/features/safety/presentation/emergency_contacts_page.dart';
@@ -47,10 +49,11 @@ class _SafetyHubState extends State<SafetyHub> {
     _opening = true;
     try {
       await Navigator.push(context, RightToLeftTransition(page));
-      await _ctl.load();
     } finally {
       _opening = false;
     }
+    // Reload in the background so the rows take taps at once after back.
+    if (mounted) unawaited(_ctl.load());
   }
 
   @override
