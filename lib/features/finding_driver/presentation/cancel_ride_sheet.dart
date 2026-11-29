@@ -300,6 +300,7 @@ class _CancelRideSheetState extends State<CancelRideSheet> {
             const SizedBox(height: 4),
             CancelTextButton(
               key: const ValueKey('cancel-ride-confirm'),
+              destructive: true,
               label: cancelLabel,
               busy: _busy,
               busyLabel: inTrip ? l10n.endingTrip : l10n.cancelling,

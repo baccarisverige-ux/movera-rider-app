@@ -14,6 +14,10 @@ abstract final class CancelLook {
   static const box = Color(0xFFF4F5F6);
   static const note = Color(0xFFF6F7F8);
 
+  /// Owner 2026-11-29 ("Avboka red colors"): the app's existing red of
+  /// cancel actions (reservations, ride details).
+  static const danger = Color(0xFFB42318);
+
   static TextStyle title() => GoogleFonts.poppins(
     fontSize: 21,
     fontWeight: FontWeight.w600,
@@ -304,7 +308,11 @@ class CancelTextButton extends StatelessWidget {
     required this.onPressed,
     this.busyLabel,
     this.busy = false,
+    this.destructive = false,
   });
+
+  /// The cancel action itself: red text (owner 2026-11-29).
+  final bool destructive;
 
   final String label;
   final VoidCallback? onPressed;
@@ -316,7 +324,7 @@ class CancelTextButton extends StatelessWidget {
     final style = GoogleFonts.poppins(
       fontSize: 15.5,
       fontWeight: FontWeight.w500,
-      color: CancelLook.ink,
+      color: destructive ? CancelLook.danger : CancelLook.ink,
     );
     return SizedBox(
       width: double.infinity,
@@ -327,12 +335,12 @@ class CancelTextButton extends StatelessWidget {
             ? Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const SizedBox(
+                  SizedBox(
                     width: 16,
                     height: 16,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: CancelLook.ink,
+                      color: destructive ? CancelLook.danger : CancelLook.ink,
                     ),
                   ),
                   const SizedBox(width: 10),

@@ -193,6 +193,7 @@ class _CancelReasonSheetState extends State<CancelReasonSheet> {
               const SizedBox(height: 4),
               CancelTextButton(
                 key: const ValueKey('cancel-reason-submit'),
+                destructive: true,
                 label:
                     widget.confirmLabel ??
                     (phase == CancelPhase.inTrip

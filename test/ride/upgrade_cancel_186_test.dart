@@ -166,6 +166,14 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('upgrade-switch')));
       expect(switched, isTrue);
+      // Owner 2026-11-29 "Avboka red colors": the app's cancel red.
+      final avboka = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const ValueKey('cancel-ride-confirm')),
+          matching: find.byType(Text),
+        ),
+      );
+      expect(avboka.style!.color, const Color(0xFFB42318));
       await tester.tap(find.byKey(const ValueKey('cancel-ride-confirm')));
       await tester.pump();
       expect(find.text('REASON · OPTIONAL'), findsOneWidget);
