@@ -117,18 +117,19 @@ void main() {
     // priceUpdatedRecalculated, bookCategoryForPrice, priceUpdatedClose.
     // v0.18.175 (pinPerZone, owner OK 2026-11-28): + pinAlwaysTitle,
     // pinAlwaysHelp, pinAreaAlways (safety area).
+    // v0.18.186 (cancel screens + upgrade): + 37 sc* texts (searching_cancel).
     const before = {
       'en': (
-        '033f025e1b0d8911e6b26b4180958c31fb17076521b0bb7f948848d15b285ee2',
-        2472,
+        '0ddb88fd17d1db114efab24a6bf6b1853dcadf31681a96ca09384cdfaedad59f',
+        2546,
       ),
       'fr': (
-        '6860bf7c4209057550c66cc19fe7d47d47101ec21d7ca8371b44292da6381f03',
-        1892,
+        '337f40f7bbd09b6a7bdfb1f65dd9eb6f5f93bc72561eda6a5f0737eade42b307',
+        1929,
       ),
       'sv': (
-        'fa7ea5f13da329d9618dfbb37e0211b5aeca450a029ee0c4547930baf1b7ef1b',
-        1892,
+        'eed423c36a6002a5710f50500ece9ad1da1265c8100551b40b8ac197c283d0ac',
+        1929,
       ),
     };
     for (final lang in _langs) {

@@ -18,6 +18,8 @@ void main() {
   /// loanwords). Everything else must be translated.
   const sameAsEnglish = <String, Set<String>>{
     'fr': {
+      // v0.18.186: "{category} · {price}" has no words.
+      'scUpgradeCardLineNoEta',
       'appTitle', 'menu', 'menuNotifications', 'menuBusiness',
       'placeRestaurant', 'destination', 'message', 'total', 'promotion',
       'homeCo2Kg', 'perMinRate', 'menuAppVersion', 'destinationLabel',
@@ -44,6 +46,8 @@ void main() {
       'gamePuzzleTitle',
     },
     'sv': {
+      // v0.18.186: "{category} · {price}" has no words.
+      'scUpgradeCardLineNoEta',
       // v0.18.15 (owner QO-2): the brand line "<first name> · Movera Support".
       'supportMovera', 'supportAgentLine',
       'appTitle', 'menuSupport', 'menuBusiness', 'placeGym', 'destination',

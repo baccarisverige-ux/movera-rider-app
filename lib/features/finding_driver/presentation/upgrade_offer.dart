@@ -504,6 +504,6 @@ String upgradeCategoryName(String id) => rideNameFor(switch (id) {
   'xl' => 'Movera XL',
   'electric' => 'Electric',
   'pet' => 'Movera Pet',
-  'child_seat' => 'Child Seat',
+  'child_seat' => 'Kids seat',
   _ => id,
 });

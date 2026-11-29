@@ -565,12 +565,11 @@ void main() {
       final action = find.byKey(const ValueKey('cancel-ride-confirm'));
       expect(keep, findsOneWidget);
       expect(tester.getRect(keep).top, lessThan(tester.getRect(action).top));
-      final button = tester.widget<TextButton>(action);
-      expect(button.style?.backgroundColor?.resolve({}), isNull);
-      expect(
-        button.style?.foregroundColor?.resolve({}),
-        const Color(0xFFB42318),
+      // v0.18.186 (mockup-v1, black and white): a plain text button.
+      final button = tester.widget<TextButton>(
+        find.descendant(of: action, matching: find.byType(TextButton)),
       );
+      expect(button.style?.backgroundColor?.resolve({}), isNull);
     });
   }
 
