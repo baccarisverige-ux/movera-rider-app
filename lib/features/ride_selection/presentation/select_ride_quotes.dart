@@ -165,6 +165,11 @@ extension _SelectRideQuotes on _SelectRideState {
         destinationPoint: _SelectRideState._geoPoint(
           widget.destinationPosition,
         ),
+        // Stale quote (2026-11-28): the held quote failed the booking
+        // margin (under 10 s left, or another point). The quote cache
+        // would hand the same quote back while its batch is under 20 s
+        // old, so the screen refused it and booked nothing: ask anew.
+        fresh: !renamed,
       );
     } catch (_) {
       // Reported below.
