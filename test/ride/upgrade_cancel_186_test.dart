@@ -107,6 +107,11 @@ void main() {
             .first,
       );
       expect((bolt.decoration! as BoxDecoration).color, upgradeBlue);
+      // Owner 2026-11-29 "Byt also in blue".
+      final byt = tester.widget<FilledButton>(
+        find.byKey(const ValueKey('upgrade-switch')),
+      );
+      expect(byt.style!.backgroundColor!.resolve({}), upgradeBlue);
       await tester.tap(find.byKey(const ValueKey('upgrade-switch')));
       expect(switched, isTrue);
       await tester.tap(find.byKey(const ValueKey('cancel-ride-confirm')));

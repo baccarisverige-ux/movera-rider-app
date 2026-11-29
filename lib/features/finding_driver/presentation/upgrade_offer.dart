@@ -340,7 +340,7 @@ class _SwitchPill extends StatelessWidget {
         key: const ValueKey('upgrade-switch'),
         onPressed: onTap,
         style: FilledButton.styleFrom(
-          backgroundColor: CancelLook.ink,
+          backgroundColor: upgradeBlue,
           padding: const EdgeInsets.symmetric(horizontal: 18),
           shape: const StadiumBorder(),
         ),
