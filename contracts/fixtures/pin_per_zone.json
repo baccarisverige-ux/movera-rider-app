@@ -1,5 +1,5 @@
 {
-  "since": "0.18.175",
+  "since": "0.18.182",
   "note": "contract.json#pinPerZone: features.pin = the zone's pickupPin.required (own driver document, else the country Standard's, else false); Trip.pinRequired = zone OR rider.safety.pinAlways; pinSource zone | rider | both.",
   "cases": [
     {"name": "own driver doc on, Standard off", "zoneOwn": true, "standard": false, "riderDocFeaturesPin": true, "pinAlways": false, "featuresPin": true, "pinRequired": true, "pinSource": "zone"},
