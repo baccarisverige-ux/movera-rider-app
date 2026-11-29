@@ -276,7 +276,11 @@ class _UpgradeCountdownCardState extends State<UpgradeCountdownCard> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.timer_outlined, size: 15),
+                    const _CalmPulse(
+                      key: ValueKey('upgrade-timer'),
+                      to: 1.12,
+                      child: Icon(Icons.timer_outlined, size: 15),
+                    ),
                     const SizedBox(width: 6),
                     Text(
                       l10n.scOfferValid(_clock(left)),
@@ -310,19 +314,77 @@ class _UpgradeCountdownCardState extends State<UpgradeCountdownCard> {
   }
 }
 
+/// Owner 2026-11-29 ("very light animation on the electricity logo", "the
+/// Gäller 0:19 make animation also there, light"): a calm pulse, scale 1.0 to
+/// [to] and back over about 1.6 s (easeInOut). The bolt and the count-down's
+/// timer icon use it, in step. No animation when the system asks for reduced
+/// motion (MediaQuery.disableAnimations); the controller is disposed with the
+/// card.
+class _CalmPulse extends StatefulWidget {
+  const _CalmPulse({super.key, required this.child, this.to = 1.06});
+
+  final Widget child;
+  final double to;
+
+  @override
+  State<_CalmPulse> createState() => _CalmPulseState();
+}
+
+class _CalmPulseState extends State<_CalmPulse>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 800),
+  );
+  late final Animation<double> _scale = Tween<double>(
+    begin: 1.0,
+    end: widget.to,
+  ).animate(CurvedAnimation(parent: _pulse, curve: Curves.easeInOut));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (still) {
+      _pulse.stop();
+      _pulse.value = 0;
+    } else if (!_pulse.isAnimating) {
+      // In step with every other pulse on screen: the phase comes from the
+      // clock, not from when this widget appeared.
+      final ms = DateTime.now().millisecondsSinceEpoch % 1600;
+      _pulse.value = ms < 800 ? ms / 800 : (1600 - ms) / 800;
+      _pulse.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ScaleTransition(scale: _scale, child: widget.child);
+}
+
+/// The blue bolt square, with the calm pulse.
 class _BoltBox extends StatelessWidget {
   const _BoltBox();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(
-        color: upgradeBlue,
-        borderRadius: BorderRadius.circular(12),
+    return _CalmPulse(
+      key: const ValueKey('upgrade-bolt'),
+      child: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: upgradeBlue,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: const Icon(Icons.bolt_rounded, size: 20, color: Colors.white),
       ),
-      child: const Icon(Icons.bolt_rounded, size: 20, color: Colors.white),
     );
   }
 }

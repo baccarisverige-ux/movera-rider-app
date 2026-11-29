@@ -35,6 +35,35 @@ void main() {
     'validitySeconds': 30,
   };
 
+  testWidgets('reduced motion: the bolt does not move', (tester) async {
+    await phone(tester);
+    final q = UpgradeQuote.fromJson(server())!;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: Scaffold(
+            body: UpgradeSearchCard(
+              quote: q,
+              categoryName: 'Priority',
+              onSwitch: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    final pulse = tester.widget<ScaleTransition>(
+      find.descendant(
+        of: find.byKey(const ValueKey('upgrade-bolt')),
+        matching: find.byType(ScaleTransition),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(pulse.scale.value, 1.0);
+    expect(tester.hasRunningAnimations, isFalse);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   test(
     'the quote is the server answer; add price; a broken answer is no offer',
     () {
@@ -112,6 +141,29 @@ void main() {
         find.byKey(const ValueKey('upgrade-switch')),
       );
       expect(byt.style!.backgroundColor!.resolve({}), upgradeBlue);
+      // Owner 2026-11-29: a calm pulse on the bolt (1.0 -> 1.06 in 0.8 s, back).
+      final pulse = tester.widget<ScaleTransition>(
+        find.descendant(
+          of: find.byKey(const ValueKey('upgrade-bolt')),
+          matching: find.byType(ScaleTransition),
+        ),
+      );
+      final first = pulse.scale.value;
+      expect(first, inInclusiveRange(1.0, 1.06));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(pulse.scale.value, inInclusiveRange(1.0, 1.06));
+      expect(pulse.scale.value, isNot(first));
+      // The count-down timer icon pulses in step with the bolt.
+      final timer = tester.widget<ScaleTransition>(
+        find.descendant(
+          of: find.byKey(const ValueKey('upgrade-timer')),
+          matching: find.byType(ScaleTransition),
+        ),
+      );
+      expect(
+        (timer.scale.value - 1) / 0.12,
+        closeTo((pulse.scale.value - 1) / 0.06, 0.02),
+      );
       await tester.tap(find.byKey(const ValueKey('upgrade-switch')));
       expect(switched, isTrue);
       await tester.tap(find.byKey(const ValueKey('cancel-ride-confirm')));
