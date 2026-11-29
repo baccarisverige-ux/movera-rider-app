@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/profile/application/account_security_controller.dart';
 import 'package:movera_rider/features/profile/domain/account_security.dart';
+import 'package:movera_rider/features/auth/presentation/biometric/biometric_screens.dart';
 import 'package:movera_rider/features/profile/presentation/account_widgets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -95,6 +96,9 @@ class _SecurityPageState extends State<SecurityPage> {
             body: context.l10n.securityBody,
           ),
           const SizedBox(height: 18),
+          // v0.18.189 (contract.json#biometricSignIn.apps.switch): "Logga in
+          // med Face ID"; hidden on the web, in the demo, without biometrics.
+          const BiometricSettingRow(),
           AccountGroup(
             children: [
               AccountTile(

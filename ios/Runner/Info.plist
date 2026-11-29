@@ -87,7 +87,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Movera uses the camera only if you choose to scan a payment card or turn on video in an in-app call.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Movera does not use Face ID to sign you in. A sign-in component it includes can ask for Face ID, and only when you choose to confirm with it.</string>
+	<string>Movera uses Face ID so you can sign in without an SMS code. Your face never leaves your phone. Face ID can also be used to confirm a payment.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Movera may use Bluetooth only to connect audio headsets during in-app calls with your driver.</string>
 </dict>

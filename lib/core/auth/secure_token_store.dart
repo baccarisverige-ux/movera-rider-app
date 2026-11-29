@@ -44,9 +44,7 @@ class SecureTokenStore implements TokenStore {
     if (!_nativeSecure) return _memory;
     return NativeSecureTokenStore(
       const _FlutterSecureKeyValue(
-        FlutterSecureStorage(
-          aOptions: AndroidOptions(encryptedSharedPreferences: true),
-        ),
+        FlutterSecureStorage(aOptions: AndroidOptions()),
       ),
     );
   }

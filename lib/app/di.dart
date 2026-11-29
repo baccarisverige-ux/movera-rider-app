@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:movera_rider/core/realtime/call_events.dart';
+import 'package:movera_rider/core/auth/biometric/biometric_platform.dart';
+import 'package:movera_rider/core/auth/biometric/biometric_sign_in.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/core/app_update/ride_live_signal.dart';
 import 'package:movera_rider/features/calls/application/rider_trip_calls.dart';
@@ -158,6 +161,19 @@ class AppScope {
     push = environment.allowsMockTransport
         ? NoopPushService()
         : FirebasePushService(api: api, environment: environment);
+    // v0.18.189 (contract.json#biometricSignIn): Face ID sign-in on a live
+    // iPhone / Android build (never the web, the mock demo or a preview).
+    if (!environment.allowsMockTransport &&
+        !PreviewMode.current.active &&
+        !kIsWeb) {
+      BiometricSignIn.instance ??= BiometricSignIn(
+        api: api,
+        device: LocalAuthDevice(),
+        vault: SecureBiometricVault(),
+        prefs: SecureBiometricPrefs(),
+        accessToken: tokens.readAccess,
+      );
+    }
 
     if (environment.isReleaseLike) {
       // Contract v0.16.0 (owner 2026-10-29, "Add automatic and add this in

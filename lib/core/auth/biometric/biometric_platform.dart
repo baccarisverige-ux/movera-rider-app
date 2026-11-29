@@ -1,0 +1,136 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:local_auth/local_auth.dart';
+import 'package:movera_rider/core/auth/biometric/biometric_sign_in.dart';
+
+/// Contract v0.18.189 (`contract.json#biometricSignIn.apps.storage`): the
+/// phone side of [BiometricSignIn] on iOS and Android.
+
+/// local_auth: the method the phone has enrolled, and a confirm scan.
+class LocalAuthDevice implements BiometricDevice {
+  LocalAuthDevice([LocalAuthentication? auth])
+    : _auth = auth ?? LocalAuthentication();
+
+  final LocalAuthentication _auth;
+
+  @override
+  Future<BiometricMethod?> method({required bool ios}) async {
+    if (!await _auth.isDeviceSupported() || !await _auth.canCheckBiometrics) {
+      return null;
+    }
+    final types = await _auth.getAvailableBiometrics();
+    if (types.isEmpty) return null;
+    if (ios) {
+      if (types.contains(BiometricType.face)) return BiometricMethod.faceId;
+      if (types.contains(BiometricType.fingerprint)) {
+        return BiometricMethod.touchId;
+      }
+      return BiometricMethod.biometrics;
+    }
+    final face = types.contains(BiometricType.face);
+    final finger = types.contains(BiometricType.fingerprint);
+    if (face && !finger) return BiometricMethod.faceUnlock;
+    if (finger && !face) return BiometricMethod.fingerprint;
+    // Android often answers only "strong" / "weak": one name for all.
+    return types.contains(BiometricType.strong) || face || finger
+        ? BiometricMethod.biometrics
+        : null;
+  }
+
+  @override
+  Future<bool> confirm(String reason) => _auth.authenticate(
+    localizedReason: reason,
+    options: const AuthenticationOptions(biometricOnly: true, stickyAuth: true),
+  );
+}
+
+/// The token in the Keychain / Keystore behind biometrics: iOS
+/// `biometryCurrentSet`, this device only, never synced (a new face or finger
+/// ends it); Android a Keystore key that needs strong biometrics for every
+/// use and is invalidated by a new enrolment.
+class SecureBiometricVault implements BiometricVault {
+  SecureBiometricVault({FlutterSecureStorage? storage}) : _storage = storage;
+
+  static const _key = 'movera_rider_bio_token';
+  final FlutterSecureStorage? _storage;
+
+  FlutterSecureStorage _gated(String reason) =>
+      _storage ??
+      FlutterSecureStorage(
+        iOptions: const IOSOptions(
+          accessibility: KeychainAccessibility.passcode,
+          synchronizable: false,
+          accessControlFlags: [AccessControlFlag.biometryCurrentSet],
+        ),
+        aOptions: AndroidOptions.biometric(
+          enforceBiometrics: true,
+          biometricType: AndroidBiometricType.strongBiometricOnly,
+          storageNamespace: 'movera_bio',
+          biometricPromptTitle: reason,
+        ),
+      );
+
+  @override
+  Future<void> write(String token, {required String reason}) =>
+      _guard(() => _gated(reason).write(key: _key, value: token));
+
+  @override
+  Future<String?> read({required String reason}) =>
+      _guard(() => _gated(reason).read(key: _key));
+
+  @override
+  Future<void> delete() => _gated('').delete(key: _key);
+
+  static Future<T> _guard<T>(Future<T> Function() run) async {
+    try {
+      return await run();
+    } on PlatformException catch (error) {
+      throw classify(error);
+    }
+  }
+
+  /// iOS: -128 user cancel, -25293 / -25300 the item cannot be used any more
+  /// (biometryCurrentSet after a new face or finger); Android: a cancelled
+  /// prompt, KeyPermanentlyInvalidatedException after a new enrolment.
+  static Exception classify(PlatformException error) {
+    final text = '${error.code} ${error.message ?? ''} ${error.details ?? ''}'
+        .toLowerCase();
+    if (text.contains('invalidated') ||
+        text.contains('-25300') ||
+        text.contains('-25293') ||
+        text.contains('not found')) {
+      return const BiometricKeyChanged();
+    }
+    return const BiometricCancelled();
+  }
+}
+
+/// The device id, the switch and the offers count (not behind biometrics).
+class SecureBiometricPrefs implements BiometricPrefs {
+  SecureBiometricPrefs([FlutterSecureStorage? storage])
+    : _storage = storage ?? const FlutterSecureStorage();
+
+  final FlutterSecureStorage _storage;
+
+  @override
+  Future<String?> read(String key) async {
+    try {
+      return await _storage.read(key: key);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> write(String key, String? value) async {
+    try {
+      if (value == null) {
+        await _storage.delete(key: key);
+      } else {
+        await _storage.write(key: key, value: value);
+      }
+    } catch (_) {
+      // Not kept: the next open asks for SMS, as without Face ID.
+    }
+  }
+}

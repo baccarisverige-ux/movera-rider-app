@@ -75,7 +75,7 @@ class SecureRidePinStore {
     if (fake != null) return fake[_key];
     try {
       return await const FlutterSecureStorage(
-        aOptions: AndroidOptions(encryptedSharedPreferences: true),
+        aOptions: AndroidOptions(),
       ).read(key: _key);
     } catch (_) {
       return null;
@@ -103,7 +103,7 @@ class SecureRidePinStore {
   Future<bool> _delete() async {
     try {
       await const FlutterSecureStorage(
-        aOptions: AndroidOptions(encryptedSharedPreferences: true),
+        aOptions: AndroidOptions(),
       ).delete(key: _key);
       return true;
     } catch (error) {
@@ -125,7 +125,7 @@ class SecureRidePinStore {
     }
     try {
       await const FlutterSecureStorage(
-        aOptions: AndroidOptions(encryptedSharedPreferences: true),
+        aOptions: AndroidOptions(),
       ).write(key: _key, value: pin);
     } catch (error) {
       AppLog.warning('safety.pin_write_failed', extra: {'error': '$error'});

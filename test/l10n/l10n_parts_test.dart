@@ -117,18 +117,20 @@ void main() {
     // priceUpdatedRecalculated, bookCategoryForPrice, priceUpdatedClose.
     // v0.18.175 (pinPerZone, owner OK 2026-11-28): + pinAlwaysTitle,
     // pinAlwaysHelp, pinAreaAlways (safety area).
+    // v0.18.189 (Face ID sign-in, contract.json#biometricSignIn.texts): + 18
+    // bio* texts (biometric area).
     const before = {
       'en': (
-        '033f025e1b0d8911e6b26b4180958c31fb17076521b0bb7f948848d15b285ee2',
-        2472,
+        'c772799f5262a10b2cbf68329851fbd2ead44392353092377c860f4deed1031e',
+        2508,
       ),
       'fr': (
-        '6860bf7c4209057550c66cc19fe7d47d47101ec21d7ca8371b44292da6381f03',
-        1892,
+        '262daa3393d4bae4fb18c551160d7638c55f63d01f17c7cac736b4dd5d62d62a',
+        1910,
       ),
       'sv': (
-        'fa7ea5f13da329d9618dfbb37e0211b5aeca450a029ee0c4547930baf1b7ef1b',
-        1892,
+        '32bc7ced64f86f5cac1c7383dc179add0b06123910c52bef46e36150b4b6bbc9',
+        1910,
       ),
     };
     for (final lang in _langs) {

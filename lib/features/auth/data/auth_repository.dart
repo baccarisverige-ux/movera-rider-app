@@ -163,6 +163,15 @@ class AuthRepository {
     );
   }
 
+  /// v0.18.189 (contract.json#biometricSignIn.refresh): the session a
+  /// biometric unlock opened, saved exactly as an SMS sign-in's.
+  Future<OtpVerifyResult> saveBiometricSession(
+    Map<String, dynamic> response,
+  ) async {
+    await _persistTokens(response);
+    return const OtpVerifyResult(isNewRider: false);
+  }
+
   Future<void> _persistTokens(Map<String, dynamic> response) async {
     final access = response['accessToken'];
     final refresh = response['refreshToken'];

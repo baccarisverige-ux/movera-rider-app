@@ -1,0 +1,109 @@
+{
+  "bioOptInTitle": "Use {method} next time?",
+  "@bioOptInTitle": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioOptInBody": "Sign in without an SMS code.",
+  "@bioOptInBody": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app)."
+  },
+  "bioYes": "Yes",
+  "@bioYes": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app)."
+  },
+  "bioNotNow": "Not now",
+  "@bioNotNow": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app)."
+  },
+  "bioUnlockTitle": "Unlock Movera",
+  "@bioUnlockTitle": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app)."
+  },
+  "bioUnlockBody": "Sign in with {method}.",
+  "@bioUnlockBody": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioUnlockButton": "Use {method}",
+  "@bioUnlockButton": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioUseSms": "Sign in with SMS",
+  "@bioUseSms": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app)."
+  },
+  "bioFailTitle": "{method} not recognised",
+  "@bioFailTitle": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioFailBody": "Try again or use SMS.",
+  "@bioFailBody": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app)."
+  },
+  "bioRetry": "Try again",
+  "@bioRetry": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app)."
+  },
+  "bioChangedBody": "{method} changed on this phone. Sign in with SMS once to turn it on again.",
+  "@bioChangedBody": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioRevokedBody": "{method} sign-in is turned off for this account. Sign in with SMS.",
+  "@bioRevokedBody": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioSettingRow": "Sign in with {method}",
+  "@bioSettingRow": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioSystemReason": "Sign in to Movera",
+  "@bioSystemReason": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app)."
+  },
+  "bioMethodFingerprint": "fingerprint",
+  "@bioMethodFingerprint": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app)."
+  },
+  "bioMethodFaceUnlock": "face unlock",
+  "@bioMethodFaceUnlock": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app)."
+  },
+  "bioMethodBiometrics": "biometrics",
+  "@bioMethodBiometrics": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app)."
+  }
+}

@@ -158,6 +158,24 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'minVersionTitle': l.minVersionTitle,
   'minVersionBody': l.minVersionBody,
   'minVersionUpdate': l.minVersionUpdate,
+  'bioOptInTitle': l.bioOptInTitle('<method>'),
+  'bioOptInBody': l.bioOptInBody,
+  'bioYes': l.bioYes,
+  'bioNotNow': l.bioNotNow,
+  'bioUnlockTitle': l.bioUnlockTitle,
+  'bioUnlockBody': l.bioUnlockBody('<method>'),
+  'bioUnlockButton': l.bioUnlockButton('<method>'),
+  'bioUseSms': l.bioUseSms,
+  'bioFailTitle': l.bioFailTitle('<method>'),
+  'bioFailBody': l.bioFailBody,
+  'bioRetry': l.bioRetry,
+  'bioChangedBody': l.bioChangedBody('<method>'),
+  'bioRevokedBody': l.bioRevokedBody('<method>'),
+  'bioSettingRow': l.bioSettingRow('<method>'),
+  'bioSystemReason': l.bioSystemReason,
+  'bioMethodFingerprint': l.bioMethodFingerprint,
+  'bioMethodFaceUnlock': l.bioMethodFaceUnlock,
+  'bioMethodBiometrics': l.bioMethodBiometrics,
   'dontMatchDriverAgain': l.dontMatchDriverAgain,
   'accountPausedTitle': l.accountPausedTitle,
   'accountBlockedTitle': l.accountBlockedTitle,
@@ -486,7 +504,12 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'completeRateBody': l.completeRateBody,
   'readyForFeedback': l.readyForFeedback,
   'completeDefaultBody': l.completeDefaultBody,
-  'droppedPinLabel': l.droppedPinLabel('<lat>', '<latSide>', '<lng>', '<lngSide>'),
+  'droppedPinLabel': l.droppedPinLabel(
+    '<lat>',
+    '<latSide>',
+    '<lng>',
+    '<lngSide>',
+  ),
   'compassNorth': l.compassNorth,
   'compassSouth': l.compassSouth,
   'compassEast': l.compassEast,
@@ -1855,7 +1878,10 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'supportExit': l.supportExit,
   'supportFailed': l.supportFailed,
   'supportPriceCancelled': l.supportPriceCancelled('<price>'),
-  'supportPriceCancelledExtra': l.supportPriceCancelledExtra('<price>', '<extra>'),
+  'supportPriceCancelledExtra': l.supportPriceCancelledExtra(
+    '<price>',
+    '<extra>',
+  ),
   'supportIssueAck': l.supportIssueAck,
   'supportFollowUp': l.supportFollowUp,
   'supportWelcomeRide': l.supportWelcomeRide,
@@ -1939,6 +1965,13 @@ const messagePlaceholders = <String, List<String>>{
   'errTooManyWrongCodes': ['button'],
   'appVersionLine': ['version', 'build'],
   'appVersionOnly': ['version'],
+  'bioOptInTitle': ['method'],
+  'bioUnlockBody': ['method'],
+  'bioUnlockButton': ['method'],
+  'bioFailTitle': ['method'],
+  'bioChangedBody': ['method'],
+  'bioRevokedBody': ['method'],
+  'bioSettingRow': ['method'],
   'accountPausedUntil': ['date'],
   'cancelCostsNow': ['amount'],
   'cancelNoShowCostsNow': ['amount'],
@@ -2483,6 +2516,42 @@ class _Exhaustive implements AppLocalizations {
   String get minVersionBody => '';
   @override
   String get minVersionUpdate => '';
+  @override
+  String bioOptInTitle(String method) => '';
+  @override
+  String get bioOptInBody => '';
+  @override
+  String get bioYes => '';
+  @override
+  String get bioNotNow => '';
+  @override
+  String get bioUnlockTitle => '';
+  @override
+  String bioUnlockBody(String method) => '';
+  @override
+  String bioUnlockButton(String method) => '';
+  @override
+  String get bioUseSms => '';
+  @override
+  String bioFailTitle(String method) => '';
+  @override
+  String get bioFailBody => '';
+  @override
+  String get bioRetry => '';
+  @override
+  String bioChangedBody(String method) => '';
+  @override
+  String bioRevokedBody(String method) => '';
+  @override
+  String bioSettingRow(String method) => '';
+  @override
+  String get bioSystemReason => '';
+  @override
+  String get bioMethodFingerprint => '';
+  @override
+  String get bioMethodFaceUnlock => '';
+  @override
+  String get bioMethodBiometrics => '';
   @override
   String get dontMatchDriverAgain => '';
   @override
@@ -3140,7 +3209,12 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get completeDefaultBody => '';
   @override
-  String droppedPinLabel(String lat, String latSide, String lng, String lngSide) => '';
+  String droppedPinLabel(
+    String lat,
+    String latSide,
+    String lng,
+    String lngSide,
+  ) => '';
   @override
   String get compassNorth => '';
   @override

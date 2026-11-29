@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movera_rider/features/auth/presentation/biometric/biometric_screens.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -243,8 +244,13 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
     }
   }
 
+  // v0.18.189 (contract.json#biometricSignIn.apps.open): with a kept
+  // biometric token the phone's scan starts at once; else this SMS sign-in.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      BiometricUnlockGate(auth: _auth, signIn: () => _phoneSignIn(context));
+
+  Widget _phoneSignIn(BuildContext context) {
     final idle = _busy == null && _agreed;
     return AuthScaffold(
       step: 1,

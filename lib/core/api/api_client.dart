@@ -105,6 +105,8 @@ class ApiClient {
 
   static const _slowStartPaths = {
     '/api/v1/auth/otp/request',
+    // v0.18.189 (contract.json#biometricSignIn.refresh): no bearer; its 401 is a refusal.
+    '/api/v1/auth/biometric/refresh',
     '/api/v1/auth/otp/verify',
     '/api/v1/auth/provider',
     '/api/v1/auth/waitlist',
@@ -114,6 +116,8 @@ class ApiClient {
   /// session, whatever token the request happened to carry.
   static const _signInPaths = {
     '/api/v1/auth/otp/request',
+    // v0.18.189 (contract.json#biometricSignIn.refresh): no bearer; its 401 is a refusal.
+    '/api/v1/auth/biometric/refresh',
     '/api/v1/auth/otp/verify',
     '/api/v1/auth/provider',
   };
@@ -123,6 +127,8 @@ class ApiClient {
   /// Telemetry goes through its own sink, not this client.
   static const _noSessionPaths = {
     '/api/v1/auth/otp/request',
+    // v0.18.189 (contract.json#biometricSignIn.refresh): no bearer; its 401 is a refusal.
+    '/api/v1/auth/biometric/refresh',
     '/api/v1/auth/otp/verify',
     '/api/v1/auth/provider',
     '/api/v1/auth/refresh',

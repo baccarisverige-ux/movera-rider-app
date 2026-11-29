@@ -37,6 +37,9 @@ const _dataFiles = {
 };
 
 const _allowed = <String, Set<String>>{
+  // v0.18.189 (contract.json#biometricSignIn.methodNames): Apple's product
+  // names, the same in every app language.
+  'Apple product names (v0.18.189)': {'Face ID', 'Touch ID'},
   // Owner 2026-11-23 (games): Stockholm place names in quiz answers, the
   // same in every app language (lib/.../games/quiz_game.dart).
   'Stockholm quiz place names (owner 2026-11-23)': {
