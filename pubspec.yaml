@@ -46,6 +46,9 @@ dependencies:
   pointer_interceptor: ^0.10.1+2
   geolocator: ^14.0.2
   shared_preferences: ^2.5.3
+  # v0.18.187 (contract.json#diagnosticTrace): the trace hashes ids (sha-256);
+  # also the contract-copy test (sha256 of contracts/*).
+  crypto: ^3.0.6
   http: ^1.4.0
   sign_in_with_apple: ^8.2.0
   google_sign_in: ^7.2.0
@@ -68,8 +71,6 @@ dev_dependencies:
     sdk: flutter
   integration_test:
     sdk: flutter
-  # Contract-copy test: sha256 of contracts/* against contracts/CHECKSUMS.
-  crypto: ^3.0.6
   # Resilience tests drive the request timeouts with a fake clock.
   fake_async: ^1.3.3
   # The map release test stands in a maps platform that creates its view,

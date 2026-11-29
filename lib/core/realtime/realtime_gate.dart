@@ -1,3 +1,5 @@
+import 'package:movera_rider/core/observability/trace_log.dart';
+
 /// Disposition of one realtime event at the gate (`fixtures/events.json`).
 enum RealtimeDisposition {
   accepted,
@@ -119,6 +121,12 @@ class RealtimeGate {
     required RealtimeKind kind,
     bool isTerminalStatus = false,
   }) {
+    // v0.18.187 (contract.json#diagnosticTrace, area realtime): the kind.
+    TraceLog.instance.record('realtime', 'event', {
+      'type': kind.name,
+      'tripId': tripId,
+      'index': sequence,
+    });
     if (sequence < 1 || tripId.trim().isEmpty) {
       return RealtimeDisposition.invalid;
     }

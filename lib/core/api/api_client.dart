@@ -15,6 +15,7 @@ import 'package:movera_rider/core/auth/signed_out_notice.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:movera_rider/core/contracts/trip_transitions.dart';
+import 'package:movera_rider/core/observability/trace_log.dart';
 
 class ApiClient {
   /// `X-Api-Version` on every request: `contract.json#headers` (v0.5).
@@ -400,7 +401,52 @@ class ApiClient {
     }
   }
 
+  /// v0.18.187 (contract.json#diagnosticTrace, area net): every call is
+  /// traced as method, route template, status and ms (never a body); a ride
+  /// call is a ride step too.
   Future<http.Response> _request(
+    String method,
+    Uri uri,
+    Map<String, String> headers,
+    Map<String, dynamic>? body, {
+    Duration? timeout,
+  }) async {
+    final watch = Stopwatch()..start();
+    try {
+      final response = await _requestRaw(
+        method,
+        uri,
+        headers,
+        body,
+        timeout: timeout,
+      );
+      TraceLog.instance.net(
+        method,
+        uri.path,
+        response.statusCode,
+        watch.elapsedMilliseconds,
+      );
+      return response;
+    } on TimeoutException {
+      TraceLog.instance.net(
+        method,
+        uri.path,
+        'timeout',
+        watch.elapsedMilliseconds,
+      );
+      rethrow;
+    } catch (_) {
+      TraceLog.instance.net(
+        method,
+        uri.path,
+        'offline',
+        watch.elapsedMilliseconds,
+      );
+      rethrow;
+    }
+  }
+
+  Future<http.Response> _requestRaw(
     String method,
     Uri uri,
     Map<String, String> headers,

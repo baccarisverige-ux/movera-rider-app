@@ -1,6 +1,6 @@
 {
   "contract": "movera",
-  "version": "0.18.182",
+  "version": "0.18.187",
   "note": "Canonical cross-app contract for Rider, Driver and Admin. Frontend-only today; a future single backend implements it. Every app ships an identical copy under contracts/ and runs contract tests against it.",
   "wire": {
     "ids": {
@@ -12335,5 +12335,213 @@
         "en": "PIN (old — set per zone in Dispatch › Safety)"
       }
     }
+  },
+  "carCatalogue": {
+    "since": "0.18.183",
+    "note": "v0.18.183 (car make/model picker; owner 2026-11-28 \"car make/model picker on driver 'Lägg till bil' = common SE+FR taxi cars, searchable, admin can add more, 'Annat' lets driver type\", \"the TYPED text is saved as is\"; Rules plan/PLAN-0.18.178-car-catalogue.md; Rule 0; X-Api-Version stays `0.5`; additive, optional; server migration 0145): the catalogue is a help to pick; make/model are always the stored strings; makeId/modelId null means the driver typed it (Annat). The server never refuses a car because it is not in the list. No enum.",
+    "ids": "Text ids, fixed in the seed file (never computed at boot, never changed by a rename): makeId = slug(make) (NFKD, accents removed, lower case, '+' is read as ' plus ', every run of characters other than a-z0-9 becomes '-' (no '-' at either end), e.g. Škoda -> skoda, Mercedes-Benz -> mercedes-benz); modelId = makeId + '.' + slug(model) (e.g. volkswagen.id-4). An admin-added row gets 'a-' + a random UUID. Pattern ^[a-z0-9][a-z0-9.-]{0,79}$.",
+    "driverRead": "GET /driver/car-catalogue (driver auth) -> CarCatalogue { version, attribution, makes: [ { makeId, name, models: [ { modelId, name } ] } ] }: only rows that are not hidden, makes and models sorted by name (accents kept). version grows on every admin change; the answer carries ETag \"<version>\" and If-None-Match answers 304, so the app keeps a cached copy. If the call fails the app's fields work as plain text (never blocks adding a car).",
+    "vehicleIds": "VehicleRequest.makeId / modelId and Vehicle.makeId / modelId are optional (null or missing = typed by hand = 'other'). POST /driver/vehicles with a makeId: it must exist (hidden rows count, an old app cache) else 400 invalid_request reason unknown_make; the stored make string becomes the catalogue name (uniform spelling). A modelId must belong to that make, else 400 invalid_request reason unknown_model; it needs a makeId. With no ids the typed make/model are stored as today (trimmed, 1-80 characters).",
+    "adminVehicle": "PATCH /admin/vehicles/{vehicleId} also takes makeId / modelId (nullable). Changing make by hand without sending makeId in the same call clears make_id AND model_id (the text is no longer the catalogue's); changing only model clears model_id.",
+    "admin": "GET /admin/car-catalogue (drivers.read): every make with its models, hidden rows included, each with source eea | admin and hidden. POST /admin/car-catalogue/makes { name } and POST /admin/car-catalogue/makes/{makeId}/models { name } (vehicles.edit, audit): a name that already exists under the same parent (case- and accent-insensitive, hidden rows included) is 409 conflict reason make_exists / model_exists with details [id, hidden or shown], nothing is created. PATCH /admin/car-catalogue/makes/{makeId} and /admin/car-catalogue/models/{modelId} { name?, hidden? } (vehicles.edit, audit). A rename changes the catalogue only: the make/model strings stored on existing cars are never changed. No DELETE (Rule 21: hide, never delete).",
+    "seed": "The starter rows (40 makes, 317 models, source eea) ship in the server image (data/car-catalogue) and are loaded at boot after migrate with INSERT ... ON CONFLICT (id) DO NOTHING: a re-seed only adds ids it has never seen and never writes name or hidden of an existing row, so an admin rename or hide is never undone.",
+    "search": "Apps match the search accent- and case-insensitively on the name (skoda finds Škoda).",
+    "pickerClose": "Driver picker (owner 2026-11-28): closing the sheet (✕, swipe down, back) or keyboard Klar while the list shows at least one match changes nothing (the field keeps its previous value and ids). Only when NOTHING matches is the typed text saved as is (ids null). Empty search + close = unchanged. A catalogue row is chosen only by tapping it. The bottom row 'Annat – skriv själv' (empty search) / 'Använd ”{query}”' (with text) is always there.",
+    "attribution": {
+      "en": "Contains data from the European Environment Agency (EEA), CO2 monitoring of new passenger cars, CC BY 4.0.",
+      "fr": "Contient des données de l'Agence européenne pour l'environnement (AEE), suivi du CO2 des voitures neuves, CC BY 4.0.",
+      "sv": "Innehåller data från Europeiska miljöbyrån (EEA), CO2-övervakning av nya personbilar, CC BY 4.0."
+    },
+    "source": "EEA 'Monitoring of CO2 emissions from passenger cars' (2010-2025), licence on the EEA page: 'License CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Copyright holder: Directorate-General for Climate Action (DG-CLIMA).' (read 2026-11-28). Movera editorial short list of common SE/FR taxi and VTC cars.",
+    "driver": "Driver app: Märke and Modell on both add-car screens (fleet Lägg till bil and onboarding Lägg till fordon) open the picker; the onboarding draft keeps makeId/modelId and sends them.",
+    "rider": "Rider app not affected: it shows the make/model strings it already receives; makeId/modelId are not sent to riders."
+  },
+  "smsProviders": {
+    "since": "0.18.184",
+    "note": "v0.18.184 (SMS company Infobip first, 46elks as backup; owner 2026-11-26 \"Am going to change company sms to infobip\", \"Infobip + 46elks en secours (Recommandé)\", then 2026-11-29 \"Switch to Infobip now\", order \"Infobip first, 46elks backup\"; was drafted as 0.18.168; Rule 0; X-Api-Version stays `0.5`; additive, optional; no migration; follows v0.18.183): the sign-in code SMS (contract.json#smsSignIn) and the SOS contacts SMS (contract.json#sosContactsSms.send) go out through two companies, one try each, the second only when the first surely did not take the SMS. Default order: Infobip first, 46elks as backup. Infobip is used only when its keys are set, so with no Infobip keys every SMS goes out with 46elks as before. The order can be changed per country by an admin for the sign-in codes; the SOS contacts SMS use defaultOrder.",
+    "providers": [
+      "infobip",
+      "46elks"
+    ],
+    "defaultOrder": [
+      "infobip",
+      "46elks"
+    ],
+    "serverKeys": {
+      "infobip": [
+        "INFOBIP_BASE_URL",
+        "INFOBIP_API_KEY"
+      ],
+      "46elks": [
+        "ELKS_API_USERNAME",
+        "ELKS_API_PASSWORD"
+      ]
+    },
+    "serverKeysNote": "Names of the server's environment variables only (values are set by the owner on the server host, never in a repository). INFOBIP_BASE_URL is the account's own API address (like xxxxx.api.infobip.com, https assumed); INFOBIP_API_KEY is sent as `Authorization: App <key>`. A company whose keys are not all set is skipped; only one company set = that company alone; none set = no SMS sender (smsSignIn.active as before). SMS_SENDER_NAME (smsSignIn.sender rules) is the sender name for both companies.",
+    "infobip": "Infobip SMS API v3: POST {INFOBIP_BASE_URL}/sms/3/messages, header `Authorization: App <key>`, JSON { messages: [ { sender, destinations: [ { to } ], content: { text } } ] }, the number without its +. Accepted: a 2xx answer whose message status group is not REJECTED (the messageId is kept as the provider reference). Same time limit as 46elks.",
+    "setting": "CountryRules.smsSignIn.providerOrder (country standard) and CountryRules.smsSignInOtherCountries.providerOrder (home country standard, super admins, the numbers of every other country): 1 or 2 different values of providers, first tried first. Missing or wrong = defaultOrder. Another value, a repeat, an empty list or more than 2: 400 invalid_request, reason invalid_document. Admin › Pricing › Tips & limits per country, on the cards \"Real SMS sign-in codes\" and \"SMS sign-in, other countries\", field \"SMS company order\" with an i text.",
+    "fallback": "One try per company, in the order. The next company that has keys gets the same SMS once only when the first SURELY did not take it: an error answer (4xx, 5xx, a wrong key), a 2xx whose message is REJECTED, or no connection at all (the name did not resolve, the connection was refused). A time-out or a connection cut after the request was sent may mean the SMS went out: no other company is asked (never two SMS for one code) and the answer is as before (smsSignIn.delivery: 503 sms_not_sent). When a company took it, no other company is asked. A company in the order without keys is skipped; when no company of the order has keys, a company that has keys sends it (an order never leaves a country without codes). When none took it: 503 sms_not_sent as before.",
+    "logs": "sms_outbox.provider is the company that took the SMS (infobip or 46elks), or the last one tried when none did. The log line says which company was used and whether a backup was needed, never the number, the text or the code.",
+    "driver": "Driver app: no change (the sign-in screen and its answers are the same).",
+    "rider": "Rider app: no change (the sign-in screen and its answers are the same).",
+    "admin": "Admin › Pricing › Tips & limits per country: \"SMS company order\" on both SMS cards (Infobip then 46elks by default, or the other way, or one alone), with an i text."
+  },
+  "cashAlwaysOn": {
+    "since": "0.18.185",
+    "note": "v0.18.185 (job 0.18.180, cash always on; owner 2026-11-06/2026-11-28 \"Remove accept cash and put in cathegories but allways on cannot change off\", \"Write nothing only keep it on cant turn it off\"; Rules plan/PLAN-0.18.180-cash-always-on.md, plan/NUMBERS.md; Rule 0; RULE D pay-in-car launch; X-Api-Version stays `0.5`; text only: no schema change, no openapi part, no migration; follows v0.18.184): pay in car (cash) is **always on for every driver; the driver cannot turn it off**. The driver app no longer has the \"Kontantresor\" switch on the Home Idag sheet and never hides a cash offer; Ride preferences shows a locked row with the existing text \"Kontantresor\" (on, not tappable, no new text). The server has no cash opt-out and stores nothing for it: every driver is a candidate for a pay-in-car trip; the only stop is the owes-limit (`debtModel.driverOwes.cashOffers`). Admin: no setting (always on). Rider: no change (`contract.json#cashAlwaysOn`).",
+    "rule": "Pay in car (cash) is always on for every driver; the driver cannot turn it off. Before v0.18.185 the driver app had an in-memory \"Kontantresor\" switch on the Home Idag sheet that hid cash offers on the phone (the server never knew it); with pay in car the only launch payment method (RULE D) that switch off meant no trips at all.",
+    "server": "No field, no setting, no migration: the server never had a cash opt-out. Every driver is a candidate for a pay-in-car trip in every dispatch round (Exclusive, Radar pool, on-trip / next-trip, booked rides); the only stop is the owes-limit (debtModel.driverOwes.cashOffers), which is not the driver's choice.",
+    "driver": "Driver app: the Home Idag sheet \"Kontantresor\" switch is gone; no cash offer is hidden on the phone (DriverOfferPreferences.acceptsCash stays, always true, and no filter reads it). Ride preferences shows a full-width locked row above the ride-type grid with the existing text \"Kontantresor\" (cashRides), a checked box and a lock, not tappable, not counted in \"{n} av {m} aktiva\". No new text (owner \"Write nothing\").",
+    "admin": "Admin: not affected; no setting (owner: always on). The owes-limit pages are unchanged.",
+    "rider": "Rider app: not affected; pay in car is shown as before."
+  },
+  "diagnosticTrace": {
+    "since": "0.18.187",
+    "note": "v0.18.187 (diagnostic trace, the bug log; owner 2026-11-29 \"Could u add log in different area all kind to find bugs? Also for all ride lifecycle both app and all screens and functionalities\", \"I want bug log for each functionality of both apps\", a trace_summary log line and a global admin on/off switch; first trigger the driver radar_on sound on reopen with no tap (Rules audits/radar-audit-2026-11-29.md); Rules plan/PLAN-0.18.187-diagnostic-trace.md, plan/NUMBERS.md; Rule 0; X-Api-Version stays `0.5`; additive, optional; server migration 0147; openapi part 2020; follows v0.18.185): both apps keep a **ring buffer of the last 300 safe events** (app lifecycle, screens, actions, online and radar state with its source, sound play requests and player state, pushes, realtime events, the full ride lifecycle, network calls as method + route template + status + ms, permissions and connectivity) and send it as kind `trace` through the crash outbox to **`POST /telemetry/traces`** on a crash or error, on a suspicious event (the radar_on sound within 5 s of resume with no tap) and, while the admin turned tracing on for that person, every N minutes and when the app goes to the background. Privacy: allow-listed names and short tokens only; no names, phones, e-mails, free text, coordinates or addresses; ids hashed. The server scrubs again, keeps traces at most 30 days (admin setting, can only lower) and writes one `trace_summary` log line per stored trace. Admin: Bug traces timeline viewer, a global on/off switch, a per-person switch with an expiry (default 24 h) and the retention setting. The admin panel logs its own crashes and errors the same way (app admin: window errors, unhandled rejections, a render error boundary, failed admin API actions, its screens and buttons; `contract.json#diagnosticTrace.admin_panel`). The apps show nothing new (`contract.json#diagnosticTrace`).",
+    "buffer": "Each app keeps the last bufferSize events in memory and in one small file (written at most every 2 s and on pause), so a trace survives an app kill. An event is {t, m, a, n, f}: t = RFC 3339 UTC time, m = monotonic milliseconds since the app process started (wall-clock jumps do not move it), a = area, n = event name, f = at most 8 safe fields. Nothing is shown in the apps.",
+    "bufferSize": 300,
+    "maxFieldsPerEvent": 8,
+    "areas": {
+      "app": [
+        "start",
+        "resumed",
+        "inactive",
+        "hidden",
+        "paused",
+        "detached",
+        "restored",
+        "killed_last_run"
+      ],
+      "screen": [
+        "shown",
+        "popped"
+      ],
+      "action": [
+        "tap"
+      ],
+      "online": [
+        "go_online_tap",
+        "going_online",
+        "online",
+        "go_offline_tap",
+        "offline",
+        "radar_on",
+        "radar_off",
+        "next_trips_on",
+        "next_trips_off"
+      ],
+      "sound": [
+        "play",
+        "loop",
+        "stop",
+        "prime",
+        "player_state"
+      ],
+      "push": [
+        "received",
+        "opened"
+      ],
+      "realtime": [
+        "event",
+        "connected",
+        "disconnected"
+      ],
+      "ride": [
+        "quote",
+        "book",
+        "search",
+        "offer_shown",
+        "accept",
+        "decline",
+        "arrived",
+        "pin",
+        "start",
+        "stop",
+        "end",
+        "pay_in_car",
+        "rating",
+        "cancel",
+        "upgrade",
+        "raise_price",
+        "no_show",
+        "scheduled",
+        "status"
+      ],
+      "net": [
+        "call",
+        "error"
+      ],
+      "perm": [
+        "permission",
+        "location",
+        "connectivity"
+      ],
+      "trace": [
+        "suspicious",
+        "sent"
+      ],
+      "error": [
+        "window_error",
+        "unhandled_rejection",
+        "render_error",
+        "api_error"
+      ]
+    },
+    "fields": "Allowed field keys (anything else is dropped): source (tap | server | restore | timer | push | realtime | system), route (screen or network route template), method, status, ms, file, caller, state, kind, sound, by, reasonCode, category, count, index, granted, on, type, tripId, offerId, result, code, sinceResumeMs, app. A value is a boolean, an integer, or a short token matching tokenPattern; anything else is dropped.",
+    "tokenPattern": "^[A-Za-z0-9_.:/-]{1,48}$",
+    "privacy": "No names, phone numbers, e-mails, free text (chat, notes, addresses typed), coordinates or addresses ever enter a trace. Locations are not traced at all (only location on/off and permission). Ids are hashed on the phone to h: + 8 hex characters (sha-256 of the id, first 8), so the same trip lines up inside one trace but cannot be looked up. Network calls keep the method, the route template (every id or number becomes :id, no query, no host), the status and the duration only, never bodies or headers. A value with an @, a phone number (8-15 digits) or a decimal coordinate is dropped. The server runs the same allow-list again before storing.",
+    "triggers": {
+      "error": "A crash or error report (any crashCatcher kind) also sends the trace (reason error).",
+      "suspicious": "A suspicious event sends the trace at once (reason suspicious). Defined now: sound radar_on played within suspiciousResumeMs of app resumed with no online go_online_tap in that window (the driver bug of 2026-11-29).",
+      "switch": "While the admin switch is on for this person: every everyMinutes and when the app goes to the background (reason switch)."
+    },
+    "suspiciousResumeMs": 5000,
+    "limits": "At most 1 trace per 60 s and 20 per hour per app install (a suspicious or error trace may skip the 60 s wait once); a trace body is at most maxBodyBytes (the oldest events are dropped to fit). The server stores at most 30 traces per person per hour; over it 202 and nothing stored.",
+    "maxBodyBytes": 49152,
+    "send": "POST /telemetry/traces (body TelemetryTrace) through the crash outbox (contract.json#crashCatcher.outbox): kept in the outbox file until the server answers 2xx or 4xx, sent again later and at the next launch. Only stored with a rider, driver or admin token (v0.18.187 addition: app admin); without one 202 and nothing stored. 202 with an empty body.",
+    "switchRead": "GET /telemetry/trace-switch (rider, driver or admin token) answers TraceSwitch {enabled, on, until, everyMinutes}. The apps read it at start, on resume and every 30 min. enabled false (the global switch) = the app sends no trace at all and keeps recording only in memory; on = the per-person switch is on until until.",
+    "server": "Table app_traces (migration 0147): id, app, actor, subject id, reason, app version, platform, event count, the scrubbed events, received at. trace_switches (actor, subject id, until, set by). trace_settings (one row): enabled (the master switch, default true), apps { driver, rider, admin } (one switch per app, default true), keepDays (1-30, default 30), everyMinutes (1-60, default 10), defaultHours (1-168, default 24). The housekeeping job cleanup_app_traces deletes traces older than keepDays and switches past until. One structured log line per stored trace: {msg: trace_summary, app, person (h: + 8 hex of actor:subjectId), trigger (the reason), top (the first error or suspicious event as area.name, else the last event), count}; no PII.",
+    "admin": "Admin › Crashes & errors › Bug traces (area c76; any signed-in admin may read, settings.publish to change): the trace list (person short id, app, reason, events, time; filter by app, reason and person), a timeline viewer per trace (time, +ms, area, event, fields; filter by area), the global switch, the per-person switch on the driver and rider pages (on for defaultHours, or off; shows until) and the settings keepDays, everyMinutes, defaultHours. GET /admin/traces, GET /admin/traces/{traceId}, GET/PUT /admin/traces/settings, GET/PUT/DELETE /admin/traces/switches/{actor}/{subjectId} (changes audited).",
+    "texts": {
+      "adminTraces": {
+        "sv": "Felspår",
+        "fr": "Traces de bugs",
+        "en": "Bug traces"
+      },
+      "adminTraceGlobal": {
+        "sv": "Felspår på",
+        "fr": "Traces de bugs activées",
+        "en": "Bug traces on"
+      },
+      "adminTracePerson": {
+        "sv": "Spåra den här personen",
+        "fr": "Tracer cette personne",
+        "en": "Trace this person"
+      },
+      "adminTraceUntil": {
+        "sv": "På till {time}",
+        "fr": "Activé jusqu’à {time}",
+        "en": "On until {time}"
+      },
+      "adminTraceKeepDays": {
+        "sv": "Spara spår (dagar)",
+        "fr": "Conserver les traces (jours)",
+        "en": "Keep traces (days)"
+      },
+      "adminTraceEvery": {
+        "sv": "Skicka var N:e minut",
+        "fr": "Envoyer toutes les N minutes",
+        "en": "Send every N minutes"
+      },
+      "adminTraceHours": {
+        "sv": "Påslagen i (timmar)",
+        "fr": "Activée pendant (heures)",
+        "en": "On for (hours)"
+      }
+    },
+    "driver": "Driver app: TraceLog ring buffer + scrubber; the radar_on detector; sound, online/radar (source tap | server | restore | timer), offers, trip steps, pushes, the driver stream, network, lifecycle, routes and permissions traced. No visible change.",
+    "rider": "Rider app: the same TraceLog + scrubber; quote, book, search, driver assigned, arrived, PIN, start, stops, end, pay in car, rating, cancel (by, reason code), upgrade, raise price, no-show, scheduled rides, pushes, realtime, network, lifecycle, routes and permissions traced. No visible change.",
+    "admin_panel": "Owner 2026-11-29 (addition): the admin panel logs its own crashes and errors the same way, app = admin. The panel keeps the same 300-event trace (screens as route templates, actions as the data-command id of the button, network calls as method + route template + status + ms, never a body) and adds the area error: window_error (window.onerror), unhandled_rejection (unhandledrejection), render_error (a React error boundary; the panel shows a short 'Something went wrong' with Reload), api_error (a failed admin API action: route template and status). Only the error's type name goes in the trace (never its message or stack, which can hold names or e-mails). It is sent as kind trace, reason error, to POST /telemetry/traces with the admin's token, kept in the browser's storage until sent; the trace switch (GET /telemetry/trace-switch) and the per-person switch work per admin user (actor admin). The traces show in Crashes & errors › Bug traces (app Admin) and in the trace_summary line; the global switch covers them too.",
+    "separation": "Owner 2026-11-29 \"add log for admin itself! Make it clear separation for each app and admin panel\": Crashes & errors has three top-level tabs, Rider app | Driver app | Admin panel. Each tab has its own crash list (GET /admin/errors?app=), its own bug traces that are not crashes (GET /admin/traces?app=&other=true: suspicious events, admin switch traces and, for the admin panel, its errors), its own counts and its own switch (trace_settings apps.driver / apps.rider / apps.admin, default on) under the master switch enabled. Each crash group row opens the bug-log timeline of the events before it (GET /admin/traces?errorId=: an error trace is linked to the crash group the same device reported within 2 minutes). The trace_summary line carries app = rider, driver or admin."
   }
 }

@@ -9,6 +9,7 @@ import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/notifications/push_payload.dart';
 import 'package:movera_rider/core/notifications/push_service.dart';
 import 'package:movera_rider/core/web/web_push_open.dart';
+import 'package:movera_rider/core/observability/trace_log.dart';
 
 enum PushAuthorizationStatus { authorized, provisional, denied }
 
@@ -86,6 +87,10 @@ class FlutterFirebasePushGateway implements FirebasePushGateway {
       sound: true,
       provisional: false,
     );
+    TraceLog.instance.record('perm', 'permission', {
+      'type': 'push',
+      'state': settings.authorizationStatus.name,
+    });
     switch (settings.authorizationStatus) {
       case AuthorizationStatus.authorized:
         return PushAuthorizationStatus.authorized;
@@ -130,8 +135,25 @@ class FlutterFirebasePushGateway implements FirebasePushGateway {
   @override
   Stream<String> get onTokenRefresh => _messaging.onTokenRefresh;
 
+  /// The push kind from its data (`kind` or `type`), for the trace only.
+  static String? _traceKind(RemoteMessage m) {
+    final kind = m.data['kind'] ?? m.data['type'];
+    return kind is String ? kind : null;
+  }
+
   @override
   Stream<PushPayload> get onForegroundMessage => FirebaseMessaging.onMessage
+      .map((m) {
+        // v0.18.187 (contract.json#diagnosticTrace, area push).
+        TraceLog.instance.push(
+          'received',
+          type: _traceKind(m),
+          sound:
+              m.notification?.apple?.sound?.name ??
+              m.notification?.android?.sound,
+        );
+        return m;
+      })
       .map(_payloadFromRemoteMessage)
       .where((payload) => payload != null)
       .cast<PushPayload>();
@@ -142,6 +164,10 @@ class FlutterFirebasePushGateway implements FirebasePushGateway {
       // service worker tells the page (lib/core/web/web_push_open.dart).
       ? webPushOpens()
       : FirebaseMessaging.onMessageOpenedApp
+            .map((m) {
+              TraceLog.instance.push('opened', type: _traceKind(m));
+              return m;
+            })
             .map(_payloadFromRemoteMessage)
             .where((payload) => payload != null)
             .cast<PushPayload>();
