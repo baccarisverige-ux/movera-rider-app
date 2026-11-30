@@ -182,18 +182,18 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final nav = moveraNavigatorKey.currentState;
         if (nav == null) return;
+        final context = nav.context;
         unawaited(
-          nav.push(
-            MaterialPageRoute<void>(
-              settings: const RouteSettings(name: AppRoutes.selectRide),
-              builder: (_) => SelectRide(
-                pickupAddress: pickupAddress,
-                destinationAddress: widget.destinationAddress,
-                pickupPosition: pickupPosition,
-                destinationPosition: widget.destinationPosition,
-                preferredCategoryId: AppScope.instance.ride.bookedCategoryId,
-              ),
+          pushCategories<void>(
+            context,
+            SelectRide(
+              pickupAddress: pickupAddress,
+              destinationAddress: widget.destinationAddress,
+              pickupPosition: pickupPosition,
+              destinationPosition: widget.destinationPosition,
+              preferredCategoryId: AppScope.instance.ride.bookedCategoryId,
             ),
+            settings: const RouteSettings(name: AppRoutes.selectRide),
           ),
         );
       });
