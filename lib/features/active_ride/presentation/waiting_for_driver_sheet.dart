@@ -154,9 +154,8 @@ extension _WaitingSheet on _WaitingForDriverState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Owner 2026-11-23 (APPROVED-driver-coming.html): the approved
-          // animation at the top of the panel.
-          const Center(child: DriverComingAnimation()),
+          // Owner 2026-11-30 (v0.18.192 searchingSheet.sheet): no radar /
+          // map animation at the top of any rider sheet (widget kept, unused).
           const SizedBox(height: 8),
           // v0.18.155 (contract.json#driverProfile, owner 2026-11-20 "Add
           // card like that"): the new card in the same place; a tap opens
@@ -206,7 +205,11 @@ extension _WaitingSheet on _WaitingForDriverState {
           // Owner 2026-11-23: the games row at the bottom of this sheet too
           // (stops when the trip starts or ends).
           const SizedBox(height: 16),
-          SearchGamesRow(active: !_tracking.status.isTerminal),
+          // Owner 2026-11-30 (decision 1): the same 3D card stack.
+          RideSheetCardStack(
+            rideId: _rideId,
+            active: !_tracking.status.isTerminal,
+          ),
         ],
       ),
     );

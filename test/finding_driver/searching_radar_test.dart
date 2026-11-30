@@ -12,7 +12,6 @@ import 'package:movera_rider/core/realtime/mock_ride_realtime.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching_radar.dart';
-import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
@@ -108,20 +107,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 900));
   }
 
-  testWidgets('the radar sits where the car picture was', (tester) async {
+  // Owner 2026-11-30 (v0.18.192 searchingSheet.sheet): no radar scan on
+  // any rider sheet; the green progress line instead.
+  testWidgets('owner 2026-11-30: no radar on the searching sheet', (
+    tester,
+  ) async {
     await openFinding(tester);
-    expect(find.byType(SearchingRadar), findsOneWidget);
-    final pics = find.byWidgetPredicate(
-      (w) =>
-          w is Image &&
-          w.image is AssetImage &&
-          (w.image as AssetImage).assetName == AppAssets.scheduleRideCar,
-    );
-    expect(pics, findsNothing);
-    expect(
-      tester.getSize(find.byType(SearchingRadar)).height,
-      SlotScene.height,
-    );
+    expect(find.byType(SearchingRadar), findsNothing);
+    expect(find.byKey(const ValueKey('search-progress-line')), findsOneWidget);
     expect(find.text('Finding your driver'), findsWidgets);
   });
 

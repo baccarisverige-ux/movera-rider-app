@@ -371,6 +371,10 @@ void main() {
       expect(server.rides[rideId]!['status'], 'findingDriver');
 
       // Cancel request goes through the normal (server-first) cancel sheet.
+      await tester.ensureVisible(
+        find.widgetWithText(OutlinedButton, 'Cancel request'),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel request'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));

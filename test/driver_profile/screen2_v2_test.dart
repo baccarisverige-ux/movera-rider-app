@@ -366,7 +366,7 @@ void main() {
   ) async {
     await _pumpWaiting(tester);
     expect(
-      find.byKey(const ValueKey('search-games-row'), skipOffstage: false),
+      find.byKey(const ValueKey('ride-sheet-card-stack'), skipOffstage: false),
       findsOneWidget,
     );
   });

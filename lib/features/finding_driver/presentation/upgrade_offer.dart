@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:movera_rider/features/finding_driver/presentation/searching/searching_card_stack.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_look.dart';
@@ -685,7 +686,12 @@ class UpgradePopupCard extends StatefulWidget {
     required this.onSwitch,
     required this.onClose,
     this.clock,
+    this.image,
   });
+
+  /// v0.18.192 (contract.json#searchingSheet.popup): the admin's picture
+  /// (https link or data URL); null = the built-in clock picture.
+  final String? image;
 
   final UpgradeQuote quote;
   final String categoryName;
@@ -727,165 +733,205 @@ class _UpgradePopupCardState extends State<UpgradePopupCard> {
         ? 0.0
         : (left / widget.seconds).clamp(0.0, 1.0);
     final price = formatMoney(q.fare!);
+    // Owner 2026-11-30 (approved popup-clock-sv.png, contract v0.18.192
+    // contract.json#searchingSheet.popup): the clock picture with a light
+    // white fade top-left, no coloured border, a thin light edge and a strong
+    // soft shadow; black text, blue bolt, blue Byt, timer pill, blue line.
     return Container(
       key: const ValueKey('upgrade-popup'),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      constraints: const BoxConstraints(minHeight: 230),
       decoration: BoxDecoration(
         color: Colors.white,
-        // Owner 2026-11-30: a blue frame like the cancel-sheet card.
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: upgradeBlue, width: 2),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0x14000000)),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x140B2A5B),
-            blurRadius: 4,
-            offset: Offset(0, 1),
+            color: Color(0x1F000000),
+            blurRadius: 6,
+            offset: Offset(0, 2),
           ),
           BoxShadow(
-            color: Color(0x260B2A5B),
-            blurRadius: 28,
-            offset: Offset(0, 12),
+            color: Color(0x47000000),
+            blurRadius: 40,
+            offset: Offset(0, 18),
           ),
         ],
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Owner 2026-11-30: a plain blue bolt, no tile.
-              const Padding(
-                padding: EdgeInsets.only(top: 2),
-                child: Icon(
-                  Icons.bolt_rounded,
-                  key: ValueKey('upgrade-popup-bolt'),
-                  color: upgradeBlue,
-                  size: 28,
+          Positioned.fill(
+            child: searchingImage(
+              widget.image,
+              Image.asset(
+                'assets/images/searching/popup_clock.jpg',
+                key: const ValueKey('upgrade-popup-image'),
+                fit: BoxFit.cover,
+                alignment: const Alignment(0.5, 0),
+              ),
+            ),
+          ),
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment(0.4, 0.4),
+                  colors: [Color(0xA6FFFFFF), Color(0x00FFFFFF)],
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      l10n.scTakingLongUpgrade(
-                        widget.categoryName,
-                        _plus(q.difference!),
-                      ),
-                      style: GoogleFonts.poppins(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        height: 1.35,
-                        color: CancelLook.ink,
+                    // Owner 2026-11-30: a plain blue bolt, no tile.
+                    const Padding(
+                      padding: EdgeInsets.only(top: 2),
+                      child: Icon(
+                        Icons.bolt_rounded,
+                        key: ValueKey('upgrade-popup-bolt'),
+                        color: upgradeBlue,
+                        size: 28,
                       ),
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      q.etaMinutes == null
-                          ? l10n.scTakingLongNewPriceNoEta(price)
-                          : l10n.scTakingLongNewPrice(price, '${q.etaMinutes}'),
-                      style: GoogleFonts.poppins(
-                        fontSize: 12.5,
-                        color: CancelLook.grey,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Container(
+                        constraints: const BoxConstraints(maxWidth: 230),
+                        alignment: Alignment.topLeft,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.scTakingLongUpgrade(
+                                widget.categoryName,
+                                _plus(q.difference!),
+                              ),
+                              style: GoogleFonts.poppins(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                height: 1.35,
+                                color: const Color(0xFF111111),
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              q.etaMinutes == null
+                                  ? l10n.scTakingLongNewPriceNoEta(price)
+                                  : l10n.scTakingLongNewPrice(
+                                      price,
+                                      '${q.etaMinutes}',
+                                    ),
+                              style: GoogleFonts.poppins(
+                                fontSize: 12.5,
+                                color: const Color(0xFF444444),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              Semantics(
-                button: true,
-                label: MaterialLocalizations.of(context).closeButtonLabel,
-                child: InkResponse(
-                  key: const ValueKey('upgrade-popup-close'),
-                  onTap: widget.onClose,
-                  radius: 20,
-                  child: Container(
-                    width: 28,
-                    height: 28,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Color(0xFFEEF2F6),
-                    ),
-                    child: const Icon(
-                      Icons.close_rounded,
-                      size: 17,
-                      color: Color(0xFF55606A),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE8F0FE),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.timer_outlined,
-                      size: 15,
-                      color: upgradeBlue,
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      l10n.scOfferValid(_clock(left)),
-                      key: const ValueKey('upgrade-popup-countdown'),
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFF0F4FB8),
+                    Semantics(
+                      button: true,
+                      label: MaterialLocalizations.of(context).closeButtonLabel,
+                      child: InkResponse(
+                        key: const ValueKey('upgrade-popup-close'),
+                        onTap: widget.onClose,
+                        radius: 20,
+                        child: Container(
+                          width: 28,
+                          height: 28,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color(0x14000000),
+                          ),
+                          child: const Icon(
+                            Icons.close_rounded,
+                            size: 17,
+                            color: Color(0xFF111111),
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
-              ),
-              const Spacer(),
-              SizedBox(
-                height: 40,
-                child: FilledButton(
-                  key: const ValueKey('upgrade-popup-switch'),
-                  onPressed: widget.onSwitch,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: upgradeBlue,
-                    elevation: 0,
-                    shadowColor: Colors.transparent,
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    shape: const StadiumBorder(),
-                  ),
-                  child: Text(
-                    l10n.scUpgradeSwitch,
-                    style: GoogleFonts.poppins(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                const SizedBox(height: 72),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xB8FFFFFF),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.timer_outlined,
+                            size: 15,
+                            color: upgradeBlue,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            l10n.scOfferValid(_clock(left)),
+                            key: const ValueKey('upgrade-popup-countdown'),
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFF111111),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
+                    const Spacer(),
+                    SizedBox(
+                      height: 40,
+                      child: FilledButton(
+                        key: const ValueKey('upgrade-popup-switch'),
+                        onPressed: widget.onSwitch,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: upgradeBlue,
+                          elevation: 0,
+                          shadowColor: Colors.transparent,
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          shape: const StadiumBorder(),
+                        ),
+                        child: Text(
+                          l10n.scUpgradeSwitch,
+                          style: GoogleFonts.poppins(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(3),
+                  child: LinearProgressIndicator(
+                    value: share,
+                    minHeight: 4,
+                    backgroundColor: const Color(0x59FFFFFF),
+                    color: upgradeBlue,
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: LinearProgressIndicator(
-              value: share,
-              minHeight: 4,
-              backgroundColor: const Color(0xFFE3EAF3),
-              color: upgradeBlue,
+              ],
             ),
           ),
         ],

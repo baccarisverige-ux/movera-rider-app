@@ -24,6 +24,8 @@ import 'literal_scanner.dart';
 /// server's), the country list (checked below), zone names (written in
 /// English, French and Swedish there), a map style and a web script.
 const _dataFiles = {
+  // v0.18.192: the contract's default card texts in sv/fr/en (data).
+  'lib/core/config/searching_sheet_settings.dart',
   'lib/core/api/in_process_mock_client.dart',
   'lib/core/api/in_process_mock_client_catalog.dart',
   'lib/core/api/in_process_mock_client_pricing.dart',
@@ -39,6 +41,8 @@ const _dataFiles = {
 };
 
 const _allowed = <String, Set<String>>{
+  // v0.18.192: the game's brand name, the same in every app language.
+  'Movera Park brand (owner 2026-11-30)': {'Movera Park'},
   // Owner 2026-11-23 (games): Stockholm place names in quiz answers, the
   // same in every app language (lib/.../games/quiz_game.dart).
   'Stockholm quiz place names (owner 2026-11-23)': {
