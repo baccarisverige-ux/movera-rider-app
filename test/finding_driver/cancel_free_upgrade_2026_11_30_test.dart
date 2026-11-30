@@ -21,6 +21,7 @@ import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:smooth_sheets/smooth_sheets.dart';
 
 /// Bug 2026-11-30 (owner "Yes, fix both"; Rules
 /// audits/cancel-free-bug-2026-11-30.md) and owner 2026-11-30 "Also can show
@@ -302,5 +303,98 @@ void main() {
     }
     expect(popup, findsNothing);
     expect(tones.played.length, 1);
+  });
+
+  testWidgets('bug 2026-11-30: the popup is the top layer, fully visible '
+      'above the searching sheet (iPhone 15, bottom inset 34)', (tester) async {
+    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    tester.view.padding = const FakeViewPadding(top: 59 * 3, bottom: 34 * 3);
+    addTearDown(tester.view.reset);
+    AppTones.debugCreate = _Tones.new;
+    addTearDown(() {
+      AppTones.debugCreate = null;
+      AppTones.debugReset();
+    });
+    server.timedOffer = true;
+    const staging = AppEnv(
+      flavor: AppFlavor.staging,
+      apiBaseUrl: 'https://api.example.test',
+    );
+    await openFinding(
+      tester,
+      'cf-4',
+      api: ApiClient(client: server, env: staging),
+    );
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    final popup = find.byKey(const ValueKey('upgrade-popup'));
+    expect(popup, findsOneWidget);
+    Rect sheetBox() => tester.getRect(
+      find
+          .descendant(of: find.byType(Sheet), matching: find.byType(SizedBox))
+          .first,
+    );
+    final rect = tester.getRect(popup);
+    // Fully visible on the screen, below the status bar, above the inset.
+    expect(rect.top, greaterThanOrEqualTo(59));
+    expect(rect.bottom, lessThanOrEqualTo(852 - 34));
+    expect(rect.left, greaterThanOrEqualTo(0));
+    expect(rect.right, lessThanOrEqualTo(393));
+    // Owner 2026-11-30: the sheet slid down off the screen.
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(sheetBox().top, greaterThanOrEqualTo(852));
+    // Top layer: a tap on Switch reaches the popup, nothing is over it.
+    final sw = find.descendant(of: popup, matching: find.text('Switch'));
+    final hit = tester.hitTestOnBinding(tester.getCenter(sw));
+    final popupBox = tester.renderObject(popup);
+    expect(hit.path.any((e) => identical(e.target, popupBox)), isTrue);
+    // X: the popup closes and the sheet comes back up.
+    await tester.tap(find.byKey(const ValueKey('upgrade-popup-close')));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(popup, findsNothing);
+    expect(sheetBox().top, lessThan(852 - 300));
+  });
+
+  Future<void> staged(WidgetTester tester, String id) async {
+    AppTones.debugCreate = _Tones.new;
+    addTearDown(() {
+      AppTones.debugCreate = null;
+      AppTones.debugReset();
+    });
+    server.timedOffer = true;
+    const staging = AppEnv(
+      flavor: AppFlavor.staging,
+      apiBaseUrl: 'https://api.example.test',
+    );
+    await openFinding(
+      tester,
+      id,
+      api: ApiClient(client: server, env: staging),
+    );
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+  }
+
+  testWidgets('bug 2026-11-30: the popup is remembered per trip id; a '
+      'reopened app (same trip) never shows it again', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'upgrade_popup_shown_trip': 'cf-5',
+    });
+    await staged(tester, 'cf-5');
+    expect(find.byKey(const ValueKey('upgrade-popup')), findsNothing);
+  });
+
+  testWidgets('bug 2026-11-30: showing the popup stores the trip id', (
+    tester,
+  ) async {
+    await staged(tester, 'cf-6');
+    expect(find.byKey(const ValueKey('upgrade-popup')), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('upgrade_popup_shown_trip'), 'cf-6');
   });
 }

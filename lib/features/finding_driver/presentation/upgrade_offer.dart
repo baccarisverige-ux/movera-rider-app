@@ -239,6 +239,7 @@ class _UpgradeCountdownCardState extends State<UpgradeCountdownCard> {
         ? 0.0
         : (left / q.validitySeconds).clamp(0.0, 1.0);
     final price = formatMoney(q.fare!);
+    if (!widget.showCountdown) return _compact(context, q, price);
     return Container(
       key: const ValueKey('upgrade-countdown-card'),
       padding: const EdgeInsets.all(14),
@@ -339,6 +340,68 @@ class _UpgradeCountdownCardState extends State<UpgradeCountdownCard> {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  /// Bug 2026-11-30 (owner v3 look, upgrade-popup-v3-en.png): the cancel
+  /// sheet's card is compact: a plain blue bolt (no filled tile), the
+  /// offer line, then the new price with Switch on the same row; no timer.
+  Widget _compact(BuildContext context, UpgradeQuote q, String price) {
+    final l10n = context.l10n;
+    return Container(
+      key: const ValueKey('upgrade-countdown-card'),
+      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: upgradeBlue, width: 1.5),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          const _CalmPulse(
+            key: ValueKey('upgrade-bolt'),
+            child: Icon(
+              Icons.bolt_rounded,
+              key: ValueKey('upgrade-bolt-plain'),
+              size: 24,
+              color: upgradeBlue,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.scTakingLongUpgrade(
+                    widget.categoryName,
+                    _plus(q.difference!),
+                  ),
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    height: 1.3,
+                    color: CancelLook.ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  q.etaMinutes == null
+                      ? l10n.scTakingLongNewPriceNoEta(price)
+                      : l10n.scTakingLongNewPrice(price, '${q.etaMinutes}'),
+                  style: GoogleFonts.poppins(
+                    fontSize: 12.5,
+                    color: CancelLook.grey,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          _SwitchPill(onTap: widget.onSwitch),
         ],
       ),
     );
@@ -669,8 +732,9 @@ class _UpgradePopupCardState extends State<UpgradePopupCard> {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFDCE6F5)),
+        // Owner 2026-11-30: a blue frame like the cancel-sheet card.
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: upgradeBlue, width: 2),
         boxShadow: const [
           BoxShadow(
             color: Color(0x140B2A5B),
@@ -691,20 +755,17 @@ class _UpgradePopupCardState extends State<UpgradePopupCard> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0xFFE8F0FE),
-                ),
-                child: const Icon(
+              // Owner 2026-11-30: a plain blue bolt, no tile.
+              const Padding(
+                padding: EdgeInsets.only(top: 2),
+                child: Icon(
                   Icons.bolt_rounded,
+                  key: ValueKey('upgrade-popup-bolt'),
                   color: upgradeBlue,
-                  size: 26,
+                  size: 28,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

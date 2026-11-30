@@ -32,6 +32,8 @@ import 'package:movera_rider/features/ride_selection/presentation/select_ride.da
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/features/finding_driver/presentation/ride_cancelled_sheet.dart';
 import 'package:movera_rider/features/finding_driver/presentation/upgrade_offer.dart';
+import 'package:movera_rider/features/finding_driver/presentation/finding_route_fit.dart';
+import 'package:movera_rider/features/finding_driver/application/upgrade_popup_memory.dart';
 import 'package:movera_rider/core/config/api_rider_config_repository.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
@@ -277,6 +279,7 @@ class _FindingDriversState extends State<FindingDrivers>
   /// v0.18.191 (contract.json#cancelFreeAnyTime.popup): the floating card
   /// shows once per search, until [_popupUntil] (the server's seconds).
   bool _popupShown = false;
+  DateTime? _upgradeAvailableAt;
   DateTime? _popupUntil;
   int _popupSeconds = 0;
   Timer? _popupTimer;
@@ -531,6 +534,7 @@ class _FindingDriversState extends State<FindingDrivers>
 
   Future<void> _handleTerminal(RideStatus status) async {
     if (!mounted || _leaving) return;
+    unawaited(UpgradePopupMemory.clear());
     if (status == RideStatus.cancelledByRider && _match.cancelled) {
       // RC-03: the server confirmed a cancel that was waiting offline.
       await _finishCommittedCancel();
@@ -760,6 +764,7 @@ class _FindingDriversState extends State<FindingDrivers>
   /// never the cancel flow.
   Future<void> _openCompleted(RideStatus status) async {
     if (!mounted || _leaving) return;
+    unawaited(UpgradePopupMemory.clear());
     _leaving = true;
     _editingPickup = false;
     final rideId = _match.ownedRideId ?? AppScope.instance.ride.rideId;
@@ -1117,7 +1122,9 @@ class _FindingDriversState extends State<FindingDrivers>
               top: 0,
               left: 0,
               right: 0,
-              bottom: mapReserve,
+              // Owner 2026-11-30: with the popup the sheet slides away and
+              // the map takes the whole screen.
+              bottom: _popupOn ? 0 : mapReserve,
               child: RepaintBoundary(
                 // G25 step A: on native the parked map stays mounted.
                 child: ParkableMap(
@@ -1183,29 +1190,6 @@ class _FindingDriversState extends State<FindingDrivers>
                 left: 12,
                 bottom: mapReserve + 24,
                 child: const ApproximateRouteBadge(),
-              ),
-            if (_popupUntil != null &&
-                _upgrade != null &&
-                !_upgrade!.isRaise &&
-                !_editingPickup &&
-                !_mapParked)
-              Positioned(
-                left: 16,
-                right: 16,
-                bottom: mapReserve + 16,
-                child: PointerInterceptor(
-                  child: UpgradePopupCard(
-                    quote: _upgrade!,
-                    categoryName: upgradeCategoryName(_upgrade!.toCategoryId!),
-                    until: _popupUntil!,
-                    seconds: _popupSeconds,
-                    onClose: _closeUpgradePopup,
-                    onSwitch: () {
-                      _closeUpgradePopup();
-                      unawaited(_switchUpgrade(context));
-                    },
-                  ),
-                ),
               ),
             if (_editingPickup) ..._editLayers(media, mapReserve),
             if (!_editingPickup)
@@ -1292,84 +1276,120 @@ class _FindingDriversState extends State<FindingDrivers>
                 ),
               ),
             if (!_editingPickup)
-              SheetViewport(
-                child: Sheet(
-                  controller: _sheetController,
-                  initialOffset: SheetOffset.absolute(_minSheet(media)),
-                  physics: MoveraSheetMotion.physics,
-                  snapGrid: SheetSnapGrid(
-                    snaps: [
-                      SheetOffset.absolute(_minSheet(media)),
-                      SheetOffset.absolute(_maxSheet(media)),
-                    ],
-                    minFlingSpeed: 520,
-                  ),
-                  // N4: a drag on the sheet body moves the sheet (and scrolls
-                  // the body once the sheet is up). Disabled, the body's scroll
-                  // view swallowed every swipe and only the 22 px handle could
-                  // open the sheet, so the raise card's Confirm stayed off
-                  // screen.
-                  scrollConfiguration: const SheetScrollConfiguration(),
-                  child: PointerInterceptor(
-                    child: SizedBox(
-                      height: _maxSheet(media),
-                      width: double.infinity,
-                      // Owner 2026-11-23: full width, 28 px top, a soft
-                      // upward shadow.
-                      child: DecoratedBox(
-                        key: const ValueKey('finding-sheet-card'),
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(28),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Color(0x1F162C36),
-                              blurRadius: 24,
-                              offset: Offset(0, -6),
+              // Owner 2026-11-30: while the upgrade popup shows, the sheet
+              // slides down off the screen (map + popup only) and comes
+              // back to where it was when the popup closes.
+              IgnorePointer(
+                key: const ValueKey('finding-sheet-slide'),
+                ignoring: _popupOn,
+                child: AnimatedSlide(
+                  offset: _popupOn ? const Offset(0, 1) : Offset.zero,
+                  duration: MoveraDurations.large,
+                  curve: MoveraCurves.open,
+                  child: SheetViewport(
+                    child: Sheet(
+                      controller: _sheetController,
+                      initialOffset: SheetOffset.absolute(_minSheet(media)),
+                      physics: MoveraSheetMotion.physics,
+                      snapGrid: SheetSnapGrid(
+                        snaps: [
+                          SheetOffset.absolute(_minSheet(media)),
+                          SheetOffset.absolute(_maxSheet(media)),
+                        ],
+                        minFlingSpeed: 520,
+                      ),
+                      // N4: a drag on the sheet body moves the sheet (and scrolls
+                      // the body once the sheet is up). Disabled, the body's scroll
+                      // view swallowed every swipe and only the 22 px handle could
+                      // open the sheet, so the raise card's Confirm stayed off
+                      // screen.
+                      scrollConfiguration: const SheetScrollConfiguration(),
+                      child: PointerInterceptor(
+                        child: SizedBox(
+                          height: _maxSheet(media),
+                          width: double.infinity,
+                          // Owner 2026-11-23: full width, 28 px top, a soft
+                          // upward shadow.
+                          child: DecoratedBox(
+                            key: const ValueKey('finding-sheet-card'),
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(28),
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Color(0x1F162C36),
+                                  blurRadius: 24,
+                                  offset: Offset(0, -6),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                        child: Material(
-                          type: MaterialType.transparency,
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(28),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: Column(
-                            children: [
-                              const SizedBox(
-                                width: double.infinity,
-                                height: 22,
-                                child: Center(
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      color: Color(0xFFE7EBEE),
-                                      borderRadius: BorderRadius.all(
-                                        Radius.circular(99),
+                            child: Material(
+                              type: MaterialType.transparency,
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(28),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: Column(
+                                children: [
+                                  const SizedBox(
+                                    width: double.infinity,
+                                    height: 22,
+                                    child: Center(
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          color: Color(0xFFE7EBEE),
+                                          borderRadius: BorderRadius.all(
+                                            Radius.circular(99),
+                                          ),
+                                        ),
+                                        child: SizedBox(width: 36, height: 4),
                                       ),
                                     ),
-                                    child: SizedBox(width: 36, height: 4),
                                   ),
-                                ),
+                                  if (!_match.showPriceBump)
+                                    // Owner 2026-11-23: the approved radar in the
+                                    // car picture's place (same 96 px).
+                                    const SearchingRadar(),
+                                  Expanded(
+                                    child: _panelBody(
+                                      progress,
+                                      copy.headline,
+                                      copy.subtitle,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              if (!_match.showPriceBump)
-                                // Owner 2026-11-23: the approved radar in the
-                                // car picture's place (same 96 px).
-                                const SearchingRadar(),
-                              Expanded(
-                                child: _panelBody(
-                                  progress,
-                                  copy.headline,
-                                  copy.subtitle,
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
                     ),
+                  ),
+                ),
+              ),
+            // Bug 2026-11-30 (owner prod screenshot): the popup sat at
+            // mapReserve (300) while the resting sheet is 332 + the bottom
+            // inset, so the sheet drew over "Valid" and Switch. It is now the
+            // top layer (after the sheet), over the map, with the sheet slid
+            // away.
+            if (_popupOn)
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: media.padding.bottom + 24,
+                child: PointerInterceptor(
+                  child: UpgradePopupCard(
+                    quote: _upgrade!,
+                    categoryName: upgradeCategoryName(_upgrade!.toCategoryId!),
+                    until: _popupUntil!,
+                    seconds: _popupSeconds,
+                    onClose: _closeUpgradePopup,
+                    onSwitch: () {
+                      _closeUpgradePopup();
+                      unawaited(_switchUpgrade(context));
+                    },
                   ),
                 ),
               ),

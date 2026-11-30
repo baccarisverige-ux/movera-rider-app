@@ -163,6 +163,55 @@ extension _FindingDriversMapPanel on _FindingDriversState {
     _roadApproximate = route.approximate;
     _loadMapBits();
     setState(() {});
+    _fitRoute();
+  }
+
+  /// Owner 2026-11-30: the popup shows (sheet down, map full screen) or not.
+  bool get _popupOn =>
+      _popupUntil != null &&
+      _upgrade != null &&
+      !_upgrade!.isRaise &&
+      !_editingPickup &&
+      !_mapParked;
+
+  /// Owner 2026-11-30 ("Keep map zoom like that by default"): the whole
+  /// route above the sheet and below the top buttons; again after the map
+  /// size changed (popup shown or closed).
+  void _fitRoute() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final controller = _mapController;
+      if (!mounted || controller == null || _mapParked || _editingPickup) {
+        return;
+      }
+      final media = MediaQuery.of(context);
+      final points =
+          _roadRoutePoints ??
+          [
+            _pickupPosition,
+            ..._stops.map((s) => LatLng(s.latitude, s.longitude)),
+            _destinationPosition,
+          ];
+      if (points.isEmpty) return;
+      final mapHeight = _popupOn ? media.size.height : media.size.height - 300;
+      // The popup card (about 190) or the part of the resting sheet below
+      // the map's edge.
+      final bottom = _popupOn
+          ? media.padding.bottom + 24 + 200
+          : math.max(0.0, _minSheet(media) - 300);
+      final fit = findingRouteFit(
+        points: points,
+        viewportHeight: mapHeight,
+        topObstruction: media.padding.top + 64,
+        bottomObstruction: bottom,
+      );
+      unawaited(
+        controller
+            .animateCamera(
+              CameraUpdate.newLatLngBounds(fit.bounds, fit.padding),
+            )
+            .catchError((Object _) {}),
+      );
+    });
   }
 
   /// Deep-fix 2026-11-02: the admin's search step (Dispatch › search
