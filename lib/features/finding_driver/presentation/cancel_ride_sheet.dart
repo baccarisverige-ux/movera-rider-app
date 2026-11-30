@@ -276,9 +276,22 @@ class _CancelRideSheetState extends State<CancelRideSheet> {
         : upgradeFirst
         ? l10n.scSearchingCancel
         : l10n.cancelTrip;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + inset),
-      child: SingleChildScrollView(
+    // Bug 2026-11-30 (owner TestFlight screenshot): the sheet never goes
+    // under the status bar / Dynamic Island: at most the screen minus the
+    // top safe area minus 20. Header and buttons stay fixed; the middle
+    // (upgrade card, reasons, notes) scrolls inside the sheet.
+    // The modal route removes the top padding from MediaQuery, so the
+    // device's own safe area is read from the view.
+    final view = MediaQueryData.fromView(View.of(context));
+    final top = view.padding.top > view.viewPadding.top
+        ? view.padding.top
+        : view.viewPadding.top;
+    final maxHeight = (view.size.height - top - 20).clamp(0.0, double.infinity);
+    return ConstrainedBox(
+      key: const ValueKey('cancel-ride-sheet-body'),
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + inset),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -288,43 +301,54 @@ class _CancelRideSheetState extends State<CancelRideSheet> {
               subtitle: body,
               onClose: _busy ? null : () => _close(false),
             ),
-            if (upgradeFirst) ...[const SizedBox(height: 16), upgrade],
-            // v0.18.191 (owner 2026-11-30 "Also can show at any Time when
-            // try to cancel"): the offer is on the cancel sheet at any time.
-            if (searching &&
-                upgrade != null &&
-                !upgradeFirst &&
-                !_showReasons) ...[
-              const SizedBox(height: 16),
-              upgrade,
-            ],
-            if (reasons.isNotEmpty)
-              CancelReasonList(
-                reasons: reasons,
-                selected: _reason,
-                onSelect: (code) => setState(() => _reason = code),
+            Flexible(
+              child: SingleChildScrollView(
+                key: const ValueKey('cancel-ride-sheet-scroll'),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (upgradeFirst) ...[const SizedBox(height: 16), upgrade],
+                    // v0.18.191 (owner 2026-11-30 "Also can show at any Time when
+                    // try to cancel"): the offer is on the cancel sheet at any time.
+                    if (searching &&
+                        upgrade != null &&
+                        !upgradeFirst &&
+                        !_showReasons) ...[
+                      const SizedBox(height: 16),
+                      upgrade,
+                    ],
+                    if (reasons.isNotEmpty)
+                      CancelReasonList(
+                        reasons: reasons,
+                        selected: _reason,
+                        onSelect: (code) => setState(() => _reason = code),
+                      ),
+                    if (searching &&
+                        widget.onAdjustPickup != null &&
+                        !_busy &&
+                        _reason == CancellationReason.pickupIncorrect.id)
+                      CancelInsteadOffer(
+                        boxKey: const ValueKey('cancel-adjust-pickup-offer'),
+                        buttonKey: const ValueKey('cancel-adjust-pickup'),
+                        question: l10n.adjustPickupInstead,
+                        action: l10n.liveAdjustPickupButton,
+                        onTap: () {
+                          _close(false);
+                          widget.onAdjustPickup!();
+                        },
+                      ),
+                    if (widget.feeNote != null && !upgradeFirst) ...[
+                      const SizedBox(height: 12),
+                      CancelNote(
+                        text: widget.feeNote!,
+                        noteKey: const ValueKey('cancel-fee-note'),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            if (searching &&
-                widget.onAdjustPickup != null &&
-                !_busy &&
-                _reason == CancellationReason.pickupIncorrect.id)
-              CancelInsteadOffer(
-                boxKey: const ValueKey('cancel-adjust-pickup-offer'),
-                buttonKey: const ValueKey('cancel-adjust-pickup'),
-                question: l10n.adjustPickupInstead,
-                action: l10n.liveAdjustPickupButton,
-                onTap: () {
-                  _close(false);
-                  widget.onAdjustPickup!();
-                },
-              ),
-            if (widget.feeNote != null && !upgradeFirst) ...[
-              const SizedBox(height: 12),
-              CancelNote(
-                text: widget.feeNote!,
-                noteKey: const ValueKey('cancel-fee-note'),
-              ),
-            ],
+            ),
             const SizedBox(height: 18),
             CancelMainButton(
               key: const ValueKey('cancel-ride-keep'),

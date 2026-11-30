@@ -70,6 +70,7 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
     _popupTimer?.cancel();
     _popupTimer = Timer(Duration(seconds: seconds), _closeUpgradePopup);
     if (quote.popupSound) unawaited(AppTones.playUpgradeOffer());
+    _fitRoute();
   }
 
   void _closeUpgradePopup() {
@@ -77,6 +78,7 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
     _popupTimer = null;
     if (!mounted || _popupUntil == null) return;
     setState(() => _popupUntil = null);
+    _fitRoute();
   }
 
   /// "Byt": confirm (mockup c), then the switch; a price that ran out shows
