@@ -1,6 +1,6 @@
 {
   "contract": "movera",
-  "version": "0.18.182",
+  "version": "0.18.190",
   "note": "Canonical cross-app contract for Rider, Driver and Admin. Frontend-only today; a future single backend implements it. Every app ships an identical copy under contracts/ and runs contract tests against it.",
   "wire": {
     "ids": {
@@ -12333,6 +12333,138 @@
         "sv": "PIN (gammal — ställs per område i Dispatch › Säkerhet)",
         "fr": "PIN (ancien — réglé par zone dans Dispatch › Sécurité)",
         "en": "PIN (old — set per zone in Dispatch › Safety)"
+      }
+    }
+  },
+  "carCatalogue": {
+    "since": "0.18.183",
+    "note": "v0.18.183 (car make/model picker; owner 2026-11-28 \"car make/model picker on driver 'Lägg till bil' = common SE+FR taxi cars, searchable, admin can add more, 'Annat' lets driver type\", \"the TYPED text is saved as is\"; Rules plan/PLAN-0.18.178-car-catalogue.md; Rule 0; X-Api-Version stays `0.5`; additive, optional; server migration 0145): the catalogue is a help to pick; make/model are always the stored strings; makeId/modelId null means the driver typed it (Annat). The server never refuses a car because it is not in the list. No enum.",
+    "ids": "Text ids, fixed in the seed file (never computed at boot, never changed by a rename): makeId = slug(make) (NFKD, accents removed, lower case, '+' is read as ' plus ', every run of characters other than a-z0-9 becomes '-' (no '-' at either end), e.g. Škoda -> skoda, Mercedes-Benz -> mercedes-benz); modelId = makeId + '.' + slug(model) (e.g. volkswagen.id-4). An admin-added row gets 'a-' + a random UUID. Pattern ^[a-z0-9][a-z0-9.-]{0,79}$.",
+    "driverRead": "GET /driver/car-catalogue (driver auth) -> CarCatalogue { version, attribution, makes: [ { makeId, name, models: [ { modelId, name } ] } ] }: only rows that are not hidden, makes and models sorted by name (accents kept). version grows on every admin change; the answer carries ETag \"<version>\" and If-None-Match answers 304, so the app keeps a cached copy. If the call fails the app's fields work as plain text (never blocks adding a car).",
+    "vehicleIds": "VehicleRequest.makeId / modelId and Vehicle.makeId / modelId are optional (null or missing = typed by hand = 'other'). POST /driver/vehicles with a makeId: it must exist (hidden rows count, an old app cache) else 400 invalid_request reason unknown_make; the stored make string becomes the catalogue name (uniform spelling). A modelId must belong to that make, else 400 invalid_request reason unknown_model; it needs a makeId. With no ids the typed make/model are stored as today (trimmed, 1-80 characters).",
+    "adminVehicle": "PATCH /admin/vehicles/{vehicleId} also takes makeId / modelId (nullable). Changing make by hand without sending makeId in the same call clears make_id AND model_id (the text is no longer the catalogue's); changing only model clears model_id.",
+    "admin": "GET /admin/car-catalogue (drivers.read): every make with its models, hidden rows included, each with source eea | admin and hidden. POST /admin/car-catalogue/makes { name } and POST /admin/car-catalogue/makes/{makeId}/models { name } (vehicles.edit, audit): a name that already exists under the same parent (case- and accent-insensitive, hidden rows included) is 409 conflict reason make_exists / model_exists with details [id, hidden or shown], nothing is created. PATCH /admin/car-catalogue/makes/{makeId} and /admin/car-catalogue/models/{modelId} { name?, hidden? } (vehicles.edit, audit). A rename changes the catalogue only: the make/model strings stored on existing cars are never changed. No DELETE (Rule 21: hide, never delete).",
+    "seed": "The starter rows (40 makes, 317 models, source eea) ship in the server image (data/car-catalogue) and are loaded at boot after migrate with INSERT ... ON CONFLICT (id) DO NOTHING: a re-seed only adds ids it has never seen and never writes name or hidden of an existing row, so an admin rename or hide is never undone.",
+    "search": "Apps match the search accent- and case-insensitively on the name (skoda finds Škoda).",
+    "pickerClose": "Driver picker (owner 2026-11-28): closing the sheet (✕, swipe down, back) or keyboard Klar while the list shows at least one match changes nothing (the field keeps its previous value and ids). Only when NOTHING matches is the typed text saved as is (ids null). Empty search + close = unchanged. A catalogue row is chosen only by tapping it. The bottom row 'Annat – skriv själv' (empty search) / 'Använd ”{query}”' (with text) is always there.",
+    "attribution": {
+      "en": "Contains data from the European Environment Agency (EEA), CO2 monitoring of new passenger cars, CC BY 4.0.",
+      "fr": "Contient des données de l'Agence européenne pour l'environnement (AEE), suivi du CO2 des voitures neuves, CC BY 4.0.",
+      "sv": "Innehåller data från Europeiska miljöbyrån (EEA), CO2-övervakning av nya personbilar, CC BY 4.0."
+    },
+    "source": "EEA 'Monitoring of CO2 emissions from passenger cars' (2010-2025), licence on the EEA page: 'License CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Copyright holder: Directorate-General for Climate Action (DG-CLIMA).' (read 2026-11-28). Movera editorial short list of common SE/FR taxi and VTC cars.",
+    "driver": "Driver app: Märke and Modell on both add-car screens (fleet Lägg till bil and onboarding Lägg till fordon) open the picker; the onboarding draft keeps makeId/modelId and sends them.",
+    "rider": "Rider app not affected: it shows the make/model strings it already receives; makeId/modelId are not sent to riders."
+  },
+  "smsProviders": {
+    "since": "0.18.184",
+    "note": "v0.18.184 (SMS company Infobip first, 46elks as backup; owner 2026-11-26 \"Am going to change company sms to infobip\", \"Infobip + 46elks en secours (Recommandé)\", then 2026-11-29 \"Switch to Infobip now\", order \"Infobip first, 46elks backup\"; was drafted as 0.18.168; Rule 0; X-Api-Version stays `0.5`; additive, optional; no migration; follows v0.18.183): the sign-in code SMS (contract.json#smsSignIn) and the SOS contacts SMS (contract.json#sosContactsSms.send) go out through two companies, one try each, the second only when the first surely did not take the SMS. Default order: Infobip first, 46elks as backup. Infobip is used only when its keys are set, so with no Infobip keys every SMS goes out with 46elks as before. The order can be changed per country by an admin for the sign-in codes; the SOS contacts SMS use defaultOrder.",
+    "providers": [
+      "infobip",
+      "46elks"
+    ],
+    "defaultOrder": [
+      "infobip",
+      "46elks"
+    ],
+    "serverKeys": {
+      "infobip": [
+        "INFOBIP_BASE_URL",
+        "INFOBIP_API_KEY"
+      ],
+      "46elks": [
+        "ELKS_API_USERNAME",
+        "ELKS_API_PASSWORD"
+      ]
+    },
+    "serverKeysNote": "Names of the server's environment variables only (values are set by the owner on the server host, never in a repository). INFOBIP_BASE_URL is the account's own API address (like xxxxx.api.infobip.com, https assumed); INFOBIP_API_KEY is sent as `Authorization: App <key>`. A company whose keys are not all set is skipped; only one company set = that company alone; none set = no SMS sender (smsSignIn.active as before). SMS_SENDER_NAME (smsSignIn.sender rules) is the sender name for both companies.",
+    "infobip": "Infobip SMS API v3: POST {INFOBIP_BASE_URL}/sms/3/messages, header `Authorization: App <key>`, JSON { messages: [ { sender, destinations: [ { to } ], content: { text } } ] }, the number without its +. Accepted: a 2xx answer whose message status group is not REJECTED (the messageId is kept as the provider reference). Same time limit as 46elks.",
+    "setting": "CountryRules.smsSignIn.providerOrder (country standard) and CountryRules.smsSignInOtherCountries.providerOrder (home country standard, super admins, the numbers of every other country): 1 or 2 different values of providers, first tried first. Missing or wrong = defaultOrder. Another value, a repeat, an empty list or more than 2: 400 invalid_request, reason invalid_document. Admin › Pricing › Tips & limits per country, on the cards \"Real SMS sign-in codes\" and \"SMS sign-in, other countries\", field \"SMS company order\" with an i text.",
+    "fallback": "One try per company, in the order. The next company that has keys gets the same SMS once only when the first SURELY did not take it: an error answer (4xx, 5xx, a wrong key), a 2xx whose message is REJECTED, or no connection at all (the name did not resolve, the connection was refused). A time-out or a connection cut after the request was sent may mean the SMS went out: no other company is asked (never two SMS for one code) and the answer is as before (smsSignIn.delivery: 503 sms_not_sent). When a company took it, no other company is asked. A company in the order without keys is skipped; when no company of the order has keys, a company that has keys sends it (an order never leaves a country without codes). When none took it: 503 sms_not_sent as before.",
+    "logs": "sms_outbox.provider is the company that took the SMS (infobip or 46elks), or the last one tried when none did. The log line says which company was used and whether a backup was needed, never the number, the text or the code.",
+    "driver": "Driver app: no change (the sign-in screen and its answers are the same).",
+    "rider": "Rider app: no change (the sign-in screen and its answers are the same).",
+    "admin": "Admin › Pricing › Tips & limits per country: \"SMS company order\" on both SMS cards (Infobip then 46elks by default, or the other way, or one alone), with an i text."
+  },
+  "cashAlwaysOn": {
+    "since": "0.18.185",
+    "note": "v0.18.185 (job 0.18.180, cash always on; owner 2026-11-06/2026-11-28 \"Remove accept cash and put in cathegories but allways on cannot change off\", \"Write nothing only keep it on cant turn it off\"; Rules plan/PLAN-0.18.180-cash-always-on.md, plan/NUMBERS.md; Rule 0; RULE D pay-in-car launch; X-Api-Version stays `0.5`; text only: no schema change, no openapi part, no migration; follows v0.18.184): pay in car (cash) is **always on for every driver; the driver cannot turn it off**. The driver app no longer has the \"Kontantresor\" switch on the Home Idag sheet and never hides a cash offer; Ride preferences shows a locked row with the existing text \"Kontantresor\" (on, not tappable, no new text). The server has no cash opt-out and stores nothing for it: every driver is a candidate for a pay-in-car trip; the only stop is the owes-limit (`debtModel.driverOwes.cashOffers`). Admin: no setting (always on). Rider: no change (`contract.json#cashAlwaysOn`).",
+    "rule": "Pay in car (cash) is always on for every driver; the driver cannot turn it off. Before v0.18.185 the driver app had an in-memory \"Kontantresor\" switch on the Home Idag sheet that hid cash offers on the phone (the server never knew it); with pay in car the only launch payment method (RULE D) that switch off meant no trips at all.",
+    "server": "No field, no setting, no migration: the server never had a cash opt-out. Every driver is a candidate for a pay-in-car trip in every dispatch round (Exclusive, Radar pool, on-trip / next-trip, booked rides); the only stop is the owes-limit (debtModel.driverOwes.cashOffers), which is not the driver's choice.",
+    "driver": "Driver app: the Home Idag sheet \"Kontantresor\" switch is gone; no cash offer is hidden on the phone (DriverOfferPreferences.acceptsCash stays, always true, and no filter reads it). Ride preferences shows a full-width locked row above the ride-type grid with the existing text \"Kontantresor\" (cashRides), a checked box and a lock, not tappable, not counted in \"{n} av {m} aktiva\". No new text (owner \"Write nothing\").",
+    "admin": "Admin: not affected; no setting (owner: always on). The owes-limit pages are unchanged.",
+    "rider": "Rider app: not affected; pay in car is shown as before."
+  },
+  "dispatchReoffer": {
+    "since": "0.18.190",
+    "note": "v0.18.190 (dispatch: coming back to a driver; owner 2026-11-29 \"add if driver decline exclusive can come back on radar or not and if decline radar can come back or not and how come back and must go others first how many and if come back can add time to come back or not !! Also add overview of each fonctionnalites selected\", 2026-11-30 \"Yes, build\"; Rules plan/PLAN-dispatch-reoffer.md, plan/NUMBERS.md; Rule 0; X-Api-Version stays `0.5`; additive, optional; no migration; openapi part 2050; follows v0.18.185): new optional **`DispatchDocument.reoffer`** { afterExclusive, afterRadar, as, othersFirst { on, drivers }, waitSeconds } (per zone, Admin › Dispatch › Radar · Exclusive \"Coming back to a driver\"): after a driver declined or let an offer of the trip run out, may the trip come back to him in this search, as which kind, after how many other drivers and after how long. Order: reaskLimit (hard limit) always wins; then a No for the kind he passed; then othersFirst and waitSeconds must both be met; then he comes back only as `as`. **Missing `reoffer` = the behaviour before v0.18.190 exactly**, and the defaults (Yes, Yes, either, othersFirst off, no wait) give the same rounds. The admin also shows an Overview line and a \"What will happen\" timeline computed from the zone's values (admin only). Driver and rider apps: no change (a comeback is a normal Exclusive or Radar offer) (`contract.json#dispatchReoffer`).",
+    "defaults": {
+      "afterExclusive": true,
+      "afterRadar": true,
+      "as": "either",
+      "othersFirst": {
+        "on": false,
+        "drivers": 2
+      },
+      "waitSeconds": 0
+    },
+    "ranges": {
+      "othersFirstDrivers": [
+        1,
+        10
+      ],
+      "waitSeconds": [
+        0,
+        600
+      ]
+    },
+    "asValues": [
+      "either",
+      "exclusive",
+      "radar"
+    ],
+    "rule": "A pass = an offer of this trip in this search that the driver declined or let run out (expired, also called ignored); a withdrawn offer is not a pass. For each driver who passed, in this order: (a) DispatchDocument.reaskLimit reached: he is never asked again in this search (hard limit, wins always); (b) he passed an Exclusive and afterExclusive is false, or he passed a Radar offer and afterRadar is false: he is never asked again in this search; (c) othersFirst.on and fewer than othersFirst.drivers OTHER drivers were sent an offer of this trip since his last pass was sent, or waitSeconds > 0 and fewer than waitSeconds have gone by since his last pass (its answer, or its expiry): not in this round (both must be met); (d) else he may come back, only as `as`: either = as before v0.18.190 (Radar rounds show him again; an Exclusive is not asked again to the same driver except, with Radar off, the ask-again cycle after exclusive.reaskAfterSeconds); radar = Radar rounds only; exclusive = Exclusive offers only (asked again, best first, even though he was asked before).",
+    "legacy": "Missing reoffer = the behaviour before v0.18.190 exactly. exclusive.reaskAfterSeconds keeps its meaning (the Radar-off ask-again wait) and is used only while reoffer.as is either (or missing).",
+    "server": "movera-server src/dispatch/reoffer.ts (pure gate) + runtime/rounds.ts: the passes are read from the offers table of this search (rule 33, one query, only when reoffer is set); blocked drivers are left out of the round; a round that can only wait on a driver's waitSeconds is due when that wait ends (not later). No migration, no new route.",
+    "admin": "Admin › Dispatch › Radar · Exclusive: Overview (one line of chips: what is on and its values), What will happen (timeline from the zone's values: start, Exclusive drivers and seconds, steps, if all say no, Radar drivers and seconds, repeat, coming back, end), and the card \"Coming back to a driver\" under Exclusive: Ask one driver at most (the same reaskLimit as Rules), After an Exclusive he declined or ignored Yes/No, After a Radar offer he declined or ignored Yes/No, How it comes back (Either as before / As Exclusive / As Radar), Other drivers first (on/off, 1-10), Wait before it comes back (on/off, 0-600 s), and a How they combine note. The admin writes reoffer only once one of these is changed.",
+    "driver": "Driver app: no change (a comeback is a normal Exclusive or Radar offer).",
+    "rider": "Rider app: no change.",
+    "texts": {
+      "en": {
+        "title": "Coming back to a driver",
+        "afterExclusive": "After an Exclusive he declined or ignored",
+        "afterRadar": "After a Radar offer he declined or ignored",
+        "as": "How it comes back",
+        "asEither": "As before",
+        "asExclusive": "As Exclusive",
+        "asRadar": "As Radar",
+        "othersFirst": "Other drivers first",
+        "waitSeconds": "Wait before it comes back",
+        "combine": "How they combine: \"Ask one driver at most\" is the hard limit and always wins. A \"No\" above stops it after the first time. \"Other drivers first\" and the wait must BOTH be met before it comes back."
+      },
+      "sv": {
+        "title": "Tillbaka till en förare",
+        "afterExclusive": "Efter en Exklusiv han nekade eller missade",
+        "afterRadar": "Efter ett Radar-erbjudande han nekade eller missade",
+        "as": "Hur den kommer tillbaka",
+        "asEither": "Som förut",
+        "asExclusive": "Som Exklusiv",
+        "asRadar": "Som Radar",
+        "othersFirst": "Andra förare först",
+        "waitSeconds": "Vänta innan den kommer tillbaka",
+        "combine": "Så fungerar de ihop: \"Fråga en förare högst\" är den hårda gränsen och vinner alltid. Ett \"Nej\" ovan stoppar efter första gången. \"Andra förare först\" och väntan måste BÅDA vara uppfyllda innan den kommer tillbaka."
+      },
+      "fr": {
+        "title": "Retour vers un chauffeur",
+        "afterExclusive": "Après une Exclusive refusée ou ignorée",
+        "afterRadar": "Après une offre Radar refusée ou ignorée",
+        "as": "Comment elle revient",
+        "asEither": "Comme avant",
+        "asExclusive": "En Exclusive",
+        "asRadar": "En Radar",
+        "othersFirst": "D'autres chauffeurs d'abord",
+        "waitSeconds": "Attente avant le retour",
+        "combine": "Comment ils se combinent : « Demander au plus » est la limite stricte et gagne toujours. Un « Non » ci-dessus arrête après la première fois. « D'autres chauffeurs d'abord » et l'attente doivent TOUS LES DEUX être remplis avant le retour."
       }
     }
   }
