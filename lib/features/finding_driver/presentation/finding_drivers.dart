@@ -33,6 +33,7 @@ import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/features/finding_driver/presentation/ride_cancelled_sheet.dart';
 import 'package:movera_rider/features/finding_driver/presentation/upgrade_offer.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_route_fit.dart';
+import 'package:movera_rider/features/finding_driver/application/upgrade_popup_memory.dart';
 import 'package:movera_rider/core/config/api_rider_config_repository.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
@@ -278,6 +279,7 @@ class _FindingDriversState extends State<FindingDrivers>
   /// v0.18.191 (contract.json#cancelFreeAnyTime.popup): the floating card
   /// shows once per search, until [_popupUntil] (the server's seconds).
   bool _popupShown = false;
+  DateTime? _upgradeAvailableAt;
   DateTime? _popupUntil;
   int _popupSeconds = 0;
   Timer? _popupTimer;
@@ -532,6 +534,7 @@ class _FindingDriversState extends State<FindingDrivers>
 
   Future<void> _handleTerminal(RideStatus status) async {
     if (!mounted || _leaving) return;
+    unawaited(UpgradePopupMemory.clear());
     if (status == RideStatus.cancelledByRider && _match.cancelled) {
       // RC-03: the server confirmed a cancel that was waiting offline.
       await _finishCommittedCancel();
@@ -761,6 +764,7 @@ class _FindingDriversState extends State<FindingDrivers>
   /// never the cancel flow.
   Future<void> _openCompleted(RideStatus status) async {
     if (!mounted || _leaving) return;
+    unawaited(UpgradePopupMemory.clear());
     _leaving = true;
     _editingPickup = false;
     final rideId = _match.ownedRideId ?? AppScope.instance.ride.rideId;

@@ -48,21 +48,37 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
     if (!mounted) return;
     final quote = json == null ? null : UpgradeQuote.fromJson(json);
     _upgradeNextTry = DateTime.now().add(wait ?? const Duration(seconds: 30));
+    // The server's own "not yet" time: the popup never shows before it.
+    if (wait != null) _upgradeAvailableAt = DateTime.now().add(wait!);
     if (json == null && wait == null) _upgradeOff = current == null;
     setState(() => _upgrade = quote);
-    _maybeShowUpgradePopup(quote);
+    unawaited(_maybeShowUpgradePopup(quote));
   }
 
   /// v0.18.191 (contract.json#cancelFreeAnyTime.popup; owner 2026-11-30
   /// mockup v3 "Yes, build"): the first in-search offer of this search
   /// floats over the map for the server's seconds (default 25), with one
   /// soft sound if the zone wants it; it closes by itself.
-  void _maybeShowUpgradePopup(UpgradeQuote? quote) {
+  ///
+  /// Bug 2026-11-30: only an in-search quote that carries the popup data
+  /// (the cancel sheet's never does), only once the server's upgrade step
+  /// time is reached ([_upgradeAvailableAt] from its "not yet" answer), and
+  /// once per trip id, also after a restart ([UpgradePopupMemory]).
+  Future<void> _maybeShowUpgradePopup(UpgradeQuote? quote) async {
     final seconds = quote?.popupSeconds;
     if (_popupShown || quote == null || quote.isRaise || seconds == null) {
       return;
     }
+    final availableAt = _upgradeAvailableAt;
+    if (availableAt != null && DateTime.now().isBefore(availableAt)) return;
+    final tripId = (_match.ownedRideId ?? AppScope.instance.ride.rideId ?? '')
+        .trim();
     _popupShown = true;
+    if (tripId.isNotEmpty && await UpgradePopupMemory.shownFor(tripId)) {
+      return;
+    }
+    if (!mounted || _leaving) return;
+    if (tripId.isNotEmpty) unawaited(UpgradePopupMemory.markShown(tripId));
     _popupSeconds = seconds;
     setState(
       () => _popupUntil = DateTime.now().add(Duration(seconds: seconds)),
@@ -230,6 +246,7 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
   Future<void> _finishCommittedCancel() async {
     // The ride is over; nothing deferred may navigate from here on.
     _leaving = true;
+    unawaited(UpgradePopupMemory.clear());
     _terminalPending = null;
     _matchedPending = false;
     setState(() {});

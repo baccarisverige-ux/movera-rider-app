@@ -358,4 +358,43 @@ void main() {
     expect(popup, findsNothing);
     expect(sheetBox().top, lessThan(852 - 300));
   });
+
+  Future<void> staged(WidgetTester tester, String id) async {
+    AppTones.debugCreate = _Tones.new;
+    addTearDown(() {
+      AppTones.debugCreate = null;
+      AppTones.debugReset();
+    });
+    server.timedOffer = true;
+    const staging = AppEnv(
+      flavor: AppFlavor.staging,
+      apiBaseUrl: 'https://api.example.test',
+    );
+    await openFinding(
+      tester,
+      id,
+      api: ApiClient(client: server, env: staging),
+    );
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+  }
+
+  testWidgets('bug 2026-11-30: the popup is remembered per trip id; a '
+      'reopened app (same trip) never shows it again', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'upgrade_popup_shown_trip': 'cf-5',
+    });
+    await staged(tester, 'cf-5');
+    expect(find.byKey(const ValueKey('upgrade-popup')), findsNothing);
+  });
+
+  testWidgets('bug 2026-11-30: showing the popup stores the trip id', (
+    tester,
+  ) async {
+    await staged(tester, 'cf-6');
+    expect(find.byKey(const ValueKey('upgrade-popup')), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('upgrade_popup_shown_trip'), 'cf-6');
+  });
 }
