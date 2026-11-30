@@ -290,4 +290,40 @@ void main() {
           tester.tap(find.byKey(const ValueKey('cancel-reason-plans_changed'))),
     );
   });
+
+  // Owner 2026-11-30 ("when clic pickup incorrect Ask same way to adjust
+  // pickup"): "Adjust pickup instead?" on both cancel sheets, sv and en.
+  testWidgets('adjust pickup shots', skip: _dir == null, (tester) async {
+    for (final lang in ['sv', 'en']) {
+      L10n.use(lang);
+      final pickupText = L10n.current.cancelReasonPickupIncorrect;
+      Future<void> pickPickup() async {
+        await tester.ensureVisible(find.text(pickupText));
+        await tester.pump();
+        await tester.tap(find.text(pickupText));
+        await tester.pump();
+      }
+
+      await shoot(
+        tester,
+        _screen(
+          CancelReasonSheet(
+            phase: CancelPhase.matched,
+            offerDestinationChange: true,
+            offerPickupAdjust: true,
+            note: L10n.current.cancelledNoFee,
+          ),
+        ),
+        'cancel-adjust-pickup/$lang-driver-on-the-way',
+        before: pickPickup,
+      );
+      await shoot(
+        tester,
+        _screen(CancelRideSheet(takingLonger: false, onAdjustPickup: () {})),
+        'cancel-adjust-pickup/$lang-searching',
+        before: pickPickup,
+      );
+    }
+    L10n.use('sv');
+  });
 }

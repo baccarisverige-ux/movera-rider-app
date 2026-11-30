@@ -19,6 +19,7 @@ Future<CancelOutcome> showCancelRideSheet(
   Future<void> Function()? onCancelConfirmed,
   String? feeNote,
   bool offerDestinationChange = false,
+  bool offerPickupAdjust = false,
 }) async {
   // v0.18.186 (contract.json#cancelScreens, mockup "driver on the way"): with
   // a driver on the way it is ONE sheet: the case line, the optional
@@ -28,6 +29,7 @@ Future<CancelOutcome> showCancelRideSheet(
       context,
       phase: phase,
       offerDestinationChange: offerDestinationChange,
+      offerPickupAdjust: offerPickupAdjust,
       subtitle: context.l10n.cancelBodyMatched,
       note: feeNote,
     );
@@ -64,8 +66,9 @@ Future<CancelOutcome> showCancelRideSheet(
     context,
     phase: phase,
     offerDestinationChange: offerDestinationChange,
+    offerPickupAdjust: offerPickupAdjust,
   );
-  if (outcome.changeDestination) return outcome;
+  if (outcome.changeDestination || outcome.adjustPickup) return outcome;
   if (!outcome.cancelled) return const CancelOutcome.keep();
 
   // Legacy callback remains supported, but now fires only after the rider
@@ -93,6 +96,7 @@ Future<bool> showCancelSearchSheet(
   Widget? upgradeCard,
   ValueNotifier<String?>? reasonOut,
   Iterable<String>? publishedReasons,
+  VoidCallback? onAdjustPickup,
 }) async {
   SheetCoordinator.instance.open(RideSheet.cancel);
   final committed = await MoveraSheet.show<bool>(
@@ -109,6 +113,7 @@ Future<bool> showCancelSearchSheet(
       upgradeCard: upgradeCard,
       reasonOut: reasonOut,
       publishedReasons: publishedReasons,
+      onAdjustPickup: onAdjustPickup,
     ),
   );
   SheetCoordinator.instance.close(RideSheet.cancel);
@@ -126,7 +131,13 @@ class CancelRideSheet extends StatefulWidget {
     this.upgradeCard,
     this.reasonOut,
     this.publishedReasons,
+    this.onAdjustPickup,
   });
+
+  /// Owner 2026-11-30 ("when clic pickup incorrect Ask same way to adjust
+  /// pickup"): with "Pickup point is incorrect" picked, "Adjust pickup
+  /// instead?" closes the sheet (nothing cancelled) and runs this.
+  final VoidCallback? onAdjustPickup;
 
   /// v0.18.186 (contract.json#upgradeWhileSearching): the upgrade card the
   /// "taking long" sheet shows (mockup d2); null = no offer.
@@ -278,11 +289,34 @@ class _CancelRideSheetState extends State<CancelRideSheet> {
               onClose: _busy ? null : () => _close(false),
             ),
             if (upgradeFirst) ...[const SizedBox(height: 16), upgrade],
+            // v0.18.191 (owner 2026-11-30 "Also can show at any Time when
+            // try to cancel"): the offer is on the cancel sheet at any time.
+            if (searching &&
+                upgrade != null &&
+                !upgradeFirst &&
+                !_showReasons) ...[
+              const SizedBox(height: 16),
+              upgrade,
+            ],
             if (reasons.isNotEmpty)
               CancelReasonList(
                 reasons: reasons,
                 selected: _reason,
                 onSelect: (code) => setState(() => _reason = code),
+              ),
+            if (searching &&
+                widget.onAdjustPickup != null &&
+                !_busy &&
+                _reason == CancellationReason.pickupIncorrect.id)
+              CancelInsteadOffer(
+                boxKey: const ValueKey('cancel-adjust-pickup-offer'),
+                buttonKey: const ValueKey('cancel-adjust-pickup'),
+                question: l10n.adjustPickupInstead,
+                action: l10n.liveAdjustPickupButton,
+                onTap: () {
+                  _close(false);
+                  widget.onAdjustPickup!();
+                },
               ),
             if (widget.feeNote != null && !upgradeFirst) ...[
               const SizedBox(height: 12),

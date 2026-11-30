@@ -112,6 +112,7 @@ class FindingDrivers extends StatefulWidget {
     required this.price,
     this.currency = Money.defaultCurrency,
     required this.paymentMethod,
+    this.paymentMethodId,
     this.walletAmountMinor = 0,
     this.notes = RideNotes.empty,
     this.stops = const <RouteStop>[],
@@ -181,6 +182,11 @@ class FindingDrivers extends StatefulWidget {
   /// Q7: the trip's currency (its pickup's zone).
   final String currency;
   final String paymentMethod;
+
+  /// The payment method id (`cash`, ...), not the display label in
+  /// [paymentMethod] (bug 2026-11-30: the label "Pay in car" never matched
+  /// 'cash', so the upgrade offer was never asked for). Null: the session's.
+  final String? paymentMethodId;
   final RideNotes notes;
   final RideRealtime? realtime;
 
@@ -1060,6 +1066,22 @@ class _FindingDriversState extends State<FindingDrivers>
     final ok = await _match.answerKeepWaiting(wait: wait);
     if (!mounted) return;
     setState(() {});
+    if (!ok && !wait && !_leaving) {
+      // Bug 2026-11-30 (owner "Yes, fix both"): "Cancel free" never ends on
+      // "did not reach Movera": a refused answer falls back to the normal
+      // free cancel (POST /rides/{id}/cancel), as X › Cancel trip does.
+      SearchCancelResult result;
+      try {
+        result = await _match.cancelSearch();
+      } catch (_) {
+        result = SearchCancelResult.unsent;
+      }
+      if (!mounted) return;
+      if (result == SearchCancelResult.confirmed) {
+        await _finishCommittedCancel();
+        return;
+      }
+    }
     if (!ok) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.l10n.searchStepAnswerFailed)),

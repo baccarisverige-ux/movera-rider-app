@@ -31,13 +31,17 @@ extension FindingDriverUpgrade on FindingDriverController {
   /// [retryAfter] gets the server's wait when the offer starts later.
   Future<Map<String, dynamic>?> fetchUpgradeQuote({
     void Function(Duration wait)? retryAfter,
+    bool cancelSheet = false,
   }) async {
     final id = ownedRideId ?? ride.rideId;
     if (id == null || id.isEmpty || !api.contractWire) return null;
     try {
       return await api.post(
         '/api/v1/trips/${Uri.encodeComponent(id)}/upgrade-quote',
-        body: const <String, dynamic>{},
+        // v0.18.191: from the cancel sheet the offer is there at any time.
+        body: cancelSheet
+            ? const <String, dynamic>{'context': 'cancel_sheet'}
+            : const <String, dynamic>{},
         idempotencyKey: newIdempotencyKey('upgrade-quote'),
       );
     } on ApiError catch (error) {

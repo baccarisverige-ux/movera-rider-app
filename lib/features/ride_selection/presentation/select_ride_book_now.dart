@@ -322,6 +322,7 @@ extension _SelectRideBookNow on _SelectRideState {
           price: authoritativePrice,
           currency: quote.currency,
           paymentMethod: payment.name,
+          paymentMethodId: payment.brand,
           walletAmountMinor: walletSplit.walletMinor,
           notes: _notes,
           stops: stops,

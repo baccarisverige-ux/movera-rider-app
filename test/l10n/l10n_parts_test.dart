@@ -118,18 +118,19 @@ void main() {
     // v0.18.175 (pinPerZone, owner OK 2026-11-28): + pinAlwaysTitle,
     // pinAlwaysHelp, pinAreaAlways (safety area).
     // v0.18.186 (cancel screens + upgrade): + 37 sc* texts (searching_cancel).
+    // Owner 2026-11-30 (adjust pickup on the cancel sheets): + adjustPickupInstead.
     const before = {
       'en': (
-        '0ddb88fd17d1db114efab24a6bf6b1853dcadf31681a96ca09384cdfaedad59f',
-        2546,
+        '5fad6ebf3a9357b3558838bff41e21e525a75c04285a6e3b11c269bfe8a339f5',
+        2547,
       ),
       'fr': (
-        '337f40f7bbd09b6a7bdfb1f65dd9eb6f5f93bc72561eda6a5f0737eade42b307',
-        1929,
+        'df9b797a486ae2f0dc9181b705fd784c039ac04a02385c62989d447614075440',
+        1930,
       ),
       'sv': (
-        'eed423c36a6002a5710f50500ece9ad1da1265c8100551b40b8ac197c283d0ac',
-        1929,
+        'd517e632f96210cf41576c4aea9271e48a5cc0502d0adb2d52187302ad73e2bd',
+        1930,
       ),
     };
     for (final lang in _langs) {
