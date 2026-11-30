@@ -96,16 +96,17 @@ void main() {
     await tester.tap(find.byIcon(Icons.close_rounded));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.tap(find.widgetWithText(TextButton, 'Cancel request'));
+    await tester.tap(find.byKey(const ValueKey('cancel-ride-confirm')));
     await tester.pump();
 
     var lostSeen = false;
     for (var i = 0; i < 80; i++) {
       await tester.pump(const Duration(milliseconds: 20));
       if (find.text('Connection lost').evaluate().isNotEmpty) lostSeen = true;
-      if (find.text('Why are you cancelling?').evaluate().isNotEmpty) break;
+      if (find.text('The ride is cancelled').evaluate().isNotEmpty) break;
     }
-    expect(find.text('Why are you cancelling?'), findsOneWidget);
+    // v0.18.186 (mockup e): the cancelled state follows the cancel.
+    expect(find.text('The ride is cancelled'), findsOneWidget);
     expect(AppScope.instance.ride.status, RideStatus.cancelledByRider);
     expect(
       lostSeen,

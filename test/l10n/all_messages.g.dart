@@ -1739,6 +1739,43 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'searchStepNoDriverNearby': l.searchStepNoDriverNearby,
   'searchStepNoDriverFound': l.searchStepNoDriverFound,
   'dropoffTooClose': l.dropoffTooClose,
+  'scSearchingTitle': l.scSearchingTitle,
+  'scSearchingSub': l.scSearchingSub,
+  'scSearchingEdit': l.scSearchingEdit,
+  'scSearchingCancel': l.scSearchingCancel,
+  'scUpgradeCardTitle': l.scUpgradeCardTitle,
+  'scUpgradeCardLine': l.scUpgradeCardLine('<category>', '<price>', '<minutes>'),
+  'scUpgradeCardLineNoEta': l.scUpgradeCardLineNoEta('<category>', '<price>'),
+  'scUpgradeSwitch': l.scUpgradeSwitch,
+  'scUpgradeConfirmTitle': l.scUpgradeConfirmTitle('<category>'),
+  'scUpgradeConfirmBody': l.scUpgradeConfirmBody,
+  'scUpgradeDifference': l.scUpgradeDifference,
+  'scUpgradePickupLine': l.scUpgradePickupLine('<minutes>'),
+  'scUpgradePickupLineNoEta': l.scUpgradePickupLineNoEta,
+  'scUpgradeConfirmButton': l.scUpgradeConfirmButton('<category>'),
+  'scUpgradeKeep': l.scUpgradeKeep,
+  'scTakingLongTitle': l.scTakingLongTitle,
+  'scTakingLongSub': l.scTakingLongSub,
+  'scTakingLongUpgrade': l.scTakingLongUpgrade('<category>', '<difference>'),
+  'scTakingLongNewPrice': l.scTakingLongNewPrice('<price>', '<minutes>'),
+  'scTakingLongNewPriceNoEta': l.scTakingLongNewPriceNoEta('<price>'),
+  'scOfferValid': l.scOfferValid('<time>'),
+  'scUpgradeExpired': l.scUpgradeExpired,
+  'scUpgradeTooLate': l.scUpgradeTooLate,
+  'scCancelSearchingSub': l.scCancelSearchingSub,
+  'scReasonOptional': l.scReasonOptional,
+  'scCancelConfirmFreeBody': l.scCancelConfirmFreeBody,
+  'scCancelYes': l.scCancelYes,
+  'scCancelledTitle': l.scCancelledTitle,
+  'scBookAgain': l.scBookAgain,
+  'scToHome': l.scToHome,
+  'scReasonDriverOrCarNotSuitable': l.scReasonDriverOrCarNotSuitable,
+  'scCancelOnWayFreeNote': l.scCancelOnWayFreeNote('<minutes>', '<amount>'),
+  'scCancelArrivedSub': l.scCancelArrivedSub,
+  'scCancelArrivedNoShowNote': l.scCancelArrivedNoShowNote('<amount>'),
+  'scCancelWithFee': l.scCancelWithFee('<amount>'),
+  'scCancelScheduledTitle': l.scCancelScheduledTitle,
+  'scCancelScheduledNote': l.scCancelScheduledNote('<window>', '<amount>'),
   'fdAdjustPill': l.fdAdjustPill,
   'fdAdjustSubtitle': l.fdAdjustSubtitle,
   'fdSearchAddress': l.fdSearchAddress,
@@ -2143,6 +2180,19 @@ const messagePlaceholders = <String, List<String>>{
   'homeRideCount': [],
   'homeYourMonth': ['month'],
   'homeCo2Kg': ['kg'],
+  'scUpgradeCardLine': ['category', 'price', 'minutes'],
+  'scUpgradeCardLineNoEta': ['category', 'price'],
+  'scUpgradeConfirmTitle': ['category'],
+  'scUpgradePickupLine': ['minutes'],
+  'scUpgradeConfirmButton': ['category'],
+  'scTakingLongUpgrade': ['category', 'difference'],
+  'scTakingLongNewPrice': ['price', 'minutes'],
+  'scTakingLongNewPriceNoEta': ['price'],
+  'scOfferValid': ['time'],
+  'scCancelOnWayFreeNote': ['minutes', 'amount'],
+  'scCancelArrivedNoShowNote': ['amount'],
+  'scCancelWithFee': ['amount'],
+  'scCancelScheduledNote': ['window', 'amount'],
   'bumpSliderHint': ['amount'],
   'feePayByCard': ['amount'],
   'supportNoMailApp': ['email'],
@@ -5645,6 +5695,80 @@ class _Exhaustive implements AppLocalizations {
   String get searchStepNoDriverFound => '';
   @override
   String get dropoffTooClose => '';
+  @override
+  String get scSearchingTitle => '';
+  @override
+  String get scSearchingSub => '';
+  @override
+  String get scSearchingEdit => '';
+  @override
+  String get scSearchingCancel => '';
+  @override
+  String get scUpgradeCardTitle => '';
+  @override
+  String scUpgradeCardLine(String category, String price, String minutes) => '';
+  @override
+  String scUpgradeCardLineNoEta(String category, String price) => '';
+  @override
+  String get scUpgradeSwitch => '';
+  @override
+  String scUpgradeConfirmTitle(String category) => '';
+  @override
+  String get scUpgradeConfirmBody => '';
+  @override
+  String get scUpgradeDifference => '';
+  @override
+  String scUpgradePickupLine(String minutes) => '';
+  @override
+  String get scUpgradePickupLineNoEta => '';
+  @override
+  String scUpgradeConfirmButton(String category) => '';
+  @override
+  String get scUpgradeKeep => '';
+  @override
+  String get scTakingLongTitle => '';
+  @override
+  String get scTakingLongSub => '';
+  @override
+  String scTakingLongUpgrade(String category, String difference) => '';
+  @override
+  String scTakingLongNewPrice(String price, String minutes) => '';
+  @override
+  String scTakingLongNewPriceNoEta(String price) => '';
+  @override
+  String scOfferValid(String time) => '';
+  @override
+  String get scUpgradeExpired => '';
+  @override
+  String get scUpgradeTooLate => '';
+  @override
+  String get scCancelSearchingSub => '';
+  @override
+  String get scReasonOptional => '';
+  @override
+  String get scCancelConfirmFreeBody => '';
+  @override
+  String get scCancelYes => '';
+  @override
+  String get scCancelledTitle => '';
+  @override
+  String get scBookAgain => '';
+  @override
+  String get scToHome => '';
+  @override
+  String get scReasonDriverOrCarNotSuitable => '';
+  @override
+  String scCancelOnWayFreeNote(String minutes, String amount) => '';
+  @override
+  String get scCancelArrivedSub => '';
+  @override
+  String scCancelArrivedNoShowNote(String amount) => '';
+  @override
+  String scCancelWithFee(String amount) => '';
+  @override
+  String get scCancelScheduledTitle => '';
+  @override
+  String scCancelScheduledNote(String window, String amount) => '';
   @override
   String get fdAdjustPill => '';
   @override

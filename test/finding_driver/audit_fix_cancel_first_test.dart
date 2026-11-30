@@ -152,7 +152,7 @@ void main() {
   }
 
   Future<void> confirmCancel(WidgetTester tester) async {
-    await tester.tap(find.widgetWithText(TextButton, 'Cancel request'));
+    await tester.tap(find.byKey(const ValueKey('cancel-ride-confirm')));
     await tester.pump();
   }
 
@@ -162,15 +162,19 @@ void main() {
     const rideId = 'cf-commit-first';
     await openFinding(tester, rideId);
     await tapCancelControl(tester);
+    // v0.18.186 (contract.json#cancelScreens, mockup d): the optional reason
+    // is picked on the cancel sheet itself, before the cancel.
+    await tester.tap(find.text('Plans changed'));
+    await tester.pump();
     await confirmCancel(tester);
     await pumpUntil(
       tester,
-      () => find.text('Why are you cancelling?').evaluate().isNotEmpty,
+      () => find.text('The ride is cancelled').evaluate().isNotEmpty,
     );
     await tester.pump(const Duration(milliseconds: 400));
 
-    // The why-sheet is open, and the cancel is already done everywhere.
-    expect(find.text('Why are you cancelling?'), findsOneWidget);
+    // Mockup e: the cancelled state, and the cancel is already done everywhere.
+    expect(find.text('The ride is cancelled'), findsOneWidget);
     expect(server.rides[rideId]!['status'], 'cancelled_by_rider');
     expect(AppScope.instance.ride.status, RideStatus.cancelledByRider);
     expect(await RideSnapshotStore.read(), isNull);
@@ -187,14 +191,10 @@ void main() {
       RestoredSurface.home,
     );
 
-    // Feedback only: no Keep ride, just Skip / Send.
+    // Book again / To the home screen; no Keep ride any more.
     expect(find.text('Keep ride'), findsNothing);
-    expect(find.text('Skip'), findsOneWidget);
-    expect(find.text('Send'), findsOneWidget);
-
-    await tester.tap(find.text('Plans changed'));
-    await tester.pump();
-    await tester.tap(find.text('Send'));
+    expect(find.text('Book again'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('cancelled-home')));
     await pumpUntil(
       tester,
       () =>
@@ -212,16 +212,19 @@ void main() {
     expect(AppScope.instance.ride.status, RideStatus.cancelledByRider);
   });
 
-  testWidgets('Skip after a committed cancel still leaves the ride cancelled', (
+  testWidgets('No reason picked: the cancel still leaves the ride cancelled', (
     tester,
   ) async {
     const rideId = 'cf-skip';
     await openFinding(tester, rideId);
     await tapCancelControl(tester);
     await confirmCancel(tester);
-    await pumpUntil(tester, () => find.text('Skip').evaluate().isNotEmpty);
+    await pumpUntil(
+      tester,
+      () => find.byKey(const ValueKey('cancelled-home')).evaluate().isNotEmpty,
+    );
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text('Skip'));
+    await tester.tap(find.byKey(const ValueKey('cancelled-home')));
     await pumpUntil(
       tester,
       () => find.byType(FindingDrivers).evaluate().isEmpty,
@@ -331,12 +334,13 @@ void main() {
       expect(backend.cancelKeys, [key, key]);
 
       // Back online: the outbox sends the same request; the server's answer
-      // commits the cancel and only then is the why-sheet offered.
+      // commits the cancel and only then is the cancelled state shown
+      // (v0.18.186, mockup e).
       backend.onCancel = null;
       unawaited(FindingDriverController.flushPendingCancels(api: api));
       await pumpUntil(
         tester,
-        () => find.text('Why are you cancelling?').evaluate().isNotEmpty,
+        () => find.text('The ride is cancelled').evaluate().isNotEmpty,
       );
       expect(backend.cancelKeys.last, key);
       expect(AppScope.instance.ride.status, RideStatus.cancelledByRider);
@@ -344,9 +348,7 @@ void main() {
       expect(await PendingCancelStore.all(), isEmpty);
       expect(server.rides[rideId]!['status'], 'cancelled_by_rider');
 
-      await tester.tap(find.text('Plans changed'));
-      await tester.pump();
-      await tester.tap(find.text('Send'));
+      await tester.tap(find.byKey(const ValueKey('cancelled-home')));
       await pumpUntil(
         tester,
         () => find.byType(FindingDrivers).evaluate().isEmpty,
@@ -383,7 +385,7 @@ void main() {
 
       // Cancelling has its own labelled control.
       await tapCancelControl(tester);
-      await tester.tap(find.text('Wait for driver'));
+      await tester.tap(find.byKey(const ValueKey('cancel-ride-keep')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Cancel ride?'), findsNothing);

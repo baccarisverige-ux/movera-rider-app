@@ -151,7 +151,7 @@ void main() {
     await openCancelViaMenu(tester);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.widgetWithText(TextButton, 'Cancel request'), findsOneWidget);
+    expect(find.byKey(const ValueKey('cancel-ride-confirm')), findsOneWidget);
     expect(find.textContaining('Confirming your ride'), findsNothing);
     expect(find.byType(AlertDialog), findsNothing);
     await tester.pumpWidget(const SizedBox());
@@ -224,7 +224,7 @@ void main() {
     await pumpWaiting(tester);
     await openCancelViaMenu(tester);
     await tester.pumpAndSettle();
-    expect(find.text('Cancel ride'), findsOneWidget);
+    expect(find.text('Cancel ride?'), findsOneWidget);
     expect(find.textContaining('Confirming your ride'), findsNothing);
     expect(find.byType(AlertDialog), findsNothing);
     await tester.pumpWidget(const SizedBox());

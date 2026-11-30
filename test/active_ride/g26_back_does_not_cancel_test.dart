@@ -5,7 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/config/driver_profile_settings.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
-import 'package:movera_rider/features/finding_driver/presentation/cancel_ride_sheet.dart';
+import 'package:movera_rider/features/finding_driver/presentation/cancel_reason_sheet.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -58,7 +58,7 @@ void main() {
 
   void expectNoCancelFlow(CancelGate gate) {
     expect(find.text('Cancel ride?'), findsNothing);
-    expect(find.byType(CancelRideSheet), findsNothing);
+    expect(find.byType(CancelReasonSheet), findsNothing);
     expect(find.byType(WaitingForDriver), findsOneWidget);
     expect(find.text('audit-root'), findsNothing);
     expect(gate.sends, 0);
@@ -145,7 +145,7 @@ void main() {
     await openCancelViaMenu(tester);
     await frames(tester);
 
-    expect(find.byType(CancelRideSheet), findsOneWidget);
+    expect(find.byType(CancelReasonSheet), findsOneWidget);
     expect(find.text('Cancel ride?'), findsOneWidget);
     expect(gate.sends, 0);
     await leave(tester);

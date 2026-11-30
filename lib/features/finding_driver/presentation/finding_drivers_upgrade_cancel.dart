@@ -1,0 +1,215 @@
+part of 'finding_drivers.dart';
+
+// ignore_for_file: invalid_use_of_protected_member
+
+// The v0.18.186 upgrade-while-searching offer and the cancel flow of
+// [FindingDrivers] (Rule 25 split, no behaviour change).
+extension _FindingDriversUpgradeCancel on _FindingDriversState {
+  Future<void> _refreshUpgrade() async {
+    if (_upgradeAsking || _upgradeOff || _leaving || !mounted) return;
+    if (widget.paymentMethod != 'cash') return;
+    final now = DateTime.now();
+    final current = _upgrade;
+    if (current != null && (current.isRaise || current.secondsLeft(now) > 0)) {
+      return;
+    }
+    if (now.isBefore(_upgradeNextTry)) return;
+    _upgradeAsking = true;
+    Duration? wait;
+    final json = await _match.fetchUpgradeQuote(retryAfter: (d) => wait = d);
+    _upgradeAsking = false;
+    if (!mounted) return;
+    final quote = json == null ? null : UpgradeQuote.fromJson(json);
+    _upgradeNextTry = DateTime.now().add(wait ?? const Duration(seconds: 30));
+    if (json == null && wait == null) _upgradeOff = current == null;
+    setState(() => _upgrade = quote);
+  }
+
+  /// "Byt": confirm (mockup c), then the switch; a price that ran out shows
+  /// the new one, a driver who accepted first keeps the ride as it is.
+  Future<void> _switchUpgrade(BuildContext sheetContext) async {
+    final quote = _upgrade;
+    if (quote == null || quote.isRaise || quote.fare == null) return;
+    final ok = await showUpgradeConfirmSheet(
+      sheetContext,
+      quote: quote,
+      fromName: upgradeCategoryName(quote.fromCategoryId),
+      toName: upgradeCategoryName(quote.toCategoryId!),
+      currentFare: Money(
+        quote.fare!.amountMinor - quote.difference!.amountMinor,
+        quote.fare!.currency,
+      ),
+    );
+    if (!ok || !mounted) return;
+    final result = await _match.confirmUpgrade(quote.upgradeQuoteId!);
+    if (!mounted) return;
+    switch (result) {
+      case UpgradeConfirmed():
+        setState(() => _upgrade = null);
+        _upgradeOff = true;
+      case UpgradeExpired(:final fresh):
+        setState(
+          () => _upgrade = fresh == null ? null : UpgradeQuote.fromJson(fresh),
+        );
+        _showCancelNotice(context.l10n.scUpgradeExpired);
+      case UpgradeTooLate():
+        _showCancelNotice(context.l10n.scUpgradeTooLate);
+      case UpgradeFailed():
+        _showCancelNotice(context.l10n.routeCouldNotReach);
+    }
+  }
+
+  /// Cancel-first (CODE-3): Cancel request commits the cancel once the
+  /// server confirms it — History archived, snapshot cleared — and only then
+  /// offers the optional why-sheet, whose reason is sent as feedback. A
+  /// reload while that sheet is open therefore lands on Home. Offline the
+  /// request waits in the outbox and the search shows "Cancelling…" until
+  /// the server answers (RC-03). If the server says a driver already accepted (RIDE-4), nothing is
+  /// cancelled and the deferred match moves the rider on to Waiting.
+  Future<void> _confirmCancel() async {
+    if (_leaving || _cancelSheetOpen) return;
+    if (_match.matchCount > 0) {
+      _drainDeferredNavigation();
+      return;
+    }
+    _cancelSheetOpen = true;
+    Future<SearchCancelResult>? request;
+    final upgrade = _upgrade;
+    await showCancelSearchSheet(
+      context,
+      takingLonger: _match.isDelayed,
+      driverMatched: _driverMatched,
+      feeNote: _bookedCancelNote(),
+      reasonOut: _cancelReason,
+      publishedReasons: _zoneConfig?.cancelReasons.map((r) => r.code),
+      upgradeCard:
+          upgrade == null ||
+              upgrade.isRaise ||
+              upgrade.secondsLeft(DateTime.now()) == 0
+          ? null
+          : Builder(
+              builder: (sheetContext) => UpgradeCountdownCard(
+                quote: upgrade,
+                categoryName: upgradeCategoryName(upgrade.toCategoryId!),
+                onSwitch: () {
+                  Navigator.pop(sheetContext, false);
+                  unawaited(_switchUpgrade(context));
+                },
+              ),
+            ),
+      commit: () async {
+        final result = await (request ??= _match.cancelSearch());
+        return _isCommitted(result);
+      },
+    );
+    // A system back can close the sheet while the request is still out;
+    // the server's answer decides, not the sheet.
+    SearchCancelResult? result;
+    try {
+      result = request == null ? null : await request;
+    } catch (_) {
+      // rider-u98: a failed request must not leave the sheet marked open,
+      // which would hold every later navigation back.
+      result = SearchCancelResult.unsent;
+    }
+    if (!mounted) {
+      _cancelSheetOpen = false;
+      return;
+    }
+    if (result != null && _isCommitted(result)) {
+      await _finishCommittedCancel();
+      return;
+    }
+    _cancelSheetOpen = false;
+    if (result == SearchCancelResult.queued) {
+      // RC-03: offline. Nothing is cancelled yet; the search shows
+      // "Cancelling…" until the server confirms it or a driver accepted.
+      setState(() {});
+      _showCancelNotice(context.l10n.cancelOfflineQueued);
+    } else if (result == SearchCancelResult.driverAccepted) {
+      _showCancelNotice(context.l10n.driverAlreadyAccepted);
+    } else if (result == SearchCancelResult.rejected) {
+      _showCancelNotice(context.l10n.cancelNoLonger);
+    } else if (result == SearchCancelResult.unsent) {
+      _showCancelNotice(context.l10n.routeCouldNotReach);
+    } else if (result == SearchCancelResult.stale) {
+      // R-O2 (owner's words): the trip changed just before the tap.
+      _showCancelNotice(rideJustChangedMessage);
+    } else if (_matchedPending || _match.matchCount > 0) {
+      _showCancelNotice(context.l10n.driverAccepted);
+    }
+    _drainDeferredNavigation();
+  }
+
+  /// v0.18.152 (contract.json#bookedRideSeen.searchSeen.riderApp): a booked
+  /// ride being searched cancels by the booked rules — the server's
+  /// preview line ("Cancelling now costs …" under 1 h before the pickup);
+  /// without a preview no line at all, never "free". A live search: none.
+  String? _bookedCancelNote() {
+    if (!_match.booked) return null;
+    final preview = _match.cancelPreview;
+    if (preview == null) return null;
+    return cancelPreviewNote(preview, FindingDrivers.cancelFeeClock()).text;
+  }
+
+  static bool _isCommitted(SearchCancelResult result) =>
+      result == SearchCancelResult.confirmed;
+
+  Future<void> _finishCommittedCancel() async {
+    // The ride is over; nothing deferred may navigate from here on.
+    _leaving = true;
+    _terminalPending = null;
+    _matchedPending = false;
+    setState(() {});
+    // v0.18.186 (contract.json#cancelScreens): a reason picked on the cancel
+    // sheet is sent at once; without one the optional why-sheet asks.
+    // The reasons are on the cancel sheet itself now (mockup d), so the
+    // separate why-sheet (showCancelReasonSheet committed) is not shown here.
+    final reason = _cancelReason.value;
+    if (reason != null) unawaited(_match.sendCancelReason(reason));
+    if (!mounted) return;
+    // Mockup e: "Resan är avbokad · Ingen avgift" with Beställ igen.
+    final again = await showRideCancelledSheet(
+      context,
+      route:
+          '${_pickupAddress.split(',').first} → ${widget.destinationAddress.split(',').first}',
+    );
+    if (!mounted) return;
+    RideNavigator.home(context);
+    if (again) {
+      final pickupAddress = _pickupAddress;
+      final pickupPosition = _pickupPosition;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final nav = moveraNavigatorKey.currentState;
+        if (nav == null) return;
+        final context = nav.context;
+        unawaited(
+          pushCategories<void>(
+            context,
+            SelectRide(
+              pickupAddress: pickupAddress,
+              destinationAddress: widget.destinationAddress,
+              pickupPosition: pickupPosition,
+              destinationPosition: widget.destinationPosition,
+              preferredCategoryId: AppScope.instance.ride.bookedCategoryId,
+            ),
+            settings: const RouteSettings(name: AppRoutes.selectRide),
+          ),
+        );
+      });
+    }
+  }
+
+  void _showCancelNotice(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+  }
+}

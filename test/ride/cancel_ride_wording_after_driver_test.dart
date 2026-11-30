@@ -7,7 +7,9 @@ import 'package:movera_rider/l10n/l10n.dart';
 
 /// Owner 2026-11-07: the cancel confirm said « Avbryt förfrågan » (cancel
 /// request) after a driver was assigned (Waiting). Once a driver is on the
-/// ride the button cancels the ride; while searching it stays the request.
+/// ride the button cancels the ride. v0.18.186 (owner 2026-11-29 mockups
+/// searching-cancel/mockup-v1, "Everything now"): both cases say « Avboka
+/// resan » (cancelTrip), never « Avbryt förfrågan ».
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
@@ -33,18 +35,12 @@ void main() {
 
   for (final code in ['sv', 'fr', 'en']) {
     final l10n = lookupAppLocalizations(Locale(code));
-    testWidgets('$code: driver assigned -> "${l10n.cancelRide}"', (
-      tester,
-    ) async {
-      await pump(tester, Locale(code), CancelPhase.matched);
-      expect(find.text(l10n.cancelRide), findsOneWidget);
-      expect(find.text(l10n.cancelRequest), findsNothing);
-    });
-    testWidgets('$code: still searching -> "${l10n.cancelRequest}"', (
-      tester,
-    ) async {
-      await pump(tester, Locale(code), CancelPhase.searching);
-      expect(find.text(l10n.cancelRequest), findsOneWidget);
-    });
+    for (final phase in [CancelPhase.matched, CancelPhase.searching]) {
+      testWidgets('$code: $phase -> "${l10n.cancelTrip}"', (tester) async {
+        await pump(tester, Locale(code), phase);
+        expect(find.text(l10n.cancelTrip), findsOneWidget);
+        expect(find.text(l10n.cancelRequest), findsNothing);
+      });
+    }
   }
 }

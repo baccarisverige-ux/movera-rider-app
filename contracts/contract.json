@@ -1,6 +1,6 @@
 {
   "contract": "movera",
-  "version": "0.18.182",
+  "version": "0.18.186",
   "note": "Canonical cross-app contract for Rider, Driver and Admin. Frontend-only today; a future single backend implements it. Every app ships an identical copy under contracts/ and runs contract tests against it.",
   "wire": {
     "ids": {
@@ -321,6 +321,15 @@
     },
     {
       "command": "raise_price",
+      "actor": "rider",
+      "from": [
+        "searching",
+        "offered"
+      ],
+      "to": "searching"
+    },
+    {
+      "command": "upgrade_category",
       "actor": "rider",
       "from": [
         "searching",
@@ -1474,7 +1483,7 @@
       "raise_price",
       "upgrade"
     ],
-    "skippedNote": "test week, owner decision 10: these steps are skipped and change no timing",
+    "skippedNote": "test week, owner decision 10: these steps are skipped and change no timing. v0.18.186 (contract.json#upgradeWhileSearching): the upgrade step is defined: it stays out of the search timeline (no searchStep, no timing change), and its on + afterMin (from the search start) say when the server starts to give an upgrade quote (before it: 409 upgrade_not_yet; step off = no upgrade offer).",
     "score": {
       "etaFullMin": 20,
       "ratingFloor": 3.5,
@@ -3893,6 +3902,17 @@
           "on": true,
           "afterSec": 300,
           "message": "No driver nearby right now. We keep searching for you."
+        },
+        "upgradeOffer": {
+          "on": true,
+          "validitySeconds": 30,
+          "ladder": {
+            "economy": "priority",
+            "comfort": "premium",
+            "xl": "raise",
+            "child_seat": "raise",
+            "premium": "raise"
+          }
         }
       },
       "control": {
@@ -12335,5 +12355,333 @@
         "en": "PIN (old — set per zone in Dispatch › Safety)"
       }
     }
+  },
+  "carCatalogue": {
+    "since": "0.18.183",
+    "note": "v0.18.183 (car make/model picker; owner 2026-11-28 \"car make/model picker on driver 'Lägg till bil' = common SE+FR taxi cars, searchable, admin can add more, 'Annat' lets driver type\", \"the TYPED text is saved as is\"; Rules plan/PLAN-0.18.178-car-catalogue.md; Rule 0; X-Api-Version stays `0.5`; additive, optional; server migration 0145): the catalogue is a help to pick; make/model are always the stored strings; makeId/modelId null means the driver typed it (Annat). The server never refuses a car because it is not in the list. No enum.",
+    "ids": "Text ids, fixed in the seed file (never computed at boot, never changed by a rename): makeId = slug(make) (NFKD, accents removed, lower case, '+' is read as ' plus ', every run of characters other than a-z0-9 becomes '-' (no '-' at either end), e.g. Škoda -> skoda, Mercedes-Benz -> mercedes-benz); modelId = makeId + '.' + slug(model) (e.g. volkswagen.id-4). An admin-added row gets 'a-' + a random UUID. Pattern ^[a-z0-9][a-z0-9.-]{0,79}$.",
+    "driverRead": "GET /driver/car-catalogue (driver auth) -> CarCatalogue { version, attribution, makes: [ { makeId, name, models: [ { modelId, name } ] } ] }: only rows that are not hidden, makes and models sorted by name (accents kept). version grows on every admin change; the answer carries ETag \"<version>\" and If-None-Match answers 304, so the app keeps a cached copy. If the call fails the app's fields work as plain text (never blocks adding a car).",
+    "vehicleIds": "VehicleRequest.makeId / modelId and Vehicle.makeId / modelId are optional (null or missing = typed by hand = 'other'). POST /driver/vehicles with a makeId: it must exist (hidden rows count, an old app cache) else 400 invalid_request reason unknown_make; the stored make string becomes the catalogue name (uniform spelling). A modelId must belong to that make, else 400 invalid_request reason unknown_model; it needs a makeId. With no ids the typed make/model are stored as today (trimmed, 1-80 characters).",
+    "adminVehicle": "PATCH /admin/vehicles/{vehicleId} also takes makeId / modelId (nullable). Changing make by hand without sending makeId in the same call clears make_id AND model_id (the text is no longer the catalogue's); changing only model clears model_id.",
+    "admin": "GET /admin/car-catalogue (drivers.read): every make with its models, hidden rows included, each with source eea | admin and hidden. POST /admin/car-catalogue/makes { name } and POST /admin/car-catalogue/makes/{makeId}/models { name } (vehicles.edit, audit): a name that already exists under the same parent (case- and accent-insensitive, hidden rows included) is 409 conflict reason make_exists / model_exists with details [id, hidden or shown], nothing is created. PATCH /admin/car-catalogue/makes/{makeId} and /admin/car-catalogue/models/{modelId} { name?, hidden? } (vehicles.edit, audit). A rename changes the catalogue only: the make/model strings stored on existing cars are never changed. No DELETE (Rule 21: hide, never delete).",
+    "seed": "The starter rows (40 makes, 317 models, source eea) ship in the server image (data/car-catalogue) and are loaded at boot after migrate with INSERT ... ON CONFLICT (id) DO NOTHING: a re-seed only adds ids it has never seen and never writes name or hidden of an existing row, so an admin rename or hide is never undone.",
+    "search": "Apps match the search accent- and case-insensitively on the name (skoda finds Škoda).",
+    "pickerClose": "Driver picker (owner 2026-11-28): closing the sheet (✕, swipe down, back) or keyboard Klar while the list shows at least one match changes nothing (the field keeps its previous value and ids). Only when NOTHING matches is the typed text saved as is (ids null). Empty search + close = unchanged. A catalogue row is chosen only by tapping it. The bottom row 'Annat – skriv själv' (empty search) / 'Använd ”{query}”' (with text) is always there.",
+    "attribution": {
+      "en": "Contains data from the European Environment Agency (EEA), CO2 monitoring of new passenger cars, CC BY 4.0.",
+      "fr": "Contient des données de l'Agence européenne pour l'environnement (AEE), suivi du CO2 des voitures neuves, CC BY 4.0.",
+      "sv": "Innehåller data från Europeiska miljöbyrån (EEA), CO2-övervakning av nya personbilar, CC BY 4.0."
+    },
+    "source": "EEA 'Monitoring of CO2 emissions from passenger cars' (2010-2025), licence on the EEA page: 'License CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Copyright holder: Directorate-General for Climate Action (DG-CLIMA).' (read 2026-11-28). Movera editorial short list of common SE/FR taxi and VTC cars.",
+    "driver": "Driver app: Märke and Modell on both add-car screens (fleet Lägg till bil and onboarding Lägg till fordon) open the picker; the onboarding draft keeps makeId/modelId and sends them.",
+    "rider": "Rider app not affected: it shows the make/model strings it already receives; makeId/modelId are not sent to riders."
+  },
+  "smsProviders": {
+    "since": "0.18.184",
+    "note": "v0.18.184 (SMS company Infobip first, 46elks as backup; owner 2026-11-26 \"Am going to change company sms to infobip\", \"Infobip + 46elks en secours (Recommandé)\", then 2026-11-29 \"Switch to Infobip now\", order \"Infobip first, 46elks backup\"; was drafted as 0.18.168; Rule 0; X-Api-Version stays `0.5`; additive, optional; no migration; follows v0.18.183): the sign-in code SMS (contract.json#smsSignIn) and the SOS contacts SMS (contract.json#sosContactsSms.send) go out through two companies, one try each, the second only when the first surely did not take the SMS. Default order: Infobip first, 46elks as backup. Infobip is used only when its keys are set, so with no Infobip keys every SMS goes out with 46elks as before. The order can be changed per country by an admin for the sign-in codes; the SOS contacts SMS use defaultOrder.",
+    "providers": [
+      "infobip",
+      "46elks"
+    ],
+    "defaultOrder": [
+      "infobip",
+      "46elks"
+    ],
+    "serverKeys": {
+      "infobip": [
+        "INFOBIP_BASE_URL",
+        "INFOBIP_API_KEY"
+      ],
+      "46elks": [
+        "ELKS_API_USERNAME",
+        "ELKS_API_PASSWORD"
+      ]
+    },
+    "serverKeysNote": "Names of the server's environment variables only (values are set by the owner on the server host, never in a repository). INFOBIP_BASE_URL is the account's own API address (like xxxxx.api.infobip.com, https assumed); INFOBIP_API_KEY is sent as `Authorization: App <key>`. A company whose keys are not all set is skipped; only one company set = that company alone; none set = no SMS sender (smsSignIn.active as before). SMS_SENDER_NAME (smsSignIn.sender rules) is the sender name for both companies.",
+    "infobip": "Infobip SMS API v3: POST {INFOBIP_BASE_URL}/sms/3/messages, header `Authorization: App <key>`, JSON { messages: [ { sender, destinations: [ { to } ], content: { text } } ] }, the number without its +. Accepted: a 2xx answer whose message status group is not REJECTED (the messageId is kept as the provider reference). Same time limit as 46elks.",
+    "setting": "CountryRules.smsSignIn.providerOrder (country standard) and CountryRules.smsSignInOtherCountries.providerOrder (home country standard, super admins, the numbers of every other country): 1 or 2 different values of providers, first tried first. Missing or wrong = defaultOrder. Another value, a repeat, an empty list or more than 2: 400 invalid_request, reason invalid_document. Admin › Pricing › Tips & limits per country, on the cards \"Real SMS sign-in codes\" and \"SMS sign-in, other countries\", field \"SMS company order\" with an i text.",
+    "fallback": "One try per company, in the order. The next company that has keys gets the same SMS once only when the first SURELY did not take it: an error answer (4xx, 5xx, a wrong key), a 2xx whose message is REJECTED, or no connection at all (the name did not resolve, the connection was refused). A time-out or a connection cut after the request was sent may mean the SMS went out: no other company is asked (never two SMS for one code) and the answer is as before (smsSignIn.delivery: 503 sms_not_sent). When a company took it, no other company is asked. A company in the order without keys is skipped; when no company of the order has keys, a company that has keys sends it (an order never leaves a country without codes). When none took it: 503 sms_not_sent as before.",
+    "logs": "sms_outbox.provider is the company that took the SMS (infobip or 46elks), or the last one tried when none did. The log line says which company was used and whether a backup was needed, never the number, the text or the code.",
+    "driver": "Driver app: no change (the sign-in screen and its answers are the same).",
+    "rider": "Rider app: no change (the sign-in screen and its answers are the same).",
+    "admin": "Admin › Pricing › Tips & limits per country: \"SMS company order\" on both SMS cards (Infobip then 46elks by default, or the other way, or one alone), with an i text."
+  },
+  "cashAlwaysOn": {
+    "since": "0.18.185",
+    "note": "v0.18.185 (job 0.18.180, cash always on; owner 2026-11-06/2026-11-28 \"Remove accept cash and put in cathegories but allways on cannot change off\", \"Write nothing only keep it on cant turn it off\"; Rules plan/PLAN-0.18.180-cash-always-on.md, plan/NUMBERS.md; Rule 0; RULE D pay-in-car launch; X-Api-Version stays `0.5`; text only: no schema change, no openapi part, no migration; follows v0.18.184): pay in car (cash) is **always on for every driver; the driver cannot turn it off**. The driver app no longer has the \"Kontantresor\" switch on the Home Idag sheet and never hides a cash offer; Ride preferences shows a locked row with the existing text \"Kontantresor\" (on, not tappable, no new text). The server has no cash opt-out and stores nothing for it: every driver is a candidate for a pay-in-car trip; the only stop is the owes-limit (`debtModel.driverOwes.cashOffers`). Admin: no setting (always on). Rider: no change (`contract.json#cashAlwaysOn`).",
+    "rule": "Pay in car (cash) is always on for every driver; the driver cannot turn it off. Before v0.18.185 the driver app had an in-memory \"Kontantresor\" switch on the Home Idag sheet that hid cash offers on the phone (the server never knew it); with pay in car the only launch payment method (RULE D) that switch off meant no trips at all.",
+    "server": "No field, no setting, no migration: the server never had a cash opt-out. Every driver is a candidate for a pay-in-car trip in every dispatch round (Exclusive, Radar pool, on-trip / next-trip, booked rides); the only stop is the owes-limit (debtModel.driverOwes.cashOffers), which is not the driver's choice.",
+    "driver": "Driver app: the Home Idag sheet \"Kontantresor\" switch is gone; no cash offer is hidden on the phone (DriverOfferPreferences.acceptsCash stays, always true, and no filter reads it). Ride preferences shows a full-width locked row above the ride-type grid with the existing text \"Kontantresor\" (cashRides), a checked box and a lock, not tappable, not counted in \"{n} av {m} aktiva\". No new text (owner \"Write nothing\").",
+    "admin": "Admin: not affected; no setting (owner: always on). The owes-limit pages are unchanged.",
+    "rider": "Rider app: not affected; pay in car is shown as before."
+  },
+  "upgradeWhileSearching": {
+    "since": "0.18.186",
+    "note": "v0.18.186 (owner 2026-11-29: cancel mockups searching-cancel/mockup-v1 \"Everything now\"; upgrade rule \"If movera suggest priority if comfort suggest premium if xl suggest only add price if babyseat suggest add price if others suggest the next hight price\", correction 2026-11-29 \"Premium ask to add money\" (Premium = add price, like XL and baby seat); Rules decisions/session-2026-11-29.md, plan/NUMBERS.md; Rule 0; X-Api-Version stays `0.5`; additive, optional; server migration 0146; openapi part 2010; follows v0.18.185): while a live ride is still searching (searching or offered) the rider may switch it to a higher category for a faster pickup, at a server price that holds for a short time. Pay in the car only (RULE D): a trip with any other payment method is never offered an upgrade.",
+    "ladder": "DispatchDocument.upgradeOffer.ladder (per zone or the country standard; admin Dispatch › Upgrade while searching) maps the BOOKED category id to its offer: another category id (switch to it), \"raise\" (no switch; the rider app shows the existing raise-price card, POST /trips/{tripId}/raise-price, same category, higher price), \"none\" (no offer) or \"next\" (the enabled category of the zone whose price for this trip is the lowest one strictly above the trip's current fare; none when there is none). A category missing from the ladder = \"next\". Defaults (configDefaults.dispatch.zone.upgradeOffer.ladder): economy (Movera) -> priority, comfort -> premium, xl -> raise, child_seat (baby seat) -> raise, premium -> raise (owner correction 2026-11-29 \"Premium ask to add money\"); every other category -> next. A category target that is not enabled in the zone's pricing, is the booked category itself, or does not cost more than the current fare = no offer.",
+    "setting": "DispatchDocument.upgradeOffer { on (default true), validitySeconds (default 30, 10-120), ladder (map categoryId -> categoryId | raise | none | next) }. Missing or a wrong value = the default. When the offer starts: the zone's `upgrade` waiting step (DispatchDocument.waiting kind upgrade, its afterMin from the search start; step off = never). The step stays in dispatch.skippedWaitingKinds for the search timeline (no searchStep event, no timing change); only its on + afterMin are read for the offer.",
+    "quote": "POST /trips/{tripId}/upgrade-quote (rider, own trip, Idempotency-Key; no body) -> UpgradeQuote. kind category: upgradeQuoteId, fromCategoryId, toCategoryId, fare (the new trip fare = the target category's price for the trip's stored route, kind, stops and price extras from the zone's live pricing and surge now, plus every rider_raise already on the trip), difference (fare minus the current fare, > 0), etaMinutes (the nearest free online driver approved for the target category, by the dispatch eta formula; null when none), expiresAt (now + validitySeconds) and validitySeconds. kind raise: fromCategoryId only (the app shows the raise card; the server price checks of raise-price apply). Refusals (409 conflict): upgrade_not_offered (off, ladder none (an admin choice; no default is none), no higher category, not pay in the car, a booked ride), upgrade_not_yet (before the upgrade step; details availableAt=<Timestamp>, retryAfterSeconds); a trip that is not searching or offered: 409 invalid_transition reason upgrade_not_searching with the projection. Each call stores a new quote (quotes table, upgrade_for_trip_id); an older one of the same trip stays valid until its own expiresAt.",
+    "confirm": "POST /trips/{tripId}/upgrade { expectedVersion, upgradeQuoteId } (rider, Idempotency-Key) -> TripProjection, transition upgrade_category (searching | offered -> searching), version + 1. In one transaction with the trip row locked: categoryId = toCategoryId; fare, fareLines (the quote's lines plus the trip's rider_raise lines), driverEarnings (the quote's plus the raises) and the booked fare (the quote total, so a later raise counts from it) take the quote's numbers; the booking rules of the new category apply (the trip's PIN and wallet choice are kept); open offers are withdrawn (they carry the old category and price) and the search starts again for the new category with the SAME search start (searchStartedAt is kept: the rider keeps his place; the drivers asked before may be asked again). TripProjection.upgrade { fromCategoryId, at } is set (the first booked category stays fromCategoryId after a second upgrade). The quote is used once.",
+    "races": "409 answers, the trip unchanged: upgrade_quote_expired (conflict; ask a new quote), upgrade_quote_used (conflict), a driver accepted first (409 invalid_transition reason driver_already_accepted, with the projection: the rider keeps the accepted ride at the old price), another change first (409 version_conflict as every command), upgrade_quote_not_found (404 for an unknown quote or one of another trip or rider). Accept and upgrade lock the same trip row, so exactly one wins: an offer accepted after the upgrade was withdrawn by it (409 offer_not_open as today).",
+    "payment": "Pay in the car only (RULE D, owner 2026-11-19): offered only when Trip.paymentMethod is cash; the rider pays the new fare in the car. No card hold changes.",
+    "projection": "TripProjection.upgrade (optional): { fromCategoryId, toCategoryId, at } when the rider upgraded while searching; all viewers.",
+    "admin": "Admin › Dispatch (per zone / country standard): card \"Upgrade while searching\": on/off, \"Offer valid (s)\" (10-120, default 30), and one row per category of the zone's catalog (the categories of its live pricing document, also admin-added ones; the contract seed only when no pricing is published) with its offer (a category, Raise price, No offer, Next higher price), the defaults shown; the upgrade waiting step's minute stays in the waiting steps card. Admin trip view: \"Upgraded while searching: <from> -> <to>\" with the time, from TripProjection.upgrade.",
+    "rider": "Rider app: the searching sheet and the cancel sheet (\"taking long\") show the upgrade card (category, new price, ETA, \"Gäller 0:30\" count-down from expiresAt and a bar) once the server gives a quote; tap Byt -> confirm (old and new price, difference, pickup ETA, Betala i bilen) -> POST upgrade. upgrade_quote_expired -> a new quote is asked and shown with upgradeExpired; driver_already_accepted -> upgradeTooLate and the accepted ride. kind raise shows the existing raise-price card. Premium, XL and baby seat: the raise card (add price).",
+    "driver": "Driver app: no upgrade screen; an offer simply carries the trip's current category and price (an offer of the old category is withdrawn by the upgrade).",
+    "texts": {
+      "searchingTitle": {
+        "sv": "Letar efter din förare",
+        "fr": "Recherche de votre chauffeur",
+        "en": "Looking for your driver"
+      },
+      "searchingSub": {
+        "sv": "Vi frågar förare i närheten.",
+        "fr": "Nous demandons aux chauffeurs à proximité.",
+        "en": "We are asking drivers nearby."
+      },
+      "searchingEdit": {
+        "sv": "Ändra",
+        "fr": "Modifier",
+        "en": "Change"
+      },
+      "searchingCancel": {
+        "sv": "Avboka",
+        "fr": "Annuler",
+        "en": "Cancel"
+      },
+      "upgradeCardTitle": {
+        "sv": "Snabbare upphämtning?",
+        "fr": "Prise en charge plus rapide ?",
+        "en": "Faster pickup?"
+      },
+      "upgradeCardLine": {
+        "sv": "{category} · {price} · ca {minutes} min",
+        "fr": "{category} · {price} · env. {minutes} min",
+        "en": "{category} · {price} · about {minutes} min"
+      },
+      "upgradeCardLineNoEta": {
+        "sv": "{category} · {price}",
+        "fr": "{category} · {price}",
+        "en": "{category} · {price}"
+      },
+      "upgradeSwitch": {
+        "sv": "Byt",
+        "fr": "Changer",
+        "en": "Switch"
+      },
+      "upgradeConfirmTitle": {
+        "sv": "Byt till {category}?",
+        "fr": "Passer à {category} ?",
+        "en": "Switch to {category}?"
+      },
+      "upgradeConfirmBody": {
+        "sv": "Fler förare kan ta din resa. Du behåller din plats i kön.",
+        "fr": "Plus de chauffeurs peuvent prendre votre course. Vous gardez votre place dans la file.",
+        "en": "More drivers can take your ride. You keep your place in the queue."
+      },
+      "upgradeDifference": {
+        "sv": "Skillnad",
+        "fr": "Différence",
+        "en": "Difference"
+      },
+      "upgradePickupLine": {
+        "sv": "Upphämtning om ca {minutes} min · Betala i bilen",
+        "fr": "Prise en charge dans env. {minutes} min · Payer à bord",
+        "en": "Pickup in about {minutes} min · Pay in the car"
+      },
+      "upgradePickupLineNoEta": {
+        "sv": "Betala i bilen",
+        "fr": "Payer à bord",
+        "en": "Pay in the car"
+      },
+      "upgradeConfirmButton": {
+        "sv": "Byt till {category}",
+        "fr": "Passer à {category}",
+        "en": "Switch to {category}"
+      },
+      "upgradeKeep": {
+        "sv": "Behåll",
+        "fr": "Garder",
+        "en": "Keep"
+      },
+      "takingLongTitle": {
+        "sv": "Det tar längre tid än vanligt",
+        "fr": "Cela prend plus de temps que d’habitude",
+        "en": "It is taking longer than usual"
+      },
+      "takingLongSub": {
+        "sv": "Vi söker fortfarande efter en förare i närheten.",
+        "fr": "Nous cherchons toujours un chauffeur à proximité.",
+        "en": "We are still looking for a driver nearby."
+      },
+      "takingLongUpgrade": {
+        "sv": "Byt till {category} för {difference} och få snabbare upphämtning",
+        "fr": "Passez à {category} pour {difference} et soyez pris en charge plus vite",
+        "en": "Switch to {category} for {difference} and get a faster pickup"
+      },
+      "takingLongNewPrice": {
+        "sv": "Nytt pris {price} · ca {minutes} min",
+        "fr": "Nouveau prix {price} · env. {minutes} min",
+        "en": "New price {price} · about {minutes} min"
+      },
+      "takingLongNewPriceNoEta": {
+        "sv": "Nytt pris {price}",
+        "fr": "Nouveau prix {price}",
+        "en": "New price {price}"
+      },
+      "offerValid": {
+        "sv": "Gäller {time}",
+        "fr": "Valable {time}",
+        "en": "Valid {time}"
+      },
+      "upgradeExpired": {
+        "sv": "Priset gick ut. Här är det nya priset.",
+        "fr": "Le prix a expiré. Voici le nouveau prix.",
+        "en": "The price ran out. Here is the new price."
+      },
+      "upgradeTooLate": {
+        "sv": "En förare har redan tackat ja. Din resa är inte ändrad.",
+        "fr": "Un chauffeur a déjà accepté. Votre course n’a pas changé.",
+        "en": "A driver has already accepted. Your ride is not changed."
+      },
+      "cancelSearchingSub": {
+        "sv": "Vi letar fortfarande. Det är gratis att avboka nu.",
+        "fr": "Nous cherchons toujours. L’annulation est gratuite maintenant.",
+        "en": "We are still looking. Cancelling is free now."
+      },
+      "reasonOptional": {
+        "sv": "Orsak · valfritt",
+        "fr": "Motif · facultatif",
+        "en": "Reason · optional"
+      },
+      "cancelConfirmFreeBody": {
+        "sv": "Du har ingen förare än, så det kostar inget. Vill du åka senare beställer du en ny resa.",
+        "fr": "Vous n’avez pas encore de chauffeur, donc c’est gratuit. Pour partir plus tard, commandez une nouvelle course.",
+        "en": "You have no driver yet, so it costs nothing. To ride later, book a new ride."
+      },
+      "cancelYes": {
+        "sv": "Ja, avboka",
+        "fr": "Oui, annuler",
+        "en": "Yes, cancel"
+      },
+      "cancelledTitle": {
+        "sv": "Resan är avbokad",
+        "fr": "La course est annulée",
+        "en": "The ride is cancelled"
+      },
+      "bookAgain": {
+        "sv": "Beställ igen",
+        "fr": "Commander à nouveau",
+        "en": "Book again"
+      },
+      "toHome": {
+        "sv": "Till startsidan",
+        "fr": "Vers l’accueil",
+        "en": "To the home screen"
+      },
+      "reasonDriverOrCarNotSuitable": {
+        "sv": "Förare eller bil passar inte",
+        "fr": "Le chauffeur ou la voiture ne convient pas",
+        "en": "Driver or car is not suitable"
+      },
+      "cancelOnWayFreeNote": {
+        "sv": "Gratis i {minutes} min efter att föraren tackat ja. Därefter är avbokningsavgiften {amount}.",
+        "fr": "Gratuit pendant {minutes} min après l’acceptation du chauffeur. Ensuite, les frais d’annulation sont de {amount}.",
+        "en": "Free for {minutes} min after the driver accepted. After that the cancellation fee is {amount}."
+      },
+      "cancelArrivedSub": {
+        "sv": "Din förare väntar vid upphämtningen.",
+        "fr": "Votre chauffeur attend au point de prise en charge.",
+        "en": "Your driver is waiting at the pickup."
+      },
+      "cancelArrivedNoShowNote": {
+        "sv": "Den fria väntetiden är slut. Avbokar du nu räknas det som utebliven kund: {amount}.",
+        "fr": "Le temps d’attente gratuit est écoulé. Si vous annulez maintenant, cela compte comme une absence du passager : {amount}.",
+        "en": "The free waiting time is over. If you cancel now it counts as a no-show: {amount}."
+      },
+      "cancelWithFee": {
+        "sv": "Avboka resan · {amount}",
+        "fr": "Annuler la course · {amount}",
+        "en": "Cancel ride · {amount}"
+      },
+      "cancelScheduledTitle": {
+        "sv": "Avboka bokad resa?",
+        "fr": "Annuler la course programmée ?",
+        "en": "Cancel booked ride?"
+      },
+      "cancelScheduledNote": {
+        "sv": "Gratis avbokning fram till {window} före upphämtning. Därefter är avgiften {amount}.",
+        "fr": "Annulation gratuite jusqu’à {window} avant la prise en charge. Ensuite, les frais sont de {amount}.",
+        "en": "Free cancellation until {window} before pickup. After that the fee is {amount}."
+      },
+      "driverWhySub": {
+        "sv": "Välj det skäl som passar bäst.",
+        "fr": "Choisissez le motif qui convient le mieux.",
+        "en": "Choose the reason that fits best."
+      },
+      "driverContinue": {
+        "sv": "Fortsätt",
+        "fr": "Continuer",
+        "en": "Continue"
+      },
+      "driverCancelThisQ": {
+        "sv": "Avboka den här resan?",
+        "fr": "Annuler cette course ?",
+        "en": "Cancel this ride?"
+      },
+      "driverReasonLine": {
+        "sv": "Orsak: {reason}",
+        "fr": "Motif : {reason}",
+        "en": "Reason: {reason}"
+      },
+      "driverSentToOther": {
+        "sv": "Resan skickas till en annan förare.",
+        "fr": "La course est envoyée à un autre chauffeur.",
+        "en": "The ride is sent to another driver."
+      },
+      "driverWaitedSub": {
+        "sv": "Du har väntat {minutes} min vid upphämtningen.",
+        "fr": "Vous attendez depuis {minutes} min au point de prise en charge.",
+        "en": "You have waited {minutes} min at the pickup."
+      },
+      "driverNoShowQ": {
+        "sv": "Markera som utebliven kund?",
+        "fr": "Signaler l’absence du passager ?",
+        "en": "Mark as no-show?"
+      },
+      "driverNoShowFee": {
+        "sv": "Avgift för utebliven kund",
+        "fr": "Frais de non-présentation du passager",
+        "en": "No-show fee"
+      },
+      "driverNoShowNotCounted": {
+        "sv": "Räknas inte mot din avbokningsgrad.",
+        "fr": "Ne compte pas dans votre taux d’annulation.",
+        "en": "Does not count on your cancellation rate."
+      },
+      "driverMarkNoShow": {
+        "sv": "Markera utebliven",
+        "fr": "Signaler l’absence",
+        "en": "Mark no-show"
+      },
+      "driverWaitMore": {
+        "sv": "Vänta lite till",
+        "fr": "Attendre encore un peu",
+        "en": "Wait a little longer"
+      },
+      "driverScheduledNote": {
+        "sv": "Gratis avbokning fram till {window} före upphämtning. Under {window} före räknas avbokningen som sen och kan ge en paus.",
+        "fr": "Annulation gratuite jusqu’à {window} avant la prise en charge. À moins de {window}, l’annulation est tardive et peut entraîner une pause.",
+        "en": "Free cancellation until {window} before pickup. Less than {window} before, the cancellation is late and can lead to a pause."
+      }
+    }
+  },
+  "cancelScreens": {
+    "since": "0.18.186",
+    "note": "v0.18.186 (owner 2026-11-29 \"And all cancel screen in both app make better design ! Similar to what make now but off corse different reasons\", mockups searching-cancel/mockup-v1 \"Everything now\"): every cancel screen of both apps in one black-and-white style (sheet with a close button, the reasons as rows with an icon and a radio, an info note, a black main button and a text button). No server change: the same commands, reason codes (cancelReasons) and previews.",
+    "fees": "Every amount on a cancel screen comes from the server: the rider's free time and fee from GET /trips/{tripId}/cancel-preview (or the trip's terms), the no-show amount and the driver's part from the server's preview; booked rides from the trip's booking rules. Never a number written in an app.",
+    "rider": "Rider: searching (optional reasons; no fee), taking long (upgradeWhileSearching card + count-down, Fortsätt söka / Avboka), confirm when cancelling with no reason picked, cancelled state with Beställ igen (books the same route again through a new quote) and Till startsidan; driver on the way (driver card, the free-minutes note from the preview); driver arrived (no-show note and the fee in the button); booked ride (free-until note from the booking rules).",
+    "driver": "Driver: before pickup (driverBeforeTrip reasons with their detail line), at pickup (also rider_no_show; the no-show confirm shows the fee and \"Du får\" from the server preview and \"Räknas inte mot din avbokningsgrad\"), booked ride (scheduled reasons and the free-until note). The \"Räknas inte\" chip is shown ONLY on rider_no_show (a no-show is not a cancel on the record); every other driver cancel counts (driver_cancels), so no other reason carries the chip.",
+    "texts": "contract.json#upgradeWhileSearching.texts (rider and driver keys)"
   }
 }

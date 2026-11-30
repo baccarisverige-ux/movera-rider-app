@@ -286,6 +286,19 @@ extension _FindingDriversMapPanel on _FindingDriversState {
               onCancel: _confirmCancel,
             ),
           ],
+          // v0.18.186 (contract.json#upgradeWhileSearching, mockup b): the
+          // server's upgrade price; "add price" categories use the raise card.
+          if (_upgrade case final up?
+              when !up.isRaise && up.secondsLeft(DateTime.now()) > 0) ...[
+            const SizedBox(height: 16),
+            Builder(
+              builder: (cardContext) => UpgradeSearchCard(
+                quote: up,
+                categoryName: upgradeCategoryName(up.toCategoryId!),
+                onSwitch: () => unawaited(_switchUpgrade(cardContext)),
+              ),
+            ),
+          ],
           if (_match.showPriceBumpCard) ...[
             const SizedBox(height: 16),
             PriceBumpCard(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/finding_driver/domain/cancellation_reason.dart';
+import 'package:movera_rider/features/finding_driver/presentation/cancel_look.dart';
 import 'package:movera_rider/features/ride_booking/application/sheet_coordinator.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -20,6 +21,10 @@ Future<CancelOutcome> showCancelReasonSheet(
   bool committed = false,
   bool offerDestinationChange = false,
   Iterable<String>? publishedReasons,
+  String? subtitle,
+  String? note,
+  String? confirmLabel,
+  Widget? header,
 }) async {
   SheetCoordinator.instance.open(RideSheet.cancelReason);
   final result = await MoveraSheet.show<CancelOutcome>(
@@ -29,6 +34,10 @@ Future<CancelOutcome> showCancelReasonSheet(
       committed: committed,
       offerDestinationChange: offerDestinationChange,
       publishedReasons: publishedReasons,
+      subtitle: subtitle,
+      note: note,
+      confirmLabel: confirmLabel,
+      header: header,
     ),
   );
   SheetCoordinator.instance.close(RideSheet.cancelReason);
@@ -45,7 +54,19 @@ class CancelReasonSheet extends StatefulWidget {
     this.committed = false,
     this.offerDestinationChange = false,
     this.publishedReasons,
+    this.subtitle,
+    this.note,
+    this.confirmLabel,
+    this.header,
   });
+
+  /// v0.18.186 (contract.json#cancelScreens): the case's own line under the
+  /// title, the info note (the server's fee text), the cancel button text
+  /// (with the fee when one applies) and an optional card (the driver).
+  final String? subtitle;
+  final String? note;
+  final String? confirmLabel;
+  final Widget? header;
 
   final CancelPhase phase;
 
@@ -70,11 +91,37 @@ class _CancelReasonSheetState extends State<CancelReasonSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final inset = MediaQuery.paddingOf(context).bottom;
     final reasons = CancellationReason.forPhase(
       widget.phase,
       published: widget.publishedReasons,
     );
+    final committed = widget.committed;
+    final phase = widget.phase;
+    // v0.18.186 (contract.json#cancelScreens, mockup-v1): the new look; the
+    // reasons stay optional, every amount is the caller's server text.
+    final title = committed
+        ? l10n.whyCancelling
+        : phase == CancelPhase.inTrip
+        ? l10n.whyEndingTrip
+        : phase == CancelPhase.reservation
+        ? l10n.scCancelScheduledTitle
+        : l10n.cancelRideQ;
+    final subtitle =
+        widget.subtitle ??
+        (committed
+            ? l10n.cancelWhyCommitted
+            : phase == CancelPhase.reservation
+            ? l10n.cancelWhyReservation
+            : phase == CancelPhase.inTrip
+            ? l10n.cancelWhyInTrip
+            : l10n.cancelWhyMatching);
+    String label(CancellationReason r) =>
+        phase == CancelPhase.matched &&
+            r.id == CancellationReason.driverNotSuitable.id
+        ? l10n.scReasonDriverOrCarNotSuitable
+        : r.label;
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + inset),
       child: SingleChildScrollView(
@@ -82,103 +129,27 @@ class _CancelReasonSheetState extends State<CancelReasonSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                TextButton(
-                  onPressed: () =>
-                      Navigator.pop(context, const CancelOutcome.cancel()),
-                  child: Text(
-                    context.l10n.skip,
-                    style: GoogleFonts.poppins(
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF5C656C),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    widget.phase == CancelPhase.inTrip
-                        ? context.l10n.whyEndingTrip
-                        : context.l10n.whyCancelling,
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.poppins(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF1D252C),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 56),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              widget.committed
-                  ? context.l10n.cancelWhyCommitted
-                  : widget.phase == CancelPhase.reservation
-                  ? context.l10n.cancelWhyReservation
-                  : widget.phase == CancelPhase.inTrip
-                  ? context.l10n.cancelWhyInTrip
-                  : context.l10n.cancelWhyMatching,
-              style: GoogleFonts.poppins(
-                fontSize: 13,
-                color: const Color(0xFF5C656C),
+            CancelSheetHeader(
+              title: title,
+              subtitle: subtitle,
+              onClose: () => Navigator.pop(
+                context,
+                committed
+                    ? const CancelOutcome.cancel()
+                    : const CancelOutcome.keep(),
               ),
             ),
-            const SizedBox(height: 12),
-            for (final reason in reasons)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Material(
-                  color: _selected == reason.id
-                      ? const Color(0xFFF3F6FB)
-                      : Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    side: BorderSide(
-                      color: _selected == reason.id
-                          ? const Color(0xFF1D252C)
-                          : const Color(0xFFE7EBEE),
-                    ),
-                  ),
-                  child: InkWell(
-                    key: ValueKey('cancel-reason-${reason.id}'),
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () => setState(() => _selected = reason.id),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 14,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              reason.label,
-                              style: GoogleFonts.poppins(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w500,
-                                color: const Color(0xFF1D252C),
-                              ),
-                            ),
-                          ),
-                          Icon(
-                            _selected == reason.id
-                                ? Icons.check_circle_rounded
-                                : Icons.circle_outlined,
-                            size: 20,
-                            color: _selected == reason.id
-                                ? const Color(0xFF1D252C)
-                                : const Color(0xFFC5CCD1),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+            if (widget.header != null) ...[
+              const SizedBox(height: 14),
+              widget.header!,
+            ],
+            CancelReasonList(
+              reasons: [for (final r in reasons) (r.id, label(r))],
+              selected: _selected,
+              onSelect: (code) => setState(() => _selected = code),
+            ),
             if (widget.offerDestinationChange &&
-                !widget.committed &&
+                !committed &&
                 _selected == CancellationReason.destinationChange.id)
               _DestinationChangeOffer(
                 onChange: () => Navigator.pop(
@@ -186,63 +157,51 @@ class _CancelReasonSheetState extends State<CancelReasonSheet> {
                   const CancelOutcome.changeDestination(),
                 ),
               ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: TextButton(
+            if (widget.note != null) ...[
+              const SizedBox(height: 12),
+              CancelNote(
+                text: widget.note!,
+                noteKey: const ValueKey('cancel-reason-note'),
+              ),
+            ],
+            const SizedBox(height: 16),
+            if (committed) ...[
+              CancelMainButton(
                 key: const ValueKey('cancel-reason-submit'),
+                label: l10n.send,
                 onPressed: _selected == null
                     ? null
                     : () => Navigator.pop(
                         context,
                         CancelOutcome.cancel(reasonId: _selected),
                       ),
-                style: TextButton.styleFrom(
-                  backgroundColor: const Color(0xFFF4F5F6),
-                  foregroundColor: widget.committed
-                      ? const Color(0xFF1D252C)
-                      : const Color(0xFFB42318),
-                  disabledForegroundColor: const Color(0xFFC5CCD1),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                child: Text(
-                  widget.committed
-                      ? context.l10n.send
-                      : widget.phase == CancelPhase.inTrip
-                      ? context.l10n.endTrip
-                      : context.l10n.cancelRide,
-                  style: GoogleFonts.poppins(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 15,
-                  ),
-                ),
               ),
-            ),
-            if (!widget.committed) ...[
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                height: 54,
-                child: FilledButton(
-                  onPressed: () =>
-                      Navigator.pop(context, const CancelOutcome.keep()),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF11181D),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  child: Text(
-                    context.l10n.keepRide,
-                    style: GoogleFonts.poppins(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 16,
-                      color: Colors.white,
-                    ),
-                  ),
+              const SizedBox(height: 4),
+              CancelTextButton(
+                key: const ValueKey('cancel-reason-skip'),
+                label: l10n.skip,
+                onPressed: () =>
+                    Navigator.pop(context, const CancelOutcome.cancel()),
+              ),
+            ] else ...[
+              CancelMainButton(
+                key: const ValueKey('cancel-reason-keep'),
+                label: l10n.keepRide,
+                onPressed: () =>
+                    Navigator.pop(context, const CancelOutcome.keep()),
+              ),
+              const SizedBox(height: 4),
+              CancelTextButton(
+                key: const ValueKey('cancel-reason-submit'),
+                destructive: true,
+                label:
+                    widget.confirmLabel ??
+                    (phase == CancelPhase.inTrip
+                        ? l10n.endTrip
+                        : l10n.cancelTrip),
+                onPressed: () => Navigator.pop(
+                  context,
+                  CancelOutcome.cancel(reasonId: _selected),
                 ),
               ),
             ],

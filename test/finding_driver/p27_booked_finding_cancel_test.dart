@@ -161,7 +161,9 @@ void main() {
     await openCancel(tester);
     final note = find.byKey(const ValueKey('cancel-fee-note'));
     expect(note, findsOneWidget);
-    final text = tester.widget<Text>(note).data!;
+    final text = tester
+        .widget<Text>(find.descendant(of: note, matching: find.byType(Text)))
+        .data!;
     expect(text, startsWith('Cancelling now costs '));
     expect(text, contains('50'));
     expect(find.text('No fee to cancel this ride.'), findsNothing);

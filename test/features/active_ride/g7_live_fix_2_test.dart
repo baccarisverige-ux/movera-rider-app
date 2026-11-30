@@ -173,8 +173,9 @@ void main() {
 
       await openCancelViaMenu(tester);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Cancel ride'));
-      await tester.pumpAndSettle();
+      // v0.18.186: one sheet with a driver.
+      await tester.ensureVisible(find.text('Destination needs to be changed'));
+      await tester.pump();
       await tester.tap(find.text('Destination needs to be changed'));
       await tester.pumpAndSettle();
       final change = find.byKey(const ValueKey('cancel-change-destination'));

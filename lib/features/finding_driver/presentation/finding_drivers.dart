@@ -1,4 +1,5 @@
 import 'package:movera_rider/core/contracts/search_step.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -26,6 +27,10 @@ import 'package:flutter/scheduler.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
+import 'package:movera_rider/app/navigator_key.dart';
+import 'package:movera_rider/features/finding_driver/presentation/ride_cancelled_sheet.dart';
+import 'package:movera_rider/features/finding_driver/presentation/upgrade_offer.dart';
 import 'package:movera_rider/core/config/api_rider_config_repository.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
@@ -47,9 +52,7 @@ import 'package:movera_rider/features/ride_booking/application/ride_restore_coor
 import 'package:movera_rider/features/ride_complete/presentation/ride_completed.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/api/rider_error_kind.dart';
-import 'package:movera_rider/features/finding_driver/domain/cancellation_reason.dart';
 import 'package:movera_rider/features/finding_driver/domain/nearby_vehicle.dart';
-import 'package:movera_rider/features/finding_driver/presentation/cancel_reason_sheet.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_ride_sheet.dart';
 import 'package:movera_rider/features/finding_driver/presentation/ride_details_sheet.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
@@ -96,6 +99,7 @@ import 'package:movera_rider/shared/widgets/approximate_route_badge.dart';
 
 part 'finding_drivers_map_panel.dart';
 part 'finding_drivers_pickup_edit.dart';
+part 'finding_drivers_upgrade_cancel.dart';
 
 class FindingDrivers extends StatefulWidget {
   const FindingDrivers({
@@ -242,6 +246,9 @@ class _FindingDriversState extends State<FindingDrivers>
 
   /// Tells an open "Cancel ride?" sheet that a driver accepted (RIDE-15).
   final ValueNotifier<bool> _driverMatched = ValueNotifier<bool>(false);
+
+  /// v0.18.186: the optional reason picked on the cancel sheet.
+  final ValueNotifier<String?> _cancelReason = ValueNotifier<String?>(null);
   RideStatus? _terminalPending;
 
   /// 2026-11-27 (stuck Finding): a completed status seen while searching
@@ -254,6 +261,14 @@ class _FindingDriversState extends State<FindingDrivers>
   bool _sheetExpanded = false;
   int _nearbyPaintKey = 0;
   final SheetController _sheetController = SheetController();
+
+  /// v0.18.186 (contract.json#upgradeWhileSearching): the server's upgrade
+  /// price shown on the sheet; asked again when it runs out, and not before
+  /// the server's retry time when it said "not yet".
+  UpgradeQuote? _upgrade;
+  bool _upgradeAsking = false;
+  bool _upgradeOff = false;
+  DateTime _upgradeNextTry = DateTime.fromMillisecondsSinceEpoch(0);
 
   /// Green pickup pin (the rider waits there).
   BitmapDescriptor? _riderPuck;
@@ -380,6 +395,7 @@ class _FindingDriversState extends State<FindingDrivers>
         setState(() {});
         _syncSheetOverlay();
         _openSheetForPriceBump();
+        unawaited(_refreshUpgrade());
       },
       onMatched: () {
         if (!mounted || _leaving) return;
@@ -812,115 +828,6 @@ class _FindingDriversState extends State<FindingDrivers>
     );
     if (!mounted || researchDriver != true) return;
     await _resumeFindingAfterDriverCancel();
-  }
-
-  /// Cancel-first (CODE-3): Cancel request commits the cancel once the
-  /// server confirms it — History archived, snapshot cleared — and only then
-  /// offers the optional why-sheet, whose reason is sent as feedback. A
-  /// reload while that sheet is open therefore lands on Home. Offline the
-  /// request waits in the outbox and the search shows "Cancelling…" until
-  /// the server answers (RC-03). If the server says a driver already accepted (RIDE-4), nothing is
-  /// cancelled and the deferred match moves the rider on to Waiting.
-  Future<void> _confirmCancel() async {
-    if (_leaving || _cancelSheetOpen) return;
-    if (_match.matchCount > 0) {
-      _drainDeferredNavigation();
-      return;
-    }
-    _cancelSheetOpen = true;
-    Future<SearchCancelResult>? request;
-    await showCancelSearchSheet(
-      context,
-      takingLonger: _match.isDelayed,
-      driverMatched: _driverMatched,
-      feeNote: _bookedCancelNote(),
-      commit: () async {
-        final result = await (request ??= _match.cancelSearch());
-        return _isCommitted(result);
-      },
-    );
-    // A system back can close the sheet while the request is still out;
-    // the server's answer decides, not the sheet.
-    SearchCancelResult? result;
-    try {
-      result = request == null ? null : await request;
-    } catch (_) {
-      // rider-u98: a failed request must not leave the sheet marked open,
-      // which would hold every later navigation back.
-      result = SearchCancelResult.unsent;
-    }
-    if (!mounted) {
-      _cancelSheetOpen = false;
-      return;
-    }
-    if (result != null && _isCommitted(result)) {
-      await _finishCommittedCancel();
-      return;
-    }
-    _cancelSheetOpen = false;
-    if (result == SearchCancelResult.queued) {
-      // RC-03: offline. Nothing is cancelled yet; the search shows
-      // "Cancelling…" until the server confirms it or a driver accepted.
-      setState(() {});
-      _showCancelNotice(context.l10n.cancelOfflineQueued);
-    } else if (result == SearchCancelResult.driverAccepted) {
-      _showCancelNotice(context.l10n.driverAlreadyAccepted);
-    } else if (result == SearchCancelResult.rejected) {
-      _showCancelNotice(context.l10n.cancelNoLonger);
-    } else if (result == SearchCancelResult.unsent) {
-      _showCancelNotice(context.l10n.routeCouldNotReach);
-    } else if (result == SearchCancelResult.stale) {
-      // R-O2 (owner's words): the trip changed just before the tap.
-      _showCancelNotice(rideJustChangedMessage);
-    } else if (_matchedPending || _match.matchCount > 0) {
-      _showCancelNotice(context.l10n.driverAccepted);
-    }
-    _drainDeferredNavigation();
-  }
-
-  /// v0.18.152 (contract.json#bookedRideSeen.searchSeen.riderApp): a booked
-  /// ride being searched cancels by the booked rules — the server's
-  /// preview line ("Cancelling now costs …" under 1 h before the pickup);
-  /// without a preview no line at all, never "free". A live search: none.
-  String? _bookedCancelNote() {
-    if (!_match.booked) return null;
-    final preview = _match.cancelPreview;
-    if (preview == null) return null;
-    return cancelPreviewNote(preview, FindingDrivers.cancelFeeClock()).text;
-  }
-
-  static bool _isCommitted(SearchCancelResult result) =>
-      result == SearchCancelResult.confirmed;
-
-  Future<void> _finishCommittedCancel() async {
-    // The ride is over; nothing deferred may navigate from here on.
-    _leaving = true;
-    _terminalPending = null;
-    _matchedPending = false;
-    setState(() {});
-    final feedback = await showCancelReasonSheet(
-      context,
-      phase: CancelPhase.searching,
-      committed: true,
-      publishedReasons: _zoneConfig?.cancelReasons.map((r) => r.code),
-    );
-    final reason = feedback.reasonId;
-    if (reason != null) unawaited(_match.sendCancelReason(reason));
-    if (!mounted) return;
-    RideNavigator.home(context);
-  }
-
-  void _showCancelNotice(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 4),
-        ),
-      );
   }
 
   /// Change the destination or the stops while searching: the new price is

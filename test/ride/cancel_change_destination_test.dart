@@ -72,7 +72,11 @@ void main() {
     final outcome = await open(tester);
     await tester.tap(find.text('Destination needs to be changed'));
     await tester.pump();
-    await tester.tap(find.widgetWithText(TextButton, 'Cancel ride'));
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('cancel-reason-submit')),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('cancel-reason-submit')));
     await tester.pumpAndSettle();
     expect(outcome()?.cancelled, isTrue);
     expect(outcome()?.reasonId, 'destination_change');
@@ -112,8 +116,9 @@ void main() {
       );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Cancel ride'));
-      await tester.pumpAndSettle();
+      // v0.18.186: one sheet with a driver.
+      await tester.ensureVisible(find.text('Destination needs to be changed'));
+      await tester.pump();
       await tester.tap(find.text('Destination needs to be changed'));
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('cancel-change-destination')));
