@@ -326,4 +326,34 @@ void main() {
     }
     L10n.use('sv');
   });
+
+  // Owner 2026-11-30 ("Also can show at any Time when try to cancel"): the
+  // searching "Cancel ride?" sheet with the upgrade card, sv and en.
+  testWidgets('upgrade card on the cancel sheet shots', skip: _dir == null, (
+    tester,
+  ) async {
+    for (final lang in ['sv', 'en']) {
+      L10n.use(lang);
+      await shoot(
+        tester,
+        _screen(
+          SizedBox(
+            height: 800,
+            child: CancelRideSheet(
+              takingLonger: false,
+              upgradeCard: UpgradeCountdownCard(
+                quote: quote(),
+                categoryName: 'Priority',
+                clock: () => now,
+                showCountdown: false,
+                onSwitch: () {},
+              ),
+            ),
+          ),
+        ),
+        'cancel-adjust-pickup/upgrade-card-$lang',
+      );
+    }
+    L10n.use('sv');
+  });
 }

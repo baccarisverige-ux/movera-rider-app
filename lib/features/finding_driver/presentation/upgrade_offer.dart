@@ -167,7 +167,13 @@ class UpgradeCountdownCard extends StatefulWidget {
     required this.onSwitch,
     this.onExpired,
     this.clock,
+    this.showCountdown = true,
   });
+
+  /// Owner 2026-11-30 ("On avboka resan without time counting"): false on
+  /// the cancel sheet: no "Valid 0:30" chip and no bar; Switch stays on (an
+  /// expired price is answered by the server with a fresh one).
+  final bool showCountdown;
 
   final UpgradeQuote quote;
   final String categoryName;
@@ -264,50 +270,57 @@ class _UpgradeCountdownCardState extends State<UpgradeCountdownCard> {
           const SizedBox(height: 12),
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: CancelLook.box,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const _CalmPulse(
-                      key: ValueKey('upgrade-timer'),
-                      to: 1.12,
-                      child: Icon(Icons.timer_outlined, size: 15),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      l10n.scOfferValid(_clock(left)),
-                      key: const ValueKey('upgrade-countdown'),
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: CancelLook.ink,
+              if (widget.showCountdown)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: CancelLook.box,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const _CalmPulse(
+                        key: ValueKey('upgrade-timer'),
+                        to: 1.12,
+                        child: Icon(Icons.timer_outlined, size: 15),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 6),
+                      Text(
+                        l10n.scOfferValid(_clock(left)),
+                        key: const ValueKey('upgrade-countdown'),
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: CancelLook.ink,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
               const Spacer(),
-              _SwitchPill(onTap: left > 0 ? widget.onSwitch : null),
+              _SwitchPill(
+                onTap: left > 0 || !widget.showCountdown
+                    ? widget.onSwitch
+                    : null,
+              ),
             ],
           ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: LinearProgressIndicator(
-              value: share,
-              minHeight: 3,
-              backgroundColor: const Color(0xFFEEF0F1),
-              color: upgradeBlue,
+          if (widget.showCountdown) ...[
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: LinearProgressIndicator(
+                value: share,
+                minHeight: 3,
+                backgroundColor: const Color(0xFFEEF0F1),
+                color: upgradeBlue,
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

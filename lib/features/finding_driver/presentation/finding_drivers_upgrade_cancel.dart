@@ -124,6 +124,8 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
               builder: (sheetContext) => UpgradeCountdownCard(
                 quote: upgrade,
                 categoryName: upgradeCategoryName(upgrade.toCategoryId!),
+                // Owner 2026-11-30: no count-down on the cancel sheet.
+                showCountdown: false,
                 onSwitch: () {
                   Navigator.pop(sheetContext, false);
                   unawaited(_switchUpgrade(context));
