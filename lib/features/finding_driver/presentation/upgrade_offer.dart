@@ -25,7 +25,17 @@ class UpgradeQuote {
     this.etaMinutes,
     this.expiresAt,
     this.validitySeconds = 30,
+    this.popupSeconds,
+    this.popupSound = false,
   });
+
+  /// v0.18.191 (contract.json#cancelFreeAnyTime.popup): the floating card's
+  /// count-down seconds from the server (DispatchDocument.upgradePopup);
+  /// null = no popup (the cancel sheet's ask, or an older server).
+  final int? popupSeconds;
+
+  /// v0.18.191: one soft sound when the floating card appears.
+  final bool popupSound;
 
   /// `category` (switch) or `raise` (add price: the raise card).
   final String kind;
@@ -75,6 +85,14 @@ class UpgradeQuote {
       etaMinutes: eta is num ? eta.toInt() : null,
       expiresAt: expires.toUtc(),
       validitySeconds: valid is num ? valid.toInt() : 30,
+      popupSeconds: switch (json['popup']) {
+        {'seconds': final num s} when s >= 1 => s.toInt(),
+        _ => null,
+      },
+      popupSound: switch (json['popup']) {
+        {'sound': final bool on} => on,
+        _ => false,
+      },
     );
   }
 
@@ -167,7 +185,13 @@ class UpgradeCountdownCard extends StatefulWidget {
     required this.onSwitch,
     this.onExpired,
     this.clock,
+    this.showCountdown = true,
   });
+
+  /// Owner 2026-11-30 ("On avboka resan without time counting"): false on
+  /// the cancel sheet: no "Valid 0:30" chip and no bar; Switch stays on (an
+  /// expired price is answered by the server with a fresh one).
+  final bool showCountdown;
 
   final UpgradeQuote quote;
   final String categoryName;
@@ -264,50 +288,57 @@ class _UpgradeCountdownCardState extends State<UpgradeCountdownCard> {
           const SizedBox(height: 12),
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: CancelLook.box,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const _CalmPulse(
-                      key: ValueKey('upgrade-timer'),
-                      to: 1.12,
-                      child: Icon(Icons.timer_outlined, size: 15),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      l10n.scOfferValid(_clock(left)),
-                      key: const ValueKey('upgrade-countdown'),
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: CancelLook.ink,
+              if (widget.showCountdown)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: CancelLook.box,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const _CalmPulse(
+                        key: ValueKey('upgrade-timer'),
+                        to: 1.12,
+                        child: Icon(Icons.timer_outlined, size: 15),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 6),
+                      Text(
+                        l10n.scOfferValid(_clock(left)),
+                        key: const ValueKey('upgrade-countdown'),
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: CancelLook.ink,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
               const Spacer(),
-              _SwitchPill(onTap: left > 0 ? widget.onSwitch : null),
+              _SwitchPill(
+                onTap: left > 0 || !widget.showCountdown
+                    ? widget.onSwitch
+                    : null,
+              ),
             ],
           ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: LinearProgressIndicator(
-              value: share,
-              minHeight: 3,
-              backgroundColor: const Color(0xFFEEF0F1),
-              color: upgradeBlue,
+          if (widget.showCountdown) ...[
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: LinearProgressIndicator(
+                value: share,
+                minHeight: 3,
+                backgroundColor: const Color(0xFFEEF0F1),
+                color: upgradeBlue,
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -574,3 +605,230 @@ String upgradeCategoryName(String id) => rideNameFor(switch (id) {
   'child_seat' => 'Kids seat',
   _ => id,
 });
+
+/// v0.18.191 (contract.json#cancelFreeAnyTime.popup; owner 2026-11-30
+/// mockup v3 "Yes, build", Rules plan/screens-2026-11-29/
+/// cancel-adjust-pickup/upgrade-popup-v3-*.png): the floating card over the
+/// search map: a plain blue bolt in a light circle, the offer line, the new
+/// price and ETA, a count-down to [until], a flat Switch and a small X.
+/// Simple, white, one soft shadow; the button has no shadow.
+class UpgradePopupCard extends StatefulWidget {
+  const UpgradePopupCard({
+    super.key,
+    required this.quote,
+    required this.categoryName,
+    required this.until,
+    required this.seconds,
+    required this.onSwitch,
+    required this.onClose,
+    this.clock,
+  });
+
+  final UpgradeQuote quote;
+  final String categoryName;
+  final DateTime until;
+  final int seconds;
+  final VoidCallback onSwitch;
+  final VoidCallback onClose;
+  final DateTime Function()? clock;
+
+  @override
+  State<UpgradePopupCard> createState() => _UpgradePopupCardState();
+}
+
+class _UpgradePopupCardState extends State<UpgradePopupCard> {
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final q = widget.quote;
+    final now = (widget.clock ?? DateTime.now)();
+    final ms = widget.until.difference(now).inMilliseconds;
+    final left = ms <= 0 ? 0 : (ms / 1000).ceil();
+    final share = widget.seconds <= 0
+        ? 0.0
+        : (left / widget.seconds).clamp(0.0, 1.0);
+    final price = formatMoney(q.fare!);
+    return Container(
+      key: const ValueKey('upgrade-popup'),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFDCE6F5)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x140B2A5B),
+            blurRadius: 4,
+            offset: Offset(0, 1),
+          ),
+          BoxShadow(
+            color: Color(0x260B2A5B),
+            blurRadius: 28,
+            offset: Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color(0xFFE8F0FE),
+                ),
+                child: const Icon(
+                  Icons.bolt_rounded,
+                  color: upgradeBlue,
+                  size: 26,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.scTakingLongUpgrade(
+                        widget.categoryName,
+                        _plus(q.difference!),
+                      ),
+                      style: GoogleFonts.poppins(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        height: 1.35,
+                        color: CancelLook.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      q.etaMinutes == null
+                          ? l10n.scTakingLongNewPriceNoEta(price)
+                          : l10n.scTakingLongNewPrice(price, '${q.etaMinutes}'),
+                      style: GoogleFonts.poppins(
+                        fontSize: 12.5,
+                        color: CancelLook.grey,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Semantics(
+                button: true,
+                label: MaterialLocalizations.of(context).closeButtonLabel,
+                child: InkResponse(
+                  key: const ValueKey('upgrade-popup-close'),
+                  onTap: widget.onClose,
+                  radius: 20,
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Color(0xFFEEF2F6),
+                    ),
+                    child: const Icon(
+                      Icons.close_rounded,
+                      size: 17,
+                      color: Color(0xFF55606A),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8F0FE),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.timer_outlined,
+                      size: 15,
+                      color: upgradeBlue,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      l10n.scOfferValid(_clock(left)),
+                      key: const ValueKey('upgrade-popup-countdown'),
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF0F4FB8),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(),
+              SizedBox(
+                height: 40,
+                child: FilledButton(
+                  key: const ValueKey('upgrade-popup-switch'),
+                  onPressed: widget.onSwitch,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: upgradeBlue,
+                    elevation: 0,
+                    shadowColor: Colors.transparent,
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text(
+                    l10n.scUpgradeSwitch,
+                    style: GoogleFonts.poppins(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: LinearProgressIndicator(
+              value: share,
+              minHeight: 4,
+              backgroundColor: const Color(0xFFE3EAF3),
+              color: upgradeBlue,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

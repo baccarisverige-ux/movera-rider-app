@@ -255,4 +255,31 @@ void main() {
       expect(find.text('Book again'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'owner 2026-11-30 "On avboka resan without time counting": no count-down on the cancel sheet card, Switch stays on',
+    (tester) async {
+      await phone(tester);
+      var switched = false;
+      final q = UpgradeQuote.fromJson(server(left: 0))!;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: UpgradeCountdownCard(
+              quote: q,
+              categoryName: 'Priority',
+              clock: () => now,
+              showCountdown: false,
+              onSwitch: () => switched = true,
+            ),
+          ),
+        ),
+      );
+      expect(find.byKey(const ValueKey('upgrade-countdown')), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('upgrade-switch')));
+      expect(switched, isTrue);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 }

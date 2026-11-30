@@ -20,6 +20,7 @@ Future<CancelOutcome> showCancelReasonSheet(
   required CancelPhase phase,
   bool committed = false,
   bool offerDestinationChange = false,
+  bool offerPickupAdjust = false,
   Iterable<String>? publishedReasons,
   String? subtitle,
   String? note,
@@ -33,6 +34,7 @@ Future<CancelOutcome> showCancelReasonSheet(
       phase: phase,
       committed: committed,
       offerDestinationChange: offerDestinationChange,
+      offerPickupAdjust: offerPickupAdjust,
       publishedReasons: publishedReasons,
       subtitle: subtitle,
       note: note,
@@ -53,6 +55,7 @@ class CancelReasonSheet extends StatefulWidget {
     required this.phase,
     this.committed = false,
     this.offerDestinationChange = false,
+    this.offerPickupAdjust = false,
     this.publishedReasons,
     this.subtitle,
     this.note,
@@ -78,6 +81,10 @@ class CancelReasonSheet extends StatefulWidget {
   /// instead (the rider can still cancel). Only where the ride is still
   /// live, so never with [committed].
   final bool offerDestinationChange;
+
+  /// Owner 2026-11-30: picking "Pickup point is incorrect" offers the
+  /// existing pickup move instead (same box). Never with [committed].
+  final bool offerPickupAdjust;
 
   /// The cancel is already committed; the reason is optional feedback.
   final bool committed;
@@ -151,11 +158,26 @@ class _CancelReasonSheetState extends State<CancelReasonSheet> {
             if (widget.offerDestinationChange &&
                 !committed &&
                 _selected == CancellationReason.destinationChange.id)
-              _DestinationChangeOffer(
-                onChange: () => Navigator.pop(
+              CancelInsteadOffer(
+                boxKey: const ValueKey('cancel-change-destination-offer'),
+                buttonKey: const ValueKey('cancel-change-destination'),
+                question: l10n.changeDestinationInstead,
+                action: l10n.changeDestination,
+                onTap: () => Navigator.pop(
                   context,
                   const CancelOutcome.changeDestination(),
                 ),
+              ),
+            if (widget.offerPickupAdjust &&
+                !committed &&
+                _selected == CancellationReason.pickupIncorrect.id)
+              CancelInsteadOffer(
+                boxKey: const ValueKey('cancel-adjust-pickup-offer'),
+                buttonKey: const ValueKey('cancel-adjust-pickup'),
+                question: l10n.adjustPickupInstead,
+                action: l10n.liveAdjustPickupButton,
+                onTap: () =>
+                    Navigator.pop(context, const CancelOutcome.adjustPickup()),
               ),
             if (widget.note != null) ...[
               const SizedBox(height: 12),
@@ -212,16 +234,28 @@ class _CancelReasonSheetState extends State<CancelReasonSheet> {
   }
 }
 
-/// Q2: "Change destination instead?" with a button into the route change.
-class _DestinationChangeOffer extends StatelessWidget {
-  const _DestinationChangeOffer({required this.onChange});
+/// Q2: "Change destination instead?" (and, owner 2026-11-30, "Adjust pickup
+/// instead?") with a button into that flow.
+class CancelInsteadOffer extends StatelessWidget {
+  const CancelInsteadOffer({
+    super.key,
+    required this.boxKey,
+    required this.buttonKey,
+    required this.question,
+    required this.action,
+    required this.onTap,
+  });
 
-  final VoidCallback onChange;
+  final Key boxKey;
+  final Key buttonKey;
+  final String question;
+  final String action;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      key: const ValueKey('cancel-change-destination-offer'),
+      key: boxKey,
       width: double.infinity,
       margin: const EdgeInsets.only(top: 4, bottom: 4),
       padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
@@ -233,7 +267,7 @@ class _DestinationChangeOffer extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              context.l10n.changeDestinationInstead,
+              question,
               style: GoogleFonts.poppins(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
@@ -243,8 +277,8 @@ class _DestinationChangeOffer extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           FilledButton(
-            key: const ValueKey('cancel-change-destination'),
-            onPressed: onChange,
+            key: buttonKey,
+            onPressed: onTap,
             style: FilledButton.styleFrom(
               backgroundColor: const Color(0xFF11181D),
               minimumSize: const Size(0, 44),
@@ -253,7 +287,7 @@ class _DestinationChangeOffer extends StatelessWidget {
               ),
             ),
             child: Text(
-              context.l10n.changeDestination,
+              action,
               style: GoogleFonts.poppins(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,

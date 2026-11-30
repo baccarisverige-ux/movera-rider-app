@@ -1,6 +1,7 @@
 import 'package:movera_rider/core/contracts/search_step.dart';
 
 import 'dart:async';
+import 'package:movera_rider/core/sound/app_tones.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -112,6 +113,7 @@ class FindingDrivers extends StatefulWidget {
     required this.price,
     this.currency = Money.defaultCurrency,
     required this.paymentMethod,
+    this.paymentMethodId,
     this.walletAmountMinor = 0,
     this.notes = RideNotes.empty,
     this.stops = const <RouteStop>[],
@@ -181,6 +183,11 @@ class FindingDrivers extends StatefulWidget {
   /// Q7: the trip's currency (its pickup's zone).
   final String currency;
   final String paymentMethod;
+
+  /// The payment method id (`cash`, ...), not the display label in
+  /// [paymentMethod] (bug 2026-11-30: the label "Pay in car" never matched
+  /// 'cash', so the upgrade offer was never asked for). Null: the session's.
+  final String? paymentMethodId;
   final RideNotes notes;
   final RideRealtime? realtime;
 
@@ -266,6 +273,13 @@ class _FindingDriversState extends State<FindingDrivers>
   /// price shown on the sheet; asked again when it runs out, and not before
   /// the server's retry time when it said "not yet".
   UpgradeQuote? _upgrade;
+
+  /// v0.18.191 (contract.json#cancelFreeAnyTime.popup): the floating card
+  /// shows once per search, until [_popupUntil] (the server's seconds).
+  bool _popupShown = false;
+  DateTime? _popupUntil;
+  int _popupSeconds = 0;
+  Timer? _popupTimer;
   bool _upgradeAsking = false;
   bool _upgradeOff = false;
   DateTime _upgradeNextTry = DateTime.fromMillisecondsSinceEpoch(0);
@@ -963,6 +977,7 @@ class _FindingDriversState extends State<FindingDrivers>
   @override
   void dispose() {
     _pulseTimer?.cancel();
+    _popupTimer?.cancel();
     if (_configSource case final Listenable source) {
       source.removeListener(_onConfigChanged);
     }
@@ -1060,6 +1075,22 @@ class _FindingDriversState extends State<FindingDrivers>
     final ok = await _match.answerKeepWaiting(wait: wait);
     if (!mounted) return;
     setState(() {});
+    if (!ok && !wait && !_leaving) {
+      // Bug 2026-11-30 (owner "Yes, fix both"): "Cancel free" never ends on
+      // "did not reach Movera": a refused answer falls back to the normal
+      // free cancel (POST /rides/{id}/cancel), as X › Cancel trip does.
+      SearchCancelResult result;
+      try {
+        result = await _match.cancelSearch();
+      } catch (_) {
+        result = SearchCancelResult.unsent;
+      }
+      if (!mounted) return;
+      if (result == SearchCancelResult.confirmed) {
+        await _finishCommittedCancel();
+        return;
+      }
+    }
     if (!ok) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.l10n.searchStepAnswerFailed)),
@@ -1152,6 +1183,29 @@ class _FindingDriversState extends State<FindingDrivers>
                 left: 12,
                 bottom: mapReserve + 24,
                 child: const ApproximateRouteBadge(),
+              ),
+            if (_popupUntil != null &&
+                _upgrade != null &&
+                !_upgrade!.isRaise &&
+                !_editingPickup &&
+                !_mapParked)
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: mapReserve + 16,
+                child: PointerInterceptor(
+                  child: UpgradePopupCard(
+                    quote: _upgrade!,
+                    categoryName: upgradeCategoryName(_upgrade!.toCategoryId!),
+                    until: _popupUntil!,
+                    seconds: _popupSeconds,
+                    onClose: _closeUpgradePopup,
+                    onSwitch: () {
+                      _closeUpgradePopup();
+                      unawaited(_switchUpgrade(context));
+                    },
+                  ),
+                ),
               ),
             if (_editingPickup) ..._editLayers(media, mapReserve),
             if (!_editingPickup)

@@ -67,6 +67,7 @@
   "rideDetails": "Resedetaljer",
   "changeDestinationInstead": "Byta destination i stället?",
   "changeDestination": "Byt destination",
+  "adjustPickupInstead": "Justera upphämtning i stället?",
   "bumpTitle": "Vill du öka dina chanser?",
   "bumpBody": "Höj ditt bud. Förare i närheten ser det nya priset först.",
   "bumpCurrent": "Nu: {amount}",

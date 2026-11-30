@@ -180,6 +180,7 @@
   "rideDetails": "Ride details",
   "changeDestinationInstead": "Change destination instead?",
   "changeDestination": "Change destination",
+  "adjustPickupInstead": "Adjust pickup instead?",
   "bumpTitle": "Want to improve your chances?",
   "bumpBody": "Raise your offer. Nearby drivers see the new price first.",
   "bumpCurrent": "Current {amount}",

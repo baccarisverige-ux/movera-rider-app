@@ -119,6 +119,7 @@ class CancelOutcome {
     required this.cancelled,
     this.reasonId,
     this.changeDestination = false,
+    this.adjustPickup = false,
   });
 
   const CancelOutcome.keep() : this._(cancelled: false);
@@ -133,4 +134,12 @@ class CancelOutcome {
   final bool cancelled;
   final String? reasonId;
   final bool changeDestination;
+
+  /// Owner 2026-11-30 ("when clic pickup incorrect Ask same way to adjust
+  /// pickup"): the rider took "Adjust pickup instead?": the ride is kept and
+  /// the caller opens the existing pickup move.
+  const CancelOutcome.adjustPickup()
+    : this._(cancelled: false, adjustPickup: true);
+
+  final bool adjustPickup;
 }

@@ -1165,6 +1165,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rideDetails': l.rideDetails,
   'changeDestinationInstead': l.changeDestinationInstead,
   'changeDestination': l.changeDestination,
+  'adjustPickupInstead': l.adjustPickupInstead,
   'bumpTitle': l.bumpTitle,
   'bumpBody': l.bumpBody,
   'bumpCurrent': l.bumpCurrent('<amount>'),
@@ -4547,6 +4548,8 @@ class _Exhaustive implements AppLocalizations {
   String get changeDestinationInstead => '';
   @override
   String get changeDestination => '';
+  @override
+  String get adjustPickupInstead => '';
   @override
   String get bumpTitle => '';
   @override

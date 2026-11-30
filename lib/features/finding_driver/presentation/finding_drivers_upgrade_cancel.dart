@@ -5,9 +5,36 @@ part of 'finding_drivers.dart';
 // The v0.18.186 upgrade-while-searching offer and the cancel flow of
 // [FindingDrivers] (Rule 25 split, no behaviour change).
 extension _FindingDriversUpgradeCancel on _FindingDriversState {
+  /// Bug 2026-11-30: pay in the car by the method id, never the label.
+  bool get _payInCar =>
+      (widget.paymentMethodId ?? _match.ride.bookedPaymentMethodId) == 'cash';
+
+  /// v0.18.191 (owner 2026-11-30 "Also can show at any Time when try to
+  /// cancel"): opening the cancel sheet asks for the offer at once
+  /// (`context: cancel_sheet`), whatever the upgrade step's timing.
+  Future<void> _upgradeForCancelSheet() async {
+    if (!_payInCar || _upgradeOff || _upgradeAsking) return;
+    final current = _upgrade;
+    if (current != null &&
+        (current.isRaise || current.secondsLeft(DateTime.now()) > 0)) {
+      return;
+    }
+    _upgradeAsking = true;
+    Map<String, dynamic>? json;
+    try {
+      json = await _match
+          .fetchUpgradeQuote(cancelSheet: true)
+          .timeout(const Duration(seconds: 3), onTimeout: () => null);
+    } finally {
+      _upgradeAsking = false;
+    }
+    if (!mounted || json == null) return;
+    setState(() => _upgrade = UpgradeQuote.fromJson(json!));
+  }
+
   Future<void> _refreshUpgrade() async {
     if (_upgradeAsking || _upgradeOff || _leaving || !mounted) return;
-    if (widget.paymentMethod != 'cash') return;
+    if (!_payInCar) return;
     final now = DateTime.now();
     final current = _upgrade;
     if (current != null && (current.isRaise || current.secondsLeft(now) > 0)) {
@@ -23,6 +50,33 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
     _upgradeNextTry = DateTime.now().add(wait ?? const Duration(seconds: 30));
     if (json == null && wait == null) _upgradeOff = current == null;
     setState(() => _upgrade = quote);
+    _maybeShowUpgradePopup(quote);
+  }
+
+  /// v0.18.191 (contract.json#cancelFreeAnyTime.popup; owner 2026-11-30
+  /// mockup v3 "Yes, build"): the first in-search offer of this search
+  /// floats over the map for the server's seconds (default 25), with one
+  /// soft sound if the zone wants it; it closes by itself.
+  void _maybeShowUpgradePopup(UpgradeQuote? quote) {
+    final seconds = quote?.popupSeconds;
+    if (_popupShown || quote == null || quote.isRaise || seconds == null) {
+      return;
+    }
+    _popupShown = true;
+    _popupSeconds = seconds;
+    setState(
+      () => _popupUntil = DateTime.now().add(Duration(seconds: seconds)),
+    );
+    _popupTimer?.cancel();
+    _popupTimer = Timer(Duration(seconds: seconds), _closeUpgradePopup);
+    if (quote.popupSound) unawaited(AppTones.playUpgradeOffer());
+  }
+
+  void _closeUpgradePopup() {
+    _popupTimer?.cancel();
+    _popupTimer = null;
+    if (!mounted || _popupUntil == null) return;
+    setState(() => _popupUntil = null);
   }
 
   /// "Byt": confirm (mockup c), then the switch; a price that ran out shows
@@ -74,6 +128,12 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
     }
     _cancelSheetOpen = true;
     Future<SearchCancelResult>? request;
+    await _upgradeForCancelSheet();
+    if (!mounted) {
+      _cancelSheetOpen = false;
+      return;
+    }
+    var adjustPickup = false;
     final upgrade = _upgrade;
     await showCancelSearchSheet(
       context,
@@ -91,17 +151,27 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
               builder: (sheetContext) => UpgradeCountdownCard(
                 quote: upgrade,
                 categoryName: upgradeCategoryName(upgrade.toCategoryId!),
+                // Owner 2026-11-30: no count-down on the cancel sheet.
+                showCountdown: false,
                 onSwitch: () {
                   Navigator.pop(sheetContext, false);
                   unawaited(_switchUpgrade(context));
                 },
               ),
             ),
+      // Owner 2026-11-30: "Pickup point is incorrect" offers the existing
+      // pickup change (route screen, pickup field) instead of the cancel.
+      onAdjustPickup: _match.matchCount == 0 ? () => adjustPickup = true : null,
       commit: () async {
         final result = await (request ??= _match.cancelSearch());
         return _isCommitted(result);
       },
     );
+    if (adjustPickup && request == null && mounted) {
+      _cancelSheetOpen = false;
+      await _changeRoute(null, RouteChangeEntry.pickup);
+      return;
+    }
     // A system back can close the sheet while the request is still out;
     // the server's answer decides, not the sheet.
     SearchCancelResult? result;
