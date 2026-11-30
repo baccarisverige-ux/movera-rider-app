@@ -50,6 +50,33 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
     _upgradeNextTry = DateTime.now().add(wait ?? const Duration(seconds: 30));
     if (json == null && wait == null) _upgradeOff = current == null;
     setState(() => _upgrade = quote);
+    _maybeShowUpgradePopup(quote);
+  }
+
+  /// v0.18.191 (contract.json#cancelFreeAnyTime.popup; owner 2026-11-30
+  /// mockup v3 "Yes, build"): the first in-search offer of this search
+  /// floats over the map for the server's seconds (default 25), with one
+  /// soft sound if the zone wants it; it closes by itself.
+  void _maybeShowUpgradePopup(UpgradeQuote? quote) {
+    final seconds = quote?.popupSeconds;
+    if (_popupShown || quote == null || quote.isRaise || seconds == null) {
+      return;
+    }
+    _popupShown = true;
+    _popupSeconds = seconds;
+    setState(
+      () => _popupUntil = DateTime.now().add(Duration(seconds: seconds)),
+    );
+    _popupTimer?.cancel();
+    _popupTimer = Timer(Duration(seconds: seconds), _closeUpgradePopup);
+    if (quote.popupSound) unawaited(AppTones.playUpgradeOffer());
+  }
+
+  void _closeUpgradePopup() {
+    _popupTimer?.cancel();
+    _popupTimer = null;
+    if (!mounted || _popupUntil == null) return;
+    setState(() => _popupUntil = null);
   }
 
   /// "Byt": confirm (mockup c), then the switch; a price that ran out shows

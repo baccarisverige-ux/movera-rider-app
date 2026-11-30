@@ -1,6 +1,7 @@
 import 'package:movera_rider/core/contracts/search_step.dart';
 
 import 'dart:async';
+import 'package:movera_rider/core/sound/app_tones.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -272,6 +273,13 @@ class _FindingDriversState extends State<FindingDrivers>
   /// price shown on the sheet; asked again when it runs out, and not before
   /// the server's retry time when it said "not yet".
   UpgradeQuote? _upgrade;
+
+  /// v0.18.191 (contract.json#cancelFreeAnyTime.popup): the floating card
+  /// shows once per search, until [_popupUntil] (the server's seconds).
+  bool _popupShown = false;
+  DateTime? _popupUntil;
+  int _popupSeconds = 0;
+  Timer? _popupTimer;
   bool _upgradeAsking = false;
   bool _upgradeOff = false;
   DateTime _upgradeNextTry = DateTime.fromMillisecondsSinceEpoch(0);
@@ -969,6 +977,7 @@ class _FindingDriversState extends State<FindingDrivers>
   @override
   void dispose() {
     _pulseTimer?.cancel();
+    _popupTimer?.cancel();
     if (_configSource case final Listenable source) {
       source.removeListener(_onConfigChanged);
     }
@@ -1174,6 +1183,29 @@ class _FindingDriversState extends State<FindingDrivers>
                 left: 12,
                 bottom: mapReserve + 24,
                 child: const ApproximateRouteBadge(),
+              ),
+            if (_popupUntil != null &&
+                _upgrade != null &&
+                !_upgrade!.isRaise &&
+                !_editingPickup &&
+                !_mapParked)
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: mapReserve + 16,
+                child: PointerInterceptor(
+                  child: UpgradePopupCard(
+                    quote: _upgrade!,
+                    categoryName: upgradeCategoryName(_upgrade!.toCategoryId!),
+                    until: _popupUntil!,
+                    seconds: _popupSeconds,
+                    onClose: _closeUpgradePopup,
+                    onSwitch: () {
+                      _closeUpgradePopup();
+                      unawaited(_switchUpgrade(context));
+                    },
+                  ),
+                ),
               ),
             if (_editingPickup) ..._editLayers(media, mapReserve),
             if (!_editingPickup)

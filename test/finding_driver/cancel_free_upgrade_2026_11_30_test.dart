@@ -13,6 +13,7 @@ import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/in_process_mock_client.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
+import 'package:movera_rider/core/sound/app_tones.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
@@ -29,6 +30,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// 2. Pay in the car is read from the method id, not the label ("Pay in
 ///    car"), so the cancel sheet asks for the upgrade at once
 ///    (`context: cancel_sheet`) and shows the card.
+class _Tones implements TonePlayer {
+  final played = <String>[];
+  @override
+  Future<void> playOnce(String asset) async => played.add(asset);
+  @override
+  Future<void> loop(String asset) async {}
+  @override
+  Future<void> stop() async {}
+  @override
+  Future<void> dispose() async {}
+}
+
 class _Realtime extends RideRealtime {
   final c = StreamController<RideRealtimeEvent>.broadcast();
   @override
@@ -58,6 +71,9 @@ class _Server extends http.BaseClient {
   final bodies = <String, String>{};
   final quoteBodies = <String>[];
 
+  /// v0.18.191 popup: the in-search ask (no context) is answered too.
+  bool timedOffer = false;
+
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     final path = request.url.path;
@@ -73,7 +89,7 @@ class _Server extends http.BaseClient {
     if (path.endsWith('/upgrade-quote')) {
       // As the server: before the upgrade step only the cancel sheet's ask
       // is offered.
-      if (!bodies[path]!.contains('cancel_sheet')) {
+      if (!bodies[path]!.contains('cancel_sheet') && !timedOffer) {
         return _json(409, {
           'code': 'conflict',
           'reason': 'upgrade_not_yet',
@@ -92,6 +108,8 @@ class _Server extends http.BaseClient {
         'etaMinutes': 4,
         'expiresAt': now.add(const Duration(seconds: 30)).toIso8601String(),
         'validitySeconds': 30,
+        if (!bodies[path]!.contains('cancel_sheet'))
+          'popup': {'seconds': 25, 'sound': true},
       });
     }
     return inner.send(request);
@@ -242,5 +260,47 @@ void main() {
     expect(quote, isNotEmpty);
     expect(server.quoteBodies.any((b) => b.contains('cancel_sheet')), isTrue);
     expect(find.textContaining('Switch to Priority'), findsOneWidget);
+  });
+
+  testWidgets('v0.18.191 popup (owner mockup v3 "Yes, build"): the floating '
+      'card shows once with 0:25, one sound, and closes by itself', (
+    tester,
+  ) async {
+    final tones = _Tones();
+    AppTones.debugCreate = () => tones;
+    addTearDown(() {
+      AppTones.debugCreate = null;
+      AppTones.debugReset();
+    });
+    server.timedOffer = true;
+    const staging = AppEnv(
+      flavor: AppFlavor.staging,
+      apiBaseUrl: 'https://api.example.test',
+    );
+    await openFinding(
+      tester,
+      'cf-3',
+      api: ApiClient(client: server, env: staging),
+    );
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    final popup = find.byKey(const ValueKey('upgrade-popup'));
+    expect(popup, findsOneWidget);
+    expect(
+      find.descendant(of: popup, matching: find.textContaining('0:2')),
+      findsOneWidget,
+    );
+    expect(tones.played, [AppTones.upgradeOffer]);
+    for (var i = 0; i < 27; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(popup, findsNothing);
+    // Once per search: a later price does not bring it back or ring again.
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(popup, findsNothing);
+    expect(tones.played.length, 1);
   });
 }
