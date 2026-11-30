@@ -30,6 +30,8 @@ extension _WaitingSheet on _WaitingForDriverState {
     if (status.isTerminal && !status.isCompletedSurface) {
       return RideTerminalStateSpec.fromStatus(status).title;
     }
+    // Owner 2026-11-30 (arrived-final-v6.png): "Föraren är här".
+    if (status == RideStatus.driverWaiting) return context.l10n.arrivedTitle;
     final live = _tripHeadline(eta, status);
     if (live != null) return live;
     if (DriverEta.isInTrip(status)) {
@@ -104,6 +106,8 @@ extension _WaitingSheet on _WaitingForDriverState {
                   subtitle,
                   style: waitingText(14, color: const Color(0xFF5C656C)),
                 ),
+                const SizedBox(height: 12),
+                SearchProgressLine(value: _stageProgress(_tracking.status)),
               ],
             ),
           ),
@@ -117,6 +121,15 @@ extension _WaitingSheet on _WaitingForDriverState {
       ),
     );
   }
+
+  /// Owner 2026-11-30 ("Now build all"): the green line of each stage
+  /// (searching → on the way → here → on trip); a stage marker, not a timer.
+  double _stageProgress(RideStatus status) => switch (status) {
+    RideStatus.driverWaiting => 1.0,
+    RideStatus.driverArriving => 0.7,
+    _ when DriverEta.isInTrip(status) => 0.6,
+    _ => 0.35,
+  };
 
   Widget _panel(MatchedDriver? driver) {
     if (_isInTrip) {

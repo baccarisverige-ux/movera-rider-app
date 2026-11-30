@@ -13,5 +13,12 @@
   "parkGameGood": "Bien joué !",
   "parkGameMiss": "Réessayez",
   "parkGameAgain": "Rejouer",
-  "parkGameClose": "Fermer"
+  "parkGameClose": "Fermer",
+  "waitRowFree": "Attente gratuite {time}",
+  "waitRowPaid": "Attente +{time} · {price}/min",
+  "dmHeader": "Message du chauffeur",
+  "dmNow": "maintenant",
+  "dmReplyOneTap": "Répondez en un geste",
+  "arrivedTitle": "Votre chauffeur est là",
+  "arrivedSubtitle": "{name} vous attend au point de prise en charge"
 }

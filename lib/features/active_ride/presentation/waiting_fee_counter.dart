@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/formatters/money.dart';
 
 /// Where the waiting clock is at one instant (owner Q41/Q42).
 class WaitingFeeState {
@@ -190,47 +191,51 @@ class _WaitingFeeCounterState extends State<WaitingFeeCounter> {
     ).inMinutes;
     final beforePickup = now.isBefore(since);
     final charging = !beforePickup && state.charging;
+    // Owner 2026-11-30 ("Now build all", arrived-waiting.png): ONE line,
+    // "⏱ Gratis väntetid m:ss" counting down, then "⏱ Väntetid +m:ss ·
+    // price/min" counting up; grey while free, green once it counts (no
+    // orange). The paused / before-pickup notes stay as a small line.
     const muted = Color(0xFF5C656C);
-    const warm = Color(0xFFB4452B);
+    const green = Color(0xFF16A34A);
     final title = beforePickup
         ? '−${formatWaitClock(since.difference(now) + const Duration(milliseconds: 999))}'
         : charging
+        ? context.l10n.waitRowPaid(
+            formatWaitClock(state.over),
+            formatMoney(widget.perMin),
+          )
+        : context.l10n.waitRowFree(formatWaitClock(state.freeLeft));
+    final String? detail = paused
+        ? context.l10n.waitingPausedDriverAway
+        : beforePickup
+        ? context.l10n.waitingBeforePickup
+        : null;
+    // Kept for screen readers: what the charge means ($freeMin free).
+    final spoken = charging
         ? context.l10n.waitingTimeOverFree(
             formatWaitClock(state.over),
             '$freeMin',
           )
-        : context.l10n.freeWaitingLeft(formatWaitClock(state.freeLeft));
-    final detail = paused
-        ? context.l10n.waitingPausedDriverAway
-        : beforePickup
-        ? context.l10n.waitingBeforePickup
-        : context.l10n.waitingChargedAfterFree;
+        : title;
     return Semantics(
       container: true,
       liveRegion: charging,
-      label: '$title. $detail',
+      label: detail == null ? spoken : '$spoken. $detail',
       child: ExcludeSemantics(
         child: Container(
           key: WaitingFeeCounter.counterKey,
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
           decoration: BoxDecoration(
-            color: charging ? const Color(0xFFFDF1EE) : const Color(0xFFF1F5F7),
+            color: charging ? const Color(0xFFEAF7EF) : const Color(0xFFF1F3F5),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: charging
-                  ? const Color(0xFFF2D3CB)
-                  : const Color(0xFFE2E7EB),
-            ),
           ),
           child: Row(
             children: [
               Icon(
-                charging
-                    ? Icons.timer_outlined
-                    : Icons.hourglass_bottom_rounded,
+                Icons.timer_outlined,
                 size: 18,
-                color: charging ? warm : muted,
+                color: charging ? green : muted,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -242,10 +247,11 @@ class _WaitingFeeCounterState extends State<WaitingFeeCounter> {
                       style: waitingText(
                         14,
                         weight: FontWeight.w600,
-                        color: charging ? warm : null,
+                        color: charging ? green : const Color(0xFF3F4850),
                       ),
                     ),
-                    Text(detail, style: waitingText(12, color: muted)),
+                    if (detail != null)
+                      Text(detail, style: waitingText(12, color: muted)),
                   ],
                 ),
               ),

@@ -8,6 +8,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/config/searching_sheet_settings.dart';
+import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/features/active_ride/presentation/driver_arrived_sheet.dart';
+import 'package:movera_rider/features/active_ride/presentation/trip_pin_card.dart';
+import 'package:movera_rider/features/active_ride/presentation/waiting_fee_counter.dart';
+import 'package:movera_rider/features/driver_profile/presentation/driver_on_way_card.dart';
+import 'package:movera_rider/features/messages/domain/chat_options.dart';
+import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/movera_park_game.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_card_stack.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
@@ -312,4 +319,184 @@ void main() {
     );
     debugDisableShadows = true;
   });
+
+  testWidgets(
+    'other rider sheets shots (owner "Now build all")',
+    skip: _dir == null,
+    (tester) async {
+      debugDisableShadows = false;
+      const driver = MatchedDriver(
+        id: 'drv_1',
+        firstName: 'Ahmed',
+        rating: 4.9,
+        vehicleMake: 'Toyota',
+        vehicleModel: 'Corolla',
+        vehicleColor: 'Vit',
+        plate: 'ABC 123',
+      );
+      Widget driverRow() => Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFE6E8EB)),
+        ),
+        child: Row(
+          children: [
+            const CircleAvatar(radius: 26, backgroundColor: Color(0xFFCBD5E1)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Ahmed ★ 4,9',
+                    style: GoogleFonts.poppins(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    'Vit Toyota Corolla',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      color: const Color(0xFF666666),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SwedishPlate(text: 'ABC 123'),
+          ],
+        ),
+      );
+      List<Widget> head(String t, String sub, double p) => [
+        Text(
+          t,
+          style: GoogleFonts.poppins(fontSize: 22, fontWeight: FontWeight.w700),
+        ),
+        Text(
+          sub,
+          style: GoogleFonts.poppins(
+            fontSize: 13.5,
+            color: const Color(0xFF666666),
+          ),
+        ),
+        const SizedBox(height: 12),
+        SearchProgressLine(value: p),
+        const SizedBox(height: 14),
+      ];
+      final arrivedAt = DateTime(2026, 11, 30, 18, 0);
+      Widget counter(DateTime now) => WaitingFeeCounter(
+        since: arrivedAt,
+        freeWaitMin: 5,
+        perMin: const Money(500, 'SEK'),
+        clock: () => now,
+      );
+      const replies = [
+        ChatQuickReply(id: 'coming', text: {'sv': 'Jag kommer nu'}),
+        ChatQuickReply(id: 'two', text: {'sv': 'Ute om 2 min'}),
+      ];
+      Widget message() => DriverMessageCard(
+        from: 'Från Ahmed',
+        text: 'Jag är framme vid upphämtningen. 👋',
+        replies: replies,
+        language: 'sv',
+        onOpen: () {},
+        onReply: (_) {},
+      );
+      Widget stack() => SearchingCardStack(
+        cards: const SearchingSheetSettings().shown,
+        lang: 'sv',
+        autoAdvanceSeconds: 0,
+        onAction: (_) {},
+      );
+      await shoot(
+        tester,
+        _app(
+          _sheet([
+            ...head(
+              'Föraren är på väg',
+              'Hämtar dig om 4 min · 1,2 km bort',
+              0.35,
+            ),
+            driverRow(),
+            const SizedBox(height: 12),
+            SearchAddressCard(
+              category: 'Movera',
+              meetAt: 'Till Igelsta torg',
+              payLine: 'Betala i bilen · 259 kr',
+              onAddStop: () {},
+              onMenu: () {},
+            ),
+            const SizedBox(height: 16),
+            stack(),
+          ], top: 120),
+        ),
+        'other-1-on-the-way-sv',
+      );
+      await shoot(
+        tester,
+        _app(
+          _sheet([
+            ...head('Föraren är här', 'Ahmed väntar vid upphämtningen', 1),
+            driverRow(),
+            const SizedBox(height: 12),
+            message(),
+            const SizedBox(height: 12),
+            counter(DateTime(2026, 11, 30, 18, 2, 25)),
+            const SizedBox(height: 12),
+            const TripPinCard(pin: '4827'),
+          ], top: 70),
+        ),
+        'other-2-arrived-free-wait-sv',
+      );
+      await shoot(
+        tester,
+        _app(
+          _sheet([
+            ...head('Föraren är här', 'Ahmed väntar vid upphämtningen', 1),
+            driverRow(),
+            const SizedBox(height: 12),
+            counter(DateTime(2026, 11, 30, 18, 7, 12)),
+            const SizedBox(height: 12),
+            const TripPinCard(pin: '4827'),
+          ], top: 250),
+        ),
+        'other-3-arrived-paid-wait-sv',
+      );
+      await shoot(
+        tester,
+        _app(
+          _sheet([
+            ...head('Framme ca 18:42', 'Till Igelsta torg · 12 min kvar', 0.6),
+            driverRow(),
+            const SizedBox(height: 16),
+            stack(),
+          ], top: 160),
+        ),
+        'other-4-on-trip-sv',
+      );
+      await shoot(
+        tester,
+        _app(
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Material(
+              color: Colors.white,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              child: const DriverArrivedSheet(driver: driver, pin: '4827'),
+            ),
+          ),
+        ),
+        'other-5-arrived-popup-bell-sv',
+        before: () async => tester.pump(const Duration(milliseconds: 300)),
+      );
+      debugDisableShadows = true;
+    },
+  );
 }

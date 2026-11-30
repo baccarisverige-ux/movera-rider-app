@@ -266,19 +266,16 @@ void main() {
           ),
         ),
       );
-      expect(find.text('Free waiting · 2:00 left'), findsOneWidget);
-      // v0.18.7 / group 6 decision 4: the sheet shows the time only; the
-      // price is in the Terms.
-      expect(
-        find.text('Waiting time is charged after the free minutes'),
-        findsOneWidget,
-      );
+      // Owner 2026-11-30: one line, "Free waiting m:ss" counting down; the
+      // price per minute shows only once the paid time counts.
+      expect(find.text('Free waiting 2:00'), findsOneWidget);
       expect(find.textContaining('€'), findsNothing);
 
       now = since.add(const Duration(minutes: 6, seconds: 5));
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text('Waiting 3:05 past the free 3 min'), findsOneWidget);
-      expect(find.textContaining('€'), findsNothing);
+      // Owner 2026-11-30: "Waiting +m:ss · price/min" in the zone currency.
+      expect(find.textContaining('Waiting +3:05 · '), findsOneWidget);
+      expect(find.textContaining('€/min'), findsOneWidget);
     });
 
     test('each category has its own free wait and rate', () async {

@@ -1,4 +1,6 @@
 import 'package:movera_rider/features/finding_driver/presentation/searching/ride_sheet_card_stack.dart';
+import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
+import 'package:movera_rider/features/active_ride/presentation/trip_pin_card.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -66,7 +68,6 @@ import 'package:movera_rider/features/finding_driver/domain/cancellation_reason.
 import 'package:movera_rider/features/finding_driver/domain/driver_eta.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_ride_sheet.dart';
 import 'package:movera_rider/features/active_ride/presentation/driver_arrived_sheet.dart';
-import 'package:movera_rider/features/active_ride/presentation/trip_pin_card.dart';
 import 'package:movera_rider/features/active_ride/application/trip_pin.dart';
 import 'package:movera_rider/features/active_ride/presentation/driver_cancelled_notice.dart';
 import 'package:movera_rider/features/active_ride/presentation/ride_terminal_state_sheet.dart';
@@ -105,7 +106,6 @@ import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/core/contracts/on_trip.dart';
 import 'package:movera_rider/features/active_ride/presentation/route_change_pending_card.dart';
 import 'package:movera_rider/features/safety/domain/ride_check_trigger.dart';
-import 'package:movera_rider/features/driver_arriving/presentation/driver_photo_avatar.dart';
 import 'package:movera_rider/features/profile/domain/rider_outstanding.dart';
 import 'package:movera_rider/features/wallet/domain/rider_debt.dart';
 
@@ -441,6 +441,9 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     final eta = _tracking.eta;
     final headline = _headlineFor(eta, _tracking.status);
     final subtitle =
+        (_tracking.status == RideStatus.driverWaiting && driver != null
+            ? context.l10n.arrivedSubtitle(driver.displayFirstName)
+            : null) ??
         eta?.subtitle(
           firstName: driver?.displayFirstName,
           status: _tracking.status,

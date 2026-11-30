@@ -1811,6 +1811,13 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'parkGameMiss': l.parkGameMiss,
   'parkGameAgain': l.parkGameAgain,
   'parkGameClose': l.parkGameClose,
+  'waitRowFree': l.waitRowFree('<time>'),
+  'waitRowPaid': l.waitRowPaid('<time>', '<price>'),
+  'dmHeader': l.dmHeader,
+  'dmNow': l.dmNow,
+  'dmReplyOneTap': l.dmReplyOneTap,
+  'arrivedTitle': l.arrivedTitle,
+  'arrivedSubtitle': l.arrivedSubtitle('<name>'),
   'swTripStatusDraft': l.swTripStatusDraft,
   'swTripStatusQuoted': l.swTripStatusQuoted,
   'swTripStatusRequested': l.swTripStatusRequested,
@@ -2224,6 +2231,9 @@ const messagePlaceholders = <String, List<String>>{
   'bumpSliderHint': ['amount'],
   'searchPayInCarLine': ['price'],
   'parkGameScore': ['score'],
+  'waitRowFree': ['time'],
+  'waitRowPaid': ['time', 'price'],
+  'arrivedSubtitle': ['name'],
   'feePayByCard': ['amount'],
   'supportNoMailApp': ['email'],
   'supportPriceCancelled': ['price'],
@@ -5856,6 +5866,20 @@ class _Exhaustive implements AppLocalizations {
   String get parkGameAgain => '';
   @override
   String get parkGameClose => '';
+  @override
+  String waitRowFree(String time) => '';
+  @override
+  String waitRowPaid(String time, String price) => '';
+  @override
+  String get dmHeader => '';
+  @override
+  String get dmNow => '';
+  @override
+  String get dmReplyOneTap => '';
+  @override
+  String get arrivedTitle => '';
+  @override
+  String arrivedSubtitle(String name) => '';
   @override
   String get swTripStatusDraft => '';
   @override

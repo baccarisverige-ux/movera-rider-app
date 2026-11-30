@@ -4358,6 +4358,52 @@
   "@parkGameClose": {
     "description": "Movera Park: close the game."
   },
+  "waitRowFree": "Free waiting {time}",
+  "@waitRowFree": {
+    "description": "Owner 2026-11-30 arrived sheet: the waiting row while the free minutes count down (m:ss).",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "waitRowPaid": "Waiting +{time} · {price}/min",
+  "@waitRowPaid": {
+    "description": "Owner 2026-11-30 arrived sheet: the waiting row after the free minutes, counting up; price = the zone's price per minute.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "dmHeader": "Message from your driver",
+  "@dmHeader": {
+    "description": "Owner 2026-11-30 (arrived-final-v6): header of the driver message window."
+  },
+  "dmNow": "now",
+  "@dmNow": {
+    "description": "Driver message window: the time of a new message."
+  },
+  "dmReplyOneTap": "Reply with one tap",
+  "@dmReplyOneTap": {
+    "description": "Driver message window: the label above the quick replies."
+  },
+  "arrivedTitle": "Your driver is here",
+  "@arrivedTitle": {
+    "description": "Owner 2026-11-30: title of the arrived sheet."
+  },
+  "arrivedSubtitle": "{name} is waiting at the pickup",
+  "@arrivedSubtitle": {
+    "description": "Owner 2026-11-30: subtitle of the arrived sheet.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "swTripStatusDraft": "Draft",
   "@swTripStatusDraft": {"description": "Contract status word statusWords.families.tripStatus.draft (tool/gen_status_words.py)."},
   "swTripStatusQuoted": "Quoted",
