@@ -476,7 +476,14 @@ void main() {
     expect(find.byKey(const ValueKey('dp-photo')), findsOneWidget);
     expect(find.byKey(const ValueKey('dp-stats-card')), findsOneWidget);
     final chip = find.byKey(const ValueKey('dp-compliment-great_service'));
-    expect(find.descendant(of: chip, matching: find.byType(Icon)), findsOne);
+    // Design A (owner 2026-11-29): the Solar icon in the chip.
+    expect(
+      find.descendant(
+        of: chip,
+        matching: find.byKey(const ValueKey('solar-star')),
+      ),
+      findsOne,
+    );
     expect(find.descendant(of: chip, matching: find.text('42')), findsOne);
     expect(find.text('⭐'), findsNothing);
     expect(find.byKey(const ValueKey('dp-milestone-trips_1000')), findsOne);

@@ -34,6 +34,8 @@ const _dataFiles = {
   'lib/core/config/rider_zones.dart',
   'lib/shared/styles/reference_map_style.dart',
   'lib/core/web/web_overlay_web.dart',
+  // Solar icon SVG path data (licence note, not shown text).
+  'lib/features/driver_profile/presentation/card_solar_icons.dart',
 };
 
 const _allowed = <String, Set<String>>{
