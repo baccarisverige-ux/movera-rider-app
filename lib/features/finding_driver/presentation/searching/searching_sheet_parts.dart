@@ -1,0 +1,419 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/design_system/movera_sheet.dart';
+
+/// Owner 2026-11-30 (approved sheet-v12.png, contract v0.18.192
+/// `contract.json#searchingSheet.sheet`): the green search progress line.
+const searchGreen = Color(0xFF16A34A);
+
+class SearchProgressLine extends StatelessWidget {
+  const SearchProgressLine({super.key, required this.value});
+
+  final double value;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    key: const ValueKey('search-progress-line'),
+    borderRadius: BorderRadius.circular(99),
+    child: LinearProgressIndicator(
+      value: value,
+      minHeight: 4,
+      backgroundColor: const Color(0xFFEEF1F4),
+      color: searchGreen,
+    ),
+  );
+}
+
+/// "Höj ditt bud · price" (contract.json#searchingSheet.raise): one small
+/// row, closed by default; a tap opens the zone's steps as chips and a black
+/// "Höj" that raises by the picked step (POST raise-price as before).
+class RaiseBidRow extends StatefulWidget {
+  const RaiseBidRow({
+    super.key,
+    required this.priceText,
+    required this.steps,
+    required this.stepLabel,
+    required this.onRaise,
+    this.maxIncrease,
+    this.busy = false,
+    this.initiallyOpen = false,
+  });
+
+  final String priceText;
+
+  /// Whole units of the trip currency (default +20/+40/+60).
+  final List<int> steps;
+  final String Function(int step) stepLabel;
+  final ValueChanged<int> onRaise;
+
+  /// The largest raise the server allows now (null = no known limit).
+  final double? maxIncrease;
+  final bool busy;
+  final bool initiallyOpen;
+
+  @override
+  State<RaiseBidRow> createState() => _RaiseBidRowState();
+}
+
+class _RaiseBidRowState extends State<RaiseBidRow> {
+  late bool _open = widget.initiallyOpen;
+  int? _picked;
+
+  bool _allowed(int step) =>
+      widget.maxIncrease == null || step <= widget.maxIncrease! + 0.001;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final steps = widget.steps.take(3).toList();
+    return AnimatedContainer(
+      key: const ValueKey('raise-bid-row'),
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE6E6E6)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InkWell(
+            key: const ValueKey('raise-bid-toggle'),
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => setState(() => _open = !_open),
+            child: Row(
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFF1F3F5),
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(Icons.arrow_upward_rounded, size: 16),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: l10n.searchRaiseBid,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        TextSpan(
+                          text: '  ·  ${widget.priceText}',
+                          style: const TextStyle(
+                            color: Color(0xFF666666),
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      color: const Color(0xFF111111),
+                    ),
+                  ),
+                ),
+                AnimatedRotation(
+                  turns: _open ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 280),
+                  child: const Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    color: Color(0xFF999999),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOutCubic,
+            child: !_open
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Row(
+                      children: [
+                        for (final step in steps) ...[
+                          Expanded(
+                            child: _Chip(
+                              key: ValueKey('raise-bid-step-$step'),
+                              label: widget.stepLabel(step),
+                              picked: _picked == step,
+                              enabled: !widget.busy && _allowed(step),
+                              onTap: () => setState(() => _picked = step),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        Expanded(
+                          child: SizedBox(
+                            height: 36,
+                            child: FilledButton(
+                              key: const ValueKey('raise-bid-confirm'),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: const Color(0xFF111111),
+                                disabledBackgroundColor: const Color(
+                                  0xFFBDBDBD,
+                                ),
+                                shape: const StadiumBorder(),
+                                padding: EdgeInsets.zero,
+                              ),
+                              onPressed: _picked == null || widget.busy
+                                  ? null
+                                  : () {
+                                      final step = _picked!;
+                                      setState(() {
+                                        _open = false;
+                                        _picked = null;
+                                      });
+                                      widget.onRaise(step);
+                                    },
+                              child: Text(
+                                l10n.searchRaiseButton,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Chip extends StatelessWidget {
+  const _Chip({
+    super.key,
+    required this.label,
+    required this.picked,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool picked;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Opacity(
+    opacity: enabled ? 1 : 0.4,
+    child: InkWell(
+      onTap: enabled ? onTap : null,
+      customBorder: const StadiumBorder(),
+      child: Container(
+        height: 36,
+        alignment: Alignment.center,
+        decoration: ShapeDecoration(
+          shape: StadiumBorder(
+            side: BorderSide(
+              color: picked ? const Color(0xFF111111) : const Color(0xFFDDDDDD),
+              width: picked ? 2 : 1.5,
+            ),
+          ),
+        ),
+        child: Text(
+          label,
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: const Color(0xFF111111),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The address card (contract.json#searchingSheet.addressCard): category
+/// label + small "+ Stopp" chip, "Möt vid pickup", "Betala i bilen ·
+/// price", round ••• (the ride menu, which holds Cancel).
+class SearchAddressCard extends StatelessWidget {
+  const SearchAddressCard({
+    super.key,
+    required this.category,
+    required this.meetAt,
+    required this.payLine,
+    required this.onAddStop,
+    required this.onMenu,
+  });
+
+  final String category;
+  final String meetAt;
+  final String payLine;
+  final VoidCallback? onAddStop;
+  final VoidCallback onMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Container(
+      key: const ValueKey('search-address-card'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE6E6E6)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      category,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: const Color(0xFF777777),
+                      ),
+                    ),
+                    if (onAddStop != null) ...[
+                      Semantics(
+                        button: true,
+                        label: l10n.addStop,
+                        excludeSemantics: true,
+                        child: InkWell(
+                          key: const ValueKey('search-add-stop-chip'),
+                          onTap: onAddStop,
+                          customBorder: const StadiumBorder(),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 1,
+                            ),
+                            decoration: const ShapeDecoration(
+                              shape: StadiumBorder(
+                                side: BorderSide(color: Color(0xFFE3E3E3)),
+                              ),
+                            ),
+                            child: Text(
+                              '+ ${l10n.searchAddStopChip}',
+                              style: GoogleFonts.poppins(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF111111),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  meetAt,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF111111),
+                  ),
+                ),
+                Text(
+                  payLine,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    color: const Color(0xFF2A5F9E),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Semantics(
+            button: true,
+            label: l10n.searchMoreMenu,
+            excludeSemantics: true,
+            child: InkWell(
+              key: const ValueKey('search-more-menu'),
+              onTap: onMenu,
+              customBorder: const CircleBorder(),
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF1F3F5),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: const Icon(Icons.more_horiz_rounded, size: 22),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Så funkar det" on the Betala i bilen card.
+Future<void> showPayInCarInfo(BuildContext context) {
+  final l10n = context.l10n;
+  return MoveraSheet.show<void>(
+    context: context,
+    builder: (context) => SafeArea(
+      child: Padding(
+        key: const ValueKey('pay-in-car-info'),
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.payInCarInfoTitle,
+              style: GoogleFonts.poppins(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l10n.payInCarInfoBody,
+              style: GoogleFonts.poppins(
+                fontSize: 14,
+                color: const Color(0xFF444444),
+                height: 1.45,
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF111111),
+                  shape: const StadiumBorder(),
+                ),
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(l10n.payInCarInfoOk),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/finding_driver/presentation/searching/ride_sheet_card_stack.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -6,7 +7,6 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/realtime/mock_ride_realtime.dart';
 import 'package:movera_rider/features/active_ride/presentation/ride_slot_animations.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
-import 'package:movera_rider/features/driver_profile/presentation/driver_on_way_card.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
@@ -78,16 +78,13 @@ void main() {
     ),
   );
 
-  testWidgets('driver on the way: the animation is at the top of the panel, '
-      'above the driver card', (tester) async {
+  // Owner 2026-11-30 (v0.18.192): no radar / map animation on any rider
+  // sheet; the card stack sits at the bottom instead.
+  testWidgets('owner 2026-11-30: driver on the way has no animation, the '
+      'card stack instead', (tester) async {
     final realtime = await pumpWaiting(tester, RideStatus.driverAssigned);
-    final anim = find.byType(DriverComingAnimation);
-    expect(anim, findsOneWidget);
-    expect(tester.getSize(anim).height, SlotScene.height);
-    expect(
-      tester.getRect(anim).bottom,
-      lessThanOrEqualTo(tester.getRect(find.byType(DriverOnWayCard)).top),
-    );
+    expect(find.byType(DriverComingAnimation), findsNothing);
+    expect(find.byType(RideSheetCardStack), findsOneWidget);
     await done(tester, realtime);
   });
 
@@ -103,18 +100,10 @@ void main() {
   });
 
   // On trip: on-trip-animation.html (approved, LAUNCH-RULE.md).
-  testWidgets('on trip: the animation is at the top of the trip panel', (
-    tester,
-  ) async {
+  testWidgets('owner 2026-11-30: on trip has no animation', (tester) async {
     final realtime = await pumpWaiting(tester, RideStatus.tripInProgress);
-    final anim = find.byType(OnTripAnimation);
-    expect(anim, findsOneWidget);
+    expect(find.byType(OnTripAnimation), findsNothing);
     expect(find.byType(DriverComingAnimation), findsNothing);
-    expect(tester.getSize(anim).height, SlotScene.height);
-    expect(
-      tester.getRect(anim).bottom,
-      lessThanOrEqualTo(tester.getRect(find.byType(DriverOnWayCard)).top),
-    );
     await done(tester, realtime);
   });
 

@@ -5,7 +5,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/widgets.dart';
 
-/// Contract v0.18.187 (`contract.json#diagnosticTrace`; owner 2026-11-29
+/// Contract v0.18.193 (`contract.json#diagnosticTrace`; owner 2026-11-29
 /// "Could u add log in different area all kind to find bugs? Also for all
 /// ride lifecycle both app and all screens and functionalities", "I want bug
 /// log for each functionality of both apps"): the diagnostic trace, the bug

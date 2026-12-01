@@ -311,7 +311,7 @@ class CrashCatcher with WidgetsBindingObserver {
   /// a clean way out (marker gone). Inactive changes nothing.
   void lifecycle(AppLifecycleState state) {
     crumbs.add('lifecycle', state.name);
-    // v0.18.187 (contract.json#diagnosticTrace, area app).
+    // v0.18.193 (contract.json#diagnosticTrace, area app).
     TraceLog.instance.lifecycle(state.name);
     switch (state) {
       case AppLifecycleState.resumed:

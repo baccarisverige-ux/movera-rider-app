@@ -39,7 +39,7 @@ Future<void> startCrashCatcher() async {
       },
     ),
   );
-  // v0.18.187 (contract.json#diagnosticTrace): the bug log keeps its file
+  // v0.18.193 (contract.json#diagnosticTrace): the bug log keeps its file
   // next to the crash files and sends through the same outbox.
   final trace = TraceLog.instance
     ..app = 'rider'

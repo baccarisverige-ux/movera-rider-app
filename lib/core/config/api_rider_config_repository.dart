@@ -1,3 +1,4 @@
+import 'package:movera_rider/core/config/searching_sheet_settings.dart';
 import 'package:movera_rider/core/config/dont_match_again.dart';
 import 'package:movera_rider/core/app_update/min_app_version.dart';
 import 'package:movera_rider/core/config/driver_profile_settings.dart';
@@ -217,6 +218,8 @@ class ApiRiderConfigRepository extends ChangeNotifier
       DriverProfileSettings.current = DriverProfileSettings.fromJson(
         raw['driverProfile'],
       );
+      // v0.18.192: the searching sheet cards (also used after accept).
+      SearchingSheetSettings.current = parsed.searchingSheet;
       // v0.18.57 §79: the country's emergency numbers, kept offline.
       await EmergencyNumbers.accept(raw['emergencyNumbers']);
       // G7 live fix: the served document of the same version may differ

@@ -90,7 +90,11 @@ void main() {
     // The confirmation sheet's button, on top of the page's own.
     await tester.tap(find.text('Cancel reservation').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Skip'));
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('cancel-reason-submit')),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('cancel-reason-submit')));
     await tester.pumpAndSettle();
   }
 

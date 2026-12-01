@@ -28,6 +28,13 @@ popup C1, driver profile P1v2, chat v2) + driver profile v0.18.155.
   Measured 2026-11-24, ci.yml production build: 6,635,903 / 1,892,001
   (2,431 / 1,697 bytes over the old budget).
   New budget: raw 6,769,664, gzip 1,930,240 (ci.yml and publish-web-live.yml).
+
+Raised on purpose 2026-11-30 (same rule). Reason: contract 0.18.191 (owner
+2026-11-30 "Yes, build"): the floating upgrade popup, its sound, the Adjust
+pickup box and the upgrade card on every cancel sheet.
+  Measured 2026-11-30, ci.yml production build: 6,756,156 / 1,930,616
+  (376 gzip bytes over the old budget).
+  New budget: raw 6,891,520, gzip 1,970,176 (ci.yml and publish-web-live.yml).
 """
 import argparse
 import gzip

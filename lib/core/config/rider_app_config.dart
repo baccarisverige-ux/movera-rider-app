@@ -1,3 +1,4 @@
+import 'package:movera_rider/core/config/searching_sheet_settings.dart';
 import 'package:movera_rider/core/config/live_data_only.dart';
 import 'package:movera_rider/core/contracts/cancel_fee.dart';
 import 'package:movera_rider/core/contracts/cancel_reasons.dart';
@@ -137,6 +138,7 @@ class RiderAppConfig {
     this.paymentOptions,
     this.tipRules = const TipRules(),
     this.liveLocation = const LiveLocationSettings(),
+    this.searchingSheet = const SearchingSheetSettings(),
   });
 
   /// Built-in defaults for a field neither the document nor its fallback
@@ -211,6 +213,10 @@ class RiderAppConfig {
   /// location switch (default OFF until the load test passes) and the
   /// adjust-pickup banner distance.
   final LiveLocationSettings liveLocation;
+
+  /// Contract v0.18.192 `searchingSheet` (owner 2026-11-30): the searching
+  /// sheet cards, auto-advance, game switch and popup picture of the zone.
+  final SearchingSheetSettings searchingSheet;
 
   /// ISO 3166 country of the zone (`SE`, `FR`, `TN`).
   final String country;
@@ -470,6 +476,7 @@ class RiderAppConfig {
           ? booking['reservationsOn'] as bool
           : fallback?.reservationsOn ?? true,
       liveLocation: LiveLocationSettings.fromWire(raw['liveLocation']),
+      searchingSheet: SearchingSheetSettings.fromWire(raw['searchingSheet']),
       pickupSpotsOn: switch (booking) {
         {'pickupSpots': {'on': final bool on}} => on,
         _ => true,

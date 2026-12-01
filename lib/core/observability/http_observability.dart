@@ -446,23 +446,23 @@ class HttpObservabilitySink implements LoggerSink, AnalyticsSink, CrashSink {
         retry: true,
         outboxId: id,
       );
-      // v0.18.187: a crash or error report also sends the trace.
+      // v0.18.193: a crash or error report also sends the trace.
       onReported?.call();
     } catch (_) {
       // A crash report must never crash the app.
     }
   }
 
-  /// v0.18.187 (`contract.json#diagnosticTrace.send`): a trace (kind
+  /// v0.18.193 (`contract.json#diagnosticTrace.send`): a trace (kind
   /// `trace`) goes here, through the same outbox.
   static const tracePath = '/api/v1/telemetry/traces';
   static const traceSwitchPath = '/api/v1/telemetry/trace-switch';
 
-  /// v0.18.187: called after every crash or error report (the trace log's
+  /// v0.18.193: called after every crash or error report (the trace log's
   /// onErrorReported).
   void Function()? onReported;
 
-  /// v0.18.187: one trace body, kept in the outbox like a crash report. The
+  /// v0.18.193: one trace body, kept in the outbox like a crash report. The
   /// trace log rate-limits it.
   void sendTrace(Map<String, Object?> body) {
     if (_disposed) return;
@@ -479,7 +479,7 @@ class HttpObservabilitySink implements LoggerSink, AnalyticsSink, CrashSink {
     }
   }
 
-  /// v0.18.187 (`contract.json#diagnosticTrace.switchRead`): GET
+  /// v0.18.193 (`contract.json#diagnosticTrace.switchRead`): GET
   /// /telemetry/trace-switch with the signed-in token; null when signed out
   /// or the server did not answer.
   Future<Map<String, Object?>?> readTraceSwitch() async {

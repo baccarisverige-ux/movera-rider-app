@@ -144,7 +144,7 @@ class FlutterFirebasePushGateway implements FirebasePushGateway {
   @override
   Stream<PushPayload> get onForegroundMessage => FirebaseMessaging.onMessage
       .map((m) {
-        // v0.18.187 (contract.json#diagnosticTrace, area push).
+        // v0.18.193 (contract.json#diagnosticTrace, area push).
         TraceLog.instance.push(
           'received',
           type: _traceKind(m),

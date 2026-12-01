@@ -248,15 +248,11 @@ void main() {
       ),
       findsNothing,
     );
+    // Owner 2026-11-30: the plate is a white badge with a black border.
     final plate = find.byKey(const ValueKey('swedish-plate'));
-    expect(find.descendant(of: plate, matching: find.text('S')), findsOne);
-    expect(
-      find.descendant(
-        of: plate,
-        matching: find.byKey(const ValueKey('eu-stars')),
-      ),
-      findsOneWidget,
-    );
+    final box = tester.widget<Container>(plate).decoration! as BoxDecoration;
+    expect(box.color, Colors.white);
+    expect(box.border!.top.color, const Color(0xFF111111));
     final model = find.text('Toyota Corolla · Vit');
     expect(tester.getRect(plate).left, greaterThan(195));
     expect(
@@ -316,7 +312,9 @@ void main() {
     await tester.pump();
     final inline = find.byKey(const ValueKey('driver-msg-card'));
     expect(inline, findsOneWidget);
-    expect(find.text('Från Ali'), findsOneWidget);
+    // Owner 2026-11-30 (arrived-final-v6): header + bubble + label.
+    expect(find.text('Meddelande från föraren'), findsOneWidget);
+    expect(find.text('Svara med ett tryck'), findsOneWidget);
     expect(find.text('Jag står vid entrén, svart Volvo.'), findsOneWidget);
     expect(find.byKey(const ValueKey('waiting-chat-unread')), findsOneWidget);
     await tester.tap(find.text('Okej!'));
@@ -366,7 +364,7 @@ void main() {
   ) async {
     await _pumpWaiting(tester);
     expect(
-      find.byKey(const ValueKey('search-games-row'), skipOffstage: false),
+      find.byKey(const ValueKey('ride-sheet-card-stack'), skipOffstage: false),
       findsOneWidget,
     );
   });
@@ -387,7 +385,9 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('5: arrived C1 — pin with rings, title, photo, plate, model, '
+  // Owner 2026-11-30 (arrived-popup-small.mp4): the small popup with the
+  // swinging bell; no photo.
+  testWidgets('5: arrived popup — bell ringer, title, plate, model, '
       'black pill', (tester) async {
     await pumpArrived(tester);
     expect(find.byKey(const ValueKey('arrived-pin')), findsOneWidget);
@@ -398,14 +398,13 @@ void main() {
     );
     expect(find.byKey(const ValueKey('swedish-plate')), findsOneWidget);
     expect(find.text('Vit Toyota Corolla'), findsOneWidget);
-    expect(find.byKey(const ValueKey('arrived-photo')), findsOneWidget);
+    expect(find.byKey(const ValueKey('arrived-bell')), findsOneWidget);
+    expect(find.byKey(const ValueKey('arrived-photo')), findsNothing);
     expect(find.text('Jag är på väg'), findsOneWidget);
     expect(tester.hasRunningAnimations, isTrue);
   });
 
-  testWidgets('5b: reduce motion keeps the arrived rings still', (
-    tester,
-  ) async {
+  testWidgets('5b: reduce motion keeps the arrived bell still', (tester) async {
     await pumpArrived(tester, still: true);
     expect(tester.hasRunningAnimations, isFalse);
   });
@@ -476,7 +475,14 @@ void main() {
     expect(find.byKey(const ValueKey('dp-photo')), findsOneWidget);
     expect(find.byKey(const ValueKey('dp-stats-card')), findsOneWidget);
     final chip = find.byKey(const ValueKey('dp-compliment-great_service'));
-    expect(find.descendant(of: chip, matching: find.byType(Icon)), findsOne);
+    // Design A (owner 2026-11-29): the Solar icon in the chip.
+    expect(
+      find.descendant(
+        of: chip,
+        matching: find.byKey(const ValueKey('solar-star')),
+      ),
+      findsOne,
+    );
     expect(find.descendant(of: chip, matching: find.text('42')), findsOne);
     expect(find.text('⭐'), findsNothing);
     expect(find.byKey(const ValueKey('dp-milestone-trips_1000')), findsOne);
@@ -565,12 +571,11 @@ void main() {
       final action = find.byKey(const ValueKey('cancel-ride-confirm'));
       expect(keep, findsOneWidget);
       expect(tester.getRect(keep).top, lessThan(tester.getRect(action).top));
-      final button = tester.widget<TextButton>(action);
-      expect(button.style?.backgroundColor?.resolve({}), isNull);
-      expect(
-        button.style?.foregroundColor?.resolve({}),
-        const Color(0xFFB42318),
+      // v0.18.186 (mockup-v1, black and white): a plain text button.
+      final button = tester.widget<TextButton>(
+        find.descendant(of: action, matching: find.byType(TextButton)),
       );
+      expect(button.style?.backgroundColor?.resolve({}), isNull);
     });
   }
 

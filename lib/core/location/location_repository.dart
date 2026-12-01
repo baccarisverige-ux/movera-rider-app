@@ -59,7 +59,7 @@ class LocationRepository {
   /// and the caller's position request reports it as unavailable.
   Future<LocationPermission> requestPermission() async {
     final requested = await Geolocator.requestPermission();
-    // v0.18.187 (contract.json#diagnosticTrace, area perm): never a place.
+    // v0.18.193 (contract.json#diagnosticTrace, area perm): never a place.
     TraceLog.instance.record('perm', 'location', {'state': requested.name});
     if (!isWeb || requested != LocationPermission.deniedForever) {
       return requested;

@@ -28,7 +28,7 @@ class HomeHistoryObserver extends NavigatorObserver {
     if (top != null) CrashReport.currentScreen = top.settings.name;
     // v0.18.158: the screen change is a breadcrumb (contract.json#crashCatcher).
     if (top != null) CrashBreadcrumbs.instance.route(top.settings.name);
-    // v0.18.187 (contract.json#diagnosticTrace, area screen).
+    // v0.18.193 (contract.json#diagnosticTrace, area screen).
     if (top != null) {
       TraceLog.instance.screen(
         CrashBreadcrumbs.withoutIds(top.settings.name ?? ''),

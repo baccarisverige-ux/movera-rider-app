@@ -106,9 +106,12 @@ Future<GlobalKey<NavigatorState>> pumpWaitingWithGate(
 Future<void> confirmCancel(WidgetTester tester, CancelGate gate) async {
   await openCancelViaMenu(tester);
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Cancel ride'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Skip'));
+  // v0.18.186 (contract.json#cancelScreens): one sheet with a driver.
+  await tester.ensureVisible(
+    find.byKey(const ValueKey('cancel-reason-submit')),
+  );
+  await tester.pump();
+  await tester.tap(find.byKey(const ValueKey('cancel-reason-submit')));
   for (var i = 0; i < 20 && !gate.inFlight; i++) {
     await tester.pump(const Duration(milliseconds: 50));
   }

@@ -44,15 +44,11 @@ void main() {
 
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Cancel request'));
+    await tester.tap(find.byKey(const ValueKey('cancel-ride-confirm')));
     await tester.pumpAndSettle();
 
-    expect(order, isEmpty);
-    expect(find.text('Why are you cancelling?'), findsOneWidget);
-
-    await tester.tap(find.text('Skip'));
-    await tester.pumpAndSettle();
-
+    // v0.18.186: while searching the reasons are on the sheet; the cancel
+    // fires only on the final tap.
     expect(order, ['cancelled']);
     expect(outcome?.cancelled, isTrue);
   });
@@ -84,9 +80,6 @@ void main() {
 
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Cancel request'));
-    await tester.pumpAndSettle();
-
     expect(committed, isFalse);
     await tester.tap(find.text('Keep ride'));
     await tester.pumpAndSettle();
@@ -123,11 +116,9 @@ void main() {
 
     await tester.tap(find.text('open-matched-cancel'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Cancel ride'));
-    await tester.pumpAndSettle();
-
+    // v0.18.186: one sheet with a driver; nothing is committed while open.
     expect(committed, isFalse);
-    expect(find.text('Why are you cancelling?'), findsOneWidget);
+    expect(find.text('Cancel ride?'), findsOneWidget);
 
     await tester.tap(find.text('Keep ride'));
     await tester.pumpAndSettle();

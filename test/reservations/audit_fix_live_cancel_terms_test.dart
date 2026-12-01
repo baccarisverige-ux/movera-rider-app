@@ -109,9 +109,12 @@ void main() {
     expect(find.textContaining('free for'), findsNothing);
 
     // Confirming records the fee the rider saw, as the Upcoming screen does.
-    await tester.tap(find.text('Cancel ride'));
-    await tester.pumpAndSettle(const Duration(milliseconds: 400));
-    await tester.tap(find.text('Skip'));
+    // v0.18.186: one sheet with a driver.
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('cancel-reason-submit')),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('cancel-reason-submit')));
     await tester.pumpAndSettle(const Duration(milliseconds: 600));
 
     final cancelled = controller.byId(created.reservationId)!;

@@ -389,11 +389,13 @@ void main() {
 
       await openCancelViaMenu(tester);
       await frames();
-      await tester.tap(find.text('Cancel ride'));
-      await frames();
       await tester.tap(find.text('Plans changed'));
       await tester.pump();
-      await tester.tap(find.widgetWithText(TextButton, 'Cancel ride'));
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('cancel-reason-submit')),
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('cancel-reason-submit')));
       await frames(12);
       expect(c.byId(id)!.status, ReservationStatus.cancelled);
       expect(c.byId(id)!.cancellationReason, isNotNull);

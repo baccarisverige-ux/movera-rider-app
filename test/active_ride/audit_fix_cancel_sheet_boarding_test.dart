@@ -1,4 +1,5 @@
 import '../fixtures/open_cancel_via_menu.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
@@ -48,15 +49,16 @@ void main() {
       await openCancelViaMenu(tester);
       await tester.pumpAndSettle();
       expect(find.text('Cancel ride?'), findsOneWidget);
-      await tester.tap(find.text('Cancel ride'));
-      await tester.pumpAndSettle();
-
-      // The rider boards while the reason sheet is open.
+      // v0.18.186: one sheet; the rider boards while it is open.
       realtime.emit(RideStatus.tripStarted, sequence: 2);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
-      await tester.tap(find.text('Skip'));
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('cancel-reason-submit')),
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('cancel-reason-submit')));
       await tester.pumpAndSettle();
 
       // No request went out on the stale confirmation; the rider is asked

@@ -32,8 +32,16 @@ extension _WaitingCancel on _WaitingForDriverState {
       phase: inTripAtOpen ? CancelPhase.inTrip : CancelPhase.matched,
       feeNote: feeNote,
       offerDestinationChange: _routeEditable,
+      // Owner 2026-11-30 ("when clic pickup incorrect Ask same way to adjust
+      // pickup"): the same box for "Pickup point is incorrect", into the
+      // existing pickup move (only where the three dots offer it).
+      offerPickupAdjust: !inTripAtOpen && _serverPickupMove && _pickupEditable,
     );
     if (!mounted) return;
+    if (outcome.adjustPickup) {
+      await _movePickup();
+      return;
+    }
     if (outcome.changeDestination) {
       // Q2: the rider chose to change the destination instead. G7: the
       // zone's switch is read again, as for the three dots.

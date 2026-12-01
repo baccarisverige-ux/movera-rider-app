@@ -46,7 +46,7 @@ dependencies:
   pointer_interceptor: ^0.10.1+2
   geolocator: ^14.0.2
   shared_preferences: ^2.5.3
-  # v0.18.187 (contract.json#diagnosticTrace): the trace hashes ids (sha-256);
+  # v0.18.193 (contract.json#diagnosticTrace): the trace hashes ids (sha-256);
   # also the contract-copy test (sha256 of contracts/*).
   crypto: ^3.0.6
   http: ^1.4.0
@@ -108,6 +108,7 @@ flutter:
     - assets/images/rides/
     - assets/images/menu/
     - assets/images/notes/
+    - assets/images/searching/
     # UI-15: Poppins for offline use; see assets/google_fonts/README.md.
     - assets/google_fonts/
     # Chat message sound and incoming-call ring (own generated tones).

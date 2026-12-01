@@ -242,7 +242,10 @@ void main() {
       ('sv', 'Säg den här koden till föraren'),
       ('fr', 'Donnez ce code à votre chauffeur'),
     ]) {
-      testWidgets('PIN card big and clear ($locale)', (tester) async {
+      // Owner 2026-11-30: a grey row with a white PIN badge ("PIN 0 4 2 7").
+      testWidgets('PIN card clear: tell line + PIN badge ($locale)', (
+        tester,
+      ) async {
         await tester.pumpWidget(
           _app(const TripPinCard(pin: '0427'), locale: locale),
         );
@@ -250,7 +253,8 @@ void main() {
         expect(find.text(title), findsOneWidget);
         expect(find.text('0 4 2 7'), findsOneWidget);
         final digits = tester.widget<Text>(find.text('0 4 2 7'));
-        expect(digits.style!.fontSize, greaterThanOrEqualTo(32));
+        expect(digits.style!.fontSize, greaterThanOrEqualTo(20));
+        expect(find.byKey(const ValueKey('pin-badge')), findsOneWidget);
       });
     }
 

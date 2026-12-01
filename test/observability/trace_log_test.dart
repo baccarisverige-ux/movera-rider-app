@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/core/observability/trace_log.dart';
 
-/// Contract v0.18.187 (`contract.json#diagnosticTrace`; owner 2026-11-29 "I
+/// Contract v0.18.193 (`contract.json#diagnosticTrace`; owner 2026-11-29 "I
 /// want bug log for each functionality of both apps"): the scrubber (the
 /// shared fixture), the ring buffer and its file, the ride steps from the
 /// network, the sending triggers and limits, and the radar "sound without

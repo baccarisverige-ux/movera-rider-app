@@ -25,6 +25,25 @@ abstract final class AppTones {
   static const String chatMessage = 'sounds/chat_message.wav';
   static const String callRing = 'sounds/call_ring.wav';
 
+  /// v0.18.191 (contract.json#cancelFreeAnyTime.popup; owner 2026-11-30
+  /// mockup v3 "Yes, build"): the soft chime when the floating upgrade
+  /// card appears (made for Movera: two soft sine notes, 0.7 s).
+  static const String upgradeOffer = 'sounds/upgrade_offer.wav';
+
+  static TonePlayer? _upgrade;
+
+  /// Once when the floating upgrade card appears; never in silent mode.
+  static Future<void> playUpgradeOffer() async {
+    try {
+      final player = _upgrade ??= create();
+      await (player is AudioTonePlayer
+          ? player.playOnceQuietInSilent(upgradeOffer)
+          : player.playOnce(upgradeOffer));
+    } catch (_) {
+      // No audio: the card still shows.
+    }
+  }
+
   /// Tests put a fake here; else a new [AudioTonePlayer].
   @visibleForTesting
   static TonePlayer Function()? debugCreate;
@@ -43,7 +62,10 @@ abstract final class AppTones {
   }
 
   @visibleForTesting
-  static void debugReset() => _chat = null;
+  static void debugReset() {
+    _chat = null;
+    _upgrade = null;
+  }
 }
 
 /// [TonePlayer] on `audioplayers`; calls run one after the other.
@@ -67,9 +89,27 @@ class AudioTonePlayer implements TonePlayer {
 
   @override
   Future<void> playOnce(String asset) => _then((a) async {
-    // v0.18.187 (contract.json#diagnosticTrace, area sound).
+    // v0.18.193 (contract.json#diagnosticTrace, area sound).
     TraceLog.instance.sound('play', asset, caller: 'AppTones');
     await a.stop();
+    await a.setReleaseMode(ReleaseMode.stop);
+    await a.play(AssetSource(asset));
+  });
+
+  /// v0.18.191: one short sound that stays quiet in silent mode (iOS
+  /// ambient category, Android notification stream).
+  Future<void> playOnceQuietInSilent(String asset) => _then((a) async {
+    await a.stop();
+    await a.setAudioContext(
+      AudioContext(
+        iOS: AudioContextIOS(category: AVAudioSessionCategory.ambient),
+        android: const AudioContextAndroid(
+          contentType: AndroidContentType.sonification,
+          usageType: AndroidUsageType.notification,
+          audioFocus: AndroidAudioFocus.none,
+        ),
+      ),
+    );
     await a.setReleaseMode(ReleaseMode.stop);
     await a.play(AssetSource(asset));
   });

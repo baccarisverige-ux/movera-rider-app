@@ -121,7 +121,7 @@ class RealtimeGate {
     required RealtimeKind kind,
     bool isTerminalStatus = false,
   }) {
-    // v0.18.187 (contract.json#diagnosticTrace, area realtime): the kind.
+    // v0.18.193 (contract.json#diagnosticTrace, area realtime): the kind.
     TraceLog.instance.record('realtime', 'event', {
       'type': kind.name,
       'tripId': tripId,

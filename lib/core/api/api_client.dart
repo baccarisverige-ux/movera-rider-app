@@ -401,7 +401,7 @@ class ApiClient {
     }
   }
 
-  /// v0.18.187 (contract.json#diagnosticTrace, area net): every call is
+  /// v0.18.193 (contract.json#diagnosticTrace, area net): every call is
   /// traced as method, route template, status and ms (never a body); a ride
   /// call is a ride step too.
   Future<http.Response> _request(

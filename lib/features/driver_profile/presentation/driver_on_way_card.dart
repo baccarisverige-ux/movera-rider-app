@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
@@ -520,186 +519,226 @@ class DriverMessageCard extends StatelessWidget {
   final VoidCallback onOpen;
   final ValueChanged<ChatQuickReply> onReply;
 
-  static const Color background = Color(0xFF202A30);
+  static const Color background = Color(0xFFFFFFFF);
 
+  // Owner 2026-11-30 (arrived-final-v6.png): a white card with a thin
+  // border and a soft shadow; a green dot + "Meddelande från föraren" + the
+  // time; the driver text in a grey bubble (tap opens the chat); "Svara med
+  // ett tryck" and the quick replies as two equal pills (black, then
+  // white with a black border). Same replies and behaviour as before.
   @override
   Widget build(BuildContext context) {
-    return Container(
-      key: const ValueKey('driver-msg-card'),
-      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(18),
+    final l = context.l10n;
+    Widget pill(ChatQuickReply reply, bool first) => Material(
+      color: first ? const Color(0xFF111111) : Colors.white,
+      shape: StadiumBorder(
+        side: first
+            ? BorderSide.none
+            : const BorderSide(color: Color(0xFF111111), width: 1.4),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          InkWell(
-            key: const ValueKey('driver-msg-open'),
-            onTap: onOpen,
-            child: Row(
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: () => onReply(reply),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: Text(
+                reply.textIn(language),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w600,
+                  color: first ? Colors.white : const Color(0xFF111111),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return Semantics(
+      label: from,
+      container: true,
+      child: Container(
+        key: const ValueKey('driver-msg-card'),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFE6E8EB)),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x12000000),
+              blurRadius: 16,
+              offset: Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        from,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFFAEB7BE),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        text,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          color: Colors.white,
-                          height: 1.3,
-                        ),
-                      ),
-                    ],
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF16A34A),
+                    shape: BoxShape.circle,
                   ),
                 ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8),
-                  child: Icon(Icons.arrow_forward_rounded, color: Colors.white),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l.dmHeader,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF4B5563),
+                    ),
+                  ),
+                ),
+                Text(
+                  l.dmNow,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: Color(0xFF9CA3AF),
+                  ),
                 ),
               ],
             ),
-          ),
-          if (replies.isNotEmpty) ...[
             const SizedBox(height: 10),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final reply in replies)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: Material(
-                        color: const Color(0xFF34404A),
-                        shape: const StadiumBorder(),
-                        child: InkWell(
-                          customBorder: const StadiumBorder(),
-                          onTap: () => onReply(reply),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            child: Text(
-                              reply.textIn(language),
-                              style: const TextStyle(
-                                fontSize: 14,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
+            InkWell(
+              key: const ValueKey('driver-msg-open'),
+              onTap: onOpen,
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF1F3F5),
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(16),
+                    topRight: Radius.circular(16),
+                    bottomRight: Radius.circular(16),
+                    bottomLeft: Radius.circular(4),
+                  ),
+                ),
+                child: Text(
+                  text,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    color: Color(0xFF111111),
+                    height: 1.3,
+                  ),
+                ),
               ),
             ),
+            if (replies.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(
+                l.dmReplyOneTap,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: Color(0xFF6B7280),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  for (var k = 0; k < replies.length && k < 2; k++) ...[
+                    if (k > 0) const SizedBox(width: 10),
+                    Expanded(child: pill(replies[k], k == 0)),
+                  ],
+                ],
+              ),
+              if (replies.length > 2) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final reply in replies.skip(2)) pill(reply, false),
+                  ],
+                ),
+              ],
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
 }
 
-/// A Swedish plate in the EU style (owner 2026-11-23): white with a black
-/// border, the blue EU strip on the left with the ring of stars and "S".
-/// Our own drawing, no image file.
+/// Owner 2026-11-30 (other-sheets mockups, "Now build all"): the number
+/// plate as a small premium badge: white, thin black border, black text
+/// (was the EU-style plate of 2026-11-23).
 class SwedishPlate extends StatelessWidget {
   const SwedishPlate({super.key, required this.text, this.small = false});
   final String text;
   final bool small;
 
   @override
+  Widget build(BuildContext context) => PlateBadge(text: text, small: small);
+}
+
+/// White badge, 1.4 px black border, black bold text (plate and PIN).
+class PlateBadge extends StatelessWidget {
+  const PlateBadge({
+    super.key,
+    required this.text,
+    this.small = false,
+    this.label,
+  });
+
+  final String text;
+  final bool small;
+
+  /// A small grey word before the text ("PIN").
+  final String? label;
+
+  @override
   Widget build(BuildContext context) {
-    final h = small ? 22.0 : 30.0;
+    final h = small ? 24.0 : 32.0;
     return Container(
       key: const ValueKey('swedish-plate'),
       height: h,
+      padding: EdgeInsets.symmetric(horizontal: small ? 8 : 12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(small ? 4 : 5),
+        borderRadius: BorderRadius.circular(small ? 7 : 9),
         border: Border.all(color: const Color(0xFF111111), width: 1.4),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: h * 0.5,
-            decoration: BoxDecoration(
-              color: const Color(0xFF1C3FAA),
-              borderRadius: BorderRadius.horizontal(
-                left: Radius.circular(small ? 2.5 : 3.5),
-              ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                SizedBox.square(
-                  key: const ValueKey('eu-stars'),
-                  dimension: h * 0.36,
-                  child: const CustomPaint(painter: _EuStars()),
-                ),
-                Text(
-                  'S',
-                  style: TextStyle(
-                    fontSize: h * 0.3,
-                    height: 1,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: small ? 6 : 9),
-            child: Text(
-              text.toUpperCase(),
+          if (label != null) ...[
+            Text(
+              label!,
               style: TextStyle(
-                fontSize: small ? 12 : 16,
-                fontWeight: FontWeight.w700,
-                letterSpacing: small ? 0.8 : 1.4,
-                color: const Color(0xFF111111),
+                fontSize: small ? 9 : 10.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.6,
+                color: const Color(0xFF6B7280),
               ),
+            ),
+            SizedBox(width: small ? 4 : 6),
+          ],
+          Text(
+            text.toUpperCase(),
+            style: TextStyle(
+              fontSize: small ? 12.5 : 16,
+              fontWeight: FontWeight.w800,
+              letterSpacing: small ? 1 : 1.6,
+              color: const Color(0xFF111111),
             ),
           ),
         ],
       ),
     );
   }
-}
-
-/// The EU ring of twelve yellow stars (dots at this size).
-class _EuStars extends CustomPainter {
-  const _EuStars();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.shortestSide * 0.42;
-    final p = Paint()..color = const Color(0xFFFFCC00);
-    for (var i = 0; i < 12; i++) {
-      final a = i * math.pi / 6;
-      canvas.drawCircle(
-        c + Offset(math.cos(a) * r, math.sin(a) * r),
-        size.shortestSide * 0.07,
-        p,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
