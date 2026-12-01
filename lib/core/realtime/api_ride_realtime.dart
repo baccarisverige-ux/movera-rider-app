@@ -467,6 +467,19 @@ class ApiRideRealtime implements RideRealtime {
         (eta is Map ? _seconds(eta['etaSeconds']) : null);
     // v0.18.171 (contract.json#googleRoadLines.riderEvent): the leg's
     // stored road line rides on the tick where it changed.
+    // route-eta-2026-12-01 (single source): every location event carries
+    // eta.legVersion; a version the app has not read re-reads the trip
+    // (its TripProjection.leg), so no "sent once" line is ever missed.
+    if (eta is Map && eta['legVersion'] is num) {
+      final legVersion = (eta['legVersion'] as num).toInt();
+      if (legVersion > 0 &&
+          legVersion != poll.legVersion &&
+          !status.isSearching &&
+          !status.tripStatus.isTerminal) {
+        poll.legVersion = legVersion;
+        unawaited(_poll(poll, force: true));
+      }
+    }
     if (eta is Map) {
       final leg = LegRoute.tryParse(eta['legRoute']);
       if (leg != null && !status.isSearching && !status.tripStatus.isTerminal) {
@@ -647,7 +660,14 @@ class ApiRideRealtime implements RideRealtime {
     // the version checks: the first read after accept has no legRoute and a
     // same-version re-read (a reconnect) is dropped below, yet it may be the
     // one that carries the line. In memory only (LegRouteHub).
-    final readLeg = LegRoute.tryParse(ride['legRoute']);
+    // route-eta-2026-12-01 (single source): TripProjection.leg is THE leg
+    // line (same for driver and admin); legRoute stays the older field.
+    final legObject = ride['leg'];
+    final readLeg =
+        LegRoute.tryParse(legObject) ?? LegRoute.tryParse(ride['legRoute']);
+    if (legObject is Map && legObject['version'] is num) {
+      poll.legVersion = (legObject['version'] as num).toInt();
+    }
     final readVersion = _version(ride['version'] ?? envelope['version']);
     final older =
         poll.version != null &&
@@ -1176,6 +1196,9 @@ class _RidePoll {
   double? lastLat;
   double? lastLng;
   DateTime? lastLocationAt;
+
+  /// route-eta-2026-12-01: the TripProjection.leg version last read.
+  int? legVersion;
   DateTime? lastEtaAt;
 
   /// The admin search step last passed on (it fires without a version).

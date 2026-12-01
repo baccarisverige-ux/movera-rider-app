@@ -182,6 +182,12 @@ extension _SelectRideSheetControl on _SelectRideState {
     return server ?? _estimatedTripMinutes();
   }
 
+  /// route-eta-2026-12-01 (owner: no hard-coded "N min"): the server's
+  /// pickup time of [ride]'s quote (nearest available driver); the catalog
+  /// minutes only until a quote answers (or from an older server).
+  int _pickupMinutes(_RideOption ride) =>
+      _selection.authoritativeQuotes[ride.id]?.pickupMinutes ?? ride.etaMin;
+
   int _estimatedTripMinutes() => estimatedTripMinutes(
     GeoPoint(_pickupPosition.latitude, _pickupPosition.longitude),
     GeoPoint(
@@ -211,7 +217,7 @@ extension _SelectRideSheetControl on _SelectRideState {
     }
     return clockTime(
       DateTime.now().add(
-        Duration(minutes: ride.etaMin + _tripMinutes(ride.id)),
+        Duration(minutes: _pickupMinutes(ride) + _tripMinutes(ride.id)),
       ),
     );
   }
@@ -228,7 +234,10 @@ extension _SelectRideSheetControl on _SelectRideState {
     }
     // Owner round 2, like the other ride apps: "07:14 · 8 min" (when you
     // arrive · how far the car is).
-    return context.l10n.arriveEtaMin(_arrivalFor(ride), '${ride.etaMin}');
+    return context.l10n.arriveEtaMin(
+      _arrivalFor(ride),
+      '${_pickupMinutes(ride)}',
+    );
   }
 
   /// Frames the route above the sheet. [force] flies an unchanged framing

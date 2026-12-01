@@ -416,6 +416,11 @@ class ApiQuoteRepository implements QuoteRepository {
         final num s when s.isFinite && s >= 0 => s.round(),
         _ => null,
       },
+      // route-eta-2026-12-01: the nearest available driver's pickup time.
+      pickupEtaSeconds: switch (map['pickupEtaSeconds']) {
+        final num s when s.isFinite && s >= 0 => s.round(),
+        _ => null,
+      },
       // v0.18.167 (contract.json#googleRouteLine): the Google line only.
       routePolyline: switch ((map['routeSource'], map['routePolyline'])) {
         ('google', final String line) when line.isNotEmpty => line,

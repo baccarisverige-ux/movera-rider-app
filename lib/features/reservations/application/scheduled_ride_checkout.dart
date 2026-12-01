@@ -37,7 +37,15 @@ class ScheduledRideCheckout {
     }
     return ReservationDraft(
       scheduledPickupAt: when,
-      estimatedDropoffAt: when.add(Duration(minutes: ride.etaMin)),
+      // route-eta-2026-12-01 (owner): the drop-off is the pickup time plus
+      // the quote's trip time (was: plus the pickup "N min" constant).
+      estimatedDropoffAt: when.add(
+        Duration(
+          minutes:
+              selection.authoritativeQuotes[ride.id]?.tripMinutes ??
+              ride.etaMin,
+        ),
+      ),
       pickup: pickup,
       destination: destination,
       categoryId: ride.id,

@@ -757,7 +757,7 @@ class _SelectRideState extends State<SelectRide>
     final scheduled = _scheduledPickup;
     final pickupLabel = scheduled != null
         ? clockTime(scheduled)
-        : '${ride.etaMin}\nmin';
+        : '${_pickupMinutes(ride)}\nmin';
     final key = '${ride.id}|$pickupLabel|${_arrivalFor(ride)}';
     if (key == _timePinKey) return;
     _timePinKey = key;

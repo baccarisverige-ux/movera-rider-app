@@ -327,7 +327,7 @@ extension _SelectRideBookNow on _SelectRideState {
           notes: _notes,
           stops: stops,
           realtime: widget.realtime,
-          etaMinutes: selected.etaMin,
+          etaMinutes: quote.pickupMinutes ?? selected.etaMin,
           tripMinutes: quote.tripMinutes,
           routePolyline: routeLine,
         ),
