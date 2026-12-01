@@ -53,6 +53,15 @@ abstract final class LegRouteHub {
   /// on-trip map's line when no drop-off legRoute was sent.
   static List<LatLng>? tripLineOf(String tripId) => _tripLines[tripId.trim()];
 
+  /// route-eta-2026-12-01: TripProjection.tripSeconds, the booked trip time
+  /// (pickup to drop-off) the arrive-by adds to the pickup ETA.
+  static final Map<String, int> _tripSeconds = <String, int>{};
+  static int? tripSecondsOf(String tripId) => _tripSeconds[tripId.trim()];
+  static void offerTripSeconds(String tripId, Object? seconds) {
+    if (seconds is! num || seconds <= 0) return;
+    _tripSeconds[tripId.trim()] = seconds.round();
+  }
+
   /// The newest legRoute wins.
   static void offerLeg(String tripId, LegRoute leg) {
     _legs[tripId.trim()] = leg;
@@ -75,11 +84,13 @@ abstract final class LegRouteHub {
     final id = tripId.trim();
     final hadLeg = _legs.remove(id) != null;
     final hadLine = _tripLines.remove(id) != null;
+    _tripSeconds.remove(id);
     if (hadLeg || hadLine) changes.value++;
   }
 
   /// Sign-out.
   static void clear() {
+    _tripSeconds.clear();
     if (_legs.isEmpty && _tripLines.isEmpty) return;
     _legs.clear();
     _tripLines.clear();
@@ -92,8 +103,8 @@ abstract final class LegRouteHub {
 const double legRouteMaxOffMeters = 200;
 
 /// [line] cut from the point nearest [car]: the car, then the rest of the
-/// line ahead of it. Null when the car is more than [maxOffMeters] from
-/// the line (the caller keeps its old path).
+/// line ahead of it (a car more than [maxOffMeters] off joins it with a
+/// short connector; route-eta-2026-12-01).
 List<LatLng>? cutLineAtCar(
   List<LatLng> line,
   GeoPoint car, {
@@ -131,7 +142,11 @@ List<LatLng>? cutLineAtCar(
       );
     }
   }
-  if (best > maxOffMeters || bestPoint == null) return null;
+  // route-eta-2026-12-01 (never drop the road line): off the line by more
+  // than [maxOffMeters] the road line is kept and the car joins it with a
+  // short connector to its nearest point, until the server's new leg
+  // version (re-read on eta.legVersion) replaces the line.
+  if (bestPoint == null) return null;
   final start = LatLng(car.latitude, car.longitude);
   final rest = line.sublist(bestSegment + 1);
   final cut = <LatLng>[start];

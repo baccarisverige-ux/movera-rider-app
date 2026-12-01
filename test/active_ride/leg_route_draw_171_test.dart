@@ -283,17 +283,20 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('the car 500 m from the line falls back to the old path', (
+  // route-eta-2026-12-01 (coordinator: never drop the road line): the car
+  // 500 m off keeps the stored road line, joined by a short connector from
+  // the car, with no POST /routes (was: the old path).
+  testWidgets('the car 500 m from the line keeps the road line + connector', (
     tester,
   ) async {
     LegRouteHub.offerLeg(tripId, LegRoute.tryParse(pickupLegJson())!);
-    // About 500 m north of the line's start.
-    await pumpMap(
-      tester,
-      tracking(RideStatus.driverArriving, const LatLng(59.3445, 18.0500)),
-    );
-    expect(routeCalls, greaterThan(0));
-    expect(drawn(tester), isNot(pickupLegPoints));
+    const off = LatLng(59.3445, 18.0500);
+    await pumpMap(tester, tracking(RideStatus.driverArriving, off));
+    expect(routeCalls, 0);
+    final line = drawn(tester);
+    expect(line.first, off);
+    expect(line.length, greaterThan(2));
+    expect(line.last, pickupLegPoints.last);
     await unmount(tester);
   });
 
@@ -367,9 +370,14 @@ void main() {
     expect(cut.last, pickupPoint);
     expect(cut.length, lessThan(pickupLegPoints.length + 2));
     expect(cut, isNot(contains(carPoint)), reason: 'the part behind is cut');
-    expect(
-      cutLineAtCar(pickupLegPoints, const GeoPoint(59.3445, 18.05)),
-      isNull,
-    );
+    // route-eta-2026-12-01 (coordinator: never drop the road line): a car
+    // far off the stored line keeps the road line, with a short connector
+    // from the car to the nearest line point (was: null, the old path).
+    const off = GeoPoint(59.3445, 18.05);
+    final kept = cutLineAtCar(pickupLegPoints, off);
+    expect(kept, isNotNull);
+    expect(kept!.first, const LatLng(59.3445, 18.05));
+    expect(kept.length, greaterThan(2), reason: 'the road line, not straight');
+    expect(kept.last, pickupPoint);
   });
 }

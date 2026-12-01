@@ -26,3 +26,19 @@ DateTime? tripArrivalAt({
     Duration(minutes: estimatedRouteMinutes(pickup, stops, destination)),
   );
 }
+
+/// route-eta-2026-12-01 (one arrive-by formula, Waiting for driver's
+/// arrival pin): on trip now + [seconds] (the server ETA, already aged:
+/// = at + etaSeconds); coming to the pickup now + [seconds] + the booked
+/// [tripSeconds] (TripProjection.tripSeconds); null without the trip time
+/// (never a local estimate).
+DateTime? waitingArrivalAt({
+  required bool inTrip,
+  required int seconds,
+  required int? tripSeconds,
+  required DateTime now,
+}) {
+  if (inTrip) return now.add(Duration(seconds: seconds));
+  if (tripSeconds == null) return null;
+  return now.add(Duration(seconds: seconds + tripSeconds));
+}

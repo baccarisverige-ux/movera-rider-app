@@ -684,6 +684,7 @@ class ApiRideRealtime implements RideRealtime {
         poll.routeSignature = route;
       }
       _offerTripLine(poll.id, ride['routePolyline']);
+      LegRouteHub.offerTripSeconds(poll.id, ride['tripSeconds']);
       if (readLeg != null && _legStillHolds(poll.id, status, ride)) {
         LegRouteHub.offerLeg(poll.id, readLeg);
       }

@@ -461,30 +461,24 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
     final inTrip = _inTrip;
     final now = DateTime.now();
     final toPickupMin = (seconds / 60).ceil().clamp(1, 999);
-    final arrive = inTrip
-        ? now.add(Duration(seconds: seconds))
-        : now.add(
-            Duration(
-              minutes:
-                  toPickupMin +
-                  estimatedRouteMinutes(
-                    GeoPoint(
-                      widget.pickupPosition.latitude,
-                      widget.pickupPosition.longitude,
-                    ),
-                    [
-                      for (final stop in widget.stops)
-                        GeoPoint(stop.latitude, stop.longitude),
-                    ],
-                    GeoPoint(
-                      widget.destinationPosition.latitude,
-                      widget.destinationPosition.longitude,
-                    ),
-                  ),
-            ),
-          );
+    // route-eta-2026-12-01 (one arrive-by formula): on trip the server ETA
+    // (at + seconds; [seconds] is already aged); coming to the pickup the
+    // pickup ETA + the booked trip time from the server
+    // (TripProjection.tripSeconds). No local estimate: without the trip
+    // time there is no arrival label yet.
+    final tripSeconds = _tripId == null
+        ? null
+        : LegRouteHub.tripSecondsOf(_tripId!);
+    final arrive = waitingArrivalAt(
+      inTrip: inTrip,
+      seconds: seconds,
+      tripSeconds: tripSeconds,
+      now: now,
+    );
     final pickupLabel = context.l10n.minLineBreak('$toPickupMin');
-    final arriveLabel = context.l10n.arriveBy(clockTime(arrive));
+    final arriveLabel = arrive == null
+        ? ''
+        : context.l10n.arriveBy(clockTime(arrive));
     final shown = pickupEtaPinShown(widget.tracking.status);
     final key = '$inTrip|$shown|$pickupLabel|$arriveLabel';
     if (key == _timePinKey) return;
