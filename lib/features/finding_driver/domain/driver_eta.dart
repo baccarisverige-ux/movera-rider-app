@@ -97,10 +97,18 @@ class DriverEta {
     // `etaSeconds` repeat next, the straight-line guess only without any
     // (and only when [estimate]: on board the arrival time waits for the
     // server's drop-off ETA, live 5+5 test 2026-11-08).
-    final seconds =
-        server?.etaSeconds ??
-        etaSeconds ??
-        (estimate ? secondsForDistance(straight) : null);
+    // route-eta-2026-12-01 (owner: "the rider sees the wrong ETA"): the
+    // server's number only (the same on every screen and in the driver
+    // app), aged by the time since the server worked it out. The local
+    // straight-line guess is no longer shown: until the server answers the
+    // screen says "on the way" (Rule 21: [secondsForDistance] is kept).
+    final serverSeconds = server?.etaSeconds ?? etaSeconds;
+    final age = serverEtaAt == null
+        ? 0
+        : clock.difference(serverEtaAt).inSeconds.clamp(0, 120);
+    final seconds = serverSeconds == null
+        ? null
+        : (serverSeconds - age).clamp(0, serverSeconds);
     return DriverEta(
       seconds: seconds,
       distanceMeters: server?.distanceMeters.toDouble() ?? straight,

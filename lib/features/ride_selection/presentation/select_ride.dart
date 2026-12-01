@@ -1315,13 +1315,11 @@ class _SelectRideState extends State<SelectRide>
                                       points: _roadRoutePoints!,
                                       color: RiderRouteStyle.color,
                                     )
+                                  // route-eta-2026-12-01 (owner: never a
+                                  // straight line): no road line yet = no line.
                                   : resolvedRoutePolyline(
                                       id: 'route',
-                                      points: straightTripLine(
-                                        _pickupPosition,
-                                        _locatedStops,
-                                        widget.destinationPosition,
-                                      ),
+                                      points: const <LatLng>[],
                                       color: RiderRouteStyle.color,
                                     ),
                             ),

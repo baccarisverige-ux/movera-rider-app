@@ -98,8 +98,9 @@ void main() {
     tester,
   ) async {
     await pumpFinding(tester, RoutingService(api: demoApi()));
-    expect(badge, findsOneWidget);
-    expect(find.text('Approximate route'), findsOneWidget);
+    // route-eta-2026-12-01 (owner 2026-12-01: never a straight line):
+    // a straight answer draws no line, so there is nothing to label.
+    expect(badge, findsNothing);
   });
 
   testWidgets('a road answer is not labelled', (tester) async {

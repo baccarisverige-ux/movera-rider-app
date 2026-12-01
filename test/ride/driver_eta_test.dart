@@ -13,6 +13,8 @@ void main() {
       pickupLng: 18.0686,
       locationAt: now,
       now: now,
+      // route-eta-2026-12-01: the minutes are the server's ETA only.
+      etaSeconds: 300,
     );
     expect(far.headline(), startsWith('Pickup in'));
     expect(far.stale, isFalse);

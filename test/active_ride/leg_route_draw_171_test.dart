@@ -181,8 +181,9 @@ void main() {
     LegRouteHub.offerLeg(tripId, LegRoute.tryParse(dropoffLegJson())!);
     await pumpMap(tester, tracking(RideStatus.driverArriving, carPoint));
     expect(routeCalls, greaterThan(0));
-    // The old path's line (the POST /routes fallback), not the other leg.
-    expect(drawn(tester), [carPoint, pickupPoint]);
+    // route-eta-2026-12-01 (owner 2026-12-01: never a straight line):
+    // not the other leg, and not the straight POST /routes fallback.
+    expect(drawn(tester), isEmpty);
     await unmount(tester);
     // On trip, a pickup line is not drawn either.
     LegRouteHub.clear();
@@ -190,7 +191,7 @@ void main() {
     routeCalls = 0;
     await pumpMap(tester, tracking(RideStatus.tripInProgress, pickupPoint));
     expect(routeCalls, greaterThan(0));
-    expect(drawn(tester), [pickupPoint, dropoffPoint]);
+    expect(drawn(tester), isEmpty);
     await unmount(tester);
   });
 
@@ -233,7 +234,8 @@ void main() {
     await unmount(tester);
     await pumpMap(tester, tracking(RideStatus.tripInProgress, pickupPoint));
     expect(routeCalls, greaterThan(0), reason: '3: POST /routes');
-    expect(drawn(tester), [pickupPoint, dropoffPoint]);
+    // route-eta-2026-12-01: 3: the straight POST /routes answer is never drawn.
+    expect(drawn(tester), isEmpty);
     await unmount(tester);
   });
 

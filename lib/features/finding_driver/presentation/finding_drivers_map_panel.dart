@@ -72,9 +72,11 @@ extension _FindingDriversMapPanel on _FindingDriversState {
     _polylines = styledRoute(
       resolvedRoutePolyline(
         id: 'route',
+        // route-eta-2026-12-01 (owner: never a straight line): no road line
+        // yet = no line (was: straight through the stops until then).
         points: routePoints != null && routePoints.length >= 2
             ? routePoints
-            : straightTripLine(_pickupPosition, _stops, _destinationPosition),
+            : const <LatLng>[],
         color: RiderRouteStyle.moveraGreen,
       ),
       casing: RiderRouteStyle.moveraInk,

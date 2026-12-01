@@ -35,11 +35,13 @@ void main() {
     }
   });
 
-  test('a single point route is left as it is', () {
+  // route-eta-2026-12-01 (owner: never a straight line): fewer than three
+  // points is not a road and draws nothing (was: left as it is).
+  test('a single point route draws nothing', () {
     const dot = Polyline(
       polylineId: PolylineId('dot'),
       points: [LatLng(59.19, 17.62)],
     );
-    expect(styledRoute(dot), {dot});
+    expect(styledRoute(dot), isEmpty);
   });
 }

@@ -84,7 +84,8 @@ void main() {
         routing: RoutingService(),
       );
       expect(resolved.approximate, isTrue);
-      expect(resolved.route.points, [driver, stop, destination]);
+      // route-eta-2026-12-01 (owner): a straight fallback is never drawn.
+      expect(resolved.route.points, isEmpty);
     },
   );
 
