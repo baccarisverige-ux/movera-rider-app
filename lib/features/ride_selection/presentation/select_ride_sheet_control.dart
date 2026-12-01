@@ -291,4 +291,48 @@ extension _SelectRideSheetControl on _SelectRideState {
     _pickupPosition.longitude,
     config: _zoneConfig,
   );
+
+  /// Pins carry the chosen ride's times; rebuilt when the choice changes.
+  void _syncTimePins() {
+    final ride = _selectedRideOrNull;
+    if (ride == null) return;
+    final scheduled = _scheduledPickup;
+    final pickupMinutes = _pickupMinutes(ride);
+    // route-eta-2026-12-01 (Fable review): a pin carries a time only from
+    // the server's numbers; without them it is the plain pin (no bubble).
+    final pickupLabel = scheduled != null
+        ? clockTime(scheduled)
+        : pickupMinutes == null
+        ? null
+        : '$pickupMinutes\nmin';
+    final arrival = _arrivalFor(ride);
+    final key = '${ride.id}|$pickupLabel|$arrival';
+    if (key == _timePinKey) return;
+    _timePinKey = key;
+    if (pickupLabel == null && arrival == null) {
+      // ignore: invalid_use_of_protected_member
+      setState(() {
+        _pickupTimePin = null;
+        _destinationTimePin = null;
+      });
+      return;
+    }
+    unawaited(() async {
+      final pins = await Future.wait([
+        if (pickupLabel != null)
+          RouteTimeMarker.createIcon(pickup: true, label: pickupLabel),
+        if (arrival != null)
+          RouteTimeMarker.createIcon(
+            pickup: false,
+            label: context.l10n.arriveBy(arrival),
+          ),
+      ]);
+      if (!mounted || key != _timePinKey) return;
+      // ignore: invalid_use_of_protected_member
+      setState(() {
+        _pickupTimePin = pickupLabel == null ? null : pins.first;
+        _destinationTimePin = arrival == null ? null : pins.last;
+      });
+    }());
+  }
 }
