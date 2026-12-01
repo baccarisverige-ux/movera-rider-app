@@ -127,7 +127,7 @@ class SearchingSheetSettings {
     return RegExp(
           r'^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$',
         ).hasMatch(v) &&
-        v.length <= 400000;
+        v.length <= 150000;
   }
 
   static Map<String, String> _lang(
