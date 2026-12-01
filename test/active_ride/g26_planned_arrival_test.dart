@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/active_ride/presentation/trip_arrival.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
-import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
 
 /// G26 / G-S6 (owner 2026-11-17): at trip start the title jumped "Ride in
 /// progress" -> "Arrive by 08:21" when the first live ETA came

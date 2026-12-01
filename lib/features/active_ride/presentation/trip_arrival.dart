@@ -1,7 +1,6 @@
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/finding_driver/domain/driver_eta.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
-import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
 
 /// The arrival time the trip sheet shows ("Arrive by HH:MM"), or null
 /// before the trip starts.
