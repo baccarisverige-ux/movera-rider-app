@@ -626,6 +626,8 @@ class TraceSwitchReader with WidgetsBindingObserver {
     _timer?.cancel();
     try {
       WidgetsBinding.instance.removeObserver(this);
-    } catch (_) {}
+    } catch (_) {
+      // No binding (a plain test): nothing to remove.
+    }
   }
 }
