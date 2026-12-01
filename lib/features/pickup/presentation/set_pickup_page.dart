@@ -94,7 +94,13 @@ class SetPickupRide {
     required this.seats,
     required this.etaMin,
     required this.tripMinutes,
+    this.pickupMinutes,
   });
+
+  /// route-eta-2026-12-01 (review round 2): the server's pickup time
+  /// (Quote.pickupEtaSeconds) in minutes; null = none known, the minutes
+  /// are not shown (never the catalogue's [etaMin]).
+  final int? pickupMinutes;
 
   final String name;
   final String image;
@@ -552,7 +558,10 @@ class _SetPickupPageState extends State<SetPickupPage>
             Duration(minutes: widget.ride.tripMinutes),
           )
         : DateTime.now().add(
-            Duration(minutes: widget.ride.etaMin + widget.ride.tripMinutes),
+            Duration(
+              minutes:
+                  (widget.ride.pickupMinutes ?? 0) + widget.ride.tripMinutes,
+            ),
           );
     return _clock(at);
   }
@@ -564,10 +573,11 @@ class _SetPickupPageState extends State<SetPickupPage>
     if (scheduled != null) {
       return context.l10n.pickupAtArriveAt(_clock(scheduled), _arriveClock);
     }
-    return context.l10n.driverArrivesInArriveAt(
-      '${widget.ride.etaMin}',
-      _arriveClock,
-    );
+    // route-eta-2026-12-01 (review round 2): only the server's pickup time;
+    // without one the line is not shown.
+    final pickup = widget.ride.pickupMinutes;
+    if (pickup == null) return '';
+    return context.l10n.driverArrivesInArriveAt('$pickup', _arriveClock);
   }
 
   bool _isAwayFrom(LatLng a, LatLng b) =>

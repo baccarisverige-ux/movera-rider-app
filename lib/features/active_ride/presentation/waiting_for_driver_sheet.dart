@@ -18,6 +18,9 @@ extension _WaitingSheet on _WaitingForDriverState {
         _destinationPosition.longitude,
       ),
       now: now,
+      plannedTripSeconds: _rideId == null
+          ? null
+          : LegRouteHub.tripSecondsOf(_rideId!),
     );
     return at == null ? null : context.l10n.arriveBy(clockTime(at));
   }

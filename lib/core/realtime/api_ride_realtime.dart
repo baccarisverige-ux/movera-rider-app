@@ -476,7 +476,11 @@ class ApiRideRealtime implements RideRealtime {
           legVersion != poll.legVersion &&
           !status.isSearching &&
           !status.tripStatus.isTerminal) {
-        poll.legVersion = legVersion;
+        // Review round 2: the version counts as read only when a re-read
+        // brought it (TripProjection.leg); a read already on its way is
+        // followed by another one.
+        if (poll.wantLegVersion != legVersion) poll.legRereads = 0;
+        poll.wantLegVersion = legVersion;
         unawaited(_poll(poll, force: true));
       }
     }
@@ -603,6 +607,17 @@ class ApiRideRealtime implements RideRealtime {
       }
     } finally {
       poll.inFlight = false;
+      // Review round 2: a newer leg version than this read brought is read
+      // again (at most 3 times per version), never dropped while in flight.
+      final want = poll.wantLegVersion;
+      if (want != null &&
+          want != poll.legVersion &&
+          poll.legRereads < 3 &&
+          !_disposed &&
+          identical(_rides[poll.id], poll)) {
+        poll.legRereads += 1;
+        unawaited(_poll(poll, force: true));
+      }
     }
   }
 
@@ -1200,6 +1215,11 @@ class _RidePoll {
 
   /// route-eta-2026-12-01: the TripProjection.leg version last read.
   int? legVersion;
+
+  /// Review round 2: the newest eta.legVersion seen, and the re-reads made
+  /// for it.
+  int? wantLegVersion;
+  int legRereads = 0;
   DateTime? lastEtaAt;
 
   /// The admin search step last passed on (it fires without a version).

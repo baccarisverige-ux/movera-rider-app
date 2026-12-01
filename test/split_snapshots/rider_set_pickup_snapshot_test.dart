@@ -52,6 +52,8 @@ void main() {
                   seats: 4,
                   etaMin: 11,
                   tripMinutes: 22,
+                  // route-eta-2026-12-01: the server's pickup time (Quote.pickupEtaSeconds).
+                  pickupMinutes: 11,
                 ),
                 fare: fare,
                 payment: const SetPickupPayment(

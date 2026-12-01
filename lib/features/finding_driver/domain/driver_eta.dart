@@ -121,6 +121,23 @@ class DriverEta {
     );
   }
 
+  /// Review round 2 (route-eta-2026-12-01): the server ETA counted down by
+  /// [by] seconds between two events (never below 0); null seconds stay.
+  DriverEta countedDown(int by) {
+    final s = seconds;
+    if (s == null || by <= 0) return this;
+    return DriverEta(
+      seconds: s - by < 0 ? 0 : s - by,
+      distanceMeters: distanceMeters,
+      locationAt: locationAt,
+      latitude: latitude,
+      longitude: longitude,
+      stale: stale,
+      server: server,
+      freshAt: freshAt,
+    );
+  }
+
   /// Recomputes staleness only, keeping every other field. Used by a
   /// standing timer so a marker whose updates stopped arriving is caught
   /// even though no new fix ever triggers [fromFix] again.

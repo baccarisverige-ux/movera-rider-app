@@ -358,4 +358,31 @@ void main() {
       async.flushMicrotasks();
     });
   });
+
+  // Review round 2: the version counts as read only when a read brought it;
+  // a read that did not is followed by a few more (bounded), never dropped.
+  test('a re-read that misses the new leg is retried (at most 3 more)', () {
+    fakeAsync((async) {
+      var reads = 0;
+      final f = follow(
+        poll: const Duration(hours: 1),
+        read: () {
+          reads++;
+          return projection();
+        },
+      );
+      final sub = f.rt.subscribe('trp_171').listen((_) {});
+      async.flushMicrotasks();
+      async.elapse(const Duration(milliseconds: 100));
+      final before = reads;
+      f.streams.single.add(
+        utf8.encode(sse(locationEvent(2, legVersion: 1764583200))),
+      );
+      async.elapse(const Duration(seconds: 1));
+      expect(reads, before + 4, reason: '1 re-read + 3 retries, no more');
+      unawaited(sub.cancel());
+      f.rt.dispose();
+      async.flushMicrotasks();
+    });
+  });
 }

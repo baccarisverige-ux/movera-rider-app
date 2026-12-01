@@ -29,7 +29,9 @@ class LegRoute {
     if (target != 'pickup' && target != 'dropoff') return null;
     if (polyline is! String || polyline.isEmpty) return null;
     final points = decodeGooglePolyline(polyline);
-    if (points == null || points.length < 2) return null;
+    // route-eta-2026-12-01 (review round 2): a 2-point line is no road; it
+    // must never become a 3-point [car, snap, end] line that passes a guard.
+    if (points == null || points.length <= 2) return null;
     return LegRoute(
       target: target as String,
       points: List<LatLng>.unmodifiable(points),
@@ -69,7 +71,7 @@ abstract final class LegRouteHub {
   }
 
   static void offerTripLine(String tripId, List<LatLng> points) {
-    if (points.length < 2) return;
+    if (points.length <= 2) return;
     _tripLines[tripId.trim()] = List<LatLng>.unmodifiable(points);
     changes.value++;
   }
@@ -114,7 +116,7 @@ List<LatLng>? cutLineAtCar(
   GeoPoint car, {
   double maxOffMeters = legRouteMaxOffMeters,
 }) {
-  if (line.length < 2) return null;
+  if (line.length <= 2) return null;
   final cosLat = math.cos(car.latitude * math.pi / 180);
   const metersPerDegree = 111320.0;
   // Local flat metres around the car: good enough over a city.

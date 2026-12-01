@@ -76,7 +76,13 @@ class ScheduledRideBooking {
     if (payment == null) {
       throw StateError('scheduled booking needs an available payment method');
     }
-    final dropoff = when.add(Duration(minutes: ride.etaMin));
+    // route-eta-2026-12-01 (review round 2): the drop-off = pickup + the
+    // server quote's trip time (was: + the pickup "N min" constant).
+    final dropoff = when.add(
+      Duration(
+        minutes: selection.authoritativeQuotes[ride.id]?.tripMinutes ?? 0,
+      ),
+    );
     final quoted = quotedPrice(selection, ride.id);
     // A caller's price (the reviewed draft) must still be the quoted one.
     if (price != null &&

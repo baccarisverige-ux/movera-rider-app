@@ -5,6 +5,8 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/core/realtime/leg_route_hub.dart';
 import 'package:movera_rider/features/active_ride/presentation/trip_arrival.dart';
+import 'package:movera_rider/features/finding_driver/domain/driver_eta.dart';
+import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 
 void main() {
   final now = DateTime.utc(2026, 12, 1, 12);
@@ -56,5 +58,34 @@ void main() {
     final far = cutLineAtCar(line, const GeoPoint(59.3400, 18.0740));
     expect(far!.first, isNot(const LatLng(59.3400, 18.0740)));
     expect(far.last, const LatLng(59.3326, 18.0649));
+  });
+
+  test('review round 2: on trip before the server drop-off ETA, no time', () {
+    expect(
+      tripArrivalAt(
+        status: RideStatus.tripInProgress,
+        liveSeconds: null,
+        plannedFrom: now,
+        pickup: const GeoPoint(59.33, 18.06),
+        stops: const [],
+        destination: const GeoPoint(59.31, 18.07),
+        now: now,
+      ),
+      isNull,
+    );
+  });
+
+  test('review round 2: the ETA counts down between events', () {
+    const eta = DriverEta(seconds: 61);
+    expect(eta.countedDown(1).seconds, 60);
+    expect(const DriverEta(seconds: 0).countedDown(1).seconds, 0);
+    expect(const DriverEta().countedDown(1).seconds, isNull);
+  });
+
+  test('review round 2: a 2-point stored polyline is no leg', () {
+    expect(
+      LegRoute.tryParse({'target': 'pickup', 'polyline': '_p~iF~ps|U_ulLnnqC'}),
+      isNull,
+    );
   });
 }
