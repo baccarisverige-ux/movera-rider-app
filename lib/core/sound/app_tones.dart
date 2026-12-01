@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
+import 'package:movera_rider/core/observability/trace_log.dart';
 
 /// The app's own short sounds (made for Movera, no outside files):
 /// `assets/sounds/chat_message.wav` for a new chat message (§78
@@ -88,6 +89,8 @@ class AudioTonePlayer implements TonePlayer {
 
   @override
   Future<void> playOnce(String asset) => _then((a) async {
+    // v0.18.193 (contract.json#diagnosticTrace, area sound).
+    TraceLog.instance.sound('play', asset, caller: 'AppTones');
     await a.stop();
     await a.setReleaseMode(ReleaseMode.stop);
     await a.play(AssetSource(asset));
@@ -113,6 +116,7 @@ class AudioTonePlayer implements TonePlayer {
 
   @override
   Future<void> loop(String asset) => _then((a) async {
+    TraceLog.instance.sound('loop', asset, caller: 'AppTones');
     await a.setReleaseMode(ReleaseMode.loop);
     await a.play(AssetSource(asset));
   });

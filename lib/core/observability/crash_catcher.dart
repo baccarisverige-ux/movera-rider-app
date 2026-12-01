@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:movera_rider/core/observability/crash_breadcrumbs.dart';
 import 'package:movera_rider/core/observability/crash_files.dart';
 import 'package:movera_rider/core/observability/crash_report.dart';
+import 'package:movera_rider/core/observability/trace_log.dart';
 
 /// One report the catcher hands to the app's crash sink.
 class CrashEvent {
@@ -222,6 +223,7 @@ class CrashCatcher with WidgetsBindingObserver {
     final native = _files.read(CrashFileNames.native);
     final lastCrumbs = _files.read(CrashFileNames.breadcrumbs);
     if (marker == null && native == null) return;
+    TraceLog.instance.lifecycle('killed_last_run');
     Map<String, Object?> markerMap = const {};
     Map<String, Object?> nativeMap = const {};
     List<Map<String, Object?>> crumbsList = const [];
@@ -309,6 +311,8 @@ class CrashCatcher with WidgetsBindingObserver {
   /// a clean way out (marker gone). Inactive changes nothing.
   void lifecycle(AppLifecycleState state) {
     crumbs.add('lifecycle', state.name);
+    // v0.18.193 (contract.json#diagnosticTrace, area app).
+    TraceLog.instance.lifecycle(state.name);
     switch (state) {
       case AppLifecycleState.resumed:
         _foreground = true;

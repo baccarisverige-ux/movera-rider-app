@@ -7,6 +7,7 @@ import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/core/location/start_warmup.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:movera_rider/core/observability/trace_log.dart';
 
 /// Screens talk to this, never to Geolocator.
 class LocationRepository {
@@ -58,6 +59,8 @@ class LocationRepository {
   /// and the caller's position request reports it as unavailable.
   Future<LocationPermission> requestPermission() async {
     final requested = await Geolocator.requestPermission();
+    // v0.18.193 (contract.json#diagnosticTrace, area perm): never a place.
+    TraceLog.instance.record('perm', 'location', {'state': requested.name});
     if (!isWeb || requested != LocationPermission.deniedForever) {
       return requested;
     }

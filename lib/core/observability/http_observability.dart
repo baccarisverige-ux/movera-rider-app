@@ -99,7 +99,9 @@ class HttpObservabilitySink implements LoggerSink, AnalyticsSink, CrashSink {
     try {
       for (final item in box.pending()) {
         _post(
-          '/api/v1/telemetry/crashes',
+          item.body['kind'] == 'trace'
+              ? tracePath
+              : '/api/v1/telemetry/crashes',
           item.body,
           routine: false,
           retry: true,
@@ -444,8 +446,60 @@ class HttpObservabilitySink implements LoggerSink, AnalyticsSink, CrashSink {
         retry: true,
         outboxId: id,
       );
+      // v0.18.193: a crash or error report also sends the trace.
+      onReported?.call();
     } catch (_) {
       // A crash report must never crash the app.
+    }
+  }
+
+  /// v0.18.193 (`contract.json#diagnosticTrace.send`): a trace (kind
+  /// `trace`) goes here, through the same outbox.
+  static const tracePath = '/api/v1/telemetry/traces';
+  static const traceSwitchPath = '/api/v1/telemetry/trace-switch';
+
+  /// v0.18.193: called after every crash or error report (the trace log's
+  /// onErrorReported).
+  void Function()? onReported;
+
+  /// v0.18.193: one trace body, kept in the outbox like a crash report. The
+  /// trace log rate-limits it.
+  void sendTrace(Map<String, Object?> body) {
+    if (_disposed) return;
+    try {
+      String? id;
+      try {
+        id = outbox?.add(body);
+      } catch (_) {
+        // Never shown and never fatal.
+      }
+      _post(tracePath, body, routine: false, retry: true, outboxId: id);
+    } catch (_) {
+      // A trace must never crash the app.
+    }
+  }
+
+  /// v0.18.193 (`contract.json#diagnosticTrace.switchRead`): GET
+  /// /telemetry/trace-switch with the signed-in token; null when signed out
+  /// or the server did not answer.
+  Future<Map<String, Object?>?> readTraceSwitch() async {
+    try {
+      final token = await accessToken?.call();
+      if (token == null || token.isEmpty) return null;
+      final response = await _client
+          .get(
+            Uri.parse('$baseUrl$traceSwitchPath'),
+            headers: {
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode != 200) return null;
+      final map = jsonDecode(response.body);
+      return map is Map ? Map<String, Object?>.from(map) : null;
+    } catch (_) {
+      return null;
     }
   }
 

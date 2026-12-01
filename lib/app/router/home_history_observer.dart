@@ -4,6 +4,7 @@ import 'package:movera_rider/core/observability/crash_report.dart';
 import 'package:movera_rider/core/observability/restart_watch.dart';
 import 'package:movera_rider/core/web/web_overlay.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
+import 'package:movera_rider/core/observability/trace_log.dart';
 
 /// Monotonic signal for route-stack changes.
 final ValueNotifier<int> moveraNavigationEpoch = ValueNotifier<int>(0);
@@ -27,6 +28,12 @@ class HomeHistoryObserver extends NavigatorObserver {
     if (top != null) CrashReport.currentScreen = top.settings.name;
     // v0.18.158: the screen change is a breadcrumb (contract.json#crashCatcher).
     if (top != null) CrashBreadcrumbs.instance.route(top.settings.name);
+    // v0.18.193 (contract.json#diagnosticTrace, area screen).
+    if (top != null) {
+      TraceLog.instance.screen(
+        CrashBreadcrumbs.withoutIds(top.settings.name ?? ''),
+      );
+    }
     RestartWatch.touch();
     _sync(unlockFirst: unlockFirst);
   }
