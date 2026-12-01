@@ -158,7 +158,7 @@ class SearchingSheetSettings {
         final id = c['id'];
         if (id is! String || !ids.contains(id) || seen.contains(id)) continue;
         seen.add(id);
-        final base = defaultCards.firstWhere((d) => d.id == id);
+        final base = {for (final d in defaultCards) d.id: d}[id]!;
         cards.add(
           SearchingCardSettings(
             id: id,

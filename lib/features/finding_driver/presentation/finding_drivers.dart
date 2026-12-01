@@ -992,6 +992,7 @@ class _FindingDriversState extends State<FindingDrivers>
     _sheetController.dispose();
     _driverMatched.dispose();
     _mapSeat.dispose();
+    _gameActive.dispose();
     // Widget teardown is not a rider business action. Navigation, hot
     // reload, restoration, or parent replacement may dispose this surface
     // while the ride is still active; cancellation must happen only through
