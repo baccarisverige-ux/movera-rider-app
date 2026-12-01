@@ -33,6 +33,7 @@ void main() {
     String driverId = 'drv_1',
     Map<String, Object?>? legRoute,
     double dropoffLat = 59.3143,
+    Map<String, Object?>? leg,
   }) => {
     'tripId': 'trp_171',
     'status': status,
@@ -52,9 +53,14 @@ void main() {
       'measuredAt': t0.toIso8601String(),
     },
     'legRoute': ?legRoute,
+    'leg': ?leg,
   };
 
-  Map<String, Object?> locationEvent(int sequence, {Object? legRoute}) => {
+  Map<String, Object?> locationEvent(
+    int sequence, {
+    Object? legRoute,
+    int? legVersion,
+  }) => {
     'eventId': 'ev-$sequence',
     'tripId': 'trp_171',
     'sequence': sequence,
@@ -72,6 +78,7 @@ void main() {
       'target': 'pickup',
       'at': t0.add(Duration(seconds: sequence)).toIso8601String(),
       'legRoute': ?legRoute,
+      'legVersion': ?legVersion,
     },
   };
 
@@ -306,5 +313,42 @@ void main() {
     );
     await settle();
     expect(LegRouteHub.legOf('trp_171'), same(before));
+  });
+
+  // route-eta-2026-12-01 (single source): TripProjection.leg is read as the
+  // leg line; a location event with a newer legVersion re-reads the trip,
+  // so a missed "sent once" line can never leave the map without its road.
+  test('a newer eta.legVersion re-reads the trip and takes its leg', () async {
+    var reads = 0;
+    var withLeg = false;
+    final f = follow(
+      read: () {
+        reads++;
+        return projection(
+          leg: withLeg
+              ? {...pickupLegJson(), 'version': 1764583200, 'legId': 'x'}
+              : null,
+        );
+      },
+    );
+    final sub = f.rt.subscribe('trp_171').listen((_) {});
+    addTearDown(sub.cancel);
+    await settle();
+    expect(LegRouteHub.legOf('trp_171'), isNull);
+    final before = reads;
+    withLeg = true;
+    f.streams.single.add(
+      utf8.encode(sse(locationEvent(2, legVersion: 1764583200))),
+    );
+    await settle(200);
+    expect(reads, greaterThan(before), reason: 'the version mismatch re-reads');
+    expect(LegRouteHub.legOf('trp_171')?.target, 'pickup');
+    // The same version again: no extra read for it.
+    final after = reads;
+    f.streams.single.add(
+      utf8.encode(sse(locationEvent(3, legVersion: 1764583200))),
+    );
+    await settle(30);
+    expect(reads - after, lessThanOrEqualTo(1));
   });
 }
