@@ -476,8 +476,10 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
       now: now,
     );
     final pickupLabel = context.l10n.minLineBreak('$toPickupMin');
+    // route-eta-2026-12-01 (Fable review): no trip time = the plain
+    // destination pin, never an empty bubble.
     final arriveLabel = arrive == null
-        ? ''
+        ? null
         : context.l10n.arriveBy(clockTime(arrive));
     final shown = pickupEtaPinShown(widget.tracking.status);
     final key = '$inTrip|$shown|$pickupLabel|$arriveLabel';
@@ -486,11 +488,12 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
     unawaited(() async {
       final pins = await Future.wait([
         RouteTimeMarker.createIcon(pickup: true, label: pickupLabel),
-        RouteTimeMarker.createIcon(pickup: false, label: arriveLabel),
+        if (arriveLabel != null)
+          RouteTimeMarker.createIcon(pickup: false, label: arriveLabel),
       ]);
       if (!mounted || key != _timePinKey) return;
       _pickupTimePin = pins[0];
-      _destinationTimePin = pins[1];
+      _destinationTimePin = arriveLabel == null ? null : pins[1];
       _markers = _buildMarkers();
     }());
   }
@@ -689,33 +692,13 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
       });
       return;
     }
-    final resolved = await roadRoutePolylineVia(
-      id: 'active-road-route',
-      from: LatLng(endpoints.from.latitude, endpoints.from.longitude),
-      via: [
-        for (final stop in endpoints.via) LatLng(stop.latitude, stop.longitude),
-      ],
-      to: LatLng(endpoints.to.latitude, endpoints.to.longitude),
-      color: RiderRouteStyle.moveraGreen,
-    );
-    final route = resolved.route;
-    if (!mounted || _routeKey != requestKey || route.points.length < 2) return;
-
-    // A leg falls back to a straight two-point line whenever a real road
-    // route can't be resolved. A genuine road route for anything but a
-    // trivially short hop has more than two vertices, so this is a
-    // reasonable signal to tell the rider the line is approximate rather
-    // than implying turn-by-turn accuracy that isn't there.
-    final approximate = resolved.approximate;
-    if (_inTrip && !approximate) {
-      widget.onTripRoute?.call([
-        for (final point in route.points)
-          GeoPoint(point.latitude, point.longitude),
-      ]);
-    }
+    // route-eta-2026-12-01 (Fable review): no stored leg = NO line. The
+    // POST /routes fallback is gone: the screen waits for the server's leg
+    // (TripProjection.leg, re-read on every new eta.legVersion).
+    if (!mounted || _routeKey != requestKey) return;
     setState(() {
-      _polylines = _moveraLine(route);
-      _approximateRoute = approximate;
+      _polylines = const <Polyline>{};
+      _approximateRoute = false;
       _leaf = null;
     });
   }

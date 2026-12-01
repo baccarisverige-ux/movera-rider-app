@@ -182,11 +182,18 @@ extension _SelectRideSheetControl on _SelectRideState {
     return server ?? _estimatedTripMinutes();
   }
 
-  /// route-eta-2026-12-01 (owner: no hard-coded "N min"): the server's
-  /// pickup time of [ride]'s quote (nearest available driver); the catalog
-  /// minutes only until a quote answers (or from an older server).
-  int _pickupMinutes(_RideOption ride) =>
-      _selection.authoritativeQuotes[ride.id]?.pickupMinutes ?? ride.etaMin;
+  /// route-eta-2026-12-01 (owner: no hard-coded "N min"; Fable review):
+  /// the server's pickup time of [ride]'s quote (nearest available driver);
+  /// null (none online, or no quote yet): no "N min" is shown at all.
+  int? _pickupMinutes(_RideOption ride) =>
+      _selection.authoritativeQuotes[ride.id]?.pickupMinutes;
+
+  /// route-eta-2026-12-01: the server's trip time only (null: none yet).
+  int? _serverTripMinutes(String rideId) {
+    final quotes = _selection.authoritativeQuotes;
+    return quotes[rideId]?.tripMinutes ??
+        quotes.values.map((q) => q.tripMinutes).whereType<int>().firstOrNull;
+  }
 
   int _estimatedTripMinutes() => estimatedTripMinutes(
     GeoPoint(_pickupPosition.latitude, _pickupPosition.longitude),
@@ -202,7 +209,11 @@ extension _SelectRideSheetControl on _SelectRideState {
 
   /// "Arrive 23:48" for [ride]: driver to pickup, then the trip. A scheduled
   /// ride is picked up at its chosen time, so only the trip counts.
-  String _arrivalFor(_RideOption ride) {
+  /// route-eta-2026-12-01 (Fable review): only from the server's numbers;
+  /// null when one of them is missing (nothing is shown then).
+  String? _arrivalFor(_RideOption ride) {
+    final trip = _serverTripMinutes(ride.id);
+    if (trip == null) return null;
     final scheduled = _scheduledPickup;
     if (scheduled != null) {
       // rider-r5-9: the trip's real time in the pickup zone (as the date
@@ -211,33 +222,31 @@ extension _SelectRideSheetControl on _SelectRideState {
         ZoneClock.wallAfter(
           _pickupSchedule.timeZone,
           scheduled,
-          Duration(minutes: _tripMinutes(ride.id)),
+          Duration(minutes: trip),
         ),
       );
     }
-    return clockTime(
-      DateTime.now().add(
-        Duration(minutes: _pickupMinutes(ride) + _tripMinutes(ride.id)),
-      ),
-    );
+    final pickup = _pickupMinutes(ride);
+    if (pickup == null) return null;
+    return clockTime(DateTime.now().add(Duration(minutes: pickup + trip)));
   }
 
   /// Row line under the ride name: "23:48 · 8 min" now, or
-  /// "Pickup 06:55 · Arrive 07:15" for a scheduled ride.
+  /// "Pickup 06:55 · Arrive 07:15" for a scheduled ride; parts the server
+  /// has not given are left out (never a made-up time).
   String _timesFor(_RideOption ride) {
     final scheduled = _scheduledPickup;
+    final arrival = _arrivalFor(ride);
     if (scheduled != null) {
-      return context.l10n.pickupAtArriveAt(
-        clockTime(scheduled),
-        _arrivalFor(ride),
-      );
+      return arrival == null
+          ? clockTime(scheduled)
+          : context.l10n.pickupAtArriveAt(clockTime(scheduled), arrival);
     }
     // Owner round 2, like the other ride apps: "07:14 · 8 min" (when you
     // arrive · how far the car is).
-    return context.l10n.arriveEtaMin(
-      _arrivalFor(ride),
-      '${_pickupMinutes(ride)}',
-    );
+    final pickup = _pickupMinutes(ride);
+    if (arrival == null || pickup == null) return '';
+    return context.l10n.arriveEtaMin(arrival, '$pickup');
   }
 
   /// Frames the route above the sheet. [force] flies an unchanged framing

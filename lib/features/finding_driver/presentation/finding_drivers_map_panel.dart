@@ -87,15 +87,9 @@ extension _FindingDriversMapPanel on _FindingDriversState {
   Future<void> _prepareMapVisuals() async {
     final eta = widget.etaMinutes;
     // v0.18.163: the server's trip time when the quote carried one.
-    final tripMinutes =
-        widget.tripMinutes ??
-        estimatedTripMinutes(
-          GeoPoint(_pickupPosition.latitude, _pickupPosition.longitude),
-          GeoPoint(
-            _destinationPosition.latitude,
-            _destinationPosition.longitude,
-          ),
-        );
+    // route-eta-2026-12-01 (Fable review): arrive-by only from the server's
+    // trip time; without it the drop-off pin is the plain pin.
+    final tripMinutes = widget.tripMinutes;
     final icons = await Future.wait<BitmapDescriptor>([
       // While searching the pins carry the estimate; the live driver ETA
       // takes over once a driver is found.
@@ -106,7 +100,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
               label: context.l10n.minLineBreak('$eta'),
             ),
       MoveraVehicleMarker.createIcon(),
-      eta == null
+      eta == null || tripMinutes == null
           ? RouteEndpointMarker.createIcon(pickup: false)
           : RouteTimeMarker.createIcon(
               pickup: false,
@@ -121,7 +115,9 @@ extension _FindingDriversMapPanel on _FindingDriversState {
     _riderPuck = icons[0];
     _destinationPin = icons[2];
     _driverCar = icons[1];
-    _pinAnchor = eta == null ? const Offset(0.5, 0.5) : RouteTimeMarker.anchor;
+    _pinAnchor = eta == null || tripMinutes == null
+        ? const Offset(0.5, 0.5)
+        : RouteTimeMarker.anchor;
     _loadMapBits();
     setState(() {});
   }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
@@ -92,6 +93,7 @@ void main() {
   /// is [lines] (a new controller per open).
   ({ApiRideRealtime rt, List<StreamController<List<int>>> streams}) follow({
     required Map<String, Object?> Function() read,
+    Duration poll = const Duration(milliseconds: 20),
   }) {
     final streams = <StreamController<List<int>>>[];
     final rt = ApiRideRealtime(
@@ -109,7 +111,7 @@ void main() {
           );
         }),
       ),
-      pollInterval: const Duration(milliseconds: 20),
+      pollInterval: poll,
       streamRetryWait: const Duration(milliseconds: 40),
     );
     addTearDown(() async {
@@ -315,40 +317,45 @@ void main() {
     expect(LegRouteHub.legOf('trp_171'), same(before));
   });
 
-  // route-eta-2026-12-01 (single source): TripProjection.leg is read as the
-  // leg line; a location event with a newer legVersion re-reads the trip,
-  // so a missed "sent once" line can never leave the map without its road.
-  test('a newer eta.legVersion re-reads the trip and takes its leg', () async {
-    var reads = 0;
-    var withLeg = false;
-    final f = follow(
-      read: () {
-        reads++;
-        return projection(
-          leg: withLeg
-              ? {...pickupLegJson(), 'version': 1764583200, 'legId': 'x'}
-              : null,
-        );
-      },
-    );
-    final sub = f.rt.subscribe('trp_171').listen((_) {});
-    addTearDown(sub.cancel);
-    await settle();
-    expect(LegRouteHub.legOf('trp_171'), isNull);
-    final before = reads;
-    withLeg = true;
-    f.streams.single.add(
-      utf8.encode(sse(locationEvent(2, legVersion: 1764583200))),
-    );
-    await settle(200);
-    expect(reads, greaterThan(before), reason: 'the version mismatch re-reads');
-    expect(LegRouteHub.legOf('trp_171')?.target, 'pickup');
-    // The same version again: no extra read for it.
-    final after = reads;
-    f.streams.single.add(
-      utf8.encode(sse(locationEvent(3, legVersion: 1764583200))),
-    );
-    await settle(30);
-    expect(reads - after, lessThanOrEqualTo(1));
+  // route-eta-2026-12-01 (single source; Fable review: fake time, exact
+  // read count): TripProjection.leg is read as the leg line; a location
+  // event with a NEW legVersion re-reads the trip exactly once, the same
+  // version never again.
+  test('a newer eta.legVersion re-reads the trip once and takes its leg', () {
+    fakeAsync((async) {
+      var reads = 0;
+      var withLeg = false;
+      final f = follow(
+        poll: const Duration(hours: 1),
+        read: () {
+          reads++;
+          return projection(
+            leg: withLeg
+                ? {...pickupLegJson(), 'version': 1764583200, 'legId': 'x'}
+                : null,
+          );
+        },
+      );
+      final sub = f.rt.subscribe('trp_171').listen((_) {});
+      async.flushMicrotasks();
+      async.elapse(const Duration(milliseconds: 100));
+      expect(LegRouteHub.legOf('trp_171'), isNull);
+      final before = reads;
+      withLeg = true;
+      f.streams.single.add(
+        utf8.encode(sse(locationEvent(2, legVersion: 1764583200))),
+      );
+      async.elapse(const Duration(milliseconds: 100));
+      expect(reads, before + 1, reason: 'one re-read for the new version');
+      expect(LegRouteHub.legOf('trp_171')?.target, 'pickup');
+      f.streams.single.add(
+        utf8.encode(sse(locationEvent(3, legVersion: 1764583200))),
+      );
+      async.elapse(const Duration(milliseconds: 100));
+      expect(reads, before + 1, reason: 'the same version: no read');
+      unawaited(sub.cancel());
+      f.rt.dispose();
+      async.flushMicrotasks();
+    });
   });
 }

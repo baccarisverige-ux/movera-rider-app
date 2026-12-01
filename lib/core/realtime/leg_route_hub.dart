@@ -102,6 +102,10 @@ abstract final class LegRouteHub {
 /// to the old path (contract.json#googleRoadLines.rider: 200 m).
 const double legRouteMaxOffMeters = 200;
 
+/// route-eta-2026-12-01 (review): the longest straight connector from the
+/// car to the road line; farther off, no connector.
+const double legRouteMaxConnectorMeters = 300;
+
 /// [line] cut from the point nearest [car]: the car, then the rest of the
 /// line ahead of it (a car more than [maxOffMeters] off joins it with a
 /// short connector; route-eta-2026-12-01).
@@ -149,13 +153,15 @@ List<LatLng>? cutLineAtCar(
   if (bestPoint == null) return null;
   final start = LatLng(car.latitude, car.longitude);
   final rest = line.sublist(bestSegment + 1);
-  final cut = <LatLng>[start];
   final snapMeters = GeoDistance.metersBetween(
     car.latitude,
     car.longitude,
     bestPoint.latitude,
     bestPoint.longitude,
   );
+  // Review: the connector is at most [legRouteMaxConnectorMeters]; farther
+  // off, the road line is drawn from its nearest point with no connector.
+  final cut = <LatLng>[if (snapMeters <= legRouteMaxConnectorMeters) start];
   if (snapMeters > 1) cut.add(bestPoint);
   cut.addAll(rest);
   return cut.length >= 2 ? List<LatLng>.unmodifiable(cut) : null;

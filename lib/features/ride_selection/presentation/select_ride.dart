@@ -755,24 +755,39 @@ class _SelectRideState extends State<SelectRide>
     final ride = _selectedRideOrNull;
     if (ride == null) return;
     final scheduled = _scheduledPickup;
+    final pickupMinutes = _pickupMinutes(ride);
+    // route-eta-2026-12-01 (Fable review): a pin carries a time only from
+    // the server's numbers; without them it is the plain pin (no bubble).
     final pickupLabel = scheduled != null
         ? clockTime(scheduled)
-        : '${_pickupMinutes(ride)}\nmin';
-    final key = '${ride.id}|$pickupLabel|${_arrivalFor(ride)}';
+        : pickupMinutes == null
+        ? null
+        : '$pickupMinutes\nmin';
+    final arrival = _arrivalFor(ride);
+    final key = '${ride.id}|$pickupLabel|$arrival';
     if (key == _timePinKey) return;
     _timePinKey = key;
+    if (pickupLabel == null && arrival == null) {
+      setState(() {
+        _pickupTimePin = null;
+        _destinationTimePin = null;
+      });
+      return;
+    }
     unawaited(() async {
       final pins = await Future.wait([
-        RouteTimeMarker.createIcon(pickup: true, label: pickupLabel),
-        RouteTimeMarker.createIcon(
-          pickup: false,
-          label: context.l10n.arriveBy(_arrivalFor(ride)),
-        ),
+        if (pickupLabel != null)
+          RouteTimeMarker.createIcon(pickup: true, label: pickupLabel),
+        if (arrival != null)
+          RouteTimeMarker.createIcon(
+            pickup: false,
+            label: context.l10n.arriveBy(arrival),
+          ),
       ]);
       if (!mounted || key != _timePinKey) return;
       setState(() {
-        _pickupTimePin = pins[0];
-        _destinationTimePin = pins[1];
+        _pickupTimePin = pickupLabel == null ? null : pins.first;
+        _destinationTimePin = arrival == null ? null : pins.last;
       });
     }());
   }
