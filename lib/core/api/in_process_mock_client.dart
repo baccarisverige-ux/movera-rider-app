@@ -143,13 +143,18 @@ class InProcessMockClient extends http.BaseClient {
   String defaultPaymentMethodId = 'cash';
 
   /// The demo rider's promotion; tests may replace or clear it.
-  Map<String, dynamic>? activePromotion = {
+  ///
+  /// Fix 2026-12-01: the end date was a fixed '2026-11-30T23:59:00Z', so
+  /// from 2026-12-01 the demo ticket vanished from Home (GitHub Pages) and
+  /// the Home snapshot test changed with the calendar. It now ends 30 days
+  /// after this client's clock, at 23:59 UTC.
+  late Map<String, dynamic>? activePromotion = {
     'id': 'promo_demo_30',
     'title': '30% off your next 5 rides',
     'percentOff': 30,
     'ridesLeft': 4,
     'ridesTotal': 5,
-    'endsAt': '2026-11-30T23:59:00Z',
+    'endsAt': _demoPromotionEnd(),
     'maxDiscountMinor': 5000,
     'rideTypes': ['comfort', 'priority', 'premium'],
     'rules': [
@@ -157,6 +162,11 @@ class InProcessMockClient extends http.BaseClient {
       'Up to kr 50 off each ride.',
     ],
   };
+
+  String _demoPromotionEnd() {
+    final day = _clock().toUtc().add(const Duration(days: 30));
+    return DateTime.utc(day.year, day.month, day.day, 23, 59).toIso8601String();
+  }
 
   /// Rider-side scheduled-ride rules as Admin › Dispatch › Reservations
   /// publishes them (PROPOSED). Values are the admin defaults: free cancel

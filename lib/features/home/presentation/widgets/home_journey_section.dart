@@ -154,6 +154,12 @@ class HomeJourneySection extends StatefulWidget {
   /// reservation changes.
   final Stream<void>? changes;
 
+  /// Test seam (fix 2026-12-01): a clock for the "Your {month}" card when
+  /// Home builds this section itself, so screen snapshots do not change
+  /// with the calendar month. Null in the app.
+  @visibleForTesting
+  static DateTime Function()? debugClock;
+
   static Future<List<Reservation>> defaultRides() async {
     final onDemand = await OnDemandHistoryController().load();
     final scheduled = AppScope.instance.reservations.all;
@@ -175,7 +181,8 @@ class _HomeJourneySectionState extends State<HomeJourneySection>
   /// read is tried again when the app comes back to the foreground.
   bool _known = false;
 
-  DateTime get _now => (widget.clock ?? DateTime.now)();
+  DateTime get _now =>
+      (widget.clock ?? HomeJourneySection.debugClock ?? DateTime.now)();
 
   @override
   void initState() {
