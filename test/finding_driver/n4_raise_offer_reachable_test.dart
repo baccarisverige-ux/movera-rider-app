@@ -112,23 +112,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 900));
   }
 
-  testWidgets('the whole raise card, Confirm and Keep waiting included, is on '
-      'screen when it appears', (tester) async {
+  // Owner 2026-11-30 (v0.18.192 searchingSheet.raise): the raise is one
+  // small row, closed by default; opened, its steps and Raise are on screen.
+  testWidgets('the raise row is closed; opened, the steps and Raise are '
+      'reachable', (tester) async {
     await openFinding(tester);
-    expect(find.text('Raise your offer'), findsOneWidget);
-    for (final label in ['+50', 'Set new price', 'Keep waiting']) {
-      final rect = tester.getRect(find.text(label));
-      expect(
-        rect.bottom,
-        lessThanOrEqualTo(844),
-        reason: '"$label" must be reachable without finding the handle',
-      );
-    }
-
-    // A step, then the confirm button, both tappable where they are.
-    await tester.tap(find.text('+50'));
-    await tester.pump(const Duration(milliseconds: 300));
-    final confirm = find.textContaining('Confirm');
+    final row = find.textContaining('Raise your offer', findRichText: true);
+    expect(row, findsOneWidget);
+    expect(find.byKey(const ValueKey('raise-bid-confirm')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('raise-bid-toggle')));
+    await tester.pump(const Duration(milliseconds: 400));
+    final confirm = find.byKey(const ValueKey('raise-bid-confirm'));
     expect(confirm, findsOneWidget);
     expect(tester.getRect(confirm).bottom, lessThanOrEqualTo(844));
   });
@@ -145,17 +139,15 @@ void main() {
 
   testWidgets('a drag on the sheet body moves the sheet', (tester) async {
     await openFinding(tester);
-    final before = tester.getRect(find.text('Raise your offer'));
+    final row = find.textContaining('Raise your offer', findRichText: true);
+    final before = tester.getRect(row);
     // Pull the sheet down by its text (not the handle), then back up.
-    await tester.drag(find.text('Raise your offer'), const Offset(0, 220));
+    await tester.drag(row, const Offset(0, 220));
     await tester.pump(const Duration(milliseconds: 600));
-    final down = tester.getRect(find.text('Raise your offer'));
+    final down = tester.getRect(row);
     expect(down.top, greaterThan(before.top + 100));
-    await tester.drag(find.text('Raise your offer'), const Offset(0, -400));
+    await tester.drag(row, const Offset(0, -400));
     await tester.pump(const Duration(milliseconds: 600));
-    expect(
-      tester.getRect(find.text('Keep waiting')).bottom,
-      lessThanOrEqualTo(844),
-    );
+    expect(tester.getRect(row).top, lessThan(down.top - 100));
   });
 }

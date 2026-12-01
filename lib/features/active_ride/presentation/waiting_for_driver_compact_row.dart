@@ -9,6 +9,8 @@ extension _WaitingCompactRow on _WaitingForDriverState {
     String headline,
   ) {
     final plate = driver?.plate?.trim() ?? '';
+    final arrived = _tracking.status == RideStatus.driverWaiting;
+    final pin = _tracking.showPin ? _tracking.pickupPin : null;
     return Positioned(
       top: _WaitingForDriverState._handleHeight,
       left: 0,
@@ -43,64 +45,71 @@ extension _WaitingCompactRow on _WaitingForDriverState {
               curve: Curves.easeOutCubic,
             );
           },
+          // Owner 2026-11-30 (collapsed-all.png): title + one grey line,
+          // the white plate badge on the right, the arrived PIN row, and the
+          // green stage line.
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-            child: Row(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                DriverPhotoAvatar(
-                  driver: driver,
-                  radius: 22,
-                  fallback: Text(
-                    driver?.initial ?? '',
-                    style: waitingText(15, weight: FontWeight.w700),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        headline,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: waitingText(17, weight: FontWeight.w700),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            headline,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: waitingText(17, weight: FontWeight.w700),
+                          ),
+                          if (driver != null)
+                            Text(
+                              [
+                                if (!arrived) driver.displayFirstName,
+                                if (driver.vehicleLabel.isNotEmpty)
+                                  driver.vehicleLabel,
+                              ].join(' · '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: waitingText(
+                                13,
+                                color: const Color(0xFF5C656C),
+                              ),
+                            ),
+                        ],
                       ),
-                      if (driver != null)
-                        Text(
-                          [
-                            driver.displayFirstName,
-                            if (driver.vehicleLabel.isNotEmpty)
-                              driver.vehicleLabel,
-                          ].join(' · '),
+                    ),
+                    if (plate.isNotEmpty) ...[
+                      const SizedBox(width: 10),
+                      SwedishPlate(text: plate, small: true),
+                    ],
+                  ],
+                ),
+                if (arrived && pin != null) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          context.l10n.tripPinTellDriver,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: waitingText(
                             13,
-                            color: const Color(0xFF5C656C),
+                            color: const Color(0xFF3F4850),
                           ),
                         ),
+                      ),
+                      PinBadge(pin: pin, size: 15),
                     ],
                   ),
-                ),
-                if (plate.isNotEmpty) ...[
-                  const SizedBox(width: 10),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F7),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFE2E7EB)),
-                    ),
-                    child: Text(
-                      plate,
-                      style: waitingText(14, weight: FontWeight.w700),
-                    ),
-                  ),
+                ] else ...[
+                  const SizedBox(height: 10),
+                  SearchProgressLine(value: _stageProgress(_tracking.status)),
                 ],
               ],
             ),

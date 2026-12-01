@@ -66,7 +66,7 @@ void main() {
       DateTime(2026, 11, 14, 10, 30),
     ]) {
       await pump(tester, now, freeUntil: freeUntil, pausedSince: since);
-      expect(find.text(L10n.current.freeWaitingLeft('3:00')), findsOneWidget);
+      expect(find.text(L10n.current.waitRowFree('3:00')), findsOneWidget);
       expect(find.text(L10n.current.waitingPausedDriverAway), findsOneWidget);
       expect(find.text(L10n.current.waitingChargedAfterFree), findsNothing);
     }
@@ -81,10 +81,7 @@ void main() {
       freeUntil: DateTime(2026, 11, 14, 10, 5),
       pausedSince: DateTime(2026, 11, 14, 10, 7),
     );
-    expect(
-      find.text(L10n.current.waitingTimeOverFree('2:00', '5')),
-      findsOneWidget,
-    );
+    expect(find.textContaining('+2:00 · '), findsOneWidget);
     expect(find.text(L10n.current.waitingPausedDriverAway), findsOneWidget);
   });
 
@@ -95,7 +92,7 @@ void main() {
       DateTime(2026, 11, 14, 10, 9),
       freeUntil: DateTime(2026, 11, 14, 10, 11),
     );
-    expect(find.text(L10n.current.freeWaitingLeft('2:00')), findsOneWidget);
+    expect(find.text(L10n.current.waitRowFree('2:00')), findsOneWidget);
     expect(find.text(L10n.current.waitingPausedDriverAway), findsNothing);
   });
 

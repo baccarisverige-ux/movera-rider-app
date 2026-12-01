@@ -1,7 +1,7 @@
-import 'package:movera_rider/features/finding_driver/presentation/games/search_games.dart';
+import 'package:movera_rider/features/finding_driver/presentation/searching/ride_sheet_card_stack.dart';
+import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:flutter/material.dart';
-import 'package:movera_rider/features/active_ride/presentation/ride_slot_animations.dart';
 import 'package:movera_rider/core/config/driver_profile_settings.dart';
 import 'package:movera_rider/features/driver_profile/presentation/driver_on_way_card.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
@@ -77,9 +77,8 @@ class RiderInTripPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Owner 2026-11-23 (on-trip-animation.html): the approved
-          // animation at the top of the panel.
-          const Center(child: OnTripAnimation()),
+          // Owner 2026-11-30 (v0.18.192 searchingSheet.sheet): no radar /
+          // map animation at the top of any rider sheet (widget kept, unused).
           const SizedBox(height: 8),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,6 +170,9 @@ class RiderInTripPanel extends StatelessWidget {
               WaitingShareButton(rideId: rideId),
             ],
           ),
+          // Owner 2026-11-30: the green stage line on every rider sheet.
+          const SizedBox(height: 12),
+          SearchProgressLine(value: approaching ? 0.9 : 0.6),
           const SizedBox(height: 12),
           // One slim line: the destination is already the subtitle above.
           Text(
@@ -270,7 +272,8 @@ class RiderInTripPanel extends StatelessWidget {
           ],
           // Owner 2026-11-23: the games row at the bottom of the sheet.
           const SizedBox(height: 16),
-          const SearchGamesRow(),
+          // Owner 2026-11-30 (decision 1): the same 3D card stack.
+          RideSheetCardStack(rideId: rideId),
         ],
       ),
     );

@@ -276,27 +276,42 @@ extension _FindingDriversMapPanel on _FindingDriversState {
   }
 
   Widget _panelBody(double progress, String headline, String subtitle) {
+    final l10n = context.l10n;
+    final sheet = _zoneConfig?.searchingSheet ?? const SearchingSheetSettings();
+    final lang = Localizations.localeOf(context).languageCode;
+    final price = formatMoney(
+      Money.fromLegacyMajor(_match.currentPrice, _match.currency),
+    );
+    _syncGameActive();
     return SingleChildScrollView(
       // N4: the sheet's own scroll controller, so the drag is shared.
       primary: true,
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            headline,
-            style: GoogleFonts.poppins(
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              color: const Color(0xFF1D252C),
+          // Owner 2026-11-30 (contract v0.18.192 searchingSheet.sheet): no
+          // radar picture; title, subtitle and a GREEN progress line.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              headline,
+              style: GoogleFonts.poppins(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF111111),
+              ),
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              color: const Color(0xFF5C656C),
+          const SizedBox(height: 2),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              subtitle,
+              style: GoogleFonts.poppins(
+                fontSize: 13.5,
+                color: const Color(0xFF666666),
+              ),
             ),
           ),
           if (_match.offerConfirmation != null) ...[
@@ -310,15 +325,30 @@ extension _FindingDriversMapPanel on _FindingDriversState {
               ),
             ),
           ],
+          const SizedBox(height: 12),
+          SearchProgressLine(value: progress),
           const SizedBox(height: 14),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(99),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 4,
-              backgroundColor: const Color(0xFFEAF2F8),
-              color: const Color(0xFF2D5878),
+          // "Höj ditt bud": one small closed row while the raise step is
+          // active (as before); "Snabbare upphämtning" is popup only.
+          if (_match.showPriceBump || _match.showRaiseEntry) ...[
+            RaiseBidRow(
+              priceText: price,
+              steps: _raiseSteps(_match.currency),
+              stepLabel: (step) =>
+                  '+${formatMoney(Money.fromLegacyMajor(step, _match.currency))}',
+              maxIncrease: _match.maxOfferPrice - _match.currentPrice,
+              busy: _match.editInFlight,
+              onRaise: (step) => _raiseOffer(_match.confirmPriceIncrease(step)),
             ),
+            const SizedBox(height: 12),
+          ],
+          SearchAddressCard(
+            category: rideNameFor(widget.rideType),
+            meetAt: l10n.meetAt(_shortPlace(_pickupAddress)),
+            payLine: l10n.searchPayInCarLine(price),
+            onAddStop: () =>
+                unawaited(_changeRoute(null, RouteChangeEntry.newStop)),
+            onMenu: _openDetails,
           ),
           if (_match.searchStep case final step?) ...[
             const SizedBox(height: 16),
@@ -335,110 +365,15 @@ extension _FindingDriversMapPanel on _FindingDriversState {
               onCancel: _confirmCancel,
             ),
           ],
-          // v0.18.186 (contract.json#upgradeWhileSearching, mockup b): the
-          // server's upgrade price; "add price" categories use the raise card.
-          if (_upgrade case final up?
-              when !up.isRaise && up.secondsLeft(DateTime.now()) > 0) ...[
-            const SizedBox(height: 16),
-            Builder(
-              builder: (cardContext) => UpgradeSearchCard(
-                quote: up,
-                categoryName: upgradeCategoryName(up.toCategoryId!),
-                onSwitch: () => unawaited(_switchUpgrade(cardContext)),
-              ),
-            ),
-          ],
-          if (_match.showPriceBumpCard) ...[
-            const SizedBox(height: 16),
-            PriceBumpCard(
-              currentPrice: _match.currentPrice,
-              maxPrice: _match.maxOfferPrice,
-              currency: _match.currency,
-              busy: _match.editInFlight,
-              // Q6: the zone's raise steps, in the trip's currency.
-              steps: _raiseSteps(_match.currency),
-              onConfirm: (kr) => _raiseOffer(_match.confirmPriceIncrease(kr)),
-              onConfirmIncrease: (increase) =>
-                  _raiseOffer(_match.confirmPriceIncreaseBy(increase)),
-              onKeepWaiting: () {
-                _match.dismissPriceBump();
-                setState(() {});
-              },
-            ),
-          ],
-          if (_match.showRaiseEntry)
-            RaiseOfferEntry(
-              controller: _match,
-              onOpened: () => setState(() {}),
-            ),
           const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFE7EBEE)),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        rideNameFor(widget.rideType),
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          color: const Color(0xFF5C656C),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        context.l10n.meetAt(_shortPlace(_pickupAddress)),
-                        style: GoogleFonts.poppins(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w600,
-                          color: const Color(0xFF1D252C),
-                          height: 1.3,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        bookedPaymentLine(
-                          // rider-u231: the method in the app language.
-                          paymentMethod: paymentLabelFor(widget.paymentMethod),
-                          priceKr: _match.currentPrice,
-                          currency: _match.currency,
-                          walletMinor: widget.walletAmountMinor,
-                          separator: '  ·  ',
-                        ),
-                        style: GoogleFonts.poppins(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w500,
-                          color: const Color(0xFF2D5878),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  onPressed: _openDetails,
-                  icon: const Icon(Icons.more_horiz_rounded),
-                  tooltip: context.l10n.rideDetails,
-                ),
-              ],
-            ),
+          // Owner 2026-11-30: the cards as a Smart Stack (safety first).
+          SearchingCardStack(
+            key: const ValueKey('finding-card-stack'),
+            cards: sheet.shown,
+            lang: lang,
+            autoAdvanceSeconds: sheet.autoAdvanceSeconds,
+            onAction: _cardAction,
           ),
-          // Owner 2026-11-23: the round quick actions (pulled-up sheet).
-          const SizedBox(height: 16),
-          _quickActions(),
-          // Owner 2026-11-23: the two games, side by side (stop once a
-          // driver accepts).
-          const SizedBox(height: 16),
-          SearchGamesRow(active: _match.matchCount == 0),
-          // Owner 2026-11-24: the old safety kit row is not shown while
-          // searching (the round quick action and the top-right button
-          // open the safety kit). The row widget stays for the other screens.
         ],
       ),
     );

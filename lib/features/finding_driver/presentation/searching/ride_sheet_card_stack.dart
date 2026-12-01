@@ -1,0 +1,84 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:movera_rider/core/config/searching_sheet_settings.dart';
+import 'package:movera_rider/features/finding_driver/presentation/searching/movera_park_game.dart';
+import 'package:movera_rider/features/finding_driver/presentation/searching/searching_card_stack.dart';
+import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
+import 'package:movera_rider/features/safety/presentation/ride_safety_kit.dart';
+import 'package:movera_rider/features/saved_places/presentation/saved_places.dart';
+import 'package:movera_rider/shared/widgets/navigation_transition.dart';
+
+/// Owner 2026-11-30 (other-sheets mockups all-3-v2.png, decision 1): the same
+/// 3D card stack at the bottom of the driver-on-the-way, driver-arrived and
+/// on-trip sheets, with the zone's searchingSheet settings.
+class RideSheetCardStack extends StatefulWidget {
+  const RideSheetCardStack({
+    super.key,
+    required this.rideId,
+    this.driverAssigned = true,
+    this.active = true,
+  });
+
+  final String? rideId;
+  final bool driverAssigned;
+
+  /// False once the ride ends: an open game closes.
+  final bool active;
+
+  @override
+  State<RideSheetCardStack> createState() => _RideSheetCardStackState();
+}
+
+class _RideSheetCardStackState extends State<RideSheetCardStack> {
+  final ValueNotifier<bool> _gameActive = ValueNotifier<bool>(true);
+
+  @override
+  void didUpdateWidget(covariant RideSheetCardStack oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.active != widget.active) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _gameActive.value = widget.active;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _gameActive.dispose();
+    super.dispose();
+  }
+
+  void _action(String id) {
+    switch (id) {
+      case 'safety':
+        unawaited(
+          showRideSafetyKit(
+            context,
+            rideId: widget.rideId,
+            driverAssigned: widget.driverAssigned,
+          ),
+        );
+      case 'payment':
+        unawaited(showPayInCarInfo(context));
+      case 'places':
+        unawaited(
+          Navigator.push<void>(context, RightToLeftTransition(SavedPlaces())),
+        );
+      case 'game':
+        unawaited(showMoveraParkGame(context, active: _gameActive));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sheet = SearchingSheetSettings.current;
+    return SearchingCardStack(
+      key: const ValueKey('ride-sheet-card-stack'),
+      cards: sheet.shown,
+      lang: Localizations.localeOf(context).languageCode,
+      autoAdvanceSeconds: sheet.autoAdvanceSeconds,
+      onAction: _action,
+    );
+  }
+}

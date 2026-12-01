@@ -95,55 +95,52 @@ class DriverArrivedSheet extends StatelessWidget {
       d?.vehicleModel,
     ].whereType<String>().where((s) => s.trim().isNotEmpty).join(' ');
 
+    // Owner 2026-11-30 ("Now build all", arrived-popup-small.mp4): the
+    // same content, compact: a 42 px ringer with a swinging bell, title 19,
+    // subtitle 13, the white plate badge + car, the grey PIN row with the
+    // white PIN badge, a black 46 px "Jag är på väg".
     return PointerInterceptor(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + inset),
+        padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + inset),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Owner 2026-11-23 (C1): a centred navy pin over two calm blue
-            // rings; still with reduce motion.
-            const ArrivedPin(),
-            const SizedBox(height: 10),
+            const SwingingBell(),
+            const SizedBox(height: 8),
             Text(
               name == null
                   ? context.l10n.driverIsHere
                   : context.l10n.nameIsHere(name),
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
-                fontSize: 24,
+                fontSize: 19,
                 fontWeight: FontWeight.w700,
                 color: _ink,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 2),
             Text(
               context.l10n.driverWaitingAtPickup,
               textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(fontSize: 14, color: _muted),
+              style: GoogleFonts.poppins(fontSize: 13, color: _muted),
             ),
-            if (d != null) ...[
-              const SizedBox(height: 18),
+            if (d != null &&
+                ((plate != null && plate.isNotEmpty) || car.isNotEmpty)) ...[
+              const SizedBox(height: 12),
               Row(
+                key: const ValueKey('arrived-car-row'),
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  DriverRatedPhoto(
-                    driver: d,
-                    radius: 22,
-                    photoKey: const ValueKey('arrived-photo'),
-                  ),
-                  if (plate != null && plate.isNotEmpty) ...[
-                    const SizedBox(width: 14),
-                    SwedishPlate(text: plate),
-                  ],
+                  if (plate != null && plate.isNotEmpty)
+                    SwedishPlate(text: plate, small: true),
                   if (car.isNotEmpty) ...[
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
                     Flexible(
                       child: Text(
                         car,
                         maxLines: 2,
                         style: GoogleFonts.poppins(
-                          fontSize: 14,
+                          fontSize: 13,
                           fontWeight: FontWeight.w500,
                           color: _ink,
                         ),
@@ -154,24 +151,24 @@ class DriverArrivedSheet extends StatelessWidget {
               ),
             ],
             if (pin case final code?) ...[
-              const SizedBox(height: 16),
-              TripPinCard(pin: code),
+              const SizedBox(height: 10),
+              TripPinCard(pin: code, compact: true),
             ],
-            const SizedBox(height: 20),
+            const SizedBox(height: 14),
             SizedBox(
               width: double.infinity,
-              height: 52,
+              height: 46,
               child: FilledButton(
                 key: const ValueKey('driver-arrived-on-way'),
                 onPressed: () => _sendOnWayAndClose(context),
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF111614),
+                  backgroundColor: const Color(0xFF111111),
                   shape: const StadiumBorder(),
                 ),
                 child: Text(
                   context.l10n.imOnTheWay,
                   style: GoogleFonts.poppins(
-                    fontSize: 16,
+                    fontSize: 15,
                     fontWeight: FontWeight.w600,
                     color: Colors.white,
                   ),
@@ -183,6 +180,70 @@ class DriverArrivedSheet extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Owner 2026-11-30: a 42 px white ringer with a 2 px black border and a
+/// black bell swinging left and right (no pulse rings). Still with reduce
+/// motion.
+class SwingingBell extends StatefulWidget {
+  const SwingingBell({super.key});
+
+  @override
+  State<SwingingBell> createState() => _SwingingBellState();
+}
+
+class _SwingingBellState extends State<SwingingBell>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _swing = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _swing
+        ..stop()
+        ..value = 0.5;
+    } else if (!_swing.isAnimating) {
+      // About 20 s of swinging, then still (the popup is read by then).
+      _swing.repeat(reverse: true, count: 22);
+    }
+  }
+
+  @override
+  void dispose() {
+    _swing.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('arrived-pin'),
+    width: 42,
+    height: 42,
+    decoration: BoxDecoration(
+      color: Colors.white,
+      shape: BoxShape.circle,
+      border: Border.all(color: const Color(0xFF111111), width: 2),
+    ),
+    alignment: Alignment.center,
+    child: AnimatedBuilder(
+      animation: _swing,
+      builder: (context, child) => Transform.rotate(
+        alignment: const Alignment(0, -0.8),
+        angle: (Curves.easeInOut.transform(_swing.value) - 0.5) * 0.6,
+        child: child,
+      ),
+      child: const Icon(
+        Icons.notifications_rounded,
+        key: ValueKey('arrived-bell'),
+        size: 20,
+        color: Color(0xFF111111),
+      ),
+    ),
+  );
 }
 
 /// C1: the navy pin standing on two soft blue rings that widen calmly.

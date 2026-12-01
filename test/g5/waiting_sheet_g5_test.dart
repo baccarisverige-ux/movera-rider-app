@@ -201,12 +201,13 @@ void main() {
         await tester.pumpAndSettle(const Duration(milliseconds: 300));
       }
       expect(find.byKey(WaitingFeeCounter.counterKey), findsOneWidget);
-      expect(find.textContaining('Free waiting · '), findsOneWidget);
+      expect(find.textContaining('Free waiting '), findsOneWidget);
       // Texting the driver stays possible after the arrival.
       expect(find.byKey(const ValueKey('waiting-chat')), findsOneWidget);
+      // Owner 2026-11-30: the waiting row is ONE line (no explanation).
       expect(
         find.text('Waiting time is charged after the free minutes'),
-        findsOneWidget,
+        findsNothing,
       );
       // No price in the counter: the sheet shows the time only.
       expect(

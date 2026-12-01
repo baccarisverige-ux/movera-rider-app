@@ -107,6 +107,7 @@ flutter:
     - assets/images/rides/
     - assets/images/menu/
     - assets/images/notes/
+    - assets/images/searching/
     # UI-15: Poppins for offline use; see assets/google_fonts/README.md.
     - assets/google_fonts/
     # Chat message sound and incoming-call ring (own generated tones).
