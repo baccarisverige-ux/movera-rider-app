@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 /// Keeps a form's main button (and what sits between it and the field)
 /// in view right above the on-screen keyboard.
@@ -88,14 +89,54 @@ class _KeyboardAnchorState extends State<KeyboardAnchor>
     if (!identical(Scrollable.maybeOf(focused)?.position, mine.position)) {
       return;
     }
-    Scrollable.ensureVisible(
-      context,
-      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-    );
-    Scrollable.ensureVisible(
-      focused,
-      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-    );
+    // Job C (owner 2026-12-02 "Yes, fix in rider too"; the driver crashed
+    // with "Null check" in RenderSliverMultiBoxAdaptor.childMainAxisPosition
+    // here): this never throws. Each step runs only on a laid-out, attached
+    // box; the field step runs on the NEXT frame, after the button move is
+    // laid out, and reads the focus again (the page may have left while
+    // the keyboard animated).
+    _show(context, ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final now = FocusManager.instance.primaryFocus?.context;
+      if (now == null || !now.mounted) return;
+      final mine = Scrollable.maybeOf(context);
+      if (mine == null ||
+          !identical(Scrollable.maybeOf(now)?.position, mine.position)) {
+        return;
+      }
+      _show(now, ScrollPositionAlignmentPolicy.keepVisibleAtStart);
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  static void _show(BuildContext target, ScrollPositionAlignmentPolicy policy) {
+    if (!target.mounted || !_laidOut(target.findRenderObject())) return;
+    try {
+      Scrollable.ensureVisible(target, alignmentPolicy: policy);
+    } catch (error) {
+      // Last guard: moving the page is a comfort, never worth a crash.
+      debugPrint('KeyboardAnchor: reveal skipped ($error)');
+    }
+  }
+
+  /// True when [node] and every list child above it, up to its viewport,
+  /// were laid out in the last pass (what ensureVisible reads).
+  static bool _laidOut(RenderObject? node) {
+    if (node == null || !node.attached) return false;
+    if (node is RenderBox && !node.hasSize) return false;
+    RenderObject? at = node;
+    while (at != null && at is! RenderAbstractViewport) {
+      if (!at.attached) return false;
+      final data = at.parentData;
+      if (data is SliverMultiBoxAdaptorParentData &&
+          data.layoutOffset == null) {
+        return false;
+      }
+      if (at is RenderSliver && at.geometry == null) return false;
+      at = at.parent;
+    }
+    return at != null;
   }
 
   @override
