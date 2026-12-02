@@ -1,10 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/auth/application/auth_controller.dart';
 import 'package:movera_rider/core/auth/biometric/biometric_sign_in.dart';
+import 'package:movera_rider/core/auth/signed_out_notice.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/features/auth/presentation/auth_navigation.dart';
 
 /// Contract v0.18.189 (`contract.json#biometricSignIn.apps`; owner
@@ -15,7 +16,13 @@ import 'package:movera_rider/features/auth/presentation/auth_navigation.dart';
 
 const _ink = Color(0xFF000000);
 const _grey = Color(0xFF8E8E93);
-const _red = Color(0xFFD70015);
+
+// v0.18.195 (owner 2026-12-02): the rider sign-in's own colours.
+const _riderInk = Color(0xFF111214);
+const _riderLine = Color(0xFFE1E7E3);
+const _riderGreen = Color(0xFF147A50);
+
+Future<void> _riderEnter(BuildContext context) async => enterMoveraApp(context);
 
 /// The phone's method in the rider's language (`methodNames`).
 String biometricMethodName(BiometricMethod? method) => switch (method) {
@@ -161,42 +168,19 @@ class _BlackButton extends StatelessWidget {
   );
 }
 
-class _Link extends StatelessWidget {
-  const _Link({super.key, required this.label, required this.onPressed});
-  final String label;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) => TextButton(
-    onPressed: onPressed,
-    style: TextButton.styleFrom(
-      foregroundColor: _grey,
-      textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-        fontSize: 14,
-        fontWeight: FontWeight.w400,
-      ),
-    ),
-    child: Text(label),
-  );
-}
-
 /// The one layout of every screen here: glyph, title, line; button, link.
 class _BiometricPage extends StatelessWidget {
   const _BiometricPage({
     required this.method,
     required this.title,
     required this.body,
-    this.glyphColor = _ink,
     this.button,
-    this.link,
   });
 
   final BiometricMethod? method;
   final String title;
   final String body;
-  final Color glyphColor;
   final Widget? button;
-  final Widget? link;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -207,7 +191,7 @@ class _BiometricPage extends StatelessWidget {
         child: Column(
           children: [
             const Spacer(flex: 3),
-            BiometricGlyph(method: method, color: glyphColor),
+            BiometricGlyph(method: method),
             const SizedBox(height: 36),
             Text(title, textAlign: TextAlign.center, style: _title()),
             const SizedBox(height: 8),
@@ -219,10 +203,7 @@ class _BiometricPage extends StatelessWidget {
               height: 104,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  ?button,
-                  if (link != null) ...[const SizedBox(height: 8), link!],
-                ],
+                children: [?button],
               ),
             ),
           ],
@@ -232,70 +213,359 @@ class _BiometricPage extends StatelessWidget {
   );
 }
 
-/// The opt-in sheet, right after an SMS sign-in (at most 2 times per phone).
-/// Ja: the phone's scan once, then the token is kept. Never on app start.
+/// After the first SMS sign-in on this phone (at most 2 offers per phone):
+/// the Face ID choice screen (owner 2026-12-02 "Yes, build this",
+/// [showBiometricChoice]). Never on app start.
 Future<void> offerBiometricSignIn(
   BuildContext context, {
   BiometricSignIn? service,
+  String? phone,
 }) async {
   final bio = service ?? BiometricSignIn.instance;
   if (bio == null) return;
   // A shared phone: another account's Face ID never stays after this sign-in.
   await bio.afterSmsSignIn();
+  // v0.18.195 (`apps.quickSignIn`): the masked number for "Välkommen tillbaka".
+  if (phone != null) await bio.rememberPhone(phone);
   if (!await bio.shouldOffer()) return;
-  final method = await bio.method();
-  if (!context.mounted) return;
+  // v0.18.195 (`setting.askScreen`): the admin can turn the screen off.
+  if (!await bio.reportStatus()) return;
   await bio.offered();
   if (!context.mounted) return;
-  // The app's own sheet (MoveraSheet, architecture guard).
-  final yes = await MoveraSheet.show<bool>(
+  await showBiometricChoice(context, bio);
+}
+
+/// What the choice screen answered.
+enum BiometricChoice { use, never }
+
+/// v0.18.195 (owner 2026-12-02 "Yes, build this", mockup
+/// plan/screens-2026-12-02/face-id/mockup-faceid-choice-style.png,
+/// `contract.json#biometricSignIn.apps.choice`): the full Face ID screen in
+/// the Movera design. "Använd Face ID": the system's own scan, then enrol.
+/// "Använd inte Face ID" or "Ställ in senare i Inställningar": never asked
+/// again (the settings switch can still turn it on). "Tillbaka": closes.
+Future<void> showBiometricChoice(
+  BuildContext context,
+  BiometricSignIn bio,
+) async {
+  final method = await bio.method();
+  if (!context.mounted) return;
+  final choice = await Navigator.of(context).push<BiometricChoice>(
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => BiometricChoiceScreen(method: method),
+    ),
+  );
+  switch (choice) {
+    case BiometricChoice.use:
+      await bio.enable(reason: L10n.current.bioSystemReason);
+    case BiometricChoice.never:
+      await bio.neverAsk();
+      // The server learns it, so the one-time push never goes to this person.
+      unawaited(bio.reportStatus());
+    case null:
+      break;
+  }
+}
+
+TextStyle _choiceFont(
+  double size,
+  FontWeight weight,
+  Color color, {
+  double? height,
+}) => GoogleFonts.poppins(
+  fontSize: size,
+  fontWeight: weight,
+  color: color,
+  height: height,
+);
+
+class BiometricChoiceScreen extends StatelessWidget {
+  const BiometricChoiceScreen({super.key, required this.method});
+  final BiometricMethod? method;
+
+  void _privacy(BuildContext context) => showDialog<void>(
     context: context,
-    builder: (context) => SafeArea(
+    builder: (context) => AlertDialog(
+      backgroundColor: Colors.white,
+      title: Text(
+        L10n.current.bioChoicePrivacyLink(biometricMethodName(method)),
+        style: _choiceFont(17, FontWeight.w600, _riderInk),
+      ),
+      content: Text(
+        L10n.current.bioPrivacyText,
+        key: const ValueKey('bio-choice-privacy-text'),
+        style: _choiceFont(
+          15,
+          FontWeight.w400,
+          const Color(0xFF4A524E),
+          height: 1.45,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(
+            L10n.current.bioChoiceBack,
+            style: _choiceFont(15, FontWeight.w600, _riderGreen),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final name = biometricMethodName(method);
+    final face = method == null || method!.isFace;
+    return Scaffold(
+      key: const ValueKey('bio-choice'),
+      // Owner 2026-12-02 (mockup-faceid-choice-white.png): plain white.
+      backgroundColor: Colors.white,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(color: Colors.white),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    key: const ValueKey('bio-choice-back'),
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: TextButton.styleFrom(
+                      foregroundColor: _riderGreen,
+                      padding: EdgeInsets.zero,
+                    ),
+                    child: Text(
+                      '‹ ${L10n.current.bioChoiceBack}',
+                      style: _choiceFont(16, FontWeight.w500, _riderGreen),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 36),
+                        Center(
+                          child: BiometricGlyph(
+                            method: method,
+                            color: _riderGreen,
+                            size: 72,
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        Text(
+                          L10n.current.bioQuickButton(name),
+                          textAlign: TextAlign.center,
+                          style: _choiceFont(25, FontWeight.w600, _riderInk),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          face
+                              ? L10n.current.bioChoiceBodyFace
+                              : L10n.current.bioChoiceBodyFinger,
+                          textAlign: TextAlign.center,
+                          style: _choiceFont(
+                            15,
+                            FontWeight.w400,
+                            const Color(0xFF3A3F3C),
+                            height: 1.45,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Center(
+                          child: TextButton(
+                            key: const ValueKey('bio-choice-privacy'),
+                            onPressed: () => _privacy(context),
+                            style: TextButton.styleFrom(
+                              foregroundColor: _riderGreen,
+                            ),
+                            child: Text(
+                              L10n.current.bioChoicePrivacyLink(name),
+                              style: _choiceFont(
+                                15,
+                                FontWeight.w400,
+                                _riderGreen,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        _ChoiceCard(
+                          key: const ValueKey('bio-choice-use'),
+                          leading: BiometricGlyph(
+                            method: method,
+                            color: _riderGreen,
+                            size: 30,
+                          ),
+                          title: L10n.current.bioChoiceUseTitle(name),
+                          line: L10n.current.bioOptInBody,
+                          onTap: () =>
+                              Navigator.of(context).pop(BiometricChoice.use),
+                        ),
+                        const SizedBox(height: 12),
+                        _ChoiceCard(
+                          key: const ValueKey('bio-choice-no'),
+                          leading: const _CrossedGlyph(size: 30),
+                          title: L10n.current.bioChoiceNoTitle(name),
+                          line: L10n.current.bioChoiceNoLine,
+                          onTap: () =>
+                              Navigator.of(context).pop(BiometricChoice.never),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Center(
+                  child: TextButton(
+                    key: const ValueKey('bio-choice-later'),
+                    onPressed: () =>
+                        Navigator.of(context).pop(BiometricChoice.never),
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFF111111),
+                    ),
+                    child: Text(
+                      L10n.current.bioChoiceLater,
+                      style: _choiceFont(
+                        16,
+                        FontWeight.w500,
+                        const Color(0xFF111111),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ChoiceCard extends StatelessWidget {
+  const _ChoiceCard({
+    super.key,
+    required this.leading,
+    required this.title,
+    required this.line,
+    required this.onTap,
+  });
+  final Widget leading;
+  final String title;
+  final String line;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    // Owner 2026-12-02: very light grey cards, no shadow.
+    color: const Color(0xFFF4F4F5),
+    borderRadius: BorderRadius.circular(18),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
       child: Padding(
-        key: const ValueKey('bio-opt-in'),
-        padding: const EdgeInsets.fromLTRB(24, 40, 24, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        padding: const EdgeInsets.fromLTRB(14, 16, 12, 16),
+        child: Row(
           children: [
-            BiometricGlyph(method: method),
-            const SizedBox(height: 36),
-            Text(
-              L10n.current.bioOptInTitle(biometricMethodName(method)),
-              textAlign: TextAlign.center,
-              style: _title(),
+            SizedBox(width: 36, child: Center(child: leading)),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: _choiceFont(16, FontWeight.w600, _riderInk),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    line,
+                    style: _choiceFont(
+                      14,
+                      FontWeight.w400,
+                      const Color(0xFF4A524E),
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              L10n.current.bioOptInBody,
-              textAlign: TextAlign.center,
-              style: _body(),
-            ),
-            const SizedBox(height: 40),
-            _BlackButton(
-              key: const ValueKey('bio-opt-in-yes'),
-              label: L10n.current.bioYes,
-              onPressed: () => Navigator.of(context).pop(true),
-            ),
-            const SizedBox(height: 8),
-            _Link(
-              key: const ValueKey('bio-opt-in-not-now'),
-              label: L10n.current.bioNotNow,
-              onPressed: () => Navigator.of(context).pop(false),
-            ),
+            const Icon(Icons.chevron_right, color: Color(0xFF9AA19D)),
           ],
         ),
       ),
     ),
   );
-  if (yes == true) await bio.enable(reason: L10n.current.bioSystemReason);
 }
 
-enum _Phase { scanning, failed, changed, refused, sms }
+/// Corner brackets crossed by one line: "Använd inte Face ID".
+class _CrossedGlyph extends StatelessWidget {
+  const _CrossedGlyph({required this.size});
+  final double size;
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size.square(size), painter: _CrossedPainter());
+}
 
-/// The app's Sign in when the phone keeps a biometric token: the phone's
-/// scan starts at once, with no tap; the unlock screen is only behind the
-/// system prompt. Success: straight in. Failure or cancel: Försök igen /
-/// Logga in med SMS. No token (or the demo): the SMS sign-in at once.
+class _CrossedPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFF8E8E93)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.width / 18
+      ..strokeCap = StrokeCap.round;
+    final w = size.width;
+    final c = w * 0.28;
+    final r = w * 0.12;
+    for (final corner in [
+      Offset.zero,
+      Offset(w, 0),
+      Offset(0, w),
+      Offset(w, w),
+    ]) {
+      final dx = corner.dx == 0 ? 1.0 : -1.0;
+      final dy = corner.dy == 0 ? 1.0 : -1.0;
+      final path = Path()
+        ..moveTo(corner.dx, corner.dy + dy * c)
+        ..lineTo(corner.dx, corner.dy + dy * r)
+        ..quadraticBezierTo(corner.dx, corner.dy, corner.dx + dx * r, corner.dy)
+        ..lineTo(corner.dx + dx * c, corner.dy);
+      canvas.drawPath(path, paint);
+    }
+    canvas.drawLine(Offset(w * 0.2, w * 0.2), Offset(w * 0.8, w * 0.8), paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+enum _Phase { quick, changed, refused, sms }
+
+/// v0.18.195 (owner 2026-12-02 "Yes, build", mockup
+/// plan/screens-2026-12-02/face-id/mockup-faceid-v3.png; `contract.json#
+/// biometricSignIn.apps.quickSignIn`): what today's sign-in screen gets when
+/// this phone keeps a Face ID token. [block] replaces its bottom block;
+/// [back] is the small "Logga in med Face ID" tap at the very bottom of
+/// today's block after "Annan metod".
+class BiometricQuick {
+  const BiometricQuick({required this.block, required this.back});
+  final Widget Function(VoidCallback onOtherMethod) block;
+  final Widget Function(VoidCallback onBack) back;
+}
+
+/// With a kept biometric token, today's sign-in screen stays as it is (top
+/// art, logo, language, steps) and only its bottom block changes:
+/// "Välkommen tillbaka" + the masked number, a black "Logga in med Face ID"
+/// button (the system's own scan) and a white "Annan metod" button (today's
+/// block, with a small way back). No scan starts by itself; a cancel or a
+/// failed scan stays here.
 class BiometricUnlockGate extends StatefulWidget {
   const BiometricUnlockGate({
     super.key,
@@ -306,10 +576,12 @@ class BiometricUnlockGate extends StatefulWidget {
   });
 
   final AuthController auth;
-  final Widget Function() signIn;
+
+  /// Today's sign-in screen; a non-null [BiometricQuick] adds the Face ID block.
+  final Widget Function(BiometricQuick? quick) signIn;
   final BiometricSignIn? service;
 
-  /// After the unlock; default `enterMoveraApp`.
+  /// After the unlock; default `_riderEnter`.
   final Future<void> Function(BuildContext context)? onSignedIn;
 
   @override
@@ -317,12 +589,10 @@ class BiometricUnlockGate extends StatefulWidget {
 }
 
 class _BiometricUnlockGateState extends State<BiometricUnlockGate> {
-  static Future<void> _enter(BuildContext context) async =>
-      enterMoveraApp(context);
-
   BiometricSignIn? get _bio => widget.service ?? BiometricSignIn.instance;
   _Phase? _phase;
   BiometricMethod? _method;
+  String? _phone;
   bool _busy = false;
 
   @override
@@ -333,33 +603,41 @@ class _BiometricUnlockGateState extends State<BiometricUnlockGate> {
 
   Future<void> _start() async {
     final bio = _bio!;
+    // v0.18.195 revoke fix 2 (`apps.endedByMovera`): a session the server
+    // ended (not by its own expiry) never offers Face ID; the token goes.
+    final refused = SignedOutNotice.refused;
+    final reason = SignedOutNotice.refusedReason;
+    SignedOutNotice.refused = false;
+    SignedOutNotice.refusedReason = null;
+    if (!BiometricSignIn.scanAllowedAfter(refused: refused, reason: reason)) {
+      await bio.forget();
+    }
     if (!await bio.isOn()) {
       if (mounted) setState(() => _phase = _Phase.sms);
       return;
     }
     _method = await bio.method();
-    if (!mounted) return;
-    setState(() => _phase = _Phase.scanning);
-    await _unlock();
+    _phone = await bio.maskedPhone();
+    if (mounted) setState(() => _phase = _Phase.quick);
   }
 
   Future<void> _unlock() async {
     if (_busy) return;
-    _busy = true;
-    if (mounted) setState(() => _phase = _Phase.scanning);
+    setState(() => _busy = true);
     final result = await widget.auth.unlockWithBiometrics(
       _bio!,
       reason: L10n.current.bioSystemReason,
     );
-    _busy = false;
     if (!mounted) return;
+    setState(() => _busy = false);
     switch (result.state) {
       case BiometricUnlockState.ok:
-        await (widget.onSignedIn ?? _enter)(context);
+        await (widget.onSignedIn ?? _riderEnter)(context);
       case BiometricUnlockState.off:
         setState(() => _phase = _Phase.sms);
+      // A cancel, a failed scan or no answer: stay on this screen.
       case BiometricUnlockState.cancelled || BiometricUnlockState.offline:
-        setState(() => _phase = _Phase.failed);
+        break;
       case BiometricUnlockState.changed:
         setState(() => _phase = _Phase.changed);
       case BiometricUnlockState.refused:
@@ -371,35 +649,26 @@ class _BiometricUnlockGateState extends State<BiometricUnlockGate> {
 
   @override
   Widget build(BuildContext context) {
-    if (_bio == null || _phase == _Phase.sms) return widget.signIn();
+    if (_bio == null || _phase == _Phase.sms) return widget.signIn(null);
     final name = biometricMethodName(_method);
     return switch (_phase) {
-      // Behind the system prompt: no button (the scan already runs).
-      null || _Phase.scanning => KeyedSubtree(
-        key: const ValueKey('bio-unlock'),
-        child: _BiometricPage(
-          method: _method,
-          title: L10n.current.bioUnlockTitle,
-          body: L10n.current.bioUnlockBody(name),
+      // Reading the phone's store (a frame or two): the block's room only.
+      null => widget.signIn(
+        BiometricQuick(
+          block: (_) => const SizedBox(height: 220),
+          back: (_) => const SizedBox.shrink(),
         ),
       ),
-      _Phase.failed => KeyedSubtree(
-        key: const ValueKey('bio-failed'),
-        child: _BiometricPage(
-          method: _method,
-          glyphColor: _red,
-          title: L10n.current.bioFailTitle(name),
-          body: L10n.current.bioFailBody,
-          button: _BlackButton(
-            key: const ValueKey('bio-retry'),
-            label: L10n.current.bioRetry,
-            onPressed: _unlock,
+      _Phase.quick => widget.signIn(
+        BiometricQuick(
+          block: (onOtherMethod) => BiometricQuickBlock(
+            method: _method,
+            maskedPhone: _phone,
+            busy: _busy,
+            onUnlock: _unlock,
+            onOtherMethod: onOtherMethod,
           ),
-          link: _Link(
-            key: const ValueKey('bio-use-sms'),
-            label: L10n.current.bioUseSms,
-            onPressed: _sms,
-          ),
+          back: (onBack) => BiometricBackLink(method: _method, onTap: onBack),
         ),
       ),
       _ => KeyedSubtree(
@@ -419,6 +688,192 @@ class _BiometricUnlockGateState extends State<BiometricUnlockGate> {
       ),
     };
   }
+}
+
+TextStyle _font(double size, FontWeight weight, Color color) =>
+    GoogleFonts.urbanist(fontSize: size, fontWeight: weight, color: color);
+
+/// The bottom block (mockup v3 left): Movera's fonts, button radius and colours.
+class BiometricQuickBlock extends StatelessWidget {
+  const BiometricQuickBlock({
+    super.key,
+    required this.method,
+    required this.maskedPhone,
+    required this.busy,
+    required this.onUnlock,
+    required this.onOtherMethod,
+  });
+
+  final BiometricMethod? method;
+  final String? maskedPhone;
+  final bool busy;
+  final VoidCallback onUnlock;
+  final VoidCallback onOtherMethod;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    key: const ValueKey('bio-quick'),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        L10n.current.bioWelcomeBack,
+        style: _font(22, FontWeight.w600, _riderInk),
+      ),
+      if (maskedPhone != null) ...[
+        const SizedBox(height: 2),
+        Text(
+          maskedPhone!,
+          key: const ValueKey('bio-quick-phone'),
+          style: _font(15, FontWeight.w400, const Color(0xFF65716B)),
+        ),
+      ],
+      const SizedBox(height: 22),
+      Semantics(
+        button: true,
+        label: L10n.current.bioQuickButton(biometricMethodName(method)),
+        excludeSemantics: true,
+        onTap: busy ? null : onUnlock,
+        child: SizedBox(
+          height: 56,
+          child: Material(
+            color: _riderInk,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              key: const ValueKey('bio-quick-unlock'),
+              borderRadius: BorderRadius.circular(16),
+              onTap: busy ? null : onUnlock,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  BiometricGlyph(method: method, color: Colors.white, size: 24),
+                  const SizedBox(width: 12),
+                  Flexible(
+                    child: Text(
+                      L10n.current.bioQuickButton(biometricMethodName(method)),
+                      overflow: TextOverflow.ellipsis,
+                      style: _font(16, FontWeight.w600, Colors.white),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 12),
+      SizedBox(
+        height: 52,
+        child: OutlinedButton(
+          key: const ValueKey('bio-quick-other'),
+          onPressed: onOtherMethod,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: _riderInk,
+            backgroundColor: Colors.white,
+            side: const BorderSide(color: _riderLine, width: 1.2),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+          child: Text(
+            L10n.current.bioOtherMethod,
+            style: _font(16, FontWeight.w600, _riderInk),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// The small "Logga in med Face ID" tap at the very bottom of today's block.
+class BiometricBackLink extends StatelessWidget {
+  const BiometricBackLink({
+    super.key,
+    required this.method,
+    required this.onTap,
+  });
+  final BiometricMethod? method;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: TextButton(
+      key: const ValueKey('bio-back-to-quick'),
+      onPressed: onTap,
+      style: TextButton.styleFrom(foregroundColor: _riderInk),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          BiometricGlyph(method: method, size: 18),
+          const SizedBox(width: 8),
+          Text(
+            L10n.current.bioQuickButton(biometricMethodName(method)),
+            style: _font(14, FontWeight.w600, _riderInk),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// v0.18.195 (owner 2026-12-02 "Yes, build this", `apps.askSignedIn`): a
+/// person already signed in who was never asked gets the Face ID choice
+/// screen ONCE on the next app open; never again after it.
+Future<void> askBiometricOnOpen(
+  BuildContext context, {
+  BiometricSignIn? service,
+}) async {
+  final bio = service ?? BiometricSignIn.instance;
+  if (bio == null) return;
+  // v0.18.195 (`status`): every open with a session tells the server what
+  // this phone can do; the answer says whether the screen may be shown.
+  final askScreen = await bio.reportStatus();
+  if (!askScreen || !await bio.shouldAskOnOpen()) return;
+  if (!context.mounted) return;
+  await bio.askedOnOpen();
+  if (!context.mounted) return;
+  await showBiometricChoice(context, bio);
+}
+
+/// v0.18.195 (owner 2026-12-02, `contract.json#biometricSignIn.invitePush`):
+/// a tap on the one-time "Logga in med Face ID" push opens the choice screen
+/// (nothing when Face ID is already on). False when nothing could open.
+Future<bool> openBiometricChoiceFromPush(
+  BuildContext? context, {
+  BiometricSignIn? service,
+}) async {
+  final bio = service ?? BiometricSignIn.instance;
+  if (bio == null || context == null || !context.mounted) return false;
+  if (await bio.isOn()) return true;
+  if (!context.mounted) return false;
+  await showBiometricChoice(context, bio);
+  return true;
+}
+
+/// Home when the app opened with a kept session: [askBiometricOnOpen] once,
+/// after the first frame.
+class BiometricAskOnOpen extends StatefulWidget {
+  const BiometricAskOnOpen({super.key, required this.child, this.service});
+  final Widget child;
+  final BiometricSignIn? service;
+
+  @override
+  State<BiometricAskOnOpen> createState() => _BiometricAskOnOpenState();
+}
+
+class _BiometricAskOnOpenState extends State<BiometricAskOnOpen> {
+  @override
+  void initState() {
+    super.initState();
+    if ((widget.service ?? BiometricSignIn.instance) == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        unawaited(askBiometricOnOpen(context, service: widget.service));
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Settings: "Logga in med Face ID". On: the scan, then the token is kept.

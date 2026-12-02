@@ -15,7 +15,6 @@ import 'package:movera_rider/features/destination_search/presentation/route_pick
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching_services.dart';
-import 'package:movera_rider/features/finding_driver/presentation/games/search_games.dart';
 import 'package:movera_rider/features/safety/presentation/ride_safety_kit.dart';
 import 'package:movera_rider/features/finding_driver/presentation/share_location_sheet.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
@@ -189,7 +188,11 @@ void main() {
   testWidgets('owner 2026-11-24: the searching sheet shows no old safety '
       'kit row (quick action + top-right button stay)', (tester) async {
     await pumpFinding(tester, location: _Location(null));
-    expect(find.byType(SearchGamesRow, skipOffstage: false), findsOneWidget);
+    // v0.18.192: the card stack replaced the games row.
+    expect(
+      find.byKey(const ValueKey('finding-card-stack'), skipOffstage: false),
+      findsOneWidget,
+    );
     expect(find.byType(SafetyKitSheetRow, skipOffstage: false), findsNothing);
   });
 
@@ -331,16 +334,25 @@ void main() {
     expect(marker(tester, 'pickup-adjust')!.position, _pickup);
   });
 
-  testWidgets('pulled-up sheet: three round quick actions', (tester) async {
+  // Owner 2026-11-30 (v0.18.192): the round buttons row is gone; add stop is
+  // the small + Stopp chip on the address card, ••• the ride menu; the
+  // Safety Kit stays on the map; the cards are a Smart Stack.
+  testWidgets('owner 2026-11-30: no round quick actions; + Stopp chip, ••• '
+      'and the card stack', (tester) async {
     await pumpFinding(tester, location: _Location(null));
     for (final key in ['qa-add-stop', 'qa-saved-places', 'qa-safety-kit']) {
+      expect(find.byKey(ValueKey(key), skipOffstage: false), findsNothing);
+    }
+    for (final key in [
+      'search-add-stop-chip',
+      'search-more-menu',
+      'finding-card-stack',
+    ]) {
       expect(find.byKey(ValueKey(key), skipOffstage: false), findsOneWidget);
     }
-    expect(find.text('Add stop', skipOffstage: false), findsOneWidget);
-    // Owner 2026-11-23: the two games swipe row under the round buttons.
     expect(
       find.byKey(const ValueKey('search-games-row'), skipOffstage: false),
-      findsOneWidget,
+      findsNothing,
     );
   });
 }

@@ -176,6 +176,18 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'bioMethodFingerprint': l.bioMethodFingerprint,
   'bioMethodFaceUnlock': l.bioMethodFaceUnlock,
   'bioMethodBiometrics': l.bioMethodBiometrics,
+  'bioChoiceBack': l.bioChoiceBack,
+  'bioChoiceBodyFace': l.bioChoiceBodyFace,
+  'bioChoiceBodyFinger': l.bioChoiceBodyFinger,
+  'bioChoicePrivacyLink': l.bioChoicePrivacyLink('<method>'),
+  'bioChoiceUseTitle': l.bioChoiceUseTitle('<method>'),
+  'bioChoiceNoTitle': l.bioChoiceNoTitle('<method>'),
+  'bioChoiceNoLine': l.bioChoiceNoLine,
+  'bioChoiceLater': l.bioChoiceLater,
+  'bioPrivacyText': l.bioPrivacyText,
+  'bioWelcomeBack': l.bioWelcomeBack,
+  'bioQuickButton': l.bioQuickButton('<method>'),
+  'bioOtherMethod': l.bioOtherMethod,
   'dontMatchDriverAgain': l.dontMatchDriverAgain,
   'accountPausedTitle': l.accountPausedTitle,
   'accountBlockedTitle': l.accountBlockedTitle,
@@ -504,12 +516,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'completeRateBody': l.completeRateBody,
   'readyForFeedback': l.readyForFeedback,
   'completeDefaultBody': l.completeDefaultBody,
-  'droppedPinLabel': l.droppedPinLabel(
-    '<lat>',
-    '<latSide>',
-    '<lng>',
-    '<lngSide>',
-  ),
+  'droppedPinLabel': l.droppedPinLabel('<lat>', '<latSide>', '<lng>', '<lngSide>'),
   'compassNorth': l.compassNorth,
   'compassSouth': l.compassSouth,
   'compassEast': l.compassEast,
@@ -1188,6 +1195,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rideDetails': l.rideDetails,
   'changeDestinationInstead': l.changeDestinationInstead,
   'changeDestination': l.changeDestination,
+  'adjustPickupInstead': l.adjustPickupInstead,
   'bumpTitle': l.bumpTitle,
   'bumpBody': l.bumpBody,
   'bumpCurrent': l.bumpCurrent('<amount>'),
@@ -1762,6 +1770,43 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'searchStepNoDriverNearby': l.searchStepNoDriverNearby,
   'searchStepNoDriverFound': l.searchStepNoDriverFound,
   'dropoffTooClose': l.dropoffTooClose,
+  'scSearchingTitle': l.scSearchingTitle,
+  'scSearchingSub': l.scSearchingSub,
+  'scSearchingEdit': l.scSearchingEdit,
+  'scSearchingCancel': l.scSearchingCancel,
+  'scUpgradeCardTitle': l.scUpgradeCardTitle,
+  'scUpgradeCardLine': l.scUpgradeCardLine('<category>', '<price>', '<minutes>'),
+  'scUpgradeCardLineNoEta': l.scUpgradeCardLineNoEta('<category>', '<price>'),
+  'scUpgradeSwitch': l.scUpgradeSwitch,
+  'scUpgradeConfirmTitle': l.scUpgradeConfirmTitle('<category>'),
+  'scUpgradeConfirmBody': l.scUpgradeConfirmBody,
+  'scUpgradeDifference': l.scUpgradeDifference,
+  'scUpgradePickupLine': l.scUpgradePickupLine('<minutes>'),
+  'scUpgradePickupLineNoEta': l.scUpgradePickupLineNoEta,
+  'scUpgradeConfirmButton': l.scUpgradeConfirmButton('<category>'),
+  'scUpgradeKeep': l.scUpgradeKeep,
+  'scTakingLongTitle': l.scTakingLongTitle,
+  'scTakingLongSub': l.scTakingLongSub,
+  'scTakingLongUpgrade': l.scTakingLongUpgrade('<category>', '<difference>'),
+  'scTakingLongNewPrice': l.scTakingLongNewPrice('<price>', '<minutes>'),
+  'scTakingLongNewPriceNoEta': l.scTakingLongNewPriceNoEta('<price>'),
+  'scOfferValid': l.scOfferValid('<time>'),
+  'scUpgradeExpired': l.scUpgradeExpired,
+  'scUpgradeTooLate': l.scUpgradeTooLate,
+  'scCancelSearchingSub': l.scCancelSearchingSub,
+  'scReasonOptional': l.scReasonOptional,
+  'scCancelConfirmFreeBody': l.scCancelConfirmFreeBody,
+  'scCancelYes': l.scCancelYes,
+  'scCancelledTitle': l.scCancelledTitle,
+  'scBookAgain': l.scBookAgain,
+  'scToHome': l.scToHome,
+  'scReasonDriverOrCarNotSuitable': l.scReasonDriverOrCarNotSuitable,
+  'scCancelOnWayFreeNote': l.scCancelOnWayFreeNote('<minutes>', '<amount>'),
+  'scCancelArrivedSub': l.scCancelArrivedSub,
+  'scCancelArrivedNoShowNote': l.scCancelArrivedNoShowNote('<amount>'),
+  'scCancelWithFee': l.scCancelWithFee('<amount>'),
+  'scCancelScheduledTitle': l.scCancelScheduledTitle,
+  'scCancelScheduledNote': l.scCancelScheduledNote('<window>', '<amount>'),
   'fdAdjustPill': l.fdAdjustPill,
   'fdAdjustSubtitle': l.fdAdjustSubtitle,
   'fdSearchAddress': l.fdSearchAddress,
@@ -1772,6 +1817,28 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'fdLocationNotShared': l.fdLocationNotShared,
   'bumpSubtitle': l.bumpSubtitle,
   'bumpSliderHint': l.bumpSliderHint('<amount>'),
+  'searchRaiseBid': l.searchRaiseBid,
+  'searchRaiseButton': l.searchRaiseButton,
+  'searchAddStopChip': l.searchAddStopChip,
+  'searchPayInCarLine': l.searchPayInCarLine('<price>'),
+  'searchMoreMenu': l.searchMoreMenu,
+  'payInCarInfoTitle': l.payInCarInfoTitle,
+  'payInCarInfoBody': l.payInCarInfoBody,
+  'payInCarInfoOk': l.payInCarInfoOk,
+  'parkGameHint': l.parkGameHint,
+  'parkGameScore': l.parkGameScore('<score>'),
+  'parkGamePerfect': l.parkGamePerfect,
+  'parkGameGood': l.parkGameGood,
+  'parkGameMiss': l.parkGameMiss,
+  'parkGameAgain': l.parkGameAgain,
+  'parkGameClose': l.parkGameClose,
+  'waitRowFree': l.waitRowFree('<time>'),
+  'waitRowPaid': l.waitRowPaid('<time>', '<price>'),
+  'dmHeader': l.dmHeader,
+  'dmNow': l.dmNow,
+  'dmReplyOneTap': l.dmReplyOneTap,
+  'arrivedTitle': l.arrivedTitle,
+  'arrivedSubtitle': l.arrivedSubtitle('<name>'),
   'swTripStatusDraft': l.swTripStatusDraft,
   'swTripStatusQuoted': l.swTripStatusQuoted,
   'swTripStatusRequested': l.swTripStatusRequested,
@@ -1878,10 +1945,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'supportExit': l.supportExit,
   'supportFailed': l.supportFailed,
   'supportPriceCancelled': l.supportPriceCancelled('<price>'),
-  'supportPriceCancelledExtra': l.supportPriceCancelledExtra(
-    '<price>',
-    '<extra>',
-  ),
+  'supportPriceCancelledExtra': l.supportPriceCancelledExtra('<price>', '<extra>'),
   'supportIssueAck': l.supportIssueAck,
   'supportFollowUp': l.supportFollowUp,
   'supportWelcomeRide': l.supportWelcomeRide,
@@ -1972,6 +2036,10 @@ const messagePlaceholders = <String, List<String>>{
   'bioChangedBody': ['method'],
   'bioRevokedBody': ['method'],
   'bioSettingRow': ['method'],
+  'bioChoicePrivacyLink': ['method'],
+  'bioChoiceUseTitle': ['method'],
+  'bioChoiceNoTitle': ['method'],
+  'bioQuickButton': ['method'],
   'accountPausedUntil': ['date'],
   'cancelCostsNow': ['amount'],
   'cancelNoShowCostsNow': ['amount'],
@@ -2176,7 +2244,25 @@ const messagePlaceholders = <String, List<String>>{
   'homeRideCount': [],
   'homeYourMonth': ['month'],
   'homeCo2Kg': ['kg'],
+  'scUpgradeCardLine': ['category', 'price', 'minutes'],
+  'scUpgradeCardLineNoEta': ['category', 'price'],
+  'scUpgradeConfirmTitle': ['category'],
+  'scUpgradePickupLine': ['minutes'],
+  'scUpgradeConfirmButton': ['category'],
+  'scTakingLongUpgrade': ['category', 'difference'],
+  'scTakingLongNewPrice': ['price', 'minutes'],
+  'scTakingLongNewPriceNoEta': ['price'],
+  'scOfferValid': ['time'],
+  'scCancelOnWayFreeNote': ['minutes', 'amount'],
+  'scCancelArrivedNoShowNote': ['amount'],
+  'scCancelWithFee': ['amount'],
+  'scCancelScheduledNote': ['window', 'amount'],
   'bumpSliderHint': ['amount'],
+  'searchPayInCarLine': ['price'],
+  'parkGameScore': ['score'],
+  'waitRowFree': ['time'],
+  'waitRowPaid': ['time', 'price'],
+  'arrivedSubtitle': ['name'],
   'feePayByCard': ['amount'],
   'supportNoMailApp': ['email'],
   'supportPriceCancelled': ['price'],
@@ -2552,6 +2638,30 @@ class _Exhaustive implements AppLocalizations {
   String get bioMethodFaceUnlock => '';
   @override
   String get bioMethodBiometrics => '';
+  @override
+  String get bioChoiceBack => '';
+  @override
+  String get bioChoiceBodyFace => '';
+  @override
+  String get bioChoiceBodyFinger => '';
+  @override
+  String bioChoicePrivacyLink(String method) => '';
+  @override
+  String bioChoiceUseTitle(String method) => '';
+  @override
+  String bioChoiceNoTitle(String method) => '';
+  @override
+  String get bioChoiceNoLine => '';
+  @override
+  String get bioChoiceLater => '';
+  @override
+  String get bioPrivacyText => '';
+  @override
+  String get bioWelcomeBack => '';
+  @override
+  String bioQuickButton(String method) => '';
+  @override
+  String get bioOtherMethod => '';
   @override
   String get dontMatchDriverAgain => '';
   @override
@@ -3209,12 +3319,7 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get completeDefaultBody => '';
   @override
-  String droppedPinLabel(
-    String lat,
-    String latSide,
-    String lng,
-    String lngSide,
-  ) => '';
+  String droppedPinLabel(String lat, String latSide, String lng, String lngSide) => '';
   @override
   String get compassNorth => '';
   @override
@@ -4572,6 +4677,8 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get changeDestination => '';
   @override
+  String get adjustPickupInstead => '';
+  @override
   String get bumpTitle => '';
   @override
   String get bumpBody => '';
@@ -5720,6 +5827,80 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get dropoffTooClose => '';
   @override
+  String get scSearchingTitle => '';
+  @override
+  String get scSearchingSub => '';
+  @override
+  String get scSearchingEdit => '';
+  @override
+  String get scSearchingCancel => '';
+  @override
+  String get scUpgradeCardTitle => '';
+  @override
+  String scUpgradeCardLine(String category, String price, String minutes) => '';
+  @override
+  String scUpgradeCardLineNoEta(String category, String price) => '';
+  @override
+  String get scUpgradeSwitch => '';
+  @override
+  String scUpgradeConfirmTitle(String category) => '';
+  @override
+  String get scUpgradeConfirmBody => '';
+  @override
+  String get scUpgradeDifference => '';
+  @override
+  String scUpgradePickupLine(String minutes) => '';
+  @override
+  String get scUpgradePickupLineNoEta => '';
+  @override
+  String scUpgradeConfirmButton(String category) => '';
+  @override
+  String get scUpgradeKeep => '';
+  @override
+  String get scTakingLongTitle => '';
+  @override
+  String get scTakingLongSub => '';
+  @override
+  String scTakingLongUpgrade(String category, String difference) => '';
+  @override
+  String scTakingLongNewPrice(String price, String minutes) => '';
+  @override
+  String scTakingLongNewPriceNoEta(String price) => '';
+  @override
+  String scOfferValid(String time) => '';
+  @override
+  String get scUpgradeExpired => '';
+  @override
+  String get scUpgradeTooLate => '';
+  @override
+  String get scCancelSearchingSub => '';
+  @override
+  String get scReasonOptional => '';
+  @override
+  String get scCancelConfirmFreeBody => '';
+  @override
+  String get scCancelYes => '';
+  @override
+  String get scCancelledTitle => '';
+  @override
+  String get scBookAgain => '';
+  @override
+  String get scToHome => '';
+  @override
+  String get scReasonDriverOrCarNotSuitable => '';
+  @override
+  String scCancelOnWayFreeNote(String minutes, String amount) => '';
+  @override
+  String get scCancelArrivedSub => '';
+  @override
+  String scCancelArrivedNoShowNote(String amount) => '';
+  @override
+  String scCancelWithFee(String amount) => '';
+  @override
+  String get scCancelScheduledTitle => '';
+  @override
+  String scCancelScheduledNote(String window, String amount) => '';
+  @override
   String get fdAdjustPill => '';
   @override
   String get fdAdjustSubtitle => '';
@@ -5739,6 +5920,50 @@ class _Exhaustive implements AppLocalizations {
   String get bumpSubtitle => '';
   @override
   String bumpSliderHint(String amount) => '';
+  @override
+  String get searchRaiseBid => '';
+  @override
+  String get searchRaiseButton => '';
+  @override
+  String get searchAddStopChip => '';
+  @override
+  String searchPayInCarLine(String price) => '';
+  @override
+  String get searchMoreMenu => '';
+  @override
+  String get payInCarInfoTitle => '';
+  @override
+  String get payInCarInfoBody => '';
+  @override
+  String get payInCarInfoOk => '';
+  @override
+  String get parkGameHint => '';
+  @override
+  String parkGameScore(String score) => '';
+  @override
+  String get parkGamePerfect => '';
+  @override
+  String get parkGameGood => '';
+  @override
+  String get parkGameMiss => '';
+  @override
+  String get parkGameAgain => '';
+  @override
+  String get parkGameClose => '';
+  @override
+  String waitRowFree(String time) => '';
+  @override
+  String waitRowPaid(String time, String price) => '';
+  @override
+  String get dmHeader => '';
+  @override
+  String get dmNow => '';
+  @override
+  String get dmReplyOneTap => '';
+  @override
+  String get arrivedTitle => '';
+  @override
+  String arrivedSubtitle(String name) => '';
   @override
   String get swTripStatusDraft => '';
   @override

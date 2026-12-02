@@ -43,12 +43,28 @@ class BiometricSignIn {
   static const enrollPath = '/api/v1/auth/biometric/enroll';
   static const refreshPath = '/api/v1/auth/biometric/refresh';
   static const revokePath = '/api/v1/auth/biometric/revoke';
+  static const statusPath = '/api/v1/auth/biometric/status';
 
   /// `contract.json#biometricSignIn.apps.offersMax`: the opt-in sheet shows
   /// at most this many times per phone, each after an SMS sign-in.
   static const offersMax = 2;
 
+  /// v0.18.195 revoke fix 2 (`contract.json#biometricSignIn.apps.endedByMovera`):
+  /// the refresh answers that delete the kept token; any other answer keeps it.
+  static const finalRefusals = {401, 403, 404, 410};
+
+  /// v0.18.195 revoke fix 2 (`apps.endedByMovera`): a session the server
+  /// ended with a 401 reason other than `session_expired` (Movera signed the
+  /// phone out, a revoke, a reused token): no scan, the token goes and the
+  /// SMS sign-in opens. Not refused: the app opened with no session or the
+  /// rider signed out herself.
+  static bool scanAllowedAfter({required bool refused, String? reason}) =>
+      !refused || reason == 'session_expired';
+
   static const _deviceIdKey = 'movera_bio_device_id';
+  static const _phoneKey = 'movera_bio_phone';
+  static const _askedOnOpenKey = 'movera_bio_asked_on_open';
+  static const _declinedKey = 'movera_bio_declined';
   static const _onKey = 'movera_bio_on';
   static const _offersKey = 'movera_bio_offers';
   static const _subjectKey = 'movera_bio_subject';
@@ -60,6 +76,9 @@ class BiometricSignIn {
   final Future<String?> Function() _accessToken;
   final TargetPlatform _platform;
   final bool _web;
+
+  /// An SMS sign-in happened since the app started (no choice screen on open).
+  bool _smsThisRun = false;
 
   bool get _mobile =>
       !_web &&
@@ -92,10 +111,84 @@ class BiometricSignIn {
     return await method() != null;
   }
 
+  /// v0.18.195 (owner 2026-12-02, `apps.quickSignIn`): the masked number
+  /// shown under "Välkommen tillbaka"; kept on the phone only.
+  Future<void> rememberPhone(String phone) async {
+    final masked = maskPhone(phone);
+    if (masked != null) await _prefs.write(_phoneKey, masked);
+  }
+
+  /// The masked number kept by [rememberPhone], or null.
+  Future<String?> maskedPhone() => _prefs.read(_phoneKey);
+
+  /// "+46 70 *** ** 67": the country code, the first 2 digits, the last 2.
+  static String? maskPhone(String phone) {
+    final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (!phone.trim().startsWith('+') || digits.length < 8) return null;
+    final cc = digits.startsWith('216') || digits.startsWith('212')
+        ? 3
+        : (digits.startsWith('1') || digits.startsWith('7') ? 1 : 2);
+    final rest = digits.substring(cc);
+    if (rest.length < 5) return null;
+    return '+${digits.substring(0, cc)} ${rest.substring(0, 2)} *** ** '
+        '${rest.substring(rest.length - 2)}';
+  }
+
+  /// v0.18.195 (owner 2026-12-02 "Yes, build", mockup v2 right side,
+  /// `contract.json#biometricSignIn.apps.askSignedIn`): a rider ALREADY signed
+  /// in who was never asked gets the Face ID choice screen ONCE on the next
+  /// app open; never again after the answer, never right after an SMS sign-in.
+  Future<bool> shouldAskOnOpen() async {
+    if (!_mobile || _smsThisRun || await isOn()) return false;
+    if (await _prefs.read(_askedOnOpenKey) == '1') return false;
+    final offers = int.tryParse(await _prefs.read(_offersKey) ?? '') ?? 0;
+    if (offers > 0) return false;
+    return await method() != null;
+  }
+
+  /// v0.18.195 (`apps.choice`): "Använd inte Face ID" / "Ställ in senare i
+  /// Inställningar": never offered or asked again on this phone (the
+  /// settings switch can still turn it on).
+  Future<void> neverAsk() async {
+    await _prefs.write(_offersKey, '$offersMax');
+    await _prefs.write(_askedOnOpenKey, '1');
+    await _prefs.write(_declinedKey, '1');
+  }
+
+  /// v0.18.195 (`contract.json#biometricSignIn.status`): tells the server
+  /// whether this phone has biometrics and whether the person said no (the
+  /// one-time push goes only to capable phones that did not), and reads the
+  /// country's switches. Answers askScreen; false when unknown (no answer).
+  Future<bool> reportStatus() async {
+    if (!_mobile) return false;
+    final capable = await method() != null;
+    try {
+      final answer = await _api.put(
+        statusPath,
+        body: {
+          'deviceId': await _deviceId(),
+          'platform': _platform == TargetPlatform.iOS ? 'ios' : 'android',
+          'capable': capable,
+          'declined': await _prefs.read(_declinedKey) == '1',
+        },
+      );
+      return answer['askScreen'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// The choice screen was shown on open: never asked again on open.
+  Future<void> askedOnOpen() async {
+    await _prefs.write(_askedOnOpenKey, '1');
+    await offered();
+  }
+
   /// After an SMS sign-in: a token kept for ANOTHER account on this phone
   /// (a shared phone) is forgotten, so Face ID never opens someone else's
   /// account. The same account keeps it.
   Future<void> afterSmsSignIn() async {
+    _smsThisRun = true;
     if (!await isOn()) return;
     final mine = subjectOf(await _accessToken());
     if (mine == null || await _prefs.read(_subjectKey) != mine) await forget();
@@ -211,11 +304,13 @@ class BiometricSignIn {
       );
     } on ApiError catch (error) {
       final status = error.statusCode ?? 0;
-      if (status >= 400 && status < 500) {
-        // Any refusal is final for this token (contract biometricSignIn.refresh).
+      if (finalRefusals.contains(status)) {
+        // A refusal is final for this token (contract biometricSignIn.refresh).
         await forget();
         return BiometricUnlock.refused(error.reason ?? error.code);
       }
+      // v0.18.195 revoke fix 2 (`apps.endedByMovera`): 408, 429 and 5xx are
+      // not a refusal; the token stays (Försök igen / Logga in med SMS).
       return const BiometricUnlock.offline();
     } catch (_) {
       return const BiometricUnlock.offline();
@@ -250,6 +345,7 @@ class BiometricSignIn {
   Future<void> forget() async {
     await _prefs.write(_onKey, null);
     await _prefs.write(_subjectKey, null);
+    await _prefs.write(_phoneKey, null);
     try {
       await _vault.delete();
     } catch (error) {

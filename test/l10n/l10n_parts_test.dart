@@ -117,20 +117,23 @@ void main() {
     // priceUpdatedRecalculated, bookCategoryForPrice, priceUpdatedClose.
     // v0.18.175 (pinPerZone, owner OK 2026-11-28): + pinAlwaysTitle,
     // pinAlwaysHelp, pinAreaAlways (safety area).
-    // v0.18.189 (Face ID sign-in, contract.json#biometricSignIn.texts): + 18
-    // bio* texts (biometric area).
+    // v0.18.186 (cancel screens + upgrade): + 37 sc* texts (searching_cancel).
+    // Owner 2026-11-30 (adjust pickup on the cancel sheets): + adjustPickupInstead.
+    // v0.18.192 (searching sheet v2 + other sheets): + 22 texts (searching_sheet area).
+    // v0.18.195 (job 0.18.189 Face ID sign-in): + 19 bio* texts (biometric area),
+    // incl. the Face ID block and the choice screen (owner 2026-12-02).
     const before = {
       'en': (
-        'c772799f5262a10b2cbf68329851fbd2ead44392353092377c860f4deed1031e',
-        2508,
+        '4179f316abf1d0e1f2568bd12bc79d959f0c13b96303e0a89a15c49de333b16b',
+        2651,
       ),
       'fr': (
-        '262daa3393d4bae4fb18c551160d7638c55f63d01f17c7cac736b4dd5d62d62a',
-        1910,
+        '860009dea8690eda9cdcc9ed0ebe2b5f1d3b45d99b314a7fe9a2817cacfad426',
+        1982,
       ),
       'sv': (
-        '32bc7ced64f86f5cac1c7383dc179add0b06123910c52bef46e36150b4b6bbc9',
-        1910,
+        'a6160fbebb99e60d6bed31cd12541c77bfb853a7474b889114cb480e81852900',
+        1982,
       ),
     };
     for (final lang in _langs) {

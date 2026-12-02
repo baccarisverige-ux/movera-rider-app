@@ -374,88 +374,43 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     _drainDeferredNavigation();
   }
 
-  Widget _quickActions() {
-    final l10n = context.l10n;
-    Widget action(String key, String icon, String label, VoidCallback onTap) {
-      return Expanded(
-        child: Semantics(
-          button: true,
-          label: label,
-          excludeSemantics: true,
-          child: InkWell(
-            key: ValueKey(key),
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(16),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Column(
-                children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: MoveraTokens.line),
-                    ),
-                    alignment: Alignment.center,
-                    child: AppIconAsset(icon, size: 22, color: AppColor.navy),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      color: MoveraTokens.ink,
-                      height: 1.25,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
+  /// v0.18.192 (owner 2026-11-30): the game closes itself when a driver
+  /// accepts.
+  void _syncGameActive() {
+    final on = _match.matchCount == 0 && !_leaving;
+    if (_gameActive.value == on) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _gameActive.value = on;
+    });
+  }
 
-    return Row(
-      key: const ValueKey('finding-quick-actions'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        action(
-          'qa-add-stop',
-          AppAssets.solarAdd,
-          l10n.addStop,
-          () => unawaited(_changeRoute(null, RouteChangeEntry.newStop)),
-        ),
-        action(
-          'qa-saved-places',
-          AppAssets.solarMapPoint,
-          l10n.menuSavedPlaces,
-          () => unawaited(
-            _coverWith(
-              () => Navigator.push<void>(
-                context,
-                RightToLeftTransition(SavedPlaces()),
-              ),
-            ),
+  /// The Smart Stack card buttons (contract.json#searchingSheet.stack):
+  /// safety -> Safety Kit, payment -> pay in the car info, places -> Saved
+  /// places, game -> Movera Park. The round quick actions row is gone
+  /// (owner 2026-11-30; the Safety Kit button stays on the map).
+  void _cardAction(String id) {
+    switch (id) {
+      case 'safety':
+        unawaited(
+          showRideSafetyKit(
+            context,
+            rideId: _match.ride.rideId,
+            driverAssigned: false,
           ),
-        ),
-        action(
-          'qa-safety-kit',
-          AppAssets.solarShieldCheck,
-          l10n.safetyKit,
-          () => unawaited(
-            showRideSafetyKit(
+        );
+      case 'payment':
+        unawaited(showPayInCarInfo(context));
+      case 'places':
+        unawaited(
+          _coverWith(
+            () => Navigator.push<void>(
               context,
-              rideId: _match.ride.rideId,
-              driverAssigned: false,
+              RightToLeftTransition(SavedPlaces()),
             ),
           ),
-        ),
-      ],
-    );
+        );
+      case 'game':
+        unawaited(showMoveraParkGame(context, active: _gameActive));
+    }
   }
 }

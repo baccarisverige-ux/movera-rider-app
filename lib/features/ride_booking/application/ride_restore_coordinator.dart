@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movera_rider/features/auth/presentation/biometric/biometric_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -514,6 +515,7 @@ class RideRestoreCoordinator {
           price: snapshot.price,
           currency: snapshot.currency,
           paymentMethod: snapshot.paymentMethod,
+          paymentMethodId: snapshot.paymentMethodId,
           walletAmountMinor: snapshot.walletAmountMinor,
           notes: snapshot.notes,
           stops: snapshot.stops,
@@ -715,6 +717,7 @@ class RideRestoreCoordinator {
       price: snapshot.price,
       currency: snapshot.currency,
       paymentMethod: snapshot.paymentMethod,
+      paymentMethodId: snapshot.paymentMethodId,
       walletAmountMinor: snapshot.walletAmountMinor,
       notes: snapshot.notes,
       stops: snapshot.stops,
@@ -893,7 +896,11 @@ class _AuthenticatedHomeGateState extends State<_AuthenticatedHomeGate> {
             child: Center(child: CircularProgressIndicator()),
           );
         }
-        return snapshot.data == true ? const Home() : const SignIn();
+        // v0.18.195 (owner 2026-11-30): already signed in, the short
+        // "Använd Face ID?" once on open (at most 2 offers per phone).
+        return snapshot.data == true
+            ? const BiometricAskOnOpen(child: Home())
+            : const SignIn();
       },
     );
   }

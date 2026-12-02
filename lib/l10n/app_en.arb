@@ -391,6 +391,74 @@
   "@bioMethodBiometrics": {
     "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app)."
   },
+  "bioChoiceBack": "Back",
+  "@bioChoiceBack": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID choice screen, rider app)."
+  },
+  "bioChoiceBodyFace": "Sign in to Movera faster and more securely, without an SMS code. Your face is never stored by Movera, it stays on the phone.",
+  "@bioChoiceBodyFace": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID choice screen, rider app)."
+  },
+  "bioChoiceBodyFinger": "Sign in to Movera faster and more securely, without an SMS code. Your fingerprint is never stored by Movera, it stays on the phone.",
+  "@bioChoiceBodyFinger": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID choice screen, rider app)."
+  },
+  "bioChoicePrivacyLink": "About {method} and privacy…",
+  "@bioChoicePrivacyLink": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID choice screen, rider app).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioChoiceUseTitle": "Use {method}",
+  "@bioChoiceUseTitle": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID choice screen, rider app).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioChoiceNoTitle": "Don't use {method}",
+  "@bioChoiceNoTitle": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID choice screen, rider app).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioChoiceNoLine": "You can turn it on later in Settings.",
+  "@bioChoiceNoLine": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID choice screen, rider app)."
+  },
+  "bioChoiceLater": "Set up later in Settings",
+  "@bioChoiceLater": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID choice screen, rider app)."
+  },
+  "bioPrivacyText": "Movera never sees your face or fingerprint. The phone compares them itself and only unlocks a random key that exists only on this phone. Movera keeps only a checksum of the key, the phone type and the times.",
+  "@bioPrivacyText": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID choice screen, rider app)."
+  },
+  "bioWelcomeBack": "Welcome back",
+  "@bioWelcomeBack": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID sign-in block, rider app)."
+  },
+  "bioQuickButton": "Sign in with {method}",
+  "@bioQuickButton": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID sign-in block, rider app).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioOtherMethod": "Other method",
+  "@bioOtherMethod": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID sign-in block, rider app)."
+  },
   "dontMatchDriverAgain": "Don't match me with this driver again",
   "@dontMatchDriverAgain": {
     "description": "v0.18.43 §64 (fix job 10): tick on the rating at a low rating. The driver is never told."
@@ -2995,6 +3063,7 @@
   "rideDetails": "Ride details",
   "changeDestinationInstead": "Change destination instead?",
   "changeDestination": "Change destination",
+  "adjustPickupInstead": "Adjust pickup instead?",
   "bumpTitle": "Want to improve your chances?",
   "bumpBody": "Raise your offer. Nearby drivers see the new price first.",
   "bumpCurrent": "Current {amount}",
@@ -4115,6 +4184,240 @@
   "@searchStepNoDriverFound": {"description": "v0.18.39 §63 (P17): a booked ride the server ended with no driver at pickup + 15 min; no fee"},
   "dropoffTooClose": "Drop-off is too close to pickup",
   "@dropoffTooClose": {"description": "v0.18.44 §67 (same-address fix, boss answer decisions/driver-g15.md): the server refused the quote with dropoff_too_close (drop-off closer than the zone's minTripMeters, default 300 m); the rider stays on the destination step"},
+  "scSearchingTitle": "Looking for your driver",
+  "@scSearchingTitle": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.searchingTitle (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scSearchingSub": "We are asking drivers nearby.",
+  "@scSearchingSub": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.searchingSub (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scSearchingEdit": "Change",
+  "@scSearchingEdit": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.searchingEdit (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scSearchingCancel": "Cancel",
+  "@scSearchingCancel": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.searchingCancel (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scUpgradeCardTitle": "Faster pickup?",
+  "@scUpgradeCardTitle": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.upgradeCardTitle (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scUpgradeCardLine": "{category} · {price} · about {minutes} min",
+  "@scUpgradeCardLine": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.upgradeCardLine (owner 2026-11-29 mockup-v1 \"Everything now\").",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "scUpgradeCardLineNoEta": "{category} · {price}",
+  "@scUpgradeCardLineNoEta": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.upgradeCardLineNoEta (owner 2026-11-29 mockup-v1 \"Everything now\").",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "scUpgradeSwitch": "Switch",
+  "@scUpgradeSwitch": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.upgradeSwitch (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scUpgradeConfirmTitle": "Switch to {category}?",
+  "@scUpgradeConfirmTitle": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.upgradeConfirmTitle (owner 2026-11-29 mockup-v1 \"Everything now\").",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "scUpgradeConfirmBody": "More drivers can take your ride. You keep your place in the queue.",
+  "@scUpgradeConfirmBody": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.upgradeConfirmBody (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scUpgradeDifference": "Difference",
+  "@scUpgradeDifference": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.upgradeDifference (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scUpgradePickupLine": "Pickup in about {minutes} min · Pay in the car",
+  "@scUpgradePickupLine": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.upgradePickupLine (owner 2026-11-29 mockup-v1 \"Everything now\").",
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "scUpgradePickupLineNoEta": "Pay in the car",
+  "@scUpgradePickupLineNoEta": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.upgradePickupLineNoEta (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scUpgradeConfirmButton": "Switch to {category}",
+  "@scUpgradeConfirmButton": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.upgradeConfirmButton (owner 2026-11-29 mockup-v1 \"Everything now\").",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "scUpgradeKeep": "Keep",
+  "@scUpgradeKeep": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.upgradeKeep (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scTakingLongTitle": "It is taking longer than usual",
+  "@scTakingLongTitle": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.takingLongTitle (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scTakingLongSub": "We are still looking for a driver nearby.",
+  "@scTakingLongSub": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.takingLongSub (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scTakingLongUpgrade": "Switch to {category} for {difference} and get a faster pickup",
+  "@scTakingLongUpgrade": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.takingLongUpgrade (owner 2026-11-29 mockup-v1 \"Everything now\").",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "difference": {
+        "type": "String"
+      }
+    }
+  },
+  "scTakingLongNewPrice": "New price {price} · about {minutes} min",
+  "@scTakingLongNewPrice": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.takingLongNewPrice (owner 2026-11-29 mockup-v1 \"Everything now\").",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "scTakingLongNewPriceNoEta": "New price {price}",
+  "@scTakingLongNewPriceNoEta": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.takingLongNewPriceNoEta (owner 2026-11-29 mockup-v1 \"Everything now\").",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "scOfferValid": "Valid {time}",
+  "@scOfferValid": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.offerValid (owner 2026-11-29 mockup-v1 \"Everything now\").",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "scUpgradeExpired": "The price ran out. Here is the new price.",
+  "@scUpgradeExpired": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.upgradeExpired (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scUpgradeTooLate": "A driver has already accepted. Your ride is not changed.",
+  "@scUpgradeTooLate": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.upgradeTooLate (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scCancelSearchingSub": "We are still looking. Cancelling is free now.",
+  "@scCancelSearchingSub": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.cancelSearchingSub (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scReasonOptional": "Reason · optional",
+  "@scReasonOptional": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.reasonOptional (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scCancelConfirmFreeBody": "You have no driver yet, so it costs nothing. To ride later, book a new ride.",
+  "@scCancelConfirmFreeBody": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.cancelConfirmFreeBody (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scCancelYes": "Yes, cancel",
+  "@scCancelYes": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.cancelYes (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scCancelledTitle": "The ride is cancelled",
+  "@scCancelledTitle": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.cancelledTitle (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scBookAgain": "Book again",
+  "@scBookAgain": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.bookAgain (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scToHome": "To the home screen",
+  "@scToHome": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.toHome (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scReasonDriverOrCarNotSuitable": "Driver or car is not suitable",
+  "@scReasonDriverOrCarNotSuitable": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.reasonDriverOrCarNotSuitable (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scCancelOnWayFreeNote": "Free for {minutes} min after the driver accepted. After that the cancellation fee is {amount}.",
+  "@scCancelOnWayFreeNote": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.cancelOnWayFreeNote (owner 2026-11-29 mockup-v1 \"Everything now\").",
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "scCancelArrivedSub": "Your driver is waiting at the pickup.",
+  "@scCancelArrivedSub": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.cancelArrivedSub (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scCancelArrivedNoShowNote": "The free waiting time is over. If you cancel now it counts as a no-show: {amount}.",
+  "@scCancelArrivedNoShowNote": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.cancelArrivedNoShowNote (owner 2026-11-29 mockup-v1 \"Everything now\").",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "scCancelWithFee": "Cancel ride · {amount}",
+  "@scCancelWithFee": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.cancelWithFee (owner 2026-11-29 mockup-v1 \"Everything now\").",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "scCancelScheduledTitle": "Cancel booked ride?",
+  "@scCancelScheduledTitle": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.cancelScheduledTitle (owner 2026-11-29 mockup-v1 \"Everything now\")."
+  },
+  "scCancelScheduledNote": "Free cancellation until {window} before pickup. After that the fee is {amount}.",
+  "@scCancelScheduledNote": {
+    "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.cancelScheduledNote (owner 2026-11-29 mockup-v1 \"Everything now\").",
+    "placeholders": {
+      "window": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "fdAdjustPill": "Adjust",
   "@fdAdjustPill": {
     "description": "Small pill next to the locked pickup pin on the searching map; opens the pickup edit mode (owner 2026-11-23)."
@@ -4156,6 +4459,122 @@
     "description": "Raise card (design R2): line under the slider with the zone ceiling.",
     "placeholders": {
       "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "searchRaiseBid": "Raise your offer",
+  "@searchRaiseBid": {
+    "description": "Searching sheet v2 (owner 2026-11-30): the small closed raise row."
+  },
+  "searchRaiseButton": "Raise",
+  "@searchRaiseButton": {
+    "description": "Black button of the open raise row."
+  },
+  "searchAddStopChip": "Stop",
+  "@searchAddStopChip": {
+    "description": "Small + chip next to the category on the address card (opens add stop)."
+  },
+  "searchPayInCarLine": "Pay in the car · {price}",
+  "@searchPayInCarLine": {
+    "description": "Address card line while searching; price = the current fare.",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "searchMoreMenu": "Ride menu",
+  "@searchMoreMenu": {
+    "description": "Accessibility label of the round ••• button."
+  },
+  "payInCarInfoTitle": "Pay in the car",
+  "@payInCarInfoTitle": {
+    "description": "Pay in the car info sheet title (Så funkar det)."
+  },
+  "payInCarInfoBody": "You pay the driver directly when the ride is over: card, phone or cash. The price you see in the app is the price you pay.",
+  "@payInCarInfoBody": {
+    "description": "Pay in the car info sheet text."
+  },
+  "payInCarInfoOk": "OK",
+  "@payInCarInfoOk": {
+    "description": "Close button of the pay in the car info sheet."
+  },
+  "parkGameHint": "Tap to stop the car in the green spot",
+  "@parkGameHint": {
+    "description": "Movera Park: the hint under the countdown."
+  },
+  "parkGameScore": "Score {score}",
+  "@parkGameScore": {
+    "description": "Movera Park: the score top right.",
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "parkGamePerfect": "Perfect!",
+  "@parkGamePerfect": {
+    "description": "Movera Park: stopped on the spot."
+  },
+  "parkGameGood": "Nice!",
+  "@parkGameGood": {
+    "description": "Movera Park: close to the spot."
+  },
+  "parkGameMiss": "Try again",
+  "@parkGameMiss": {
+    "description": "Movera Park: far from the spot."
+  },
+  "parkGameAgain": "Play again",
+  "@parkGameAgain": {
+    "description": "Movera Park: start the next round."
+  },
+  "parkGameClose": "Close",
+  "@parkGameClose": {
+    "description": "Movera Park: close the game."
+  },
+  "waitRowFree": "Free waiting {time}",
+  "@waitRowFree": {
+    "description": "Owner 2026-11-30 arrived sheet: the waiting row while the free minutes count down (m:ss).",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "waitRowPaid": "Waiting +{time} · {price}/min",
+  "@waitRowPaid": {
+    "description": "Owner 2026-11-30 arrived sheet: the waiting row after the free minutes, counting up; price = the zone's price per minute.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "dmHeader": "Message from your driver",
+  "@dmHeader": {
+    "description": "Owner 2026-11-30 (arrived-final-v6): header of the driver message window."
+  },
+  "dmNow": "now",
+  "@dmNow": {
+    "description": "Driver message window: the time of a new message."
+  },
+  "dmReplyOneTap": "Reply with one tap",
+  "@dmReplyOneTap": {
+    "description": "Driver message window: the label above the quick replies."
+  },
+  "arrivedTitle": "Your driver is here",
+  "@arrivedTitle": {
+    "description": "Owner 2026-11-30: title of the arrived sheet."
+  },
+  "arrivedSubtitle": "{name} is waiting at the pickup",
+  "@arrivedSubtitle": {
+    "description": "Owner 2026-11-30: subtitle of the arrived sheet.",
+    "placeholders": {
+      "name": {
         "type": "String"
       }
     }

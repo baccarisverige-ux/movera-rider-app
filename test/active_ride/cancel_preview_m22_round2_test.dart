@@ -12,7 +12,7 @@ import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/contracts/wire_time.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
-import 'package:movera_rider/features/finding_driver/presentation/cancel_ride_sheet.dart';
+import 'package:movera_rider/features/finding_driver/presentation/cancel_reason_sheet.dart';
 import 'package:movera_rider/features/reservations/data/api_reservation_repository.dart';
 import 'package:movera_rider/features/reservations/domain/scheduled_ride_rules.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_edit_sheets.dart';
@@ -159,11 +159,13 @@ void main() {
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(find.byType(CancelRideSheet), findsOneWidget);
-    final note = tester.widget<CancelRideSheet>(find.byType(CancelRideSheet));
+    expect(find.byType(CancelReasonSheet), findsOneWidget);
+    final note = tester.widget<CancelReasonSheet>(
+      find.byType(CancelReasonSheet),
+    );
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 2));
-    return note.feeNote;
+    return note.note;
   }
 
   group('MF1 live sheet: no preview on a real build → no amount', () {

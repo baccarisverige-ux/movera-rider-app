@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movera_rider/features/auth/presentation/biometric/biometric_screens.dart';
 import 'package:movera_rider/app/app_start.dart';
 import 'package:movera_rider/core/config/emergency_numbers.dart';
 import 'package:movera_rider/core/config/live_data_only.dart';
@@ -321,6 +322,9 @@ void _showFirstScreen() {
       openRide: openRideFromNotification,
       openSupport: openSupportTicketFromNotification,
       openRefund: openRefundFromNotification,
+      // v0.18.195: the one-time Face ID push opens the Face ID choice screen.
+      openFaceId: () =>
+          openBiometricChoiceFromPush(moveraNavigatorKey.currentContext),
       openNotifications: _openNotificationsFromPush,
     );
     startPushAfterFirstFrame(

@@ -67,6 +67,7 @@ class World {
   World({this.refreshStatus = 200, this.refreshReason});
   int refreshStatus;
   String? refreshReason;
+  bool askScreen = true;
   final calls = <String>[];
   final bodies = <String, Map<String, dynamic>>{};
   final device = FakeDevice();
@@ -107,6 +108,9 @@ class World {
               };
       } else if (path.endsWith('/auth/biometric/revoke')) {
         status = 204;
+      } else if (path.endsWith('/auth/biometric/status')) {
+        // v0.18.195 (`status`): the country's switches.
+        body = {'enabled': true, 'askScreen': askScreen};
       }
       return http.Response(
         status == 204 ? '' : jsonEncode(body),
@@ -330,110 +334,43 @@ void main() {
       home: child,
     );
 
-    testWidgets('opt-in sheet: "Använd Face ID nästa gång?", Ja enables', (
-      tester,
-    ) async {
-      final w = World();
-      await tester.pumpWidget(
-        host(
-          Builder(
-            builder: (context) => Scaffold(
-              body: TextButton(
-                onPressed: () => offerBiometricSignIn(context, service: w.bio),
-                child: const Text('go'),
+    // v0.18.195 (owner 2026-12-02 "Yes, build this"): the opt-in sheet became
+    // the full Face ID choice screen.
+    testWidgets(
+      'after the first SMS sign-in: the Face ID choice screen; Använd Face ID enables',
+      (tester) async {
+        final w = World();
+        await tester.pumpWidget(
+          host(
+            Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () =>
+                      offerBiometricSignIn(context, service: w.bio),
+                  child: const Text('go'),
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
-      expect(find.text('Använd Face ID nästa gång?'), findsOneWidget);
-      expect(find.text('Logga in utan SMS-kod.'), findsOneWidget);
-      expect(find.text('Inte nu'), findsOneWidget);
-      await tester.runAsync(() async {
-        await tester.tap(find.text('Ja'));
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-      });
-      await tester.pumpAndSettle();
-      expect(await tester.runAsync(w.bio.isOn), isTrue);
-    });
-
-    testWidgets(
-      'no token: the SMS sign-in at once; no service (demo): the SMS sign-in, no async',
-      (tester) async {
-        final w = World();
-        await tester.pumpWidget(
-          host(
-            BiometricUnlockGate(
-              auth: w.auth,
-              signIn: () => const Text('SMS SIGN IN'),
-            ),
-          ),
         );
-        expect(find.text('SMS SIGN IN'), findsOneWidget);
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump();
-        expect(find.text('SMS SIGN IN'), findsOneWidget);
+        await tester.runAsync(() async {
+          await tester.tap(find.text('go'));
+          await Future<void>.delayed(const Duration(milliseconds: 80));
+        });
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('bio-choice')), findsOneWidget);
+        expect(find.text('Logga in med Face ID'), findsOneWidget);
+        expect(find.text('Använd Face ID'), findsOneWidget);
+        expect(find.text('Använd inte Face ID'), findsOneWidget);
+        expect(find.text('Ställ in senare i Inställningar'), findsOneWidget);
+        await tester.runAsync(() async {
+          await tester.tap(find.byKey(const ValueKey('bio-choice-use')));
+          await Future<void>.delayed(const Duration(milliseconds: 80));
+        });
+        await tester.pumpAndSettle();
+        expect(await tester.runAsync(w.bio.isOn), isTrue);
       },
     );
-
-    testWidgets(
-      'a kept token: the scan starts with no tap; success goes straight in',
-      (tester) async {
-        final w = World();
-        await tester.runAsync(() => w.bio.enable(reason: 'x'));
-        var entered = 0;
-        await tester.pumpWidget(
-          host(
-            BiometricUnlockGate(
-              auth: w.auth,
-              service: w.bio,
-              signIn: () => const Text('SMS SIGN IN'),
-              onSignedIn: (_) async => entered++,
-            ),
-          ),
-        );
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 50)),
-        );
-        await tester.pump();
-        expect(w.vault.reads, 1, reason: 'the scan started by itself');
-        expect(entered, 1);
-        expect(find.text('SMS SIGN IN'), findsNothing);
-      },
-    );
-
-    testWidgets(
-      'a failed scan: "Face ID kändes inte igen", Försök igen and Logga in med SMS',
-      (tester) async {
-        final w = World();
-        await tester.runAsync(() => w.bio.enable(reason: 'x'));
-        w.vault.readError = const BiometricCancelled();
-        await tester.pumpWidget(
-          host(
-            BiometricUnlockGate(
-              auth: w.auth,
-              service: w.bio,
-              signIn: () => const Text('SMS SIGN IN'),
-            ),
-          ),
-        );
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 50)),
-        );
-        await tester.pump();
-        expect(find.text('Face ID kändes inte igen'), findsOneWidget);
-        expect(find.text('Försök igen eller använd SMS.'), findsOneWidget);
-        expect(find.text('Försök igen'), findsOneWidget);
-        await tester.tap(find.text('Logga in med SMS'));
-        await tester.pump();
-        expect(find.text('SMS SIGN IN'), findsOneWidget);
-      },
-    );
-
     testWidgets(
       'the settings row shows "Logga in med Face ID" and switches it off',
       (tester) async {

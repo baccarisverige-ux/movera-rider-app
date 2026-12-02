@@ -374,7 +374,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
-      expect(find.text('Driver has arrived'), findsWidgets);
+      expect(find.text('Your driver is here'), findsWidgets);
       expect(find.byType(WaitingForDriver), findsOneWidget);
       expect(
         identical(rideState, tester.state(find.byType(WaitingForDriver))),

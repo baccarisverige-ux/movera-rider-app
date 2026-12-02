@@ -236,9 +236,10 @@ class _PhoneVerificationState extends State<PhoneVerification> {
       final result = await _auth.verifyOtp(challenge: challenge, code: code);
       if (!mounted) return;
       _ticker?.cancel();
-      // v0.18.189 (contract.json#biometricSignIn.apps.offer): after an SMS
-      // sign-in, "Använd Face ID nästa gång?" (at most twice per phone).
-      await offerBiometricSignIn(context);
+      // v0.18.189 / v0.18.195 (contract.json#biometricSignIn.apps.offer):
+      // after an SMS sign-in, the Face ID choice screen (at most twice per
+      // phone); the masked number for "Välkommen tillbaka".
+      await offerBiometricSignIn(context, phone: challenge.phone);
       if (!mounted) return;
       if (result.isNewRider) {
         // Keeps the root gate mounted (see enterMoveraApp).

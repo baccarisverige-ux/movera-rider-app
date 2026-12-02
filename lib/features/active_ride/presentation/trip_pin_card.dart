@@ -3,12 +3,16 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// G6 (contract v0.18.8 `arrivedWaiting.pin`): the trip PIN the rider
-/// tells the driver before the trip starts. Big, spaced digits so it can
-/// be read out loud or shown through the car window.
+/// tells the driver before the trip starts. Owner 2026-11-30 ("Now build
+/// all"): a light grey row with the tell-the-driver line and a white PIN
+/// badge with a thin black border ("PIN 4827").
 class TripPinCard extends StatelessWidget {
-  const TripPinCard({super.key, required this.pin});
+  const TripPinCard({super.key, required this.pin, this.compact = false});
 
   final String pin;
+
+  /// The smaller popup version (owner: PIN 17 px).
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -20,39 +24,78 @@ class TripPinCard extends StatelessWidget {
       child: Container(
         key: const ValueKey('trip-pin-card'),
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF6F8FA),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFE2E7EB)),
+        padding: EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: compact ? 8 : 10,
         ),
-        child: Column(
+        decoration: BoxDecoration(
+          color: const Color(0xFFF1F3F5),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
           children: [
-            Text(
-              context.l10n.tripPinTellDriver,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF5C656C),
-              ),
-            ),
-            const SizedBox(height: 6),
-            FittedBox(
-              fit: BoxFit.scaleDown,
+            Expanded(
               child: Text(
-                digits,
+                context.l10n.tripPinTellDriver,
                 style: GoogleFonts.poppins(
-                  fontSize: 40,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 6,
-                  color: const Color(0xFF11181D),
+                  fontSize: compact ? 12.5 : 13.5,
+                  fontWeight: FontWeight.w500,
+                  color: const Color(0xFF3F4850),
                 ),
               ),
+            ),
+            const SizedBox(width: 10),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: PinBadge(pin: pin, size: compact ? 17 : 20),
             ),
           ],
         ),
       ),
     );
   }
+}
+
+/// White PIN badge, thin black border, "PIN" + the spaced digits.
+class PinBadge extends StatelessWidget {
+  const PinBadge({super.key, required this.pin, this.size = 20});
+
+  final String pin;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('pin-badge'),
+    padding: EdgeInsets.symmetric(horizontal: 10, vertical: size * 0.2),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(9),
+      border: Border.all(color: const Color(0xFF111111), width: 1.4),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text(
+          'PIN',
+          style: GoogleFonts.poppins(
+            fontSize: size * 0.5,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.6,
+            color: const Color(0xFF6B7280),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          pin.split('').join(' '),
+          style: GoogleFonts.poppins(
+            fontSize: size,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.5,
+            color: const Color(0xFF111111),
+          ),
+        ),
+      ],
+    ),
+  );
 }

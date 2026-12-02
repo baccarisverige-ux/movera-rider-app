@@ -24,6 +24,8 @@ import 'literal_scanner.dart';
 /// server's), the country list (checked below), zone names (written in
 /// English, French and Swedish there), a map style and a web script.
 const _dataFiles = {
+  // v0.18.192: the contract's default card texts in sv/fr/en (data).
+  'lib/core/config/searching_sheet_settings.dart',
   'lib/core/api/in_process_mock_client.dart',
   'lib/core/api/in_process_mock_client_catalog.dart',
   'lib/core/api/in_process_mock_client_pricing.dart',
@@ -34,12 +36,16 @@ const _dataFiles = {
   'lib/core/config/rider_zones.dart',
   'lib/shared/styles/reference_map_style.dart',
   'lib/core/web/web_overlay_web.dart',
+  // Solar icon SVG path data (licence note, not shown text).
+  'lib/features/driver_profile/presentation/card_solar_icons.dart',
 };
 
 const _allowed = <String, Set<String>>{
   // v0.18.189 (contract.json#biometricSignIn.methodNames): Apple's product
   // names, the same in every app language.
   'Apple product names (v0.18.189)': {'Face ID', 'Touch ID'},
+  // v0.18.192: the game's brand name, the same in every app language.
+  'Movera Park brand (owner 2026-11-30)': {'Movera Park'},
   // Owner 2026-11-23 (games): Stockholm place names in quiz answers, the
   // same in every app language (lib/.../games/quiz_game.dart).
   'Stockholm quiz place names (owner 2026-11-23)': {

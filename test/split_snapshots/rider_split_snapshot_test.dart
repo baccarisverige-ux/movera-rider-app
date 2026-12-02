@@ -21,6 +21,7 @@ import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_journey_section.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
 import 'package:movera_rider/features/reservations/data/local_reservation_repository.dart';
 import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
@@ -208,6 +209,10 @@ void main() {
     tester.view.physicalSize = const Size(430, 932);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    // Fix 2026-12-01: the "Your {month}" card reads a frozen month, so the
+    // snapshot does not change with the calendar.
+    HomeJourneySection.debugClock = () => DateTime(2026, 11, 16, 10);
+    addTearDown(() => HomeJourneySection.debugClock = null);
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     await tester.pumpWidget(
       ScreenUtilInit(
