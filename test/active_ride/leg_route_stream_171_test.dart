@@ -545,4 +545,209 @@ void main() {
       async.flushMicrotasks();
     });
   });
+
+  // Fable round 5 (blocker): a stream event's projection never carries
+  // leg; the road line must stay after an ordinary trip event.
+  test('a trip_projection event without leg keeps the road line', () {
+    fakeAsync((async) {
+      final f = follow(
+        poll: const Duration(hours: 1),
+        read: () => projection(leg: {...pickupLegJson(), 'version': 5}),
+      );
+      final sub = f.rt.subscribe('trp_171').listen((_) {});
+      async.flushMicrotasks();
+      async.elapse(const Duration(milliseconds: 100));
+      expect(LegRouteHub.legOf('trp_171'), isNotNull);
+      f.streams.single.add(
+        utf8.encode(
+          sse({
+            'eventId': 'ev-p2',
+            'tripId': 'trp_171',
+            'sequence': 2,
+            'version': 2,
+            'kind': 'trip_projection',
+            'occurredAt': t0.add(const Duration(seconds: 2)).toIso8601String(),
+            'serverTime': t0.add(const Duration(seconds: 2)).toIso8601String(),
+            'projection': projection(version: 2, sequence: 2),
+          }),
+        ),
+      );
+      async.elapse(const Duration(milliseconds: 100));
+      expect(LegRouteHub.legOf('trp_171'), isNotNull);
+      unawaited(sub.cancel());
+      f.rt.dispose();
+      async.flushMicrotasks();
+    });
+  });
+
+  // Fable round 5 (risk): a read with a NEWER leg version satisfies the
+  // wanted one; no slow retry runs after it.
+  test('a read with a newer leg version stops the retries', () {
+    fakeAsync((async) {
+      var reads = 0;
+      var legVersion = 0;
+      final f = follow(
+        poll: const Duration(hours: 1),
+        read: () {
+          reads++;
+          return projection(
+            leg: legVersion == 0
+                ? null
+                : {...pickupLegJson(), 'version': legVersion},
+          );
+        },
+      );
+      final sub = f.rt.subscribe('trp_171').listen((_) {});
+      async.flushMicrotasks();
+      async.elapse(const Duration(milliseconds: 100));
+      legVersion = 9; // newer than asked
+      f.streams.single.add(utf8.encode(sse(locationEvent(2, legVersion: 7))));
+      async.elapse(const Duration(seconds: 2));
+      final after = reads;
+      async.elapse(const Duration(seconds: 38));
+      expect(reads, after, reason: 'version 9 >= 7: satisfied');
+      unawaited(sub.cancel());
+      f.rt.dispose();
+      async.flushMicrotasks();
+    });
+  });
+
+  // Fable round 5 (risk): back to searching clears the wanted version.
+  test('searching clears the wanted leg version (no endless retry)', () {
+    fakeAsync((async) {
+      var reads = 0;
+      var status = 'driver_to_pickup';
+      final f = follow(
+        poll: const Duration(hours: 1),
+        read: () {
+          reads++;
+          return projection(status: status, version: reads);
+        },
+      );
+      final sub = f.rt.subscribe('trp_171').listen((_) {});
+      async.flushMicrotasks();
+      async.elapse(const Duration(milliseconds: 100));
+      f.streams.single.add(utf8.encode(sse(locationEvent(2, legVersion: 7))));
+      status = 'searching';
+      async.elapse(const Duration(seconds: 2));
+      final after = reads;
+      // The leg retries would come at 3 s, 7 s and 37 s; none may come
+      // (the stream watchdog's own reads start later).
+      async.elapse(const Duration(seconds: 38));
+      expect(reads, after);
+      unawaited(sub.cancel());
+      f.rt.dispose();
+      async.flushMicrotasks();
+    });
+  });
+
+  // Fable round 5 (coordinator: END-TO-END trip scenario before every
+  // hand-off). The same event sequence as the server e2e, replayed against a
+  // fake server: after EVERY event the road line is drawn (more than 2
+  // points) and the ETA is the server's number.
+  test('e2e trip scenario: the road line stays drawn after every event', () {
+    fakeAsync((async) {
+      var status = 'driver_to_pickup';
+      var driverId = 'drv_1';
+      var dropoffLat = 59.3143;
+      var legVersion = 5;
+      var version = 1;
+      Map<String, Object?> state() => projection(
+        version: version,
+        sequence: version,
+        status: status,
+        driverId: driverId,
+        dropoffLat: dropoffLat,
+        leg: {
+          ...(status == 'in_trip' ? dropoffLegJson() : pickupLegJson()),
+          'version': legVersion,
+        },
+      );
+      final f = follow(poll: const Duration(hours: 1), read: state);
+      final events = <RideRealtimeEvent>[];
+      final sub = f.rt.subscribe('trp_171').listen(events.add);
+      var seq = 1;
+      void drawn(String step) {
+        final leg = LegRouteHub.legOf('trp_171');
+        expect(leg, isNotNull, reason: step);
+        expect(leg!.points.length, greaterThan(2), reason: step);
+      }
+
+      void send(Map<String, Object?> event) {
+        f.streams.single.add(utf8.encode(sse(event)));
+        async.elapse(const Duration(seconds: 2));
+      }
+
+      Map<String, Object?> projectionEvent(String kind) {
+        seq++;
+        version++;
+        final p = state()..remove('leg'); // events never carry leg
+        return {
+          'eventId': 'ev-$seq',
+          'tripId': 'trp_171',
+          'sequence': seq,
+          'version': version,
+          'kind': kind,
+          'occurredAt': t0.add(Duration(seconds: seq)).toIso8601String(),
+          'serverTime': t0.add(Duration(seconds: seq)).toIso8601String(),
+          'projection': p,
+        };
+      }
+
+      Map<String, Object?> location() {
+        seq++;
+        return locationEvent(seq, legVersion: legVersion)
+          ..['version'] = version;
+      }
+
+      async.flushMicrotasks();
+      async.elapse(const Duration(milliseconds: 100));
+      drawn('first read');
+
+      send(location());
+      drawn('location');
+      final last = events.lastWhere(
+        (e) => e.eta != null || e.etaSeconds != null,
+      );
+      expect(
+        last.eta?.etaSeconds ?? last.etaSeconds,
+        200,
+        reason: 'the server number',
+      );
+
+      send(projectionEvent('trip_projection'));
+      drawn('plain trip_projection (no leg key)');
+
+      legVersion = 6; // a wrong-way re-route
+      send(location());
+      drawn('re-route: new leg version');
+
+      status = 'driver_arrived';
+      send(projectionEvent('driver_arrived'));
+      drawn('status change');
+
+      driverId = 'drv_2'; // a driver change
+      legVersion = 7;
+      send(projectionEvent('trip_projection'));
+      send(location());
+      drawn('driver change');
+
+      status = 'in_trip';
+      legVersion = 8;
+      send(projectionEvent('trip_projection'));
+      send(location());
+      drawn('boarded: drop-off leg');
+      expect(LegRouteHub.legOf('trp_171')!.target, 'dropoff');
+
+      dropoffLat = 59.3100; // a destination change
+      legVersion = 9;
+      send(projectionEvent('trip_projection'));
+      send(location());
+      drawn('destination change');
+
+      unawaited(sub.cancel());
+      f.rt.dispose();
+      async.flushMicrotasks();
+    });
+  });
 }

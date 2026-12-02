@@ -594,7 +594,7 @@ class ApiRideRealtime implements RideRealtime {
       poll.retryAt = null;
       poll.notFound = 0;
       poll.failures = 0;
-      _applyProjection(poll, json);
+      _applyProjection(poll, json, fromRead: true);
     } catch (error) {
       if (!_disposed && identical(_rides[poll.id], poll) && legReread) {
         // Fable round 4: a failed leg re-read is retried on its own clock
@@ -640,6 +640,18 @@ class ApiRideRealtime implements RideRealtime {
       poll.inFlight = false;
       // Review round 2: a newer leg version than this read brought is read
       // again (at most 3 times per version), never dropped while in flight.
+      // Fable round 5: a read that brought the wanted version or a newer
+      // one satisfies it; searching / ended clears it (no endless retry).
+      final have = poll.legVersion;
+      if (poll.wantLegVersion != null &&
+          ((have != null && have >= poll.wantLegVersion!) ||
+              poll.ended ||
+              poll.lastStatus?.isSearching == true ||
+              poll.lastStatus?.tripStatus.isTerminal == true)) {
+        poll.wantLegVersion = null;
+        poll.legRetry?.cancel();
+        poll.legRetry = null;
+      }
       final want = poll.wantLegVersion;
       if (want != null &&
           want != poll.legVersion &&
@@ -668,7 +680,11 @@ class ApiRideRealtime implements RideRealtime {
   /// A trip projection, read by the poll or carried by a stream event:
   /// the gate, the ordering by version, and the rider's view of the change
   /// (a driver drop, an admin reassign) decide what the screens get.
-  void _applyProjection(_RidePoll poll, Map<String, dynamic> json) {
+  void _applyProjection(
+    _RidePoll poll,
+    Map<String, dynamic> json, {
+    bool fromRead = false,
+  }) {
     // Contract v0.3 §1: a success response is the bare TripProjection.
     // The pre-v0.3 `{code, ride}` envelope is still read during the
     // migration; only that envelope carries event fields beside `ride`.
@@ -688,6 +704,12 @@ class ApiRideRealtime implements RideRealtime {
       // never evidence that a matched ride resumed searching.
       connection.markFailed();
       return;
+    }
+    // Fable round 5: searching or ended: no leg is wanted any more.
+    if (status.isSearching || status.tripStatus.isTerminal) {
+      poll.wantLegVersion = null;
+      poll.legRetry?.cancel();
+      poll.legRetry = null;
     }
     final envelope = enveloped ? json : const <String, dynamic>{};
     final eventId = _eventId(envelope['eventId'] ?? ride['eventId']);
@@ -732,8 +754,12 @@ class ApiRideRealtime implements RideRealtime {
     // never kept as if it were this one.
     // Fable round 4: the server OMITS `leg` when there is none, so an
     // absent key (and no older legRoute) drops it too.
+    // Fable round 5: only a TRIP READ (GET /trips/{id}) says "no leg" by
+    // leaving the key out; a stream event's projection never carries leg
+    // (server commands.ts), so there only an explicit null / version 0 does.
     final legGone =
-        readLeg == null || (legObject is Map && legObject['version'] == 0);
+        (fromRead || ride.containsKey('leg')) &&
+        (readLeg == null || (legObject is Map && legObject['version'] == 0));
     final readVersion = _version(ride['version'] ?? envelope['version']);
     final older =
         poll.version != null &&
@@ -753,7 +779,7 @@ class ApiRideRealtime implements RideRealtime {
       LegRouteHub.offerTripSeconds(poll.id, ride['tripSeconds']);
       if (legGone) {
         LegRouteHub.dropLeg(poll.id);
-      } else if (_legStillHolds(poll.id, status, ride)) {
+      } else if (readLeg != null && _legStillHolds(poll.id, status, ride)) {
         LegRouteHub.offerLeg(poll.id, readLeg);
       }
     }
