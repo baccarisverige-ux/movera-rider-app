@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
@@ -347,6 +348,28 @@ void main() {
       expect(find.byKey(const ValueKey('refund-choice-bank')), findsOneWidget);
       expect(find.byKey(const ValueKey('refund-choice-swish')), findsNothing);
       expect(find.byKey(const ValueKey('refund-choice-card')), findsNothing);
+    });
+
+    // Job C (owner 2026-12-02 "Yes, fix in rider too"): the bank fields
+    // are not in a lazy list (no recycled field, no keyboard crash).
+    testWidgets('bank fields are not in a lazy list', (tester) async {
+      final s = server([sek]);
+      await pumpPage(tester, s.repo, sek);
+      await tester.tap(find.byKey(const ValueKey('refund-choice-bank')));
+      await tester.pumpAndSettle();
+      final fields = find.byType(EditableText, skipOffstage: false);
+      expect(fields, findsWidgets);
+      for (final e in fields.evaluate()) {
+        var lazy = false;
+        e.visitAncestorElements((a) {
+          if (a.renderObject is RenderSliverMultiBoxAdaptor) {
+            lazy = true;
+            return false;
+          }
+          return true;
+        });
+        expect(lazy, isFalse);
+      }
     });
 
     testWidgets('the send button waits for a choice', (tester) async {

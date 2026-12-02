@@ -63,12 +63,13 @@ class _KeyboardAnchorState extends State<KeyboardAnchor>
     _scheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _scheduled = false;
-      _reveal();
+      reveal();
     });
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
-  void _reveal() {
+  @visibleForTesting
+  void reveal() {
     if (!mounted) return;
     // The view's own inset: inside a Scaffold body MediaQuery has it
     // removed already (the body is the part above the keyboard).
