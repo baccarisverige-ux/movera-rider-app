@@ -4,4 +4,4 @@
 /* rider-u114: the temporary precise location prompt (purpose key in Info.plist). */
 "PickupPrecision" = "Movera needs your precise location to set your pickup where you are, so your driver finds you.";
 /* v0.18.189 (contract.json#biometricSignIn.iosUsage): Face ID sign-in. */
-"NSFaceIDUsageDescription" = "Movera uses Face ID so you can sign in without an SMS code. Your face never leaves your phone. Face ID can also be used to confirm a payment.";
+"NSFaceIDUsageDescription" = "Movera uses Face ID so you can sign in without an SMS code. Your face never leaves your phone.";

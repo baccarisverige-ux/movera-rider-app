@@ -9,4 +9,4 @@
 "NSCameraUsageDescription" = "Movera använder kameran bara om du väljer att skanna ett betalkort eller slår på video i ett samtal i appen.";
 "NSBluetoothAlwaysUsageDescription" = "Movera kan använda Bluetooth bara för att ansluta ljudheadset under samtal i appen med din förare.";
 /* v0.18.189 (contract.json#biometricSignIn.iosUsage): Face ID sign-in. */
-"NSFaceIDUsageDescription" = "Movera använder Face ID så att du kan logga in utan SMS-kod. Ditt ansikte lämnar aldrig telefonen. Face ID kan också användas för att bekräfta en betalning.";
+"NSFaceIDUsageDescription" = "Movera använder Face ID så att du kan logga in utan SMS-kod. Ditt ansikte lämnar aldrig telefonen.";
