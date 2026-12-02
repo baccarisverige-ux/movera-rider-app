@@ -7,11 +7,18 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import io.flutter.embedding.android.FlutterFragmentActivity
+import io.flutter.embedding.engine.FlutterEngine
 import java.io.File
 import org.json.JSONObject
 
 // v0.18.136 stripeFees: flutter_stripe PaymentSheet needs a FragmentActivity and an AppCompat theme.
 class MainActivity : FlutterFragmentActivity() {
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        // Fable review 2026-12-02 (A1, A3): the Face ID token behind a per-use Keystore key.
+        BiometricVault.register(flutterEngine, this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // v0.18.157 (owner 2026-11-24 "Add to admin all kind of crash"): before the Flutter engine starts.
         MoveraCrashCatcher.install(applicationContext)

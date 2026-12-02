@@ -113,6 +113,66 @@ class SecureBiometricVault implements BiometricVault {
   }
 }
 
+/// Fable review 2026-12-02 (A1, A3; `contract.json#biometricSignIn.apps.storage`):
+/// Android keeps the token behind the app's own Keystore key
+/// (android/.../BiometricVault.kt): AES-256-GCM, strong biometrics for EVERY
+/// use (timeout 0), invalidated by a new enrolment, StrongBox when present.
+/// Each read and write shows the system BiometricPrompt with a CryptoObject;
+/// nothing is cached. [delete] needs no prompt (deleteEntry + file delete).
+class AndroidKeystoreVault implements BiometricVault {
+  static const channel = MethodChannel('movera/biometric_vault');
+
+  Map<String, String> _texts(String reason) => {
+    'title': reason,
+    'cancel': L10n.current.bioSigningInCancel,
+  };
+
+  @override
+  Future<void> write(String token, {required String reason}) => _call(
+    () => channel.invokeMethod<void>('write', {
+      'token': token,
+      ..._texts(reason),
+    }),
+  );
+
+  @override
+  Future<String?> read({required String reason}) =>
+      _call(() => channel.invokeMethod<String>('read', _texts(reason)));
+
+  @override
+  Future<void> delete() async {
+    try {
+      await channel.invokeMethod<void>('delete');
+    } on PlatformException {
+      // Nothing kept to delete.
+    } on MissingPluginException {
+      // Not an Android build.
+    }
+  }
+
+  /// The old flutter_secure_storage token (before A1); no live users yet.
+  static Future<void> dropLegacy() async {
+    try {
+      await channel.invokeMethod<void>('dropLegacy');
+    } on PlatformException {
+      // Nothing to drop.
+    } on MissingPluginException {
+      // Not an Android build.
+    }
+  }
+
+  static Future<T> _call<T>(Future<T> Function() run) async {
+    try {
+      return await run();
+    } on PlatformException catch (error) {
+      // lockout and a failed scan stay on the screen with the token (as A2).
+      throw error.code == 'changed'
+          ? const BiometricKeyChanged()
+          : const BiometricCancelled();
+    }
+  }
+}
+
 /// The device id, the switch and the offers count (not behind biometrics).
 class SecureBiometricPrefs implements BiometricPrefs {
   SecureBiometricPrefs([FlutterSecureStorage? storage])

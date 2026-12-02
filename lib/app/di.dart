@@ -1,5 +1,6 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:movera_rider/core/realtime/call_events.dart';
 import 'package:movera_rider/core/auth/biometric/biometric_platform.dart';
 import 'package:movera_rider/core/auth/biometric/biometric_sign_in.dart';
@@ -170,7 +171,10 @@ class AppScope {
       BiometricSignIn.instance ??= BiometricSignIn(
         api: api,
         device: LocalAuthDevice(),
-        vault: SecureBiometricVault(),
+        // Fable review 2026-12-02 (A1): Android behind a per-use Keystore key.
+        vault: defaultTargetPlatform == TargetPlatform.android
+            ? AndroidKeystoreVault()
+            : SecureBiometricVault(),
         prefs: SecureBiometricPrefs(),
         accessToken: tokens.readAccess,
         // Fable review 2026-12-02 (A6): the masked number on every enrol.
@@ -181,6 +185,13 @@ class AppScope {
       );
       // The install id goes on the next SMS / Apple / Google sign-in (S1).
       unawaited(BiometricSignIn.instance!.installId());
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        unawaited(
+          BiometricSignIn.instance!.migrateVault(
+            dropLegacy: AndroidKeystoreVault.dropLegacy,
+          ),
+        );
+      }
     }
 
     if (environment.isReleaseLike) {

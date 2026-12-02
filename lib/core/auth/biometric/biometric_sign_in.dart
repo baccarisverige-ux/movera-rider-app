@@ -125,6 +125,21 @@ class BiometricSignIn {
   /// Google sign-in; Fable review 2026-12-02, S1).
   Future<String> installId() => _deviceId();
 
+  static const _vaultKey = 'movera_bio_vault';
+  static const vaultVersion = 'keystore2';
+
+  /// Fable review 2026-12-02 (A1): once, the token kept the old way is
+  /// dropped (no live users yet): Face ID is off on this phone and the next
+  /// sign-in is by SMS; the person turns it on again.
+  Future<void> migrateVault({
+    required Future<void> Function() dropLegacy,
+  }) async {
+    if (await _prefs.read(_vaultKey) == vaultVersion) return;
+    if (await isOn()) await forget();
+    await dropLegacy();
+    await _prefs.write(_vaultKey, vaultVersion);
+  }
+
   /// True while this phone keeps a token (the switch shows on).
   Future<bool> isOn() async => _mobile && await _prefs.read(_onKey) == '1';
 
