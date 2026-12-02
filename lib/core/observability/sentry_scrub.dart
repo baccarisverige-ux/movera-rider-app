@@ -166,7 +166,26 @@ final _email = RegExp(
   caseSensitive: false,
   unicode: true,
 );
-final _query = RegExp(r'''((?:https?://[^\s/?#]+)?/[^\s?#"']*)\?[^\s#"']*''');
+
+/// Linear: a whitespace / quote separated token with a / loses everything
+/// from its ?.
+final _token = RegExp(r'''[^\s"']+''');
+String _dropQuery(String s) => s.replaceAllMapped(_token, (m) {
+  final tok = m[0]!;
+  final q = tok.indexOf('?');
+  return q >= 0 && tok.contains('/') ? tok.substring(0, q) : tok;
+});
+
+/// Cut at a whitespace before [max] (never inside a word, an e-mail or a
+/// phone); no whitespace = all of it goes.
+String sentryCutAtSpace(String s, int max) {
+  if (s.length <= max) return s;
+  final a = s.lastIndexOf(' ', max);
+  final b = s.lastIndexOf('\n', max);
+  final at = a > b ? a : b;
+  return '${at > 0 ? s.substring(0, at) : ''}[truncated]';
+}
+
 final _dms = RegExp(
   r'''\d{1,3}°\s?\d{1,2}['′]\s?\d{1,2}(?:[.,]\d+)?["″]?\s?[NSEWÖV]?''',
   unicode: true,
@@ -205,14 +224,15 @@ final _phone = RegExp(
 
 /// Cut at [sentryMaxText], then: risky key values, e-mails, URL queries,
 /// coordinates, addresses and phones (contract.json#sentry.scrub).
-String scrubSentryText(String input) {
-  final text = input.length > sentryMaxText
-      ? '${input.substring(0, sentryMaxText)}[truncated]'
-      : input;
+String scrubSentryText(String input) => sentryCutAtSpace(
+  _scrubInner(_dropQuery(sentryCutAtSpace(input, 65536))),
+  sentryMaxText,
+);
+
+String _scrubInner(String text) {
   return _scrubPairs(text)
       .replaceAllMapped(_wordGeo, (m) => '${m[1]}${m[2]}[redacted]')
       .replaceAll(_email, '[email]')
-      .replaceAllMapped(_query, (m) => m[1]!)
       .replaceAll(_dms, '[geo]')
       .replaceAll(_ne, '[geo]')
       .replaceAll(_geoArray, '[geo]')

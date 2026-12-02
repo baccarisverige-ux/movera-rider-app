@@ -94,7 +94,8 @@ void main() {
         userId: () async => signedIn,
       );
       expect(o.sendDefaultPii, isFalse);
-      expect(o.tracesSampleRate, 0.1);
+      expect(o.tracesSampleRate, 0);
+      expect(o.enableAutoPerformanceTracing, isFalse);
       expect(o.enableNativeCrashHandling, isTrue);
       expect(o.anrEnabled, isTrue);
       expect(o.enableAppHangTracking, isTrue);
@@ -115,7 +116,8 @@ void main() {
       );
       expect(sent!.user!.id, 'x1');
       expect(sent.user!.email, isNull);
-      expect(sent.tags!['role'], 'rider');
+      expect(sent.tags, {'role': 'rider'});
+      expect(o.beforeSendTransaction, isNotNull);
       signedIn = null; // signed out
       final after = await o.beforeSend!(
         SentryEvent(user: SentryUser(id: 'x1')),
@@ -281,7 +283,13 @@ void main() {
   });
 
   test('8 KB cap: [truncated], and hostile text scrubs fast', () {
-    expect(scrubSentryText('a' * 9000), '${'a' * sentryMaxText}[truncated]');
+    // Scrub first, then cut at a space (never inside an e-mail or phone).
+    expect(scrubSentryText('a' * 9000), '[truncated]');
+    final cut = scrubSentryText('${'w ' * 4094}anna@example.se');
+    expect(cut.endsWith('[truncated]') && !cut.contains('anna'), isTrue);
+    final slashes = Stopwatch()..start();
+    scrubSentryText('${'/' * 65536}?q=Anna');
+    expect(slashes.elapsedMilliseconds, lessThan(50));
     for (final s in ['a' * 8192, '0-' * 4096, 'a: ' * 2730, 'aaa.' * 2048]) {
       final watch = Stopwatch()..start();
       scrubSentryText(s);
@@ -310,4 +318,105 @@ void main() {
       },
     });
   });
+
+  test(
+    'allowlist through the real SDK hooks: no adversarial text reaches the sent event',
+    () async {
+      final adversarial =
+          jsonDecode(
+                File(
+                  'contracts/fixtures/sentry_adversarial.json',
+                ).readAsStringSync(),
+              )
+              as Map<String, dynamic>;
+      final cases = (adversarial['cases'] as List).cast<Map<String, dynamic>>();
+      final transport = _CaptureTransport();
+      late SentryOptions options;
+      await Sentry.init((o) {
+        options = o;
+        o.dsn = 'https://k@o1.ingest.de.sentry.io/1';
+        o.transport = transport;
+        o.release = 'movera-rider@1.4.0+52';
+        o.attachStacktrace = true;
+        applySentryAllowlist(o, role: 'rider', userId: () async => 'usr_1');
+      });
+      for (final c in cases) {
+        final t = c['text'] as String;
+        Sentry.addBreadcrumb(
+          Breadcrumb(
+            category: 'console',
+            message: t,
+            data: {
+              'arguments': [t],
+              'text': t,
+            },
+          ),
+        );
+        Sentry.addBreadcrumb(
+          Breadcrumb(
+            category: 'navigation',
+            data: {'from': t, 'to': '/riders/$t'},
+          ),
+        );
+        Sentry.addBreadcrumb(
+          Breadcrumb(
+            category: 'http',
+            data: {
+              'method': 'GET',
+              'url': 'https://api/riders/$t?q=$t',
+              'status_code': 500,
+            },
+          ),
+        );
+        await Sentry.configureScope((s) async {
+          await s.setTag('who', t);
+          await s.setContexts('trip', {'text': t});
+          await s.setUser(
+            SentryUser(id: 'usr_1', email: 'anna@example.se', username: t),
+          );
+        });
+        await Sentry.captureException(
+          StateError(t),
+          stackTrace: StackTrace.current,
+        );
+        await Sentry.captureMessage(t);
+      }
+      await Sentry.close();
+      final wire = StringBuffer();
+      for (final e in transport.envelopes) {
+        final bytes = <int>[];
+        await for (final chunk in e.envelopeStream(options)) {
+          bytes.addAll(chunk);
+        }
+        wire.write(utf8.decode(bytes));
+      }
+      final text = wire.toString();
+      expect(
+        transport.envelopes.length,
+        greaterThanOrEqualTo(cases.length * 2),
+      );
+      for (final c in cases) {
+        for (final n in (c['needles'] as List).cast<String>()) {
+          expect(text.contains(n), isFalse, reason: 'leaked: $n');
+          expect(
+            text.contains(jsonEncode(n).substring(1, jsonEncode(n).length - 1)),
+            isFalse,
+            reason: 'leaked: $n',
+          );
+        }
+      }
+      expect(text.contains('[message removed]'), isTrue);
+      expect(text.contains('"role":"rider"'), isTrue);
+    },
+  );
+}
+
+class _CaptureTransport implements Transport {
+  final envelopes = <SentryEnvelope>[];
+
+  @override
+  Future<SentryId?> send(SentryEnvelope envelope) async {
+    envelopes.add(envelope);
+    return SentryId.newId();
+  }
 }

@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
-import 'package:movera_rider/core/observability/sentry_scrub.dart';
+import 'package:movera_rider/core/observability/sentry_allow.dart';
 
 /// Contract v0.18.196 (`contract.json#sentry`; owner 2026-12-02 "Yes, add
 /// Sentry" (EU), next to the crash catcher and the bug log, which keep
@@ -23,10 +23,29 @@ const sentryEnvironment =
     ? 'production'
     : 'test';
 
-/// `contract.json#sentry.options`: no default PII (Dart and native), traces
-/// 0.1 through the scrubber too, native crashes, ANR / app hangs (5 s), no
-/// screenshot or view tree, release = version + build. [userId] gives the
-/// signed-in id at send time (sign-in, sign-out and account switches).
+/// The privacy part, on plain SentryOptions too (the real-SDK test uses it):
+/// allowlist beforeSend / beforeBreadcrumb (contract.json#sentry.allow),
+/// no default PII, tracing off (no transactions or spans; the hooks drop any
+/// that still come). [userId] gives the signed-in id at send time.
+void applySentryAllowlist(
+  SentryOptions options, {
+  required String role,
+  Future<String?> Function()? userId,
+}) {
+  options
+    ..sendDefaultPii = false
+    ..tracesSampleRate = 0
+    ..beforeSend = ((event, hint) async {
+      final id = userId == null ? event.user?.id : await userId();
+      return sentryAllowEvent(event, role: role, userId: id);
+    })
+    ..beforeSendTransaction = ((tx, hint) => null)
+    ..beforeBreadcrumb = ((crumb, hint) => sentryAllowBreadcrumb(crumb));
+}
+
+/// `contract.json#sentry.options` + `.allow`: native crashes, ANR / app hangs
+/// (5 s), no screenshot or view tree, no native HTTP breadcrumbs or
+/// failed-request events, release = version + build, and the allowlist.
 void configureSentryOptions(
   SentryFlutterOptions options, {
   required String dsn,
@@ -40,8 +59,7 @@ void configureSentryOptions(
     ..dsn = dsn
     ..release = release
     ..environment = environment
-    ..sendDefaultPii = false
-    ..tracesSampleRate = 0.1
+    ..enableAutoPerformanceTracing = false
     ..enableNativeCrashHandling = true
     ..anrEnabled = true
     ..anrTimeoutInterval = const Duration(seconds: 5)
@@ -55,15 +73,8 @@ void configureSentryOptions(
     ..captureFailedRequests = false
     // Web: no Sentry JS SDK (no CDN script, no JS global handlers); Dart
     // errors still go out through the Dart scrubber.
-    ..autoInitializeNativeSdk = !isWeb
-    ..beforeSend = ((event, hint) async {
-      event.tags = {...?event.tags, 'role': role};
-      final id = userId == null ? event.user?.id : await userId();
-      event.user = id == null ? null : SentryUser(id: id);
-      return scrubSentryEvent(event);
-    })
-    ..beforeSendTransaction = ((tx, hint) => scrubSentryEvent(tx))
-    ..beforeBreadcrumb = ((crumb, hint) => scrubSentryBreadcrumb(crumb));
+    ..autoInitializeNativeSdk = !isWeb;
+  applySentryAllowlist(options, role: role, userId: userId);
 }
 
 /// The user { id } and the role on the Sentry scope, so native crash and
