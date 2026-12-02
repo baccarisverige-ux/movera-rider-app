@@ -194,6 +194,10 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'bioSigningIn': l.bioSigningIn,
   'bioSigningInCancel': l.bioSigningInCancel,
   'bioSignInError': l.bioSignInError,
+  'bioSwitchFailed': l.bioSwitchFailed('<method>'),
+  'bioScanLocked': l.bioScanLocked('<method>'),
+  'bioScanUnavailable': l.bioScanUnavailable('<method>'),
+  'bioEnableReason': l.bioEnableReason,
   'dontMatchDriverAgain': l.dontMatchDriverAgain,
   'accountPausedTitle': l.accountPausedTitle,
   'accountBlockedTitle': l.accountBlockedTitle,
@@ -522,12 +526,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'completeRateBody': l.completeRateBody,
   'readyForFeedback': l.readyForFeedback,
   'completeDefaultBody': l.completeDefaultBody,
-  'droppedPinLabel': l.droppedPinLabel(
-    '<lat>',
-    '<latSide>',
-    '<lng>',
-    '<lngSide>',
-  ),
+  'droppedPinLabel': l.droppedPinLabel('<lat>', '<latSide>', '<lng>', '<lngSide>'),
   'compassNorth': l.compassNorth,
   'compassSouth': l.compassSouth,
   'compassEast': l.compassEast,
@@ -1786,11 +1785,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'scSearchingEdit': l.scSearchingEdit,
   'scSearchingCancel': l.scSearchingCancel,
   'scUpgradeCardTitle': l.scUpgradeCardTitle,
-  'scUpgradeCardLine': l.scUpgradeCardLine(
-    '<category>',
-    '<price>',
-    '<minutes>',
-  ),
+  'scUpgradeCardLine': l.scUpgradeCardLine('<category>', '<price>', '<minutes>'),
   'scUpgradeCardLineNoEta': l.scUpgradeCardLineNoEta('<category>', '<price>'),
   'scUpgradeSwitch': l.scUpgradeSwitch,
   'scUpgradeConfirmTitle': l.scUpgradeConfirmTitle('<category>'),
@@ -1960,10 +1955,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'supportExit': l.supportExit,
   'supportFailed': l.supportFailed,
   'supportPriceCancelled': l.supportPriceCancelled('<price>'),
-  'supportPriceCancelledExtra': l.supportPriceCancelledExtra(
-    '<price>',
-    '<extra>',
-  ),
+  'supportPriceCancelledExtra': l.supportPriceCancelledExtra('<price>', '<extra>'),
   'supportIssueAck': l.supportIssueAck,
   'supportFollowUp': l.supportFollowUp,
   'supportWelcomeRide': l.supportWelcomeRide,
@@ -2058,6 +2050,9 @@ const messagePlaceholders = <String, List<String>>{
   'bioChoiceUseTitle': ['method'],
   'bioChoiceNoTitle': ['method'],
   'bioQuickButton': ['method'],
+  'bioSwitchFailed': ['method'],
+  'bioScanLocked': ['method'],
+  'bioScanUnavailable': ['method'],
   'accountPausedUntil': ['date'],
   'cancelCostsNow': ['amount'],
   'cancelNoShowCostsNow': ['amount'],
@@ -2692,6 +2687,14 @@ class _Exhaustive implements AppLocalizations {
   String get bioSigningInCancel => '';
   @override
   String get bioSignInError => '';
+  @override
+  String bioSwitchFailed(String method) => '';
+  @override
+  String bioScanLocked(String method) => '';
+  @override
+  String bioScanUnavailable(String method) => '';
+  @override
+  String get bioEnableReason => '';
   @override
   String get dontMatchDriverAgain => '';
   @override
@@ -3349,12 +3352,7 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get completeDefaultBody => '';
   @override
-  String droppedPinLabel(
-    String lat,
-    String latSide,
-    String lng,
-    String lngSide,
-  ) => '';
+  String droppedPinLabel(String lat, String latSide, String lng, String lngSide) => '';
   @override
   String get compassNorth => '';
   @override

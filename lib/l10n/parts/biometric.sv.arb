@@ -34,5 +34,9 @@
   "bioDoneBodyFinger": "Nu loggar du in med bara ditt fingeravtryck.",
   "bioSigningIn": "Loggar in…",
   "bioSigningInCancel": "Avbryt",
-  "bioSignInError": "Det gick inte att logga in. Försök igen."
+  "bioSignInError": "Det gick inte att logga in. Försök igen.",
+  "bioSwitchFailed": "Det gick inte att slå på {method}. Försök igen.",
+  "bioScanLocked": "{method} är låst. Försök igen om en stund eller välj Annan metod.",
+  "bioScanUnavailable": "{method} fungerar inte just nu. Välj Annan metod.",
+  "bioEnableReason": "Slå på snabb inloggning i Movera"
 }

@@ -43,6 +43,7 @@ class FakeDevice implements BiometricDevice {
 class FakeVault implements BiometricVault {
   String? token;
   Exception? readError;
+  Exception? writeError;
   int reads = 0;
   // A test can hold the system scan open.
   Completer<void>? hold;
@@ -51,7 +52,11 @@ class FakeVault implements BiometricVault {
     String token, {
     required String reason,
     bool newKey = false,
-  }) async => this.token = token;
+  }) async {
+    if (writeError != null) throw writeError!;
+    this.token = token;
+  }
+
   @override
   Future<String?> read({required String reason}) async {
     reads++;
@@ -66,8 +71,16 @@ class FakeVault implements BiometricVault {
 
 class FakePrefs implements BiometricPrefs {
   final values = <String, String>{};
+  // Fable round 3: a store that cannot be read (not "empty").
+  bool broken = false;
   @override
-  Future<String?> read(String key) async => values[key];
+  Future<String?> read(String key) async => broken ? null : values[key];
+  @override
+  Future<String?> readOrThrow(String key) async {
+    if (broken) throw StateError('store unreadable');
+    return values[key];
+  }
+
   @override
   Future<void> write(String key, String? value) async =>
       value == null ? values.remove(key) : values[key] = value;

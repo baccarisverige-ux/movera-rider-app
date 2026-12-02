@@ -123,18 +123,20 @@ void main() {
         platform: TargetPlatform.android,
         web: false,
       );
-      // Fable round 2: the system prompt BEFORE the enrol call on Android too (sealing needs no scan).
-      w.device.answer = false;
+      // Fable round 3 (item 23): the strong-only system prompt of the app's own
+      // channel BEFORE the enrol call (not local_auth); sealing needs no scan.
+      answer = (call) => call.method == 'confirm' ? false : null;
       expect(await android.enable(reason: 'x'), isFalse);
       expect(
         w.calls,
         isNot(contains('/api/v1/auth/biometric/enroll')),
         reason: 'a cancelled scan enrols nothing',
       );
-      w.device.answer = true;
+      calls.clear();
+      answer = (call) => call.method == 'confirm' ? true : null;
       expect(await android.enable(reason: 'x'), isTrue);
-      expect(w.device.confirms, 2);
-      expect(calls.map((c) => c.method), ['enrol']);
+      expect(w.device.confirms, 0);
+      expect(calls.map((c) => c.method), ['confirm', 'enrol']);
     },
   );
 }

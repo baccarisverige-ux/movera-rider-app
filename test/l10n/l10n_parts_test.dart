@@ -122,19 +122,20 @@ void main() {
     // v0.18.192 (searching sheet v2 + other sheets): + 22 texts (searching_sheet area).
     // v0.18.195 (job 0.18.189 Face ID sign-in): + 19 bio* texts (biometric area),
     // incl. the Face ID block and the choice screen (owner 2026-12-02);
-    // + 6 (ask again, Klart!, Loggar in…, Avbryt, the error line; owner 2026-12-02).
+    // + 6 (ask again, Klart!, Loggar in…, Avbryt, the error line; owner 2026-12-02);
+    // + 4 (Fable round 3: switch failed, locked, unavailable, enable reason).
     const before = {
       'en': (
-        '801c77e5651f1a520e023d8309d5c84d7a8d1cd473f0d78a055958449c23f61e',
-        2663,
+        '9a43f3abceebf3247ddb2eafe215a40b5c1f947ea6e14c6b96e3c97370d63fb4',
+        2671,
       ),
       'fr': (
-        'e52347d3cff487b7481ea3e157e742ccc44ac5e1149c3ed8acc7568ccc69fc1a',
-        1988,
+        '0e097bd8ba74f724a9a042c7ffb1c643baf0f8eb8f23c10ed06b4face2a6b7d0',
+        1992,
       ),
       'sv': (
-        'd9d6214fa36589e161607b55a7274d375d1ebbfb3f28693a3e104c49300f2107',
-        1988,
+        '94fb795fe07f56edeb9e108eb9591a48022b19adb7107051d694daee8cd5675c',
+        1992,
       ),
     };
     for (final lang in _langs) {

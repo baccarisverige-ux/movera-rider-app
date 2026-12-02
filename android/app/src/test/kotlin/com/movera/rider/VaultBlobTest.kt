@@ -49,5 +49,15 @@ class VaultBlobTest {
         assertEquals("changed", VaultBlob.promptError(11))
         assertEquals("cancelled", VaultBlob.promptError(10))
         assertEquals("cancelled", VaultBlob.promptError(13))
+        assertEquals("unavailable", VaultBlob.promptError(1))
+        assertEquals("unavailable", VaultBlob.promptError(8))
+        assertEquals("unavailable", VaultBlob.promptError(12))
+    }
+
+    @Test
+    fun aLostKeyIsChangedOtherErrorsAreNot() {
+        assertTrue(VaultBlob.keyGone(java.security.UnrecoverableKeyException("x")))
+        assertTrue(VaultBlob.keyGone(java.security.InvalidKeyException("x")))
+        assertFalse(VaultBlob.keyGone(IllegalStateException("x")))
     }
 }

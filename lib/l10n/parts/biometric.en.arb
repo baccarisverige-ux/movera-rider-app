@@ -197,5 +197,36 @@
   "bioSignInError": "Could not sign in. Try again.",
   "@bioSignInError": {
     "description": "The short line on the sign-in screen when the Face ID sign-in got no answer or a server error."
+  },
+  "bioSwitchFailed": "Could not turn on {method}. Try again.",
+  "@bioSwitchFailed": {
+    "description": "Fable round 3: the settings switch could not turn Face ID on (contract texts.switchFailed).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioScanLocked": "{method} is locked. Try again later or choose Another method.",
+  "@bioScanLocked": {
+    "description": "Fable round 3: the scan is locked after too many tries (contract texts.scanLocked).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioScanUnavailable": "{method} is not working right now. Choose Another method.",
+  "@bioScanUnavailable": {
+    "description": "Fable round 3: the phone's biometrics do not work right now (contract texts.scanUnavailable).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioEnableReason": "Turn on quick sign-in to Movera",
+  "@bioEnableReason": {
+    "description": "Fable round 3 (item 30): the system prompt's reason when Face ID is turned on (iOS localizedReason, Android title)."
   }
 }

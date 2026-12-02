@@ -21,6 +21,14 @@ class SecureTokenStore implements TokenStore {
   /// One entry holding both tokens as JSON (native).
   static const sessionKey = 'movera_session';
 
+  /// Fable round 3 (item 33): flutter_secure_storage 10 migrates the version 9
+  /// data (encryptedSharedPreferences) on the first read; a failed migration
+  /// must never wipe the session (resetOnError off; a backup first).
+  static const androidOptions = AndroidOptions(
+    resetOnError: false,
+    migrateWithBackup: true,
+  );
+
   /// Two-key format of older builds; still read, deleted on the next save.
   static const accessKey = 'movera_access_token';
   static const refreshKey = 'movera_refresh_token';
@@ -44,7 +52,7 @@ class SecureTokenStore implements TokenStore {
     if (!_nativeSecure) return _memory;
     return NativeSecureTokenStore(
       const _FlutterSecureKeyValue(
-        FlutterSecureStorage(aOptions: AndroidOptions()),
+        FlutterSecureStorage(aOptions: androidOptions),
       ),
     );
   }

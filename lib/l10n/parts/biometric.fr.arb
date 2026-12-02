@@ -34,5 +34,9 @@
   "bioDoneBodyFinger": "Vous vous connectez maintenant avec votre empreinte.",
   "bioSigningIn": "Connexion…",
   "bioSigningInCancel": "Annuler",
-  "bioSignInError": "La connexion a échoué. Réessayez."
+  "bioSignInError": "La connexion a échoué. Réessayez.",
+  "bioSwitchFailed": "Impossible d'activer {method}. Réessayez.",
+  "bioScanLocked": "{method} est verrouillé. Réessayez plus tard ou choisissez Autre méthode.",
+  "bioScanUnavailable": "{method} ne fonctionne pas pour le moment. Choisissez Autre méthode.",
+  "bioEnableReason": "Activer la connexion rapide à Movera"
 }

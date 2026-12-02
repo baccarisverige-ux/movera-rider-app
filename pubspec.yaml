@@ -52,7 +52,9 @@ dependencies:
   http: ^1.4.0
   sign_in_with_apple: ^8.2.0
   google_sign_in: ^7.2.0
-  # v0.18.189 (contract.json#biometricSignIn): 10.x keeps the Face ID token behind biometrics (iOS accessControlFlags, Android enforceBiometrics).
+  # v0.18.189 (contract.json#biometricSignIn): 10.x for the iOS Face ID token (accessControlFlags biometryCurrentSet);
+  # Android keeps it in the app's own Keystore channel (BiometricVault.kt). 10.x migrates the 9.x data of the session
+  # and the ride PIN on the first read (resetOnError off, test/auth/secure_storage_upgrade_test.dart).
   flutter_secure_storage: ^10.3.4
   local_auth: ^2.3.0
   intl: ^0.20.2

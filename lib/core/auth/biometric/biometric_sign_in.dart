@@ -76,6 +76,7 @@ class BiometricSignIn {
   static const _askAgainShownKey = 'movera_bio_ask_again_shown';
   static const _askAgainDaysKey = 'movera_bio_ask_again_days';
   static const _autoScanKey = 'movera_bio_auto_scan';
+  static const _countryOnKey = 'movera_bio_country_on';
 
   /// `contract.json#configDefaults.biometricSignIn.askAgainDays` and
   /// `biometricSignIn.askAgainDaysRange` (owner 2026-12-02 answer 3).
@@ -123,7 +124,18 @@ class BiometricSignIn {
 
   /// The install id (also sent as X-Movera-Device on the SMS and Apple /
   /// Google sign-in; Fable review 2026-12-02, S1).
-  Future<String> installId() => _deviceId();
+  Future<String?> installId() async {
+    try {
+      return await _deviceId();
+    } catch (_) {
+      // The store cannot be read now: no header this time (never a new id).
+      return null;
+    }
+  }
+
+  /// Fable round 3 (item 28): the country's Face ID switch as the server last
+  /// said (on when never told); the settings row is hidden when it is off.
+  Future<bool> countryOn() async => await _prefs.read(_countryOnKey) != '0';
 
   static const _vaultKey = 'movera_bio_vault';
   static const vaultVersion = 'keystore2';
@@ -250,6 +262,10 @@ class BiometricSignIn {
       // Owner 2026-12-02 "Yes, automatic": kept for when the app is signed out.
       final auto = answer['autoScan'];
       if (auto is bool) await _prefs.write(_autoScanKey, auto ? '1' : '0');
+      final enabled = answer['enabled'];
+      if (enabled is bool) {
+        await _prefs.write(_countryOnKey, enabled ? '1' : '0');
+      }
       return answer['askScreen'] == true;
     } catch (_) {
       return false;
@@ -307,7 +323,7 @@ class BiometricSignIn {
     // platforms, before the server call; sealing then needs no scan.
     {
       try {
-        if (!await _device.confirm(reason)) return false;
+        if (!await _confirmAtEnrol(reason)) return false;
       } catch (error) {
         AppLog.warning(
           'auth.biometric',
@@ -316,7 +332,13 @@ class BiometricSignIn {
         return false;
       }
     }
-    final deviceId = await _deviceId();
+    final String deviceId;
+    try {
+      deviceId = await _deviceId();
+    } catch (_) {
+      // Fable round 3 (S-B2): an unreadable store never makes a new id.
+      return false;
+    }
     final Map<String, dynamic> made;
     try {
       made = await _api.post(
@@ -380,8 +402,11 @@ class BiometricSignIn {
     final String? token;
     try {
       token = await _vault.read(reason: reason);
-    } on BiometricCancelled {
-      return const BiometricUnlock.cancelled();
+    } on BiometricCancelled catch (why) {
+      // Fable round 3 (item 24): a lockout or broken hardware is said.
+      return BiometricUnlock.cancelled(
+        why.kind == 'cancelled' ? null : why.kind,
+      );
     } on BiometricKeyChanged {
       await forget();
       return const BiometricUnlock.changed();
@@ -429,6 +454,9 @@ class BiometricSignIn {
           },
         );
         await forget();
+        // Fable round 3 (item 25): the server forgets this phone too.
+        final id = await _prefs.read(_deviceIdKey);
+        if (id != null) unawaited(_revokeOnServer(id));
       }
     }
     if (cancelled?.call() ?? false) return const BiometricUnlock.cancelled();
@@ -469,8 +497,19 @@ class BiometricSignIn {
     }
   }
 
+  /// The scan at enrol time: Android's strong-only system prompt when the
+  /// vault has it (local_auth may accept weaker face unlock), else local_auth.
+  Future<bool> _confirmAtEnrol(String reason) {
+    final vault = _vault;
+    if (_platform == TargetPlatform.android &&
+        vault is BiometricStrongConfirm) {
+      return (vault as BiometricStrongConfirm).confirmStrong(reason);
+    }
+    return _device.confirm(reason);
+  }
+
   Future<String> _deviceId() async {
-    final kept = await _prefs.read(_deviceIdKey);
+    final kept = await _prefs.readOrThrow(_deviceIdKey);
     if (kept != null && RegExp(r'^[A-Za-z0-9_-]{16,64}$').hasMatch(kept)) {
       return ApiClient.installId = kept;
     }
@@ -512,10 +551,12 @@ class BiometricUnlock {
     : state = BiometricUnlockState.off,
       session = null,
       reason = null;
-  const BiometricUnlock.cancelled()
+
+  /// [why]: null (a cancel or a failed scan), 'lockout' or 'unavailable'.
+  const BiometricUnlock.cancelled([String? why])
     : state = BiometricUnlockState.cancelled,
       session = null,
-      reason = null;
+      reason = why;
   const BiometricUnlock.changed()
     : state = BiometricUnlockState.changed,
       session = null,
@@ -533,7 +574,8 @@ class BiometricUnlock {
   /// The saved session (`OtpVerifyResult`) on [BiometricUnlockState.ok].
   final Object? session;
 
-  /// The server's 4xx reason on [BiometricUnlockState.refused].
+  /// The server's 4xx reason on [BiometricUnlockState.refused]; on
+  /// [BiometricUnlockState.cancelled] 'lockout' / 'unavailable' or null.
   final String? reason;
 }
 
@@ -582,14 +624,27 @@ abstract class BiometricVault {
 
 /// Plain secure storage for the device id, the switch and the offers count.
 abstract class BiometricPrefs {
+  /// Null when missing or unreadable (a convenience read).
   Future<String?> read(String key);
+
+  /// Null only when missing; throws when the store cannot be read (Fable
+  /// round 3, S-B2: the device id is never made again on a read error).
+  Future<String?> readOrThrow(String key);
 
   /// Null deletes it.
   Future<void> write(String key, String? value);
 }
 
 class BiometricCancelled implements Exception {
-  const BiometricCancelled();
+  /// 'cancelled' (a cancel, a failed scan), 'lockout' or 'unavailable'.
+  const BiometricCancelled([this.kind = 'cancelled']);
+  final String kind;
+}
+
+/// Fable round 3 (item 23): a vault that can show the platform's own
+/// strong-biometrics-only prompt (Android), used for the scan at enrol.
+abstract class BiometricStrongConfirm {
+  Future<bool> confirmStrong(String reason);
 }
 
 class BiometricKeyChanged implements Exception {

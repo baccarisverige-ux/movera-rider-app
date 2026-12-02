@@ -232,23 +232,6 @@ void main() {
     },
   );
 
-  test('A5: the Android prompt\'s cancel button is in the app language', () {
-    expect(
-      SecureBiometricVault.androidOptions('x').biometricPromptNegativeButton,
-      'Avbryt',
-    );
-    L10n.use('fr');
-    expect(
-      SecureBiometricVault.androidOptions('x').biometricPromptNegativeButton,
-      'Annuler',
-    );
-    L10n.use('en');
-    expect(
-      SecureBiometricVault.androidOptions('x').biometricPromptNegativeButton,
-      'Cancel',
-    );
-  });
-
   test(
     'A6: every enrol keeps the masked number (people already signed in too)',
     () async {

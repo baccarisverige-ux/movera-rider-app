@@ -45,10 +45,9 @@ class LocalAuthDevice implements BiometricDevice {
   );
 }
 
-/// The token in the Keychain / Keystore behind biometrics: iOS
-/// `biometryCurrentSet`, this device only, never synced (a new face or finger
-/// ends it); Android a Keystore key that needs strong biometrics for every
-/// use and is invalidated by a new enrolment.
+/// iOS only (Android uses [AndroidKeystoreVault]): the token in the Keychain
+/// behind `biometryCurrentSet`, this device only, never synced (a new face or
+/// finger ends it).
 class SecureBiometricVault implements BiometricVault {
   SecureBiometricVault({FlutterSecureStorage? storage}) : _storage = storage;
 
@@ -63,18 +62,6 @@ class SecureBiometricVault implements BiometricVault {
           synchronizable: false,
           accessControlFlags: [AccessControlFlag.biometryCurrentSet],
         ),
-        aOptions: androidOptions(reason),
-      );
-
-  /// The Keystore options; the prompt's cancel button is in the app's
-  /// language (Fable review 2026-12-02, A5).
-  static AndroidOptions androidOptions(String reason) =>
-      AndroidOptions.biometric(
-        enforceBiometrics: true,
-        biometricType: AndroidBiometricType.strongBiometricOnly,
-        storageNamespace: 'movera_bio',
-        biometricPromptTitle: reason,
-        biometricPromptNegativeButton: L10n.current.bioSigningInCancel,
       );
 
   @override
@@ -82,7 +69,13 @@ class SecureBiometricVault implements BiometricVault {
     String token, {
     required String reason,
     bool newKey = false,
-  }) => _guard(() => _gated(reason).write(key: _key, value: token));
+  }) => _guard(() async {
+    // Fable round 3 (A-B1): replacing a biometryCurrentSet item would ask for
+    // a 2nd scan; deleting it and adding the new one never asks.
+    final store = _gated(reason);
+    await store.delete(key: _key);
+    await store.write(key: _key, value: token);
+  });
 
   @override
   Future<String?> read({required String reason}) =>
@@ -122,7 +115,7 @@ class SecureBiometricVault implements BiometricVault {
 /// use (timeout 0), invalidated by a new enrolment, StrongBox when present.
 /// Each read and write shows the system BiometricPrompt with a CryptoObject;
 /// nothing is cached. [delete] needs no prompt (deleteEntry + file delete).
-class AndroidKeystoreVault implements BiometricVault {
+class AndroidKeystoreVault implements BiometricVault, BiometricStrongConfirm {
   static const channel = MethodChannel('movera/biometric_vault');
 
   Map<String, String> _texts(String reason) => {
@@ -147,6 +140,19 @@ class AndroidKeystoreVault implements BiometricVault {
   @override
   Future<String?> read({required String reason}) =>
       _call(() => channel.invokeMethod<String>('read', _texts(reason)));
+
+  /// The scan at enrol time: the system prompt with strong biometrics only.
+  @override
+  Future<bool> confirmStrong(String reason) async {
+    try {
+      return await channel.invokeMethod<bool>('confirm', _texts(reason)) ??
+          false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
 
   @override
   Future<void> delete() async {
@@ -175,9 +181,13 @@ class AndroidKeystoreVault implements BiometricVault {
       return await run();
     } on PlatformException catch (error) {
       // lockout and a failed scan stay on the screen with the token (as A2).
-      throw error.code == 'changed'
-          ? const BiometricKeyChanged()
-          : const BiometricCancelled();
+      // Fable round 3 (item 24): lockout and broken hardware are said.
+      throw switch (error.code) {
+        'changed' => const BiometricKeyChanged(),
+        'lockout' => const BiometricCancelled('lockout'),
+        'unavailable' => const BiometricCancelled('unavailable'),
+        _ => const BiometricCancelled(),
+      };
     }
   }
 }
@@ -197,6 +207,9 @@ class SecureBiometricPrefs implements BiometricPrefs {
       return null;
     }
   }
+
+  @override
+  Future<String?> readOrThrow(String key) => _storage.read(key: key);
 
   @override
   Future<void> write(String key, String? value) async {
