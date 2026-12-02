@@ -10,6 +10,7 @@ import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/realtime/api_ride_realtime.dart';
 import 'package:movera_rider/core/realtime/leg_route_hub.dart';
+import 'package:movera_rider/core/realtime/realtime_connection.dart';
 import 'package:movera_rider/core/realtime/realtime_gate.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
 
@@ -369,7 +370,7 @@ void main() {
 
   // Review round 2: the version counts as read only when a read brought it;
   // a read that did not is followed by a few more (bounded), never dropped.
-  test('a re-read that misses the new leg is retried (at most 3 more)', () {
+  test('a re-read that misses the new leg: 1 s, 2 s, 4 s, then every 30 s', () {
     fakeAsync((async) {
       var reads = 0;
       final f = follow(
@@ -399,8 +400,19 @@ void main() {
           utf8.encode(sse(locationEvent(i, legVersion: 1764583200))),
         );
       }
+      // Fable round 4: the 4 s step, exactly (retries at 1 s, 3 s, 7 s).
+      async.elapse(const Duration(milliseconds: 3800));
+      expect(reads, before + 3, reason: 'the third retry waits 4 s');
+      async.elapse(const Duration(milliseconds: 200));
+      expect(reads, before + 4, reason: 'the 4 s step');
+      // Fable round 4: never abandoned: then a slower retry every 30 s
+      // (the same version on more events starts nothing extra).
+      async.elapse(const Duration(seconds: 29));
+      expect(reads, before + 4);
+      async.elapse(const Duration(seconds: 2));
+      expect(reads, before + 5, reason: 'the slow retry');
       async.elapse(const Duration(seconds: 30));
-      expect(reads, before + 4, reason: '1 re-read + 3 retries, no more');
+      expect(reads, before + 6);
       unawaited(sub.cancel());
       f.rt.dispose();
       async.flushMicrotasks();
@@ -478,4 +490,59 @@ void main() {
       expect(LegRouteHub.legOf('trp_171'), isNull);
     });
   }
+
+  // Fable round 4: the server OMITS `leg` when there is none: an absent key
+  // drops the old leg too.
+  test('a re-read with the leg key absent drops the old leg', () async {
+    var withLeg = true;
+    var version = 1;
+    final f = follow(
+      read: () => projection(
+        version: version,
+        sequence: version,
+        leg: withLeg ? {...pickupLegJson(), 'version': 5, 'legId': 'x'} : null,
+      ),
+    );
+    final sub = f.rt.subscribe('trp_171').listen((_) {});
+    addTearDown(sub.cancel);
+    await settle();
+    expect(LegRouteHub.legOf('trp_171'), isNotNull);
+    withLeg = false;
+    version = 2;
+    await f.streams.single.close();
+    await settle(150);
+    expect(LegRouteHub.legOf('trp_171'), isNull);
+  });
+
+  // Fable round 4: failed leg re-reads never flash the connection banner.
+  test('failed leg re-reads never flash the connection banner', () {
+    fakeAsync((async) {
+      var failing = false;
+      final f = follow(
+        poll: const Duration(hours: 1),
+        read: projection,
+        status: () => failing ? 503 : 200,
+      );
+      final states = <RealtimeState>[];
+      f.rt.connection.states.listen(states.add);
+      final sub = f.rt.subscribe('trp_171').listen((_) {});
+      async.flushMicrotasks();
+      async.elapse(const Duration(milliseconds: 100));
+      states.clear();
+      failing = true;
+      f.streams.single.add(
+        utf8.encode(sse(locationEvent(2, legVersion: 1764583200))),
+      );
+      async.elapse(const Duration(seconds: 40));
+      expect(
+        states,
+        isNot(
+          contains(anyOf(RealtimeState.reconnecting, RealtimeState.failed)),
+        ),
+      );
+      unawaited(sub.cancel());
+      f.rt.dispose();
+      async.flushMicrotasks();
+    });
+  });
 }

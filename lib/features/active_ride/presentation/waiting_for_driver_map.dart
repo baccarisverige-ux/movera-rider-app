@@ -456,7 +456,19 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
   /// Labels for the time pins from the live ETA; new icons only when the
   /// label changes (minute granularity), never on every animation tick.
   void _syncTimePins() {
-    final seconds = widget.tracking.eta?.seconds;
+    final eta = widget.tracking.eta;
+    final seconds = eta?.seconds;
+    // Fable round 4: a stale ETA (no fresh driver position for 2 min) puts
+    // no minutes on the map pins, as every other screen says "stale".
+    if (eta != null && eta.stale) {
+      if (_pickupTimePin != null || _destinationTimePin != null) {
+        _pickupTimePin = null;
+        _destinationTimePin = null;
+        _timePinKey = null;
+        _markers = _buildMarkers();
+      }
+      return;
+    }
     if (seconds == null) return;
     final inTrip = _inTrip;
     final now = DateTime.now();
@@ -504,6 +516,28 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
       if (a[i] != b[i]) return false;
     }
     return true;
+  }
+
+  /// How close to the drop-off a road line must end to be the trip's route.
+  static const double rideCheckRouteEndMeters = 150;
+
+  /// Fable round 4: the ride check takes a road line only when it ends at
+  /// the drop-off (a leg to a stop is not the trip's route); each new one
+  /// replaces the last (the monitor accepts route updates).
+  void _feedRideCheck(List<LatLng> points) {
+    if (points.length < 3) return;
+    final end = points.last;
+    final to = widget.destinationPosition;
+    final meters = GeoDistance.metersBetween(
+      end.latitude,
+      end.longitude,
+      to.latitude,
+      to.longitude,
+    );
+    if (meters > rideCheckRouteEndMeters) return;
+    widget.onTripRoute?.call([
+      for (final point in points) GeoPoint(point.latitude, point.longitude),
+    ]);
   }
 
   Set<Marker> _buildMarkers() {
@@ -674,11 +708,7 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
       // /routes answer still on its way is for an older key and is
       // dropped when it lands (it must never replace the Google line).
       _routeKey = 'stored:$requestKey';
-      if (_inTrip) {
-        widget.onTripRoute?.call([
-          for (final point in stored) GeoPoint(point.latitude, point.longitude),
-        ]);
-      }
+      if (_inTrip) _feedRideCheck(stored);
       setState(() {
         _polylines = _moveraLine(
           resolvedRoutePolyline(
@@ -702,11 +732,7 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
     final tripLine = _inTrip && tripId != null && tripId.isNotEmpty
         ? LegRouteHub.tripLineOf(tripId)
         : null;
-    if (tripLine != null && tripLine.length > 2) {
-      widget.onTripRoute?.call([
-        for (final point in tripLine) GeoPoint(point.latitude, point.longitude),
-      ]);
-    }
+    if (tripLine != null && tripLine.length > 2) _feedRideCheck(tripLine);
     setState(() {
       _polylines = const <Polyline>{};
       _approximateRoute = false;

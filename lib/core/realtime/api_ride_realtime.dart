@@ -43,6 +43,7 @@ class ApiRideRealtime implements RideRealtime {
     this.pollInterval = defaultPollInterval,
     this.notFoundLimit = 3,
     this.legRereadBackoff = const Duration(seconds: 1),
+    this.legRereadSlow = const Duration(seconds: 30),
     this.failedAfter = 3,
     this.maxRetryWait = const Duration(seconds: 8),
     this.streamRetryWait = const Duration(seconds: 5),
@@ -95,6 +96,10 @@ class ApiRideRealtime implements RideRealtime {
   /// Review round 3: the first leg re-read retry waits this long, then
   /// doubles (1 s, 2 s, 4 s).
   final Duration legRereadBackoff;
+
+  /// Fable round 4: after the three quick retries, a wanted leg version is
+  /// read again this often (never abandoned).
+  final Duration legRereadSlow;
 
   /// Consecutive failed polls (no answer, a timeout, a 5xx) before the
   /// connection is shown as failed. Until then it is "reconnecting": one
@@ -591,7 +596,15 @@ class ApiRideRealtime implements RideRealtime {
       poll.failures = 0;
       _applyProjection(poll, json);
     } catch (error) {
-      if (!_disposed && identical(_rides[poll.id], poll)) {
+      if (!_disposed && identical(_rides[poll.id], poll) && legReread) {
+        // Fable round 4: a failed leg re-read is retried on its own clock
+        // (below); it never flashes the connection banner, never counts as
+        // a poll failure and never ends the ride.
+        AppLog.warning(
+          'realtime.leg_reread_failed',
+          extra: {'rideId': poll.id, 'error': error.toString()},
+        );
+      } else if (!_disposed && identical(_rides[poll.id], poll)) {
         poll.failures += 1;
         AppLog.warning(
           'realtime.poll_failed',
@@ -601,9 +614,8 @@ class ApiRideRealtime implements RideRealtime {
             'failures': poll.failures,
           },
         );
-        // Review round 3: a 404 on a leg re-read is a blip (never ends the
-        // ride); only the regular poll counts toward notFoundLimit.
-        if (error is ApiError && error.statusCode == 404 && !legReread) {
+        // Review round 3: only the regular poll counts toward notFoundLimit.
+        if (error is ApiError && error.statusCode == 404) {
           poll.notFound += 1;
           if (poll.notFound >= notFoundLimit) {
             _endNotFound(poll);
@@ -631,14 +643,18 @@ class ApiRideRealtime implements RideRealtime {
       final want = poll.wantLegVersion;
       if (want != null &&
           want != poll.legVersion &&
-          poll.legRereads < 3 &&
+          !poll.ended &&
           !_disposed &&
           identical(_rides[poll.id], poll)) {
         // Review round 3: with backoff (1 s, 2 s, 4 s), never back to back.
+        // Fable round 4: after those, the version is never abandoned: a
+        // slower retry (every [legRereadSlow]) until a read brings it.
         poll.legRereads += 1;
         poll.legRetry?.cancel();
         poll.legRetry = Timer(
-          legRereadBackoff * (1 << (poll.legRereads - 1)),
+          poll.legRereads <= 3
+              ? legRereadBackoff * (1 << (poll.legRereads - 1))
+              : legRereadSlow,
           () {
             poll.legRetry = null;
             if (_disposed || !identical(_rides[poll.id], poll)) return;
@@ -714,9 +730,10 @@ class ApiRideRealtime implements RideRealtime {
     // Review round 3: a read that says "no usable leg" (leg null, version 0,
     // or a 2-point line the parser refuses) drops the old leg: an old line is
     // never kept as if it were this one.
+    // Fable round 4: the server OMITS `leg` when there is none, so an
+    // absent key (and no older legRoute) drops it too.
     final legGone =
-        ride.containsKey('leg') &&
-        (readLeg == null || (legObject is Map && legObject['version'] == 0));
+        readLeg == null || (legObject is Map && legObject['version'] == 0);
     final readVersion = _version(ride['version'] ?? envelope['version']);
     final older =
         poll.version != null &&
@@ -736,7 +753,7 @@ class ApiRideRealtime implements RideRealtime {
       LegRouteHub.offerTripSeconds(poll.id, ride['tripSeconds']);
       if (legGone) {
         LegRouteHub.dropLeg(poll.id);
-      } else if (readLeg != null && _legStillHolds(poll.id, status, ride)) {
+      } else if (_legStillHolds(poll.id, status, ride)) {
         LegRouteHub.offerLeg(poll.id, readLeg);
       }
     }

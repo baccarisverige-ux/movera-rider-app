@@ -304,6 +304,39 @@ void main() {
     await unmount(tester);
   });
 
+  // Fable round 4: the ride check takes a road line only when it ends at
+  // the drop-off (a leg to a stop, or the pickup line, is not the trip).
+  testWidgets('on trip: a line that does not end at the drop-off is not fed '
+      'to the ride check', (tester) async {
+    final fed = <List<GeoPoint>>[];
+    LegRouteHub.offerTripLine(tripId, pickupLegPoints);
+    final t = tracking(RideStatus.tripInProgress, pickupPoint);
+    t.eta = const DriverEta(seconds: 240);
+    await pumpMap(tester, t, onTripRoute: fed.add);
+    expect(fed, isEmpty);
+    await unmount(tester);
+  });
+
+  // Fable round 4: a stale ETA puts no minutes on the map pins.
+  testWidgets('a stale ETA: no time pin on the pickup', (tester) async {
+    LegRouteHub.offerLeg(tripId, LegRoute.tryParse(pickupLegJson())!);
+    final t = tracking(RideStatus.driverArriving, carPoint);
+    t.eta = DriverEta(
+      seconds: 240,
+      latitude: carPoint.latitude,
+      longitude: carPoint.longitude,
+      stale: true,
+    );
+    await pumpMap(tester, t);
+    await settle(tester);
+    final map = tester.widget<CustomGoogleMap>(find.byType(CustomGoogleMap));
+    final pickup = map.markers!.where((m) => m.markerId.value == 'pickup');
+    for (final m in pickup) {
+      expect(m.anchor, const Offset(0.5, 0.5), reason: 'no time pin');
+    }
+    await unmount(tester);
+  });
+
   // route-eta-2026-12-01 (coordinator: never drop the road line): the car
   // 500 m off keeps the stored road line, joined by a short connector from
   // the car, with no POST /routes (was: the old path).
