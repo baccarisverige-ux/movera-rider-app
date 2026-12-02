@@ -487,6 +487,7 @@ class ApiRideRealtime implements RideRealtime {
       if (legVersion > 0 &&
           legVersion != poll.legVersion &&
           !status.isSearching &&
+          status != RideStatus.driverWaiting &&
           !status.tripStatus.isTerminal) {
         // Review round 2: the version counts as read only when a re-read
         // brought it (TripProjection.leg); a read already on its way is
@@ -647,6 +648,7 @@ class ApiRideRealtime implements RideRealtime {
           ((have != null && have >= poll.wantLegVersion!) ||
               poll.ended ||
               poll.lastStatus?.isSearching == true ||
+              poll.lastStatus == RideStatus.driverWaiting ||
               poll.lastStatus?.tripStatus.isTerminal == true)) {
         poll.wantLegVersion = null;
         poll.legRetry?.cancel();
@@ -706,7 +708,11 @@ class ApiRideRealtime implements RideRealtime {
       return;
     }
     // Fable round 5: searching or ended: no leg is wanted any more.
-    if (status.isSearching || status.tripStatus.isTerminal) {
+    // Fable round 6: nor once the driver has ARRIVED (waiting at the
+    // pickup): the pickup leg is done and no retry may run on.
+    if (status.isSearching ||
+        status.tripStatus.isTerminal ||
+        status == RideStatus.driverWaiting) {
       poll.wantLegVersion = null;
       poll.legRetry?.cancel();
       poll.legRetry = null;

@@ -71,6 +71,11 @@ const _blockers = <(String, String, String)>[
     'searching clears the wanted leg version (no endless retry)',
   ),
   (
+    'R6 a retry ran on at the pickup',
+    _stream,
+    'arrived clears the wanted leg version (no retry at the pickup)',
+  ),
+  (
     'E2E whole trip scenario',
     _stream,
     'e2e trip scenario: the road line stays drawn after every event',
@@ -80,7 +85,28 @@ const _blockers = <(String, String, String)>[
 void main() {
   for (final (blocker, file, title) in _blockers) {
     test(blocker, () {
-      expect(File(file).readAsStringSync(), contains(title), reason: file);
+      final src = File(file).readAsStringSync();
+      // The title as a test name (in quotes), not a comment that mentions it.
+      final at = src.indexOf("'$title") + 1;
+      expect(at, greaterThan(0), reason: '$file must keep: $title');
+      // Fable round 6: the named test runs (no skip) and asserts something.
+      final start = src.lastIndexOf(RegExp(r'\b(test|testWidgets)\('), at);
+      expect(start, greaterThan(-1), reason: '$title: a test(...)');
+      final opener = src.substring(start, at);
+      expect(
+        opener,
+        matches(RegExp(r"^(test|testWidgets)\(\s*'?$")),
+        reason: '$title: plain test, not a skip/todo',
+      );
+      final rest = src.substring(at);
+      final next = rest.indexOf(RegExp(r'\n\s*(test|testWidgets|group)\('));
+      final body = next == -1 ? rest : rest.substring(0, next);
+      expect(body.contains('skip:'), isFalse, reason: '$title: not skipped');
+      expect(
+        RegExp(r'\bexpect\(').hasMatch(body),
+        isTrue,
+        reason: '$title: at least 1 expect',
+      );
     });
   }
 }

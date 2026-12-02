@@ -641,6 +641,34 @@ void main() {
     });
   });
 
+  // Fable round 6 (risk 3): the driver ARRIVED: the wanted pickup leg
+  // version is cleared, no retry runs on at the pickup.
+  test('arrived clears the wanted leg version (no retry at the pickup)', () {
+    fakeAsync((async) {
+      var reads = 0;
+      var status = 'driver_to_pickup';
+      final f = follow(
+        poll: const Duration(hours: 1),
+        read: () {
+          reads++;
+          return projection(status: status, version: reads);
+        },
+      );
+      final sub = f.rt.subscribe('trp_171').listen((_) {});
+      async.flushMicrotasks();
+      async.elapse(const Duration(milliseconds: 100));
+      f.streams.single.add(utf8.encode(sse(locationEvent(2, legVersion: 7))));
+      status = 'arrived';
+      async.elapse(const Duration(seconds: 2));
+      final after = reads;
+      async.elapse(const Duration(seconds: 38));
+      expect(reads, after);
+      unawaited(sub.cancel());
+      f.rt.dispose();
+      async.flushMicrotasks();
+    });
+  });
+
   // Fable round 5 (coordinator: END-TO-END trip scenario before every
   // hand-off). The same event sequence as the server e2e, replayed against a
   // fake server: after EVERY event the road line is drawn (more than 2
