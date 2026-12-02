@@ -191,6 +191,12 @@ jobs:
             exit 1
           }
 
+      # CI all-tests job (2026-12-02): the categories-screen entry check
+      # (owner 2026-11-18) had its own tests in tool/tests but was never run
+      # on lib/ itself.
+      - name: Categories screen has one way in (tool/check_categories_entry.py)
+        run: python3 tool/check_categories_entry.py lib
+
       - name: Contract copy matches its CHECKSUMS
         run: cd contracts && sha256sum --quiet -c CHECKSUMS
 
@@ -299,6 +305,57 @@ jobs:
           xvfb-run -a flutter test -d linux integration_test/pre15_all_lifecycle_paths_test.dart
           xvfb-run -a flutter test -d linux integration_test/global_uat_flow_test.dart
 
+  # CI all-tests job (2026-12-02): the Android JVM unit tests
+  # (android/app/src/test, e.g. the Face ID VaultBlobTest) on EVERY pull
+  # request, not only when android/ changes. No device, no signing key.
+  # Until a branch adds android/app/src/test the job passes with a notice.
+  android-unit:
+    name: Android unit tests (testDebugUnitTest)
+    needs: [changes]
+    if: needs.changes.outputs.code == 'true' && github.event.pull_request.draft != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - id: has
+        run: |
+          if [ -d android/app/src/test ]; then echo "tests=true" >> "$GITHUB_OUTPUT"; else
+            echo "tests=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No android/app/src/test on this commit; nothing to run."
+          fi
+      - if: steps.has.outputs.tests == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - if: steps.has.outputs.tests == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - if: steps.has.outputs.tests == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ hashFiles('pubspec.lock') }}
+      - if: steps.has.outputs.tests == 'true'
+        run: flutter pub get --enforce-lockfile
+      # Writes android/local.properties and the Gradle wrapper without building an APK.
+      - if: steps.has.outputs.tests == 'true'
+        run: flutter build apk --debug --config-only --dart-define=MOVERA_APP_VERSION="$(bash tool/app_version.sh)"
+      - name: testDebugUnitTest
+        if: steps.has.outputs.tests == 'true'
+        working-directory: android
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: android-unit-report
+          path: build/app/reports/tests/
+          if-no-files-found: ignore
+
   web-build:
     name: Web release builds (production + staging)
     needs: [changes]
@@ -405,7 +462,7 @@ jobs:
   gate:
     name: gate
     if: always()
-    needs: [changes, static, test, integration, web-build, web-memory, secret-scan]
+    needs: [changes, static, test, integration, android-unit, web-build, web-memory, secret-scan]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
