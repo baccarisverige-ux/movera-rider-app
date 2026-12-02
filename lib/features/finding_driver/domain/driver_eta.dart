@@ -172,7 +172,12 @@ class DriverEta {
     final routed = server;
     final distance = distanceText();
     if (routed == null || distance == null) return null;
-    final minutes = '${routed.minutes}';
+    // Review round 3: the counted-down [seconds] (aged server ETA), the same
+    // number as the map pin; the raw tick minutes only without them.
+    final left = seconds;
+    final minutes = left == null
+        ? '${routed.minutes}'
+        : '${(left / 60).ceil() < 1 ? 1 : (left / 60).ceil()}';
     return isInTrip(status) || !routed.toPickup
         ? L10n.current.etaThereIn(minutes, distance)
         : L10n.current.etaArrivesIn(minutes, distance);

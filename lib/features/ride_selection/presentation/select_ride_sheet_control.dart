@@ -173,13 +173,13 @@ extension _SelectRideSheetControl on _SelectRideState {
   /// [rideId]'s quote (else the selected ride's, else any quote of this
   /// route: they share one route); the straight-line minutes only when no
   /// quote carries one (an older server).
-  int _tripMinutes([String? rideId]) {
+  // Review round 3: the server's trip time only (null: none yet; never the
+  // x1.35 @ 40 km/h client guess).
+  int? _tripMinutes([String? rideId]) {
     final quotes = _selection.authoritativeQuotes;
     final id = rideId ?? _selectedRideOrNull?.id;
-    final server =
-        (id == null ? null : quotes[id]?.tripMinutes) ??
+    return (id == null ? null : quotes[id]?.tripMinutes) ??
         quotes.values.map((q) => q.tripMinutes).whereType<int>().firstOrNull;
-    return server ?? _estimatedTripMinutes();
   }
 
   /// route-eta-2026-12-01 (owner: no hard-coded "N min"; Fable review):
@@ -194,14 +194,6 @@ extension _SelectRideSheetControl on _SelectRideState {
     return quotes[rideId]?.tripMinutes ??
         quotes.values.map((q) => q.tripMinutes).whereType<int>().firstOrNull;
   }
-
-  int _estimatedTripMinutes() => estimatedTripMinutes(
-    GeoPoint(_pickupPosition.latitude, _pickupPosition.longitude),
-    GeoPoint(
-      widget.destinationPosition.latitude,
-      widget.destinationPosition.longitude,
-    ),
-  );
 
   /// The chosen pickup time of a scheduled ride, or null for "now".
   DateTime? get _scheduledPickup =>

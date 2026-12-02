@@ -78,11 +78,12 @@ class ScheduledRideBooking {
     }
     // route-eta-2026-12-01 (review round 2): the drop-off = pickup + the
     // server quote's trip time (was: + the pickup "N min" constant).
-    final dropoff = when.add(
-      Duration(
-        minutes: selection.authoritativeQuotes[ride.id]?.tripMinutes ?? 0,
-      ),
-    );
+    // Review round 3: only from the server quote's trip time; none = no
+    // drop-off is sent (never pickup + 0 or a constant).
+    final tripMinutes = selection.authoritativeQuotes[ride.id]?.tripMinutes;
+    final dropoff = tripMinutes == null
+        ? null
+        : when.add(Duration(minutes: tripMinutes));
     final quoted = quotedPrice(selection, ride.id);
     // A caller's price (the reviewed draft) must still be the quoted one.
     if (price != null &&

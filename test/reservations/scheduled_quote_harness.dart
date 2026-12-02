@@ -8,6 +8,7 @@ void adoptScheduledQuote(
   RideSelectionController selection,
   String rideId, {
   double? kr,
+  int? tripSeconds = 1500,
 }) {
   final price =
       kr ?? selection.priceFor(rideId, selection.rideById(rideId).price);
@@ -20,6 +21,8 @@ void adoptScheduledQuote(
       currency: 'SEK',
       expiresAt: DateTime.now().add(const Duration(minutes: 10)),
       signedPayload: 'test-signed',
+      // Review round 3: the server's trip time (the dropoff estimate).
+      tripSeconds: tripSeconds,
     ),
   );
 }

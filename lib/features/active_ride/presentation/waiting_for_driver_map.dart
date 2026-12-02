@@ -696,6 +696,17 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
     // POST /routes fallback is gone: the screen waits for the server's leg
     // (TripProjection.leg, re-read on every new eta.legVersion).
     if (!mounted || _routeKey != requestKey) return;
+    // Review round 3: the ride check still gets the trip's server road line
+    // (TripProjection.routePolyline) while no leg is stored.
+    final tripId = widget.rideId?.trim();
+    final tripLine = _inTrip && tripId != null && tripId.isNotEmpty
+        ? LegRouteHub.tripLineOf(tripId)
+        : null;
+    if (tripLine != null && tripLine.length > 2) {
+      widget.onTripRoute?.call([
+        for (final point in tripLine) GeoPoint(point.latitude, point.longitude),
+      ]);
+    }
     setState(() {
       _polylines = const <Polyline>{};
       _approximateRoute = false;

@@ -39,13 +39,13 @@ class ScheduledRideCheckout {
       scheduledPickupAt: when,
       // route-eta-2026-12-01 (owner): the drop-off is the pickup time plus
       // the quote's trip time (was: plus the pickup "N min" constant).
-      estimatedDropoffAt: when.add(
-        Duration(
-          minutes:
-              selection.authoritativeQuotes[ride.id]?.tripMinutes ??
-              ride.etaMin,
-        ),
-      ),
+      // Review round 3: only from the server quote's trip time; none = no
+      // drop-off time (never the pickup "N min" constant).
+      estimatedDropoffAt:
+          switch (selection.authoritativeQuotes[ride.id]?.tripMinutes) {
+            final int m => when.add(Duration(minutes: m)),
+            _ => null,
+          },
       pickup: pickup,
       destination: destination,
       categoryId: ride.id,

@@ -94,6 +94,7 @@ void main() {
   ({ApiRideRealtime rt, List<StreamController<List<int>>> streams}) follow({
     required Map<String, Object?> Function() read,
     Duration poll = const Duration(milliseconds: 20),
+    int Function()? status,
   }) {
     final streams = <StreamController<List<int>>>[];
     final rt = ApiRideRealtime(
@@ -104,6 +105,13 @@ void main() {
             final lines = StreamController<List<int>>();
             streams.add(lines);
             return http.StreamedResponse(lines.stream, 200);
+          }
+          final code = status?.call() ?? 200;
+          if (code != 200) {
+            return http.StreamedResponse(
+              Stream.value(utf8.encode('{"code":"TRIP_NOT_FOUND"}')),
+              code,
+            );
           }
           return http.StreamedResponse(
             Stream.value(utf8.encode(jsonEncode(read()))),
@@ -378,11 +386,96 @@ void main() {
       f.streams.single.add(
         utf8.encode(sse(locationEvent(2, legVersion: 1764583200))),
       );
-      async.elapse(const Duration(seconds: 1));
+      // Review round 3: the retries wait 1 s, 2 s, 4 s (never back to back),
+      // and the same version on later events starts nothing new.
+      async.elapse(const Duration(milliseconds: 900));
+      expect(reads, before + 1, reason: 'the first retry waits 1 s');
+      async.elapse(const Duration(milliseconds: 200));
+      expect(reads, before + 2);
+      async.elapse(const Duration(seconds: 2));
+      expect(reads, before + 3, reason: 'then 2 s');
+      for (var i = 3; i < 13; i++) {
+        f.streams.single.add(
+          utf8.encode(sse(locationEvent(i, legVersion: 1764583200))),
+        );
+      }
+      async.elapse(const Duration(seconds: 30));
       expect(reads, before + 4, reason: '1 re-read + 3 retries, no more');
       unawaited(sub.cancel());
       f.rt.dispose();
       async.flushMicrotasks();
     });
   });
+
+  // Review round 3: a 404 on a leg re-read is a blip; it never ends the ride.
+  test('404s on the leg re-reads never end the ride', () {
+    fakeAsync((async) {
+      var notFound = false;
+      var goodReads = 0;
+      final f = follow(
+        poll: const Duration(hours: 1),
+        read: () {
+          goodReads++;
+          return projection(
+            leg: {...pickupLegJson(), 'version': 9, 'legId': 'x'},
+          );
+        },
+        status: () => notFound ? 404 : 200,
+      );
+      final sub = f.rt.subscribe('trp_171').listen((_) {});
+      async.flushMicrotasks();
+      async.elapse(const Duration(milliseconds: 100));
+      notFound = true;
+      f.streams.single.add(
+        utf8.encode(sse(locationEvent(2, legVersion: 1764583200))),
+      );
+      async.elapse(const Duration(seconds: 30));
+      // The trip is back: a newer version is still read (the ride was not
+      // ended by the 404s).
+      notFound = false;
+      final before = goodReads;
+      f.streams.last.add(utf8.encode(sse(locationEvent(20, legVersion: 9))));
+      async.elapse(const Duration(seconds: 1));
+      expect(goodReads, before + 1, reason: 'still followed after 404s');
+      expect(LegRouteHub.legOf('trp_171')?.target, 'pickup');
+      unawaited(sub.cancel());
+      f.rt.dispose();
+      async.flushMicrotasks();
+    });
+  });
+
+  // Review round 3: a read with no usable leg (null, version 0, a 2-point
+  // line) drops the old leg; an old line is never kept.
+  for (final gone in <String, Map<String, Object?>? Function()>{
+    'leg null': () => null,
+    'version 0': () => {...pickupLegJson(), 'version': 0, 'legId': 'x'},
+    'a 2-point line': () => {
+      ...pickupLegJson(),
+      'polyline': encodeLine(const [carPoint, pickupPoint]),
+      'version': 7,
+      'legId': 'x',
+    },
+  }.entries) {
+    test('a re-read with ${gone.key} drops the old leg', () async {
+      Map<String, Object?>? leg = {
+        ...pickupLegJson(),
+        'version': 5,
+        'legId': 'x',
+      };
+      var version = 1;
+      final f = follow(
+        read: () =>
+            projection(version: version, sequence: version)..['leg'] = leg,
+      );
+      final sub = f.rt.subscribe('trp_171').listen((_) {});
+      addTearDown(sub.cancel);
+      await settle();
+      expect(LegRouteHub.legOf('trp_171'), isNotNull);
+      leg = gone.value();
+      version = 2;
+      await f.streams.single.close();
+      await settle(150);
+      expect(LegRouteHub.legOf('trp_171'), isNull);
+    });
+  }
 }

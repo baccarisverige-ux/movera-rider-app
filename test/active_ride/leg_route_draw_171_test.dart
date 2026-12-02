@@ -289,6 +289,21 @@ void main() {
     await unmount(tester);
   });
 
+  // Review round 3: with no car position yet (no stored leg can be cut),
+  // the ride check still gets the trip's server road line.
+  testWidgets('on trip with no car fix: the trip line still feeds the ride '
+      'check', (tester) async {
+    final fed = <List<GeoPoint>>[];
+    LegRouteHub.offerTripLine(tripId, dropoffLegPoints);
+    final t = tracking(RideStatus.tripInProgress, pickupPoint);
+    t.eta = const DriverEta(seconds: 240);
+    await pumpMap(tester, t, onTripRoute: fed.add);
+    expect(routeCalls, 0);
+    expect(fed, isNotEmpty);
+    expect(fed.last, hasLength(dropoffLegPoints.length));
+    await unmount(tester);
+  });
+
   // route-eta-2026-12-01 (coordinator: never drop the road line): the car
   // 500 m off keeps the stored road line, joined by a short connector from
   // the car, with no POST /routes (was: the old path).

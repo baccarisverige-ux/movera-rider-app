@@ -109,8 +109,9 @@ class SetPickupRide {
   /// Minutes until the driver reaches the pickup.
   final int etaMin;
 
-  /// Minutes from pickup to destination.
-  final int tripMinutes;
+  /// Minutes from pickup to destination (the server quote's; null = not
+  /// known, no arrival time is shown — review round 3).
+  final int? tripMinutes;
 }
 
 /// The fare from the server quote. [discountKr] is 0 without a promotion.
@@ -544,8 +545,13 @@ class _SetPickupPageState extends State<SetPickupPage>
       '${at.hour.toString().padLeft(2, '0')}:'
       '${at.minute.toString().padLeft(2, '0')}';
 
-  String get _arriveClock {
+  /// Review round 3: the arrival only from the server's numbers (trip time,
+  /// and for a ride now the pickup time too); null = not shown.
+  String? get _arriveClock {
+    final trip = widget.ride.tripMinutes;
+    if (trip == null) return null;
     final scheduled = widget.scheduledPickup;
+    if (scheduled == null && widget.ride.pickupMinutes == null) return null;
     final at = scheduled != null
         // rider-r5-9: real trip time in the pickup zone, as the date picker
         // estimates it, so a clock change between pickup and arrival holds.
@@ -555,13 +561,10 @@ class _SetPickupPageState extends State<SetPickupPage>
               widget.initialPosition.longitude,
             ).timeZone,
             scheduled,
-            Duration(minutes: widget.ride.tripMinutes),
+            Duration(minutes: trip),
           )
         : DateTime.now().add(
-            Duration(
-              minutes:
-                  (widget.ride.pickupMinutes ?? 0) + widget.ride.tripMinutes,
-            ),
+            Duration(minutes: widget.ride.pickupMinutes! + trip),
           );
     return _clock(at);
   }
@@ -571,13 +574,17 @@ class _SetPickupPageState extends State<SetPickupPage>
   String get _timesLine {
     final scheduled = widget.scheduledPickup;
     if (scheduled != null) {
-      return context.l10n.pickupAtArriveAt(_clock(scheduled), _arriveClock);
+      final arrive = _arriveClock;
+      return arrive == null
+          ? _clock(scheduled)
+          : context.l10n.pickupAtArriveAt(_clock(scheduled), arrive);
     }
     // route-eta-2026-12-01 (review round 2): only the server's pickup time;
     // without one the line is not shown.
     final pickup = widget.ride.pickupMinutes;
-    if (pickup == null) return '';
-    return context.l10n.driverArrivesInArriveAt('$pickup', _arriveClock);
+    final arrive = _arriveClock;
+    if (pickup == null || arrive == null) return '';
+    return context.l10n.driverArrivesInArriveAt('$pickup', arrive);
   }
 
   bool _isAwayFrom(LatLng a, LatLng b) =>
