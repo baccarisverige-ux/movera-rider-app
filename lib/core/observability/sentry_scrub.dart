@@ -316,8 +316,8 @@ void _scrubContexts(Contexts contexts) {
   }
 }
 
-/// beforeSend and beforeSendTransaction: the event is kept, only personal
-/// data goes; the user keeps its id only and the request is dropped.
+/// Second-layer helper, NOT used by beforeSend since round 5 (the allowlist in
+/// sentry_allow.dart rebuilds the event); kept for the scrub tests (Rule 21).
 T scrubSentryEvent<T extends SentryEvent>(T event) {
   final message = event.message;
   if (message != null) {

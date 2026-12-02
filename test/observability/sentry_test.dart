@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/core/observability/sentry_allow.dart';
 import 'package:movera_rider/core/observability/sentry_scrub.dart';
 import 'package:movera_rider/core/observability/sentry_start.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -409,6 +410,16 @@ void main() {
       expect(text.contains('"role":"rider"'), isTrue);
     },
   );
+
+  test('route templates keep only known segments; others are :x', () {
+    expect(
+      sentryPathTemplate(
+        'https://api.movera.se/api/v1/riders/rdr_1/trips?q=Anna',
+      ),
+      '/api/v1/riders/:x/trips',
+    );
+    expect(sentryPathTemplate('/places/anna/svensson'), '/places/:x/:x');
+  });
 }
 
 class _CaptureTransport implements Transport {

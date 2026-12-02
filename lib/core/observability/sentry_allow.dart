@@ -122,8 +122,116 @@ String? sentryFrameText(String? v) {
   return _frame.hasMatch(cut) ? cut : '[frame]';
 }
 
-/// A path as a template: no scheme, host, query or fragment; a segment that
-/// is not lowercase letters is :id.
+/// The only path segments kept in a template; every other segment is :x.
+const sentryRouteWords = <String>{
+  'account',
+  'admin',
+  'alerts',
+  'api',
+  'arrived',
+  'auth',
+  'autocomplete',
+  'bonus',
+  'calls',
+  'cancel',
+  'car',
+  'cars',
+  'chat',
+  'config',
+  'content',
+  'crashes',
+  'dashboard',
+  'devices',
+  'dispatch',
+  'documents',
+  'driver',
+  'drivers',
+  'earnings',
+  'end',
+  'errors',
+  'events',
+  'finance',
+  'finish',
+  'fleet',
+  'games',
+  'geocode',
+  'growth',
+  'health',
+  'healthz',
+  'help',
+  'history',
+  'home',
+  'invite',
+  'legal',
+  'live',
+  'locations',
+  'login',
+  'map',
+  'me',
+  'menu',
+  'messages',
+  'notifications',
+  'offer',
+  'offers',
+  'offline',
+  'onboarding',
+  'online',
+  'otp',
+  'path',
+  'payments',
+  'payouts',
+  'pickup',
+  'places',
+  'pricing',
+  'privacy',
+  'profile',
+  'promotion',
+  'promotions',
+  'push',
+  'quote',
+  'quotes',
+  'radar',
+  'rating',
+  'refresh',
+  'reports',
+  'reservations',
+  'reverse-geocode',
+  'rider',
+  'riders',
+  'route',
+  'routes',
+  'safety',
+  'search',
+  'sentry',
+  'settings',
+  'share',
+  'sign-in',
+  'sign-out',
+  'signup',
+  'sos',
+  'start',
+  'status',
+  'stream',
+  'support',
+  'team',
+  'telemetry',
+  'terms',
+  'ticket',
+  'tickets',
+  'traces',
+  'trip',
+  'trips',
+  'upgrade',
+  'upgrade-quote',
+  'v1',
+  'vehicles',
+  'wallet',
+  'zone',
+  'zones',
+};
+
+/// A path as a template: no scheme, host, query or fragment; a segment not
+/// in [sentryRouteWords] = :x.
 String? sentryPathTemplate(Object? raw) {
   if (raw is! String) return null;
   final path = raw
@@ -132,16 +240,11 @@ String? sentryPathTemplate(Object? raw) {
       .first
       .split('#')
       .first;
-  final t = path
+  return path
       .split('/')
       .take(12)
-      .map(
-        (s) => s.isEmpty || RegExp(r'^:?[a-z][a-z_-]{0,23}$').hasMatch(s)
-            ? s
-            : ':id',
-      )
+      .map((s) => s.isEmpty || sentryRouteWords.contains(s) ? s : ':x')
       .join('/');
-  return RegExp(r'^[/a-z0-9_:-]{0,120}$').hasMatch(t) ? t : null;
 }
 
 Breadcrumb? sentryAllowBreadcrumb(Breadcrumb? c) {
