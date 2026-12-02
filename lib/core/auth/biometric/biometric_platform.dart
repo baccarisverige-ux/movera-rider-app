@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:movera_rider/core/auth/biometric/biometric_sign_in.dart';
+import 'package:movera_rider/l10n/l10n.dart';
 
 /// Contract v0.18.189 (`contract.json#biometricSignIn.apps.storage`): the
 /// phone side of [BiometricSignIn] on iOS and Android.
@@ -62,12 +63,18 @@ class SecureBiometricVault implements BiometricVault {
           synchronizable: false,
           accessControlFlags: [AccessControlFlag.biometryCurrentSet],
         ),
-        aOptions: AndroidOptions.biometric(
-          enforceBiometrics: true,
-          biometricType: AndroidBiometricType.strongBiometricOnly,
-          storageNamespace: 'movera_bio',
-          biometricPromptTitle: reason,
-        ),
+        aOptions: androidOptions(reason),
+      );
+
+  /// The Keystore options; the prompt's cancel button is in the app's
+  /// language (Fable review 2026-12-02, A5).
+  static AndroidOptions androidOptions(String reason) =>
+      AndroidOptions.biometric(
+        enforceBiometrics: true,
+        biometricType: AndroidBiometricType.strongBiometricOnly,
+        storageNamespace: 'movera_bio',
+        biometricPromptTitle: reason,
+        biometricPromptNegativeButton: L10n.current.bioSigningInCancel,
       );
 
   @override
@@ -89,15 +96,16 @@ class SecureBiometricVault implements BiometricVault {
     }
   }
 
-  /// iOS: -128 user cancel, -25293 / -25300 the item cannot be used any more
-  /// (biometryCurrentSet after a new face or finger); Android: a cancelled
-  /// prompt, KeyPermanentlyInvalidatedException after a new enrolment.
+  /// iOS: -128 user cancel and -25293 a failed scan or a lockout (Fable
+  /// review 2026-12-02, A2: the token stays; stay on the screen); -25300 the
+  /// item cannot be used any more (biometryCurrentSet after a new face or
+  /// finger); Android: a cancelled prompt, KeyPermanentlyInvalidatedException
+  /// after a new enrolment.
   static Exception classify(PlatformException error) {
     final text = '${error.code} ${error.message ?? ''} ${error.details ?? ''}'
         .toLowerCase();
     if (text.contains('invalidated') ||
         text.contains('-25300') ||
-        text.contains('-25293') ||
         text.contains('not found')) {
       return const BiometricKeyChanged();
     }

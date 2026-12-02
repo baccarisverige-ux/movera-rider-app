@@ -28,13 +28,17 @@ class BiometricSignIn {
     required Future<String?> Function() accessToken,
     TargetPlatform? platform,
     bool? web,
+    DateTime Function()? now,
+    Future<String?> Function()? currentPhone,
   }) : _api = api,
        _device = device,
        _vault = vault,
        _prefs = prefs,
        _accessToken = accessToken,
        _platform = platform ?? defaultTargetPlatform,
-       _web = web ?? kIsWeb;
+       _web = web ?? kIsWeb,
+       _now = now ?? DateTime.now,
+       _currentPhone = currentPhone;
 
   /// The app's one instance (set in `main.dart` on a live build); null in
   /// the demo, on the web and in tests that do not need it.
@@ -68,6 +72,15 @@ class BiometricSignIn {
   static const _onKey = 'movera_bio_on';
   static const _offersKey = 'movera_bio_offers';
   static const _subjectKey = 'movera_bio_subject';
+  static const _laterAtKey = 'movera_bio_later_at';
+  static const _askAgainShownKey = 'movera_bio_ask_again_shown';
+  static const _askAgainDaysKey = 'movera_bio_ask_again_days';
+  static const _autoScanKey = 'movera_bio_auto_scan';
+
+  /// `contract.json#configDefaults.biometricSignIn.askAgainDays` and
+  /// `biometricSignIn.askAgainDaysRange` (owner 2026-12-02 answer 3).
+  static const askAgainDaysDefault = 30;
+  static const askAgainDaysRange = (7, 180);
 
   final ApiClient _api;
   final BiometricDevice _device;
@@ -76,6 +89,11 @@ class BiometricSignIn {
   final Future<String?> Function() _accessToken;
   final TargetPlatform _platform;
   final bool _web;
+  final DateTime Function() _now;
+
+  /// The signed-in person's phone, for the masked number on every enrol
+  /// (Fable review 2026-12-02, A6: people already signed in too).
+  final Future<String?> Function()? _currentPhone;
 
   /// An SMS sign-in happened since the app started (no choice screen on open).
   bool _smsThisRun = false;
@@ -98,6 +116,14 @@ class BiometricSignIn {
       return null;
     }
   }
+
+  /// Owner 2026-12-02 "Yes, automatic" (`apps.autoScan`): the scan starts by
+  /// itself on the sign-in screen; the admin's last value (on when never told).
+  Future<bool> autoScan() async => await _prefs.read(_autoScanKey) != '0';
+
+  /// The install id (also sent as X-Movera-Device on the SMS and Apple /
+  /// Google sign-in; Fable review 2026-12-02, S1).
+  Future<String> installId() => _deviceId();
 
   /// True while this phone keeps a token (the switch shows on).
   Future<bool> isOn() async => _mobile && await _prefs.read(_onKey) == '1';
@@ -140,10 +166,38 @@ class BiometricSignIn {
   /// app open; never again after the answer, never right after an SMS sign-in.
   Future<bool> shouldAskOnOpen() async {
     if (!_mobile || _smsThisRun || await isOn()) return false;
-    if (await _prefs.read(_askedOnOpenKey) == '1') return false;
-    final offers = int.tryParse(await _prefs.read(_offersKey) ?? '') ?? 0;
-    if (offers > 0) return false;
+    if (!await _askAgainDue()) {
+      if (await _prefs.read(_askedOnOpenKey) == '1') return false;
+      final offers = int.tryParse(await _prefs.read(_offersKey) ?? '') ?? 0;
+      if (offers > 0) return false;
+    }
     return await method() != null;
+  }
+
+  /// Owner 2026-12-02 answer 3 (`contract.json#biometricSignIn.apps.askAgain`):
+  /// after "Ställ in senare" or ‹ Tillbaka the choice screen comes ONCE more,
+  /// askAgainDays (the admin's, from the status answer; default 30) later.
+  Future<bool> _askAgainDue() async {
+    if (await _prefs.read(_declinedKey) == '1') return false;
+    if (await _prefs.read(_askAgainShownKey) == '1') return false;
+    final at = int.tryParse(await _prefs.read(_laterAtKey) ?? '');
+    if (at == null) return false;
+    final days =
+        int.tryParse(await _prefs.read(_askAgainDaysKey) ?? '') ??
+        askAgainDaysDefault;
+    final since = _now().difference(
+      DateTime.fromMillisecondsSinceEpoch(at, isUtc: true),
+    );
+    return since >= Duration(days: days);
+  }
+
+  /// "Ställ in senare" or ‹ Tillbaka on the choice screen: the first time,
+  /// asked once more after askAgainDays; the second time, never again.
+  Future<void> later() async {
+    if (await _prefs.read(_laterAtKey) != null) return neverAsk();
+    await _prefs.write(_laterAtKey, '${_now().millisecondsSinceEpoch}');
+    await _prefs.write(_offersKey, '$offersMax');
+    await _prefs.write(_askedOnOpenKey, '1');
   }
 
   /// v0.18.195 (`apps.choice`): "Använd inte Face ID" / "Ställ in senare i
@@ -172,6 +226,15 @@ class BiometricSignIn {
           'declined': await _prefs.read(_declinedKey) == '1',
         },
       );
+      final days = answer['askAgainDays'];
+      if (days is int &&
+          days >= askAgainDaysRange.$1 &&
+          days <= askAgainDaysRange.$2) {
+        await _prefs.write(_askAgainDaysKey, '$days');
+      }
+      // Owner 2026-12-02 "Yes, automatic": kept for when the app is signed out.
+      final auto = answer['autoScan'];
+      if (auto is bool) await _prefs.write(_autoScanKey, auto ? '1' : '0');
       return answer['askScreen'] == true;
     } catch (_) {
       return false;
@@ -180,6 +243,10 @@ class BiometricSignIn {
 
   /// The choice screen was shown on open: never asked again on open.
   Future<void> askedOnOpen() async {
+    // The second ask after "Ställ in senare" is the last one.
+    if (await _prefs.read(_laterAtKey) != null) {
+      await _prefs.write(_askAgainShownKey, '1');
+    }
     await _prefs.write(_askedOnOpenKey, '1');
     await offered();
   }
@@ -266,15 +333,33 @@ class BiometricSignIn {
     }
     await _prefs.write(_onKey, '1');
     await _prefs.write(_subjectKey, subjectOf(await _accessToken()));
+    // Fable review 2026-12-02 (A6): the masked number for "Välkommen tillbaka".
+    try {
+      final phone = await _currentPhone?.call();
+      if (phone != null) await rememberPhone(phone);
+    } catch (error) {
+      AppLog.warning(
+        'auth.biometric',
+        extra: {'detail': 'masked phone not kept: ${error.runtimeType}'},
+      );
+    }
     return true;
   }
 
   /// The app opens with no session (or the session ended by itself): the
   /// phone's scan unlocks the token, then a new session. [save] keeps the
   /// session the way an SMS sign-in does (`AuthRepository`).
+  ///
+  /// Owner 2026-12-02 (`apps.signingIn`): [onScanned] runs once the scan
+  /// unlocked the token, before the server call (the screen shows "Loggar
+  /// in…"). When [cancelled] answers true after the server answered (Avbryt),
+  /// the next token is still kept (the old one is now spent, Fable review S2)
+  /// but no session is opened.
   Future<BiometricUnlock> unlock({
     required String reason,
     required Future<Object> Function(Map<String, dynamic> session) save,
+    void Function()? onScanned,
+    bool Function()? cancelled,
   }) async {
     if (!await isOn()) return const BiometricUnlock.off();
     final String? token;
@@ -296,6 +381,7 @@ class BiometricSignIn {
       await forget();
       return const BiometricUnlock.changed();
     }
+    onScanned?.call();
     final Map<String, dynamic> answer;
     try {
       answer = await _api.post(
@@ -316,7 +402,6 @@ class BiometricSignIn {
       return const BiometricUnlock.offline();
     }
     final next = answer['biometricToken'];
-    final result = await save(answer);
     if (next is String && next.isNotEmpty) {
       try {
         await _vault.write(next, reason: reason);
@@ -331,6 +416,8 @@ class BiometricSignIn {
         await forget();
       }
     }
+    if (cancelled?.call() ?? false) return const BiometricUnlock.cancelled();
+    final result = await save(answer);
     return BiometricUnlock.ok(result);
   }
 
@@ -370,14 +457,14 @@ class BiometricSignIn {
   Future<String> _deviceId() async {
     final kept = await _prefs.read(_deviceIdKey);
     if (kept != null && RegExp(r'^[A-Za-z0-9_-]{16,64}$').hasMatch(kept)) {
-      return kept;
+      return ApiClient.installId = kept;
     }
     final random = Random.secure();
     const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
     final id =
         'rdr-${List.generate(32, (_) => chars[random.nextInt(chars.length)]).join()}';
     await _prefs.write(_deviceIdKey, id);
-    return id;
+    return ApiClient.installId = id;
   }
 
   static String _why(Object error) => error is ApiError

@@ -121,19 +121,20 @@ void main() {
     // Owner 2026-11-30 (adjust pickup on the cancel sheets): + adjustPickupInstead.
     // v0.18.192 (searching sheet v2 + other sheets): + 22 texts (searching_sheet area).
     // v0.18.195 (job 0.18.189 Face ID sign-in): + 19 bio* texts (biometric area),
-    // incl. the Face ID block and the choice screen (owner 2026-12-02).
+    // incl. the Face ID block and the choice screen (owner 2026-12-02);
+    // + 6 (ask again, Klart!, Loggar in…, Avbryt, the error line; owner 2026-12-02).
     const before = {
       'en': (
-        '4179f316abf1d0e1f2568bd12bc79d959f0c13b96303e0a89a15c49de333b16b',
-        2651,
+        '801c77e5651f1a520e023d8309d5c84d7a8d1cd473f0d78a055958449c23f61e',
+        2663,
       ),
       'fr': (
-        '860009dea8690eda9cdcc9ed0ebe2b5f1d3b45d99b314a7fe9a2817cacfad426',
-        1982,
+        'e52347d3cff487b7481ea3e157e742ccc44ac5e1149c3ed8acc7568ccc69fc1a',
+        1988,
       ),
       'sv': (
-        'a6160fbebb99e60d6bed31cd12541c77bfb853a7474b889114cb480e81852900',
-        1982,
+        'd9d6214fa36589e161607b55a7274d375d1ebbfb3f28693a3e104c49300f2107',
+        1988,
       ),
     };
     for (final lang in _langs) {

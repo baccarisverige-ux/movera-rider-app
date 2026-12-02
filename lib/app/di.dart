@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:movera_rider/core/realtime/call_events.dart';
 import 'package:movera_rider/core/auth/biometric/biometric_platform.dart';
@@ -172,7 +173,14 @@ class AppScope {
         vault: SecureBiometricVault(),
         prefs: SecureBiometricPrefs(),
         accessToken: tokens.readAccess,
+        // Fable review 2026-12-02 (A6): the masked number on every enrol.
+        currentPhone: () async {
+          final phone = (await api.get('/api/v1/rider/profile'))['phone'];
+          return phone is String ? phone : null;
+        },
       );
+      // The install id goes on the next SMS / Apple / Google sign-in (S1).
+      unawaited(BiometricSignIn.instance!.installId());
     }
 
     if (environment.isReleaseLike) {

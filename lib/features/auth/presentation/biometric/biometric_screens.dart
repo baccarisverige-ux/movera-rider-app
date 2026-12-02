@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -236,14 +237,15 @@ Future<void> offerBiometricSignIn(
 }
 
 /// What the choice screen answered.
-enum BiometricChoice { use, never }
+enum BiometricChoice { use, never, later }
 
 /// v0.18.195 (owner 2026-12-02 "Yes, build this", mockup
 /// plan/screens-2026-12-02/face-id/mockup-faceid-choice-style.png,
 /// `contract.json#biometricSignIn.apps.choice`): the full Face ID screen in
 /// the Movera design. "Använd Face ID": the system's own scan, then enrol.
-/// "Använd inte Face ID" or "Ställ in senare i Inställningar": never asked
-/// again (the settings switch can still turn it on). "Tillbaka": closes.
+/// "Använd inte Face ID": never asked again (the settings switch can still
+/// turn it on). "Ställ in senare i Inställningar" or "Tillbaka": asked once
+/// more after askAgainDays, then never (owner 2026-12-02 answer 3).
 Future<void> showBiometricChoice(
   BuildContext context,
   BiometricSignIn bio,
@@ -253,18 +255,24 @@ Future<void> showBiometricChoice(
   final choice = await Navigator.of(context).push<BiometricChoice>(
     MaterialPageRoute(
       fullscreenDialog: true,
-      builder: (_) => BiometricChoiceScreen(method: method),
+      builder: (_) => BiometricChoiceScreen(
+        method: method,
+        onUse: () => bio.enable(reason: L10n.current.bioSystemReason),
+      ),
     ),
   );
   switch (choice) {
     case BiometricChoice.use:
-      await bio.enable(reason: L10n.current.bioSystemReason);
+      // Turned on by the screen itself (the success flow).
+      break;
     case BiometricChoice.never:
       await bio.neverAsk();
       // The server learns it, so the one-time push never goes to this person.
       unawaited(bio.reportStatus());
+    case BiometricChoice.later:
     case null:
-      break;
+      await bio.later();
+      unawaited(bio.reportStatus());
   }
 }
 
@@ -280,9 +288,89 @@ TextStyle _choiceFont(
   height: height,
 );
 
-class BiometricChoiceScreen extends StatelessWidget {
-  const BiometricChoiceScreen({super.key, required this.method});
+class BiometricChoiceScreen extends StatefulWidget {
+  const BiometricChoiceScreen({super.key, required this.method, this.onUse});
   final BiometricMethod? method;
+
+  /// "Använd Face ID": the system scan and enrol; true when it is on. With
+  /// it the screen shows the success flow itself (owner 2026-12-02).
+  final Future<bool> Function()? onUse;
+
+  @override
+  State<BiometricChoiceScreen> createState() => _BiometricChoiceScreenState();
+}
+
+class _BiometricChoiceScreenState extends State<BiometricChoiceScreen> {
+  BiometricMethod? get method => widget.method;
+
+  /// The system scan runs: the big glyph is faded out (its space kept).
+  bool _scanning = false;
+
+  /// The scan worked: "Klart!" in place of the glyph for about 1.5 s.
+  bool _done = false;
+
+  /// Owner 2026-12-02 "Yes, build this" (video-faceid-success-text.mp4, the
+  /// glyph fully gone per the correction): fade out in 300 ms while the
+  /// system scan runs (iOS draws its own in the Dynamic Island); success:
+  /// "Klart!" + the green line, 1.5 s, then on; cancel or failure: back.
+  Future<void> _use() async {
+    final onUse = widget.onUse;
+    if (onUse == null) {
+      Navigator.of(context).pop(BiometricChoice.use);
+      return;
+    }
+    if (_scanning || _done) return;
+    setState(() => _scanning = true);
+    final ok = await onUse();
+    if (!mounted) return;
+    setState(() {
+      _scanning = false;
+      _done = ok;
+    });
+    if (!ok) return;
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    if (mounted) Navigator.of(context).pop(BiometricChoice.use);
+  }
+
+  Widget _glyphArea(bool face) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 72),
+    child: _done
+        ? Column(
+            key: const ValueKey('bio-choice-done'),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                L10n.current.bioDoneTitle,
+                textAlign: TextAlign.center,
+                style: _choiceFont(
+                  25,
+                  FontWeight.w700,
+                  const Color(0xFF111111),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                face
+                    ? L10n.current.bioDoneBodyFace
+                    : L10n.current.bioDoneBodyFinger,
+                textAlign: TextAlign.center,
+                style: _choiceFont(15, FontWeight.w500, _riderGreen),
+              ),
+            ],
+          )
+        : Center(
+            child: AnimatedOpacity(
+              key: const ValueKey('bio-choice-glyph'),
+              opacity: _scanning ? 0 : 1,
+              duration: const Duration(milliseconds: 300),
+              child: BiometricGlyph(
+                method: method,
+                color: _riderGreen,
+                size: 72,
+              ),
+            ),
+          ),
+  );
 
   void _privacy(BuildContext context) => showDialog<void>(
     context: context,
@@ -334,7 +422,8 @@ class BiometricChoiceScreen extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: TextButton(
                     key: const ValueKey('bio-choice-back'),
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () =>
+                        Navigator.of(context).pop(BiometricChoice.later),
                     style: TextButton.styleFrom(
                       foregroundColor: _riderGreen,
                       padding: EdgeInsets.zero,
@@ -351,13 +440,7 @@ class BiometricChoiceScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const SizedBox(height: 36),
-                        Center(
-                          child: BiometricGlyph(
-                            method: method,
-                            color: _riderGreen,
-                            size: 72,
-                          ),
-                        ),
+                        _glyphArea(face),
                         const SizedBox(height: 22),
                         Text(
                           L10n.current.bioQuickButton(name),
@@ -405,8 +488,7 @@ class BiometricChoiceScreen extends StatelessWidget {
                           ),
                           title: L10n.current.bioChoiceUseTitle(name),
                           line: L10n.current.bioOptInBody,
-                          onTap: () =>
-                              Navigator.of(context).pop(BiometricChoice.use),
+                          onTap: _use,
                         ),
                         const SizedBox(height: 12),
                         _ChoiceCard(
@@ -425,7 +507,7 @@ class BiometricChoiceScreen extends StatelessWidget {
                   child: TextButton(
                     key: const ValueKey('bio-choice-later'),
                     onPressed: () =>
-                        Navigator.of(context).pop(BiometricChoice.never),
+                        Navigator.of(context).pop(BiometricChoice.later),
                     style: TextButton.styleFrom(
                       foregroundColor: const Color(0xFF111111),
                     ),
@@ -564,8 +646,14 @@ class BiometricQuick {
 /// art, logo, language, steps) and only its bottom block changes:
 /// "Välkommen tillbaka" + the masked number, a black "Logga in med Face ID"
 /// button (the system's own scan) and a white "Annan metod" button (today's
-/// block, with a small way back). No scan starts by itself; a cancel or a
-/// failed scan stays here.
+/// block, with a small way back). A cancel or a failed scan stays here.
+///
+/// Owner 2026-12-02: "Yes, automatic" (`apps.autoScan`, admin setting): the
+/// scan starts by itself once this screen is fully shown in the foreground,
+/// once per showing (no loop). "Blur it" (`apps.scanBlur`): a white frosted
+/// blur while the system scan checks. "Yes, build this" (`apps.signingIn`):
+/// after the scan, a green spinner, "Loggar in…" and Avbryt while the server
+/// signs in; Avbryt or a server error goes back here (an error with a line).
 class BiometricUnlockGate extends StatefulWidget {
   const BiometricUnlockGate({
     super.key,
@@ -595,6 +683,29 @@ class _BiometricUnlockGateState extends State<BiometricUnlockGate> {
   String? _phone;
   bool _busy = false;
 
+  /// The system scan checks: the screen is blurred.
+  bool _scanning = false;
+
+  /// The scan worked and the server signs in: "Loggar in…" + Avbryt.
+  bool _signingIn = false;
+
+  /// Avbryt was tapped for the run in flight.
+  bool _cancelRequested = false;
+
+  /// The last Face ID sign-in got no answer or a server error.
+  bool _error = false;
+
+  /// The automatic scan ran (or is waiting) for this showing.
+  bool _autoTried = false;
+  Future<void>? _inFlight;
+  AppLifecycleListener? _lifecycle;
+
+  @override
+  void dispose() {
+    _lifecycle?.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -618,26 +729,98 @@ class _BiometricUnlockGateState extends State<BiometricUnlockGate> {
     }
     _method = await bio.method();
     _phone = await bio.maskedPhone();
-    if (mounted) setState(() => _phase = _Phase.quick);
+    final auto = await bio.autoScan();
+    if (!mounted) return;
+    setState(() => _phase = _Phase.quick);
+    if (auto) _autoStartWhenShown();
+  }
+
+  /// Owner 2026-12-02 "Yes, automatic": once the route is fully shown and the
+  /// app is in the foreground (iOS shows Face ID only then), once.
+  void _autoStartWhenShown() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _autoTried || _phase != _Phase.quick) return;
+      final animation = ModalRoute.of(context)?.animation;
+      if (animation != null && animation.status != AnimationStatus.completed) {
+        void shown(AnimationStatus status) {
+          if (status != AnimationStatus.completed) return;
+          animation.removeStatusListener(shown);
+          _autoStartWhenShown();
+        }
+
+        animation.addStatusListener(shown);
+        return;
+      }
+      final state = WidgetsBinding.instance.lifecycleState;
+      if (state != null && state != AppLifecycleState.resumed) {
+        _lifecycle ??= AppLifecycleListener(
+          onResume: () {
+            _lifecycle?.dispose();
+            _lifecycle = null;
+            _autoStartWhenShown();
+          },
+        );
+        return;
+      }
+      _autoTried = true;
+      unawaited(_unlock());
+    });
   }
 
   Future<void> _unlock() async {
     if (_busy) return;
-    setState(() => _busy = true);
-    final result = await widget.auth.unlockWithBiometrics(
-      _bio!,
-      reason: L10n.current.bioSystemReason,
-    );
+    // A cancelled run still finishing keeps the next token first (S2).
+    final previous = _inFlight;
+    if (previous != null) await previous;
     if (!mounted) return;
-    setState(() => _busy = false);
+    final run = Completer<void>();
+    _inFlight = run.future;
+    setState(() {
+      _busy = true;
+      _scanning = true;
+      _signingIn = false;
+      _cancelRequested = false;
+      _error = false;
+    });
+    final BiometricUnlock result;
+    try {
+      result = await widget.auth.unlockWithBiometrics(
+        _bio!,
+        reason: L10n.current.bioSystemReason,
+        onScanned: () {
+          if (mounted) {
+            setState(() {
+              _scanning = false;
+              _signingIn = true;
+            });
+          }
+        },
+        cancelled: () => _cancelRequested,
+      );
+    } finally {
+      run.complete();
+      _inFlight = null;
+    }
+    if (!mounted) return;
+    final dropped = _cancelRequested;
+    setState(() {
+      _busy = false;
+      _scanning = false;
+      _signingIn = false;
+      _cancelRequested = false;
+    });
+    if (dropped && result.state != BiometricUnlockState.off) return;
     switch (result.state) {
       case BiometricUnlockState.ok:
         await (widget.onSignedIn ?? _riderEnter)(context);
       case BiometricUnlockState.off:
         setState(() => _phase = _Phase.sms);
-      // A cancel, a failed scan or no answer: stay on this screen.
-      case BiometricUnlockState.cancelled || BiometricUnlockState.offline:
+      // A cancel or a failed scan: stay on this screen.
+      case BiometricUnlockState.cancelled:
         break;
+      // No answer or a server error: stay, with a short line.
+      case BiometricUnlockState.offline:
+        setState(() => _error = true);
       case BiometricUnlockState.changed:
         setState(() => _phase = _Phase.changed);
       case BiometricUnlockState.refused:
@@ -646,6 +829,30 @@ class _BiometricUnlockGateState extends State<BiometricUnlockGate> {
   }
 
   void _sms() => setState(() => _phase = _Phase.sms);
+
+  /// Avbryt under "Loggar in…": back to the clear screen at once; the answer
+  /// still in flight only keeps the next token.
+  void _cancelSigningIn() => setState(() {
+    _cancelRequested = true;
+    _signingIn = false;
+    _busy = false;
+  });
+
+  Widget _blurred(Widget screen) => Stack(
+    children: [
+      screen,
+      if (_scanning)
+        Positioned.fill(
+          child: ClipRect(
+            key: const ValueKey('bio-scan-blur'),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+              child: ColoredBox(color: Colors.white.withValues(alpha: 0.45)),
+            ),
+          ),
+        ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -659,16 +866,21 @@ class _BiometricUnlockGateState extends State<BiometricUnlockGate> {
           back: (_) => const SizedBox.shrink(),
         ),
       ),
-      _Phase.quick => widget.signIn(
-        BiometricQuick(
-          block: (onOtherMethod) => BiometricQuickBlock(
-            method: _method,
-            maskedPhone: _phone,
-            busy: _busy,
-            onUnlock: _unlock,
-            onOtherMethod: onOtherMethod,
+      _Phase.quick => _blurred(
+        widget.signIn(
+          BiometricQuick(
+            block: (onOtherMethod) => _signingIn
+                ? BiometricSigningInBlock(onCancel: _cancelSigningIn)
+                : BiometricQuickBlock(
+                    method: _method,
+                    maskedPhone: _phone,
+                    busy: _busy,
+                    error: _error ? L10n.current.bioSignInError : null,
+                    onUnlock: () => unawaited(_unlock()),
+                    onOtherMethod: onOtherMethod,
+                  ),
+            back: (onBack) => BiometricBackLink(method: _method, onTap: onBack),
           ),
-          back: (onBack) => BiometricBackLink(method: _method, onTap: onBack),
         ),
       ),
       _ => KeyedSubtree(
@@ -702,11 +914,15 @@ class BiometricQuickBlock extends StatelessWidget {
     required this.busy,
     required this.onUnlock,
     required this.onOtherMethod,
+    this.error,
   });
 
   final BiometricMethod? method;
   final String? maskedPhone;
   final bool busy;
+
+  /// A short line when the last Face ID sign-in failed on the server side.
+  final String? error;
   final VoidCallback onUnlock;
   final VoidCallback onOtherMethod;
 
@@ -728,6 +944,14 @@ class BiometricQuickBlock extends StatelessWidget {
         ),
       ],
       const SizedBox(height: 22),
+      if (error != null) ...[
+        Text(
+          error!,
+          key: const ValueKey('bio-quick-error'),
+          style: _font(14, FontWeight.w500, const Color(0xFFB3261E)),
+        ),
+        const SizedBox(height: 10),
+      ],
       Semantics(
         button: true,
         label: L10n.current.bioQuickButton(biometricMethodName(method)),
@@ -776,6 +1000,56 @@ class BiometricQuickBlock extends StatelessWidget {
           ),
           child: Text(
             L10n.current.bioOtherMethod,
+            style: _font(16, FontWeight.w600, _riderInk),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// Owner 2026-12-02 (mockup-faceid-login-flow-wait.png, `apps.signingIn`):
+/// the bottom block while the server signs in after the scan: a green
+/// spinner, "Loggar in…" and a white Avbryt button.
+class BiometricSigningInBlock extends StatelessWidget {
+  const BiometricSigningInBlock({super.key, required this.onCancel});
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    key: const ValueKey('bio-signing-in'),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SizedBox(height: 8),
+      const Center(
+        child: SizedBox(
+          width: 34,
+          height: 34,
+          child: CircularProgressIndicator(strokeWidth: 3, color: _riderGreen),
+        ),
+      ),
+      const SizedBox(height: 14),
+      Text(
+        L10n.current.bioSigningIn,
+        textAlign: TextAlign.center,
+        style: _font(17, FontWeight.w600, _riderInk),
+      ),
+      const SizedBox(height: 22),
+      SizedBox(
+        height: 52,
+        child: OutlinedButton(
+          key: const ValueKey('bio-signing-in-cancel'),
+          onPressed: onCancel,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: _riderInk,
+            backgroundColor: Colors.white,
+            side: const BorderSide(color: _riderLine, width: 1.2),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+          child: Text(
+            L10n.current.bioSigningInCancel,
             style: _font(16, FontWeight.w600, _riderInk),
           ),
         ),

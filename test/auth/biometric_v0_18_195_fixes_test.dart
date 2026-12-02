@@ -98,13 +98,15 @@ void main() {
 
   group('the Face ID block on today\'s sign-in screen (mockup v3)', () {
     testWidgets(
-      'kept token: Välkommen tillbaka + masked number; no scan by itself; the button scans and goes in',
+      'kept token, autoScan off (admin): Välkommen tillbaka + masked number; no scan by itself; the button scans and goes in',
       (tester) async {
         final w = World();
         await tester.runAsync(() async {
           await w.bio.rememberPhone('+46701234567');
           await w.bio.enable(reason: 'x');
         });
+        // autoScan off (owner 2026-12-02: on by default).
+        w.prefs.values['movera_bio_auto_scan'] = '0';
         SignedOutNotice.sessionRefused('session_expired');
         var entered = 0;
         await tester.pumpWidget(
@@ -155,6 +157,7 @@ void main() {
       (tester) async {
         final w = World();
         await tester.runAsync(() => w.bio.enable(reason: 'x'));
+        w.prefs.values['movera_bio_auto_scan'] = '0';
         await tester.pumpWidget(
           host(
             BiometricUnlockGate(auth: w.auth, service: w.bio, signIn: today),
@@ -253,12 +256,12 @@ void main() {
     });
 
     testWidgets(
-      'Använd inte Face ID / Ställ in senare: never again, and the server hears declined',
+      'Använd inte Face ID: never again, and the server hears declined',
       (tester) async {
         final w = World();
         await openHome(tester, w);
         await tester.runAsync(() async {
-          await tester.tap(find.byKey(const ValueKey('bio-choice-later')));
+          await tester.tap(find.byKey(const ValueKey('bio-choice-no')));
           await Future<void>.delayed(const Duration(milliseconds: 80));
         });
         await tester.pumpAndSettle();

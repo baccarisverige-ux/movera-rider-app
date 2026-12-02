@@ -173,5 +173,29 @@
   "bioOtherMethod": "Other method",
   "@bioOtherMethod": {
     "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID sign-in block, rider app)."
+  },
+  "bioDoneTitle": "Done!",
+  "@bioDoneTitle": {
+    "description": "Owner 2026-12-02: the choice screen after a successful scan, in place of the glyph (bold, black), about 1.5 s."
+  },
+  "bioDoneBodyFace": "Now you sign in with just your face.",
+  "@bioDoneBodyFace": {
+    "description": "Owner 2026-12-02: the green line under bioDoneTitle (face method)."
+  },
+  "bioDoneBodyFinger": "Now you sign in with just your fingerprint.",
+  "@bioDoneBodyFinger": {
+    "description": "The green line under bioDoneTitle on a fingerprint phone (the face line would be wrong there)."
+  },
+  "bioSigningIn": "Signing in…",
+  "@bioSigningIn": {
+    "description": "Owner 2026-12-02 (mockup-faceid-login-flow-wait.png): under the green spinner while the server signs in after the scan."
+  },
+  "bioSigningInCancel": "Cancel",
+  "@bioSigningInCancel": {
+    "description": "The white button under \"Signing in…\" (back to the sign-in screen); also the cancel button of the Android biometric prompt."
+  },
+  "bioSignInError": "Could not sign in. Try again.",
+  "@bioSignInError": {
+    "description": "The short line on the sign-in screen when the Face ID sign-in got no answer or a server error."
   }
 }

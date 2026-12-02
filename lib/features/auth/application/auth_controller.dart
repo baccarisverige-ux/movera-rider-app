@@ -78,6 +78,8 @@ class AuthController {
       name: token.name,
     );
     if (result is ProviderSignedIn) {
+      // Fable review 2026-12-02 (A4): the shared-phone guard, as after SMS.
+      await afterProviderSignIn();
       final owed = await _enterSession(provider: provider);
       if (owed != null) await PendingRiderName.mark(owed);
       unawaited(_registerPushBestEffort());
@@ -145,10 +147,14 @@ class AuthController {
   Future<BiometricUnlock> unlockWithBiometrics(
     BiometricSignIn biometrics, {
     required String reason,
+    void Function()? onScanned,
+    bool Function()? cancelled,
   }) async {
     final result = await biometrics.unlock(
       reason: reason,
       save: _auth.saveBiometricSession,
+      onScanned: onScanned,
+      cancelled: cancelled,
     );
     if (result.state == BiometricUnlockState.ok) {
       lastChallenge = null;
@@ -157,6 +163,13 @@ class AuthController {
       unawaited(_registerPushBestEffort());
     }
     return result;
+  }
+
+  /// Fable review 2026-12-02 (A4): after an Apple / Google sign-in, a Face ID
+  /// token kept for ANOTHER account on this phone is forgotten (a shared
+  /// phone), exactly as after an SMS sign-in.
+  Future<void> afterProviderSignIn() async {
+    await BiometricSignIn.instance?.afterSmsSignIn();
   }
 
   /// Contract v0.15.0 (decision 5): `POST /auth/waitlist`.

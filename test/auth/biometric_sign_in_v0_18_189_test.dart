@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -27,11 +28,14 @@ class FakeDevice implements BiometricDevice {
   BiometricMethod? has = BiometricMethod.faceId;
   bool answer = true;
   int confirms = 0;
+  Completer<bool>? hold;
   @override
   Future<BiometricMethod?> method({required bool ios}) async => has;
   @override
   Future<bool> confirm(String reason) async {
     confirms++;
+    // Owner 2026-12-02 success flow: a test can hold the system scan open.
+    if (hold != null) return hold!.future;
     return answer;
   }
 }
@@ -40,12 +44,15 @@ class FakeVault implements BiometricVault {
   String? token;
   Exception? readError;
   int reads = 0;
+  // A test can hold the system scan open.
+  Completer<void>? hold;
   @override
   Future<void> write(String token, {required String reason}) async =>
       this.token = token;
   @override
   Future<String?> read({required String reason}) async {
     reads++;
+    if (hold != null) await hold!.future;
     if (readError != null) throw readError!;
     return token;
   }
@@ -68,6 +75,13 @@ class World {
   int refreshStatus;
   String? refreshReason;
   bool askScreen = true;
+  // Owner 2026-12-02 answer 3: the admin's askAgainDays and the phone's clock.
+  int askAgainDays = 30;
+  // Owner 2026-12-02 "Yes, automatic" / the "Loggar in…" wait / Fable review.
+  bool autoScan = true;
+  Completer<void>? refreshHold;
+  final headers = <String, Map<String, String>>{};
+  DateTime now = DateTime.utc(2026, 12, 2, 12);
   final calls = <String>[];
   final bodies = <String, Map<String, dynamic>>{};
   final device = FakeDevice();
@@ -79,6 +93,7 @@ class World {
     client: MockClient((request) async {
       final path = request.url.path;
       calls.add(path);
+      headers[path] = request.headers;
       bodies[path] = request.body.isEmpty
           ? {}
           : jsonDecode(request.body) as Map<String, dynamic>;
@@ -92,6 +107,7 @@ class World {
           'createdAt': '2026-11-29T10:00:00Z',
         };
       } else if (path.endsWith('/auth/biometric/refresh')) {
+        if (refreshHold != null) await refreshHold!.future;
         status = refreshStatus;
         body = status == 200
             ? {
@@ -110,7 +126,12 @@ class World {
         status = 204;
       } else if (path.endsWith('/auth/biometric/status')) {
         // v0.18.195 (`status`): the country's switches.
-        body = {'enabled': true, 'askScreen': askScreen};
+        body = {
+          'enabled': true,
+          'askScreen': askScreen,
+          'askAgainDays': askAgainDays,
+          'autoScan': autoScan,
+        };
       }
       return http.Response(
         status == 204 ? '' : jsonEncode(body),
@@ -132,7 +153,20 @@ class World {
     accessToken: tokens.readAccess,
     platform: TargetPlatform.iOS,
     web: false,
+    now: () => now,
   );
+  BiometricSignIn bioWithPhone(Future<String?> Function() phone) =>
+      BiometricSignIn(
+        api: api,
+        device: device,
+        vault: vault,
+        prefs: prefs,
+        accessToken: tokens.readAccess,
+        platform: TargetPlatform.iOS,
+        web: false,
+        now: () => now,
+        currentPhone: phone,
+      );
   late final repo = AuthRepository(api: api, tokens: tokens);
   late final auth = AuthController(auth: repo);
 }

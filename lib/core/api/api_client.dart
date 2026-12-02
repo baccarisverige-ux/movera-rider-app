@@ -18,6 +18,21 @@ import 'package:movera_rider/core/contracts/trip_transitions.dart';
 import 'package:movera_rider/core/observability/trace_log.dart';
 
 class ApiClient {
+  /// Fable review 2026-12-02 (S1, contract.json#biometricSignIn.deviceHeader):
+  /// the install id, set by BiometricSignIn. Sent as `X-Movera-Device` on the
+  /// SMS and Apple / Google sign-in only, so the server keeps this phone's
+  /// Face ID and ends the other phones'.
+  static String? installId;
+
+  static Map<String, String> installHeader(String path) {
+    final id = installId;
+    if (id == null) return const {};
+    final bare = path.split('?').first;
+    return bare.endsWith('/auth/otp/verify') || bare.endsWith('/auth/provider')
+        ? {'X-Movera-Device': id}
+        : const {};
+  }
+
   /// `X-Api-Version` on every request: `contract.json#headers` (v0.5).
   static const apiVersion = '0.5';
 
@@ -314,6 +329,7 @@ class ApiClient {
         'X-Request-Id': requestId,
         'X-Api-Version': apiVersion,
         'X-Contract-Version': contractVersion,
+        ...installHeader(path),
         // v0.18.154 P16c: X-App-Version + X-App-Platform (Android / iOS).
         ...MinAppVersion.headers,
         if (access != null) 'Authorization': 'Bearer $access',

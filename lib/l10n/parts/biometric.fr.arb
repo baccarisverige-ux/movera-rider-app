@@ -28,5 +28,11 @@
   "bioPrivacyText": "Movera ne voit jamais votre visage ni votre empreinte. Le téléphone les compare lui-même et déverrouille seulement une clé aléatoire qui n'existe que sur ce téléphone. Movera garde seulement une empreinte de la clé, le type de téléphone et les heures.",
   "bioWelcomeBack": "Bon retour",
   "bioQuickButton": "Se connecter avec {method}",
-  "bioOtherMethod": "Autre méthode"
+  "bioOtherMethod": "Autre méthode",
+  "bioDoneTitle": "C'est fait !",
+  "bioDoneBodyFace": "Vous vous connectez maintenant avec votre visage.",
+  "bioDoneBodyFinger": "Vous vous connectez maintenant avec votre empreinte.",
+  "bioSigningIn": "Connexion…",
+  "bioSigningInCancel": "Annuler",
+  "bioSignInError": "La connexion a échoué. Réessayez."
 }

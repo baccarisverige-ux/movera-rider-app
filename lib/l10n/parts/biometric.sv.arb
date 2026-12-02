@@ -28,5 +28,11 @@
   "bioPrivacyText": "Movera ser aldrig ditt ansikte eller fingeravtryck. Telefonen jämför dem själv och låser bara upp en slumpmässig nyckel som bara finns på den här telefonen. Movera sparar bara en kontrollsumma av nyckeln, telefonens typ och tider.",
   "bioWelcomeBack": "Välkommen tillbaka",
   "bioQuickButton": "Logga in med {method}",
-  "bioOtherMethod": "Annan metod"
+  "bioOtherMethod": "Annan metod",
+  "bioDoneTitle": "Klart!",
+  "bioDoneBodyFace": "Nu loggar du in med bara ditt ansikte.",
+  "bioDoneBodyFinger": "Nu loggar du in med bara ditt fingeravtryck.",
+  "bioSigningIn": "Loggar in…",
+  "bioSigningInCancel": "Avbryt",
+  "bioSignInError": "Det gick inte att logga in. Försök igen."
 }
