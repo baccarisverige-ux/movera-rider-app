@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'package:movera_rider/core/observability/sentry_scrub.dart';
@@ -33,6 +34,7 @@ void configureSentryOptions(
   required String role,
   String environment = sentryEnvironment,
   Future<String?> Function()? userId,
+  bool isWeb = kIsWeb,
 }) {
   options
     ..dsn = dsn
@@ -47,6 +49,13 @@ void configureSentryOptions(
     ..appHangTimeoutInterval = const Duration(seconds: 5)
     ..attachScreenshot = false
     ..attachViewHierarchy = false
+    // iOS / Android: the native SDK's HTTP breadcrumbs and failed-request
+    // events carry raw URL queries; both are off (contract.json#sentry.scrub).
+    ..recordHttpBreadcrumbs = false
+    ..captureFailedRequests = false
+    // Web: no Sentry JS SDK (no CDN script, no JS global handlers); Dart
+    // errors still go out through the Dart scrubber.
+    ..autoInitializeNativeSdk = !isWeb
     ..beforeSend = ((event, hint) async {
       event.tags = {...?event.tags, 'role': role};
       final id = userId == null ? event.user?.id : await userId();
@@ -102,15 +111,17 @@ class SentryStarter {
   final Future<void> Function() close;
   bool started = false;
 
-  /// At start and on every return to the front: on (and not started) =
-  /// init; off = close at once; no answer = nothing changes.
+  /// At start, on every return to the front and every minute: on (and not
+  /// started) = init; off = close at once; no answer = nothing changes.
   Future<void> check() async {
     if (dsn.trim().isEmpty) return;
     try {
       final on = await readSwitch();
       if (on == true && !started) {
-        started = true;
+        // Started only after init succeeded; a failed init is tried again at
+        // the next check.
         await init();
+        started = true;
       } else if (on == false && started) {
         started = false;
         await close();

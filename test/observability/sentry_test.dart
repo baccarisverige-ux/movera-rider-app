@@ -100,6 +100,10 @@ void main() {
       expect(o.enableAppHangTracking, isTrue);
       expect(o.attachScreenshot, isFalse);
       expect(o.attachViewHierarchy, isFalse);
+      // iOS NSURLSession breadcrumbs / failed requests carry raw URL queries.
+      expect(o.recordHttpBreadcrumbs, isFalse);
+      expect(o.captureFailedRequests, isFalse);
+      expect(o.autoInitializeNativeSdk, isTrue);
       expect(o.environment, 'test');
       expect(o.beforeSendTransaction, isNotNull);
       expect(o.release, 'movera-rider@1.4.0+52');
@@ -149,6 +153,24 @@ void main() {
       await starter('https://k@o1.ingest.de.sentry.io/1', () => null).check();
       expect(inits, 0);
     });
+    test('a failed init is not "started" and is tried again', () async {
+      var fail = true;
+      final s = SentryStarter(
+        dsn: 'https://k@o1.ingest.de.sentry.io/1',
+        readSwitch: () async => true,
+        init: () async {
+          inits++;
+          if (fail) throw StateError('init failed');
+        },
+        close: () async => closes++,
+      );
+      await s.check();
+      expect(s.started, isFalse);
+      fail = false;
+      await s.check();
+      expect(s.started, isTrue);
+      expect(inits, 2);
+    });
     test(
       'on: starts once; back to the front with off: closed at once; on again: starts',
       () async {
@@ -178,5 +200,83 @@ void main() {
     expect(tokenSubject('h.${part({'sub': 'a@b.se'})}.s'), isNull);
     expect(tokenSubject(null), isNull);
     expect(tokenSubject('nope'), isNull);
+  });
+
+  test('web: the Sentry JS SDK is not loaded', () {
+    final o = SentryFlutterOptions();
+    configureSentryOptions(
+      o,
+      dsn: 'd',
+      release: 'r',
+      role: 'rider',
+      isWeb: true,
+    );
+    expect(o.autoInitializeNativeSdk, isFalse);
+  });
+
+  test(
+    'S2: contexts, culprit, fingerprint, serverName, mechanism, native HTTP query keys',
+    () {
+      final event = SentryEvent(
+        culprit: 'trip for anna@example.se',
+        fingerprint: ['GET /search?q=Anna'],
+        serverName: 'Annas-MacBook',
+        exceptions: [
+          SentryException(
+            type: 'StateError',
+            value: 'x',
+            mechanism: Mechanism(
+              type: 'generic',
+              description: 'phone +46701234567',
+              data: {'riderName': 'Anna'},
+            ),
+          ),
+        ],
+        breadcrumbs: [
+          Breadcrumb(
+            type: 'http',
+            data: {
+              'url': 'https://api/x?q=Anna',
+              'http.query': 'q=Anna',
+              'http.fragment': 'f',
+            },
+          ),
+        ],
+      );
+      event.contexts['trip'] = {'pickupAddress': 'Storgatan 12', 'n': 1};
+      event.contexts.device = SentryDevice(
+        name: "Anna's iPhone",
+        model: 'iPhone15,2',
+      );
+      event.contexts.operatingSystem = SentryOperatingSystem(
+        name: 'iOS',
+        version: '18.1',
+      );
+      final out = scrubSentryEvent(event);
+      expect(out.culprit, 'trip for [email]');
+      expect(out.fingerprint, ['GET /search']);
+      expect(out.serverName, isNull);
+      expect(out.exceptions!.single.mechanism!.description, 'phone [phone]');
+      expect(out.exceptions!.single.mechanism!.data, {
+        'riderName': '[redacted]',
+      });
+      expect(out.breadcrumbs!.single.data, {
+        'url': 'https://api/x',
+        'http.query': '[redacted]',
+        'http.fragment': '[redacted]',
+      });
+      expect(out.contexts['trip'], {'pickupAddress': '[redacted]', 'n': 1});
+      expect(out.contexts.device!.name, isNull);
+      expect(out.contexts.device!.model, 'iPhone15,2');
+      expect(out.contexts.operatingSystem!.name, 'iOS');
+    },
+  );
+
+  test('fail closed beyond depth 8', () {
+    Object? deep = 'x';
+    for (var i = 0; i < 10; i++) {
+      deep = {'k': deep};
+    }
+    expect(jsonEncode(scrubSentryValue(deep)).contains('"x"'), isFalse);
   });
 }
