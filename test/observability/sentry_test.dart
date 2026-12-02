@@ -279,4 +279,35 @@ void main() {
     }
     expect(jsonEncode(scrubSentryValue(deep)).contains('"x"'), isFalse);
   });
+
+  test('8 KB cap: [truncated], and hostile text scrubs fast', () {
+    expect(scrubSentryText('a' * 9000), '${'a' * sentryMaxText}[truncated]');
+    for (final s in ['a' * 8192, '0-' * 4096, 'a: ' * 2730, 'aaa.' * 2048]) {
+      final watch = Stopwatch()..start();
+      scrubSentryText(s);
+      expect(watch.elapsedMilliseconds, lessThan(200));
+    }
+  });
+
+  test('nested values under non-risky keys and Map.toString', () {
+    final trip = {
+      'trip': {
+        'driver': {'firstName': 'Bo'},
+        'stops': [
+          {'lat': 59.33, 'lng': 18.06},
+        ],
+      },
+    };
+    final text = scrubSentryText(trip.toString());
+    expect(text.contains('Bo'), isFalse);
+    expect(text.contains('59.33'), isFalse);
+    expect(scrubSentryValue(trip), {
+      'trip': {
+        'driver': {'firstName': '[redacted]'},
+        'stops': [
+          {'lat': '[redacted]', 'lng': '[redacted]'},
+        ],
+      },
+    });
+  });
 }

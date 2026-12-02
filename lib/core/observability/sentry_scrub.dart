@@ -4,9 +4,12 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 /// owner 2026-12-02): Sentry never receives a name, phone, e-mail, address,
 /// coordinates or search text. The same rule set as the server and the admin
 /// panel (sentryScrub.ts / sentryRules.ts):
+/// 0. a string over 8192 characters is cut and ends with [truncated];
 /// 1. risky keys, matched on whole words of the key (camelCase, snake_case,
 ///    dots and dashes split; not latency, Platform, LateInitializationError)
-///    -> the whole value [redacted] (maps, quoted JSON, key: / key= text);
+///    -> the whole value [redacted] (maps, "key" / 'key' / key text); the
+///    value of a non-risky key is scanned on (nested objects, arrays,
+///    Map.toString);
 /// 2. e-mails (@, %40, %2540, (at)) -> [email]; 3. URL / path queries dropped;
 /// 4. coordinates (pairs, [lat,lng] arrays, "lat 59.3") -> [geo] / [redacted];
 /// 5. street + number and postcode + town -> [address];
@@ -23,14 +26,22 @@ const _riskyWords = <String>{
   'fullname',
   'displayname',
   'username',
+  'namn',
+  'nom',
+  'prénom',
+  'prenom',
   'address',
+  'adress',
   'street',
   'pickup',
   'dropoff',
   'destination',
+  'from',
+  'to',
   'email',
   'mail',
   'phone',
+  'telefon',
   'mobile',
   'tel',
   'msisdn',
@@ -49,71 +60,170 @@ const _riskyWords = <String>{
   'fragment',
   'search',
   'q',
+  'rider',
+  'passenger',
 };
 const _maxDepth = 8;
+
+/// A string longer than this is cut and ends with [truncated].
+const sentryMaxText = 8192;
 
 /// True when one word of the key is risky.
 bool sentryRiskyKey(String key) {
   final words = key
-      .replaceAllMapped(RegExp('([a-z0-9])([A-Z])'), (m) => '${m[1]} ${m[2]}')
+      .replaceAllMapped(
+        RegExp(r'([\p{Ll}\p{N}])(\p{Lu})', unicode: true),
+        (m) => '${m[1]} ${m[2]}',
+      )
       .toLowerCase()
-      .split(RegExp('[^a-z0-9]+'));
+      .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true));
   return words.any(_riskyWords.contains) ||
-      _riskyWords.contains(key.toLowerCase().replaceAll(RegExp('[^a-z]'), ''));
+      _riskyWords.contains(
+        key.toLowerCase().replaceAll(RegExp(r'[^\p{L}]', unicode: true), ''),
+      );
 }
 
-final _quoted = RegExp(
-  r'"([A-Za-z_][A-Za-z0-9_.-]{0,40})"(\s*:\s*)("(?:[^"\\]|\\.)*"|\[[^\]]*\]|[^,}\]\n]+)',
+final _keyAt = RegExp(
+  r'''(["']?)([\p{L}_][\p{L}\p{N}_.-]{0,40})\1(\s*[:=]\s*)''',
+  unicode: true,
 );
-final _bare = RegExp(
-  r'\b([A-Za-z_][A-Za-z0-9_.-]{0,40})(\s*[:=]\s*)(?!"?\[redacted\])(\[[^\]]*\]|[^,;&}\]\n]+)',
-);
+
+/// The end of the value that starts at [i]: a quoted string, a balanced
+/// object / array, or up to , ; & } ] or a new line.
+int _valueEnd(String text, int i) {
+  if (i >= text.length) return i;
+  final c = text[i];
+  if (c == '"' || c == "'") {
+    for (var j = i + 1; j < text.length; j++) {
+      if (text[j] == r'\') {
+        j++;
+      } else if (text[j] == c) {
+        return j + 1;
+      }
+    }
+    return text.length;
+  }
+  if (c == '{' || c == '[') {
+    var depth = 0;
+    for (var j = i; j < text.length; j++) {
+      final d = text[j];
+      if (d == '{' || d == '[') {
+        depth++;
+      } else if ((d == '}' || d == ']') && --depth == 0) {
+        return j + 1;
+      }
+    }
+    return text.length;
+  }
+  var j = i;
+  while (j < text.length && !',;&}]\n'.contains(text[j])) {
+    j++;
+  }
+  return j;
+}
+
+/// Risky key: value -> [redacted] (a quoted value keeps its quote); other
+/// keys: scanning goes on inside the value (nested objects and arrays).
+String _scrubPairs(String text) {
+  final out = StringBuffer();
+  var last = 0;
+  var from = 0;
+  while (from <= text.length) {
+    Match? m;
+    for (final x in _keyAt.allMatches(text, from)) {
+      m = x;
+      break;
+    }
+    if (m == null) break;
+    from = m.end;
+    if (!sentryRiskyKey(m[2]!)) continue;
+    final start = m.end;
+    if (text.startsWith('[redacted]', start) ||
+        text.startsWith('"[redacted]"', start)) {
+      continue;
+    }
+    final end = _valueEnd(text, start);
+    final q = start < text.length && (text[start] == '"' || text[start] == "'")
+        ? text[start]
+        : '';
+    out
+      ..write(text.substring(last, start))
+      ..write('$q[redacted]$q');
+    last = end;
+    from = end;
+  }
+  out.write(text.substring(last));
+  return out.toString();
+}
+
 final _wordGeo = RegExp(
-  r'\b(lat|latitude|lng|lon|long|longitude)(\s+)-?\d{1,3}\.\d+',
+  r'\b(lat|latitude|lng|lon|long|longitude)(\s+)-?\d{1,3}[.,]\d+',
   caseSensitive: false,
+  unicode: true,
 );
 final _email = RegExp(
-  r'[A-Za-z0-9._%+-]+(?:@|%2540|%40|\s?\(at\)\s?)[A-Za-z0-9.-]+\.[A-Za-z]{2,}',
+  r'[\p{L}\p{N}._%+-]{1,64}(?:@|%2540|%40|\s?[(\[]at[)\]]\s?)[\p{L}\p{N}.-]+\.[A-Za-z]{2,}',
   caseSensitive: false,
+  unicode: true,
 );
 final _query = RegExp(r'''((?:https?://[^\s/?#]+)?/[^\s?#"']*)\?[^\s#"']*''');
-final _geo = RegExp(r'-?\d{1,3}\.\d{3,}(?:\s*,\s*|\s+)-?\d{1,3}\.\d{3,}');
+final _dms = RegExp(
+  r'''\d{1,3}°\s?\d{1,2}['′]\s?\d{1,2}(?:[.,]\d+)?["″]?\s?[NSEWÖV]?''',
+  unicode: true,
+);
+final _ne = RegExp(
+  r'(?:\b[NS]\s?\d{1,3}(?:[.,]\d+)?°?[,\s]+[EWÖV]\s?\d{1,3}(?:[.,]\d+)?°?|\b\d{1,3}(?:[.,]\d+)?°?\s?[NS][,\s]+\d{1,3}(?:[.,]\d+)?°?\s?[EWÖV])\b',
+  unicode: true,
+);
 final _geoArray = RegExp(
   r'\[\s*-?\d{1,2}\.\d{2,}\s*,\s*-?\d{1,3}\.\d{2,}\s*\]',
 );
+final _geo = RegExp(
+  r'-?\d{1,3}\.\d{2,}\s*[,;]\s*-?\d{1,3}\.\d{2,}|-?\d{1,3},\d{3,}\s+-?\d{1,3},\d{3,}|-?\d{1,3}\.\d{3,}\s+-?\d{1,3}\.\d{3,}',
+);
 final _street = RegExp(
-  r'[A-Za-zÅÄÖåäöÉéÈèÜü-]*(?:gatan|gata|vägen|väg|gränd|torget|torg|strand|plan|allén|stigen|backen|street|road|avenue|lane|drive)\s+\d+[A-Za-z]?\b',
+  r'[\p{L}-]{0,30}(?:gatan|gata|vägen|väg|gränd|torget|torg|strand|kajen|plan|allén|stigen|backen|street|road|avenue|lane|drive)\s+\d+[A-Za-z]?\b',
   caseSensitive: false,
+  unicode: true,
+);
+final _enStreet = RegExp(
+  r'\b\d+[A-Za-z]?\s+(?:[A-Z][a-z]+\s+){1,3}(?:Street|St|Road|Rd|Avenue|Ave|Lane|Drive|Way|Place)\b',
 );
 final _frStreet = RegExp(
   r'\b\d+(?:\s?(?:bis|ter))?,?\s+(?:rue|avenue|boulevard|bd|allée|place|chemin|impasse|quai)\s+[^,;\n]+',
   caseSensitive: false,
+  unicode: true,
 );
+final _nr = RegExp(r'\bnr\.?\s?\d+[A-Za-z]?\b', caseSensitive: false);
 final _postcode = RegExp(
-  r'\b(?:\d{3}\s\d{2}|\d{5})\s+[A-ZÅÄÖÉ][a-zåäöéèü]+(?:-[A-Z][a-zåäöéèü]+)?\b',
+  r'\b(?:\d{3}\s\d{2}|\d{5})\s+\p{Lu}\p{Ll}+(?:-\p{Lu}\p{Ll}+)?',
+  unicode: true,
 );
 final _phone = RegExp(
-  r'(?:\+\d{1,3}\s?(?:\(0\)\s?)?(?:[\s.-]?\d){6,12}|\b0\d(?:[\s.-]?\d){7,12})\b',
+  r'(?:\+\d{1,3}\s?(?:\(\d{1,4}\)\s?)?(?:[\s.-]?\d){6,12}|\(0\d{1,3}\)\s?(?:[\s.-]?\d){5,8}|\b(?:46|33)\d{8,10}|\b0\d(?:[\s.-]?\d){6,12})\b',
 );
 
-String scrubSentryText(String text) => text
-    .replaceAllMapped(
-      _quoted,
-      (m) => sentryRiskyKey(m[1]!) ? '"${m[1]}"${m[2]}"[redacted]"' : m[0]!,
-    )
-    .replaceAllMapped(
-      _bare,
-      (m) => sentryRiskyKey(m[1]!) ? '${m[1]}${m[2]}[redacted]' : m[0]!,
-    )
-    .replaceAllMapped(_wordGeo, (m) => '${m[1]}${m[2]}[redacted]')
-    .replaceAll(_email, '[email]')
-    .replaceAllMapped(_query, (m) => m[1]!)
-    .replaceAll(_geoArray, '[geo]')
-    .replaceAll(_geo, '[geo]')
-    .replaceAll(_street, '[address]')
-    .replaceAll(_frStreet, '[address]')
-    .replaceAll(_postcode, '[address]')
-    .replaceAll(_phone, '[phone]');
+/// Cut at [sentryMaxText], then: risky key values, e-mails, URL queries,
+/// coordinates, addresses and phones (contract.json#sentry.scrub).
+String scrubSentryText(String input) {
+  final text = input.length > sentryMaxText
+      ? '${input.substring(0, sentryMaxText)}[truncated]'
+      : input;
+  return _scrubPairs(text)
+      .replaceAllMapped(_wordGeo, (m) => '${m[1]}${m[2]}[redacted]')
+      .replaceAll(_email, '[email]')
+      .replaceAllMapped(_query, (m) => m[1]!)
+      .replaceAll(_dms, '[geo]')
+      .replaceAll(_ne, '[geo]')
+      .replaceAll(_geoArray, '[geo]')
+      .replaceAll(_geo, '[geo]')
+      .replaceAll(_street, '[address]')
+      .replaceAll(_enStreet, '[address]')
+      .replaceAll(_frStreet, '[address]')
+      .replaceAll(_nr, '[address]')
+      .replaceAll(_postcode, '[address]')
+      .replaceAll(_phone, '[phone]');
+}
 
 /// Deep: a risky key's value -> [redacted]; strings scrubbed; deeper than 8
 /// levels -> [redacted] (fail closed).

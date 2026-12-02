@@ -70,10 +70,15 @@ void configureSentryOptions(
 /// hang events (sent by the native SDK, not through beforeSend) carry them;
 /// null id = signed out (the user is cleared).
 Future<void> applySentryIdentity(String? id, String role) async {
-  await Sentry.configureScope((scope) async {
-    await scope.setUser(id == null ? null : SentryUser(id: id));
-    await scope.setTag('role', role);
-  });
+  // Never throws: Sentry is already started when this runs.
+  try {
+    await Sentry.configureScope((scope) async {
+      await scope.setUser(id == null ? null : SentryUser(id: id));
+      await scope.setTag('role', role);
+    });
+  } catch (_) {
+    // A scope problem must not stop the app or undo the start.
+  }
 }
 
 /// The internal id (`sub`) of a signed-in access token; null otherwise. Only
