@@ -303,9 +303,9 @@ class BiometricSignIn {
   Future<bool> enable({required String reason}) async {
     final method = await this.method();
     if (method == null) return false;
-    // iOS: the Keychain write does not ask, so the person confirms first.
-    // Android: the Keystore write itself shows the prompt.
-    if (_platform == TargetPlatform.iOS) {
+    // S5 decision (Fable round 2): the system scan at enrol time on both
+    // platforms, before the server call; sealing then needs no scan.
+    {
       try {
         if (!await _device.confirm(reason)) return false;
       } catch (error) {
@@ -337,7 +337,7 @@ class BiometricSignIn {
     final token = made['biometricToken'];
     if (token is! String || token.isEmpty) return false;
     try {
-      await _vault.write(token, reason: reason);
+      await _vault.write(token, reason: reason, newKey: true);
     } catch (error) {
       AppLog.warning(
         'auth.biometric',
@@ -565,7 +565,14 @@ abstract class BiometricDevice {
 
 /// The token behind biometrics. [read] shows the phone's own scan.
 abstract class BiometricVault {
-  Future<void> write(String token, {required String reason});
+  /// [newKey]: at enrol, a new key (Android: a new key pair; the old one
+  /// goes only after the new token is sealed). Sealing never asks for a scan
+  /// on Android (the public key; Fable round 2 B2).
+  Future<void> write(
+    String token, {
+    required String reason,
+    bool newKey = false,
+  });
 
   /// Throws [BiometricCancelled] (cancel, failed scan) or
   /// [BiometricKeyChanged] (a new or removed face / finger: the key is gone).

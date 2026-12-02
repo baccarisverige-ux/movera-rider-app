@@ -689,8 +689,9 @@ class _BiometricUnlockGateState extends State<BiometricUnlockGate> {
   /// The scan worked and the server signs in: "Loggar in…" + Avbryt.
   bool _signingIn = false;
 
-  /// Avbryt was tapped for the run in flight.
-  bool _cancelRequested = false;
+  /// Fable round 2 (B3): each run has a number; Avbryt or a newer run makes
+  /// the older one stale (its answer only keeps the next token).
+  int _runId = 0;
 
   /// The last Face ID sign-in got no answer or a server error.
   bool _error = false;
@@ -769,17 +770,20 @@ class _BiometricUnlockGateState extends State<BiometricUnlockGate> {
 
   Future<void> _unlock() async {
     if (_busy) return;
+    // Fable round 2 (B3): claimed before any await, so a second tap returns
+    // here and the same token is never sent twice.
+    _busy = true;
+    final myRun = ++_runId;
     // A cancelled run still finishing keeps the next token first (S2).
     final previous = _inFlight;
     if (previous != null) await previous;
-    if (!mounted) return;
+    if (!mounted || myRun != _runId) return;
     final run = Completer<void>();
     _inFlight = run.future;
     setState(() {
       _busy = true;
       _scanning = true;
       _signingIn = false;
-      _cancelRequested = false;
       _error = false;
     });
     final BiometricUnlock result;
@@ -788,28 +792,26 @@ class _BiometricUnlockGateState extends State<BiometricUnlockGate> {
         _bio!,
         reason: L10n.current.bioSystemReason,
         onScanned: () {
-          if (mounted) {
+          if (mounted && myRun == _runId) {
             setState(() {
               _scanning = false;
               _signingIn = true;
             });
           }
         },
-        cancelled: () => _cancelRequested,
+        cancelled: () => myRun != _runId,
       );
     } finally {
       run.complete();
-      _inFlight = null;
+      if (identical(_inFlight, run.future)) _inFlight = null;
     }
-    if (!mounted) return;
-    final dropped = _cancelRequested;
+    // Avbryt or a newer run: this answer only kept the next token.
+    if (!mounted || myRun != _runId) return;
     setState(() {
       _busy = false;
       _scanning = false;
       _signingIn = false;
-      _cancelRequested = false;
     });
-    if (dropped && result.state != BiometricUnlockState.off) return;
     switch (result.state) {
       case BiometricUnlockState.ok:
         await (widget.onSignedIn ?? _riderEnter)(context);
@@ -833,8 +835,9 @@ class _BiometricUnlockGateState extends State<BiometricUnlockGate> {
   /// Avbryt under "Loggar in…": back to the clear screen at once; the answer
   /// still in flight only keeps the next token.
   void _cancelSigningIn() => setState(() {
-    _cancelRequested = true;
+    _runId++;
     _signingIn = false;
+    _scanning = false;
     _busy = false;
   });
 

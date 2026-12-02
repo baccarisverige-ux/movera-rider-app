@@ -78,8 +78,11 @@ class SecureBiometricVault implements BiometricVault {
       );
 
   @override
-  Future<void> write(String token, {required String reason}) =>
-      _guard(() => _gated(reason).write(key: _key, value: token));
+  Future<void> write(
+    String token, {
+    required String reason,
+    bool newKey = false,
+  }) => _guard(() => _gated(reason).write(key: _key, value: token));
 
   @override
   Future<String?> read({required String reason}) =>
@@ -127,11 +130,17 @@ class AndroidKeystoreVault implements BiometricVault {
     'cancel': L10n.current.bioSigningInCancel,
   };
 
+  /// Fable round 2 (B2): sealing uses the key pair's PUBLIC key, so it never
+  /// shows a prompt: 'enrol' makes a new key pair first (the old one goes
+  /// only after the new token is sealed), 'write' reuses the current one.
   @override
-  Future<void> write(String token, {required String reason}) => _call(
-    () => channel.invokeMethod<void>('write', {
+  Future<void> write(
+    String token, {
+    required String reason,
+    bool newKey = false,
+  }) => _call(
+    () => channel.invokeMethod<void>(newKey ? 'enrol' : 'write', {
       'token': token,
-      ..._texts(reason),
     }),
   );
 

@@ -1,27 +1,45 @@
 package com.movera.rider
 
+import java.security.KeyPairGenerator
+import javax.crypto.Cipher
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Fable review 2026-12-02 (A1): the sealed file's layout and the BiometricPrompt error mapping. */
+/** Fable review 2026-12-02 (A1, B2): the sealed file's layout, the OAEP parameters and the prompt error mapping. */
 class VaultBlobTest {
     @Test
-    fun packThenUnpackGivesTheSameIvAndCiphertext() {
-        val iv = ByteArray(12) { it.toByte() }
-        val sealed = ByteArray(40) { (it * 3).toByte() }
-        val (gotIv, gotSealed) = VaultBlob.unpack(VaultBlob.pack(iv, sealed))!!
-        assertArrayEquals(iv, gotIv)
-        assertArrayEquals(sealed, gotSealed)
+    fun packThenUnpackGivesTheSameAliasAndSealedToken() {
+        val sealed = ByteArray(256) { (it * 3).toByte() }
+        val (alias, got) = VaultBlob.unpack(VaultBlob.pack("movera_bio_rsa_1", sealed))!!
+        assertEquals("movera_bio_rsa_1", alias)
+        assertArrayEquals(sealed, got)
     }
 
     @Test
-    fun aDamagedOrForeignFileIsRefused() {
+    fun aDamagedOrOlderFileIsRefused() {
         assertNull(VaultBlob.unpack(ByteArray(0)))
+        assertNull(VaultBlob.unpack(byteArrayOf(1, 3, 97, 98, 99, 1)))
         assertNull(VaultBlob.unpack(byteArrayOf(2, 12, 1, 2, 3)))
-        assertNull(VaultBlob.unpack(byteArrayOf(1, 12, 1, 2, 3)))
-        assertNull(VaultBlob.unpack(byteArrayOf(1, 0, 5)))
+        assertNull(VaultBlob.unpack(byteArrayOf(2, 0, 5)))
+    }
+
+    @Test
+    fun aTokenFitsOneRsaBlock() {
+        assertTrue(VaultBlob.tokenOk("bt_" + "a".repeat(43)))
+        assertFalse(VaultBlob.tokenOk(""))
+        assertFalse(VaultBlob.tokenOk("x".repeat(191)))
+    }
+
+    @Test
+    fun theSameOaepParametersOpenWhatThePublicKeySealed() {
+        val pair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+        val seal = Cipher.getInstance(VaultBlob.TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, pair.public, VaultBlob.OAEP) }
+        val open = Cipher.getInstance(VaultBlob.TRANSFORMATION).apply { init(Cipher.DECRYPT_MODE, pair.private, VaultBlob.OAEP) }
+        assertEquals("bt_next", String(open.doFinal(seal.doFinal("bt_next".toByteArray())), Charsets.UTF_8))
     }
 
     @Test
@@ -31,6 +49,5 @@ class VaultBlobTest {
         assertEquals("changed", VaultBlob.promptError(11))
         assertEquals("cancelled", VaultBlob.promptError(10))
         assertEquals("cancelled", VaultBlob.promptError(13))
-        assertEquals("cancelled", VaultBlob.promptError(5))
     }
 }

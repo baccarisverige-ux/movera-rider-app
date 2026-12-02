@@ -47,8 +47,11 @@ class FakeVault implements BiometricVault {
   // A test can hold the system scan open.
   Completer<void>? hold;
   @override
-  Future<void> write(String token, {required String reason}) async =>
-      this.token = token;
+  Future<void> write(
+    String token, {
+    required String reason,
+    bool newKey = false,
+  }) async => this.token = token;
   @override
   Future<String?> read({required String reason}) async {
     reads++;
@@ -81,6 +84,7 @@ class World {
   bool autoScan = true;
   Completer<void>? refreshHold;
   final headers = <String, Map<String, String>>{};
+  final sentTokens = <String>[];
   DateTime now = DateTime.utc(2026, 12, 2, 12);
   final calls = <String>[];
   final bodies = <String, Map<String, dynamic>>{};
@@ -99,6 +103,9 @@ class World {
           : jsonDecode(request.body) as Map<String, dynamic>;
       Map<String, dynamic> body = {};
       var status = 200;
+      if (path.endsWith('/auth/biometric/refresh')) {
+        sentTokens.add('${bodies[path]!['biometricToken']}');
+      }
       if (path.endsWith('/auth/biometric/enroll')) {
         status = 201;
         body = {

@@ -171,6 +171,38 @@ void main() {
     },
   );
 
+  testWidgets(
+    'B3: Avbryt, then two quick taps: one new sign-in only (the token is never sent twice)',
+    (tester) async {
+      final w = await keptToken(tester);
+      w.refreshHold = Completer<void>();
+      await open(tester, w);
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('bio-signing-in-cancel')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('bio-quick-unlock')));
+      await tester.tap(
+        find.byKey(const ValueKey('bio-quick-unlock')),
+        warnIfMissed: false,
+      );
+      await tester.runAsync(() async {
+        w.refreshHold!.complete();
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+      });
+      await tester.pumpAndSettle();
+      expect(w.vault.reads, 2, reason: 'the first run and ONE more');
+      expect(
+        w.calls.where((c) => c.endsWith('/auth/biometric/refresh')).length,
+        2,
+      );
+      expect(
+        w.sentTokens.toSet().length,
+        w.sentTokens.length,
+        reason: 'no token sent twice',
+      );
+    },
+  );
+
   testWidgets('a server error goes back with a short line; the token stays', (
     tester,
   ) async {

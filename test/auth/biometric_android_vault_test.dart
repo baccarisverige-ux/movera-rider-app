@@ -73,17 +73,23 @@ void main() {
     },
   );
 
-  test('write seals through the channel; a cancelled write throws', () async {
-    final vault = AndroidKeystoreVault();
-    await vault.write('bt_2', reason: 'x');
-    expect(calls.single.method, 'write');
-    expect(calls.single.arguments['token'], 'bt_2');
-    answer = (_) => throw PlatformException(code: 'cancelled');
-    await expectLater(
-      vault.write('bt_3', reason: 'x'),
-      throwsA(isA<BiometricCancelled>()),
-    );
-  });
+  // Fable round 2 (B2): a key pair. Sealing uses the public key (no scan): a new key at enrol ('enrol'), the same key
+  // for the next token after a sign-in ('write'); only 'read' opens the prompt.
+  test(
+    'B2: enrol makes a new key pair and seals; the next token is sealed with no prompt',
+    () async {
+      final vault = AndroidKeystoreVault();
+      await vault.write('bt_2', reason: 'x', newKey: true);
+      await vault.write('bt_3', reason: 'x');
+      expect(calls.map((c) => c.method), ['enrol', 'write']);
+      expect(calls.last.arguments, {'token': 'bt_3'});
+      answer = (_) => throw PlatformException(code: 'changed');
+      await expectLater(
+        vault.write('bt_4', reason: 'x'),
+        throwsA(isA<BiometricKeyChanged>()),
+      );
+    },
+  );
 
   test('A3: delete is one plain call, with no prompt', () async {
     await AndroidKeystoreVault().delete();
@@ -105,7 +111,7 @@ void main() {
   });
 
   test(
-    'S5: on Android the enrol is sealed by the scan; a cancelled scan revokes the new device at once',
+    'S5: on Android the enrol needs the system scan first; then one sealing call, no prompt',
     () async {
       final w = World();
       final android = BiometricSignIn(
@@ -117,13 +123,18 @@ void main() {
         platform: TargetPlatform.android,
         web: false,
       );
-      answer = (call) => call.method == 'write'
-          ? throw PlatformException(code: 'cancelled')
-          : null;
+      // Fable round 2: the system prompt BEFORE the enrol call on Android too (sealing needs no scan).
+      w.device.answer = false;
       expect(await android.enable(reason: 'x'), isFalse);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(w.calls, contains('/api/v1/auth/biometric/revoke'));
-      expect(await android.isOn(), isFalse);
+      expect(
+        w.calls,
+        isNot(contains('/api/v1/auth/biometric/enroll')),
+        reason: 'a cancelled scan enrols nothing',
+      );
+      w.device.answer = true;
+      expect(await android.enable(reason: 'x'), isTrue);
+      expect(w.device.confirms, 2);
+      expect(calls.map((c) => c.method), ['enrol']);
     },
   );
 }
