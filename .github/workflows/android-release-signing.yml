@@ -100,6 +100,7 @@ jobs:
             --dart-define=MOVERA_API_BASE_URL=https://api.movera.example \
             --dart-define=MOVERA_APP_VERSION="$app_version" \
             --dart-define=SENTRY_DSN="${SENTRY_DSN:-}" \
+            --dart-define=SENTRY_ENVIRONMENT=production \
             --dart-define=GOOGLE_CLIENT_ID_WEB="${GOOGLE_CLIENT_ID_WEB:-}" \
             --dart-define=GOOGLE_CLIENT_ID_IOS="${GOOGLE_CLIENT_ID_IOS:-}" \
             --dart-define=GOOGLE_SERVER_CLIENT_ID="${GOOGLE_SERVER_CLIENT_ID:-}" \
@@ -140,6 +141,7 @@ jobs:
             --dart-define=MOVERA_API_BASE_URL=https://api.movera.example \
             --dart-define=MOVERA_APP_VERSION="$app_version" \
             --dart-define=SENTRY_DSN="${SENTRY_DSN:-}" \
+            --dart-define=SENTRY_ENVIRONMENT=production \
             --dart-define=GOOGLE_CLIENT_ID_WEB="${GOOGLE_CLIENT_ID_WEB:-}" \
             --dart-define=GOOGLE_CLIENT_ID_IOS="${GOOGLE_CLIENT_ID_IOS:-}" \
             --dart-define=GOOGLE_SERVER_CLIENT_ID="${GOOGLE_SERVER_CLIENT_ID:-}" \

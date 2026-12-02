@@ -457,6 +457,7 @@ class HttpObservabilitySink implements LoggerSink, AnalyticsSink, CrashSink {
   /// `trace`) goes here, through the same outbox.
   static const tracePath = '/api/v1/telemetry/traces';
   static const traceSwitchPath = '/api/v1/telemetry/trace-switch';
+
   /// v0.18.196 (`contract.json#sentry.setting`): the rider app's Sentry switch.
   static const sentrySwitchPath = '/api/v1/telemetry/sentry-switch?app=rider';
 

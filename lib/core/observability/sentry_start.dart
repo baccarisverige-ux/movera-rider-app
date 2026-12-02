@@ -9,23 +9,35 @@ import 'package:movera_rider/core/observability/sentry_scrub.dart';
 /// Sentry" (EU), next to the crash catcher and the bug log, which keep
 /// working unchanged): the DSN comes only from the build define
 /// `--dart-define=SENTRY_DSN` (CI: the GitHub secret SENTRY_DSN). Sentry
-/// starts only when the DSN is set AND the server switch for this app is on
-/// (GET /telemetry/sentry-switch?app=). The last answer is kept and used at
-/// the next start; with no answer yet Sentry waits (default off).
+/// starts only when the DSN is set AND the server answered on for this app
+/// (GET /telemetry/sentry-switch?app=); nothing starts from a kept answer.
+/// The switch is read again when the app comes back to the front: off closes
+/// Sentry at once.
 const sentryDsn = String.fromEnvironment('SENTRY_DSN');
 
-/// `contract.json#sentry.options`: no default PII, traces 0.1, native
-/// crashes, ANR / app hangs (5 s), no screenshot or view tree, the
-/// scrubber as beforeSend and beforeBreadcrumb, release = version + build.
+/// production only when the build passes --dart-define=SENTRY_ENVIRONMENT=
+/// production (the production release workflows); every other build: test.
+const sentryEnvironment =
+    String.fromEnvironment('SENTRY_ENVIRONMENT') == 'production'
+    ? 'production'
+    : 'test';
+
+/// `contract.json#sentry.options`: no default PII (Dart and native), traces
+/// 0.1 through the scrubber too, native crashes, ANR / app hangs (5 s), no
+/// screenshot or view tree, release = version + build. [userId] gives the
+/// signed-in id at send time (sign-in, sign-out and account switches).
 void configureSentryOptions(
   SentryFlutterOptions options, {
   required String dsn,
   required String release,
   required String role,
+  String environment = sentryEnvironment,
+  Future<String?> Function()? userId,
 }) {
   options
     ..dsn = dsn
     ..release = release
+    ..environment = environment
     ..sendDefaultPii = false
     ..tracesSampleRate = 0.1
     ..enableNativeCrashHandling = true
@@ -35,11 +47,24 @@ void configureSentryOptions(
     ..appHangTimeoutInterval = const Duration(seconds: 5)
     ..attachScreenshot = false
     ..attachViewHierarchy = false
-    ..beforeSend = ((event, hint) {
+    ..beforeSend = ((event, hint) async {
       event.tags = {...?event.tags, 'role': role};
+      final id = userId == null ? event.user?.id : await userId();
+      event.user = id == null ? null : SentryUser(id: id);
       return scrubSentryEvent(event);
     })
+    ..beforeSendTransaction = ((tx, hint) => scrubSentryEvent(tx))
     ..beforeBreadcrumb = ((crumb, hint) => scrubSentryBreadcrumb(crumb));
+}
+
+/// The user { id } and the role on the Sentry scope, so native crash and
+/// hang events (sent by the native SDK, not through beforeSend) carry them;
+/// null id = signed out (the user is cleared).
+Future<void> applySentryIdentity(String? id, String role) async {
+  await Sentry.configureScope((scope) async {
+    await scope.setUser(id == null ? null : SentryUser(id: id));
+    await scope.setTag('role', role);
+  });
 }
 
 /// The internal id (`sub`) of a signed-in access token; null otherwise. Only
@@ -67,41 +92,31 @@ class SentryStarter {
   SentryStarter({
     required this.dsn,
     required this.readSwitch,
-    required this.readCached,
-    required this.writeCached,
     required this.init,
     required this.close,
   });
 
   final String dsn;
   final Future<bool?> Function() readSwitch;
-  final Future<bool?> Function() readCached;
-  final Future<void> Function(bool on) writeCached;
   final Future<void> Function() init;
   final Future<void> Function() close;
   bool started = false;
 
-  Future<void> start() async {
+  /// At start and on every return to the front: on (and not started) =
+  /// init; off = close at once; no answer = nothing changes.
+  Future<void> check() async {
     if (dsn.trim().isEmpty) return;
     try {
-      if (await readCached() == true) await _on();
       final on = await readSwitch();
-      if (on == null) return;
-      await writeCached(on);
-      if (on) {
-        await _on();
-      } else if (started) {
+      if (on == true && !started) {
+        started = true;
+        await init();
+      } else if (on == false && started) {
         started = false;
         await close();
       }
     } catch (_) {
       // Never shown and never fatal.
     }
-  }
-
-  Future<void> _on() async {
-    if (started) return;
-    started = true;
-    await init();
   }
 }
