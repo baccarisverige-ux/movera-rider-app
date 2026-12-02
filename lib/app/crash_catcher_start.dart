@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/app/sentry_start_app.dart';
 import 'package:movera_rider/core/config/api_rider_config_repository.dart';
 import 'package:movera_rider/core/constants/app_version.dart';
 import 'package:movera_rider/core/observability/crash_breadcrumbs.dart';
@@ -78,4 +79,7 @@ Future<void> startCrashCatcher() async {
     unawaited(follow());
   }
   CrashBreadcrumbs.instance.add('lifecycle', 'start');
+  // v0.18.196 (contract.json#sentry): Sentry next to the crash catcher;
+  // never awaited, never fatal.
+  unawaited(startRiderSentry().catchError((Object _) {}));
 }
