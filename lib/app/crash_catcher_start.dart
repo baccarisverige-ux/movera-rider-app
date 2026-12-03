@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:movera_rider/app/di.dart';
-import 'package:movera_rider/app/sentry_start_app.dart';
+import 'package:movera_rider/app/sentry_start_app.dart' deferred as sentry_app;
 import 'package:movera_rider/core/config/api_rider_config_repository.dart';
 import 'package:movera_rider/core/constants/app_version.dart';
 import 'package:movera_rider/core/observability/crash_breadcrumbs.dart';
@@ -81,5 +81,18 @@ Future<void> startCrashCatcher() async {
   CrashBreadcrumbs.instance.add('lifecycle', 'start');
   // v0.18.196 (contract.json#sentry): Sentry next to the crash catcher;
   // never awaited, never fatal.
-  unawaited(startRiderSentry().catchError((Object _) {}));
+  unawaited(_startSentry().catchError((Object _) {}));
+}
+
+/// v0.18.196 Sentry, loaded on demand (coordinator 2026-12-03 "Go with (b)"):
+/// the Sentry SDK is a deferred library, so the web build's main.dart.js
+/// stays inside its budget; it is only fetched when the build has a
+/// SENTRY_DSN. On iOS / Android loadLibrary completes at once (one AOT
+/// program): the start is the same as before.
+const _sentryDsnDefined = String.fromEnvironment('SENTRY_DSN') != '';
+
+Future<void> _startSentry() async {
+  if (!_sentryDsnDefined) return;
+  await sentry_app.loadLibrary();
+  await sentry_app.startRiderSentry();
 }
