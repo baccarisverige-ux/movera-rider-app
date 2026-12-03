@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:movera_rider/core/storage/preferences_store.dart';
 
 /// Owner 2026-12-03 (plan/screens-2026-12-03-games, games 1 and 2): the
 /// logic of the two Movera Park driving games, free of widgets so tests can
@@ -329,13 +329,13 @@ class DriveGameBest {
   static String key(String game) => 'movera_park.best.$game';
 
   static Future<int> read(String game) async {
-    final p = await SharedPreferences.getInstance();
+    final p = await PreferencesStore.load();
     return p.getInt(key(game)) ?? 0;
   }
 
   /// Stores [score] when it beats the saved best; returns the best.
   static Future<int> offer(String game, int score) async {
-    final p = await SharedPreferences.getInstance();
+    final p = await PreferencesStore.load();
     final old = p.getInt(key(game)) ?? 0;
     if (score > old) {
       await p.setInt(key(game), score);
