@@ -29,7 +29,7 @@ void main() {
   const texts = {
     'sv': 'Lägg till pengar för snabbare upphämtning',
     'en': 'Add money for faster pickup',
-    'fr': "Ajouter de l'argent pour une prise en charge plus rapide",
+    'fr': 'Prise en charge plus rapide',
   };
   for (final e in texts.entries) {
     testWidgets('raise row reads the owner text (${e.key}), closed', (
