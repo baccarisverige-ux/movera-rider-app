@@ -133,4 +133,18 @@ extension _FindingDriversSheetStops on _FindingDriversState {
     final wanted = maxH < minH + 48 ? minH + 48 : maxH;
     return math.max(minH, math.min(wanted, _sheetCeiling(media)));
   }
+
+  /// A user drag arms the landing (one haptic per release); finger-up
+  /// clears [_sheetMoving] even when a body scroll never reached the
+  /// physics (Fable NO-GO 2026-12-03).
+  bool _onSheetNotification(SheetNotification n) {
+    if (n is SheetDragStartNotification) {
+      _sheetMoving = true;
+      _sheetPhysics.armForUserDrag(_sheetController.metrics?.offset);
+    } else if (n is SheetDragEndNotification ||
+        n is SheetDragCancelNotification) {
+      _sheetMoving = false;
+    }
+    return false;
+  }
 }

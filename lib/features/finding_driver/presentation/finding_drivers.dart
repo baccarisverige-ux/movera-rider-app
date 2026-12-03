@@ -292,6 +292,8 @@ class _FindingDriversState extends State<FindingDrivers>
   /// Quick critically damped snap, soft rubber edge, light haptic on landing.
   late final MoveraSnapSheetPhysics _sheetPhysics = MoveraSnapSheetPhysics(
     onLanded: _onSheetLanded,
+    reduceMotion: () =>
+        mounted && (MediaQuery.maybeDisableAnimationsOf(context) ?? false),
   );
 
   /// True from a drag start until the sheet lands (stops never change then).
@@ -1295,10 +1297,7 @@ class _FindingDriversState extends State<FindingDrivers>
                   duration: MoveraDurations.large,
                   curve: MoveraCurves.open,
                   child: NotificationListener<SheetNotification>(
-                    onNotification: (n) {
-                      if (n is SheetDragStartNotification) _sheetMoving = true;
-                      return false;
-                    },
+                    onNotification: _onSheetNotification,
                     child: SheetViewport(
                       child: Sheet(
                         controller: _sheetController,

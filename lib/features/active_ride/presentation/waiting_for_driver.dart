@@ -213,6 +213,8 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   /// Quick critically damped snap, soft rubber edge, light haptic on landing.
   late final MoveraSnapSheetPhysics _sheetPhysics = MoveraSnapSheetPhysics(
     onLanded: _onSheetLanded,
+    reduceMotion: () =>
+        mounted && (MediaQuery.maybeDisableAnimationsOf(context) ?? false),
   );
 
   /// job-rider-sheet-drag: the fade gates (pointer/semantics, compact row in
@@ -395,6 +397,12 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     // job-rider-sheet-drag: the stops never change under the finger or
     // while the sheet is still on its way; the next landing measures again.
     if (_sheetMoving) return;
+    final at = _sheetController.hasClient
+        ? _sheetController.metrics?.offset
+        : null;
+    if (at != null && !_snaps(media).any((s) => (s - at).abs() <= 1.5)) {
+      return; // still on its way to a stop
+    }
     // The panel is a SingleChildScrollView; its child's own size is the
     // natural content height, whatever room the sheet gives it right now.
     SingleChildScrollView? scrollView;
@@ -633,6 +641,16 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                 if (n is SheetDragStartNotification) {
                   _sheetMoving = true;
                   _settleTimer?.cancel();
+                  _sheetPhysics.armForUserDrag(
+                    _sheetController.metrics?.offset,
+                  );
+                } else if (n is SheetDragEndNotification ||
+                    n is SheetDragCancelNotification) {
+                  // Fable NO-GO: cleared at finger-up too (a body scroll may
+                  // never reach the physics); settle and measure still wait
+                  // until the sheet rests on a stop.
+                  _sheetMoving = false;
+                  _syncSheetOverlay();
                 }
                 return false;
               },

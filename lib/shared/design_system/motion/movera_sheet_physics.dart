@@ -64,14 +64,45 @@ class MoveraSheetPhysics extends SheetPhysics with SheetPhysicsMixin {
 /// bar, so the sheet still never goes under the status bar; each screen pads
 /// its sheet content by [contentPad] px so no band opens under it.
 class MoveraSnapSheetPhysics extends SheetPhysics with SheetPhysicsMixin {
-  MoveraSnapSheetPhysics({this.onLanded, this.haptics = true});
+  MoveraSnapSheetPhysics({
+    this.onLanded,
+    this.haptics = true,
+    this.reduceMotion,
+  });
 
-  /// Called once each time the sheet comes to rest on a stop after a
-  /// release (not on every drag frame).
+  /// Called exactly once when the sheet comes to rest after a USER release
+  /// ([armForUserDrag]); never on programmatic moves (animateTo).
   final void Function()? onLanded;
 
-  /// A light haptic on landing.
+  /// A light haptic on that landing.
   final bool haptics;
+
+  /// True while the rider asked for reduced motion: no rubber edge, no
+  /// haptic (the sheet still snaps to its stops).
+  final bool Function()? reduceMotion;
+
+  bool get _reduced => reduceMotion?.call() ?? false;
+
+  /// Fable NO-GO 2026-12-03: the landing (haptic + [onLanded]) belongs to a
+  /// user drag only. The screen arms it on SheetDragStartNotification; the
+  /// first landing after that fires and disarms.
+  bool _armed = false;
+  double? _armedOffset;
+
+  /// A user drag started (the sheet is at [offset] now).
+  void armForUserDrag(double? offset) {
+    _armed = true;
+    _armedOffset = offset;
+  }
+
+  /// smooth_sheets' BallisticSheetActivity drops any tick whose step
+  /// reports an overflow; with the rubber edge the sheet may be past its
+  /// stop on purpose, so nothing is ever an overflow (as BouncingSheetPhysics).
+  /// The mixin's version kept a sheet 18 px past its stop at real frame
+  /// rates (each 16 ms step back was discarded).
+  @override
+  double computeOverflow(double delta, SheetMetrics metrics) =>
+      _reduced ? super.computeOverflow(delta, metrics) : 0;
 
   /// The furthest the sheet goes past its top or bottom stop.
   static const double rubberExtent = 18;
@@ -118,6 +149,19 @@ class MoveraSnapSheetPhysics extends SheetPhysics with SheetPhysicsMixin {
     final min = metrics.minOffset;
     final target = current + delta;
     double next;
+    if (_reduced) {
+      // Reduce motion: the plain wall, no rubber edge.
+      if (delta > 0) {
+        next = current >= max ? current : math.min(target, max);
+      } else if (delta < 0) {
+        next = current <= min ? current : math.max(target, min);
+      } else {
+        next = current;
+      }
+      final r = next - current;
+      _applied += r;
+      return r;
+    }
     if (delta > 0) {
       if (target <= max) {
         next = target;
@@ -149,16 +193,27 @@ class MoveraSnapSheetPhysics extends SheetPhysics with SheetPhysicsMixin {
     SheetSnapGrid snapGrid,
   ) {
     final sim = super.createBallisticSimulation(velocity, metrics, snapGrid);
+    if (!_armed) {
+      // A programmatic move (animateTo) or the follow-up ballistic call
+      // after a landing: no haptic, no onLanded.
+      return sim == null ? null : _LandingSimulation(sim, null);
+    }
     if (sim == null) {
-      // Released right on a stop: it has landed already.
-      _land();
+      // Released right on a stop. Only a landing if the sheet itself moved
+      // during the drag (a body scroll that never reached the sheet is not).
+      final from = _armedOffset;
+      final moved = from == null || (metrics.offset - from).abs() > 0.5;
+      _land(haptic: moved);
       return null;
     }
-    return _LandingSimulation(sim, _land);
+    return _LandingSimulation(sim, () => _land(haptic: true));
   }
 
-  void _land() {
-    if (haptics) HapticFeedback.lightImpact();
+  void _land({required bool haptic}) {
+    if (!_armed) return;
+    _armed = false;
+    _armedOffset = null;
+    if (haptic && haptics && !_reduced) HapticFeedback.lightImpact();
     onLanded?.call();
   }
 }
@@ -170,7 +225,7 @@ class _LandingSimulation extends Simulation {
 
   final Simulation _inner;
   final double _end;
-  final void Function() _onDone;
+  final void Function()? _onDone;
   bool _landed = false;
 
   /// Within half a pixel and nearly still: the eye sees it at rest, so it
@@ -189,7 +244,7 @@ class _LandingSimulation extends Simulation {
     final done = _near(time) || _inner.isDone(time);
     if (done && !_landed) {
       _landed = true;
-      _onDone();
+      _onDone?.call();
     }
     return done;
   }

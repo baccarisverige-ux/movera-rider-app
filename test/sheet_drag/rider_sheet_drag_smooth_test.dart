@@ -7,6 +7,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -24,9 +25,11 @@ import 'package:movera_rider/features/finding_driver/presentation/finding_driver
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
+import 'package:movera_rider/shared/design_system/motion/movera_sheet_physics.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:smooth_sheets/smooth_sheets.dart';
 
 import '../fixtures/fake_maps_platform.dart';
 
@@ -51,6 +54,7 @@ class _Feed extends RideRealtime {
 }
 
 final _rebuilt = <String, int>{};
+int _haptics = 0;
 int _count(String type) => _rebuilt[type] ?? 0;
 
 double _top(WidgetTester t, Key k) => t.getRect(find.byKey(k)).top;
@@ -109,8 +113,16 @@ Future<int> _settle(WidgetTester t, Key sheet) async {
     }
     last = y;
   }
-  await t.pump(const Duration(milliseconds: 300));
+  await _frames(t, 300);
   return lastMove;
+}
+
+/// Fable NO-GO 2026-12-03: real 16 ms frames only (one long pump hides a
+/// spring that never gets back).
+Future<void> _frames(WidgetTester t, int ms) async {
+  for (var i = 0; i < ms ~/ 16; i++) {
+    await t.pump(const Duration(milliseconds: 16));
+  }
 }
 
 /// A quick flick of [total] px at 1500 px/s: short enough that the nearest
@@ -129,6 +141,12 @@ void main() {
     RideSnapshotStore.epoch = 0;
     FindingDriverController.active = null;
     _rebuilt.clear();
+    _haptics = 0;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'HapticFeedback.vibrate') _haptics++;
+          return null;
+        });
     debugOnRebuildDirtyWidget = (e, _) {
       final n = e.widget.runtimeType.toString();
       _rebuilt[n] = (_rebuilt[n] ?? 0) + 1;
@@ -201,6 +219,8 @@ void main() {
     const screenH = 844.0;
     final stack = find.byKey(const ValueKey('finding-card-stack'));
 
+    expect(_haptics, 0, reason: 'entering SEARCH (programmatic) = no haptic');
+
     // The 1 s search tick does not rebuild the whole screen.
     _rebuilt.clear();
     await t.pump(const Duration(seconds: 1));
@@ -243,9 +263,15 @@ void main() {
     final over = full - _top(t, sk);
     expect(over, greaterThan(1), reason: 'soft edge, not a dead wall');
     expect(over, lessThanOrEqualTo(20), reason: 'rubber edge max 20 px');
+    _haptics = 0;
     await g.up();
-    await _settle(t, sk);
-    expect(_top(t, sk), closeTo(full, 0.6));
+    await _frames(t, 1000);
+    expect(
+      _top(t, sk),
+      closeTo(full, 0.5),
+      reason: 'rubber edge springs back at real 16 ms frames',
+    );
+    expect(_haptics, 1, reason: 'one haptic per user release');
 
     // Fling down from full goes to half (the next stop), slow short drag
     // back goes to the nearest (half).
@@ -262,6 +288,27 @@ void main() {
     await _fling(t, Offset(195, half + 11), 50);
     await _settle(t, sk);
     expect(_top(t, sk), closeTo(small, 0.6), reason: 'fling down → small');
+
+    // Rubber edge at the bottom: back to the small stop at 16 ms frames.
+    final g3 = await t.startGesture(Offset(195, small + 11));
+    for (var i = 0; i < 10; i++) {
+      await g3.moveBy(const Offset(0, 20));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    expect(_top(t, sk) - small, inInclusiveRange(1, 20));
+    await g3.up();
+    await _frames(t, 1000);
+    expect(_top(t, sk), closeTo(small, 0.5), reason: 'bottom springs back');
+
+    // A programmatic move (the collapse chevron after a drag up) gives no
+    // haptic.
+    await _drag(t, sk, Offset(195, small + 11), -170);
+    await _frames(t, 600);
+    _haptics = 0;
+    await t.tap(find.byIcon(Icons.keyboard_arrow_down_rounded).first);
+    await _frames(t, 1000);
+    expect(_top(t, sk), closeTo(small, 0.5));
+    expect(_haptics, 0, reason: 'animateTo is not a user landing');
 
     c.dispose();
     await t.pumpWidget(const SizedBox());
@@ -318,7 +365,7 @@ void main() {
       expect(clearance(), clear0, reason: 'map moved mid-drag');
     }
     // A pause mid-drag (finger still down) is not a settle.
-    await t.pump(const Duration(milliseconds: 300));
+    await _frames(t, 300);
     expect(clearance(), clear0, reason: 'map moved while the finger is down');
     expect(
       _count('WaitingForDriver'),
@@ -328,7 +375,7 @@ void main() {
     await g.up();
     final ms = await _settle(t, sk);
     expect(ms, lessThan(350), reason: 'settle took $ms ms');
-    await t.pump(const Duration(milliseconds: 300));
+    await _frames(t, 300);
     expect(clearance(), isNot(clear0), reason: 'map reframes after settle');
 
     // Back up to the middle, then the rubber edge at the very top.
@@ -346,11 +393,155 @@ void main() {
     final over = full - _top(t, sk);
     expect(over, greaterThan(1), reason: 'soft edge, not a dead wall');
     expect(over, lessThanOrEqualTo(20));
+    _haptics = 0;
     await g2.up();
-    await _settle(t, sk);
-    expect(_top(t, sk), closeTo(full, 0.6));
+    await _frames(t, 1000);
+    expect(
+      _top(t, sk),
+      closeTo(full, 0.5),
+      reason: 'TRIP top rubber edge springs back at 16 ms frames',
+    );
+    expect(_haptics, 1, reason: 'one haptic per user release');
 
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('physics: onLanded once per user release, never on animateTo; '
+      'reduce motion = no rubber, no haptic', (t) async {
+    var landed = 0;
+    late MoveraSnapSheetPhysics physics;
+    physics = MoveraSnapSheetPhysics(onLanded: () => landed++);
+    final controller = SheetController();
+    var reduced = false;
+    Widget app() => MaterialApp(
+      home: MediaQuery(
+        data: MediaQueryData(
+          size: const Size(400, 800),
+          disableAnimations: reduced,
+        ),
+        child: NotificationListener<SheetNotification>(
+          onNotification: (n) {
+            if (n is SheetDragStartNotification) {
+              physics.armForUserDrag(controller.metrics?.offset);
+            }
+            return false;
+          },
+          child: SheetViewport(
+            child: Sheet(
+              controller: controller,
+              initialOffset: const SheetOffset.absolute(200),
+              physics: physics,
+              snapGrid: const SheetSnapGrid(
+                snaps: [SheetOffset.absolute(200), SheetOffset.absolute(600)],
+              ),
+              child: const SizedBox(
+                key: Key('s'),
+                height: 624,
+                child: ColoredBox(color: Colors.white),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.pumpWidget(app());
+    await _frames(t, 300);
+    double top() => t.getRect(find.byKey(const Key('s'))).top;
+    final rest = top();
+    // A user drag + release: exactly one landing and one haptic.
+    _haptics = 0;
+    await t.timedDragFrom(
+      Offset(200, rest + 20),
+      const Offset(0, -150),
+      const Duration(milliseconds: 600),
+    );
+    await _frames(t, 1000);
+    expect(landed, 1);
+    expect(_haptics, 1);
+    // A programmatic move: none.
+    controller.animateTo(
+      const SheetOffset.absolute(200),
+      duration: const Duration(milliseconds: 200),
+    );
+    await _frames(t, 1000);
+    expect(top(), closeTo(rest, 0.5));
+    expect(landed, 1, reason: 'animateTo is no user landing');
+    expect(_haptics, 1);
+    // Reduce motion: hard wall, no haptic.
+    reduced = true;
+    physics = MoveraSnapSheetPhysics(
+      onLanded: () => landed++,
+      reduceMotion: () => reduced,
+    );
+    await t.pumpWidget(app());
+    await _frames(t, 300);
+    final g = await t.startGesture(Offset(200, top() + 20));
+    for (var i = 0; i < 8; i++) {
+      await g.moveBy(const Offset(0, 20));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    expect(top(), closeTo(rest, 0.5), reason: 'no rubber with reduce motion');
+    _haptics = 0;
+    await g.up();
+    await _frames(t, 600);
+    expect(_haptics, 0, reason: 'no haptic with reduce motion');
+  });
+
+  testWidgets('TRIP: a drag that ends without moving the sheet does not '
+      'leave it "moving" (back still lowers it and the map reframes)', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    AppScope.instance.ride.restoreFromBackend(
+      RideStatus.driverAssigned,
+      id: 'probe2',
+    );
+    await t.pumpWidget(
+      MaterialApp(
+        home: WaitingForDriver(
+          pickupAddress: 'P',
+          destinationAddress: 'D',
+          pickupPosition: const LatLng(59.33, 18.07),
+          destinationPosition: const LatLng(59.34, 18.06),
+          rideType: 'Movera',
+          price: 259,
+          paymentMethod: 'Cash',
+          driver: const MatchedDriver(id: 'a', firstName: 'Anna'),
+          realtime: _Feed(),
+        ),
+      ),
+    );
+    await _frames(t, 1500);
+    const sk = ValueKey<String>('waiting-sheet-card');
+    final map = find.byWidgetPredicate(
+      (w) => w.runtimeType.toString() == '_WaitingRideMap',
+    );
+    double clearance() => (t.widget(map) as dynamic).cameraBottomPadding;
+    // Up to full by a user drag (lands, map reframes).
+    await t.timedDragFrom(
+      Offset(195, _top(t, sk) + 11),
+      const Offset(0, -300),
+      const Duration(milliseconds: 600),
+    );
+    await _frames(t, 1000);
+    final atFull = clearance();
+    // A drag that starts and is cancelled before the sheet moves.
+    final g = await t.startGesture(Offset(195, _top(t, sk) + 11));
+    await g.moveBy(const Offset(0, 30));
+    await t.pump(const Duration(milliseconds: 16));
+    await g.moveBy(const Offset(0, -30));
+    await t.pump(const Duration(milliseconds: 16));
+    await g.cancel();
+    await _frames(t, 600);
+    // Back (before pickup) lowers the sheet programmatically: the map
+    // reframes once it rests.
+    await t.binding.handlePopRoute();
+    await _frames(t, 1500);
+    expect(clearance(), isNot(atFull), reason: 'settle still runs');
+    await t.pumpWidget(const SizedBox());
+    await _frames(t, 2000);
   });
 }
