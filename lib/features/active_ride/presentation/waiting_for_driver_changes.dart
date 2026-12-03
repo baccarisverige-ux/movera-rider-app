@@ -291,7 +291,7 @@ extension _WaitingChanges on _WaitingForDriverState {
   /// Room the map keeps clear at the bottom: the resting sheet, but never so
   /// much that the route shrinks to a sliver when the sheet is fully up.
   double _cameraClearance(MediaQueryData media) {
-    final resting = _settledSheet ?? _minSheet(media);
+    final resting = _settledSheet.value ?? _minSheet(media);
     return math.min(resting, media.size.height * 0.6);
   }
 

@@ -90,6 +90,8 @@ import 'package:movera_rider/features/safety/domain/safety_event.dart';
 import 'package:movera_rider/features/safety/presentation/ride_check_card.dart';
 import 'package:movera_rider/features/safety/presentation/ride_safety_kit.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
+import 'package:movera_rider/shared/design_system/motion/movera_sheet_physics.dart';
+import 'package:movera_rider/shared/design_system/motion/sheet_driven.dart';
 import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
 import 'package:movera_rider/shared/design_system/movera_icon_button.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
@@ -198,9 +200,26 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   final GlobalKey _headerKey = GlobalKey(debugLabel: 'waiting-header');
   final GlobalKey _panelKey = GlobalKey(debugLabel: 'waiting-panel-body');
 
-  /// The stop the sheet last came to rest at (for haptics and the camera).
-  double? _settledSheet;
+  /// The stop the sheet last came to rest at (for the camera). A notifier:
+  /// job-rider-sheet-drag (owner 2026-12-03) - only the map listens, so the
+  /// settle reframes the map once without rebuilding the screen.
+  final ValueNotifier<double?> _settledSheet = ValueNotifier<double?>(null);
   Timer? _settleTimer;
+
+  /// job-rider-sheet-drag: true from a drag start until the sheet lands; no
+  /// settle, reframe or stop change happens while it is true.
+  bool _sheetMoving = false;
+
+  /// Quick critically damped snap, soft rubber edge, light haptic on landing.
+  late final MoveraSnapSheetPhysics _sheetPhysics = MoveraSnapSheetPhysics(
+    onLanded: _onSheetLanded,
+  );
+
+  /// job-rider-sheet-drag: the fade gates (pointer/semantics, compact row in
+  /// the tree) flip only when crossed, not every drag frame.
+  final ValueNotifier<bool> _revealOpen = ValueNotifier<bool>(true);
+  final ValueNotifier<bool> _compactOn = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> _compactTappable = ValueNotifier<bool>(false);
 
   RideRealtime get _realtime =>
       widget.realtime ?? AppScope.instance.rideRealtime;
@@ -348,6 +367,10 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     moveraNavigationEpoch.removeListener(_onNavigationChanged);
     _sheetController.removeListener(_syncSheetOverlay);
     _settleTimer?.cancel();
+    _settledSheet.dispose();
+    _revealOpen.dispose();
+    _compactOn.dispose();
+    _compactTappable.dispose();
     _rideCheckStillTimer?.cancel();
     _messages?.removeListener(_onTripChatChanged);
     _messages?.dispose();
@@ -369,6 +392,9 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     final media = MediaQuery.maybeOf(context);
     final body = _panelKey.currentContext;
     if (media == null || body == null) return;
+    // job-rider-sheet-drag: the stops never change under the finger or
+    // while the sheet is still on its way; the next landing measures again.
+    if (_sheetMoving) return;
     // The panel is a SingleChildScrollView; its child's own size is the
     // natural content height, whatever room the sheet gives it right now.
     SingleChildScrollView? scrollView;
@@ -488,22 +514,32 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                 parked: _mapParked,
                 placeholder: const ColoredBox(color: Color(0xFFF6F5F1)),
                 onResumed: () => _mapKey.currentState?.resumeAfterPark(),
-                child: _WaitingRideMap(
-                  key: _mapKey,
-                  initialPosition: _initialPosition,
-                  pickupPosition: _pickupPosition,
-                  destinationPosition: _destinationPosition,
-                  pickupAddress: _pickupAddress,
-                  destinationAddress: _destinationAddress,
-                  stops: _stops,
-                  tracking: _tracking,
-                  rideId: _rideId,
-                  cameraBottomPadding: _cameraClearance(media),
-                  onTripRoute: (points) {
-                    final rideId = _rideId?.trim();
-                    if (rideId == null || rideId.isEmpty) return;
-                    RideCheckController.shared.setPlannedRoute(rideId, points);
-                  },
+                // job-rider-sheet-drag: own layer; rebuilt (and reframed)
+                // only when the sheet lands on another stop.
+                child: RepaintBoundary(
+                  child: ValueListenableBuilder<double?>(
+                    valueListenable: _settledSheet,
+                    builder: (context, _, _) => _WaitingRideMap(
+                      key: _mapKey,
+                      initialPosition: _initialPosition,
+                      pickupPosition: _pickupPosition,
+                      destinationPosition: _destinationPosition,
+                      pickupAddress: _pickupAddress,
+                      destinationAddress: _destinationAddress,
+                      stops: _stops,
+                      tracking: _tracking,
+                      rideId: _rideId,
+                      cameraBottomPadding: _cameraClearance(media),
+                      onTripRoute: (points) {
+                        final rideId = _rideId?.trim();
+                        if (rideId == null || rideId.isEmpty) return;
+                        RideCheckController.shared.setPlannedRoute(
+                          rideId,
+                          points,
+                        );
+                      },
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -592,102 +628,124 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                 ),
               ),
             ),
-            SheetViewport(
-              child: Sheet(
-                controller: _sheetController,
-                initialOffset: SheetOffset.absolute(_minSheet(media)),
-                physics: MoveraSheetMotion.physics,
-                snapGrid: SheetSnapGrid(
-                  snaps: [
-                    for (final snap in _snaps(media))
-                      SheetOffset.absolute(snap),
-                  ],
-                  minFlingSpeed: 520,
-                ),
-                // Owner 2026-11-23: the sheet now holds more (games row);
-                // a drag on the body moves the sheet first, then scrolls
-                // the body (as on the searching screen, N4).
-                scrollConfiguration: const SheetScrollConfiguration(),
-                child: PointerInterceptor(
-                  child: SizedBox(
-                    height: _maxSheet(media),
-                    width: double.infinity,
-                    // Owner 2026-11-23: full width, 28 px top, a soft
-                    // upward shadow (as on the searching screen).
-                    child: DecoratedBox(
-                      key: const ValueKey<String>('waiting-sheet-card'),
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(28),
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Color(0x1F162C36),
-                            blurRadius: 24,
-                            offset: Offset(0, -6),
+            NotificationListener<SheetNotification>(
+              onNotification: (n) {
+                if (n is SheetDragStartNotification) {
+                  _sheetMoving = true;
+                  _settleTimer?.cancel();
+                }
+                return false;
+              },
+              child: SheetViewport(
+                child: Sheet(
+                  controller: _sheetController,
+                  initialOffset: SheetOffset.absolute(_minSheet(media)),
+                  // job-rider-sheet-drag (owner 2026-12-03): same stops, fling
+                  // > 500 px/s goes to the next stop, slow release to the
+                  // nearest; ~0.3 s critically damped settle, soft 18 px
+                  // rubber edge, light haptic on landing.
+                  physics: _sheetPhysics,
+                  snapGrid: SheetSnapGrid(
+                    snaps: [
+                      for (final snap in _snaps(media))
+                        SheetOffset.absolute(snap),
+                    ],
+                    minFlingSpeed: 500,
+                  ),
+                  // Owner 2026-11-23: the sheet now holds more (games row);
+                  // a drag on the body moves the sheet first, then scrolls
+                  // the body (as on the searching screen, N4).
+                  scrollConfiguration: const SheetScrollConfiguration(),
+                  child: PointerInterceptor(
+                    child: SizedBox(
+                      // + white room under the content for the rubber edge.
+                      height:
+                          _maxSheet(media) + MoveraSnapSheetPhysics.contentPad,
+                      width: double.infinity,
+                      // Owner 2026-11-23: full width, 28 px top, a soft
+                      // upward shadow (as on the searching screen).
+                      child: DecoratedBox(
+                        key: const ValueKey<String>('waiting-sheet-card'),
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.vertical(
+                            top: Radius.circular(28),
                           ),
-                        ],
-                      ),
-                      child: Material(
-                        key: const ValueKey<String>('waiting-panel'),
-                        color: Colors.white,
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(28),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Color(0x1F162C36),
+                              blurRadius: 24,
+                              offset: Offset(0, -6),
+                            ),
+                          ],
                         ),
-                        clipBehavior: Clip.antiAlias,
-                        child: Stack(
-                          children: [
-                            Column(
-                              children: [
-                                const SizedBox(
-                                  width: double.infinity,
-                                  height: _handleHeight,
-                                  child: Center(
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        color: Color(0xFFE7EBEE),
-                                        borderRadius: BorderRadius.all(
-                                          Radius.circular(99),
+                        child: Material(
+                          key: const ValueKey<String>('waiting-panel'),
+                          color: Colors.white,
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(28),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Stack(
+                            children: [
+                              Column(
+                                children: [
+                                  const SizedBox(
+                                    width: double.infinity,
+                                    height: _handleHeight,
+                                    child: Center(
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          color: Color(0xFFE7EBEE),
+                                          borderRadius: BorderRadius.all(
+                                            Radius.circular(99),
+                                          ),
+                                        ),
+                                        child: SizedBox(width: 36, height: 4),
+                                      ),
+                                    ),
+                                  ),
+                                  KeyedSubtree(
+                                    key: ValueKey<String>(
+                                      'waiting-stage-${_tracking.status.name}',
+                                    ),
+                                    child: const SizedBox.shrink(),
+                                  ),
+                                  if (!_isInTrip)
+                                    _reveal(
+                                      media,
+                                      start: 0.15,
+                                      child: KeyedSubtree(
+                                        key: _headerKey,
+                                        child: _fixedPickupHeader(
+                                          driver,
+                                          headline,
+                                          subtitle,
                                         ),
                                       ),
-                                      child: SizedBox(width: 36, height: 4),
                                     ),
-                                  ),
-                                ),
-                                KeyedSubtree(
-                                  key: ValueKey<String>(
-                                    'waiting-stage-${_tracking.status.name}',
-                                  ),
-                                  child: const SizedBox.shrink(),
-                                ),
-                                if (!_isInTrip)
-                                  _reveal(
-                                    media,
-                                    start: 0.15,
+                                  Expanded(
                                     child: KeyedSubtree(
-                                      key: _headerKey,
-                                      child: _fixedPickupHeader(
-                                        driver,
-                                        headline,
-                                        subtitle,
+                                      key: _panelKey,
+                                      child: _reveal(
+                                        media,
+                                        start: 0.3,
+                                        // job-rider-sheet-drag: the body (card
+                                        // stack, pictures) in its own layer.
+                                        child: RepaintBoundary(
+                                          child: _panel(driver),
+                                        ),
                                       ),
                                     ),
                                   ),
-                                Expanded(
-                                  child: KeyedSubtree(
-                                    key: _panelKey,
-                                    child: _reveal(
-                                      media,
-                                      start: 0.3,
-                                      child: _panel(driver),
-                                    ),
+                                  const SizedBox(
+                                    height: MoveraSnapSheetPhysics.contentPad,
                                   ),
-                                ),
-                              ],
-                            ),
-                            _compactRow(media, driver, headline),
-                          ],
+                                ],
+                              ),
+                              _compactRow(media, driver, headline),
+                            ],
+                          ),
                         ),
                       ),
                     ),

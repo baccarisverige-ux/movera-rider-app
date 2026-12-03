@@ -10,7 +10,17 @@ extension _WaitingLayout on _WaitingForDriverState {
     if (media == null) return;
     final offset = _sheetController.metrics?.offset;
     _settleTimer?.cancel();
-    _settleTimer = Timer(const Duration(milliseconds: 140), _onSheetSettled);
+    // job-rider-sheet-drag: a drag (and its fling) lands through the
+    // physics' onLanded; the timer only covers programmatic moves.
+    if (!_sheetMoving) {
+      _settleTimer = Timer(const Duration(milliseconds: 140), _onSheetSettled);
+    }
+    if (offset != null) {
+      final open = _openness(media);
+      _revealOpen.value = open >= 0.5;
+      _compactOn.value = open < 0.598;
+      _compactTappable.value = open <= 0.476;
+    }
     final cover = offset != null && offset > _minSheet(media) + 12;
     if (cover == _overlayOn) return;
     _overlayOn = cover;
@@ -35,19 +45,28 @@ extension _WaitingLayout on _WaitingForDriverState {
     );
   }
 
-  /// A light haptic when the sheet lands on a stop; the map then reframes
-  /// gently so the driver and the pickup stay above the sheet.
+  /// job-rider-sheet-drag: the physics says the sheet landed (after the
+  /// release and its spring, with the light haptic).
+  void _onSheetLanded() {
+    _sheetMoving = false;
+    _settleTimer?.cancel();
+    _onSheetSettled();
+    _measureContent();
+  }
+
+  /// The sheet rests on a stop: the map then reframes once, gently (the
+  /// camera fit animates), so the driver and the pickup stay above the
+  /// sheet. Only the map listens (no screen rebuild).
   void _onSheetSettled() {
-    if (!mounted || !_sheetController.hasClient) return;
+    if (!mounted || !_sheetController.hasClient || _sheetMoving) return;
     final media = MediaQuery.maybeOf(context);
     final offset = _sheetController.metrics?.offset;
     if (media == null || offset == null) return;
     for (final snap in _snaps(media)) {
       if ((offset - snap).abs() > 1.5) continue;
-      final last = _settledSheet;
+      final last = _settledSheet.value;
       if (last != null && (last - snap).abs() < 1.5) return;
-      if (last != null) HapticFeedback.selectionClick();
-      setState(() => _settledSheet = snap);
+      _settledSheet.value = snap;
       return;
     }
   }
