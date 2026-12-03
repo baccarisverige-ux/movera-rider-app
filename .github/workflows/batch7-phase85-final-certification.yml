@@ -5,7 +5,8 @@
 name: Batch 7 Phase 85 browser responsive matrix
 
 # CI cost cut (owner 2026-11-06):
-#   - every pull request push (not drafts): one fast browser, Chromium only,
+#   - every pull request push (not drafts; Maps key on drafts is an owner
+#     decision): one fast browser, Chromium only,
 #     at every responsive size;
 #   - full run (Chromium + WebKit, and web memory over repeated bookings):
 #     only with the label `ready-to-merge` (adding the label starts it; every
@@ -335,11 +336,12 @@ jobs:
 
   web-memory:
     name: Web memory over repeated bookings (audit Phase 7)
-    # Copy of the ci.yml job (same steps) for the full run.
+    # Copy of the ci.yml job (same steps) for the full run. CI all-tests job
+    # (2026-12-02): runs on drafts too (needs no secret); still only with the
+    # `ready-to-merge` label on PRs, since ci.yml runs it on every PR.
     if: >-
       github.event_name != 'pull_request' ||
-      (github.event.pull_request.draft != true &&
-       contains(github.event.pull_request.labels.*.name, 'ready-to-merge') &&
+      (contains(github.event.pull_request.labels.*.name, 'ready-to-merge') &&
        (github.event.action != 'labeled' || github.event.label.name == 'ready-to-merge'))
     runs-on: ubuntu-24.04  # ubuntu-latest is 26.04: no Playwright Chromium, json.hpp fails to compile
     timeout-minutes: 30
