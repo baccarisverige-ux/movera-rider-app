@@ -384,126 +384,129 @@ class _AddCardPageState extends State<AddCardPage> {
         title: Text(context.l10n.addCard, style: _t(18, w: FontWeight.w700)),
       ),
       body: SafeArea(
-        child: ListView(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          children: [
-            _preview(),
-            const SizedBox(height: 22),
-            _input(
-              key: const ValueKey('add-card-number'),
-              label: context.l10n.cardNumber,
-              hint: '1234 5678 9012 3456',
-              controller: _number,
-              focus: _numberFocus,
-              next: _expiryFocus,
-              formatters: const [_CardNumberFormatter()],
-              error: _numberError,
-              trailing: _brandChip(_brand),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: _input(
-                    key: const ValueKey('add-card-expiry'),
-                    label: context.l10n.cardExpiry,
-                    hint: context.l10n.cardMmYy,
-                    controller: _expiry,
-                    focus: _expiryFocus,
-                    next: _cvcFocus,
-                    formatters: const [_ExpiryFormatter()],
-                    error: _expiryError,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _input(
-                    key: const ValueKey('add-card-cvc'),
-                    label: 'CVC',
-                    hint: '123',
-                    controller: _cvc,
-                    focus: _cvcFocus,
-                    next: _holderFocus,
-                    formatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(3),
-                    ],
-                    error: _cvcError,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            _input(
-              key: const ValueKey('add-card-holder'),
-              label: context.l10n.cardNameOnCard,
-              hint: context.l10n.yourName,
-              controller: _holder,
-              focus: _holderFocus,
-              keyboard: TextInputType.name,
-              capitalization: TextCapitalization.words,
-            ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEAF2F8),
-                borderRadius: BorderRadius.circular(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _preview(),
+              const SizedBox(height: 22),
+              _input(
+                key: const ValueKey('add-card-number'),
+                label: context.l10n.cardNumber,
+                hint: '1234 5678 9012 3456',
+                controller: _number,
+                focus: _numberFocus,
+                next: _expiryFocus,
+                formatters: const [_CardNumberFormatter()],
+                error: _numberError,
+                trailing: _brandChip(_brand),
               ),
-              child: Row(
+              const SizedBox(height: 10),
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
-                    Icons.lock_outline_rounded,
-                    color: _accent,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 10),
                   Expanded(
-                    child: Text(
-                      context.l10n.addCardDemoNote,
-                      style: _t(12.5, c: _accent),
+                    child: _input(
+                      key: const ValueKey('add-card-expiry'),
+                      label: context.l10n.cardExpiry,
+                      hint: context.l10n.cardMmYy,
+                      controller: _expiry,
+                      focus: _expiryFocus,
+                      next: _cvcFocus,
+                      formatters: const [_ExpiryFormatter()],
+                      error: _expiryError,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _input(
+                      key: const ValueKey('add-card-cvc'),
+                      label: 'CVC',
+                      hint: '123',
+                      controller: _cvc,
+                      focus: _cvcFocus,
+                      next: _holderFocus,
+                      formatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(3),
+                      ],
+                      error: _cvcError,
                     ),
                   ),
                 ],
               ),
-            ),
-            if (_saveError != null) ...[
               const SizedBox(height: 10),
-              Text(_saveError!, style: _t(12.5, c: _error)),
-            ],
-            const SizedBox(height: 18),
-            KeyboardAnchor(
-              child: SizedBox(
-                height: 54,
-                child: FilledButton(
-                  key: const ValueKey('add-card-save'),
-                  onPressed: _valid && !_saving ? _save : null,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: _cta,
-                    disabledBackgroundColor: const Color(0xFFD5DADD),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
+              _input(
+                key: const ValueKey('add-card-holder'),
+                label: context.l10n.cardNameOnCard,
+                hint: context.l10n.yourName,
+                controller: _holder,
+                focus: _holderFocus,
+                keyboard: TextInputType.name,
+                capitalization: TextCapitalization.words,
+              ),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEAF2F8),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.lock_outline_rounded,
+                      color: _accent,
+                      size: 20,
                     ),
-                  ),
-                  child: _saving
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.4,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(
-                          context.l10n.saveCard,
-                          style: _t(16, w: FontWeight.w600, c: Colors.white),
-                        ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        context.l10n.addCardDemoNote,
+                        style: _t(12.5, c: _accent),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-          ],
+              if (_saveError != null) ...[
+                const SizedBox(height: 10),
+                Text(_saveError!, style: _t(12.5, c: _error)),
+              ],
+              const SizedBox(height: 18),
+              KeyboardAnchor(
+                child: SizedBox(
+                  height: 54,
+                  child: FilledButton(
+                    key: const ValueKey('add-card-save'),
+                    onPressed: _valid && !_saving ? _save : null,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _cta,
+                      disabledBackgroundColor: const Color(0xFFD5DADD),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
+                    child: _saving
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.4,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(
+                            context.l10n.saveCard,
+                            style: _t(16, w: FontWeight.w600, c: Colors.white),
+                          ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
