@@ -291,7 +291,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   static const Color _premiumInk = Color(0xFF1D252C);
   static const Color _premiumMuted = Color(0xFF5C656C);
-  static const Color _premiumLine = Color(0xFFE7EBEE);
   static const Color _premiumAccent = Color(0xFF2D5878);
 
   @override

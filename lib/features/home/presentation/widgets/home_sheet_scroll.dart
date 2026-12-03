@@ -13,8 +13,10 @@ class HomeSheetScroll extends StatelessWidget {
   const HomeSheetScroll({super.key, required this.child});
 
   /// Space the floating bottom navigation covers at the full stop, less the
-  /// content's own bottom padding.
-  static double get navClearance => ResSize.h * 56;
+  /// content's own bottom padding. Owner 2026-12-03: the bar stays the
+  /// floating pill and the content ends above it, so the last card must
+  /// scroll clear of the pill (up to 31 pt gap + 52 pt pill + 6 pt gap).
+  static double get navClearance => ResSize.h * 96;
 
   final Widget child;
 

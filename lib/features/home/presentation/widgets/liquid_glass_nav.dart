@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_bottom_nav_item.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
@@ -24,14 +25,16 @@ class LiquidGlassNavEntry {
 /// Home's bottom tabs with a "liquid glass" selection.
 ///
 /// At rest a soft capsule sits under the selected tab. A finger on the bar
-/// lifts a small clear glass lens there, 12% larger while pressed; a tap
+/// lifts a clear glass lens there (97x74 pt, the bar 3% larger while
+/// pressed); a tap
 /// glides it to the tapped tab and opens that tab; a slide carries it along
 /// the bar (stretching with its speed, magnifying the icons it passes, with a
 /// light tick per icon) and, on release, snaps it to the nearest tab without
 /// opening anything: the glass waits there, "ready", until the next tap.
 ///
-/// The lens stays close to the icon size: a little wider than the icon and
-/// label, never the whole bar. It plays at every sheet position, from the
+/// The lens is about 1.4 tabs wide and a little taller than the bar; while
+/// sliding it trails the finger through a stiff spring and stretches with its
+/// speed. It plays at every sheet position, from the
 /// floating bar ([floatingFraction] 1, sheet down) to the docked bar (0, sheet
 /// up), where the capsule is smaller and lighter and the glass a little
 /// stronger so it reads on white. With reduce motion on, the selection simply
@@ -64,8 +67,29 @@ class LiquidGlassNavRow extends StatefulWidget {
   /// How long after a tab runs Home is checked to still be showing.
   static const Duration coverCheck = Duration(milliseconds: 700);
 
-  /// How much the lens grows while a finger is down on the bar.
-  static const double pressScale = 1.12;
+  /// How much the whole bar grows while a finger is down on it (owner
+  /// 2026-12-03, measured from the iOS tab bar: about 3%).
+  static const double pressScale = 1.03;
+
+  /// How much the icon and label under the lens are magnified: at rest (as
+  /// before) and while touched or moving (owner 2026-12-03).
+  static const double magnifyRest = 1.14;
+  static const double magnify = 1.25;
+
+  /// Lens sizes in pt (owner 2026-12-03 mockup). Floating bar (sheet down):
+  /// 84x56 at rest, 97x74 while touched or moving (about 1.4 tabs wide, a
+  /// few pt taller than the bar, fully round). Docked bar (sheet up): it
+  /// keeps to the bar, 82 x item height at rest, at most 88 x item+2 touched.
+  static const Size lensFloatingRest = Size(84, 56);
+  static const Size lensFloating = Size(97, 74);
+  static const double lensDockedRestWidth = 82;
+  static const double lensDockedWidth = 88;
+
+  /// How long the lens takes to grow when touched (and shrink back).
+  static const Duration growDuration = Duration(milliseconds: 100);
+
+  /// Widest stretch along the motion while the lens moves fast.
+  static const double maxStretch = 0.15;
 
   @override
   State<LiquidGlassNavRow> createState() => LiquidGlassNavRowState();
@@ -73,19 +97,62 @@ class LiquidGlassNavRow extends StatefulWidget {
 
 @visibleForTesting
 class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
-    with SingleTickerProviderStateMixin {
-  // Slightly bouncy, like the system tab bar: settles in about half a second.
-  static const SpringDescription _spring = SpringDescription(
-    mass: 1,
-    stiffness: 420,
-    damping: 27,
-  );
+    with TickerProviderStateMixin {
+  /// Release / tap spring: stiffness 350, damping ratio 0.78. Snaps to the
+  /// tab in about 280 ms with a small (about 2%) overshoot.
+  @visibleForTesting
+  static final SpringDescription snapSpring =
+      SpringDescription.withDampingRatio(mass: 1, stiffness: 350, ratio: 0.78);
+
+  /// Finger-follow spring: stiff (stiffness 1400, damping ratio 0.9), so the
+  /// lens trails the finger by 1-2 frames and has a real speed to stretch by.
+  @visibleForTesting
+  static final SpringDescription followSpring =
+      SpringDescription.withDampingRatio(mass: 1, stiffness: 1400, ratio: 0.9);
+
+  // In tab slots: under a point from the tab centre and nearly still, the
+  // spring snaps exactly onto the centre (the lens is perfectly centred).
+  static const Tolerance _tolerance = Tolerance(distance: 0.01, velocity: 0.6);
+
+  /// Where the finger is during a slide, in tab slots.
+  double _finger = 0;
 
   /// Position of the selection, in tab slots (0 = first tab).
   late final AnimationController _position = AnimationController.unbounded(
     vsync: this,
     value: widget.selectedIndex.toDouble(),
   )..addListener(_tick);
+
+  /// 0 = lens at rest size, 1 = touched / moving size (smoothstep, 100 ms).
+  late final AnimationController _touch = AnimationController(
+    vsync: this,
+    duration: LiquidGlassNavRow.growDuration,
+  )..addListener(_tickTouch);
+
+  void _tickTouch() {
+    if (mounted) setState(() {});
+  }
+
+  /// 0 = rest, 1 = touched or moving.
+  @visibleForTesting
+  double get touch => Curves.easeInOut.transform(_touch.value);
+
+  void _updateTouch() {
+    if (_reduced) {
+      _touch.value = 0;
+      return;
+    }
+    final moving =
+        _position.isAnimating && (_position.value - _target).abs() > 0.02;
+    final want = _pressed || _dragging || moving;
+    if (want && _touch.status != AnimationStatus.forward && _touch.value < 1) {
+      _touch.forward();
+    } else if (!want &&
+        _touch.status != AnimationStatus.reverse &&
+        _touch.value > 0) {
+      _touch.reverse();
+    }
+  }
 
   /// The tab whose page is opening.
   int? _pending;
@@ -129,7 +196,17 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
   bool get _reduced => MoveraMotion.reduced(context);
 
   void _tick() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    if (_dragging) {
+      // A light tick each time the glass crosses onto another icon.
+      final slot = _position.value.round();
+      if (slot != _lastTickSlot) {
+        _lastTickSlot = slot;
+        HapticFeedback.selectionClick();
+      }
+    }
+    _updateTouch();
+    setState(() {});
   }
 
   double get _target =>
@@ -141,8 +218,64 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
       return;
     }
     _position.animateWith(
-      SpringSimulation(_spring, _position.value, index.toDouble(), velocity),
+      SpringSimulation(
+        snapSpring,
+        _position.value,
+        index.toDouble(),
+        velocity,
+        tolerance: _tolerance,
+        snapToEnd: true,
+      ),
     );
+  }
+
+  /// During a slide the lens chases the finger through [followSpring],
+  /// stepped once per frame by the frame's real time (pointer events never
+  /// restart it, so it moves smoothly however often the finger reports).
+  late final Ticker _follower = createTicker(_followFrame);
+  Duration _followLast = Duration.zero;
+  double _followVelocity = 0;
+
+  void _follow(double slot) {
+    _finger = slot;
+    if (_reduced) {
+      _position.value = slot;
+      return;
+    }
+    if (!_follower.isActive) {
+      _followLast = Duration.zero;
+      _followVelocity = 0;
+      _follower.start();
+    }
+  }
+
+  void _followFrame(Duration elapsed) {
+    final dt = ((elapsed - _followLast).inMicroseconds / 1e6).clamp(0.0, 0.05);
+    _followLast = elapsed;
+    if (dt == 0) return;
+    final sim = SpringSimulation(
+      followSpring,
+      _position.value,
+      _finger,
+      _followVelocity,
+    );
+    _followVelocity = sim.dx(dt);
+    _position.value = sim.x(dt);
+  }
+
+  void _stopFollow() {
+    if (_follower.isActive) _follower.stop();
+  }
+
+  /// Stretch along the motion (0 = round, [LiquidGlassNavRow.maxStretch] at
+  /// full speed); none with reduce motion.
+  @visibleForTesting
+  double get stretch {
+    if (_reduced) return 0;
+    final velocity = _dragging
+        ? _followVelocity
+        : (_position.isAnimating ? _position.velocity : 0.0);
+    return (velocity.abs() / 14).clamp(0.0, LiquidGlassNavRow.maxStretch);
   }
 
   @override
@@ -175,7 +308,9 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
   void dispose() {
     _openTimer?.cancel();
     _coverTimer?.cancel();
+    _follower.dispose();
     _position.dispose();
+    _touch.dispose();
     super.dispose();
   }
 
@@ -230,11 +365,13 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
   void _pointerDown(PointerDownEvent event) {
     if (_reduced) return;
     setState(() => _pressed = true);
+    _updateTouch();
   }
 
   void _pointerUp(PointerEvent event) {
     if (!_pressed) return;
     setState(() => _pressed = false);
+    _updateTouch();
   }
 
   void _dragStart(DragStartDetails details) {
@@ -244,18 +381,12 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
     _pending = null;
     _dragging = true;
     _lastTickSlot = _position.value.round();
-    _position.value = _slotAt(details.localPosition.dx);
+    _follow(_slotAt(details.localPosition.dx));
   }
 
   void _dragUpdate(DragUpdateDetails details) {
     if (!_dragging) return;
-    _position.value = _slotAt(details.localPosition.dx);
-    // A light tick each time the glass crosses onto another icon.
-    final slot = _position.value.round();
-    if (slot != _lastTickSlot) {
-      _lastTickSlot = slot;
-      HapticFeedback.selectionClick();
-    }
+    _follow(_slotAt(details.localPosition.dx));
   }
 
   /// A slide ends with the glass snapped to the nearest tab and nothing
@@ -263,8 +394,10 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
   void _dragEnd(DragEndDetails details) {
     if (!_dragging) return;
     _dragging = false;
-    final velocity = details.velocity.pixelsPerSecond.dx / _slotWidth;
-    final index = _position.value.round().clamp(0, widget.entries.length - 1);
+    // Carry the lens's own speed into the snap so nothing jumps.
+    _stopFollow();
+    final velocity = _reduced ? 0.0 : _followVelocity;
+    final index = _finger.round().clamp(0, widget.entries.length - 1);
     _parked = index == widget.selectedIndex ? null : index;
     _springTo(index, velocity: velocity);
   }
@@ -272,6 +405,7 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
   void _dragCancel() {
     if (!_dragging) return;
     _dragging = false;
+    _stopFollow();
     _springTo(_target.round());
   }
 
@@ -283,20 +417,47 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
       builder: (context, constraints) {
         _slotWidth = constraints.maxWidth / count;
         final pos = _position.value;
-        final velocity = _position.isAnimating ? _position.velocity : 0.0;
-        // Stretch along the motion, squash across it (jelly), capped.
-        final stretch = (velocity.abs() / 8).clamp(0.0, 0.22);
+        // Stretch along the motion, squash across it (jelly), capped. Plays
+        // during the slide too (the lens follows through a spring).
+        final stretch = this.stretch;
         final lift = this.lift;
         final press = _pressed ? LiquidGlassNavRow.pressScale : 1.0;
 
-        // Lens: only a little bigger than the icon and label.
-        final lensWidth = math.min(_slotWidth * 0.86, 68.0);
-        // The lens reaches 2 px past the item where the bar has room for it
-        // (floating bar). On the docked bar (sheet open, no hitSlop) it
-        // would hang past the bar and the bottom of the screen, so it stays
-        // inside the bar there.
-        final lensOverhang = kGlassAlways ? math.min(2.0, widget.hitSlop) : 2.0;
-        final lensHeight = widget.itemHeight + 2 * lensOverhang;
+        // Lens (owner 2026-12-03): 97x74 on the floating bar, about 1.4
+        // tabs wide and a few pt taller than the bar; it shrinks smoothly
+        // with the sheet to 84 x item height on the docked bar, where it must
+        // not hang below the bar or the screen.
+        final touch = this.touch;
+        final lensWidth = math.min(
+          ui.lerpDouble(
+            ui.lerpDouble(
+              LiquidGlassNavRow.lensDockedRestWidth,
+              LiquidGlassNavRow.lensFloatingRest.width,
+              floating,
+            )!,
+            ui.lerpDouble(
+              LiquidGlassNavRow.lensDockedWidth,
+              LiquidGlassNavRow.lensFloating.width,
+              floating,
+            )!,
+            touch,
+          )!,
+          _slotWidth * 1.15,
+        );
+        final lensHeight = ui.lerpDouble(
+          ui.lerpDouble(
+            widget.itemHeight,
+            LiquidGlassNavRow.lensFloatingRest.height,
+            floating,
+          )!,
+          ui.lerpDouble(
+            widget.itemHeight + 2,
+            LiquidGlassNavRow.lensFloating.height,
+            floating,
+          )!,
+          touch,
+        )!;
+        final lensTop = widget.hitSlop + (widget.itemHeight - lensHeight) / 2;
         // Resting capsule: the selected tab's grey pill when the bar floats;
         // smaller and lighter on the docked bar.
         final capsuleWidth = ui.lerpDouble(
@@ -320,82 +481,92 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
           onPointerDown: _pointerDown,
           onPointerUp: _pointerUp,
           onPointerCancel: _pointerUp,
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onHorizontalDragStart: _dragStart,
-            onHorizontalDragUpdate: _dragUpdate,
-            onHorizontalDragEnd: _dragEnd,
-            onHorizontalDragCancel: _dragCancel,
-            // The glass is the press feedback: no grey ink splash under it.
-            child: Theme(
-              data: Theme.of(context).copyWith(
-                splashFactory: NoSplash.splashFactory,
-                splashColor: Colors.transparent,
-                highlightColor: Colors.transparent,
-              ),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned(
-                    left: centre - capsuleWidth / 2,
-                    width: capsuleWidth,
-                    top:
-                        widget.hitSlop +
-                        (widget.itemHeight - capsuleHeight) / 2,
-                    height: capsuleHeight,
-                    child: IgnorePointer(
-                      child: Opacity(
-                        opacity: (1 - lift).clamp(0.0, 1.0),
-                        child: DecoratedBox(
-                          key: const ValueKey('liquid-glass-capsule'),
-                          decoration: BoxDecoration(
-                            color: capsuleColor,
-                            borderRadius: BorderRadius.circular(24),
+          child: AnimatedScale(
+            key: const ValueKey('liquid-glass-bar-scale'),
+            scale: press,
+            duration: MoveraDurations.micro,
+            curve: Curves.easeOut,
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onHorizontalDragStart: _dragStart,
+              onHorizontalDragUpdate: _dragUpdate,
+              onHorizontalDragEnd: _dragEnd,
+              onHorizontalDragCancel: _dragCancel,
+              // The glass is the press feedback: no grey ink splash under it.
+              child: Theme(
+                data: Theme.of(context).copyWith(
+                  splashFactory: NoSplash.splashFactory,
+                  splashColor: Colors.transparent,
+                  highlightColor: Colors.transparent,
+                ),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned(
+                      left: centre - capsuleWidth / 2,
+                      width: capsuleWidth,
+                      top:
+                          widget.hitSlop +
+                          (widget.itemHeight - capsuleHeight) / 2,
+                      height: capsuleHeight,
+                      child: IgnorePointer(
+                        child: Opacity(
+                          opacity: (1 - lift).clamp(0.0, 1.0),
+                          child: DecoratedBox(
+                            key: const ValueKey('liquid-glass-capsule'),
+                            decoration: BoxDecoration(
+                              color: capsuleColor,
+                              borderRadius: BorderRadius.circular(24),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  Row(
-                    children: [
-                      for (var i = 0; i < count; i++)
-                        Expanded(
-                          child: Transform.scale(
-                            // The lens magnifies what it passes over.
-                            scale:
-                                1 +
-                                0.14 * lift * math.max(0, 1 - (pos - i).abs()),
-                            child: PremiumBottomNavItem(
-                              iconAsset: widget.entries[i].iconAsset,
-                              label: widget.entries[i].label,
-                              active: (pos - i).abs() < 0.5,
-                              floatingFraction: widget.floatingFraction,
-                              hitSlop: widget.hitSlop,
-                              drawActiveBackground: false,
-                              onTap: () => _select(i),
+                    Row(
+                      children: [
+                        for (var i = 0; i < count; i++)
+                          Expanded(
+                            child: Transform.scale(
+                              // The lens magnifies what it passes over.
+                              scale:
+                                  1 +
+                                  (ui.lerpDouble(
+                                            LiquidGlassNavRow.magnifyRest,
+                                            LiquidGlassNavRow.magnify,
+                                            touch,
+                                          )! -
+                                          1) *
+                                      lift *
+                                      math.max(0, 1 - (pos - i).abs()),
+                              child: PremiumBottomNavItem(
+                                iconAsset: widget.entries[i].iconAsset,
+                                label: widget.entries[i].label,
+                                active: (pos - i).abs() < 0.5,
+                                floatingFraction: widget.floatingFraction,
+                                hitSlop: widget.hitSlop,
+                                drawActiveBackground: false,
+                                onTap: () => _select(i),
+                              ),
                             ),
                           ),
-                        ),
-                    ],
-                  ),
-                  Positioned(
-                    left: centre - lensWidth / 2,
-                    width: lensWidth,
-                    top: widget.hitSlop - lensOverhang,
-                    height: lensHeight,
-                    child: IgnorePointer(
-                      child: AnimatedOpacity(
-                        opacity: lift,
-                        duration: MoveraDurations.micro,
-                        child: AnimatedScale(
-                          scale: press,
+                      ],
+                    ),
+                    Positioned(
+                      left: centre - lensWidth / 2,
+                      width: lensWidth,
+                      top: lensTop,
+                      height: lensHeight,
+                      child: IgnorePointer(
+                        child: AnimatedOpacity(
+                          opacity: lift,
                           duration: MoveraDurations.micro,
-                          curve: Curves.easeOut,
                           child: Transform.scale(
+                            key: const ValueKey('liquid-glass-stretch'),
                             scaleX: (1 + stretch) * (0.92 + 0.08 * lift),
                             scaleY: (1 - stretch * 0.5) * (0.92 + 0.08 * lift),
                             child: _GlassLens(
                               key: const ValueKey('liquid-glass-lens'),
+                              radius: lensHeight / 2,
                               // Owner 2026-11-02: the same glass with the
                               // sheet open as with it down.
                               strength: kGlassAlways ? 0 : 1 - floating,
@@ -404,8 +575,8 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -427,13 +598,16 @@ const double kGlassFrost = 0.9;
 const bool kGlassAlways = true;
 
 class _GlassLens extends StatelessWidget {
-  const _GlassLens({super.key, required this.strength});
+  const _GlassLens({super.key, required this.strength, this.radius = 28});
 
   final double strength;
 
+  /// Corner radius: half the lens height, so the lens is fully round.
+  final double radius;
+
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(28);
+    final radius = BorderRadius.circular(this.radius);
     final shadowAlpha = ui.lerpDouble(0.16, 0.26, strength)!;
     final tint = ui.lerpDouble(0.0, 0.12, strength)!;
     return DecoratedBox(
@@ -444,6 +618,11 @@ class _GlassLens extends StatelessWidget {
             color: Colors.black.withValues(alpha: shadowAlpha),
             blurRadius: 16,
             offset: const Offset(0, 6),
+          ), // Owner 2026-12-03: a small contact shadow.
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.10),
+            blurRadius: 3,
+            offset: const Offset(0, 1),
           ),
         ],
       ),
@@ -476,7 +655,25 @@ class _GlassLens extends StatelessWidget {
                 width: 1,
               ),
             ),
-            child: CustomPaint(painter: _RainbowRim(radius: 28)),
+            child: CustomPaint(
+              painter: _RainbowRim(radius: this.radius),
+              // Owner 2026-12-03: a soft highlight along the top.
+              child: DecoratedBox(
+                key: const ValueKey('liquid-glass-highlight'),
+                decoration: BoxDecoration(
+                  borderRadius: radius,
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.center,
+                    colors: [
+                      Colors.white.withValues(alpha: 0.45),
+                      Colors.white.withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+                child: const SizedBox.expand(),
+              ),
+            ),
           ),
         ),
       ),
@@ -514,4 +711,94 @@ class _RainbowRim extends CustomPainter {
 
   @override
   bool shouldRepaint(_RainbowRim oldDelegate) => oldDelegate.radius != radius;
+}
+
+/// The floating tab bar's pill (owner 2026-12-03, "Soft, like this"): a
+/// little transparent (a 55% white tint) and 3D: a highlight along the top inside, a slight shade at
+/// the bottom, a white inner rim and a light outer rim, and two shadows
+/// (tight: blur 6, y 2; wide: blur 36, y 14). Only the background is
+/// clipped, so the glass lens may still reach past the bar's edge.
+class FrostedTabBarSurface extends StatelessWidget {
+  const FrostedTabBarSurface({
+    super.key,
+    required this.child,
+    this.radius = 32,
+    this.padding = EdgeInsets.zero,
+  });
+
+  final Widget child;
+  final double radius;
+  final EdgeInsetsGeometry padding;
+
+  /// White tint over the blur.
+  static const double tint = 0.55;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = BorderRadius.circular(radius);
+    return DecoratedBox(
+      key: const ValueKey('frosted-tab-bar-shadow'),
+      decoration: BoxDecoration(
+        borderRadius: shape,
+        // Light outer rim.
+        border: Border.all(
+          color: const Color(0xFF1D252C).withValues(alpha: 0.06),
+          width: 0.6,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 36,
+            offset: const Offset(0, 14),
+          ),
+        ],
+      ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: shape,
+              child: DecoratedBox(
+                key: const ValueKey('frosted-tab-bar-fill'),
+                decoration: BoxDecoration(
+                  borderRadius: shape,
+                  // 55% white; brighter at the top (inner highlight),
+                  // slightly shaded at the bottom.
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0, 0.3, 0.75, 1],
+                    colors: [
+                      Colors.white.withValues(alpha: 0.85),
+                      Colors.white.withValues(alpha: tint),
+                      Colors.white.withValues(alpha: tint),
+                      const Color(0xFFE9EDF0).withValues(alpha: tint + 0.1),
+                    ],
+                  ),
+                ),
+                child: DecoratedBox(
+                  // White inner rim.
+                  decoration: BoxDecoration(
+                    borderRadius: shape,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.8),
+                      width: 1,
+                    ),
+                  ),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+          ),
+          Padding(padding: padding, child: child),
+        ],
+      ),
+    );
+  }
 }

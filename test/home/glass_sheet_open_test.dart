@@ -31,7 +31,17 @@ void main() {
 
   final lens = find.byKey(const ValueKey('liquid-glass-lens'));
   final surface = find.byKey(const ValueKey('home-sheet-surface'));
+  final barSurface = find.byKey(const ValueKey('home-tab-bar-surface'));
   const ink = Color(0xFF1D252C);
+
+  /// Where the sheet's content is cut off (global y).
+  double contentEnd(WidgetTester tester) {
+    final clip = tester.renderObject<RenderClipRect>(
+      find.byKey(const ValueKey('home-sheet-content-clip')),
+    );
+    final end = clip.clipper!.getClip(clip.size).bottom;
+    return clip.localToGlobal(Offset(0, end)).dy;
+  }
 
   Future<void> expectGlass(WidgetTester tester, {required bool open}) async {
     expect(lens, findsOneWidget);
@@ -112,6 +122,8 @@ void main() {
         final downTop = tester.getRect(surface).top;
         expect(downTop, greaterThan(400), reason: 'sheet starts down');
         await expectGlass(tester, open: false);
+        final barDown = tester.getRect(barSurface);
+        expect(contentEnd(tester), lessThanOrEqualTo(barDown.top));
 
         // Pull the sheet from its handle to the top.
         final handle = tester.getRect(surface).topCenter + const Offset(0, 20);
@@ -129,6 +141,27 @@ void main() {
           reason: 'the sheet really is fully open',
         );
         await expectGlass(tester, open: true);
+        // Owner 2026-12-03: the bar stays the floating frosted pill around
+        // all icons with the sheet up: same rounded ends and side gaps.
+        final barUp = tester.getRect(barSurface);
+        // Nothing of the sheet's content paints in or below the bar.
+        expect(contentEnd(tester), lessThanOrEqualTo(barUp.top));
+        expect(barUp.left, closeTo(barDown.left, 0.5));
+        expect(barUp.width, closeTo(barDown.width, 0.5));
+        expect(barUp.height, closeTo(barDown.height, 0.5));
+        expect(barUp.top, closeTo(barDown.top, 0.5));
+        expect(barUp.left, greaterThan(20), reason: 'side gap kept');
+        final pill = tester.widget<FrostedTabBarSurface>(barSurface);
+        expect(pill.radius, 32);
+        expect(find.byType(Divider), findsNothing);
+        expect(
+          find.descendant(
+            of: barSurface,
+            matching: find.byType(BackdropFilter),
+          ),
+          findsNothing,
+          reason: 'nothing behind the bar to blur',
+        );
         // Owner "Yes, move it up": the docked bar sits above the bottom
         // safe area and the lower half of every tab takes the tap.
         final row = tester.getRect(find.byType(LiquidGlassNavRow));
