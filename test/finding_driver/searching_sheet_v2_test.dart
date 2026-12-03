@@ -161,7 +161,7 @@ void main() {
       expect(key.currentState!.index, 0);
       await tester.drag(
         find.byKey(const ValueKey('searching-card-stack')),
-        const Offset(0, -120),
+        const Offset(-120, 0),
       );
       await tester.pumpAndSettle();
       expect(key.currentState!.index, 1);

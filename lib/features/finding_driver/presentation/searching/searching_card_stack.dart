@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
+import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/config/searching_sheet_settings.dart';
 
@@ -12,7 +14,16 @@ import 'package:movera_rider/core/config/searching_sheet_settings.dart';
 /// Smart Stack. ONE card in place, the next one slightly behind; a vertical
 /// swipe changes the card with a 3D tilt (the outgoing card tilts back ~40°,
 /// flies up, blurs and fades; the next rises from behind); side dots on the
-/// right. Auto-advance every [autoAdvanceSeconds] for ONE round, then it stops
+/// right.
+///
+/// Owner 2026-12-03 "Yes, build it" (plan/screens-2026-12-03-cards/video,
+/// the "New" side): the card follows the finger 1:1 (owner 2026-12-03 later: LEFT/RIGHT, dots
+/// in a row under the cards; a vertical drag always moves the sheet) and a ~350 ms spring
+/// finishes the change (or springs back after a short drag). The old card
+/// slides sideways ~35 % of its width and shrinks 6 %, fading out between 55 % and
+/// 85 %; no blur, no tilt, no extra dimmed card; the shadow only on the front
+/// card; the stack is clipped at its top so nothing covers the content above.
+/// The resting frames (t=0, t=1) are unchanged. Auto-advance every [autoAdvanceSeconds] for ONE round, then it stops
 /// on the first card; any touch stops it.
 class SearchingCardStack extends StatefulWidget {
   const SearchingCardStack({
@@ -53,15 +64,25 @@ class SearchingCardStack extends StatefulWidget {
 
 class SearchingCardStackState extends State<SearchingCardStack>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _t = AnimationController(
+  /// The change progress: 0 = at rest, 1 = the next card in place. Driven
+  /// by the finger, then by a spring.
+  late final AnimationController _t = AnimationController.unbounded(
     vsync: this,
-    duration: const Duration(milliseconds: 750),
+  );
+
+  /// The spring (~350 ms, a little bounce).
+  static final _spring = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 420,
+    ratio: 0.78,
   );
   int _index = 0;
   int _dir = 1;
   Timer? _auto;
   int _autoSteps = 0;
   double _drag = 0;
+  bool _dragging = false;
+  double _target = 0;
 
   /// The card in place (tests and screenshots).
   int get index => _index;
@@ -71,12 +92,12 @@ class SearchingCardStackState extends State<SearchingCardStack>
   void initState() {
     super.initState();
     _t.addStatusListener((s) {
-      if (s == AnimationStatus.completed) {
-        setState(() {
-          _index = _wrap(_index + _dir);
-          _t.value = 0;
-        });
-      }
+      if (s != AnimationStatus.completed || _dragging) return;
+      setState(() {
+        if (_target == 1) _index = _wrap(_index + _dir);
+        _target = 0;
+        _t.value = 0;
+      });
     });
     _startAuto();
   }
@@ -105,9 +126,59 @@ class SearchingCardStackState extends State<SearchingCardStack>
 
   /// Changes the card: +1 next (up), -1 previous.
   void go(int dir) {
-    if (widget.cards.length < 2 || _t.isAnimating) return;
+    if (widget.cards.length < 2 || _t.isAnimating || _dragging) return;
     _dir = dir;
-    _t.forward(from: 0);
+    _t.value = 0;
+    _springTo(1, 0);
+  }
+
+  void _springTo(double target, double velocity) {
+    _target = target;
+    _t.animateWith(
+      SpringSimulation(
+        _spring,
+        _t.value,
+        target,
+        velocity,
+        tolerance: const Tolerance(distance: 0.002, velocity: 0.05),
+      ),
+    );
+  }
+
+  /// The distance (px) the finger moves for a full change.
+  double get _travel => 0.35 * (_width > 0 ? _width : widget.cardHeight);
+  double _width = 0;
+
+  void _onDragStart(DragStartDetails _) {
+    if (widget.cards.length < 2) return;
+    // Catching a card mid-spring: continue from where it is.
+    final p = _t.value;
+    _t.stop();
+    if (_target == 1 && p >= 1) {
+      _index = _wrap(_index + _dir);
+      _t.value = 0;
+    }
+    _dragging = true;
+    _target = 0;
+    _drag = -_dir * _t.value * _travel;
+  }
+
+  void _onDragUpdate(DragUpdateDetails d) {
+    if (!_dragging) return;
+    _drag += d.delta.dx;
+    if (_drag != 0) _dir = _drag < 0 ? 1 : -1;
+    _t.value = (_drag.abs() / _travel).clamp(0.0, 1.08);
+  }
+
+  void _onDragEnd(DragEndDetails d) {
+    if (!_dragging) return;
+    _dragging = false;
+    final v = d.primaryVelocity ?? 0;
+    // Progress per second along the change direction.
+    final pv = -_dir * v / _travel;
+    final go = _drag.abs() > 40 || (v.abs() > 300 && (v < 0) == (_dir > 0));
+    final back = v.abs() > 300 && (v < 0) != (_dir > 0);
+    _springTo(go && !back ? 1 : 0, pv);
   }
 
   /// Screenshots only: freezes the 3D change at [value] (0-1).
@@ -141,34 +212,37 @@ class SearchingCardStackState extends State<SearchingCardStack>
       child: GestureDetector(
         key: const ValueKey('searching-card-stack'),
         behavior: HitTestBehavior.opaque,
-        onVerticalDragStart: (_) => _drag = 0,
-        onVerticalDragUpdate: (d) => _drag += d.delta.dy,
-        onVerticalDragEnd: (d) {
-          final v = d.primaryVelocity ?? 0;
-          if (_drag < -40 || v < -300) {
-            go(1);
-          } else if (_drag > 40 || v > 300) {
-            go(-1);
-          }
+        // Owner 2026-12-03: LEFT/RIGHT only, so a vertical drag on the cards
+        // always moves the bottom sheet (no vertical recognizer here).
+        // From the finger-down point: the card tracks the whole move 1:1.
+        dragStartBehavior: DragStartBehavior.down,
+        onHorizontalDragStart: _onDragStart,
+        onHorizontalDragUpdate: _onDragUpdate,
+        onHorizontalDragEnd: _onDragEnd,
+        onHorizontalDragCancel: () {
+          if (!_dragging) return;
+          _dragging = false;
+          _springTo(0, 0);
         },
-        child: SizedBox(
-          height: h + 16,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: AnimatedBuilder(
-                  animation: _t,
-                  builder: (context, _) => _layers(h),
-                ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: h + 16,
+              child: LayoutBuilder(
+                builder: (context, c) {
+                  _width = c.maxWidth;
+                  return AnimatedBuilder(
+                    animation: _t,
+                    builder: (context, _) => _layers(h),
+                  );
+                },
               ),
-              const SizedBox(width: 10),
-              SizedBox(
-                height: h,
-                child: Center(child: _dots()),
-              ),
-            ],
-          ),
+            ),
+            // The page dots: a row under the cards.
+            Center(child: _dots()),
+          ],
         ),
       ),
     );
@@ -176,100 +250,97 @@ class SearchingCardStackState extends State<SearchingCardStack>
 
   Widget _layers(double h) {
     final n = widget.cards.length;
-    final t = Curves.easeOutCubic.transform(_t.value);
+    final t = _t.value;
     final current = widget.cards[_index];
     final incoming = widget.cards[_wrap(_index + _dir)];
-    final behind = widget.cards[_wrap(_index + _dir * 2)];
-    final children = <Widget>[];
-    // The card waiting behind the incoming one (only once the change runs).
-    if (n > 2 && t > 0) {
-      children.add(
-        _placed(
-          behind,
-          h,
-          dy: 14 * t,
-          scale: 0.94,
-          opacity: 0.55 * t,
-          dim: 0.2,
-        ),
-      );
-    }
-    // The next card: behind (14 px lower, 94 %, dimmed) rising into place.
-    children.add(
+    final tc = t.clamp(0.0, 1.08);
+    final children = <Widget>[
+      // The next card: behind (14 px lower, 94 %, dimmed) rising into place;
+      // the shadow moves over to it.
       _placed(
         incoming,
         h,
-        dy: 14 * (1 - t),
-        scale: 0.94 + 0.06 * t,
+        dy: 14 * (1 - tc),
+        scale: 0.94 + 0.06 * tc,
         opacity: n < 2 ? 0 : 1,
-        dim: 0.2 * (1 - t),
+        dim: 0.2 * (1 - tc),
+        shadow: tc.clamp(0.0, 1.0),
       ),
+    ];
+    // The old card: a short slide (~35 % of its height), 6 % smaller, fades.
+    if (t < 1) {
+      final p = t.clamp(0.0, 1.0);
+      final fade = ((p - 0.55) / 0.3).clamp(0.0, 1.0);
+      final ss = fade * fade * (3 - 2 * fade);
+      children.add(
+        _placed(
+          current,
+          h,
+          dx: -_dir * 0.35 * _width * t,
+          dy: 0,
+          scale: 1 - 0.06 * p,
+          opacity: 1 - ss,
+          dim: 0,
+          shadow: (1 - 2 * p).clamp(0.0, 1.0),
+          interactive: true,
+        ),
+      );
+    }
+    // Clipped at the top and the sides: the old card never draws over the
+    // content above or outside the stack; the shadow still shows below.
+    return ClipRect(
+      clipper: const _TopClip(),
+      child: Stack(clipBehavior: Clip.none, children: children),
     );
-    // The outgoing card: tilts back, flies up, blurs and fades.
-    final tilt = (_dir > 0 ? 1 : -1) * 0.73 * t; // ~42°
-    final out = Transform(
-      alignment: Alignment.center,
-      transform: Matrix4.identity()
-        ..setEntry(3, 2, 0.0011)
-        ..translateByDouble(0, -_dir * 0.6 * h * t, 160 * t, 1)
-        ..rotateX(tilt)
-        ..scaleByDouble(1 - 0.1 * t, 1 - 0.1 * t, 1, 1),
-      child: Opacity(
-        opacity: (1 - t).clamp(0, 1),
-        child: t == 0
-            ? _card(current, h, shadow: true)
-            : ImageFiltered(
-                imageFilter: ui.ImageFilter.blur(sigmaX: 3 * t, sigmaY: 3 * t),
-                child: _card(current, h, shadow: true),
-              ),
-      ),
-    );
-    children.add(out);
-    return Stack(clipBehavior: Clip.none, children: children);
   }
 
   Widget _placed(
     SearchingCardSettings card,
     double h, {
+    double dx = 0,
     required double dy,
     required double scale,
     required double opacity,
     required double dim,
-  }) => IgnorePointer(
-    child: ExcludeSemantics(
-      child: Transform.translate(
-        offset: Offset(0, dy),
-        child: Transform.scale(
-          scale: scale,
-          child: Opacity(
-            opacity: opacity.clamp(0, 1),
-            child: ColorFiltered(
-              colorFilter: ColorFilter.mode(
-                Colors.black.withValues(alpha: dim.clamp(0, 1)),
-                BlendMode.srcATop,
-              ),
-              child: _card(card, h, shadow: false),
-            ),
-          ),
+    required double shadow,
+    bool interactive = false,
+  }) {
+    Widget child = _card(card, h, shadow: shadow);
+    if (dim > 0) {
+      child = ColorFiltered(
+        colorFilter: ColorFilter.mode(
+          Colors.black.withValues(alpha: dim.clamp(0, 1)),
+          BlendMode.srcATop,
         ),
+        child: child,
+      );
+    }
+    child = Transform.translate(
+      offset: Offset(dx, dy),
+      child: Transform.scale(
+        scale: scale,
+        child: Opacity(opacity: opacity.clamp(0, 1), child: child),
       ),
-    ),
-  );
+    );
+    return interactive
+        ? child
+        : IgnorePointer(child: ExcludeSemantics(child: child));
+  }
 
   Widget _dots() {
     final n = widget.cards.length;
     final t = _t.value;
     final active = t > 0.5 ? _wrap(_index + _dir) : _index;
-    return Column(
+    return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 0; i < n; i++)
           AnimatedContainer(
             key: ValueKey('stack-dot-$i'),
             duration: const Duration(milliseconds: 300),
-            margin: const EdgeInsets.symmetric(vertical: 3),
-            width: 6,
-            height: i == active ? 16 : 6,
+            margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
+            width: i == active ? 16 : 6,
+            height: 6,
             decoration: BoxDecoration(
               color: i == active
                   ? const Color(0xFF111111)
@@ -281,12 +352,14 @@ class SearchingCardStackState extends State<SearchingCardStack>
     );
   }
 
-  Widget _card(SearchingCardSettings card, double h, {required bool shadow}) {
+  Widget _card(SearchingCardSettings card, double h, {required double shadow}) {
     final band =
         SearchingCardStack.bandColors[card.id] ?? const Color(0xFF10264F);
     final imageH = h * 178 / 360;
     // A fixed-size card (Smart Stack): large text is capped so the band
     // never overflows; the texts are short (title 1 line, text 2 lines).
+    // The card body repaints alone (the moving layers only re-composite it).
+    final body = RepaintBoundary(child: _body(card, h, band, imageH));
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.1,
       child: Container(
@@ -295,93 +368,104 @@ class SearchingCardStackState extends State<SearchingCardStack>
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(26),
           color: band,
-          boxShadow: shadow
-              ? const [
+          boxShadow: shadow > 0
+              ? [
                   BoxShadow(
-                    color: Color(0x38000000),
+                    color: const Color(
+                      0x38000000,
+                    ).withValues(alpha: 0x38 / 255 * shadow),
                     blurRadius: 36,
-                    offset: Offset(0, 18),
+                    offset: const Offset(0, 18),
                   ),
                 ]
               : null,
         ),
         clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(height: imageH, child: _image(card)),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      card.titleIn(widget.lang),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.poppins(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.3,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      card.textIn(widget.lang),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.poppins(
-                        fontSize: 14,
-                        height: 1.4,
-                        color: Colors.white.withValues(alpha: 0.88),
-                      ),
-                    ),
-                    const Spacer(),
-                    // A 48 px tap area (a11y) around the visual pill.
-                    InkWell(
-                      key: ValueKey('searching-card-button-${card.id}'),
-                      customBorder: const StadiumBorder(),
-                      onTap: () {
-                        stopAuto();
-                        widget.onAction(card.id);
-                      },
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 48),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          widthFactor: 1,
-                          child: DecoratedBox(
-                            decoration: const ShapeDecoration(
-                              color: Colors.white,
-                              shape: StadiumBorder(),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                                vertical: 8,
-                              ),
-                              child: Text(
-                                card.buttonIn(widget.lang),
-                                style: GoogleFonts.poppins(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: band,
-                                ),
-                              ),
+        child: body,
+      ),
+    );
+  }
+
+  Widget _body(
+    SearchingCardSettings card,
+    double h,
+    Color band,
+    double imageH,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(height: imageH, child: _image(card)),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  card.titleIn(widget.lang),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  card.textIn(widget.lang),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    height: 1.4,
+                    color: Colors.white.withValues(alpha: 0.88),
+                  ),
+                ),
+                const Spacer(),
+                // A 48 px tap area (a11y) around the visual pill.
+                InkWell(
+                  key: ValueKey('searching-card-button-${card.id}'),
+                  customBorder: const StadiumBorder(),
+                  onTap: () {
+                    stopAuto();
+                    widget.onAction(card.id);
+                  },
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: 1,
+                      child: DecoratedBox(
+                        decoration: const ShapeDecoration(
+                          color: Colors.white,
+                          shape: StadiumBorder(),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 8,
+                          ),
+                          child: Text(
+                            card.buttonIn(widget.lang),
+                            style: GoogleFonts.poppins(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: band,
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 
@@ -396,21 +480,35 @@ class SearchingCardStackState extends State<SearchingCardStack>
   }
 }
 
+/// Decoded data-URL pictures by source, so a picture is decoded once and
+/// the same bytes (the same [MemoryImage]) are reused on every frame.
+final _decoded = <String, Uint8List?>{};
+
+Uint8List? _decode(String source) {
+  if (_decoded.containsKey(source)) return _decoded[source];
+  Uint8List? bytes;
+  try {
+    bytes = base64Decode(source.substring(source.indexOf(',') + 1));
+  } catch (_) {
+    bytes = null;
+  }
+  if (_decoded.length >= 16) _decoded.remove(_decoded.keys.first);
+  return _decoded[source] = bytes;
+}
+
 /// An admin picture (https link or data URL) over the built-in one: the
 /// built-in shows while a link loads or when it fails.
 Widget searchingImage(String? source, Widget builtIn) {
   if (source == null) return builtIn;
   if (source.startsWith('data:image/')) {
-    try {
-      final bytes = base64Decode(source.substring(source.indexOf(',') + 1));
-      return Image.memory(
-        bytes,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => builtIn,
-      );
-    } catch (_) {
-      return builtIn;
-    }
+    final bytes = _decode(source);
+    if (bytes == null) return builtIn;
+    return Image.memory(
+      bytes,
+      fit: BoxFit.cover,
+      gaplessPlayback: true,
+      errorBuilder: (_, _, _) => builtIn,
+    );
   }
   return Image.network(
     source,
@@ -419,6 +517,16 @@ Widget searchingImage(String? source, Widget builtIn) {
         progress == null ? child : builtIn,
     errorBuilder: (_, _, _) => builtIn,
   );
+}
+
+class _TopClip extends CustomClipper<Rect> {
+  const _TopClip();
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(0, 0, size.width, size.height + 80);
+
+  @override
+  bool shouldReclip(_TopClip oldClipper) => false;
 }
 
 /// Unused helper kept for the angle in degrees (docs).
