@@ -104,6 +104,8 @@ class World {
   int askAgainDays = 30;
   // Owner 2026-12-02 "Yes, automatic" / the "Loggar in…" wait / Fable review.
   bool autoScan = true;
+  // v0.18.199 (owner 2026-12-03 "Keep Face ID after logout").
+  bool? keepAfterSignOut;
   int enrollStatus = 201;
   int revokeStatus = 204;
   Completer<void>? refreshHold;
@@ -162,6 +164,7 @@ class World {
           'askScreen': askScreen,
           'askAgainDays': askAgainDays,
           'autoScan': autoScan,
+          if (keepAfterSignOut != null) 'keepAfterSignOut': keepAfterSignOut,
         };
       }
       return http.Response(
