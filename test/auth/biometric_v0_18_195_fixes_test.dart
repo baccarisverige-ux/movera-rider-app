@@ -1,5 +1,4 @@
-import 'dart:convert';
-import 'dart:io';
+import '../contracts/contract_fixtures.dart' as fixtures;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -329,9 +328,7 @@ void main() {
   });
 
   test('the new texts are the contract\'s, in sv / fr / en', () {
-    final contract =
-        jsonDecode(File('contracts/contract.json').readAsStringSync())
-            as Map<String, dynamic>;
+    final contract = fixtures.contract;
     final t = ((contract['biometricSignIn'] as Map)['texts'] as Map);
     String c(String key, String lang) =>
         ((t[key] as Map)[lang] as String).replaceAll('{method}', 'Face ID');

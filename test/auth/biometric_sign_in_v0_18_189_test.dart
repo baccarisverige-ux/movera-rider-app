@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import '../contracts/contract_fixtures.dart' as fixtures;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -460,9 +462,7 @@ void main() {
     );
 
     test('the texts are the contract\'s, in sv / fr / en', () {
-      final contract =
-          jsonDecode(File('contracts/contract.json').readAsStringSync())
-              as Map<String, dynamic>;
+      final contract = fixtures.contract;
       final texts =
           (contract['biometricSignIn'] as Map<String, dynamic>)['texts']
               as Map<String, dynamic>;
