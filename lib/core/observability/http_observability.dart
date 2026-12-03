@@ -458,6 +458,9 @@ class HttpObservabilitySink implements LoggerSink, AnalyticsSink, CrashSink {
   static const tracePath = '/api/v1/telemetry/traces';
   static const traceSwitchPath = '/api/v1/telemetry/trace-switch';
 
+  /// v0.18.196 (`contract.json#sentry.setting`): the rider app's Sentry switch.
+  static const sentrySwitchPath = '/api/v1/telemetry/sentry-switch?app=rider';
+
   /// v0.18.193: called after every crash or error report (the trace log's
   /// onErrorReported).
   void Function()? onReported;
@@ -498,6 +501,24 @@ class HttpObservabilitySink implements LoggerSink, AnalyticsSink, CrashSink {
       if (response.statusCode != 200) return null;
       final map = jsonDecode(response.body);
       return map is Map ? Map<String, Object?>.from(map) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// v0.18.196 (`contract.json#sentry.init`): GET /telemetry/sentry-switch
+  /// (no sign-in needed); null when the server did not answer.
+  Future<bool?> readSentrySwitch() async {
+    try {
+      final response = await _client
+          .get(
+            Uri.parse('$baseUrl$sentrySwitchPath'),
+            headers: const {'Accept': 'application/json'},
+          )
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode != 200) return null;
+      final map = jsonDecode(response.body);
+      return map is Map ? map['on'] == true : null;
     } catch (_) {
       return null;
     }

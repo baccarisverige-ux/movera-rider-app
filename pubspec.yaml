@@ -50,6 +50,8 @@ dependencies:
   # also the contract-copy test (sha256 of contracts/*).
   crypto: ^3.0.6
   http: ^1.4.0
+  # v0.18.196 (contract.json#sentry): Sentry (EU) next to the crash catcher; pinned.
+  sentry_flutter: 10.5.0
   sign_in_with_apple: ^8.2.0
   google_sign_in: ^7.2.0
   # v0.18.189 (contract.json#biometricSignIn): 10.x for the iOS Face ID token (accessControlFlags biometryCurrentSet);
