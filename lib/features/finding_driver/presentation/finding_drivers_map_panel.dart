@@ -365,12 +365,17 @@ extension _FindingDriversMapPanel on _FindingDriversState {
           ],
           const SizedBox(height: 16),
           // Owner 2026-11-30: the cards as a Smart Stack (safety first).
-          SearchingCardStack(
+          MoveraRaceInCard(
             key: const ValueKey('finding-card-stack'),
-            cards: sheet.shown,
-            lang: lang,
-            autoAdvanceSeconds: sheet.autoAdvanceSeconds,
-            onAction: _cardAction,
+            race: _race,
+            stackKey: _cardStackKey,
+            stack: SearchingCardStack(
+              key: _cardStackKey,
+              cards: sheet.shown,
+              lang: lang,
+              autoAdvanceSeconds: sheet.autoAdvanceSeconds,
+              onAction: _cardAction,
+            ),
           ),
         ],
       ),

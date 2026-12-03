@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/drive_games/drive_game_core.dart';
 
-/// Painters of the two driving games, drawn like the mockup
+/// The painter of Movera Race, drawn like the mockup
 /// (plan/screens-2026-12-03-games/mockup/games.html) in its 334 x 300 world,
 /// scaled to the card. Each repaints from its engine only (no setState).
 const _grass = Color(0xFF1D6B3A);
@@ -148,122 +148,5 @@ class FilbytePainter extends _WorldPainter {
       );
     }
     paintCar(c, e.carX, FilbyteEngine.carY, e.tilt);
-  }
-}
-
-class PickupPainter extends _WorldPainter {
-  PickupPainter(this.e) : super(e);
-  final PickupEngine e;
-
-  @override
-  Color get backdrop => const Color(0xFF6C737D);
-
-  static const _blocks = <(double, double, double, double, int)>[
-    (0, 0, 25, 230, 0xFFBFE3C2),
-    (65, 0, 82, 98, 0xFFC9CED6),
-    (65, 112, 82, 118, 0xFFC9CED6),
-    (187, 0, 83, 130, 0xFFBFE3C2),
-    (187, 170, 83, 60, 0xFFC9CED6),
-    (0, 270, 334, 30, 0xFFC9CED6),
-    (310, 0, 24, 270, 0xFFC9CED6),
-    (187, 232, 83, 18, 0xFFC9CED6),
-  ];
-
-  @override
-  void paintWorld(Canvas c) {
-    c.drawRect(
-      const Rect.fromLTWH(0, 0, kWorldW, kWorldH),
-      Paint()..color = const Color(0xFF6C737D),
-    );
-    for (final (x, y, w, h, col) in _blocks) {
-      _rr(
-        c,
-        Rect.fromLTWH(x + 3, y + 3, w - 6, h - 6),
-        8,
-        Paint()..color = Color(col),
-      );
-    }
-    _rr(
-      c,
-      const Rect.fromLTWH(90, 20, 40, 30),
-      6,
-      Paint()..color = const Color(0xFF9FB4D8),
-    );
-    final dash = Paint()
-      ..color = const Color(0x80FFFFFF)
-      ..strokeWidth = 2;
-    for (final y in const [58.0, 150.0, 250.0]) {
-      for (var x = 0.0; x < kWorldW; x += 20) {
-        c.drawLine(Offset(x, y), Offset(x + 10, y), dash);
-      }
-    }
-    for (final x in const [45.0, 167.0, 290.0]) {
-      for (var y = 0.0; y < 270; y += 20) {
-        c.drawLine(Offset(x, y), Offset(x, y + 10), dash);
-      }
-    }
-    final (cx, cy, ang) = e.pose;
-    final path = Path()..moveTo(cx, cy);
-    var acc = 0.0;
-    for (var i = 1; i < PickupEngine.route.length; i++) {
-      acc += PickupEngine.route[i].distanceTo(PickupEngine.route[i - 1]);
-      if (acc > e.s) {
-        path.lineTo(PickupEngine.route[i].x, PickupEngine.route[i].y);
-      }
-    }
-    c.drawPath(
-      path,
-      Paint()
-        ..color = const Color(0xCC4F8FF0)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 6
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-    final bob = math.sin(e.t * 5) * 3;
-    final pin = Path()
-      ..addArc(
-        Rect.fromCircle(center: Offset(290, 62 + bob), radius: 13),
-        math.pi * 0.85,
-        math.pi * 1.3,
-      )
-      ..lineTo(290, 82 + bob)
-      ..close();
-    c.drawPath(pin, Paint()..color = const Color(0xFF1F5FBF));
-    c.drawCircle(Offset(290, 61 + bob), 5, Paint()..color = Colors.white);
-    paintCar(c, cx, cy, ang, w: 22, l: 36);
-    if (e.waitingForTurn) {
-      final arrow = Paint()
-        ..color = Colors.white
-        ..strokeWidth = 3
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round;
-      final d = e.nextTurn.toDouble();
-      c.drawLine(
-        Offset(kWorldW / 2 - 14 * d, kWorldH - 60),
-        Offset(kWorldW / 2 + 14 * d, kWorldH - 60),
-        arrow,
-      );
-      c.drawLine(
-        Offset(kWorldW / 2 + 14 * d, kWorldH - 60),
-        Offset(kWorldW / 2 + 6 * d, kWorldH - 66),
-        arrow,
-      );
-      c.drawLine(
-        Offset(kWorldW / 2 + 14 * d, kWorldH - 60),
-        Offset(kWorldW / 2 + 6 * d, kWorldH - 54),
-        arrow,
-      );
-    }
-    final tl = e.secondsLeft;
-    c.drawRect(
-      const Rect.fromLTWH(12, 42, 150, 8),
-      Paint()..color = const Color(0x59000000),
-    );
-    c.drawRect(
-      Rect.fromLTWH(12, 42, 150 * tl / PickupEngine.limitSeconds, 8),
-      Paint()
-        ..color = tl < 4 ? const Color(0xFFE2574C) : const Color(0xFF3ECF6E),
-    );
   }
 }
