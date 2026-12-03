@@ -103,9 +103,11 @@ abstract final class SignedOutNotice {
 
   /// `POST /auth/refresh` answered 401 with [reason]: remembered for the
   /// Face ID gate, and the notice to show.
-  static SignedOut sessionRefused(String? reason) {
+  /// Null during or after the rider's own Logga ut (Fable round 2): no
+  /// "you were signed out" message then.
+  static SignedOut? sessionRefused(String? reason) {
     // Fable round 1: never "ended by Movera" during or after the own sign-out.
-    if (ownSignOut) return forReason(reason);
+    if (ownSignOut) return null;
     refused = true;
     refusedReason = reason;
     return forReason(reason);
