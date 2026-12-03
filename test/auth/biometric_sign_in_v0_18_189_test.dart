@@ -104,6 +104,12 @@ class World {
   int askAgainDays = 30;
   // Owner 2026-12-02 "Yes, automatic" / the "Loggar in…" wait / Fable review.
   bool autoScan = true;
+  // v0.18.199 (owner 2026-12-03 "Keep Face ID after logout").
+  bool? keepAfterSignOut;
+  // Fable round 1 (v0.18.199): a background request answered 401 while the
+  // sign-out runs; its refresh says session_ended.
+  Future<void> Function()? onSignOut;
+  bool refreshEnded = false;
   int enrollStatus = 201;
   int revokeStatus = 204;
   Completer<void>? refreshHold;
@@ -127,6 +133,21 @@ class World {
           : jsonDecode(request.body) as Map<String, dynamic>;
       Map<String, dynamic> body = {};
       var status = 200;
+      if (path.endsWith('/auth/sign-out')) await onSignOut?.call();
+      if (path.endsWith('/race')) {
+        return http.Response(
+          jsonEncode({'code': 'unauthenticated', 'reason': 'session_ended'}),
+          401,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      if (refreshEnded && path.endsWith('/auth/refresh')) {
+        return http.Response(
+          jsonEncode({'code': 'unauthenticated', 'reason': 'session_ended'}),
+          401,
+          headers: {'content-type': 'application/json'},
+        );
+      }
       if (path.endsWith('/auth/biometric/refresh')) {
         sentTokens.add('${bodies[path]!['biometricToken']}');
       }
@@ -162,6 +183,7 @@ class World {
           'askScreen': askScreen,
           'askAgainDays': askAgainDays,
           'autoScan': autoScan,
+          if (keepAfterSignOut != null) 'keepAfterSignOut': keepAfterSignOut,
         };
       }
       return http.Response(
