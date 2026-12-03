@@ -7,6 +7,7 @@ import 'package:movera_rider/l10n/l10n.dart';
 /// Owner 2026-12-03 (job-faster-pickup-text): the small closed raise row on
 /// the search sheet reads "Lägg till pengar för snabbare upphämtning" /
 /// "Add money for faster pickup" / fr. Behaviour unchanged. Failed first.
+/// Owner 2026-12-03: pencil icon before the text (failed first too).
 Widget _app(String lang) => MaterialApp(
   locale: Locale(lang),
   localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -44,6 +45,9 @@ void main() {
         findsNothing,
       );
       expect(find.byKey(const ValueKey('raise-bid-step-40')), findsNothing);
+      // Owner 2026-12-03: the pencil (edit with a line) before the text.
+      expect(find.byIcon(Icons.border_color_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_upward_rounded), findsNothing);
     });
   }
 }
