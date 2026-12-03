@@ -1823,7 +1823,7 @@
   "fdLocationNotShared": "Din plats delas inte. Tryck för att dela den.",
   "bumpSubtitle": "Förare i närheten ser det nya priset först.",
   "bumpSliderHint": "Dra för att välja. Högst {amount}. Movera bekräftar ditt slutliga pris.",
-  "searchRaiseBid": "Höj ditt bud",
+  "searchRaiseBid": "Lägg till pengar för snabbare upphämtning",
   "searchRaiseButton": "Höj",
   "searchAddStopChip": "Stopp",
   "searchPayInCarLine": "Betala i bilen · {price}",
