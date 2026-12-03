@@ -50,4 +50,14 @@ void main() {
       expect(find.byIcon(Icons.arrow_upward_rounded), findsNothing);
     });
   }
+  // Owner 2026-12-03: the French raise button in the open row is the short
+  // word "Booster" (was "Augmenter"). Failed first.
+  testWidgets('fr open row: the raise button reads Booster', (tester) async {
+    L10n.use('fr');
+    await tester.pumpWidget(_app('fr'));
+    await tester.tap(find.byKey(const ValueKey('raise-bid-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('Booster'), findsOneWidget);
+    expect(find.text('Augmenter'), findsNothing);
+  });
 }
