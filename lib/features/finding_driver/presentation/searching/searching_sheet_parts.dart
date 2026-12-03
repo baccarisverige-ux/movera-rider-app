@@ -175,12 +175,23 @@ class _RaiseBidRowState extends State<RaiseBidRow> {
                                       });
                                       widget.onRaise(step);
                                     },
-                              child: Text(
-                                l10n.searchRaiseButton,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white,
+                              // Owner 2026-12-03: a long word (fr
+                              // "Augmenter") is written smaller to fit.
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    l10n.searchRaiseButton,
+                                    maxLines: 1,
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
