@@ -50,14 +50,28 @@ void main() {
       expect(find.byIcon(Icons.arrow_upward_rounded), findsNothing);
     });
   }
-  // Owner 2026-12-03: the French raise button in the open row is the short
-  // word "Booster" (was "Augmenter"). Failed first.
-  testWidgets('fr open row: the raise button reads Booster', (tester) async {
+  // Owner 2026-12-03: keep "Augmenter" but written smaller so it fits the
+  // button on one line (scale down only when too wide). Failed first.
+  testWidgets('fr open row: Augmenter fits the button on one line', (
+    tester,
+  ) async {
     L10n.use('fr');
     await tester.pumpWidget(_app('fr'));
     await tester.tap(find.byKey(const ValueKey('raise-bid-toggle')));
     await tester.pumpAndSettle();
-    expect(find.text('Booster'), findsOneWidget);
-    expect(find.text('Augmenter'), findsNothing);
+    final label = find.text('Augmenter');
+    expect(label, findsOneWidget);
+    expect(
+      find.ancestor(of: label, matching: find.byType(FittedBox)),
+      findsOneWidget,
+    );
+    final button = tester.getRect(
+      find.byKey(const ValueKey('raise-bid-confirm')),
+    );
+    final text = tester.getRect(label);
+    expect(text.left, greaterThanOrEqualTo(button.left));
+    expect(text.right, lessThanOrEqualTo(button.right));
+    expect(text.height, lessThan(24));
+    expect(tester.takeException(), isNull);
   });
 }
