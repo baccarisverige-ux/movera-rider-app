@@ -37,8 +37,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     L10n.use('sv');
     SignedOutNotice.clear();
-    // A fresh app run: no own sign-out yet (static state is per process).
-    SignedOutNotice.signedIn();
+    // Each test is a new app run (statics reset as at a process start).
+    SignedOutNotice.resetForNewRun();
   });
   tearDown(() {
     SignedOutNotice.clear();
@@ -267,17 +267,16 @@ void main() {
     testWidgets('cold start later (a new app run): autoScan works as before', (
       tester,
     ) async {
-      // Fable round 2: a cold start is a new app run with the kept token and
-      // no own sign-out in it (no signedIn() call here).
-      final w = World();
-      await tester.runAsync(() async {
-        BiometricSignIn.instance = w.bio;
-        await w.bio.rememberPhone('+46701234567');
-        expect(await w.bio.enable(reason: 'x'), isTrue);
-      });
-      expect(SignedOutNotice.ownSignOut, isFalse);
-      w.vault.reads = 0;
+      // Fable round 3: the real sequence. Logga ut in this run sets the flag
+      // and the scan waits for a tap ...
+      final w = await loggedOut(tester);
+      expect(SignedOutNotice.ownSignOut, isTrue);
+      // ... then the app is opened again later: a new process (every static
+      // reset, as at a real start; not a sign-in), the token still kept.
+      SignedOutNotice.resetForNewRun();
+      expect(await tester.runAsync(w.bio.isOn), isTrue);
       w.vault.readError = const BiometricCancelled();
+      w.vault.reads = 0;
       await tester.pumpWidget(host(gate(w)));
       await settle(tester);
       expect(w.vault.reads, 1, reason: 'autoScan after a cold start');
@@ -287,10 +286,15 @@ void main() {
       'race: a background 401 session_ended during the own sign-out never deletes the kept token (AuthController.signOut)',
       (tester) async {
         final w = World()..refreshEnded = true;
+        var checkedMidSignOut = false;
         w.onSignOut = () async {
           try {
             await w.api.get('/api/v1/race');
           } catch (_) {}
+          // Fable round 3: checked DURING the sign-out (before anything clears
+          // it afterwards): the 401 was not recorded as "ended by Movera".
+          expect(SignedOutNotice.refused, isFalse);
+          checkedMidSignOut = true;
         };
         await tester.runAsync(() async {
           BiometricSignIn.instance = w.bio;
@@ -304,6 +308,7 @@ void main() {
           } catch (_) {}
         });
         expect(w.calls.where((c) => c.endsWith('/race')), isNotEmpty);
+        expect(checkedMidSignOut, isTrue);
         w.vault.reads = 0;
         await tester.pumpWidget(host(gate(w)));
         await settle(tester);

@@ -101,6 +101,14 @@ abstract final class SignedOutNotice {
   /// refused (a current trip): back to normal.
   static void signedIn() => ownSignOut = false;
 
+  /// Tests only: the state a NEW app run starts with (a process start resets
+  /// every static: no own sign-out, nothing refused, no notice).
+  @visibleForTesting
+  static void resetForNewRun() {
+    ownSignOut = false;
+    clear();
+  }
+
   /// `POST /auth/refresh` answered 401 with [reason]: remembered for the
   /// Face ID gate, and the notice to show.
   /// Null during or after the rider's own Logga ut (Fable round 2): no
