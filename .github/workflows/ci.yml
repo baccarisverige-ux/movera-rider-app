@@ -387,7 +387,10 @@ jobs:
           flutter build web --release --pwa-strategy=none \
             -t lib/main_production.dart \
             --dart-define=MOVERA_FLAVOR=production \
-            --dart-define=MOVERA_API_BASE_URL=https://api.movera.example
+            --dart-define=MOVERA_API_BASE_URL=https://api.movera.example \
+            --dart-define=SENTRY_DSN=https://budget-check@o0.ingest.de.sentry.io/0
+          # A dummy SENTRY_DSN (2026-12-03): the budget below is measured as the live publish builds it, with
+          # Sentry compiled in; the SDK must stay a deferred part (lib/app/crash_catcher_start.dart).
           test -f build/web/main.dart.js
       # Budget raised on purpose 2026-11-22 (launch build: 11 launch sets merged); the note with the old and
       # new numbers is in tool/check_web_budget.py.
