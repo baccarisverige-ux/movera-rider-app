@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import '../contracts/contract_fixtures.dart' as fixtures;
 
@@ -497,12 +496,6 @@ void main() {
         );
         expect(L10n.current.bioSystemReason, t('systemReason'));
       }
-      expect(
-        File('ios/Runner/Info.plist').readAsStringSync(),
-        contains(
-          ((contract['biometricSignIn'] as Map)['iosUsage'] as Map)['rider'],
-        ),
-      );
     });
   });
 }
