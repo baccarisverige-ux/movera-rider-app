@@ -125,18 +125,20 @@ void main() {
     // + 6 (ask again, Klart!, Loggar in…, Avbryt, the error line; owner 2026-12-02);
     // + 4 (Fable round 3: switch failed, locked, unavailable, enable reason);
     // + bioScanFailed (Fable round 4).
+    // Owner 2026-12-03 (Movera Park driving games): + 14 driveGame* texts
+    // (drive_games area).
     const before = {
       'en': (
-        'f65a5feb0bdfdf682ca685cb118bde647d4619d02efe3ee56057d1bfb73eb45a',
-        2673,
+        'dc5792a93995c1b8055aab17a94bbda674a62de62ef5e137d552dce70c10b738',
+        2701,
       ),
       'fr': (
-        'cb9bea510fa9cf7342c2b7cc0ebec6a7b0ef167a2e817a7913579162f465761d',
-        1993,
+        '08c7cc0de05a87e54767a94b738180e378197fb1a9a2f645e88f4e619fcbb0e2',
+        2007,
       ),
       'sv': (
-        'ce9084279bb61fb4bbb82813d3c72c4b7ae11ca211ef617b3db8be7b11789e6d',
-        1993,
+        'f66eff50f307703ec9e81e9a42b8395fa6d3cb914376e93939c8e684779a546c',
+        2007,
       ),
     };
     for (final lang in _langs) {

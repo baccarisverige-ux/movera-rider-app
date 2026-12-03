@@ -847,6 +847,77 @@
   "@cancelFreeChained": {
     "description": "Fix job 5 (v0.18.33, owner Q3 + Q5): waiting screen cancel line for a trip queued behind the driver's current trip, or a late chained trip."
   },
+  "driveGameChoose": "Choose a game",
+  "@driveGameChoose": {
+    "description": "Movera Park start screen (owner 2026-12-03): title above the two game buttons."
+  },
+  "driveGameFilbyte": "Lane switch",
+  "@driveGameFilbyte": {
+    "description": "Game 1 name (lane switch); translated per language."
+  },
+  "driveGamePickup": "Race to the pickup",
+  "@driveGamePickup": {
+    "description": "Game 2 name (race to the pickup); translated per language."
+  },
+  "driveGameFilbyteHint": "Swipe left/right · avoid cars · take coins",
+  "@driveGameFilbyteHint": {
+    "description": "Hint bar at the bottom of game 1."
+  },
+  "driveGamePickupHint": "Swipe to turn · reach the pin in time",
+  "@driveGamePickupHint": {
+    "description": "Hint bar at the bottom of game 2."
+  },
+  "driveGameStart": "Start",
+  "@driveGameStart": {
+    "description": "Start button of a driving game."
+  },
+  "driveGameChooseAgain": "Other game",
+  "@driveGameChooseAgain": {
+    "description": "Back to the game choice after a round."
+  },
+  "driveGameWin": "Well driven!",
+  "@driveGameWin": {
+    "description": "Game 1 end banner when the time ran out without a crash."
+  },
+  "driveGameCrash": "Crash!",
+  "@driveGameCrash": {
+    "description": "Game 1 end banner after hitting a car."
+  },
+  "driveGamePickupWin": "At the rider!",
+  "@driveGamePickupWin": {
+    "description": "Game 2 end banner when the pin was reached."
+  },
+  "driveGameTimeUp": "Time is up",
+  "@driveGameTimeUp": {
+    "description": "Game 2 end banner when the 12 s ran out."
+  },
+  "driveGameBest": "Best: {score}",
+  "@driveGameBest": {
+    "description": "Best score kept on this phone.",
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "driveGameCoins": "{coins} coins",
+  "@driveGameCoins": {
+    "description": "Coins taken in game 1.",
+    "placeholders": {
+      "coins": {
+        "type": "String"
+      }
+    }
+  },
+  "driveGameSecondsLeft": "{seconds} s left",
+  "@driveGameSecondsLeft": {
+    "description": "Seconds left in game 2.",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
   "dpTripsSince": "{trips} trips · Since {year}",
   "@dpTripsSince": {
     "description": "v0.18.155 driver profile (owner 2026-11-20 \"Now build all\"): driver card, profile sheet, rating.",

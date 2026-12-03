@@ -410,7 +410,7 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
           ),
         );
       case 'game':
-        unawaited(showMoveraParkGame(context, active: _gameActive));
+        unawaited(showMoveraDriveGames(context, active: _gameActive));
     }
   }
 }

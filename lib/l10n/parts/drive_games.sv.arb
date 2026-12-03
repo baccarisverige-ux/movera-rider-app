@@ -1,0 +1,16 @@
+{
+  "driveGameChoose": "Välj ett spel",
+  "driveGameFilbyte": "Filbyte",
+  "driveGamePickup": "Hämta resenären",
+  "driveGameFilbyteHint": "Svep vänster/höger · undvik bilar · ta mynt",
+  "driveGamePickupHint": "Dra för att styra · nå pinnen före tiden",
+  "driveGameStart": "Starta",
+  "driveGameChooseAgain": "Välj spel",
+  "driveGameWin": "Bra kört!",
+  "driveGameCrash": "Krock!",
+  "driveGamePickupWin": "Framme hos resenären!",
+  "driveGameTimeUp": "Tiden är slut",
+  "driveGameBest": "Bästa: {score}",
+  "driveGameCoins": "{coins} mynt",
+  "driveGameSecondsLeft": "{seconds} s kvar"
+}

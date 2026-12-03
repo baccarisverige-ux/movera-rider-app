@@ -289,6 +289,20 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'cancelledNoFee': l.cancelledNoFee,
   'freeRuleHours': l.freeRuleHours(37),
   'cancelFreeChained': l.cancelFreeChained,
+  'driveGameChoose': l.driveGameChoose,
+  'driveGameFilbyte': l.driveGameFilbyte,
+  'driveGamePickup': l.driveGamePickup,
+  'driveGameFilbyteHint': l.driveGameFilbyteHint,
+  'driveGamePickupHint': l.driveGamePickupHint,
+  'driveGameStart': l.driveGameStart,
+  'driveGameChooseAgain': l.driveGameChooseAgain,
+  'driveGameWin': l.driveGameWin,
+  'driveGameCrash': l.driveGameCrash,
+  'driveGamePickupWin': l.driveGamePickupWin,
+  'driveGameTimeUp': l.driveGameTimeUp,
+  'driveGameBest': l.driveGameBest('<score>'),
+  'driveGameCoins': l.driveGameCoins('<coins>'),
+  'driveGameSecondsLeft': l.driveGameSecondsLeft('<seconds>'),
   'dpTripsSince': l.dpTripsSince('<trips>', '<year>'),
   'dpSince': l.dpSince('<month>'),
   'dpTrips': l.dpTrips,
@@ -2071,6 +2085,9 @@ const messagePlaceholders = <String, List<String>>{
   'cancelledFeeCharged': ['amount'],
   'cancelledNoShowFee': ['amount'],
   'freeRuleHours': [],
+  'driveGameBest': ['score'],
+  'driveGameCoins': ['coins'],
+  'driveGameSecondsLeft': ['seconds'],
   'dpTripsSince': ['trips', 'year'],
   'dpSince': ['month'],
   'dpFromDriver': ['name'],
@@ -2879,6 +2896,34 @@ class _Exhaustive implements AppLocalizations {
   String freeRuleHours(int count) => '';
   @override
   String get cancelFreeChained => '';
+  @override
+  String get driveGameChoose => '';
+  @override
+  String get driveGameFilbyte => '';
+  @override
+  String get driveGamePickup => '';
+  @override
+  String get driveGameFilbyteHint => '';
+  @override
+  String get driveGamePickupHint => '';
+  @override
+  String get driveGameStart => '';
+  @override
+  String get driveGameChooseAgain => '';
+  @override
+  String get driveGameWin => '';
+  @override
+  String get driveGameCrash => '';
+  @override
+  String get driveGamePickupWin => '';
+  @override
+  String get driveGameTimeUp => '';
+  @override
+  String driveGameBest(String score) => '';
+  @override
+  String driveGameCoins(String coins) => '';
+  @override
+  String driveGameSecondsLeft(String seconds) => '';
   @override
   String dpTripsSince(String trips, String year) => '';
   @override
