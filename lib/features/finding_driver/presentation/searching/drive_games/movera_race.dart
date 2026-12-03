@@ -230,14 +230,20 @@ class _MoveraRaceState extends State<MoveraRace>
     _e.step(dt);
   }
 
+  /// Whether the drag began during a round: such a drag only steers, even
+  /// when the round ends (or the build lags a frame) before it lifts.
+  bool _dragSteers = false;
+
   void _dragStart(DragStartDetails _) {
     _dragDx = 0;
     _dragUsed = false;
+    _dragSteers = _playing;
   }
 
   void _dragUpdate(DragUpdateDetails d) {
     _dragDx += d.delta.dx;
-    if (!_dragUsed && _dragDx.abs() > 18) {
+    if (!_dragSteers && _playing) _dragSteers = true;
+    if (_dragSteers && !_dragUsed && _dragDx.abs() > 18) {
       _dragUsed = true;
       _e.steer(_dragDx > 0 ? 1 : -1);
     }
@@ -245,13 +251,10 @@ class _MoveraRaceState extends State<MoveraRace>
 
   void _dragEnd(DragEndDetails d) {
     final v = d.primaryVelocity ?? 0;
-    if (!_dragUsed && v.abs() > 200) _e.steer(v > 0 ? 1 : -1);
-  }
-
-  void _idleUpdate(DragUpdateDetails d) => _dragDx += d.delta.dx;
-
-  void _idleEnd(DragEndDetails d) {
-    final v = d.primaryVelocity ?? 0;
+    if (_dragSteers || _playing) {
+      if (!_dragUsed && v.abs() > 200) _e.steer(v > 0 ? 1 : -1);
+      return;
+    }
     if (_dragDx.abs() > 40 || v.abs() > 300) {
       widget.onIdleSwipe?.call((_dragDx + v / 10) < 0 ? 1 : -1);
     }
@@ -261,6 +264,7 @@ class _MoveraRaceState extends State<MoveraRace>
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final playing = _playing;
+    final claims = playing || widget.onIdleSwipe != null;
     return ColoredBox(
       color: const Color(0xFF0F2A22),
       child: Stack(
@@ -270,15 +274,9 @@ class _MoveraRaceState extends State<MoveraRace>
             child: GestureDetector(
               key: const ValueKey('race-surface'),
               behavior: HitTestBehavior.opaque,
-              onHorizontalDragStart: playing || widget.onIdleSwipe != null
-                  ? _dragStart
-                  : null,
-              onHorizontalDragUpdate: playing
-                  ? _dragUpdate
-                  : (widget.onIdleSwipe != null ? _idleUpdate : null),
-              onHorizontalDragEnd: playing
-                  ? _dragEnd
-                  : (widget.onIdleSwipe != null ? _idleEnd : null),
+              onHorizontalDragStart: claims ? _dragStart : null,
+              onHorizontalDragUpdate: claims ? _dragUpdate : null,
+              onHorizontalDragEnd: claims ? _dragEnd : null,
               child: CustomPaint(painter: FilbytePainter(_e)),
             ),
           ),
