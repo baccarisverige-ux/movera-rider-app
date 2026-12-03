@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -8,23 +7,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/config/searching_sheet_settings.dart';
+import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
 
-/// Owner 2026-11-30 (approved searching-sheet-stack-3d.mp4, contract v0.18.192
-/// `contract.json#searchingSheet.stack`): the searching cards as an iPhone
-/// Smart Stack. ONE card in place, the next one slightly behind; a vertical
-/// swipe changes the card with a 3D tilt (the outgoing card tilts back ~40°,
-/// flies up, blurs and fades; the next rises from behind); side dots on the
-/// right.
+/// The searching cards (contract v0.18.192 `contract.json#searchingSheet`):
+/// ONE card in place, the next one slightly behind (14 px lower, 94 %,
+/// dimmed), page dots in a row under the cards.
 ///
-/// Owner 2026-12-03 "Yes, build it" (plan/screens-2026-12-03-cards/video,
-/// the "New" side): the card follows the finger 1:1 (owner 2026-12-03 later: LEFT/RIGHT, dots
-/// in a row under the cards; a vertical drag always moves the sheet) and a ~350 ms spring
-/// finishes the change (or springs back after a short drag). The old card
-/// slides sideways ~35 % of its width and shrinks 6 %, fading out between 55 % and
-/// 85 %; no blur, no tilt, no extra dimmed card; the shadow only on the front
-/// card; the stack is clipped at its top so nothing covers the content above.
-/// The resting frames (t=0, t=1) are unchanged. Auto-advance every [autoAdvanceSeconds] for ONE round, then it stops
-/// on the first card; any touch stops it.
+/// Owner 2026-12-03 ("Yes, build it" on the video's "New" side, then
+/// LEFT/RIGHT): the card follows a horizontal finger 1:1 and a ~350 ms
+/// spring finishes the change (or springs back after a short drag; no
+/// bounce with reduce motion). The old card slides sideways ~35 % of its
+/// width, shrinks 6 % and fades out between 55 % and 85 %; no blur, no tilt,
+/// no extra dimmed card; the shadow only on the front card. The stack is
+/// clipped at its TOP only, so nothing covers the content above while the
+/// shadow stays soft. Only a mostly-horizontal drag is taken: a vertical or
+/// mostly-vertical drag always moves the bottom sheet. Auto-advance every
+/// [autoAdvanceSeconds] for ONE round, then it stops on the first card; any
+/// touch stops it.
 class SearchingCardStack extends StatefulWidget {
   const SearchingCardStack({
     super.key,
@@ -82,6 +81,13 @@ class SearchingCardStackState extends State<SearchingCardStack>
     stiffness: 420,
     ratio: 0.78,
   );
+
+  /// Reduce motion: critically damped, no bounce past the card.
+  static final _calm = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 420,
+    ratio: 1,
+  );
   int _index = 0;
   int _dir = 1;
   Timer? _auto;
@@ -124,7 +130,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
     final n = widget.cards.length;
     if (widget.autoAdvanceSeconds <= 0 || n < 2) return;
     _auto = Timer.periodic(Duration(seconds: widget.autoAdvanceSeconds), (_) {
-      if (!mounted) return;
+      if (!mounted || _blocked) return;
       _autoSteps++;
       // One round: each card once, the last step comes back to the first.
       if (_autoSteps >= n) stopAuto();
@@ -142,7 +148,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
     return n == 0 ? 0 : ((i % n) + n) % n;
   }
 
-  /// Changes the card: +1 next (up), -1 previous.
+  /// Changes the card: +1 next (from the right), -1 previous.
   void go(int dir) {
     if (widget.cards.length < 2 || _t.isAnimating || _dragging) return;
     if (_blocked) return;
@@ -155,7 +161,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
     _target = target;
     _t.animateWith(
       SpringSimulation(
-        _spring,
+        MoveraMotion.reduced(context) ? _calm : _spring,
         _t.value,
         target,
         velocity,
@@ -233,23 +239,32 @@ class SearchingCardStackState extends State<SearchingCardStack>
     final h = widget.cardHeight;
     return Listener(
       onPointerDown: (_) => stopAuto(),
-      child: GestureDetector(
+      child: RawGestureDetector(
         key: const ValueKey('searching-card-stack'),
         behavior: HitTestBehavior.opaque,
-        // Owner 2026-12-03: LEFT/RIGHT only, so a vertical drag on the cards
-        // always moves the bottom sheet (no vertical recognizer here).
-        // From the finger-down point: the card tracks the whole move 1:1.
-        dragStartBehavior: DragStartBehavior.down,
-        // Blocked (game round): no horizontal recognizer at all.
-        onHorizontalDragStart: _blocked ? null : _onDragStart,
-        onHorizontalDragUpdate: _blocked ? null : _onDragUpdate,
-        onHorizontalDragEnd: _blocked ? null : _onDragEnd,
-        onHorizontalDragCancel: _blocked
-            ? null
-            : () {
-                if (!_dragging) return;
-                _dragging = false;
-                _springTo(0, 0);
+        // Owner 2026-12-03: LEFT/RIGHT only. The recognizer claims a drag
+        // only when it is mostly horizontal at the slop, else it steps aside
+        // so the bottom sheet takes every vertical or mostly-vertical drag.
+        // Blocked (game round): no recognizer at all.
+        gestures: _blocked
+            ? const {}
+            : {
+                _HorizontalOnlyDrag:
+                    GestureRecognizerFactoryWithHandlers<_HorizontalOnlyDrag>(
+                      _HorizontalOnlyDrag.new,
+                      (r) => r
+                        // From the finger-down point: the card tracks the
+                        // whole move 1:1.
+                        ..dragStartBehavior = DragStartBehavior.down
+                        ..onStart = _onDragStart
+                        ..onUpdate = _onDragUpdate
+                        ..onEnd = _onDragEnd
+                        ..onCancel = () {
+                          if (!_dragging) return;
+                          _dragging = false;
+                          _springTo(0, 0);
+                        },
+                    ),
               },
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -294,7 +309,8 @@ class SearchingCardStackState extends State<SearchingCardStack>
         shadow: tc.clamp(0.0, 1.0),
       ),
     ];
-    // The old card: a short slide (~35 % of its height), 6 % smaller, fades.
+    // The old card: a short sideways slide (~35 % of its width), 6 % smaller,
+    // fades.
     if (t < 1) {
       final p = t.clamp(0.0, 1.0);
       final fade = ((p - 0.55) / 0.3).clamp(0.0, 1.0);
@@ -313,8 +329,8 @@ class SearchingCardStackState extends State<SearchingCardStack>
         ),
       );
     }
-    // Clipped at the top and the sides: the old card never draws over the
-    // content above or outside the stack; the shadow still shows below.
+    // Clipped at the TOP only: the old card never draws over the content
+    // above; the sides and bottom stay open so the shadow stays soft.
     return ClipRect(
       clipper: const _TopClip(),
       child: Stack(clipBehavior: Clip.none, children: children),
@@ -546,15 +562,80 @@ Widget searchingImage(String? source, Widget builtIn) {
   );
 }
 
+/// A horizontal drag that claims only a mostly-horizontal move
+/// (|dx| > |dy| once past the slop); a mostly-vertical move is rejected so
+/// the sheet's vertical drag / scroll wins the arena.
+class _HorizontalOnlyDrag extends HorizontalDragGestureRecognizer {
+  _HorizontalOnlyDrag() : super(debugOwner: null);
+
+  final _start = <int, Offset>{};
+  final _now = <int, Offset>{};
+  bool _won = false;
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    _start[event.pointer] = event.position;
+    _now[event.pointer] = event.position;
+    _won = false;
+    super.addAllowedPointer(event);
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    if (event is PointerMoveEvent && _start.containsKey(event.pointer)) {
+      _now[event.pointer] = event.position;
+      if (!_won) {
+        final d = event.position - _start[event.pointer]!;
+        final slop = computeHitSlop(event.kind, gestureSettings);
+        if (d.dy.abs() >= d.dx.abs() && d.distance > slop) {
+          resolvePointer(event.pointer, GestureDisposition.rejected);
+          stopTrackingPointer(event.pointer);
+          return;
+        }
+      }
+    }
+    super.handleEvent(event);
+  }
+
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+    PointerDeviceKind pointerDeviceKind,
+    double? deviceTouchSlop,
+  ) {
+    if (!super.hasSufficientGlobalDistanceToAccept(
+      pointerDeviceKind,
+      deviceTouchSlop,
+    )) {
+      return false;
+    }
+    for (final p in _start.keys) {
+      final d = _now[p]! - _start[p]!;
+      if (d.dx.abs() <= d.dy.abs()) return false;
+    }
+    return true;
+  }
+
+  @override
+  void acceptGesture(int pointer) {
+    _won = true;
+    super.acceptGesture(pointer);
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {
+    _start.remove(pointer);
+    _now.remove(pointer);
+    super.didStopTrackingLastPointer(pointer);
+  }
+}
+
 class _TopClip extends CustomClipper<Rect> {
   const _TopClip();
 
   @override
-  Rect getClip(Size size) => Rect.fromLTRB(0, 0, size.width, size.height + 80);
+  Rect getClip(Size size) =>
+      Rect.fromLTRB(-size.width, 0, size.width * 2, size.height + 200);
 
   @override
   bool shouldReclip(_TopClip oldClipper) => false;
 }
-
-/// Unused helper kept for the angle in degrees (docs).
-double degrees(double rad) => rad * 180 / math.pi;

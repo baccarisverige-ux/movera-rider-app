@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -190,9 +191,7 @@ void main() {
     }
   });
 
-  testWidgets('the old card is clipped at the stack top and sides', (
-    tester,
-  ) async {
+  testWidgets('the old card is clipped at the stack top', (tester) async {
     final key = await _pump(tester);
     final stackTop = tester.getRect(_stack).top;
     for (final v in [0.2, 0.5, 0.8]) {
@@ -203,18 +202,15 @@ void main() {
       RenderObject? r = tester.renderObject(_card('safety'));
       final stackBox = tester.renderObject(_stack);
       double? clipTop;
-      double? clipLeft;
       while (r != null && r != stackBox) {
         if (r is RenderClipRect) {
           final clip = r.clipper?.getClip(r.size) ?? Offset.zero & r.size;
           clipTop = r.localToGlobal(clip.topLeft).dy;
-          clipLeft = r.localToGlobal(clip.topLeft).dx;
         }
         r = r.parent;
       }
       expect(clipTop, isNotNull, reason: 'stack clipped at t=$v');
       expect(clipTop, greaterThanOrEqualTo(stackTop - 0.5));
-      expect(clipLeft, greaterThanOrEqualTo(tester.getRect(_stack).left - 0.5));
     }
   });
 
@@ -269,5 +265,193 @@ void main() {
     await tester.pumpAndSettle();
     expect(key.currentState!.index, 1);
     restingPair('payment', 'places');
+  });
+
+  testWidgets('mostly-vertical diagonal drags move the sheet (scroll view)', (
+    tester,
+  ) async {
+    final key = GlobalKey<SearchingCardStackState>();
+    final scroll = ScrollController();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          // Like the real sheets: the cards live in a vertical scroll view.
+          body: SingleChildScrollView(
+            controller: scroll,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 300, 16, 900),
+              child: SearchingCardStack(
+                key: key,
+                cards: _cards(),
+                lang: 'sv',
+                autoAdvanceSeconds: 0,
+                onAction: (_) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    for (final d in const [
+      Offset(-10, -17),
+      Offset(10, 17),
+      Offset(-25, -50),
+      Offset(-20, -60),
+      Offset(-30, -52), // 30 degrees off vertical
+    ]) {
+      scroll.jumpTo(150);
+      await tester.pump();
+      // Also fast (a flick).
+      for (final fast in [false, true]) {
+        scroll.jumpTo(150);
+        await tester.pump();
+        final g = await tester.startGesture(tester.getCenter(_stack));
+        await g.moveBy(d, timeStamp: Duration.zero);
+        await g.moveBy(d, timeStamp: Duration(milliseconds: fast ? 8 : 60));
+        await g.up();
+        await tester.pumpAndSettle();
+        expect(
+          scroll.offset,
+          isNot(150),
+          reason: 'sheet moved for $d (fast $fast)',
+        );
+        expect(key.currentState!.index, 0, reason: 'cards kept for $d');
+      }
+    }
+    // A horizontal swipe still changes the card inside the scroll view.
+    scroll.jumpTo(150);
+    await tester.pump();
+    await tester.drag(_stack, const Offset(-150, 10));
+    await tester.pumpAndSettle();
+    expect(key.currentState!.index, 1);
+  });
+
+  testWidgets('the front card shadow is soft at the sides (not cut)', (
+    tester,
+  ) async {
+    // flutter_test turns BoxShadow into a hard edge by default; the real
+    // (blurred) shadow is what this test is about.
+    debugDisableShadows = false;
+    const boundary = ValueKey('shot');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          backgroundColor: Colors.white,
+          body: Center(
+            child: RepaintBoundary(
+              key: boundary,
+              child: Container(
+                color: Colors.white,
+                padding: const EdgeInsets.all(60),
+                width: 400,
+                child: SearchingCardStack(
+                  cards: _cards(),
+                  lang: 'sv',
+                  autoAdvanceSeconds: 0,
+                  onAction: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final card = tester.getRect(_card('safety'));
+    final origin = tester.getTopLeft(find.byKey(boundary));
+    final bytes = await tester.runAsync(() async {
+      final ro =
+          tester.renderObject(find.byKey(boundary)) as RenderRepaintBoundary;
+      final img = await ro.toImage();
+      return (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+    });
+    debugDisableShadows = true;
+    final w = (tester.getSize(find.byKey(boundary)).width).round();
+    int lum(Offset p) {
+      final x = (p.dx - origin.dx).round();
+      final y = (p.dy - origin.dy).round();
+      final i = (y * w + x) * 4;
+      return bytes!.getUint8(i);
+    }
+
+    // 8 px outside the left and right edges, low on the card: the shadow.
+    final y = card.top + card.height * 0.8;
+    expect(
+      lum(Offset(card.left - 8, y)),
+      lessThan(255),
+      reason: 'shadow visible left of the card',
+    );
+    expect(
+      lum(Offset(card.right + 8, y)),
+      lessThan(255),
+      reason: 'shadow visible right of the card',
+    );
+  });
+
+  testWidgets('auto-advance does not use up steps while blocked', (
+    tester,
+  ) async {
+    final blocked = ValueNotifier(true);
+    final key = GlobalKey<SearchingCardStackState>();
+    await tester.pumpWidget(
+      _app(
+        SearchingCardStack(
+          key: key,
+          cards: _cards(),
+          lang: 'sv',
+          autoAdvanceSeconds: 1,
+          swipeBlocked: blocked,
+          onAction: (_) {},
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+    expect(
+      key.currentState!.autoRunning,
+      isTrue,
+      reason: 'the round is still to come',
+    );
+    blocked.value = false;
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(key.currentState!.index, isNot(0), reason: 'it advances now');
+    key.currentState!.stopAuto();
+  });
+
+  testWidgets('reduce motion: the spring does not bounce past the card', (
+    tester,
+  ) async {
+    final key = GlobalKey<SearchingCardStackState>();
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: _app(
+          SearchingCardStack(
+            key: key,
+            cards: _cards(),
+            lang: 'sv',
+            autoAdvanceSeconds: 0,
+            onAction: (_) {},
+          ),
+        ),
+      ),
+    );
+    final rest = tester.getRect(_stack).left;
+    key.currentState!.go(1);
+    var minLeft = double.infinity;
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      if (_card('payment').evaluate().isNotEmpty) {
+        final r = tester.getRect(_card('payment'));
+        if (r.left < minLeft) minLeft = r.left;
+      }
+    }
+    expect(
+      minLeft,
+      greaterThanOrEqualTo(rest - 0.01),
+      reason: 'no overshoot when animations are reduced',
+    );
   });
 }
