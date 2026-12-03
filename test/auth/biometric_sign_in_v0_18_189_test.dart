@@ -30,10 +30,18 @@ class FakeDevice implements BiometricDevice {
   int confirms = 0;
   Completer<bool>? hold;
   @override
-  Future<BiometricMethod?> method({required bool ios}) async => has;
+  Future<BiometricMethod?> method({required bool ios}) async {
+    if (methodError != null) throw methodError!;
+    return has;
+  }
+
+  // Failure paths (coverage of the logged branches).
+  Object? methodError;
+  Object? confirmError;
   @override
   Future<bool> confirm(String reason) async {
     confirms++;
+    if (confirmError != null) throw confirmError!;
     // Owner 2026-12-02 success flow: a test can hold the system scan open.
     if (hold != null) return hold!.future;
     return answer;
@@ -95,6 +103,8 @@ class World {
   int askAgainDays = 30;
   // Owner 2026-12-02 "Yes, automatic" / the "Loggar in…" wait / Fable review.
   bool autoScan = true;
+  int enrollStatus = 201;
+  int revokeStatus = 204;
   Completer<void>? refreshHold;
   final headers = <String, Map<String, String>>{};
   final sentTokens = <String>[];
@@ -120,7 +130,7 @@ class World {
         sentTokens.add('${bodies[path]!['biometricToken']}');
       }
       if (path.endsWith('/auth/biometric/enroll')) {
-        status = 201;
+        status = enrollStatus;
         body = {
           'deviceId': bodies[path]!['deviceId'],
           'biometricToken': 'bt_first',
@@ -143,7 +153,7 @@ class World {
                 'reason': refreshReason,
               };
       } else if (path.endsWith('/auth/biometric/revoke')) {
-        status = 204;
+        status = revokeStatus;
       } else if (path.endsWith('/auth/biometric/status')) {
         // v0.18.195 (`status`): the country's switches.
         body = {

@@ -295,7 +295,7 @@ void main() {
           BiometricUnlockGate(
             auth: w.auth,
             service: w.bio,
-          onSignedIn: (_) async {},
+            onSignedIn: (_) async {},
             signIn: (q) => Scaffold(
               body: q == null ? const Text('TODAY') : q.block(() {}),
             ),
@@ -322,6 +322,50 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 150));
       });
       await tester.pumpAndSettle();
+    },
+  );
+
+  // Fable round 5: the sign-in screen gone while the server answers (cancelled line: !mounted) opens no session; the
+  // next token is still kept.
+  testWidgets(
+    'round 5: the screen gone before the answer: no session, the next token kept',
+    (tester) async {
+      final w = World();
+      await tester.runAsync(() => w.bio.enable(reason: 'x'));
+      w.prefs.values['movera_bio_auto_scan'] = '0';
+      w.refreshHold = Completer<void>();
+      var entered = 0;
+      SignedOutNotice.sessionRefused('session_expired');
+      await tester.pumpWidget(
+        host(
+          BiometricUnlockGate(
+            auth: w.auth,
+            service: w.bio,
+            onSignedIn: (_) async => entered++,
+            signIn: (q) => Scaffold(
+              body: q == null ? const Text('TODAY') : q.block(() {}),
+            ),
+          ),
+        ),
+      );
+      await settle(tester);
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const ValueKey('bio-quick-unlock')));
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+      });
+      await tester.pumpWidget(const SizedBox());
+      final refreshBefore = await tester.runAsync(w.tokens.readRefresh);
+      await tester.runAsync(() async {
+        w.refreshHold!.complete();
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+      });
+      expect(entered, 0);
+      expect(
+        await tester.runAsync(w.tokens.readRefresh),
+        refreshBefore,
+        reason: 'no session saved',
+      );
+      expect(w.vault.token, 'bt_next');
     },
   );
 }

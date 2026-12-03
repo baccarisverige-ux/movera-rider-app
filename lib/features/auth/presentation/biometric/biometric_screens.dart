@@ -804,7 +804,9 @@ class _BiometricUnlockGateState extends State<BiometricUnlockGate> {
             });
           }
         },
-        cancelled: () => myRun != _runId,
+        // Fable round 5: the screen gone (or Avbryt / a newer run): the
+        // answer only keeps the next token, no session opens.
+        cancelled: () => !mounted || myRun != _runId,
       );
     } finally {
       run.complete();
