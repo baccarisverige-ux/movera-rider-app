@@ -25,7 +25,7 @@ class SearchProgressLine extends StatelessWidget {
   );
 }
 
-/// "Lägg till pengar för snabbare upphämtning · price" (owner text 2026-12-03; contract.json#searchingSheet.raise): one small
+/// "Lägg till pengar för snabbare upphämtning · price" (owner text + pencil icon 2026-12-03; contract.json#searchingSheet.raise): one small
 /// row, closed by default; a tap opens the zone's steps as chips and a black
 /// "Höj" that raises by the picked step (POST raise-price as before).
 class RaiseBidRow extends StatefulWidget {
@@ -94,7 +94,7 @@ class _RaiseBidRowState extends State<RaiseBidRow> {
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
-                  child: const Icon(Icons.arrow_upward_rounded, size: 16),
+                  child: const Icon(Icons.border_color_rounded, size: 16),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
