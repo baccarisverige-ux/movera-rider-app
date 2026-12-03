@@ -38,10 +38,7 @@ void main() {
       L10n.use(e.key);
       await tester.pumpWidget(_app(e.key));
       await tester.pumpAndSettle();
-      expect(
-        find.textContaining(e.value, findRichText: true),
-        findsOneWidget,
-      );
+      expect(find.textContaining(e.value, findRichText: true), findsOneWidget);
       expect(
         find.textContaining('Höj ditt bud', findRichText: true),
         findsNothing,

@@ -90,7 +90,10 @@ void main() {
         ),
       );
       expect(
-        find.textContaining('Lägg till pengar för snabbare upphämtning', findRichText: true),
+        find.textContaining(
+          'Lägg till pengar för snabbare upphämtning',
+          findRichText: true,
+        ),
         findsOneWidget,
       );
       expect(find.byKey(const ValueKey('raise-bid-step-40')), findsNothing);

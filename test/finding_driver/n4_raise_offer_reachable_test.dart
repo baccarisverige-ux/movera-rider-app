@@ -117,7 +117,10 @@ void main() {
   testWidgets('the raise row is closed; opened, the steps and Raise are '
       'reachable', (tester) async {
     await openFinding(tester);
-    final row = find.textContaining('Add money for faster pickup', findRichText: true);
+    final row = find.textContaining(
+      'Add money for faster pickup',
+      findRichText: true,
+    );
     expect(row, findsOneWidget);
     expect(find.byKey(const ValueKey('raise-bid-confirm')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('raise-bid-toggle')));
@@ -139,7 +142,10 @@ void main() {
 
   testWidgets('a drag on the sheet body moves the sheet', (tester) async {
     await openFinding(tester);
-    final row = find.textContaining('Add money for faster pickup', findRichText: true);
+    final row = find.textContaining(
+      'Add money for faster pickup',
+      findRichText: true,
+    );
     final before = tester.getRect(row);
     // Pull the sheet down by its text (not the handle), then back up.
     await tester.drag(row, const Offset(0, 220));
