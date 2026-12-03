@@ -37,6 +37,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     L10n.use('sv');
     SignedOutNotice.clear();
+    // A fresh app run: no own sign-out yet (static state is per process).
+    SignedOutNotice.signedIn();
   });
   tearDown(() {
     SignedOutNotice.clear();
@@ -62,6 +64,18 @@ void main() {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 40)),
       );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<void> tapUnlock(WidgetTester tester, {bool wait = true}) async {
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const ValueKey('bio-quick-unlock')));
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    });
+    if (wait) {
+      await settle(tester);
+    } else {
       await tester.pump(const Duration(milliseconds: 100));
     }
   }
@@ -126,7 +140,7 @@ void main() {
     );
 
     testWidgets(
-      'the v3 block, with the same keys as on open; the scan starts by itself',
+      'the v3 block, with the same keys as on open; right after Logga ut no scan until the tap (owner "Wait for a tap")',
       (tester) async {
         tester.view.physicalSize = const Size(1179, 2556);
         tester.view.devicePixelRatio = 3;
@@ -135,7 +149,9 @@ void main() {
         w.vault.readError = const BiometricCancelled();
         await tester.pumpWidget(host(gate(w)));
         await settle(tester);
-        expect(w.vault.reads, 1, reason: 'autoScan, as on open');
+        expect(w.vault.reads, 0, reason: 'owner "Wait for a tap"');
+        await tester.pump(const Duration(seconds: 2));
+        expect(w.vault.reads, 0, reason: 'still no scan by itself');
         for (final key in [
           'bio-quick',
           'bio-quick-phone',
@@ -150,6 +166,8 @@ void main() {
         expect(find.text('Annan metod'), findsOneWidget);
         expect(find.text('Använd SMS i stället'), findsNothing);
         await shot(tester, 'rider-after-logout-sv');
+        await tapUnlock(tester);
+        expect(w.vault.reads, 1, reason: 'the tap starts the scan');
         await tester.tap(find.byKey(const ValueKey('bio-quick-other')));
         await settle(tester);
         expect(find.byKey(const ValueKey('bio-quick')), findsNothing);
@@ -178,6 +196,8 @@ void main() {
           ),
         );
         await settle(tester);
+        expect(w.vault.reads, 0);
+        await tapUnlock(tester, wait: false);
         expect(find.byKey(const ValueKey('bio-scan-blur')), findsOneWidget);
         scan.complete();
         await settle(tester);
@@ -201,6 +221,7 @@ void main() {
         w.refreshReason = 'biometric_revoked';
         await tester.pumpWidget(host(gate(w)));
         await settle(tester);
+        await tapUnlock(tester);
         expect(find.byKey(const ValueKey('bio-quick')), findsNothing);
         expect(find.byKey(const ValueKey('bio-back-to-quick')), findsNothing);
         expect(await tester.runAsync(w.bio.isOn), isFalse);
@@ -240,6 +261,50 @@ void main() {
     await settle(tester);
     expect(find.byKey(const ValueKey('bio-quick')), findsNothing);
     expect(w.vault.reads, 0);
+  });
+
+  group('Fable round 1 + owner "Wait for a tap" (v0.18.199)', () {
+    testWidgets('cold start later (a new app run): autoScan works as before', (
+      tester,
+    ) async {
+      final w = await loggedOut(tester);
+      // The app is opened again later: a new process, no own sign-out in it.
+      SignedOutNotice.signedIn();
+      w.vault.readError = const BiometricCancelled();
+      await tester.pumpWidget(host(gate(w)));
+      await settle(tester);
+      expect(w.vault.reads, 1, reason: 'autoScan after a cold start');
+    });
+
+    testWidgets(
+      'race: a background 401 session_ended during the own sign-out never deletes the kept token (AuthController.signOut)',
+      (tester) async {
+        final w = World()..refreshEnded = true;
+        w.onSignOut = () async {
+          try {
+            await w.api.get('/api/v1/race');
+          } catch (_) {}
+        };
+        await tester.runAsync(() async {
+          BiometricSignIn.instance = w.bio;
+          await w.bio.rememberPhone('+46701234567');
+          expect(await w.bio.enable(reason: 'x'), isTrue);
+          await w.tokens.save(access: 'a.b.c', refresh: 'rt_1');
+          await w.auth.signOut();
+          // A late one after the sign-out finished, too.
+          try {
+            await w.api.get('/api/v1/race');
+          } catch (_) {}
+        });
+        expect(w.calls.where((c) => c.endsWith('/race')), isNotEmpty);
+        w.vault.reads = 0;
+        await tester.pumpWidget(host(gate(w)));
+        await settle(tester);
+        expect(find.byKey(const ValueKey('bio-quick')), findsOneWidget);
+        expect(await tester.runAsync(w.bio.isOn), isTrue);
+        expect(w.vault.token, 'bt_first');
+      },
+    );
   });
 
   group('the choice screen, first time or not (owner 2026-12-03)', () {
