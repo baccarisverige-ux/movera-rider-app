@@ -7,7 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/config/busy_label_settings.dart';
+import '../zone_config/zone_config_fakes.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
@@ -17,10 +20,16 @@ import 'package:movera_rider/features/ride_selection/application/ride_selection_
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 
 class _Quotes implements QuoteRepository {
-  _Quotes(this.busy, {this.availabilitySent = true});
+  _Quotes(
+    this.busy, {
+    this.availabilitySent = true,
+    this.ttl = const Duration(minutes: 5),
+  });
 
-  /// The categories the server says are busy.
-  final Set<String> busy;
+  /// The categories the server says are busy (changeable: a re-quote reads it again).
+  Set<String> busy;
+  final Duration ttl;
+  int calls = 0;
   final bool availabilitySent;
 
   @override
@@ -34,6 +43,7 @@ class _Quotes implements QuoteRepository {
     GeoPoint? destinationPoint,
     List<RouteStop> stops = const <RouteStop>[],
   }) {
+    calls++;
     final isBusy = busy.contains(rideType);
     return Future<RideQuote>.value(
       RideQuote(
@@ -41,7 +51,7 @@ class _Quotes implements QuoteRepository {
         rideType: rideType,
         totalMinor: 25900,
         currency: 'SEK',
-        expiresAt: DateTime.now().add(const Duration(minutes: 5)),
+        expiresAt: DateTime.now().add(ttl),
         signedPayload: 'sig',
         tripSeconds: 900,
         pickupEtaSeconds: isBusy ? null : 300,
@@ -206,4 +216,66 @@ void main() {
     expect(find.byKey(const ValueKey('busy-pill-xl')), findsNothing);
     expect(find.text('Busy'), findsNothing);
   });
+
+  group('zone busyLabel (Fable)', () {
+    late RiderConfigRepository saved;
+    setUp(() => saved = AppScope.instance.riderConfig);
+    tearDown(() => AppScope.instance.riderConfig = saved);
+
+    testWidgets('busyLabel.on false: no pill, the row looks as before', (
+      tester,
+    ) async {
+      AppScope.instance.riderConfig = EditedZoneConfigs({
+        'Z001': {
+          'busyLabel': {'on': false},
+        },
+      });
+      final selection = RideSelectionController(quotes: _Quotes({'comfort'}));
+      addTearDown(selection.dispose);
+      await open(tester, selection);
+      expect(find.byKey(const ValueKey('busy-pill-comfort')), findsNothing);
+      expect(find.text('Busy'), findsNothing);
+    });
+
+    testWidgets('the admin text wins over the app translation', (tester) async {
+      AppScope.instance.riderConfig = EditedZoneConfigs({
+        'Z001': {
+          'busyLabel': {
+            'on': true,
+            'text': {'en': 'All taken', 'sv': 'Fullt', 'fr': 'Complet'},
+          },
+        },
+      });
+      final selection = RideSelectionController(quotes: _Quotes({'comfort'}));
+      addTearDown(selection.dispose);
+      await open(tester, selection);
+      expect(find.byKey(const ValueKey('busy-pill-comfort')), findsOneWidget);
+      expect(find.text('All taken'), findsOneWidget);
+      expect(find.text('Busy'), findsNothing);
+    });
+  });
+
+  testWidgets(
+    'turning busy: available -> busy on the re-quote, the selection stays',
+    (tester) async {
+      final quotes = _Quotes(<String>{}, ttl: const Duration(seconds: 2));
+      final selection = RideSelectionController(quotes: quotes);
+      addTearDown(selection.dispose);
+      selection.selectRide('comfort', 0);
+      await open(tester, selection);
+      expect(find.byKey(const ValueKey('busy-pill-comfort')), findsNothing);
+      final first = quotes.calls;
+      quotes.busy = {'comfort'};
+      for (var i = 0; i < 40 && quotes.calls == first; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(quotes.calls, greaterThan(first), reason: 're-quoted');
+      expect(find.byKey(const ValueKey('busy-pill-comfort')), findsOneWidget);
+      expect(selection.selectedRideId, 'comfort');
+      expect(find.byType(SnackBar), findsNothing);
+    },
+  );
 }
