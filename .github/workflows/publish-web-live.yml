@@ -24,6 +24,10 @@ concurrency:
   group: movera-rider-pages-${{ (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main')) && 'main' || github.run_id }}
   cancel-in-progress: true
 
+env:
+  # v0.18.196 (contract.json#sentry.dsn): the app's Sentry DSN from the repository secret SENTRY_DSN; empty = no Sentry.
+  SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+
 jobs:
   publish:
     if: >-
@@ -124,6 +128,7 @@ jobs:
             --dart-define=MOVERA_API_BASE_URL="$LIVE_API" \
             --dart-define=MOVERA_AUTH_REQUIRED=true \
             --dart-define=MOVERA_APP_VERSION="$app_version" \
+            --dart-define=SENTRY_DSN="${SENTRY_DSN:-}" \
             --dart-define=GOOGLE_CLIENT_ID_WEB="${GOOGLE_CLIENT_ID_WEB:-}" \
             --dart-define=GOOGLE_CLIENT_ID_IOS="${GOOGLE_CLIENT_ID_IOS:-}" \
             --dart-define=GOOGLE_SERVER_CLIENT_ID="${GOOGLE_SERVER_CLIENT_ID:-}" \
@@ -185,6 +190,7 @@ jobs:
             --dart-define=MOVERA_API_BASE_URL="$PROD_API" \
             --dart-define=MOVERA_AUTH_REQUIRED=true \
             --dart-define=MOVERA_APP_VERSION="$app_version" \
+            --dart-define=SENTRY_DSN="${SENTRY_DSN:-}" \
             --dart-define=GOOGLE_CLIENT_ID_WEB="${GOOGLE_CLIENT_ID_WEB:-}" \
             --dart-define=GOOGLE_CLIENT_ID_IOS="${GOOGLE_CLIENT_ID_IOS:-}" \
             --dart-define=GOOGLE_SERVER_CLIENT_ID="${GOOGLE_SERVER_CLIENT_ID:-}" \

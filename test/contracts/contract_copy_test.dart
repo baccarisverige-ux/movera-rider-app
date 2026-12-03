@@ -36,7 +36,7 @@ void main() {
     expect(onDisk, listed, reason: 'files added or removed without a re-sync');
   });
 
-  test('the copy is contract v0.18.194', () {
+  test('the copy is contract v0.18.199', () {
     expect(contract['contract'], 'movera');
     expect(contract['version'], '0.18.199');
     expect(TripStateMachine.contractVersion, contract['version']);
