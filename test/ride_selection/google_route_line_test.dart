@@ -119,8 +119,9 @@ void main() {
       to: _dropoff,
       routing: _CountingRoutes(),
     );
-    expect(route!.approximate, isTrue);
-    expect(route.points, [_pickup, _dropoff]);
+    // route-eta-2026-12-01 (owner 2026-12-01: never a straight line):
+    // the straight estimate is no route to draw.
+    expect(route, isNull);
   });
 
   test('another trip does not reuse the line', () {

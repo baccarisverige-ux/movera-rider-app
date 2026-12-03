@@ -263,7 +263,9 @@ void main() {
         routing: routing,
         tripLine: 'broken_',
       );
-      expect(road!.points, [_pickup, _dropoff]);
+      // route-eta-2026-12-01 (owner 2026-12-01: never a straight line):
+      // the road request answered straight: no line.
+      expect(road, isNull);
       expect(routing.calls, greaterThan(0));
     });
   });

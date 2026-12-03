@@ -97,13 +97,38 @@ class DriverEta {
     // `etaSeconds` repeat next, the straight-line guess only without any
     // (and only when [estimate]: on board the arrival time waits for the
     // server's drop-off ETA, live 5+5 test 2026-11-08).
-    final seconds =
-        server?.etaSeconds ??
-        etaSeconds ??
-        (estimate ? secondsForDistance(straight) : null);
+    // route-eta-2026-12-01 (owner: "the rider sees the wrong ETA"): the
+    // server's number only (the same on every screen and in the driver
+    // app), aged by the time since the server worked it out. The local
+    // straight-line guess is no longer shown: until the server answers the
+    // screen says "on the way" (Rule 21: [secondsForDistance] is kept).
+    final serverSeconds = server?.etaSeconds ?? etaSeconds;
+    final age = serverEtaAt == null
+        ? 0
+        : clock.difference(serverEtaAt).inSeconds.clamp(0, 120);
+    final seconds = serverSeconds == null
+        ? null
+        : (serverSeconds - age).clamp(0, serverSeconds);
     return DriverEta(
       seconds: seconds,
       distanceMeters: server?.distanceMeters.toDouble() ?? straight,
+      locationAt: locationAt,
+      latitude: latitude,
+      longitude: longitude,
+      stale: stale,
+      server: server,
+      freshAt: freshAt,
+    );
+  }
+
+  /// Review round 2 (route-eta-2026-12-01): the server ETA counted down by
+  /// [by] seconds between two events (never below 0); null seconds stay.
+  DriverEta countedDown(int by) {
+    final s = seconds;
+    if (s == null || by <= 0) return this;
+    return DriverEta(
+      seconds: s - by < 0 ? 0 : s - by,
+      distanceMeters: distanceMeters,
       locationAt: locationAt,
       latitude: latitude,
       longitude: longitude,
@@ -147,7 +172,12 @@ class DriverEta {
     final routed = server;
     final distance = distanceText();
     if (routed == null || distance == null) return null;
-    final minutes = '${routed.minutes}';
+    // Review round 3: the counted-down [seconds] (aged server ETA), the same
+    // number as the map pin; the raw tick minutes only without them.
+    final left = seconds;
+    final minutes = left == null
+        ? '${routed.minutes}'
+        : '${(left / 60).ceil() < 1 ? 1 : (left / 60).ceil()}';
     return isInTrip(status) || !routed.toPickup
         ? L10n.current.etaThereIn(minutes, distance)
         : L10n.current.etaArrivesIn(minutes, distance);

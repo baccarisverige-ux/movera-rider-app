@@ -166,9 +166,11 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 120));
-      // G26 / G-S6 (owner 2026-11-17): the planned arrival time, not
-      // the stage name, until the live ETA arrives.
-      expect(find.textContaining('Arrive by'), findsWidgets);
+      // route-eta-2026-12-01 (Fable review round 2; owner "server only"):
+      // the planned time (G26) now comes only from the server's trip time
+      // (TripProjection.tripSeconds) or its live ETA; this demo reservation
+      // has neither yet, so no client-made "Arrive by" is shown.
+      expect(find.textContaining('Arrive by'), findsNothing);
 
       await reservations.update(
         'journey-reservation-1',

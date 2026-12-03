@@ -266,10 +266,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.byType(DriverArrivedSheet), findsNothing);
-      // No live ETA has arrived in this test: G26 / G-S6 (owner
-      // 2026-11-17) shows the planned arrival time, not the stage name.
-      expect(find.textContaining('Arrive by'), findsWidgets);
-      expect(find.text('Ride in progress'), findsNothing);
+      // route-eta-2026-12-01 (Fable review round 2; owner "server only"):
+      // no live ETA and no server trip time in this test, so no client-made
+      // "Arrive by" (G26's planned time now needs TripProjection.tripSeconds).
+      expect(find.textContaining('Arrive by'), findsNothing);
     },
   );
 

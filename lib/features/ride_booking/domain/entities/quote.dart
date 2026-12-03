@@ -23,6 +23,7 @@ class RideQuote {
     this.samePointWarning,
     this.tripSeconds,
     this.routePolyline,
+    this.pickupEtaSeconds,
   });
 
   final String id;
@@ -74,6 +75,19 @@ class RideQuote {
   /// the server priced this quote on; only when its routeSource is google,
   /// else null (the map keeps the straight line and "Approximate route").
   final String? routePolyline;
+
+  /// route-eta-2026-12-01 (owner: "N min" before booking from the nearest
+  /// available driver, never a constant): the server's pickup time for this
+  /// category; null when no driver is online or from an older server.
+  final int? pickupEtaSeconds;
+
+  /// [pickupEtaSeconds] in whole minutes (at least 1), or null.
+  int? get pickupMinutes {
+    final seconds = pickupEtaSeconds;
+    if (seconds == null) return null;
+    final minutes = (seconds / 60).ceil();
+    return minutes < 1 ? 1 : minutes;
+  }
 
   /// [tripSeconds] in whole minutes (at least 1), or null.
   int? get tripMinutes {

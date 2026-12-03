@@ -42,6 +42,9 @@ class DriverTrackingController {
   double? destinationLng;
   StreamSubscription<RideRealtimeEvent>? _sub;
   Timer? _staleCheck;
+
+  /// Review round 2: the 1 s countdown of the server ETA between events.
+  Timer? _countdown;
   MatchedDriver? driver;
   DriverEta? eta;
   RideStatus status = RideStatus.driverAssigned;
@@ -463,6 +466,7 @@ class DriverTrackingController {
     connectionDegraded = false;
     _sub?.cancel();
     _staleCheck?.cancel();
+    _countdown?.cancel();
     _sub = _realtime
         .subscribe(rideId)
         .listen(
@@ -637,6 +641,16 @@ class DriverTrackingController {
           },
         );
     unawaited(_persistLiveStatus());
+    _countdown?.cancel();
+    _countdown = Timer.periodic(const Duration(seconds: 1), (_) {
+      final current = eta;
+      final s = current?.seconds;
+      if (current == null || s == null || current.stale || s <= 0) return;
+      final next = current.countedDown(1);
+      eta = next;
+      // Rebuild only when the shown minute changes.
+      if ((s / 60).ceil() != (next.seconds! / 60).ceil()) this.onChange?.call();
+    });
     _staleCheck = Timer.periodic(_staleCheckInterval, (_) {
       final current = eta;
       if (current == null) return;
@@ -699,6 +713,7 @@ class DriverTrackingController {
     _sub?.cancel();
     _sub = null;
     _staleCheck?.cancel();
+    _countdown?.cancel();
     _staleCheck = null;
   }
 }

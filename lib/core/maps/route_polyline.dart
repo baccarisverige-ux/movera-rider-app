@@ -6,6 +6,13 @@ import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/core/maps/routing_service.dart';
 import 'package:movera_rider/shared/styles/route_style.dart';
 
+/// route-eta-2026-12-01 (owner 2026-12-01: "the route must ALWAYS be a real
+/// road route, never a straight line"): a line of two points or fewer is the
+/// straight estimate, never a road. Every rider map draws through
+/// [resolvedRoutePolyline] / [styledRoute], which draw nothing for it, so no
+/// screen can show a straight line while the road line is loading or missing.
+bool isRoadLine(List<LatLng> points) => points.length > 2;
+
 /// Builds the route a screen draws on its map.
 ///
 /// Screens used to hand-build `Polyline(points: [pickup, destination])`, which
@@ -47,7 +54,9 @@ Polyline resolvedRoutePolyline({
 }) {
   return Polyline(
     polylineId: PolylineId(id),
-    points: List<LatLng>.unmodifiable(points),
+    points: isRoadLine(points)
+        ? List<LatLng>.unmodifiable(points)
+        : const <LatLng>[],
     color: color,
     width: width,
   );
@@ -119,9 +128,14 @@ Future<({Polyline route, bool approximate})> roadRoutePolylineVia({
   return (
     route: Polyline(
       polylineId: PolylineId(id),
-      points: [
-        for (final point in points) LatLng(point.latitude, point.longitude),
-      ],
+      // route-eta-2026-12-01: a leg that fell back to the straight line
+      // makes the whole line not a road; nothing is drawn for it.
+      points: approximate
+          ? const <LatLng>[]
+          : [
+              for (final point in points)
+                LatLng(point.latitude, point.longitude),
+            ],
       color: color,
       width: width,
     ),
@@ -144,7 +158,7 @@ Set<Polyline> styledRoute(
 }) {
   final points = route.points;
   final id = route.polylineId.value;
-  if (points.length < 2) return {route};
+  if (!isRoadLine(points)) return const <Polyline>{};
   final width = route.width;
   final pieces = <Polyline>{
     Polyline(

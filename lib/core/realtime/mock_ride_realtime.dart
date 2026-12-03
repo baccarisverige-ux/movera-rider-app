@@ -746,9 +746,12 @@ class MockRideRealtime implements RideRealtime {
   /// pickup, the in-trip 'Arrive by' moved later as the car neared the
   /// drop-off). Null when that point is not known.
   int? _etaSeconds() {
-    final lat = lastLat;
-    final lng = lastLng;
     final aboard = _onTripStatuses.contains(lastStatus);
+    // route-eta-2026-12-01 (review round 2): the demo server knows the car
+    // is at the pickup when the trip starts, like the real server's first
+    // drop-off tick (the app shows no client estimate any more).
+    final lat = lastLat ?? (aboard ? _pickupLat : null);
+    final lng = lastLng ?? (aboard ? _pickupLng : null);
     final toLat = aboard ? destinationLat : _pickupLat;
     final toLng = aboard ? destinationLng : _pickupLng;
     if (lat == null || lng == null || toLat == null || toLng == null) {

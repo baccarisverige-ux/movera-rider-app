@@ -83,9 +83,10 @@ void main() {
       await waitFor(tester, pick);
       await tester.tap(pick.first);
 
-      // Date & time, with an arrival estimate from the real trip.
+      // Date & time. Review round 3 (owner "Yes, OK"): no arrival guess
+      // before the server's quote gives the trip time.
       await waitFor(tester, find.byType(ScheduleDateTimeSelector));
-      expect(find.text('Estimated arrival'), findsOneWidget);
+      expect(find.text('Estimated arrival'), findsNothing);
       await tester.tap(find.text('Continue'));
 
       // Categories in scheduled mode: pickup time in the rows, Schedule CTA.
