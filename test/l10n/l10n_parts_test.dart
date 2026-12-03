@@ -125,18 +125,19 @@ void main() {
     // + 6 (ask again, Klart!, Loggar in…, Avbryt, the error line; owner 2026-12-02);
     // + 4 (Fable round 3: switch failed, locked, unavailable, enable reason);
     // + bioScanFailed (Fable round 4).
+    // v0.18.200 (busy category): + busyCategoryPill (ride area).
     const before = {
       'en': (
-        'f65a5feb0bdfdf682ca685cb118bde647d4619d02efe3ee56057d1bfb73eb45a',
-        2673,
+        '2e5bcab793b4b0a3bf39f84dd3fbe3eeb5062a51d94f106869f2751e7706a5f0',
+        2675,
       ),
       'fr': (
-        'cb9bea510fa9cf7342c2b7cc0ebec6a7b0ef167a2e817a7913579162f465761d',
-        1993,
+        '34b781a5fc14444400d92151b46204fc3a35b2a623f8c5673e7d3aef1de1e290',
+        1994,
       ),
       'sv': (
-        'ce9084279bb61fb4bbb82813d3c72c4b7ae11ca211ef617b3db8be7b11789e6d',
-        1993,
+        '7d02357cb80d61fe7cfc82ae8d4d1f7d50e9268931fb0c70ef7336c70dfd4005',
+        1994,
       ),
     };
     for (final lang in _langs) {

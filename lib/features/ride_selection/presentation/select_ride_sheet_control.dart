@@ -254,9 +254,11 @@ extension _SelectRideSheetControl on _SelectRideState {
   /// The small grey "Upptagen" / "Busy" pill (V1 mockup): no fade, no tap of
   /// its own (the row's tap selects as always), no popup.
   Widget _busyPill(_RideOption ride) {
-    final label = (_zoneConfig?.busyLabel ?? const BusyLabelSettings()).textIn(
-      Localizations.localeOf(context).languageCode,
-    );
+    final label =
+        _zoneConfig?.busyLabel.textIn(
+          Localizations.localeOf(context).languageCode,
+        ) ??
+        context.l10n.busyCategoryPill;
     return Container(
       key: ValueKey('busy-pill-${ride.id}'),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),

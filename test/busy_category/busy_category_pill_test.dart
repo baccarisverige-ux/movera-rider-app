@@ -98,21 +98,18 @@ void main() {
         isFalse,
       );
     });
-    test('busyLabel setting: defaults, language fallback, bad values', () {
+    test('busyLabel setting: admin text per language, else null (l10n)', () {
       const d = BusyLabelSettings();
       expect(d.on, isTrue);
-      expect(d.textIn('sv'), 'Upptagen');
-      expect(d.textIn('fr'), 'Occupé');
-      expect(d.textIn('en'), 'Busy');
-      expect(d.textIn('ar'), 'Busy');
+      expect(d.textIn('sv'), isNull);
       final s = BusyLabelSettings.fromWire({
         'on': false,
         'text': {'sv': 'Full', 'en': '', 'fr': 3},
       });
       expect(s.on, isFalse);
       expect(s.textIn('sv'), 'Full');
-      expect(s.textIn('en'), 'Busy');
-      expect(s.textIn('fr'), 'Occupé');
+      expect(s.textIn('en'), isNull);
+      expect(s.textIn('fr'), isNull);
       expect(BusyLabelSettings.fromWire('x').on, isTrue);
     });
   });
