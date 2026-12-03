@@ -35,7 +35,7 @@ env:
 jobs:
   # CI all-tests job (2026-12-02, coordinator): test jobs run on draft PRs too
   # (all PRs stay draft until review); only release/signing/deploy jobs skip drafts.
-  # CI cost cut (owner 2026-11-06): docs-only pull requests and drafts skip the
+  # CI cost cut (owner 2026-11-06): docs-only pull requests skip the
   # heavy jobs. paths-ignore is not used on pull_request here because the
   # required checks would then never report and the PR would wait forever; a
   # skipped job reports as passed, so branch protection still works.
@@ -350,7 +350,12 @@ jobs:
       - name: testDebugUnitTest
         if: steps.has.outputs.tests == 'true'
         working-directory: android
-        run: ./gradlew --no-daemon :app:testDebugUnitTest
+        run: |
+          ./gradlew --no-daemon :app:testDebugUnitTest
+          # The folder exists, so a pass with no result file means nothing ran.
+          n=$(find ../build/app/test-results/testDebugUnitTest app/build/test-results/testDebugUnitTest -name 'TEST-*.xml' 2>/dev/null | wc -l)
+          echo "result files: $n"
+          [ "$n" -gt 0 ] || { echo "::error::android/app/src/test exists but no test result file was produced"; exit 1; }
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -398,11 +403,10 @@ jobs:
 
   web-memory:
     name: Web memory over repeated bookings (audit Phase 7)
-    # CI cost cut (owner 2026-11-06): 9 billed minutes, so on pull requests it
-    # runs in the full browser run (label `ready-to-merge`, workflow
-    # batch7-phase85-final-certification.yml). Here: pushes to main + manual.
+    # CI all-tests job (2026-12-02, coordinator): runs on every pull request,
+    # drafts included (needs no secret). Was: pushes to main + manual only.
     needs: [changes]
-    if: needs.changes.outputs.code == 'true' && github.event_name != 'pull_request'
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04  # ubuntu-latest is 26.04: no Playwright Chromium, json.hpp fails to compile
     timeout-minutes: 30
     steps:
@@ -469,27 +473,23 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Every job passed on this commit
-        # CI cost cut (owner 2026-11-06). A skipped job passes only where the
-        # skip is planned: everything on a draft or a docs-only change, and web
-        # memory on a pull request (it runs with the `ready-to-merge` label).
-        # changes and secret-scan must always pass.
+        # A skipped job passes only where the skip is planned: everything on a
+        # docs-only change (CI cost cut, owner 2026-11-06). changes and
+        # secret-scan must always pass.
         env:
           RESULTS: ${{ toJSON(needs) }}
           CODE: ${{ needs.changes.outputs.code }}
-          DRAFT: ${{ github.event.pull_request.draft == true }}
-          IS_PR: ${{ github.event_name == 'pull_request' }}
         run: |
           echo "$RESULTS"
           echo "$RESULTS" | python3 -c '
           import json, os, sys
           needs = {k: v["result"] for k, v in json.load(sys.stdin).items()}
-          skip_all = os.environ["CODE"] != "true"
           ok = bool(needs)
           for job, result in needs.items():
               if result == "success":
                   continue
               planned = result == "skipped" and job not in ("changes", "secret-scan") and (
-                  skip_all or (job == "web-memory" and os.environ["IS_PR"] == "true"))
+                  os.environ["CODE"] != "true")
               print(job, result, "planned skip" if planned else "FAIL")
               ok = ok and planned
           sys.exit(0 if ok else 1)

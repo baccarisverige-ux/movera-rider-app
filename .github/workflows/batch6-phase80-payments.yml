@@ -3,16 +3,7 @@ name: Batch 6 Phase 80 Payment Transport Certification
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'lib/core/payments/**'
-      - 'lib/core/api/in_process_mock_client.dart'
-      - 'lib/app/di.dart'
-      - 'lib/app/config/transport_composition.dart'
-      - 'backend/src/**'
-      - 'test/payments/**'
-      - 'test/wallet/**'
-      - 'test/architecture/**'
-      - '.github/workflows/**'
+    # CI all-tests job (2026-12-02): every PR, no paths filter (needs no secret).
   workflow_dispatch:
 
 permissions:

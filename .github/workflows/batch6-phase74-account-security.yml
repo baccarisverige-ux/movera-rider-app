@@ -3,13 +3,7 @@ name: Batch 6 Phase 74 Account Security Certification
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'lib/features/profile/**'
-      - 'lib/core/api/**'
-      - 'lib/app/di.dart'
-      - 'backend/src/**'
-      - 'test/profile/**'
-      - '.github/workflows/**'
+    # CI all-tests job (2026-12-02): every PR, no paths filter (needs no secret).
   workflow_dispatch:
 
 permissions:

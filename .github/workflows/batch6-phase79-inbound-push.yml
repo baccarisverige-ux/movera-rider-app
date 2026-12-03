@@ -3,14 +3,7 @@ name: Batch 6 Phase 79 Inbound Push Certification
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'lib/core/notifications/**'
-      - 'lib/features/notifications/**'
-      - 'lib/app/bootstrap.dart'
-      - 'lib/app/router/routes.dart'
-      - 'android/app/src/main/AndroidManifest.xml'
-      - 'test/notifications/**'
-      - '.github/workflows/**'
+    # CI all-tests job (2026-12-02): every PR, no paths filter (needs no secret).
   workflow_dispatch:
 
 permissions:
