@@ -241,6 +241,42 @@ extension _SelectRideSheetControl on _SelectRideState {
     return context.l10n.arriveEtaMin(arrival, '$pickup');
   }
 
+  /// v0.18.200 (contract.json#busyCategory; owner 2026-12-03 "Busy but
+  /// still can book"): [ride] has no free driver right now (live ride only,
+  /// the zone's busyLabel on). Never for a ride booked for later, an
+  /// `unknown` or an older server (no availability).
+  bool _busyFor(_RideOption ride) {
+    if (_scheduledPickup != null) return false;
+    if (!(_zoneConfig?.busyLabel.on ?? true)) return false;
+    return _selection.authoritativeQuotes[ride.id]?.isBusy ?? false;
+  }
+
+  /// The small grey "Upptagen" / "Busy" pill (V1 mockup): no fade, no tap of
+  /// its own (the row's tap selects as always), no popup.
+  Widget _busyPill(_RideOption ride) {
+    final label = (_zoneConfig?.busyLabel ?? const BusyLabelSettings()).textIn(
+      Localizations.localeOf(context).languageCode,
+    );
+    return Container(
+      key: ValueKey('busy-pill-${ride.id}'),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEDEFF1),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: _text(
+          12.5,
+          color: _SelectRideState._muted,
+          weight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
   /// Frames the route above the sheet. [force] flies an unchanged framing
   /// too (a newly created map starts from its own camera).
   Future<void> _fitRoute({bool force = false}) => _fits.fit(force: force);

@@ -518,18 +518,29 @@ extension _SelectRideTiles on _SelectRideState {
                         ),
                         Row(
                           children: [
-                            Expanded(
-                              child: Text(
-                                _timesFor(ride),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: _text(
-                                  13.5,
-                                  color: _SelectRideState._ink,
-                                  weight: FontWeight.w400,
+                            // v0.18.200 (contract.json#busyCategory, owner
+                            // "V1 grey Busy pill"): the pill replaces the time
+                            // line; the row stays selectable and bookable.
+                            if (_busyFor(ride))
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: _busyPill(ride),
+                                ),
+                              )
+                            else
+                              Expanded(
+                                child: Text(
+                                  _timesFor(ride),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: _text(
+                                    13.5,
+                                    color: _SelectRideState._ink,
+                                    weight: FontWeight.w400,
+                                  ),
                                 ),
                               ),
-                            ),
                             if (discount > 0)
                               _fitPrice(
                                 context,
