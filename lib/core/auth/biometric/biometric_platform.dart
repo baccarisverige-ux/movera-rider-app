@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:movera_rider/core/auth/biometric/biometric_sign_in.dart';
+import 'package:movera_rider/core/auth/secure_token_store.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// Contract v0.18.189 (`contract.json#biometricSignIn.apps.storage`): the
@@ -110,11 +111,13 @@ class SecureBiometricVault implements BiometricVault {
 }
 
 /// Fable review 2026-12-02 (A1, A3; `contract.json#biometricSignIn.apps.storage`):
-/// Android keeps the token behind the app's own Keystore key
-/// (android/.../BiometricVault.kt): AES-256-GCM, strong biometrics for EVERY
-/// use (timeout 0), invalidated by a new enrolment, StrongBox when present.
-/// Each read and write shows the system BiometricPrompt with a CryptoObject;
-/// nothing is cached. [delete] needs no prompt (deleteEntry + file delete).
+/// Android keeps the token behind the app's own Keystore RSA key pair
+/// (android/.../BiometricVault.kt; Fable rounds 2-4): the private key decrypts
+/// only, needs strong biometrics for EVERY use (timeout 0), is invalidated by
+/// a new enrolment, StrongBox when present (else the TEE). Sealing uses the
+/// public key and never asks; opening shows the system BiometricPrompt with a
+/// CryptoObject: one scan per sign-in, nothing cached. [delete] needs no
+/// prompt (deleteEntry + file delete).
 class AndroidKeystoreVault implements BiometricVault, BiometricStrongConfirm {
   static const channel = MethodChannel('movera/biometric_vault');
 
@@ -186,6 +189,8 @@ class AndroidKeystoreVault implements BiometricVault, BiometricStrongConfirm {
         'changed' => const BiometricKeyChanged(),
         'lockout' => const BiometricCancelled('lockout'),
         'unavailable' => const BiometricCancelled('unavailable'),
+        // Fable round 4: any other vault error is said too (not a silent stay).
+        'failed' => const BiometricCancelled('failed'),
         _ => const BiometricCancelled(),
       };
     }
@@ -195,9 +200,16 @@ class AndroidKeystoreVault implements BiometricVault, BiometricStrongConfirm {
 /// The device id, the switch and the offers count (not behind biometrics).
 class SecureBiometricPrefs implements BiometricPrefs {
   SecureBiometricPrefs([FlutterSecureStorage? storage])
-    : _storage = storage ?? const FlutterSecureStorage();
+    // Fable round 4 (R-B1): the app's options (resetOnError off), so a plugin
+    // error never wipes the session or the ride PIN.
+    : _storage =
+          storage ??
+          const FlutterSecureStorage(aOptions: SecureTokenStore.androidOptions);
 
   final FlutterSecureStorage _storage;
+
+  /// The storage in use (tests check its options).
+  FlutterSecureStorage get storage => _storage;
 
   @override
   Future<String?> read(String key) async {

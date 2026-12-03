@@ -192,6 +192,7 @@
   "bioScanLocked": "{method} är låst. Försök igen om en stund eller välj Annan metod.",
   "bioScanUnavailable": "{method} fungerar inte just nu. Välj Annan metod.",
   "bioEnableReason": "Slå på snabb inloggning i Movera",
+  "bioScanFailed": "Det gick inte att öppna {method}. Försök igen eller välj Annan metod.",
   "dontMatchDriverAgain": "Matcha mig inte med den här föraren igen",
   "accountPausedTitle": "Ditt konto är pausat",
   "accountBlockedTitle": "Ditt konto är spärrat",

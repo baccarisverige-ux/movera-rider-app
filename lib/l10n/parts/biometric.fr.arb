@@ -38,5 +38,6 @@
   "bioSwitchFailed": "Impossible d'activer {method}. Réessayez.",
   "bioScanLocked": "{method} est verrouillé. Réessayez plus tard ou choisissez Autre méthode.",
   "bioScanUnavailable": "{method} ne fonctionne pas pour le moment. Choisissez Autre méthode.",
-  "bioEnableReason": "Activer la connexion rapide à Movera"
+  "bioEnableReason": "Activer la connexion rapide à Movera",
+  "bioScanFailed": "Impossible d'ouvrir {method}. Réessayez ou choisissez Autre méthode."
 }

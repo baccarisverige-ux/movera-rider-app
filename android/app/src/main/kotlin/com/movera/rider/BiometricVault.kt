@@ -18,7 +18,6 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
-import java.security.InvalidKeyException
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.KeyStore
@@ -59,6 +58,10 @@ class BiometricVault(private val activity: FragmentActivity) : MethodChannel.Met
 
         /** The flutter_secure_storage namespace of the old token (dropped once; no live users yet). */
         const val LEGACY_PREFS = "movera_bio"
+
+        /** This app's own small prefs: whether StrongBox failed here (then the TEE). */
+        const val VAULT_PREFS = "movera_bio_vault"
+        const val NO_STRONGBOX = "noStrongBox"
 
         fun register(engine: FlutterEngine, activity: FragmentActivity) {
             MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler(BiometricVault(activity))
@@ -114,24 +117,30 @@ class BiometricVault(private val activity: FragmentActivity) : MethodChannel.Met
         generator.generateKeyPair()
     }
 
-    /** A new key pair under a fresh alias; StrongBox first, the TEE when StrongBox refuses the key or its cipher. */
+    /**
+     * A new key pair under a fresh alias; StrongBox first (unless this phone's StrongBox already failed a sign-in), the
+     * TEE when StrongBox refuses the key. No probe cipher is made (Fable round 4: a Keystore operation cannot be closed;
+     * a StrongBox key whose cipher will not start is found at sign-in, see [read]).
+     */
     private fun createKeyPair(): String {
-        val alias = PREFIX + "rsa_" + System.currentTimeMillis()
         val strongBox = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
-            activity.packageManager.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)
+            activity.packageManager.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE) &&
+            !prefs().getBoolean(NO_STRONGBOX, false)
         if (strongBox) {
+            val alias = VaultBlob.alias(strongBox = true, at = System.currentTimeMillis())
             try {
                 newKeyPair(alias, true)
-                // The probe: a StrongBox that cannot run this cipher fails here; the probe cipher is dropped at once.
-                decryptCipher(alias)
                 return alias
             } catch (e: Exception) {
                 deleteKey(alias)
             }
         }
+        val alias = VaultBlob.alias(strongBox = false, at = System.currentTimeMillis())
         newKeyPair(alias, false)
         return alias
     }
+
+    private fun prefs() = activity.getSharedPreferences(VAULT_PREFS, Context.MODE_PRIVATE)
 
     private fun publicKey(alias: String): PublicKey? {
         val cert = keyStore().getCertificate(alias) ?: return null
@@ -140,14 +149,14 @@ class BiometricVault(private val activity: FragmentActivity) : MethodChannel.Met
     }
 
     private fun seal(alias: String, token: String): ByteArray {
-        val key = publicKey(alias) ?: throw KeyPermanentlyInvalidatedException("no key")
+        val key = publicKey(alias) ?: throw VaultBlob.NoKeyException()
         val cipher = Cipher.getInstance(VaultBlob.TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, key, VaultBlob.OAEP)
         return VaultBlob.pack(alias, cipher.doFinal(token.toByteArray(Charsets.UTF_8)))
     }
 
     private fun decryptCipher(alias: String): Cipher {
-        val key = keyStore().getKey(alias, null) as? PrivateKey ?: throw KeyPermanentlyInvalidatedException("no key")
+        val key = keyStore().getKey(alias, null) as? PrivateKey ?: throw VaultBlob.NoKeyException()
         return Cipher.getInstance(VaultBlob.TRANSFORMATION).apply { init(Cipher.DECRYPT_MODE, key, VaultBlob.OAEP) }
     }
 
@@ -214,7 +223,10 @@ class BiometricVault(private val activity: FragmentActivity) : MethodChannel.Met
         }
     }
 
-    /** One scan: the private key opens the sealed token through the prompt's CryptoObject. */
+    /**
+     * One scan: the private key opens the sealed token through the prompt's CryptoObject. The cipher is made only after
+     * the activity is known to be resumed and no other prompt shows (Fable round 4).
+     */
     private fun read(title: String, cancel: String, result: Once) {
         val blob = readBlob()
         if (blob == null) {
@@ -222,18 +234,26 @@ class BiometricVault(private val activity: FragmentActivity) : MethodChannel.Met
             result.error("changed", "no sealed token")
             return
         }
-        val cipher = try {
-            decryptCipher(blob.first)
-        } catch (e: Exception) {
-            if (VaultBlob.keyGone(e)) {
-                deleteAll()
-                result.error("changed", e.javaClass.simpleName)
-            } else {
-                result.error("failed", e.javaClass.simpleName)
+        prompt(title, cancel, result, makeCrypto = {
+            try {
+                BiometricPrompt.CryptoObject(decryptCipher(blob.first))
+            } catch (e: Exception) {
+                when {
+                    VaultBlob.keyGone(e) -> {
+                        deleteAll()
+                        result.error("changed", e.javaClass.simpleName)
+                    }
+                    VaultBlob.isStrongBox(blob.first) -> {
+                        // This phone's StrongBox cannot run the cipher: the key goes, the next enrol uses the TEE.
+                        prefs().edit().putBoolean(NO_STRONGBOX, true).apply()
+                        deleteAll()
+                        result.error("changed", "strongbox " + e.javaClass.simpleName)
+                    }
+                    else -> result.error("failed", e.javaClass.simpleName)
+                }
+                null
             }
-            return
-        }
-        prompt(BiometricPrompt.CryptoObject(cipher), title, cancel, result) { answer ->
+        }) { answer ->
             val ready = answer.cryptoObject?.cipher ?: throw IllegalStateException("no cipher")
             // The decrypt itself runs off the main thread.
             work.execute {
@@ -253,10 +273,14 @@ class BiometricVault(private val activity: FragmentActivity) : MethodChannel.Met
 
     /** The scan at enrol time: strong biometrics only, no crypto. */
     private fun confirm(title: String, cancel: String, result: Once) {
-        prompt(null, title, cancel, result) { result.success(true) }
+        prompt(title, cancel, result, makeCrypto = null) { result.success(true) }
     }
 
-    private fun prompt(crypto: BiometricPrompt.CryptoObject?, title: String, cancel: String, result: Once, done: (BiometricPrompt.AuthenticationResult) -> Unit) {
+    /**
+     * [makeCrypto] runs on the worker AFTER the resumed / one-prompt check; null from it means it already answered.
+     * Without [makeCrypto] the prompt has no CryptoObject (the enrol scan).
+     */
+    private fun prompt(title: String, cancel: String, result: Once, makeCrypto: (() -> BiometricPrompt.CryptoObject?)?, done: (BiometricPrompt.AuthenticationResult) -> Unit) {
         main.post {
             // Fail fast: a prompt needs a resumed activity, and only one shows at a time.
             if (!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
@@ -267,6 +291,23 @@ class BiometricVault(private val activity: FragmentActivity) : MethodChannel.Met
                 result.error("cancelled", "a prompt is already showing")
                 return@post
             }
+            if (makeCrypto == null) {
+                show(null, title, cancel, result, done)
+                return@post
+            }
+            work.execute {
+                val crypto = makeCrypto()
+                if (crypto == null) {
+                    promptShowing.set(false)
+                    return@execute
+                }
+                main.post { show(crypto, title, cancel, result, done) }
+            }
+        }
+    }
+
+    private fun show(crypto: BiometricPrompt.CryptoObject?, title: String, cancel: String, result: Once, done: (BiometricPrompt.AuthenticationResult) -> Unit) {
+        run {
             var biometricPrompt: BiometricPrompt? = null
             val timeout = Runnable {
                 // A prompt that never calls back (an activity restored from saved state) must not leave Dart waiting.
@@ -400,9 +441,20 @@ object VaultBlob {
         return String(blob.copyOfRange(2, 2 + n), Charsets.UTF_8) to blob.copyOfRange(2 + n, blob.size)
     }
 
-    /** The key is gone or unusable for good: the token goes and the person signs in by SMS. */
+    /** Our key is not in the Keystore (deleted, or never made on this install). */
+    class NoKeyException : Exception("no key")
+
+    /**
+     * The key is gone or unusable for good: the token goes and the person signs in by SMS. Fable round 4: only these;
+     * any other InvalidKeyException (e.g. a StrongBox that will not run the cipher) is not "gone".
+     */
     fun keyGone(e: Exception): Boolean =
-        e is UnrecoverableKeyException || e is InvalidKeyException // KeyPermanentlyInvalidatedException is an InvalidKeyException
+        e is KeyPermanentlyInvalidatedException || e is UnrecoverableKeyException || e is NoKeyException
+
+    /** "movera_bio_sb_<time>" in StrongBox, "movera_bio_tee_<time>" in the TEE. */
+    fun alias(strongBox: Boolean, at: Long): String = "movera_bio_" + (if (strongBox) "sb_" else "tee_") + at
+
+    fun isStrongBox(alias: String): Boolean = alias.startsWith("movera_bio_sb_")
 
     /**
      * BiometricPrompt error -> what the app does. lockout: stay, the app says it is locked; unavailable (hardware not

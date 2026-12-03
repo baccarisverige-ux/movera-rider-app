@@ -514,6 +514,15 @@
   "@bioEnableReason": {
     "description": "Fable round 3 (item 30): the system prompt's reason when Face ID is turned on (iOS localizedReason, Android title)."
   },
+  "bioScanFailed": "Could not open {method}. Try again or choose Another method.",
+  "@bioScanFailed": {
+    "description": "Fable round 4: the phone could not open the Face ID key (an error that is not a cancel, a lockout or broken hardware); contract texts.scanFailed.",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
   "dontMatchDriverAgain": "Don't match me with this driver again",
   "@dontMatchDriverAgain": {
     "description": "v0.18.43 §64 (fix job 10): tick on the rating at a low rating. The driver is never told."

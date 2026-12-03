@@ -198,6 +198,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'bioScanLocked': l.bioScanLocked('<method>'),
   'bioScanUnavailable': l.bioScanUnavailable('<method>'),
   'bioEnableReason': l.bioEnableReason,
+  'bioScanFailed': l.bioScanFailed('<method>'),
   'dontMatchDriverAgain': l.dontMatchDriverAgain,
   'accountPausedTitle': l.accountPausedTitle,
   'accountBlockedTitle': l.accountBlockedTitle,
@@ -2053,6 +2054,7 @@ const messagePlaceholders = <String, List<String>>{
   'bioSwitchFailed': ['method'],
   'bioScanLocked': ['method'],
   'bioScanUnavailable': ['method'],
+  'bioScanFailed': ['method'],
   'accountPausedUntil': ['date'],
   'cancelCostsNow': ['amount'],
   'cancelNoShowCostsNow': ['amount'],
@@ -2695,6 +2697,8 @@ class _Exhaustive implements AppLocalizations {
   String bioScanUnavailable(String method) => '';
   @override
   String get bioEnableReason => '';
+  @override
+  String bioScanFailed(String method) => '';
   @override
   String get dontMatchDriverAgain => '';
   @override

@@ -249,4 +249,79 @@ void main() {
       );
     },
   );
+
+  // Fable round 4 (item 6), written before the fix.
+  testWidgets('round 4: a failed vault read stays with a line', (tester) async {
+    final w = World();
+    await tester.runAsync(() => w.bio.enable(reason: 'x'));
+    w.prefs.values['movera_bio_auto_scan'] = '0';
+    w.vault.readError = const BiometricCancelled('failed');
+    SignedOutNotice.sessionRefused('session_expired');
+    await tester.pumpWidget(
+      host(
+        BiometricUnlockGate(
+          auth: w.auth,
+          service: w.bio,
+          onSignedIn: (_) async {},
+          signIn: (q) =>
+              Scaffold(body: q == null ? const Text('TODAY') : q.block(() {})),
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const ValueKey('bio-quick-unlock')));
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    });
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Det gick inte att öppna Face ID. Försök igen eller välj Annan metod.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+    'round 4: a spinner while a cancelled sign-in finishes before the next one',
+    (tester) async {
+      final w = World();
+      await tester.runAsync(() => w.bio.enable(reason: 'x'));
+      w.prefs.values['movera_bio_auto_scan'] = '0';
+      w.refreshHold = Completer<void>();
+      SignedOutNotice.sessionRefused('session_expired');
+      await tester.pumpWidget(
+        host(
+          BiometricUnlockGate(
+            auth: w.auth,
+            service: w.bio,
+          onSignedIn: (_) async {},
+            signIn: (q) => Scaffold(
+              body: q == null ? const Text('TODAY') : q.block(() {}),
+            ),
+          ),
+        ),
+      );
+      await settle(tester);
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const ValueKey('bio-quick-unlock')));
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+      });
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('bio-signing-in-cancel')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('bio-quick-unlock')));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('bio-signing-in')),
+        findsOneWidget,
+        reason: 'waiting for the cancelled one',
+      );
+      await tester.runAsync(() async {
+        w.refreshHold!.complete();
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+      });
+      await tester.pumpAndSettle();
+    },
+  );
 }

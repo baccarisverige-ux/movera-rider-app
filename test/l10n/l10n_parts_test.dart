@@ -123,19 +123,20 @@ void main() {
     // v0.18.195 (job 0.18.189 Face ID sign-in): + 19 bio* texts (biometric area),
     // incl. the Face ID block and the choice screen (owner 2026-12-02);
     // + 6 (ask again, Klart!, Loggar in…, Avbryt, the error line; owner 2026-12-02);
-    // + 4 (Fable round 3: switch failed, locked, unavailable, enable reason).
+    // + 4 (Fable round 3: switch failed, locked, unavailable, enable reason);
+    // + bioScanFailed (Fable round 4).
     const before = {
       'en': (
-        '9a43f3abceebf3247ddb2eafe215a40b5c1f947ea6e14c6b96e3c97370d63fb4',
-        2671,
+        'f65a5feb0bdfdf682ca685cb118bde647d4619d02efe3ee56057d1bfb73eb45a',
+        2673,
       ),
       'fr': (
-        '0e097bd8ba74f724a9a042c7ffb1c643baf0f8eb8f23c10ed06b4face2a6b7d0',
-        1992,
+        'cb9bea510fa9cf7342c2b7cc0ebec6a7b0ef167a2e817a7913579162f465761d',
+        1993,
       ),
       'sv': (
-        '94fb795fe07f56edeb9e108eb9591a48022b19adb7107051d694daee8cd5675c',
-        1992,
+        'ce9084279bb61fb4bbb82813d3c72c4b7ae11ca211ef617b3db8be7b11789e6d',
+        1993,
       ),
     };
     for (final lang in _langs) {

@@ -43,6 +43,12 @@ class VaultBlobTest {
     }
 
     @Test
+    fun aStrongBoxAliasIsMarked() {
+        assertTrue(VaultBlob.isStrongBox(VaultBlob.alias(strongBox = true, at = 1L)))
+        assertFalse(VaultBlob.isStrongBox(VaultBlob.alias(strongBox = false, at = 1L)))
+    }
+
+    @Test
     fun promptErrors() {
         assertEquals("lockout", VaultBlob.promptError(7))
         assertEquals("lockout", VaultBlob.promptError(9))
@@ -57,7 +63,9 @@ class VaultBlobTest {
     @Test
     fun aLostKeyIsChangedOtherErrorsAreNot() {
         assertTrue(VaultBlob.keyGone(java.security.UnrecoverableKeyException("x")))
-        assertTrue(VaultBlob.keyGone(java.security.InvalidKeyException("x")))
+        // Fable round 4: a plain InvalidKeyException (e.g. a StrongBox that cannot run the cipher) is not "gone".
+        assertFalse(VaultBlob.keyGone(java.security.InvalidKeyException("x")))
+        assertTrue(VaultBlob.keyGone(VaultBlob.NoKeyException()))
         assertFalse(VaultBlob.keyGone(IllegalStateException("x")))
     }
 }
