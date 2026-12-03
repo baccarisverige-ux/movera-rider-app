@@ -313,7 +313,8 @@ class RideCheckController extends ChangeNotifier {
   /// The road route the map drew for the trip.
   void setPlannedRoute(String rideId, List<GeoPoint> points) {
     if (_trip?.rideId != rideId) return;
-    _monitor?.setPlannedRoute(points);
+    // Fable round 4: a newer road line (a re-route) replaces the old one.
+    _monitor?.setPlannedRoute(points, replace: true);
   }
 
   /// The in-trip screen closed. An open card stays: the next screen for the

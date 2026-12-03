@@ -205,6 +205,7 @@ void main() {
       const GeoPoint(59.4, 18.1),
     );
     expect(facade.markers['user']?.heading, 45);
-    expect(facade.route('select').length, 2);
+    // route-eta-2026-12-01: the facade never draws the straight two points.
+    expect(facade.route('select'), isEmpty);
   });
 }

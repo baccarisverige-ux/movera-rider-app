@@ -327,7 +327,8 @@ extension _SelectRideBookNow on _SelectRideState {
           notes: _notes,
           stops: stops,
           realtime: widget.realtime,
-          etaMinutes: selected.etaMin,
+          // route-eta-2026-12-01 (Fable review): the server's only.
+          etaMinutes: quote.pickupMinutes,
           tripMinutes: quote.tripMinutes,
           routePolyline: routeLine,
         ),

@@ -857,4 +857,18 @@ void main() {
       );
     });
   });
+
+  // Fable round 4: the monitor accepts route updates (a re-route replaces
+  // the planned route).
+  test('a newer planned route replaces the old one when asked', () {
+    final monitor = _monitor();
+    const a = GeoPoint(59.30, 18.00);
+    const b = GeoPoint(59.31, 18.01);
+    const c = GeoPoint(59.32, 18.02);
+    monitor.setPlannedRoute(const [a, b]);
+    monitor.setPlannedRoute(const [a, c]);
+    expect(monitor.plannedRoute, const [a, b], reason: 'not without replace');
+    monitor.setPlannedRoute(const [a, c], replace: true);
+    expect(monitor.plannedRoute, const [a, c]);
+  });
 }

@@ -169,7 +169,8 @@ void main() {
       'line is drawn without another request', (tester) async {
     await pumpMap(tester, tracking(RideStatus.driverArriving, carPoint));
     final before = routeCalls;
-    expect(before, greaterThan(0), reason: 'the old path without a line');
+    // route-eta-2026-12-01 (Fable review): no POST /routes, no line until the leg.
+    expect(before, 0, reason: 'no fallback request');
     LegRouteHub.offerLeg(tripId, LegRoute.tryParse(pickupLegJson())!);
     await settle(tester);
     expect(drawn(tester), pickupLegPoints);
@@ -180,17 +181,20 @@ void main() {
   testWidgets('a legRoute for the other leg is not drawn', (tester) async {
     LegRouteHub.offerLeg(tripId, LegRoute.tryParse(dropoffLegJson())!);
     await pumpMap(tester, tracking(RideStatus.driverArriving, carPoint));
-    expect(routeCalls, greaterThan(0));
-    // The old path's line (the POST /routes fallback), not the other leg.
-    expect(drawn(tester), [carPoint, pickupPoint]);
+    // route-eta-2026-12-01 (Fable review): no POST /routes fallback any more.
+    expect(routeCalls, 0);
+    // route-eta-2026-12-01 (owner 2026-12-01: never a straight line):
+    // not the other leg, and not the straight POST /routes fallback.
+    expect(drawn(tester), isEmpty);
     await unmount(tester);
     // On trip, a pickup line is not drawn either.
     LegRouteHub.clear();
     LegRouteHub.offerLeg(tripId, LegRoute.tryParse(pickupLegJson())!);
     routeCalls = 0;
     await pumpMap(tester, tracking(RideStatus.tripInProgress, pickupPoint));
-    expect(routeCalls, greaterThan(0));
-    expect(drawn(tester), [pickupPoint, dropoffPoint]);
+    // route-eta-2026-12-01 (Fable review): no POST /routes fallback any more.
+    expect(routeCalls, 0);
+    expect(drawn(tester), isEmpty);
     await unmount(tester);
   });
 
@@ -199,7 +203,8 @@ void main() {
   ) async {
     postGate = Completer<void>();
     await pumpMap(tester, tracking(RideStatus.driverArriving, carPoint));
-    expect(routeCalls, 1, reason: 'the POST is on its way');
+    // route-eta-2026-12-01 (Fable review): no POST /routes fallback any more.
+    expect(routeCalls, 0, reason: 'no POST /routes is asked');
     LegRouteHub.offerLeg(tripId, LegRoute.tryParse(pickupLegJson())!);
     await settle(tester);
     expect(drawn(tester), pickupLegPoints);
@@ -232,8 +237,10 @@ void main() {
     await settle(tester);
     await unmount(tester);
     await pumpMap(tester, tracking(RideStatus.tripInProgress, pickupPoint));
-    expect(routeCalls, greaterThan(0), reason: '3: POST /routes');
-    expect(drawn(tester), [pickupPoint, dropoffPoint]);
+    // route-eta-2026-12-01 (Fable review): no POST /routes fallback any more.
+    expect(routeCalls, 0, reason: '3: no POST /routes');
+    // route-eta-2026-12-01: 3: the straight POST /routes answer is never drawn.
+    expect(drawn(tester), isEmpty);
     await unmount(tester);
   });
 
@@ -277,23 +284,76 @@ void main() {
     await unmount(tester);
     LegRouteHub.clear();
     await pumpMap(tester, tracking(RideStatus.tripInProgress, pickupPoint));
-    expect(routeCalls, greaterThan(0));
+    // route-eta-2026-12-01 (Fable review): no POST /routes fallback any more.
+    expect(routeCalls, 0);
     await unmount(tester);
   });
 
-  testWidgets('the car 500 m from the line falls back to the old path', (
-    tester,
-  ) async {
-    LegRouteHub.offerLeg(tripId, LegRoute.tryParse(pickupLegJson())!);
-    // About 500 m north of the line's start.
-    await pumpMap(
-      tester,
-      tracking(RideStatus.driverArriving, const LatLng(59.3445, 18.0500)),
-    );
-    expect(routeCalls, greaterThan(0));
-    expect(drawn(tester), isNot(pickupLegPoints));
+  // Review round 3: with no car position yet (no stored leg can be cut),
+  // the ride check still gets the trip's server road line.
+  testWidgets('on trip with no car fix: the trip line still feeds the ride '
+      'check', (tester) async {
+    final fed = <List<GeoPoint>>[];
+    LegRouteHub.offerTripLine(tripId, dropoffLegPoints);
+    final t = tracking(RideStatus.tripInProgress, pickupPoint);
+    t.eta = const DriverEta(seconds: 240);
+    await pumpMap(tester, t, onTripRoute: fed.add);
+    expect(routeCalls, 0);
+    expect(fed, isNotEmpty);
+    expect(fed.last, hasLength(dropoffLegPoints.length));
     await unmount(tester);
   });
+
+  // Fable round 4: the ride check takes a road line only when it ends at
+  // the drop-off (a leg to a stop, or the pickup line, is not the trip).
+  testWidgets('on trip: a line that does not end at the drop-off is not fed '
+      'to the ride check', (tester) async {
+    final fed = <List<GeoPoint>>[];
+    LegRouteHub.offerTripLine(tripId, pickupLegPoints);
+    final t = tracking(RideStatus.tripInProgress, pickupPoint);
+    t.eta = const DriverEta(seconds: 240);
+    await pumpMap(tester, t, onTripRoute: fed.add);
+    expect(fed, isEmpty);
+    await unmount(tester);
+  });
+
+  // Fable round 4: a stale ETA puts no minutes on the map pins.
+  testWidgets('a stale ETA: no time pin on the pickup', (tester) async {
+    LegRouteHub.offerLeg(tripId, LegRoute.tryParse(pickupLegJson())!);
+    final t = tracking(RideStatus.driverArriving, carPoint);
+    t.eta = DriverEta(
+      seconds: 240,
+      latitude: carPoint.latitude,
+      longitude: carPoint.longitude,
+      stale: true,
+    );
+    await pumpMap(tester, t);
+    await settle(tester);
+    final map = tester.widget<CustomGoogleMap>(find.byType(CustomGoogleMap));
+    final pickup = map.markers!.where((m) => m.markerId.value == 'pickup');
+    for (final m in pickup) {
+      expect(m.anchor, const Offset(0.5, 0.5), reason: 'no time pin');
+    }
+    await unmount(tester);
+  });
+
+  // route-eta-2026-12-01 (coordinator: never drop the road line): the car
+  // 500 m off keeps the stored road line, joined by a short connector from
+  // the car, with no POST /routes (was: the old path).
+  testWidgets(
+    'the car 500 m from the line keeps the road line (no connector)',
+    (tester) async {
+      LegRouteHub.offerLeg(tripId, LegRoute.tryParse(pickupLegJson())!);
+      const off = LatLng(59.3445, 18.0500);
+      await pumpMap(tester, tracking(RideStatus.driverArriving, off));
+      expect(routeCalls, 0);
+      final line = drawn(tester);
+      expect(line.first, isNot(off), reason: '500 m: no connector (max 300 m)');
+      expect(line.length, greaterThan(2));
+      expect(line.last, pickupLegPoints.last);
+      await unmount(tester);
+    },
+  );
 
   testWidgets('a leg switch drops the pickup line', (tester) async {
     LegRouteHub.offerLeg(tripId, LegRoute.tryParse(pickupLegJson())!);
@@ -337,7 +397,8 @@ void main() {
     LegRouteHub.offerLeg(tripId, LegRoute.tryParse(dropoffLegJson())!);
     await pumpMap(tester, t, destination: newDropoff);
     expect(drawn(tester), isNot(dropoffLegPoints));
-    expect(routeCalls, greaterThan(0));
+    // route-eta-2026-12-01 (Fable review): no POST /routes fallback any more.
+    expect(routeCalls, 0);
     await unmount(tester);
   });
 
@@ -365,9 +426,16 @@ void main() {
     expect(cut.last, pickupPoint);
     expect(cut.length, lessThan(pickupLegPoints.length + 2));
     expect(cut, isNot(contains(carPoint)), reason: 'the part behind is cut');
-    expect(
-      cutLineAtCar(pickupLegPoints, const GeoPoint(59.3445, 18.05)),
-      isNull,
-    );
+    // route-eta-2026-12-01 (coordinator: never drop the road line): a car
+    // far off the stored line keeps the road line, with a short connector
+    // from the car to the nearest line point (was: null, the old path).
+    const off = GeoPoint(59.3445, 18.05);
+    final kept = cutLineAtCar(pickupLegPoints, off);
+    expect(kept, isNotNull);
+    // ~500 m off: farther than the 300 m connector bound, so the road line
+    // starts at its nearest point, with no connector from the car.
+    expect(kept!.first, isNot(const LatLng(59.3445, 18.05)));
+    expect(kept.length, greaterThan(2), reason: 'the road line, not straight');
+    expect(kept.last, pickupPoint);
   });
 }
