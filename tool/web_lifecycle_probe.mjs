@@ -463,8 +463,11 @@ const UI = {
   confirmPickup: [195, 797],
   selectRide: [195, 808],
   findingCancel: [36, 32],
-  findingCancelConfirm: [195, 738],
-  cancelWhySkip: [48, 526],
+  // Cancel sheet since 0.18.186 (#722): "Keep ride" (black) above
+  // "Cancel trip" (red text); then "The ride is cancelled" with
+  // "Book again" / "To the home screen".
+  findingCancelConfirm: [195, 805],
+  cancelledToHome: [195, 800],
   completedDone: [195, 800],
 };
 
@@ -558,12 +561,13 @@ async function cancelSearch(cycle) {
   await press('Cancel request', UI.findingCancel, { exact: false });
   await page.waitForTimeout(1200);
   if (shots) await page.screenshot({ path: path.join(shots, `c${cycle}-cancel-sheet.png`) });
-  await press('Cancel request', UI.findingCancelConfirm, { exact: false });
+  await press('Cancel trip', UI.findingCancelConfirm);
   await page.waitForTimeout(1500);
   if (shots) await page.screenshot({ path: path.join(shots, `c${cycle}-after-cancel.png`) });
-  // The ride is cancelled at once; the optional "Why are you cancelling?"
-  // sheet stays over Finding until Skip. Home shows after that.
-  await press('Skip', UI.cancelWhySkip);
+  // The reasons are optional and sit on the same sheet (0.18.186). The
+  // ride is cancelled, then "The ride is cancelled" waits for a choice;
+  // "To the home screen" goes Home.
+  await press('To the home screen', UI.cancelledToHome, { timeout: 8000 });
   await waitOwner('home', 30000);
   await page.waitForTimeout(1500);
 }
