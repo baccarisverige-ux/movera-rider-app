@@ -25,7 +25,7 @@ class SearchProgressLine extends StatelessWidget {
   );
 }
 
-/// "Höj ditt bud · price" (contract.json#searchingSheet.raise): one small
+/// "Lägg till pengar för snabbare upphämtning · price" (owner text 2026-12-03; contract.json#searchingSheet.raise): one small
 /// row, closed by default; a tap opens the zone's steps as chips and a black
 /// "Höj" that raises by the picked step (POST raise-price as before).
 class RaiseBidRow extends StatefulWidget {
