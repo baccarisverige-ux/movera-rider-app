@@ -280,6 +280,11 @@ class _FindingDriversState extends State<FindingDrivers>
   final ValueNotifier<int> _tick = ValueNotifier<int>(0);
   Object? _tickShape;
 
+  /// The panel body rebuilds only when what it shows changed (not every
+  /// second); the progress line alone follows [_tick].
+  final ValueNotifier<int> _panelRev = ValueNotifier<int>(0);
+  Object? _panelShape;
+
   /// job-rider-sheet-drag: the map's markers/lines changed (the 400 ms
   /// rider pulse, nearby cars); only the map listens.
   final ValueNotifier<int> _mapBits = ValueNotifier<int>(0);
@@ -448,6 +453,22 @@ class _FindingDriversState extends State<FindingDrivers>
           setState(() {});
         } else {
           _tick.value++;
+          final panel = Object.hash(
+            _match.copy.headline,
+            _match.copy.subtitle,
+            _match.offerConfirmation,
+            _match.showRaiseEntry,
+            _match.currentPrice,
+            _match.maxOfferPrice,
+            _match.editInFlight,
+            _match.searchStep,
+            _match.showStillLooking,
+            _match.currency,
+          );
+          if (panel != _panelShape) {
+            _panelShape = panel;
+            _panelRev.value++;
+          }
         }
         _syncSheetOverlay();
         _openSheetForPriceBump();
@@ -1023,6 +1044,7 @@ class _FindingDriversState extends State<FindingDrivers>
     _pulseTimer?.cancel();
     _popupTimer?.cancel();
     _tick.dispose();
+    _panelRev.dispose();
     _mapBits.dispose();
     _sheetExpanded.dispose();
     if (_configSource case final Listenable source) {
@@ -1356,7 +1378,7 @@ class _FindingDriversState extends State<FindingDrivers>
                                       key: _sheetCardKey,
                                       child: RepaintBoundary(
                                         child: ValueListenableBuilder<int>(
-                                          valueListenable: _tick,
+                                          valueListenable: _panelRev,
                                           builder: (context, _, _) {
                                             final copy = _match.copy;
                                             return _panelBody(

@@ -324,7 +324,13 @@ extension _FindingDriversMapPanel on _FindingDriversState {
             ),
           ],
           const SizedBox(height: 12),
-          SearchProgressLine(value: progress),
+          // job-rider-sheet-drag: only the line follows the 1 s tick.
+          ValueListenableBuilder<int>(
+            valueListenable: _tick,
+            builder: (context, _, _) => SearchProgressLine(
+              value: (_match.elapsedSeconds / 90).clamp(0.08, 0.86),
+            ),
+          ),
           const SizedBox(height: 14),
           // "Höj ditt bud": one small closed row while the raise step is
           // active (as before); "Snabbare upphämtning" is popup only.
