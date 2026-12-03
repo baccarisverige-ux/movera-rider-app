@@ -139,6 +139,33 @@ void main() {
     expect(key.currentState!.index, 0);
   });
 
+  testWidgets('swipe is off while swipeBlocked is true (game round)', (
+    tester,
+  ) async {
+    final blocked = ValueNotifier(true);
+    final key = GlobalKey<SearchingCardStackState>();
+    await tester.pumpWidget(
+      _app(
+        SearchingCardStack(
+          key: key,
+          cards: _cards(),
+          lang: 'sv',
+          autoAdvanceSeconds: 0,
+          swipeBlocked: blocked,
+          onAction: (_) {},
+        ),
+      ),
+    );
+    await tester.drag(_stack, const Offset(-150, 0));
+    await tester.pumpAndSettle();
+    expect(key.currentState!.index, 0, reason: 'blocked: no swipe');
+    blocked.value = false;
+    await tester.pump();
+    await tester.drag(_stack, const Offset(-150, 0));
+    await tester.pumpAndSettle();
+    expect(key.currentState!.index, 1);
+  });
+
   testWidgets('no blur and no tilt during the swipe', (tester) async {
     final key = await _pump(tester);
     for (final v in [0.1, 0.3, 0.5, 0.8]) {

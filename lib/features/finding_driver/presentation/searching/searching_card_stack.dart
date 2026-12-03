@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
@@ -33,7 +33,13 @@ class SearchingCardStack extends StatefulWidget {
     required this.onAction,
     this.autoAdvanceSeconds = 10,
     this.cardHeight = 360,
+    this.swipeBlocked,
   });
+
+  /// True while something else (the Filbyte game round) captures horizontal
+  /// drags: the cards then do not swipe and do not join the gesture arena.
+  /// Null = never blocked.
+  final ValueListenable<bool>? swipeBlocked;
 
   final List<SearchingCardSettings> cards;
   final String lang;
@@ -99,7 +105,19 @@ class SearchingCardStackState extends State<SearchingCardStack>
         _t.value = 0;
       });
     });
+    widget.swipeBlocked?.addListener(_onBlocked);
     _startAuto();
+  }
+
+  bool get _blocked => widget.swipeBlocked?.value ?? false;
+
+  void _onBlocked() {
+    if (!mounted) return;
+    if (_blocked && _dragging) {
+      _dragging = false;
+      _springTo(0, 0);
+    }
+    setState(() {});
   }
 
   void _startAuto() {
@@ -127,6 +145,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
   /// Changes the card: +1 next (up), -1 previous.
   void go(int dir) {
     if (widget.cards.length < 2 || _t.isAnimating || _dragging) return;
+    if (_blocked) return;
     _dir = dir;
     _t.value = 0;
     _springTo(1, 0);
@@ -192,12 +211,17 @@ class SearchingCardStackState extends State<SearchingCardStack>
   @override
   void didUpdateWidget(covariant SearchingCardStack oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.swipeBlocked != widget.swipeBlocked) {
+      oldWidget.swipeBlocked?.removeListener(_onBlocked);
+      widget.swipeBlocked?.addListener(_onBlocked);
+    }
     if (_index >= widget.cards.length) _index = 0;
   }
 
   @override
   void dispose() {
     _auto?.cancel();
+    widget.swipeBlocked?.removeListener(_onBlocked);
     _t.dispose();
     super.dispose();
   }
@@ -216,14 +240,17 @@ class SearchingCardStackState extends State<SearchingCardStack>
         // always moves the bottom sheet (no vertical recognizer here).
         // From the finger-down point: the card tracks the whole move 1:1.
         dragStartBehavior: DragStartBehavior.down,
-        onHorizontalDragStart: _onDragStart,
-        onHorizontalDragUpdate: _onDragUpdate,
-        onHorizontalDragEnd: _onDragEnd,
-        onHorizontalDragCancel: () {
-          if (!_dragging) return;
-          _dragging = false;
-          _springTo(0, 0);
-        },
+        // Blocked (game round): no horizontal recognizer at all.
+        onHorizontalDragStart: _blocked ? null : _onDragStart,
+        onHorizontalDragUpdate: _blocked ? null : _onDragUpdate,
+        onHorizontalDragEnd: _blocked ? null : _onDragEnd,
+        onHorizontalDragCancel: _blocked
+            ? null
+            : () {
+                if (!_dragging) return;
+                _dragging = false;
+                _springTo(0, 0);
+              },
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
