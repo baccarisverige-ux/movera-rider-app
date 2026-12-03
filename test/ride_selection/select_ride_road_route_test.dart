@@ -125,8 +125,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     final first = casing(tester);
-    expect(first, isNotNull, reason: 'the live map with its route is up');
-    expect(first!.points.length, 2, reason: 'straight line as first paint');
+    // route-eta-2026-12-01 (owner 2026-12-01: never a straight line):
+    // no straight first paint: no line until the road comes.
+    expect(first, isNull, reason: 'no straight line as first paint');
     expect(asked, 1, reason: 'the road was asked for at once');
 
     // The provider answers late: the line is redrawn, not left straight.
@@ -268,12 +269,11 @@ void main() {
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(casing(tester)!.points.length, 2);
-    expect(
-      find.byKey(const ValueKey('approximate-route-badge')),
-      findsOneWidget,
-    );
-    expect(find.text('Approximate route'), findsOneWidget);
+    // route-eta-2026-12-01 (owner 2026-12-01: never a straight line):
+    // a straight server answer draws no line and no badge.
+    expect(casing(tester), isNull);
+    expect(find.byKey(const ValueKey('approximate-route-badge')), findsNothing);
+    expect(find.text('Approximate route'), findsNothing);
 
     nav.currentState!.pop();
     await tester.pump(const Duration(seconds: 1));

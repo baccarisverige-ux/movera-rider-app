@@ -3,14 +3,7 @@ name: Batch 6 Phase 79 Inbound Push Certification
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'lib/core/notifications/**'
-      - 'lib/features/notifications/**'
-      - 'lib/app/bootstrap.dart'
-      - 'lib/app/router/routes.dart'
-      - 'android/app/src/main/AndroidManifest.xml'
-      - 'test/notifications/**'
-      - '.github/workflows/**'
+    # CI all-tests job (2026-12-02): every PR, no paths filter (needs no secret).
   workflow_dispatch:
 
 permissions:
@@ -24,8 +17,7 @@ concurrency:
 
 jobs:
   inbound-push:
-    # CI cost cut (owner 2026-11-06): drafts skip this check.
-    if: github.event.pull_request.draft != true
+    # CI all-tests job (2026-12-02): runs on drafts too (was: drafts skip).
     runs-on: ubuntu-24.04  # ubuntu-latest is 26.04: Java 25 does not run Gradle 8.14
     timeout-minutes: 35
     steps:

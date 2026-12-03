@@ -211,43 +211,46 @@ class _RefundChoicePageState extends State<RefundChoicePage> {
       ),
       body: SafeArea(
         top: false,
-        child: ListView(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 30),
-          children: [
-            Text(
-              l.refundChoiceTitle,
-              style: _style(25, weight: FontWeight.w700, height: 1.2),
-            ),
-            const SizedBox(height: 18),
-            Text(l.refundAmount, style: _style(12, color: _muted)),
-            const SizedBox(height: 2),
-            Text(
-              formatMoneyFull(_refund.amount),
-              key: const ValueKey('refund-choice-amount'),
-              style: _style(30, weight: FontWeight.w700),
-            ),
-            if (_refund.reason.trim().isNotEmpty) ...[
-              const SizedBox(height: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               Text(
-                _refund.reason.trim(),
-                style: _style(12.5, weight: FontWeight.w400, color: _muted),
+                l.refundChoiceTitle,
+                style: _style(25, weight: FontWeight.w700, height: 1.2),
               ),
-            ],
-            const SizedBox(height: 22),
-            for (final choice in _refund.choices) ...[
-              _option(choice),
-              if (_choice == choice) _fields(choice),
-              const SizedBox(height: 10),
-            ],
-            if (_error != null) ...[
-              const SizedBox(height: 4),
+              const SizedBox(height: 18),
+              Text(l.refundAmount, style: _style(12, color: _muted)),
+              const SizedBox(height: 2),
               Text(
-                _error!,
-                key: const ValueKey('refund-choice-error'),
-                style: _style(13, color: _danger),
+                formatMoneyFull(_refund.amount),
+                key: const ValueKey('refund-choice-amount'),
+                style: _style(30, weight: FontWeight.w700),
               ),
+              if (_refund.reason.trim().isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  _refund.reason.trim(),
+                  style: _style(12.5, weight: FontWeight.w400, color: _muted),
+                ),
+              ],
+              const SizedBox(height: 22),
+              for (final choice in _refund.choices) ...[
+                _option(choice),
+                if (_choice == choice) _fields(choice),
+                const SizedBox(height: 10),
+              ],
+              if (_error != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  _error!,
+                  key: const ValueKey('refund-choice-error'),
+                  style: _style(13, color: _danger),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
       // Pinned under the list, so the button stays in sight while the

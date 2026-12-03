@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movera_rider/features/auth/presentation/biometric/biometric_screens.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -243,8 +244,19 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
     }
   }
 
+  // v0.18.189 (contract.json#biometricSignIn.apps.open): with a kept
+  // biometric token the phone's scan starts at once; else this SMS sign-in.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BiometricUnlockGate(
+    auth: _auth,
+    signIn: (quick) => _phoneSignIn(context, quick),
+  );
+
+  /// v0.18.195 (owner 2026-12-02, `biometricSignIn.apps.quickSignIn`): "Annan
+  /// metod" was tapped: today's block instead of the Face ID block.
+  bool _otherMethod = false;
+
+  Widget _phoneSignIn(BuildContext context, BiometricQuick? quick) {
     final idle = _busy == null && _agreed;
     return AuthScaffold(
       step: 1,
@@ -258,160 +270,170 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
         sceneKey: _sceneKey,
         wordmarkKey: _wordmarkKey,
       ),
-      card: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SignedOutBanner(),
-          Text(context.l10n.enterPhone, style: AuthText.cardTitle()),
-          const SizedBox(height: 2),
-          Text(context.l10n.textFourDigitCode, style: AuthText.cardSub()),
-          const SizedBox(height: 14),
-          AuthPhoneField(
-            controller: _phone,
-            focusNode: _phoneFocus,
-            country: _country,
-            onCountryChanged: _pickCountry,
-            hasError: _phoneError != null,
-            onSubmitted: (_) => _continue(),
-          ),
-          if (_phoneError != null) AuthErrorText(_phoneError!),
-          if (_restrictedNumber != null) _waitlistRow(),
-          const SizedBox(height: 16),
-          // Owner round 3: the rider must tick the box before Continue,
-          // Apple or Google work (stores expect an explicit consent).
-          // Owner 2026-11-02: "terms" and "privacy policy" are links inside
-          // the sentence; screen readers reach the checkbox and both links.
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _toggleAgreed,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      // v0.18.195: with a kept Face ID token, only this bottom block changes.
+      card: quick != null && !_otherMethod
+          ? quick.block(() => setState(() => _otherMethod = true))
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Semantics(
-                  key: const ValueKey('auth-consent'),
-                  checked: _agreed,
-                  label: context.l10n.consentLabel,
+                const SignedOutBanner(),
+                Text(context.l10n.enterPhone, style: AuthText.cardTitle()),
+                const SizedBox(height: 2),
+                Text(context.l10n.textFourDigitCode, style: AuthText.cardSub()),
+                const SizedBox(height: 14),
+                AuthPhoneField(
+                  controller: _phone,
+                  focusNode: _phoneFocus,
+                  country: _country,
+                  onCountryChanged: _pickCountry,
+                  hasError: _phoneError != null,
+                  onSubmitted: (_) => _continue(),
+                ),
+                if (_phoneError != null) AuthErrorText(_phoneError!),
+                if (_restrictedNumber != null) _waitlistRow(),
+                const SizedBox(height: 16),
+                // Owner round 3: the rider must tick the box before Continue,
+                // Apple or Google work (stores expect an explicit consent).
+                // Owner 2026-11-02: "terms" and "privacy policy" are links inside
+                // the sentence; screen readers reach the checkbox and both links.
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: _toggleAgreed,
-                  excludeSemantics: true,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      color: _agreed ? AuthColors.ink : Colors.white,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: _agreed
-                            ? AuthColors.ink
-                            : const Color(0xFFB8C4BC),
-                        width: 1.5,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        key: const ValueKey('auth-consent'),
+                        checked: _agreed,
+                        label: context.l10n.consentLabel,
+                        onTap: _toggleAgreed,
+                        excludeSemantics: true,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            color: _agreed ? AuthColors.ink : Colors.white,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: _agreed
+                                  ? AuthColors.ink
+                                  : const Color(0xFFB8C4BC),
+                              width: 1.5,
+                            ),
+                          ),
+                          child: _agreed
+                              ? const Icon(
+                                  Icons.check_rounded,
+                                  size: 17,
+                                  color: Colors.white,
+                                )
+                              : null,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text.rich(
+                          key: const ValueKey('auth-consent-text'),
+                          TextSpan(
+                            text: context.l10n.consentPrefix,
+                            children: [
+                              TextSpan(
+                                text: context.l10n.consentTerms,
+                                recognizer: _termsTap,
+                                style: GoogleFonts.urbanist(
+                                  fontWeight: FontWeight.w700,
+                                  color: AuthColors.ink,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                              TextSpan(text: context.l10n.consentAnd),
+                              TextSpan(
+                                text: context.l10n.consentPrivacy,
+                                recognizer: _privacyTap,
+                                style: GoogleFonts.urbanist(
+                                  fontWeight: FontWeight.w700,
+                                  color: AuthColors.ink,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ],
+                          ),
+                          style: AuthText.small().copyWith(
+                            fontSize: 13,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_consentNudge)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        context.l10n.consentTickFirst,
+                        style: AuthText.small().copyWith(
+                          color: AuthColors.error,
+                        ),
                       ),
                     ),
-                    child: _agreed
-                        ? const Icon(
-                            Icons.check_rounded,
-                            size: 17,
-                            color: Colors.white,
-                          )
-                        : null,
+                  ),
+                const SizedBox(height: 12),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _agreed ? null : _nudgeConsent,
+                  child: AuthPrimaryButton(
+                    key: const ValueKey('auth-continue'),
+                    label: context.l10n.continueLabel,
+                    busy: _busy == _Busy.phone,
+                    onPressed: idle ? _continue : null,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text.rich(
-                    key: const ValueKey('auth-consent-text'),
-                    TextSpan(
-                      text: context.l10n.consentPrefix,
-                      children: [
-                        TextSpan(
-                          text: context.l10n.consentTerms,
-                          recognizer: _termsTap,
-                          style: GoogleFonts.urbanist(
-                            fontWeight: FontWeight.w700,
+                SlowServerNote(busy: _busy != null || _waitlistBusy),
+                const SizedBox(height: 14),
+                const AuthOrDivider(),
+                const SizedBox(height: 10),
+                GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: _agreed ? null : _nudgeConsent,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: AuthProviderButton(
+                          label: 'Apple',
+                          leading: const Icon(
+                            Icons.apple,
                             color: AuthColors.ink,
-                            decoration: TextDecoration.underline,
+                            size: 20,
                           ),
+                          busy: _busy == _Busy.apple,
+                          onPressed: idle ? () => _provider('apple') : null,
                         ),
-                        TextSpan(text: context.l10n.consentAnd),
-                        TextSpan(
-                          text: context.l10n.consentPrivacy,
-                          recognizer: _privacyTap,
-                          style: GoogleFonts.urbanist(
-                            fontWeight: FontWeight.w700,
-                            color: AuthColors.ink,
-                            decoration: TextDecoration.underline,
-                          ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: AuthProviderButton(
+                          label: 'Google',
+                          leading: Image.asset('assets/images/google.png'),
+                          busy: _busy == _Busy.google,
+                          onPressed: idle ? () => _provider('google') : null,
                         ),
-                      ],
-                    ),
-                    style: AuthText.small().copyWith(fontSize: 13, height: 1.4),
+                      ),
+                    ],
                   ),
                 ),
+                if (_providerError != null) AuthErrorText(_providerError!),
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: const NeedHelpLink(),
+                ),
+                if (quick != null)
+                  quick.back(() => setState(() => _otherMethod = false)),
               ],
             ),
-          ),
-          if (_consentNudge)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Semantics(
-                liveRegion: true,
-                child: Text(
-                  context.l10n.consentTickFirst,
-                  style: AuthText.small().copyWith(color: AuthColors.error),
-                ),
-              ),
-            ),
-          const SizedBox(height: 12),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _agreed ? null : _nudgeConsent,
-            child: AuthPrimaryButton(
-              key: const ValueKey('auth-continue'),
-              label: context.l10n.continueLabel,
-              busy: _busy == _Busy.phone,
-              onPressed: idle ? _continue : null,
-            ),
-          ),
-          SlowServerNote(busy: _busy != null || _waitlistBusy),
-          const SizedBox(height: 14),
-          const AuthOrDivider(),
-          const SizedBox(height: 10),
-          GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onTap: _agreed ? null : _nudgeConsent,
-            child: Row(
-              children: [
-                Expanded(
-                  child: AuthProviderButton(
-                    label: 'Apple',
-                    leading: const Icon(
-                      Icons.apple,
-                      color: AuthColors.ink,
-                      size: 20,
-                    ),
-                    busy: _busy == _Busy.apple,
-                    onPressed: idle ? () => _provider('apple') : null,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: AuthProviderButton(
-                    label: 'Google',
-                    leading: Image.asset('assets/images/google.png'),
-                    busy: _busy == _Busy.google,
-                    onPressed: idle ? () => _provider('google') : null,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (_providerError != null) AuthErrorText(_providerError!),
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: const NeedHelpLink(),
-          ),
-        ],
-      ),
     );
   }
 

@@ -12,6 +12,14 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 /// set for all clients, nothing starts from a kept answer, off closes).
 /// Rule 36: fails before — scrubSentryValue, scrubSentryException,
 /// SentryStarter.check and applySentryIdentity do not exist.
+/// The contract's adversarial fixture (data, not source; loaded outside the
+/// test bodies).
+final Map<String, dynamic> _adversarial =
+    jsonDecode(
+          File('contracts/fixtures/sentry_adversarial.json').readAsStringSync(),
+        )
+        as Map<String, dynamic>;
+
 void main() {
   final fixture =
       jsonDecode(
@@ -323,13 +331,7 @@ void main() {
   test(
     'allowlist through the real SDK hooks: no adversarial text reaches the sent event',
     () async {
-      final adversarial =
-          jsonDecode(
-                File(
-                  'contracts/fixtures/sentry_adversarial.json',
-                ).readAsStringSync(),
-              )
-              as Map<String, dynamic>;
+      final adversarial = _adversarial;
       final cases = (adversarial['cases'] as List).cast<Map<String, dynamic>>();
       final transport = _CaptureTransport();
       late SentryOptions options;

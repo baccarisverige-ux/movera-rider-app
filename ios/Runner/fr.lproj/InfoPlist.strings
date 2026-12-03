@@ -3,3 +3,5 @@
 "NSMicrophoneUsageDescription" = "Movera utilise le micro uniquement lorsque vous choisissez d’enregistrer l’audio pendant une course.";
 /* rider-u114: the temporary precise location prompt (purpose key in Info.plist). */
 "PickupPrecision" = "Movera a besoin de votre position exacte pour placer votre départ là où vous êtes, afin que le chauffeur vous trouve.";
+/* v0.18.189 (contract.json#biometricSignIn.iosUsage): Face ID sign-in. */
+"NSFaceIDUsageDescription" = "Movera utilise Face ID pour vous connecter sans code SMS. Votre visage ne quitte jamais votre téléphone.";

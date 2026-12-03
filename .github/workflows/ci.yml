@@ -33,7 +33,9 @@ env:
   CORE_COVERAGE_FLOOR: '92.8'
 
 jobs:
-  # CI cost cut (owner 2026-11-06): docs-only pull requests and drafts skip the
+  # CI all-tests job (2026-12-02, coordinator): test jobs run on draft PRs too
+  # (all PRs stay draft until review); only release/signing/deploy jobs skip drafts.
+  # CI cost cut (owner 2026-11-06): docs-only pull requests skip the
   # heavy jobs. paths-ignore is not used on pull_request here because the
   # required checks would then never report and the PR would wait forever; a
   # skipped job reports as passed, so branch protection still works.
@@ -64,7 +66,7 @@ jobs:
   static:
     name: Lockfile, format, analyze, repo gates
     needs: [changes]
-    if: needs.changes.outputs.code == 'true' && github.event.pull_request.draft != true
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -191,13 +193,19 @@ jobs:
             exit 1
           }
 
+      # CI all-tests job (2026-12-02): the categories-screen entry check
+      # (owner 2026-11-18) had its own tests in tool/tests but was never run
+      # on lib/ itself.
+      - name: Categories screen has one way in (tool/check_categories_entry.py)
+        run: python3 tool/check_categories_entry.py lib
+
       - name: Contract copy matches its CHECKSUMS
         run: cd contracts && sha256sum --quiet -c CHECKSUMS
 
   test:
     name: Unit and widget tests (once) + coverage
     needs: [changes]
-    if: needs.changes.outputs.code == 'true' && github.event.pull_request.draft != true
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
@@ -257,7 +265,7 @@ jobs:
   integration:
     name: Linux integration tests
     needs: [changes]
-    if: needs.changes.outputs.code == 'true' && github.event.pull_request.draft != true
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04  # ubuntu-latest is 26.04: no Playwright Chromium, json.hpp fails to compile
     timeout-minutes: 40
     steps:
@@ -299,10 +307,66 @@ jobs:
           xvfb-run -a flutter test -d linux integration_test/pre15_all_lifecycle_paths_test.dart
           xvfb-run -a flutter test -d linux integration_test/global_uat_flow_test.dart
 
+  # CI all-tests job (2026-12-02): the Android JVM unit tests
+  # (android/app/src/test, e.g. the Face ID VaultBlobTest) on EVERY pull
+  # request, not only when android/ changes. No device, no signing key.
+  # Until a branch adds android/app/src/test the job passes with a notice.
+  android-unit:
+    name: Android unit tests (testDebugUnitTest)
+    needs: [changes]
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - id: has
+        run: |
+          if [ -d android/app/src/test ]; then echo "tests=true" >> "$GITHUB_OUTPUT"; else
+            echo "tests=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No android/app/src/test on this commit; nothing to run."
+          fi
+      - if: steps.has.outputs.tests == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - if: steps.has.outputs.tests == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - if: steps.has.outputs.tests == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ hashFiles('pubspec.lock') }}
+      - if: steps.has.outputs.tests == 'true'
+        run: flutter pub get --enforce-lockfile
+      # Writes android/local.properties and the Gradle wrapper without building an APK.
+      - if: steps.has.outputs.tests == 'true'
+        run: flutter build apk --debug --config-only --dart-define=MOVERA_APP_VERSION="$(bash tool/app_version.sh)"
+      - name: testDebugUnitTest
+        if: steps.has.outputs.tests == 'true'
+        working-directory: android
+        run: |
+          ./gradlew --no-daemon :app:testDebugUnitTest
+          # The folder exists, so a pass with no result file means nothing ran.
+          n=$(find ../build/app/test-results/testDebugUnitTest app/build/test-results/testDebugUnitTest -name 'TEST-*.xml' 2>/dev/null | wc -l)
+          echo "result files: $n"
+          [ "$n" -gt 0 ] || { echo "::error::android/app/src/test exists but no test result file was produced"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: android-unit-report
+          path: build/app/reports/tests/
+          if-no-files-found: ignore
+
   web-build:
     name: Web release builds (production + staging)
     needs: [changes]
-    if: needs.changes.outputs.code == 'true' && github.event.pull_request.draft != true
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -339,11 +403,10 @@ jobs:
 
   web-memory:
     name: Web memory over repeated bookings (audit Phase 7)
-    # CI cost cut (owner 2026-11-06): 9 billed minutes, so on pull requests it
-    # runs in the full browser run (label `ready-to-merge`, workflow
-    # batch7-phase85-final-certification.yml). Here: pushes to main + manual.
+    # CI all-tests job (2026-12-02, coordinator): runs on every pull request,
+    # drafts included (needs no secret). Was: pushes to main + manual only.
     needs: [changes]
-    if: needs.changes.outputs.code == 'true' && github.event_name != 'pull_request'
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04  # ubuntu-latest is 26.04: no Playwright Chromium, json.hpp fails to compile
     timeout-minutes: 30
     steps:
@@ -405,32 +468,28 @@ jobs:
   gate:
     name: gate
     if: always()
-    needs: [changes, static, test, integration, web-build, web-memory, secret-scan]
+    needs: [changes, static, test, integration, android-unit, web-build, web-memory, secret-scan]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Every job passed on this commit
-        # CI cost cut (owner 2026-11-06). A skipped job passes only where the
-        # skip is planned: everything on a draft or a docs-only change, and web
-        # memory on a pull request (it runs with the `ready-to-merge` label).
-        # changes and secret-scan must always pass.
+        # A skipped job passes only where the skip is planned: everything on a
+        # docs-only change (CI cost cut, owner 2026-11-06). changes and
+        # secret-scan must always pass.
         env:
           RESULTS: ${{ toJSON(needs) }}
           CODE: ${{ needs.changes.outputs.code }}
-          DRAFT: ${{ github.event.pull_request.draft == true }}
-          IS_PR: ${{ github.event_name == 'pull_request' }}
         run: |
           echo "$RESULTS"
           echo "$RESULTS" | python3 -c '
           import json, os, sys
           needs = {k: v["result"] for k, v in json.load(sys.stdin).items()}
-          skip_all = os.environ["CODE"] != "true" or os.environ["DRAFT"] == "true"
           ok = bool(needs)
           for job, result in needs.items():
               if result == "success":
                   continue
               planned = result == "skipped" and job not in ("changes", "secret-scan") and (
-                  skip_all or (job == "web-memory" and os.environ["IS_PR"] == "true"))
+                  os.environ["CODE"] != "true")
               print(job, result, "planned skip" if planned else "FAIL")
               ok = ok and planned
           sys.exit(0 if ok else 1)

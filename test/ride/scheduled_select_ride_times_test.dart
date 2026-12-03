@@ -12,6 +12,11 @@ import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 /// A ride booked for later shows its chosen pickup time in the list, not the
 /// "N min" ETA of a ride right now.
 class _ImmediateQuotes implements QuoteRepository {
+  _ImmediateQuotes({this.pickupEtaSeconds = 300});
+
+  /// route-eta-2026-12-01: the server's pickup time (null: none online).
+  final int? pickupEtaSeconds;
+
   @override
   Future<RideQuote> quote({
     required String rideType,
@@ -30,6 +35,8 @@ class _ImmediateQuotes implements QuoteRepository {
       currency: 'SEK',
       expiresAt: DateTime.now().add(const Duration(minutes: 5)),
       signedPayload: 'sig',
+      tripSeconds: 900,
+      pickupEtaSeconds: pickupEtaSeconds,
     ),
   );
 }
@@ -82,5 +89,16 @@ void main() {
     // Owner round 2, like the other ride apps: "07:14 · 8 min".
     expect(find.textContaining(RegExp(r'^\d\d:\d\d · \d+ min$')), findsWidgets);
     expect(find.textContaining('Pickup '), findsNothing);
+  });
+
+  // route-eta-2026-12-01 (Fable review): no server pickup time = no "N min"
+  // (never the catalogue's constant).
+  testWidgets('no server pickup time: no minutes ETA at all', (tester) async {
+    final selection = RideSelectionController(
+      quotes: _ImmediateQuotes(pickupEtaSeconds: null),
+    );
+    addTearDown(selection.dispose);
+    await open(tester, selection);
+    expect(find.textContaining(RegExp(r'· \d+ min$')), findsNothing);
   });
 }

@@ -456,35 +456,43 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
   /// Labels for the time pins from the live ETA; new icons only when the
   /// label changes (minute granularity), never on every animation tick.
   void _syncTimePins() {
-    final seconds = widget.tracking.eta?.seconds;
+    final eta = widget.tracking.eta;
+    final seconds = eta?.seconds;
+    // Fable round 4: a stale ETA (no fresh driver position for 2 min) puts
+    // no minutes on the map pins, as every other screen says "stale".
+    if (eta != null && eta.stale) {
+      if (_pickupTimePin != null || _destinationTimePin != null) {
+        _pickupTimePin = null;
+        _destinationTimePin = null;
+        _timePinKey = null;
+        _markers = _buildMarkers();
+      }
+      return;
+    }
     if (seconds == null) return;
     final inTrip = _inTrip;
     final now = DateTime.now();
     final toPickupMin = (seconds / 60).ceil().clamp(1, 999);
-    final arrive = inTrip
-        ? now.add(Duration(seconds: seconds))
-        : now.add(
-            Duration(
-              minutes:
-                  toPickupMin +
-                  estimatedRouteMinutes(
-                    GeoPoint(
-                      widget.pickupPosition.latitude,
-                      widget.pickupPosition.longitude,
-                    ),
-                    [
-                      for (final stop in widget.stops)
-                        GeoPoint(stop.latitude, stop.longitude),
-                    ],
-                    GeoPoint(
-                      widget.destinationPosition.latitude,
-                      widget.destinationPosition.longitude,
-                    ),
-                  ),
-            ),
-          );
+    // route-eta-2026-12-01 (one arrive-by formula): on trip the server ETA
+    // (at + seconds; [seconds] is already aged); coming to the pickup the
+    // pickup ETA + the booked trip time from the server
+    // (TripProjection.tripSeconds). No local estimate: without the trip
+    // time there is no arrival label yet.
+    final tripSeconds = _tripId == null
+        ? null
+        : LegRouteHub.tripSecondsOf(_tripId!);
+    final arrive = waitingArrivalAt(
+      inTrip: inTrip,
+      seconds: seconds,
+      tripSeconds: tripSeconds,
+      now: now,
+    );
     final pickupLabel = context.l10n.minLineBreak('$toPickupMin');
-    final arriveLabel = context.l10n.arriveBy(clockTime(arrive));
+    // route-eta-2026-12-01 (Fable review): no trip time = the plain
+    // destination pin, never an empty bubble.
+    final arriveLabel = arrive == null
+        ? null
+        : context.l10n.arriveBy(clockTime(arrive));
     final shown = pickupEtaPinShown(widget.tracking.status);
     final key = '$inTrip|$shown|$pickupLabel|$arriveLabel';
     if (key == _timePinKey) return;
@@ -492,11 +500,12 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
     unawaited(() async {
       final pins = await Future.wait([
         RouteTimeMarker.createIcon(pickup: true, label: pickupLabel),
-        RouteTimeMarker.createIcon(pickup: false, label: arriveLabel),
+        if (arriveLabel != null)
+          RouteTimeMarker.createIcon(pickup: false, label: arriveLabel),
       ]);
       if (!mounted || key != _timePinKey) return;
       _pickupTimePin = pins[0];
-      _destinationTimePin = pins[1];
+      _destinationTimePin = arriveLabel == null ? null : pins[1];
       _markers = _buildMarkers();
     }());
   }
@@ -507,6 +516,28 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
       if (a[i] != b[i]) return false;
     }
     return true;
+  }
+
+  /// How close to the drop-off a road line must end to be the trip's route.
+  static const double rideCheckRouteEndMeters = 150;
+
+  /// Fable round 4: the ride check takes a road line only when it ends at
+  /// the drop-off (a leg to a stop is not the trip's route); each new one
+  /// replaces the last (the monitor accepts route updates).
+  void _feedRideCheck(List<LatLng> points) {
+    if (points.length < 3) return;
+    final end = points.last;
+    final to = widget.destinationPosition;
+    final meters = GeoDistance.metersBetween(
+      end.latitude,
+      end.longitude,
+      to.latitude,
+      to.longitude,
+    );
+    if (meters > rideCheckRouteEndMeters) return;
+    widget.onTripRoute?.call([
+      for (final point in points) GeoPoint(point.latitude, point.longitude),
+    ]);
   }
 
   Set<Marker> _buildMarkers() {
@@ -677,11 +708,7 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
       // /routes answer still on its way is for an older key and is
       // dropped when it lands (it must never replace the Google line).
       _routeKey = 'stored:$requestKey';
-      if (_inTrip) {
-        widget.onTripRoute?.call([
-          for (final point in stored) GeoPoint(point.latitude, point.longitude),
-        ]);
-      }
+      if (_inTrip) _feedRideCheck(stored);
       setState(() {
         _polylines = _moveraLine(
           resolvedRoutePolyline(
@@ -695,33 +722,20 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
       });
       return;
     }
-    final resolved = await roadRoutePolylineVia(
-      id: 'active-road-route',
-      from: LatLng(endpoints.from.latitude, endpoints.from.longitude),
-      via: [
-        for (final stop in endpoints.via) LatLng(stop.latitude, stop.longitude),
-      ],
-      to: LatLng(endpoints.to.latitude, endpoints.to.longitude),
-      color: RiderRouteStyle.moveraGreen,
-    );
-    final route = resolved.route;
-    if (!mounted || _routeKey != requestKey || route.points.length < 2) return;
-
-    // A leg falls back to a straight two-point line whenever a real road
-    // route can't be resolved. A genuine road route for anything but a
-    // trivially short hop has more than two vertices, so this is a
-    // reasonable signal to tell the rider the line is approximate rather
-    // than implying turn-by-turn accuracy that isn't there.
-    final approximate = resolved.approximate;
-    if (_inTrip && !approximate) {
-      widget.onTripRoute?.call([
-        for (final point in route.points)
-          GeoPoint(point.latitude, point.longitude),
-      ]);
-    }
+    // route-eta-2026-12-01 (Fable review): no stored leg = NO line. The
+    // POST /routes fallback is gone: the screen waits for the server's leg
+    // (TripProjection.leg, re-read on every new eta.legVersion).
+    if (!mounted || _routeKey != requestKey) return;
+    // Review round 3: the ride check still gets the trip's server road line
+    // (TripProjection.routePolyline) while no leg is stored.
+    final tripId = widget.rideId?.trim();
+    final tripLine = _inTrip && tripId != null && tripId.isNotEmpty
+        ? LegRouteHub.tripLineOf(tripId)
+        : null;
+    if (tripLine != null && tripLine.length > 2) _feedRideCheck(tripLine);
     setState(() {
-      _polylines = _moveraLine(route);
-      _approximateRoute = approximate;
+      _polylines = const <Polyline>{};
+      _approximateRoute = false;
       _leaf = null;
     });
   }

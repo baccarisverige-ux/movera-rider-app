@@ -36,7 +36,17 @@ class SecureRidePinStore {
       _fakeStorage = null,
       _forceWeb = true;
 
-  static const _key = 'movera_ride_pin';
+  static const _key = storageKey;
+
+  /// The key the PIN has been kept under since version 9 of the storage.
+  static const storageKey = 'movera_ride_pin';
+
+  /// Fable round 3 (item 33): see SecureTokenStore.androidOptions (the
+  /// version 9 PIN is migrated, never wiped).
+  static const androidOptions = AndroidOptions(
+    resetOnError: false,
+    migrateWithBackup: true,
+  );
   final bool? _forceNativeSecure;
   final Map<String, String>? _fakeStorage;
   final bool? _forceWeb;
@@ -75,7 +85,7 @@ class SecureRidePinStore {
     if (fake != null) return fake[_key];
     try {
       return await const FlutterSecureStorage(
-        aOptions: AndroidOptions(encryptedSharedPreferences: true),
+        aOptions: androidOptions,
       ).read(key: _key);
     } catch (_) {
       return null;
@@ -103,7 +113,7 @@ class SecureRidePinStore {
   Future<bool> _delete() async {
     try {
       await const FlutterSecureStorage(
-        aOptions: AndroidOptions(encryptedSharedPreferences: true),
+        aOptions: androidOptions,
       ).delete(key: _key);
       return true;
     } catch (error) {
@@ -125,7 +135,7 @@ class SecureRidePinStore {
     }
     try {
       await const FlutterSecureStorage(
-        aOptions: AndroidOptions(encryptedSharedPreferences: true),
+        aOptions: androidOptions,
       ).write(key: _key, value: pin);
     } catch (error) {
       AppLog.warning('safety.pin_write_failed', extra: {'error': '$error'});

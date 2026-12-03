@@ -18,8 +18,6 @@ import 'package:movera_rider/features/destination_search/domain/place_suggestion
 import 'package:movera_rider/features/destination_search/presentation/address_suggestion_list.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/scheduled_category_gate.dart';
-import 'package:movera_rider/core/maps/geo_point.dart';
-import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/shared/widgets/custom_text_widget.dart';
@@ -261,10 +259,8 @@ class _ScheduleRideState extends State<ScheduleRide> {
       MoveraToast.show(context, context.l10n.resValidDestination);
       return;
     }
-    _tripMinutes = estimatedTripMinutes(
-      GeoPoint(spot.position.latitude, spot.position.longitude),
-      GeoPoint(dropoff.latitude, dropoff.longitude),
-    );
+    // Review round 3: no client trip-time guess (the server quote gives it).
+    _tripMinutes = null;
     _pickupController.text = L10n.place(spot.address);
     _session.capturePickupPoint(
       spot.position.latitude,

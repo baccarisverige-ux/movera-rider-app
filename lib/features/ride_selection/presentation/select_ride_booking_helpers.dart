@@ -89,6 +89,7 @@ extension _SelectRideBookingHelpers on _SelectRideState {
         seats: ride.seats,
         etaMin: ride.etaMin,
         tripMinutes: _tripMinutes(),
+        pickupMinutes: _pickupMinutes(ride),
       ),
       fare: SetPickupFare(
         totalKr: _priceFor(ride),

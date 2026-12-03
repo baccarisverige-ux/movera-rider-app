@@ -24,8 +24,10 @@ class PushCoordinator {
     required NotificationsPushOpener openNotifications,
     SupportPushOpener? openSupport,
     RefundPushOpener? openRefund,
+    Future<bool> Function()? openFaceId,
     NotificationsController? notifications,
   }) : _push = push,
+       _openFaceId = openFaceId,
        _openRide = openRide,
        _openSupport = openSupport,
        _openRefund = openRefund,
@@ -36,6 +38,10 @@ class PushCoordinator {
   final RidePushOpener _openRide;
   final SupportPushOpener? _openSupport;
   final RefundPushOpener? _openRefund;
+
+  /// v0.18.195 (`contract.json#biometricSignIn.invitePush`): the one-time
+  /// Face ID push (kind biometric_invite) opens the Face ID choice screen.
+  final Future<bool> Function()? _openFaceId;
   final NotificationsPushOpener _openNotifications;
   final NotificationsController _notifications;
 
@@ -96,6 +102,13 @@ class PushCoordinator {
       return;
     }
     if (!payload.isIncomingCall) _notifications.ingest(payload, read: true);
+
+    final openFaceId = _openFaceId;
+    if (openFaceId != null &&
+        (payload.type == 'biometric_invite' ||
+            payload.deepLink?.trim() == 'movera://face-id')) {
+      if (await openFaceId()) return;
+    }
 
     final rideId = payload.routedRideId;
     if (payload.destination == PushDestination.ride && rideId != null) {

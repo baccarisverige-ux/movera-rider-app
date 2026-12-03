@@ -114,6 +114,10 @@ flutter {
 }
 
 dependencies {
+    // Fable review 2026-12-02 (A1): BiometricPrompt with a CryptoObject (also pulled in by local_auth).
+    implementation("androidx.biometric:biometric:1.1.0")
+    // VaultBlobTest (JVM unit test).
+    testImplementation("junit:junit:4.13.2")
     // G31 rider: the instrumentation runner of the device suite (test APK only).
     androidTestImplementation("androidx.test:runner:1.2.0")
     androidTestImplementation("androidx.test:rules:1.2.0")

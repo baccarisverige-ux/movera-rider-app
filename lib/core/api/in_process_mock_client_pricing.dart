@@ -416,6 +416,10 @@ extension _MockPricing on InProcessMockClient {
       'signedPayload': 'mock-api',
       'pickup': body['pickup'],
       'destination': body['destination'],
+      // route-eta-2026-12-01: the demo server sends the trip time and the
+      // pickup time like a v0.18.194 server (~40 km/h; 6 min to the car).
+      'tripSeconds': math.max(180, (distanceMeters / 11).round()),
+      'pickupEtaSeconds': 360,
     };
   }
 

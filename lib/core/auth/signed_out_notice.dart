@@ -77,5 +77,23 @@ abstract final class SignedOutNotice {
         : SignedOut(kind);
   }
 
-  static void clear() => current.value = null;
+  /// v0.18.195 revoke fix 2 (`contract.json#biometricSignIn.apps.endedByMovera`):
+  /// the last refresh refusal's 401 reason; [refused] is false when there
+  /// was none (read once by the Face ID gate).
+  static bool refused = false;
+  static String? refusedReason;
+
+  /// `POST /auth/refresh` answered 401 with [reason]: remembered for the
+  /// Face ID gate, and the notice to show.
+  static SignedOut sessionRefused(String? reason) {
+    refused = true;
+    refusedReason = reason;
+    return forReason(reason);
+  }
+
+  static void clear() {
+    current.value = null;
+    refused = false;
+    refusedReason = null;
+  }
 }

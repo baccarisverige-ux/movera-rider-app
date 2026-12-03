@@ -96,6 +96,8 @@ class _Quotes implements QuoteRepository {
     currency: 'SEK',
     expiresAt: DateTime.utc(2030),
     signedPayload: 'signature',
+    tripSeconds: 900,
+    pickupEtaSeconds: 480,
   );
 }
 

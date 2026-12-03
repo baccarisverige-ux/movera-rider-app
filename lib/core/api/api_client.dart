@@ -18,6 +18,21 @@ import 'package:movera_rider/core/contracts/trip_transitions.dart';
 import 'package:movera_rider/core/observability/trace_log.dart';
 
 class ApiClient {
+  /// Fable review 2026-12-02 (S1, contract.json#biometricSignIn.deviceHeader):
+  /// the install id, set by BiometricSignIn. Sent as `X-Movera-Device` on the
+  /// SMS and Apple / Google sign-in only, so the server keeps this phone's
+  /// Face ID and ends the other phones'.
+  static String? installId;
+
+  static Map<String, String> installHeader(String path) {
+    final id = installId;
+    if (id == null) return const {};
+    final bare = path.split('?').first;
+    return bare.endsWith('/auth/otp/verify') || bare.endsWith('/auth/provider')
+        ? {'X-Movera-Device': id}
+        : const {};
+  }
+
   /// `X-Api-Version` on every request: `contract.json#headers` (v0.5).
   static const apiVersion = '0.5';
 
@@ -106,6 +121,8 @@ class ApiClient {
 
   static const _slowStartPaths = {
     '/api/v1/auth/otp/request',
+    // v0.18.189 (contract.json#biometricSignIn.refresh): no bearer; its 401 is a refusal.
+    '/api/v1/auth/biometric/refresh',
     '/api/v1/auth/otp/verify',
     '/api/v1/auth/provider',
     '/api/v1/auth/waitlist',
@@ -115,6 +132,8 @@ class ApiClient {
   /// session, whatever token the request happened to carry.
   static const _signInPaths = {
     '/api/v1/auth/otp/request',
+    // v0.18.189 (contract.json#biometricSignIn.refresh): no bearer; its 401 is a refusal.
+    '/api/v1/auth/biometric/refresh',
     '/api/v1/auth/otp/verify',
     '/api/v1/auth/provider',
   };
@@ -124,6 +143,8 @@ class ApiClient {
   /// Telemetry goes through its own sink, not this client.
   static const _noSessionPaths = {
     '/api/v1/auth/otp/request',
+    // v0.18.189 (contract.json#biometricSignIn.refresh): no bearer; its 401 is a refusal.
+    '/api/v1/auth/biometric/refresh',
     '/api/v1/auth/otp/verify',
     '/api/v1/auth/provider',
     '/api/v1/auth/refresh',
@@ -308,6 +329,7 @@ class ApiClient {
         'X-Request-Id': requestId,
         'X-Api-Version': apiVersion,
         'X-Contract-Version': contractVersion,
+        ...installHeader(path),
         // v0.18.154 P16c: X-App-Version + X-App-Platform (Android / iOS).
         ...MinAppVersion.headers,
         if (access != null) 'Authorization': 'Bearer $access',
@@ -361,7 +383,7 @@ class ApiClient {
             // v0.18.5 auth.signedOut: only a refresh the server answered
             // 401 tells the rider why on the sign-in screen.
             notice: replacement == null && refresh.cause == 'refresh_401'
-                ? SignedOutNotice.forReason(refresh.reason)
+                ? SignedOutNotice.sessionRefused(refresh.reason)
                 : null,
           );
         }

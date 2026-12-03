@@ -209,74 +209,77 @@ class _ContactChangePageState extends State<ContactChangePage> {
         ),
       ),
       body: SafeArea(
-        child: ListView(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          children: [
-            TextField(
-              key: const ValueKey('contact-value'),
-              controller: _value,
-              enabled: !sent && !_busy,
-              readOnly: _verifyCurrent,
-              style: const TextStyle(fontSize: 16),
-              keyboardType: _phone
-                  ? TextInputType.phone
-                  : TextInputType.emailAddress,
-              decoration: InputDecoration(
-                labelText: _phone
-                    ? l10n.contactNewPhone
-                    : _verifyCurrent
-                    ? l10n.email
-                    : l10n.contactNewEmail,
-              ),
-            ),
-            if (_verifyCurrent && !sent)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton(
-                  key: const ValueKey('contact-change-instead'),
-                  onPressed: _busy ? null : _changeInstead,
-                  child: Text(l10n.contactChangeEmail),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                key: const ValueKey('contact-value'),
+                controller: _value,
+                enabled: !sent && !_busy,
+                readOnly: _verifyCurrent,
+                style: const TextStyle(fontSize: 16),
+                keyboardType: _phone
+                    ? TextInputType.phone
+                    : TextInputType.emailAddress,
+                decoration: InputDecoration(
+                  labelText: _phone
+                      ? l10n.contactNewPhone
+                      : _verifyCurrent
+                      ? l10n.email
+                      : l10n.contactNewEmail,
                 ),
               ),
-            if (_notSent && !sent) ...[
-              const SizedBox(height: 12),
-              Text(
-                l10n.contactCodeNotSentYet,
-                key: const ValueKey('contact-not-sent'),
+              if (_verifyCurrent && !sent)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(
+                    key: const ValueKey('contact-change-instead'),
+                    onPressed: _busy ? null : _changeInstead,
+                    child: Text(l10n.contactChangeEmail),
+                  ),
+                ),
+              if (_notSent && !sent) ...[
+                const SizedBox(height: 12),
+                Text(
+                  l10n.contactCodeNotSentYet,
+                  key: const ValueKey('contact-not-sent'),
+                ),
+              ],
+              if (sent) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _phone
+                      ? l10n.contactCodeSentPhone
+                      : l10n.contactCodeSentTo(_value.text.trim()),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  key: const ValueKey('contact-code'),
+                  controller: _code,
+                  enabled: !_busy,
+                  style: const TextStyle(fontSize: 16),
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(labelText: l10n.contactCode),
+                ),
+              ],
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  key: const ValueKey('contact-error'),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
+              const SizedBox(height: 16),
+              FilledButton(
+                key: const ValueKey('contact-submit'),
+                onPressed: _busy ? null : (sent ? _verify : _send),
+                child: Text(sent ? l10n.contactSave : l10n.contactSendCode),
               ),
             ],
-            if (sent) ...[
-              const SizedBox(height: 12),
-              Text(
-                _phone
-                    ? l10n.contactCodeSentPhone
-                    : l10n.contactCodeSentTo(_value.text.trim()),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                key: const ValueKey('contact-code'),
-                controller: _code,
-                enabled: !_busy,
-                style: const TextStyle(fontSize: 16),
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: l10n.contactCode),
-              ),
-            ],
-            if (_error != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                _error!,
-                key: const ValueKey('contact-error'),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ],
-            const SizedBox(height: 16),
-            FilledButton(
-              key: const ValueKey('contact-submit'),
-              onPressed: _busy ? null : (sent ? _verify : _send),
-              child: Text(sent ? l10n.contactSave : l10n.contactSendCode),
-            ),
-          ],
+          ),
         ),
       ),
     );

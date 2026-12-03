@@ -160,6 +160,15 @@ class ApiQuoteRepository implements QuoteRepository {
                 ?.round() ??
             0,
         signedPayload: signedPayload.trim(),
+        // route-eta-2026-12-01: the server's trip and pickup times.
+        tripSeconds: switch (map['tripSeconds']) {
+          final num s when s.isFinite && s >= 0 => s.round(),
+          _ => null,
+        },
+        pickupEtaSeconds: switch (map['pickupEtaSeconds']) {
+          final num s when s.isFinite && s >= 0 => s.round(),
+          _ => null,
+        },
       );
       if (quote.expired) throw StateError('expired quote');
       return quote;
@@ -253,6 +262,8 @@ class ApiQuoteRepository implements QuoteRepository {
           // v0.18.163 (contract.json#liveTraffic.rider): the trip time.
           tripSeconds: found.tripSeconds,
           routePolyline: found.routePolyline,
+          // route-eta-2026-12-01: the server's pickup time travels too.
+          pickupEtaSeconds: found.pickupEtaSeconds,
           serverHeld: true,
         );
       }
@@ -413,6 +424,11 @@ class ApiQuoteRepository implements QuoteRepository {
       // v0.18.163 (contract.json#liveTraffic.quote): the drive time this
       // price used (live traffic); absent from an older server.
       tripSeconds: switch (map['tripSeconds']) {
+        final num s when s.isFinite && s >= 0 => s.round(),
+        _ => null,
+      },
+      // route-eta-2026-12-01: the nearest available driver's pickup time.
+      pickupEtaSeconds: switch (map['pickupEtaSeconds']) {
         final num s when s.isFinite && s >= 0 => s.round(),
         _ => null,
       },

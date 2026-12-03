@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
@@ -293,4 +294,45 @@ void main() {
     expect(find.byKey(const ValueKey('support-ticket-closed')), findsOneWidget);
     expect(find.byKey(const ValueKey('support-ticket-reply')), findsNothing);
   });
+
+  testWidgets(
+    'guard: Job C (Fable 2026-12-02): the closed-ticket comment box is not in a '
+    'lazy list',
+    (tester) async {
+      // Regression guard (passes on the old code too): the message list is
+      // lazy, but every text field (reply, closed-ticket comment) sits BELOW
+      // it, outside the list. Checked with a closed ticket, which shows the
+      // comment field.
+      final closed = ApiClient(
+        env: staging,
+        client: MockClient(
+          (request) async =>
+              http.Response(jsonEncode({...thread, 'status': 'closed'}), 200),
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SupportTicketThread(
+            ticketId: 'tkt_1',
+            repository: SupportTicketRepository(api: closed),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('support-ticket-comment')),
+        findsOneWidget,
+      );
+      final fields = find.byType(EditableText, skipOffstage: false);
+      expect(fields, findsWidgets);
+      for (final e in fields.evaluate()) {
+        var lazy = false;
+        e.visitAncestorElements((a) {
+          lazy = a.renderObject is RenderSliverMultiBoxAdaptor;
+          return !lazy;
+        });
+        expect(lazy, isFalse);
+      }
+    },
+  );
 }

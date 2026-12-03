@@ -29,7 +29,9 @@ class LegRoute {
     if (target != 'pickup' && target != 'dropoff') return null;
     if (polyline is! String || polyline.isEmpty) return null;
     final points = decodeGooglePolyline(polyline);
-    if (points == null || points.length < 2) return null;
+    // route-eta-2026-12-01 (review round 2): a 2-point line is no road; it
+    // must never become a 3-point [car, snap, end] line that passes a guard.
+    if (points == null || points.length <= 2) return null;
     return LegRoute(
       target: target as String,
       points: List<LatLng>.unmodifiable(points),
@@ -53,6 +55,15 @@ abstract final class LegRouteHub {
   /// on-trip map's line when no drop-off legRoute was sent.
   static List<LatLng>? tripLineOf(String tripId) => _tripLines[tripId.trim()];
 
+  /// route-eta-2026-12-01: TripProjection.tripSeconds, the booked trip time
+  /// (pickup to drop-off) the arrive-by adds to the pickup ETA.
+  static final Map<String, int> _tripSeconds = <String, int>{};
+  static int? tripSecondsOf(String tripId) => _tripSeconds[tripId.trim()];
+  static void offerTripSeconds(String tripId, Object? seconds) {
+    if (seconds is! num || seconds <= 0) return;
+    _tripSeconds[tripId.trim()] = seconds.round();
+  }
+
   /// The newest legRoute wins.
   static void offerLeg(String tripId, LegRoute leg) {
     _legs[tripId.trim()] = leg;
@@ -60,7 +71,7 @@ abstract final class LegRouteHub {
   }
 
   static void offerTripLine(String tripId, List<LatLng> points) {
-    if (points.length < 2) return;
+    if (points.length <= 2) return;
     _tripLines[tripId.trim()] = List<LatLng>.unmodifiable(points);
     changes.value++;
   }
@@ -75,11 +86,13 @@ abstract final class LegRouteHub {
     final id = tripId.trim();
     final hadLeg = _legs.remove(id) != null;
     final hadLine = _tripLines.remove(id) != null;
+    _tripSeconds.remove(id);
     if (hadLeg || hadLine) changes.value++;
   }
 
   /// Sign-out.
   static void clear() {
+    _tripSeconds.clear();
     if (_legs.isEmpty && _tripLines.isEmpty) return;
     _legs.clear();
     _tripLines.clear();
@@ -91,15 +104,19 @@ abstract final class LegRouteHub {
 /// to the old path (contract.json#googleRoadLines.rider: 200 m).
 const double legRouteMaxOffMeters = 200;
 
+/// route-eta-2026-12-01 (review): the longest straight connector from the
+/// car to the road line; farther off, no connector.
+const double legRouteMaxConnectorMeters = 300;
+
 /// [line] cut from the point nearest [car]: the car, then the rest of the
-/// line ahead of it. Null when the car is more than [maxOffMeters] from
-/// the line (the caller keeps its old path).
+/// line ahead of it (a car more than [maxOffMeters] off joins it with a
+/// short connector; route-eta-2026-12-01).
 List<LatLng>? cutLineAtCar(
   List<LatLng> line,
   GeoPoint car, {
   double maxOffMeters = legRouteMaxOffMeters,
 }) {
-  if (line.length < 2) return null;
+  if (line.length <= 2) return null;
   final cosLat = math.cos(car.latitude * math.pi / 180);
   const metersPerDegree = 111320.0;
   // Local flat metres around the car: good enough over a city.
@@ -131,16 +148,22 @@ List<LatLng>? cutLineAtCar(
       );
     }
   }
-  if (best > maxOffMeters || bestPoint == null) return null;
+  // route-eta-2026-12-01 (never drop the road line): off the line by more
+  // than [maxOffMeters] the road line is kept and the car joins it with a
+  // short connector to its nearest point, until the server's new leg
+  // version (re-read on eta.legVersion) replaces the line.
+  if (bestPoint == null) return null;
   final start = LatLng(car.latitude, car.longitude);
   final rest = line.sublist(bestSegment + 1);
-  final cut = <LatLng>[start];
   final snapMeters = GeoDistance.metersBetween(
     car.latitude,
     car.longitude,
     bestPoint.latitude,
     bestPoint.longitude,
   );
+  // Review: the connector is at most [legRouteMaxConnectorMeters]; farther
+  // off, the road line is drawn from its nearest point with no connector.
+  final cut = <LatLng>[if (snapMeters <= legRouteMaxConnectorMeters) start];
   if (snapMeters > 1) cut.add(bestPoint);
   cut.addAll(rest);
   return cut.length >= 2 ? List<LatLng>.unmodifiable(cut) : null;
