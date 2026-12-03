@@ -223,8 +223,10 @@ void main() {
     testWidgets('$screen: no road at all, straight through the stop, '
         'labelled approximate', (tester) async {
       final nav = await pump(tester, RoutingService(api: demoApi()));
-      expect(drawnRoute(tester)!.points, const [pickup, stop, destination]);
-      expect(badge, findsOneWidget);
+      // route-eta-2026-12-01 (owner 2026-12-01: never a straight line):
+      // no road at all = no line (was: straight through the stop).
+      expect(drawnRoute(tester), isNull);
+      expect(badge, findsNothing);
       nav.currentState!.pop();
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpWidget(const SizedBox());
@@ -237,11 +239,10 @@ void main() {
         tester,
         fakeRouter(fails: (from) => from.latitude > 59.3),
       );
-      final points = drawnRoute(tester)!.points;
-      expect(points.length, greaterThan(3), reason: 'first leg is road');
-      expect(points.contains(stop), isTrue, reason: 'never skips the stop');
-      expect(points.last, destination);
-      expect(badge, findsOneWidget);
+      // route-eta-2026-12-01 (owner 2026-12-01: never a straight line):
+      // a leg without road makes the line not a road: no line at all.
+      expect(drawnRoute(tester), isNull);
+      expect(badge, findsNothing);
       nav.currentState!.pop();
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpWidget(const SizedBox());

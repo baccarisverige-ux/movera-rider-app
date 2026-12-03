@@ -33,7 +33,13 @@ class MapFacade {
   }
 
   void drawRoute(String id, GeoPoint from, GeoPoint to) {
+    // route-eta-2026-12-01: the synchronous line is the straight two points;
+    // a straight line is never drawn, so the route waits for the road line.
     final line = routing.line(from: from, to: to);
+    if (line.length <= 2) {
+      provider.clearRoute(id);
+      return;
+    }
     provider.drawRoute(id, line);
   }
 

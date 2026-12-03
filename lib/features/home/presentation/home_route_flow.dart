@@ -493,10 +493,9 @@ extension _HomeRouteFlow on _HomeState {
         timeZone: window.timeZone,
         horizonDays: window.horizonDays,
         freeChangeBeforeMin: window.freeChangeBeforeMin,
-        tripMinutes: estimatedTripMinutes(
-          GeoPoint(pickup.position.latitude, pickup.position.longitude),
-          destinationPoint,
-        ),
+        // Review round 3: no client trip-time guess before a quote; the
+        // picker shows no arrival time until the server's.
+        tripMinutes: null,
       );
       // Backing out of the time picker returns to Where to.
       if (scheduledAt == null || !mounted) return null;

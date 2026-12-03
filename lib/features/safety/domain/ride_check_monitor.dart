@@ -100,6 +100,9 @@ class RideCheckMonitor {
 
   /// The road route the trip is expected to follow. Off-route distance is
   /// only measured against a real road route, never a straight line.
+  /// The planned route the off-route check follows (null until set).
+  List<GeoPoint>? get plannedRoute => _route;
+
   void setPlannedRoute(List<GeoPoint> points, {bool replace = false}) {
     if (points.length < 2) return;
     if (_route != null && !replace) return;

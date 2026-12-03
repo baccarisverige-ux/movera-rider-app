@@ -42,6 +42,8 @@ class ApiRideRealtime implements RideRealtime {
     RealtimeConnection? connection,
     this.pollInterval = defaultPollInterval,
     this.notFoundLimit = 3,
+    this.legRereadBackoff = const Duration(seconds: 1),
+    this.legRereadSlow = const Duration(seconds: 30),
     this.failedAfter = 3,
     this.maxRetryWait = const Duration(seconds: 8),
     this.streamRetryWait = const Duration(seconds: 5),
@@ -90,6 +92,14 @@ class ApiRideRealtime implements RideRealtime {
   /// (contract v0.3.0): the ride keeps its last server status until a
   /// resync ([reconnectAndResync]) reads the trip again.
   final int notFoundLimit;
+
+  /// Review round 3: the first leg re-read retry waits this long, then
+  /// doubles (1 s, 2 s, 4 s).
+  final Duration legRereadBackoff;
+
+  /// Fable round 4: after the three quick retries, a wanted leg version is
+  /// read again this often (never abandoned).
+  final Duration legRereadSlow;
 
   /// Consecutive failed polls (no answer, a timeout, a 5xx) before the
   /// connection is shown as failed. Until then it is "reconnecting": one
@@ -197,6 +207,8 @@ class ApiRideRealtime implements RideRealtime {
     poll.streamRetry = null;
     poll.watchdog?.cancel();
     poll.watchdog = null;
+    poll.legRetry?.cancel();
+    poll.legRetry = null;
     final stream = poll.stream;
     poll.stream = null;
     poll.streamUp = false;
@@ -467,6 +479,30 @@ class ApiRideRealtime implements RideRealtime {
         (eta is Map ? _seconds(eta['etaSeconds']) : null);
     // v0.18.171 (contract.json#googleRoadLines.riderEvent): the leg's
     // stored road line rides on the tick where it changed.
+    // route-eta-2026-12-01 (single source): every location event carries
+    // eta.legVersion; a version the app has not read re-reads the trip
+    // (its TripProjection.leg), so no "sent once" line is ever missed.
+    if (eta is Map && eta['legVersion'] is num) {
+      final legVersion = (eta['legVersion'] as num).toInt();
+      if (legVersion > 0 &&
+          legVersion != poll.legVersion &&
+          !status.isSearching &&
+          status != RideStatus.driverWaiting &&
+          !status.tripStatus.isTerminal) {
+        // Review round 2: the version counts as read only when a re-read
+        // brought it (TripProjection.leg); a read already on its way is
+        // followed by another one.
+        // Review round 3: only a NEW version starts a re-read; the same
+        // version on every event never re-triggers (no GET storm).
+        if (poll.wantLegVersion != legVersion) {
+          poll.legRereads = 0;
+          poll.legRetry?.cancel();
+          poll.legRetry = null;
+          poll.wantLegVersion = legVersion;
+          unawaited(_poll(poll, force: true, legReread: true));
+        }
+      }
+    }
     if (eta is Map) {
       final leg = LegRoute.tryParse(eta['legRoute']);
       if (leg != null && !status.isSearching && !status.tripStatus.isTerminal) {
@@ -541,7 +577,11 @@ class ApiRideRealtime implements RideRealtime {
     return shownDriver == null || driverId == null || driverId == shownDriver;
   }
 
-  Future<void> _poll(_RidePoll poll, {bool force = false}) async {
+  Future<void> _poll(
+    _RidePoll poll, {
+    bool force = false,
+    bool legReread = false,
+  }) async {
     if (_disposed || !_rides.containsKey(poll.id) || poll.inFlight) return;
     if (poll.ended) return;
     // ARCH-13: after a failure, wait out the connection's backoff instead
@@ -555,9 +595,17 @@ class ApiRideRealtime implements RideRealtime {
       poll.retryAt = null;
       poll.notFound = 0;
       poll.failures = 0;
-      _applyProjection(poll, json);
+      _applyProjection(poll, json, fromRead: true);
     } catch (error) {
-      if (!_disposed && identical(_rides[poll.id], poll)) {
+      if (!_disposed && identical(_rides[poll.id], poll) && legReread) {
+        // Fable round 4: a failed leg re-read is retried on its own clock
+        // (below); it never flashes the connection banner, never counts as
+        // a poll failure and never ends the ride.
+        AppLog.warning(
+          'realtime.leg_reread_failed',
+          extra: {'rideId': poll.id, 'error': error.toString()},
+        );
+      } else if (!_disposed && identical(_rides[poll.id], poll)) {
         poll.failures += 1;
         AppLog.warning(
           'realtime.poll_failed',
@@ -567,6 +615,7 @@ class ApiRideRealtime implements RideRealtime {
             'failures': poll.failures,
           },
         );
+        // Review round 3: only the regular poll counts toward notFoundLimit.
         if (error is ApiError && error.statusCode == 404) {
           poll.notFound += 1;
           if (poll.notFound >= notFoundLimit) {
@@ -590,13 +639,54 @@ class ApiRideRealtime implements RideRealtime {
       }
     } finally {
       poll.inFlight = false;
+      // Review round 2: a newer leg version than this read brought is read
+      // again (at most 3 times per version), never dropped while in flight.
+      // Fable round 5: a read that brought the wanted version or a newer
+      // one satisfies it; searching / ended clears it (no endless retry).
+      final have = poll.legVersion;
+      if (poll.wantLegVersion != null &&
+          ((have != null && have >= poll.wantLegVersion!) ||
+              poll.ended ||
+              poll.lastStatus?.isSearching == true ||
+              poll.lastStatus == RideStatus.driverWaiting ||
+              poll.lastStatus?.tripStatus.isTerminal == true)) {
+        poll.wantLegVersion = null;
+        poll.legRetry?.cancel();
+        poll.legRetry = null;
+      }
+      final want = poll.wantLegVersion;
+      if (want != null &&
+          want != poll.legVersion &&
+          !poll.ended &&
+          !_disposed &&
+          identical(_rides[poll.id], poll)) {
+        // Review round 3: with backoff (1 s, 2 s, 4 s), never back to back.
+        // Fable round 4: after those, the version is never abandoned: a
+        // slower retry (every [legRereadSlow]) until a read brings it.
+        poll.legRereads += 1;
+        poll.legRetry?.cancel();
+        poll.legRetry = Timer(
+          poll.legRereads <= 3
+              ? legRereadBackoff * (1 << (poll.legRereads - 1))
+              : legRereadSlow,
+          () {
+            poll.legRetry = null;
+            if (_disposed || !identical(_rides[poll.id], poll)) return;
+            unawaited(_poll(poll, force: true, legReread: true));
+          },
+        );
+      }
     }
   }
 
   /// A trip projection, read by the poll or carried by a stream event:
   /// the gate, the ordering by version, and the rider's view of the change
   /// (a driver drop, an admin reassign) decide what the screens get.
-  void _applyProjection(_RidePoll poll, Map<String, dynamic> json) {
+  void _applyProjection(
+    _RidePoll poll,
+    Map<String, dynamic> json, {
+    bool fromRead = false,
+  }) {
     // Contract v0.3 §1: a success response is the bare TripProjection.
     // The pre-v0.3 `{code, ride}` envelope is still read during the
     // migration; only that envelope carries event fields beside `ride`.
@@ -616,6 +706,16 @@ class ApiRideRealtime implements RideRealtime {
       // never evidence that a matched ride resumed searching.
       connection.markFailed();
       return;
+    }
+    // Fable round 5: searching or ended: no leg is wanted any more.
+    // Fable round 6: nor once the driver has ARRIVED (waiting at the
+    // pickup): the pickup leg is done and no retry may run on.
+    if (status.isSearching ||
+        status.tripStatus.isTerminal ||
+        status == RideStatus.driverWaiting) {
+      poll.wantLegVersion = null;
+      poll.legRetry?.cancel();
+      poll.legRetry = null;
     }
     final envelope = enveloped ? json : const <String, dynamic>{};
     final eventId = _eventId(envelope['eventId'] ?? ride['eventId']);
@@ -647,7 +747,25 @@ class ApiRideRealtime implements RideRealtime {
     // the version checks: the first read after accept has no legRoute and a
     // same-version re-read (a reconnect) is dropped below, yet it may be the
     // one that carries the line. In memory only (LegRouteHub).
-    final readLeg = LegRoute.tryParse(ride['legRoute']);
+    // route-eta-2026-12-01 (single source): TripProjection.leg is THE leg
+    // line (same for driver and admin); legRoute stays the older field.
+    final legObject = ride['leg'];
+    final readLeg =
+        LegRoute.tryParse(legObject) ?? LegRoute.tryParse(ride['legRoute']);
+    if (legObject is Map && legObject['version'] is num) {
+      poll.legVersion = (legObject['version'] as num).toInt();
+    }
+    // Review round 3: a read that says "no usable leg" (leg null, version 0,
+    // or a 2-point line the parser refuses) drops the old leg: an old line is
+    // never kept as if it were this one.
+    // Fable round 4: the server OMITS `leg` when there is none, so an
+    // absent key (and no older legRoute) drops it too.
+    // Fable round 5: only a TRIP READ (GET /trips/{id}) says "no leg" by
+    // leaving the key out; a stream event's projection never carries leg
+    // (server commands.ts), so there only an explicit null / version 0 does.
+    final legGone =
+        (fromRead || ride.containsKey('leg')) &&
+        (readLeg == null || (legObject is Map && legObject['version'] == 0));
     final readVersion = _version(ride['version'] ?? envelope['version']);
     final older =
         poll.version != null &&
@@ -664,7 +782,10 @@ class ApiRideRealtime implements RideRealtime {
         poll.routeSignature = route;
       }
       _offerTripLine(poll.id, ride['routePolyline']);
-      if (readLeg != null && _legStillHolds(poll.id, status, ride)) {
+      LegRouteHub.offerTripSeconds(poll.id, ride['tripSeconds']);
+      if (legGone) {
+        LegRouteHub.dropLeg(poll.id);
+      } else if (readLeg != null && _legStillHolds(poll.id, status, ride)) {
         LegRouteHub.offerLeg(poll.id, readLeg);
       }
     }
@@ -1176,6 +1297,17 @@ class _RidePoll {
   double? lastLat;
   double? lastLng;
   DateTime? lastLocationAt;
+
+  /// route-eta-2026-12-01: the TripProjection.leg version last read.
+  int? legVersion;
+
+  /// Review round 2: the newest eta.legVersion seen, and the re-reads made
+  /// for it.
+  int? wantLegVersion;
+  int legRereads = 0;
+
+  /// Review round 3: the next leg re-read, waiting out its backoff.
+  Timer? legRetry;
   DateTime? lastEtaAt;
 
   /// The admin search step last passed on (it fires without a version).

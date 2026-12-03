@@ -35,6 +35,10 @@ class CatalogQuoteRepository implements QuoteRepository {
       expiresAt: DateTime.now().add(const Duration(minutes: 2)),
       baseMinor: list,
       signedPayload: 'fallback',
+      // route-eta-2026-12-01: the dev fallback answers like a v0.18.194
+      // server (trip time from the route, 8 min to the car).
+      tripSeconds: durationSeconds ?? (distanceMeters / 11).round(),
+      pickupEtaSeconds: 480,
     );
   }
 }

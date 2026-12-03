@@ -750,33 +750,6 @@ class _SelectRideState extends State<SelectRide>
   /// instead of after it.
   double? _fitSlideTarget;
 
-  /// Pins carry the chosen ride's times; rebuilt when the choice changes.
-  void _syncTimePins() {
-    final ride = _selectedRideOrNull;
-    if (ride == null) return;
-    final scheduled = _scheduledPickup;
-    final pickupLabel = scheduled != null
-        ? clockTime(scheduled)
-        : '${ride.etaMin}\nmin';
-    final key = '${ride.id}|$pickupLabel|${_arrivalFor(ride)}';
-    if (key == _timePinKey) return;
-    _timePinKey = key;
-    unawaited(() async {
-      final pins = await Future.wait([
-        RouteTimeMarker.createIcon(pickup: true, label: pickupLabel),
-        RouteTimeMarker.createIcon(
-          pickup: false,
-          label: context.l10n.arriveBy(_arrivalFor(ride)),
-        ),
-      ]);
-      if (!mounted || key != _timePinKey) return;
-      setState(() {
-        _pickupTimePin = pins[0];
-        _destinationTimePin = pins[1];
-      });
-    }());
-  }
-
   RouteFitPlan? _routeFitPlan() {
     if (!mounted) return null;
     final pickup = _pickupPosition;
@@ -1315,13 +1288,11 @@ class _SelectRideState extends State<SelectRide>
                                       points: _roadRoutePoints!,
                                       color: RiderRouteStyle.color,
                                     )
+                                  // route-eta-2026-12-01 (owner: never a
+                                  // straight line): no road line yet = no line.
                                   : resolvedRoutePolyline(
                                       id: 'route',
-                                      points: straightTripLine(
-                                        _pickupPosition,
-                                        _locatedStops,
-                                        widget.destinationPosition,
-                                      ),
+                                      points: const <LatLng>[],
                                       color: RiderRouteStyle.color,
                                     ),
                             ),
