@@ -125,17 +125,18 @@ void main() {
     // + 6 (ask again, Klart!, Loggar in…, Avbryt, the error line; owner 2026-12-02);
     // + 4 (Fable round 3: switch failed, locked, unavailable, enable reason);
     // + bioScanFailed (Fable round 4).
+    // Owner 2026-12-03 (job-faster-pickup-text): searchRaiseBid text changed.
     const before = {
       'en': (
-        'f65a5feb0bdfdf682ca685cb118bde647d4619d02efe3ee56057d1bfb73eb45a',
+        'e81edd0d9ab65df78ac84644442902dac28969400199cc198596620a334f1373',
         2673,
       ),
       'fr': (
-        'cb9bea510fa9cf7342c2b7cc0ebec6a7b0ef167a2e817a7913579162f465761d',
+        '72448a3828e3fc31a37b686a4c156bf541ac2b164068cf4af8d02173484dead2',
         1993,
       ),
       'sv': (
-        'ce9084279bb61fb4bbb82813d3c72c4b7ae11ca211ef617b3db8be7b11789e6d',
+        'e9c33677104817407312c5963c316f8538c5d7d9672a78546a0587954ea352c0',
         1993,
       ),
     };
