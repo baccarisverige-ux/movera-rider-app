@@ -120,18 +120,23 @@ void main() {
     // v0.18.186 (cancel screens + upgrade): + 37 sc* texts (searching_cancel).
     // Owner 2026-11-30 (adjust pickup on the cancel sheets): + adjustPickupInstead.
     // v0.18.192 (searching sheet v2 + other sheets): + 22 texts (searching_sheet area).
+    // v0.18.195 (job 0.18.189 Face ID sign-in): + 19 bio* texts (biometric area),
+    // incl. the Face ID block and the choice screen (owner 2026-12-02);
+    // + 6 (ask again, Klart!, Loggar in…, Avbryt, the error line; owner 2026-12-02);
+    // + 4 (Fable round 3: switch failed, locked, unavailable, enable reason);
+    // + bioScanFailed (Fable round 4).
     const before = {
       'en': (
-        '83e1d816b048eb1a45a1d025d68c3dfdda5cbf4b70c04f562efd46939474cd1a',
-        2591,
+        'f65a5feb0bdfdf682ca685cb118bde647d4619d02efe3ee56057d1bfb73eb45a',
+        2673,
       ),
       'fr': (
-        'e7d937f1dd4f09fcfb1007cc895aa3cc354518b3534eaf985cb2b0d26bbe70fe',
-        1952,
+        'cb9bea510fa9cf7342c2b7cc0ebec6a7b0ef167a2e817a7913579162f465761d',
+        1993,
       ),
       'sv': (
-        '70f517de1c73f14b3410561ecbcc7c4b52310ead7cd86422601fae6bd4072bda',
-        1952,
+        'ce9084279bb61fb4bbb82813d3c72c4b7ae11ca211ef617b3db8be7b11789e6d',
+        1993,
       ),
     };
     for (final lang in _langs) {

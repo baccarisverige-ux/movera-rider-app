@@ -7,6 +7,7 @@ import 'package:movera_rider/features/auth/application/user_data_wipe.dart';
 import 'package:movera_rider/features/safety/data/sos_sender.dart';
 import 'package:movera_rider/core/notifications/push_permission_gate.dart';
 import 'package:movera_rider/core/auth/signed_out_notice.dart';
+import 'package:movera_rider/core/auth/biometric/biometric_sign_in.dart';
 import 'package:movera_rider/features/auth/data/auth_repository.dart';
 import 'package:movera_rider/features/auth/data/provider_token_source.dart';
 import 'package:movera_rider/features/auth/domain/otp_challenge.dart';
@@ -77,6 +78,8 @@ class AuthController {
       name: token.name,
     );
     if (result is ProviderSignedIn) {
+      // Fable review 2026-12-02 (A4): the shared-phone guard, as after SMS.
+      await afterProviderSignIn();
       final owed = await _enterSession(provider: provider);
       if (owed != null) await PendingRiderName.mark(owed);
       unawaited(_registerPushBestEffort());
@@ -138,6 +141,37 @@ class AuthController {
 
   Future<bool> hasSession() => _auth.hasSession();
 
+  /// v0.18.189 (contract.json#biometricSignIn): the phone's scan instead of
+  /// an SMS code. On success the session is entered as an SMS sign-in's
+  /// (the previous rider's data check, push); else nothing changes.
+  Future<BiometricUnlock> unlockWithBiometrics(
+    BiometricSignIn biometrics, {
+    required String reason,
+    void Function()? onScanned,
+    bool Function()? cancelled,
+  }) async {
+    final result = await biometrics.unlock(
+      reason: reason,
+      save: _auth.saveBiometricSession,
+      onScanned: onScanned,
+      cancelled: cancelled,
+    );
+    if (result.state == BiometricUnlockState.ok) {
+      lastChallenge = null;
+      final owed = await _enterSession();
+      if (owed != null) await PendingRiderName.mark(owed);
+      unawaited(_registerPushBestEffort());
+    }
+    return result;
+  }
+
+  /// Fable review 2026-12-02 (A4): after an Apple / Google sign-in, a Face ID
+  /// token kept for ANOTHER account on this phone is forgotten (a shared
+  /// phone), exactly as after an SMS sign-in.
+  Future<void> afterProviderSignIn() async {
+    await BiometricSignIn.instance?.afterSmsSignIn();
+  }
+
   /// Contract v0.15.0 (decision 5): `POST /auth/waitlist`.
   Future<void> joinWaitlist({required String phone, String? locale}) =>
       _auth.joinWaitlist(phone: phone, locale: locale);
@@ -191,6 +225,9 @@ class AuthController {
       // Local wipe even when the backend sign-out fails (tokens are cleared
       // the same way in AuthRepository.signOut).
       await UserDataWipe.run();
+      // v0.18.189 (contract.json#biometricSignIn.revokedWhen): the server
+      // ended this phone's Face ID with the session; the token goes too.
+      await BiometricSignIn.instance?.forget();
     }
   }
 
@@ -212,6 +249,7 @@ class AuthController {
       await _auth.clearLocalSession();
     } finally {
       await UserDataWipe.run();
+      await BiometricSignIn.instance?.forget();
     }
   }
 }

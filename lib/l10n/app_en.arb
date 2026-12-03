@@ -284,6 +284,245 @@
   "minVersionTitle": "Update Movera to continue",
   "minVersionBody": "This version of the app is too old. Install the latest version from the store to keep using Movera.",
   "minVersionUpdate": "Update",
+  "bioOptInTitle": "Use {method} next time?",
+  "@bioOptInTitle": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioOptInBody": "Sign in without an SMS code.",
+  "@bioOptInBody": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app)."
+  },
+  "bioYes": "Yes",
+  "@bioYes": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app)."
+  },
+  "bioNotNow": "Not now",
+  "@bioNotNow": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app)."
+  },
+  "bioUnlockTitle": "Unlock Movera",
+  "@bioUnlockTitle": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app)."
+  },
+  "bioUnlockBody": "Sign in with {method}.",
+  "@bioUnlockBody": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioUnlockButton": "Use {method}",
+  "@bioUnlockButton": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioUseSms": "Sign in with SMS",
+  "@bioUseSms": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app)."
+  },
+  "bioFailTitle": "{method} not recognised",
+  "@bioFailTitle": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioFailBody": "Try again or use SMS.",
+  "@bioFailBody": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app)."
+  },
+  "bioRetry": "Try again",
+  "@bioRetry": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app)."
+  },
+  "bioChangedBody": "{method} changed on this phone. Sign in with SMS once to turn it on again.",
+  "@bioChangedBody": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioRevokedBody": "{method} sign-in is turned off for this account. Sign in with SMS.",
+  "@bioRevokedBody": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioSettingRow": "Sign in with {method}",
+  "@bioSettingRow": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioSystemReason": "Sign in to Movera",
+  "@bioSystemReason": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app)."
+  },
+  "bioMethodFingerprint": "fingerprint",
+  "@bioMethodFingerprint": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app)."
+  },
+  "bioMethodFaceUnlock": "face unlock",
+  "@bioMethodFaceUnlock": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app)."
+  },
+  "bioMethodBiometrics": "biometrics",
+  "@bioMethodBiometrics": {
+    "description": "v0.18.189 contract.json#biometricSignIn.texts (rider app)."
+  },
+  "bioChoiceBack": "Back",
+  "@bioChoiceBack": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID choice screen, rider app)."
+  },
+  "bioChoiceBodyFace": "Sign in to Movera faster and more securely, without an SMS code. Your face is never stored by Movera, it stays on the phone.",
+  "@bioChoiceBodyFace": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID choice screen, rider app)."
+  },
+  "bioChoiceBodyFinger": "Sign in to Movera faster and more securely, without an SMS code. Your fingerprint is never stored by Movera, it stays on the phone.",
+  "@bioChoiceBodyFinger": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID choice screen, rider app)."
+  },
+  "bioChoicePrivacyLink": "About {method} and privacy…",
+  "@bioChoicePrivacyLink": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID choice screen, rider app).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioChoiceUseTitle": "Use {method}",
+  "@bioChoiceUseTitle": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID choice screen, rider app).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioChoiceNoTitle": "Don't use {method}",
+  "@bioChoiceNoTitle": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID choice screen, rider app).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioChoiceNoLine": "You can turn it on later in Settings.",
+  "@bioChoiceNoLine": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID choice screen, rider app)."
+  },
+  "bioChoiceLater": "Set up later in Settings",
+  "@bioChoiceLater": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID choice screen, rider app)."
+  },
+  "bioPrivacyText": "Movera never sees your face or fingerprint. The phone compares them itself and only unlocks a random key that exists only on this phone. Movera keeps only a checksum of the key, the phone type and the times.",
+  "@bioPrivacyText": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID choice screen, rider app)."
+  },
+  "bioWelcomeBack": "Welcome back",
+  "@bioWelcomeBack": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID sign-in block, rider app)."
+  },
+  "bioQuickButton": "Sign in with {method}",
+  "@bioQuickButton": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID sign-in block, rider app).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioOtherMethod": "Other method",
+  "@bioOtherMethod": {
+    "description": "v0.18.195 contract.json#biometricSignIn.texts (owner 2026-12-02 Face ID sign-in block, rider app)."
+  },
+  "bioDoneTitle": "Done!",
+  "@bioDoneTitle": {
+    "description": "Owner 2026-12-02: the choice screen after a successful scan, in place of the glyph (bold, black), about 1.5 s."
+  },
+  "bioDoneBodyFace": "Now you sign in with just your face.",
+  "@bioDoneBodyFace": {
+    "description": "Owner 2026-12-02: the green line under bioDoneTitle (face method)."
+  },
+  "bioDoneBodyFinger": "Now you sign in with just your fingerprint.",
+  "@bioDoneBodyFinger": {
+    "description": "The green line under bioDoneTitle on a fingerprint phone (the face line would be wrong there)."
+  },
+  "bioSigningIn": "Signing in…",
+  "@bioSigningIn": {
+    "description": "Owner 2026-12-02 (mockup-faceid-login-flow-wait.png): under the green spinner while the server signs in after the scan."
+  },
+  "bioSigningInCancel": "Cancel",
+  "@bioSigningInCancel": {
+    "description": "The white button under \"Signing in…\" (back to the sign-in screen); also the cancel button of the Android biometric prompt."
+  },
+  "bioSignInError": "Could not sign in. Try again.",
+  "@bioSignInError": {
+    "description": "The short line on the sign-in screen when the Face ID sign-in got no answer or a server error."
+  },
+  "bioSwitchFailed": "Could not turn on {method}. Try again.",
+  "@bioSwitchFailed": {
+    "description": "Fable round 3: the settings switch could not turn Face ID on (contract texts.switchFailed).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioScanLocked": "{method} is locked. Try again later or choose Another method.",
+  "@bioScanLocked": {
+    "description": "Fable round 3: the scan is locked after too many tries (contract texts.scanLocked).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioScanUnavailable": "{method} is not working right now. Choose Another method.",
+  "@bioScanUnavailable": {
+    "description": "Fable round 3: the phone's biometrics do not work right now (contract texts.scanUnavailable).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bioEnableReason": "Turn on quick sign-in to Movera",
+  "@bioEnableReason": {
+    "description": "Fable round 3 (item 30): the system prompt's reason when Face ID is turned on (iOS localizedReason, Android title)."
+  },
+  "bioScanFailed": "Could not open {method}. Try again or choose Another method.",
+  "@bioScanFailed": {
+    "description": "Fable round 4: the phone could not open the Face ID key (an error that is not a cancel, a lockout or broken hardware); contract texts.scanFailed.",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
   "dontMatchDriverAgain": "Don't match me with this driver again",
   "@dontMatchDriverAgain": {
     "description": "v0.18.43 §64 (fix job 10): tick on the rating at a low rating. The driver is never told."

@@ -41,6 +41,9 @@ const _dataFiles = {
 };
 
 const _allowed = <String, Set<String>>{
+  // v0.18.189 (contract.json#biometricSignIn.methodNames): Apple's product
+  // names, the same in every app language.
+  'Apple product names (v0.18.189)': {'Face ID', 'Touch ID'},
   // v0.18.192: the game's brand name, the same in every app language.
   'Movera Park brand (owner 2026-11-30)': {'Movera Park'},
   // Owner 2026-11-23 (games): Stockholm place names in quiz answers, the

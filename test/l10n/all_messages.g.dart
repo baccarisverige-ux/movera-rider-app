@@ -158,6 +158,47 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'minVersionTitle': l.minVersionTitle,
   'minVersionBody': l.minVersionBody,
   'minVersionUpdate': l.minVersionUpdate,
+  'bioOptInTitle': l.bioOptInTitle('<method>'),
+  'bioOptInBody': l.bioOptInBody,
+  'bioYes': l.bioYes,
+  'bioNotNow': l.bioNotNow,
+  'bioUnlockTitle': l.bioUnlockTitle,
+  'bioUnlockBody': l.bioUnlockBody('<method>'),
+  'bioUnlockButton': l.bioUnlockButton('<method>'),
+  'bioUseSms': l.bioUseSms,
+  'bioFailTitle': l.bioFailTitle('<method>'),
+  'bioFailBody': l.bioFailBody,
+  'bioRetry': l.bioRetry,
+  'bioChangedBody': l.bioChangedBody('<method>'),
+  'bioRevokedBody': l.bioRevokedBody('<method>'),
+  'bioSettingRow': l.bioSettingRow('<method>'),
+  'bioSystemReason': l.bioSystemReason,
+  'bioMethodFingerprint': l.bioMethodFingerprint,
+  'bioMethodFaceUnlock': l.bioMethodFaceUnlock,
+  'bioMethodBiometrics': l.bioMethodBiometrics,
+  'bioChoiceBack': l.bioChoiceBack,
+  'bioChoiceBodyFace': l.bioChoiceBodyFace,
+  'bioChoiceBodyFinger': l.bioChoiceBodyFinger,
+  'bioChoicePrivacyLink': l.bioChoicePrivacyLink('<method>'),
+  'bioChoiceUseTitle': l.bioChoiceUseTitle('<method>'),
+  'bioChoiceNoTitle': l.bioChoiceNoTitle('<method>'),
+  'bioChoiceNoLine': l.bioChoiceNoLine,
+  'bioChoiceLater': l.bioChoiceLater,
+  'bioPrivacyText': l.bioPrivacyText,
+  'bioWelcomeBack': l.bioWelcomeBack,
+  'bioQuickButton': l.bioQuickButton('<method>'),
+  'bioOtherMethod': l.bioOtherMethod,
+  'bioDoneTitle': l.bioDoneTitle,
+  'bioDoneBodyFace': l.bioDoneBodyFace,
+  'bioDoneBodyFinger': l.bioDoneBodyFinger,
+  'bioSigningIn': l.bioSigningIn,
+  'bioSigningInCancel': l.bioSigningInCancel,
+  'bioSignInError': l.bioSignInError,
+  'bioSwitchFailed': l.bioSwitchFailed('<method>'),
+  'bioScanLocked': l.bioScanLocked('<method>'),
+  'bioScanUnavailable': l.bioScanUnavailable('<method>'),
+  'bioEnableReason': l.bioEnableReason,
+  'bioScanFailed': l.bioScanFailed('<method>'),
   'dontMatchDriverAgain': l.dontMatchDriverAgain,
   'accountPausedTitle': l.accountPausedTitle,
   'accountBlockedTitle': l.accountBlockedTitle,
@@ -1999,6 +2040,21 @@ const messagePlaceholders = <String, List<String>>{
   'errTooManyWrongCodes': ['button'],
   'appVersionLine': ['version', 'build'],
   'appVersionOnly': ['version'],
+  'bioOptInTitle': ['method'],
+  'bioUnlockBody': ['method'],
+  'bioUnlockButton': ['method'],
+  'bioFailTitle': ['method'],
+  'bioChangedBody': ['method'],
+  'bioRevokedBody': ['method'],
+  'bioSettingRow': ['method'],
+  'bioChoicePrivacyLink': ['method'],
+  'bioChoiceUseTitle': ['method'],
+  'bioChoiceNoTitle': ['method'],
+  'bioQuickButton': ['method'],
+  'bioSwitchFailed': ['method'],
+  'bioScanLocked': ['method'],
+  'bioScanUnavailable': ['method'],
+  'bioScanFailed': ['method'],
   'accountPausedUntil': ['date'],
   'cancelCostsNow': ['amount'],
   'cancelNoShowCostsNow': ['amount'],
@@ -2561,6 +2617,88 @@ class _Exhaustive implements AppLocalizations {
   String get minVersionBody => '';
   @override
   String get minVersionUpdate => '';
+  @override
+  String bioOptInTitle(String method) => '';
+  @override
+  String get bioOptInBody => '';
+  @override
+  String get bioYes => '';
+  @override
+  String get bioNotNow => '';
+  @override
+  String get bioUnlockTitle => '';
+  @override
+  String bioUnlockBody(String method) => '';
+  @override
+  String bioUnlockButton(String method) => '';
+  @override
+  String get bioUseSms => '';
+  @override
+  String bioFailTitle(String method) => '';
+  @override
+  String get bioFailBody => '';
+  @override
+  String get bioRetry => '';
+  @override
+  String bioChangedBody(String method) => '';
+  @override
+  String bioRevokedBody(String method) => '';
+  @override
+  String bioSettingRow(String method) => '';
+  @override
+  String get bioSystemReason => '';
+  @override
+  String get bioMethodFingerprint => '';
+  @override
+  String get bioMethodFaceUnlock => '';
+  @override
+  String get bioMethodBiometrics => '';
+  @override
+  String get bioChoiceBack => '';
+  @override
+  String get bioChoiceBodyFace => '';
+  @override
+  String get bioChoiceBodyFinger => '';
+  @override
+  String bioChoicePrivacyLink(String method) => '';
+  @override
+  String bioChoiceUseTitle(String method) => '';
+  @override
+  String bioChoiceNoTitle(String method) => '';
+  @override
+  String get bioChoiceNoLine => '';
+  @override
+  String get bioChoiceLater => '';
+  @override
+  String get bioPrivacyText => '';
+  @override
+  String get bioWelcomeBack => '';
+  @override
+  String bioQuickButton(String method) => '';
+  @override
+  String get bioOtherMethod => '';
+  @override
+  String get bioDoneTitle => '';
+  @override
+  String get bioDoneBodyFace => '';
+  @override
+  String get bioDoneBodyFinger => '';
+  @override
+  String get bioSigningIn => '';
+  @override
+  String get bioSigningInCancel => '';
+  @override
+  String get bioSignInError => '';
+  @override
+  String bioSwitchFailed(String method) => '';
+  @override
+  String bioScanLocked(String method) => '';
+  @override
+  String bioScanUnavailable(String method) => '';
+  @override
+  String get bioEnableReason => '';
+  @override
+  String bioScanFailed(String method) => '';
   @override
   String get dontMatchDriverAgain => '';
   @override

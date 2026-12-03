@@ -38,7 +38,7 @@ void main() {
 
   test('the copy is contract v0.18.194', () {
     expect(contract['contract'], 'movera');
-    expect(contract['version'], '0.18.194');
+    expect(contract['version'], '0.18.195');
     expect(TripStateMachine.contractVersion, contract['version']);
   });
 

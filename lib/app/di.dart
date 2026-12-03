@@ -1,4 +1,9 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:movera_rider/core/realtime/call_events.dart';
+import 'package:movera_rider/core/auth/biometric/biometric_platform.dart';
+import 'package:movera_rider/core/auth/biometric/biometric_sign_in.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/core/app_update/ride_live_signal.dart';
 import 'package:movera_rider/features/calls/application/rider_trip_calls.dart';
@@ -158,6 +163,36 @@ class AppScope {
     push = environment.allowsMockTransport
         ? NoopPushService()
         : FirebasePushService(api: api, environment: environment);
+    // v0.18.189 (contract.json#biometricSignIn): Face ID sign-in on a live
+    // iPhone / Android build (never the web, the mock demo or a preview).
+    if (!environment.allowsMockTransport &&
+        !PreviewMode.current.active &&
+        !kIsWeb) {
+      BiometricSignIn.instance ??= BiometricSignIn(
+        api: api,
+        device: LocalAuthDevice(),
+        // Fable review 2026-12-02 (A1): Android behind a per-use Keystore key.
+        vault: defaultTargetPlatform == TargetPlatform.android
+            ? AndroidKeystoreVault()
+            : SecureBiometricVault(),
+        prefs: SecureBiometricPrefs(),
+        accessToken: tokens.readAccess,
+        // Fable review 2026-12-02 (A6): the masked number on every enrol.
+        currentPhone: () async {
+          final phone = (await api.get('/api/v1/rider/profile'))['phone'];
+          return phone is String ? phone : null;
+        },
+      );
+      // The install id goes on the next SMS / Apple / Google sign-in (S1).
+      unawaited(BiometricSignIn.instance!.installId());
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        unawaited(
+          BiometricSignIn.instance!.migrateVault(
+            dropLegacy: AndroidKeystoreVault.dropLegacy,
+          ),
+        );
+      }
+    }
 
     if (environment.isReleaseLike) {
       // Contract v0.16.0 (owner 2026-10-29, "Add automatic and add this in

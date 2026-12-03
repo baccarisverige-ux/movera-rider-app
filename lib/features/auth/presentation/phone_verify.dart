@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:movera_rider/features/auth/presentation/biometric/biometric_screens.dart';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -235,6 +236,11 @@ class _PhoneVerificationState extends State<PhoneVerification> {
       final result = await _auth.verifyOtp(challenge: challenge, code: code);
       if (!mounted) return;
       _ticker?.cancel();
+      // v0.18.189 / v0.18.195 (contract.json#biometricSignIn.apps.offer):
+      // after an SMS sign-in, the Face ID choice screen (at most twice per
+      // phone); the masked number for "Välkommen tillbaka".
+      await offerBiometricSignIn(context, phone: challenge.phone);
+      if (!mounted) return;
       if (result.isNewRider) {
         // Keeps the root gate mounted (see enterMoveraApp).
         showMoveraRoot(

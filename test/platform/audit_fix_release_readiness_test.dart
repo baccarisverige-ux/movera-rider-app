@@ -8,6 +8,8 @@ import 'package:movera_rider/core/maps/native_maps_config.dart';
 import 'package:movera_rider/core/web/web_maps_available.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 
+import '../contracts/contract_fixtures.dart' as fixtures;
+
 String _read(String path) => File(path).readAsStringSync();
 
 /// Share of pixels close to the Movera logo blue (#026ED9).
@@ -201,6 +203,17 @@ void main() {
         isTrue,
       );
       expect(plist, isNot(contains('<string>fetch</string>')));
+      // Face ID purpose string (contract v0.18.195 biometricSignIn.iosUsage; owner 2026-12-02 "Remove it": sign-in
+      // only, no payment sentence).
+      final faceId = RegExp(
+        r'<key>NSFaceIDUsageDescription</key>\s*<string>([^<]*)</string>',
+      ).firstMatch(plist)?.group(1);
+      expect(
+        faceId,
+        ((fixtures.contract['biometricSignIn'] as Map)['iosUsage']
+            as Map)['rider'],
+      );
+      expect(faceId, isNot(contains('payment')));
     });
 
     test('no broad Android storage permission', () {
