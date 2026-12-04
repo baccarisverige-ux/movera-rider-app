@@ -90,7 +90,7 @@ String? sentryNetErrorKind(Object? status, [Object? error]) {
   if (type.contains('socket') ||
       type.contains('clientexception') ||
       type.contains('connection') ||
-      result == 'offline') {
+      (error == null && result == 'offline')) {
     return 'connection';
   }
   return 'other';

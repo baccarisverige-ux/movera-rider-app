@@ -41,6 +41,16 @@ const _dataFiles = {
 };
 
 const _allowed = <String, Set<String>>{
+  // v0.18.201 (contract.json#sentryTest): never shown to users; the fixed
+  // Sentry test and network-error texts (allow.messages).
+  'never shown to users; Sentry test and network errors (v0.18.201)': {
+    'Movera Sentry test',
+    'Network error: timeout',
+    'Network error: connection',
+    'Network error: tls',
+    'Network error: server',
+    'Network error: other',
+  },
   // v0.18.196 (contract.json#sentry.allow): never shown to users; Sentry
   // allowlist (fixed safe error texts and OS / browser names).
   'never shown to users; Sentry allowlist (v0.18.196)': {
