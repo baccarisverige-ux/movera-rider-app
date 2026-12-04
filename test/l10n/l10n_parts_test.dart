@@ -126,21 +126,22 @@ void main() {
     // + 4 (Fable round 3: switch failed, locked, unavailable, enable reason);
     // + bioScanFailed (Fable round 4).
     // Owner 2026-12-03 (job-faster-pickup-text): searchRaiseBid text changed (fr shortened).
+    // v0.18.200 (busy category): + busyCategoryPill (ride area).
     // Owner 2026-12-03 (Movera Race, one game in the card): + the drive_games
     // area (raceName, raceClose and 6 driveGame* texts); - the 7 parkGame*
     // texts of the old Movera Park game (deleted, owner asked).
     const before = {
       'en': (
-        '39b3686e7f4520e1cc285b514d0e1e23e15c5f85527a09e90c493d9242c29dff',
-        2675,
+        '1d7612233d12ec7fb20cac78afeed4b2d3b18737d64563f6e1d4f891ed814fdd',
+        2677,
       ),
       'fr': (
-        'e60ab59ef3a94b1395ce90fad6f994bd75f16ff000929905e47f3222496984bc',
-        1994,
+        'e20f2ec22623fee0710a8d114e8c7a7ab88957b2f8ca029cc9dc1eb53708ae81',
+        1995,
       ),
       'sv': (
-        'f8be6740f6971bb1979ce33a7cf5999846ac510c2a835bd21025f76229920e5c',
-        1994,
+        '6b0594ed20490c2ffd47c5358ffd42fc8c11f9217b6889c4e7b9a5f032d6744c',
+        1995,
       ),
     };
     for (final lang in _langs) {
