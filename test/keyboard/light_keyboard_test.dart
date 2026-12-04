@@ -12,8 +12,8 @@ void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('Plan your ride field asks iOS for the light keyboard',
-      (tester) async {
+  testWidgets('Plan your ride field asks iOS for the light '
+      'keyboard', (tester) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
