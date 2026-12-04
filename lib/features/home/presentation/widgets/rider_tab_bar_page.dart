@@ -6,8 +6,8 @@ import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
 
 /// Owner 2026-12-04: the floating glass tab bar stays on the tab pages too
-/// (Payment, Schedule, Account), with [tab] selected, in the same place as on
-/// Home. The page's content ends above the bar with a soft fade, so nothing
+/// (Payment and Account; not Schedule, owner 2026-12-04), with [tab]
+/// selected, in the same place as on Home. The page's content ends above the bar with a soft fade, so nothing
 /// is ever behind or under it. A tab on the bar calls [onTab] with its index
 /// (the page then closes and Home opens that tab). While the keyboard is up
 /// the bar steps aside so it never covers a text field.
