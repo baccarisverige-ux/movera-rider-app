@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
+import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
@@ -13,9 +14,9 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Owner 2026-12-04 (TestFlight 51): "When I click Schedule (Förboka) the
-/// TAB BAR DISAPPEARS!" The floating tab bar stays on the Payment, Schedule
-/// and Account pages, with that tab selected, and the page content ends
-/// above it.
+/// TAB BAR DISAPPEARS!" The floating tab bar stays on the Payment and
+/// Account pages, with that tab selected, and the page content ends above
+/// it. Owner correction 2026-12-04: NOT on the Schedule (Förboka) page.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -64,11 +65,7 @@ void main() {
     return tester.widgetList<LiquidGlassNavRow>(rows).last;
   }
 
-  for (final (label, index) in [
-    ('Payment', 1),
-    ('Schedule', 2),
-    ('Account', 3),
-  ]) {
+  for (final (label, index) in [('Payment', 1), ('Account', 3)]) {
     testWidgets('tap $label: its page keeps the tab bar, $label selected', (
       tester,
     ) async {
@@ -124,11 +121,7 @@ void main() {
 
   // Owner 2026-12-04 (device): hold the glass ~300 ms, slide slowly to a
   // tab, lift -> that tab's page opens, exactly like a tap.
-  for (final (label, index) in [
-    ('Payment', 1),
-    ('Schedule', 2),
-    ('Account', 3),
-  ]) {
+  for (final (label, index) in [('Payment', 1), ('Account', 3)]) {
     testWidgets('hold, slow slide to $label and lift opens $label on Home', (
       tester,
     ) async {
@@ -157,4 +150,17 @@ void main() {
       await tearDownHome(tester);
     });
   }
+
+  // Owner correction 2026-12-04: the Schedule (Förboka) page has no tab bar.
+  testWidgets('tap Schedule: the Schedule page opens without the tab bar', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+    await tester.tap(find.text('Schedule').last);
+    await tester.pump();
+    await frames(tester, 12);
+    expect(find.byType(RoutePickerPage), findsOneWidget);
+    expect(find.byType(RiderTabBarPage), findsNothing);
+    await tearDownHome(tester);
+  });
 }
