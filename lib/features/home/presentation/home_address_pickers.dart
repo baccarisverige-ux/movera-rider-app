@@ -251,5 +251,4 @@ extension _HomeAddressPickers on _HomeState {
         return Icons.place_outlined;
     }
   }
-}import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
-
+}
