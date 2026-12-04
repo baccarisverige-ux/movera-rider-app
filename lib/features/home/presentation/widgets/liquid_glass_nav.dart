@@ -585,6 +585,33 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
                         ),
                       ),
                     ),
+                    // Owner 2026-12-04 (TestFlight): the glass is painted
+                    // UNDER the tabs, so the selected icon and label stay on
+                    // top of its near-opaque fill.
+                    Positioned(
+                      left: centre - lensWidth / 2,
+                      width: lensWidth,
+                      top: lensTop,
+                      height: lensHeight,
+                      child: IgnorePointer(
+                        child: AnimatedOpacity(
+                          opacity: lift,
+                          duration: MoveraDurations.micro,
+                          child: Transform.scale(
+                            key: const ValueKey('liquid-glass-stretch'),
+                            scaleX: (1 + stretch) * (0.92 + 0.08 * lift),
+                            scaleY: (1 - stretch * 0.5) * (0.92 + 0.08 * lift),
+                            child: _GlassLens(
+                              key: const ValueKey('liquid-glass-lens'),
+                              radius: lensHeight / 2,
+                              // Owner 2026-11-02: the same glass with the
+                              // sheet open as with it down.
+                              strength: kGlassAlways ? 0 : 1 - floating,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                     Row(
                       children: [
                         for (var i = 0; i < count; i++)
@@ -616,30 +643,6 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
                             ),
                           ),
                       ],
-                    ),
-                    Positioned(
-                      left: centre - lensWidth / 2,
-                      width: lensWidth,
-                      top: lensTop,
-                      height: lensHeight,
-                      child: IgnorePointer(
-                        child: AnimatedOpacity(
-                          opacity: lift,
-                          duration: MoveraDurations.micro,
-                          child: Transform.scale(
-                            key: const ValueKey('liquid-glass-stretch'),
-                            scaleX: (1 + stretch) * (0.92 + 0.08 * lift),
-                            scaleY: (1 - stretch * 0.5) * (0.92 + 0.08 * lift),
-                            child: _GlassLens(
-                              key: const ValueKey('liquid-glass-lens'),
-                              radius: lensHeight / 2,
-                              // Owner 2026-11-02: the same glass with the
-                              // sheet open as with it down.
-                              strength: kGlassAlways ? 0 : 1 - floating,
-                            ),
-                          ),
-                        ),
-                      ),
                     ),
                   ],
                 ),
