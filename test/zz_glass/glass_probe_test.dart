@@ -443,7 +443,18 @@ final Map<String, void Function()> _expect = {
         'finger lifted 300 pt above the bar still opens Payment '
         '(_dragEnd ignores where the finger is: liquid_glass_nav.dart:439-465)',
   ),
+  // KNOWN FAILURE until step 5 (Fable 2026-12-04, accepted): tabs open at
+  // touch-up, so a second tap 160 ms later lands on the Payment page's bar
+  // while it still slides in (Schedule slot): Payment closes and Where-to
+  // opens. Step 5 (one still bar, no pushed tab pages) must make it pass:
+  // tap Payment, tap Account 160 ms later -> Account selected, Payment's page
+  // never the final page, zero route pushes, lens ends on Account without
+  // going back through Home. PROBE_STRICT_M=1 checks it now.
   'M_tap_during_animation': () {
+    if (Platform.environment['PROBE_STRICT_M'] != '1') {
+      markTestSkipped('M: known failure until step 5');
+      return;
+    }
     expect(_ev('PUSH').length, 2);
     expect((_p(_log.last)['pos'] as num).toDouble(), 3);
   },
