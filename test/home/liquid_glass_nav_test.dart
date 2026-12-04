@@ -337,7 +337,11 @@ void main() {
     expect(taps, ['Payment']);
   });
 
-  testWidgets('glass colours are unchanged', (tester) async {
+  // Owner 2026-12-04: the inside of the glass is lighter; the rim, the
+  // rainbow edge, the shadow and the sizes stay as they were.
+  testWidgets('glass fill is lighter, rim and shadow unchanged', (
+    tester,
+  ) async {
     await _pump(tester, taps: []);
     final boxes = tester
         .widgetList<DecoratedBox>(
@@ -348,16 +352,33 @@ void main() {
     final gradient =
         boxes.firstWhere((d) => d.gradient != null).gradient! as LinearGradient;
     expect(gradient.colors, [
-      Colors.white.withValues(alpha: 0.70 * 0.9),
-      const Color(0xFFE8ECEF).withValues(alpha: 0.45 * 0.9),
-      const Color(0xFFD9DFE4).withValues(alpha: 0.55 * 0.9),
+      Colors.white.withValues(alpha: 0.88 * 0.9),
+      const Color(0xFFF6F8F9).withValues(alpha: 0.62 * 0.9),
+      const Color(0xFFEEF1F4).withValues(alpha: 0.70 * 0.9),
     ]);
+    // Lighter than before at every stop (more white, more opaque).
+    expect(gradient.colors[0].a, greaterThan(0.70 * 0.9));
+    expect(gradient.colors[1].a, greaterThan(0.45 * 0.9));
+    expect(gradient.colors[2].a, greaterThan(0.55 * 0.9));
+    final lens = tester.getSize(_lens);
+    expect(lens.width, closeTo(84, 0.5), reason: 'size unchanged');
+    expect(lens.height, closeTo(56, 0.5), reason: 'size unchanged');
     final shadow = boxes.firstWhere((d) => d.boxShadow != null).boxShadow!;
     expect(shadow.first.color, Colors.black.withValues(alpha: 0.16));
     expect(shadow.first.blurRadius, 16);
     expect(shadow.first.offset, const Offset(0, 6));
     final rim = boxes.firstWhere((d) => d.border != null).border! as Border;
     expect(rim.top.color, Colors.white.withValues(alpha: 0.9));
+    expect(rim.top.width, 1);
+    expect(kGlassRimColors, const [
+      Color(0x00FFFFFF),
+      Color(0x5500C2FF),
+      Color(0x55FF4FD8),
+      Color(0x55FFD24F),
+      Color(0x00FFFFFF),
+      Color(0x4400C2FF),
+      Color(0x00FFFFFF),
+    ]);
   });
 
   for (final f in [1.0, 0.5, 0.0]) {

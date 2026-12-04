@@ -702,14 +702,18 @@ class _GlassLens extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
+              // Owner 2026-12-04 ("inside the glass looks too dark, make it
+              // less"): a lighter, whiter fill; the rim, shadow, sizes and
+              // motion are unchanged. Before: white 0.70, 0xFFE8ECEF 0.45,
+              // 0xFFD9DFE4 0.55 (each x kGlassFrost).
               colors: [
-                Colors.white.withValues(alpha: 0.70 * kGlassFrost),
+                Colors.white.withValues(alpha: 0.88 * kGlassFrost),
                 const Color(
-                  0xFFE8ECEF,
-                ).withValues(alpha: (0.45 + tint) * kGlassFrost),
+                  0xFFF6F8F9,
+                ).withValues(alpha: (0.62 + tint) * kGlassFrost),
                 const Color(
-                  0xFFD9DFE4,
-                ).withValues(alpha: (0.55 + tint) * kGlassFrost),
+                  0xFFEEF1F4,
+                ).withValues(alpha: (0.70 + tint) * kGlassFrost),
               ],
             ),
           ),
@@ -747,6 +751,18 @@ class _GlassLens extends StatelessWidget {
   }
 }
 
+/// The faint rainbow edge of the glass (owner 2026-12-04: keep it as is).
+@visibleForTesting
+const List<Color> kGlassRimColors = [
+  Color(0x00FFFFFF),
+  Color(0x5500C2FF),
+  Color(0x55FF4FD8),
+  Color(0x55FFD24F),
+  Color(0x00FFFFFF),
+  Color(0x4400C2FF),
+  Color(0x00FFFFFF),
+];
+
 class _RainbowRim extends CustomPainter {
   const _RainbowRim({required this.radius});
 
@@ -759,15 +775,7 @@ class _RainbowRim extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4
       ..shader = SweepGradient(
-        colors: [
-          const Color(0x00FFFFFF),
-          const Color(0x5500C2FF),
-          const Color(0x55FF4FD8),
-          const Color(0x55FFD24F),
-          const Color(0x00FFFFFF),
-          const Color(0x4400C2FF),
-          const Color(0x00FFFFFF),
-        ],
+        colors: kGlassRimColors,
       ).createShader(rect);
     canvas.drawRRect(
       RRect.fromRectAndRadius(rect.deflate(1.2), Radius.circular(radius - 1)),
