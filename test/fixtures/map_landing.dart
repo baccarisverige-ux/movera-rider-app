@@ -22,6 +22,9 @@ double _my(double lat) {
   return 0.5 - math.log((1 + s) / (1 - s)) / (4 * math.pi);
 }
 
+/// Screen points of the pins of the latest [landingProblems] call.
+List<Offset> landed = const [];
+
 /// What is wrong with the landing (empty: every pin with its bubble and
 /// every road point lies inside [free]). [map] is the map widget's size.
 List<String> landingProblems({
@@ -44,11 +47,20 @@ List<String> landingProblems({
   final scale = 256 * math.pow(2, pose.zoom);
   final cx = _mx(pose.target.longitude);
   final cy = _my(pose.target.latitude);
+  double dxOf(GeoPoint p) {
+    var d = _mx(p.longitude) - cx;
+    // The short way round the 180° meridian.
+    if (d > 0.5) d -= 1;
+    if (d < -0.5) d += 1;
+    return d;
+  }
+
   Offset px(GeoPoint p) => Offset(
-    map.width / 2 + (_mx(p.longitude) - cx) * scale,
+    map.width / 2 + dxOf(p) * scale,
     map.height / 2 + (_my(p.latitude) - cy) * scale,
   );
   final bad = <String>[];
+  landed = [for (final p in pins) px(p)];
   for (final pin in pins) {
     final o = px(pin);
     final room = Rect.fromLTRB(

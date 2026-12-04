@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/animation.dart' show Curve;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/core/maps/camera_mode.dart';
 import 'package:movera_rider/core/maps/camera_tilt.dart';
@@ -142,6 +143,7 @@ class GoogleMapProvider implements MapProvider {
     double padding = 56,
     bool follow = false,
     Duration? duration,
+    Curve? curve,
   }) async {
     debugLastFitDuration = duration;
     debugOnFitBounds?.call(activeOwner, a, b);
@@ -180,6 +182,7 @@ class GoogleMapProvider implements MapProvider {
           fitted,
           duration:
               duration ?? (follow ? cameraEaseDuration : cameraFlightDuration),
+          curve: duration == null ? null : curve,
         );
         return;
       }

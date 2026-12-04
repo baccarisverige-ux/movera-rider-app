@@ -1,7 +1,8 @@
 // Rider job 3 (trip zoom), owner 2026-12-04: every zoom lands in the right
-// place (pin sizes: test/fixtures/map_landing.dart): the route and both pins (with the time bubble) fully inside the
-// free map above the sheet at every stop, under the top bar, never under
-// the sheet. Pure maths: selectRideCameraFit -> the camera pose the map
+// place (pin sizes: test/fixtures/map_landing.dart): the route and both
+// pins (with the time bubble) fully inside the free map above the sheet at
+// the low and middle stops, under the top bar, never under the sheet. The
+// full stop keeps the middle stop's camera (Fable step 2a). Pure maths: selectRideCameraFit -> the camera pose the map
 // provider computes from it (tiltedFitCamera, flat) -> screen pixels.
 import 'dart:math' as math;
 
@@ -16,8 +17,7 @@ import '../fixtures/map_landing.dart';
 const double insetTop = 62;
 const double insetBottom = 34;
 
-/// Address bar under the status bar (select_ride.dart _searchBarObstruction);
-/// it slides away at the full stop.
+/// Address bar under the status bar (select_ride.dart _searchBarObstruction).
 const double searchBar = 76;
 
 /// Sheet stops, mirrored from select_ride_sheet_control.dart (no promotion):
@@ -83,32 +83,38 @@ final routes = <_Route>[
   ),
 ];
 
+({GeoPoint southwest, GeoPoint northeast, double padding}) _fitAt(
+  _Route r,
+  Size screen,
+  Map<String, double> s,
+  double sheet,
+) => selectRideCameraFit(
+  pickup: r.pickup,
+  destination: r.destination,
+  mapWidth: screen.width,
+  mapHeight: screen.height - s['low']!,
+  bottomObstruction:
+      selectRideFramingSheet(sheet: sheet, middle: s['middle']!) - s['low']!,
+  topObstruction: insetTop + searchBar,
+  route: r.road,
+);
+
 void main() {
   for (final screen in const [Size(390, 844), Size(402, 874)]) {
     final s = stops(screen);
     final mapHeight = screen.height - s['low']!;
-    for (final stop in s.entries) {
-      final slide = stop.key == 'full' ? 1.0 : 0.0;
-      final topBar = insetTop + searchBar * (1 - slide);
+    final name = '${screen.width.toInt()}x${screen.height.toInt()}';
+    for (final stop in ['low', 'middle']) {
       final free = Rect.fromLTRB(
         0,
-        topBar,
+        insetTop + searchBar,
         screen.width,
-        screen.height - stop.value,
+        screen.height - s[stop]!,
       );
       for (final r in routes) {
-        test('${screen.width.toInt()}x${screen.height.toInt()} ${stop.key} '
-            '${r.name}: route and pins land in the free map', () {
-          final fit = selectRideCameraFit(
-            pickup: r.pickup,
-            destination: r.destination,
-            mapHeight: mapHeight,
-            bottomObstruction: stop.value - s['low']!,
-            topObstruction: insetTop + searchBar,
-            route: r.road,
-          );
+        test('$name $stop ${r.name}: route and pins land in the free map', () {
           final bad = landingProblems(
-            fit: fit,
+            fit: _fitAt(r, screen, s, s[stop]!),
             map: Size(screen.width, mapHeight),
             free: free,
             pins: [r.pickup, r.destination],
@@ -118,5 +124,66 @@ void main() {
         });
       }
     }
+    // Fable: the full stop has no framing of its own (middle's).
+    for (final r in routes) {
+      test('$name full ${r.name}: same camera as the middle stop', () {
+        final full = _fitAt(r, screen, s, s['full']!);
+        final middle = _fitAt(r, screen, s, s['middle']!);
+        String key(GeoPoint p) => '${p.latitude},${p.longitude}';
+        expect(key(full.southwest), key(middle.southwest));
+        expect(key(full.northeast), key(middle.northeast));
+        expect(full.padding, middle.padding);
+      });
+    }
+
+    final middleFree = Rect.fromLTRB(
+      0,
+      insetTop + searchBar,
+      screen.width,
+      screen.height - s['middle']!,
+    );
+    test('$name middle: a very long route (city -> Arlanda, 36 km) stays '
+        'readable', () {
+      const r = _Route(
+        'city -> Arlanda',
+        GeoPoint(59.3326, 18.0649),
+        GeoPoint(59.6519, 17.9186),
+      );
+      final bad = landingProblems(
+        fit: _fitAt(r, screen, s, s['middle']!),
+        map: Size(screen.width, mapHeight),
+        free: middleFree,
+        pins: [r.pickup, r.destination],
+      );
+      expect(bad, isEmpty, reason: '$bad');
+      // R-007: never a dot. The route fills the free height left by the
+      // pin room (within a pixel).
+      final tall = (landed[0].dy - landed[1].dy).abs();
+      expect(tall, greaterThan(middleFree.height - 80 - 6 - 1));
+      expect(tall, greaterThan(100));
+    });
+
+    test('$name middle: a route across the 180° meridian lands short way '
+        'round', () {
+      const r = _Route(
+        'across 180°',
+        GeoPoint(-17.30, 179.80),
+        GeoPoint(-17.20, -179.85),
+      );
+      final fit = _fitAt(r, screen, s, s['middle']!);
+      expect(
+        fit.southwest.longitude,
+        greaterThan(fit.northeast.longitude),
+        reason: 'bounds cross the meridian (west edge east of the east edge)',
+      );
+      final bad = landingProblems(
+        fit: fit,
+        map: Size(screen.width, mapHeight),
+        free: middleFree,
+        pins: [r.pickup, r.destination],
+      );
+      expect(bad, isEmpty, reason: '$bad');
+      expect((landed[0].dx - landed[1].dx).abs(), greaterThan(100));
+    });
   }
 }
