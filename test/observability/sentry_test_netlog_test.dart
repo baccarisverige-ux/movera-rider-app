@@ -18,6 +18,16 @@ final Map<String, dynamic> _contract =
     jsonDecode(File('contracts/contract.json').readAsStringSync())
         as Map<String, dynamic>;
 
+/// The release workflows (data, read outside the test bodies).
+final Map<String, String> _releaseWorkflows = {
+  for (final f in const [
+    'ios-testflight.yml',
+    'android-release-signing.yml',
+    'publish-web-live.yml',
+  ])
+    f: File('.github/workflows/$f').readAsStringSync(),
+};
+
 const _dsn = 'https://k@o1.ingest.de.sentry.io/1';
 
 void main() {
@@ -221,12 +231,7 @@ void main() {
   });
 
   test('release workflows run the DSN check and pass the trimmed DSN', () {
-    for (final f in const [
-      'ios-testflight.yml',
-      'android-release-signing.yml',
-      'publish-web-live.yml',
-    ]) {
-      final y = File('.github/workflows/$f').readAsStringSync();
+    for (final MapEntry(key: f, value: y) in _releaseWorkflows.entries) {
       expect(y, contains('sh tool/check_sentry_dsn.sh release'), reason: f);
       expect(y, isNot(contains(r'SENTRY_DSN="${SENTRY_DSN:-}"')), reason: f);
     }
