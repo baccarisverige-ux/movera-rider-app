@@ -380,6 +380,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'navHome': l.navHome,
   'navPayment': l.navPayment,
   'navScheduleRide': l.navScheduleRide,
+  'navScheduleTab': l.navScheduleTab,
   'navAccount': l.navAccount,
   'addAStop': l.addAStop,
   'advancePlanAhead': l.advancePlanAhead,
@@ -1395,6 +1396,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'checkingYourAreaRetry': l.checkingYourAreaRetry,
   'waitingPausedDriverAway': l.waitingPausedDriverAway,
   'stopWaitingPausedDriverAway': l.stopWaitingPausedDriverAway,
+  'busyCategoryPill': l.busyCategoryPill,
   'rcYes': l.rcYes,
   'rcNo': l.rcNo,
   'rcNotSure': l.rcNotSure,
@@ -3061,6 +3063,8 @@ class _Exhaustive implements AppLocalizations {
   String get navPayment => '';
   @override
   String get navScheduleRide => '';
+  @override
+  String get navScheduleTab => '';
   @override
   String get navAccount => '';
   @override
@@ -5091,6 +5095,8 @@ class _Exhaustive implements AppLocalizations {
   String get waitingPausedDriverAway => '';
   @override
   String get stopWaitingPausedDriverAway => '';
+  @override
+  String get busyCategoryPill => '';
   @override
   String get rcYes => '';
   @override

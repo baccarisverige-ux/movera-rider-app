@@ -1,3 +1,4 @@
+import 'package:movera_rider/core/config/busy_label_settings.dart';
 import 'package:movera_rider/core/config/searching_sheet_settings.dart';
 import 'package:movera_rider/core/config/live_data_only.dart';
 import 'package:movera_rider/core/contracts/cancel_fee.dart';
@@ -139,6 +140,7 @@ class RiderAppConfig {
     this.tipRules = const TipRules(),
     this.liveLocation = const LiveLocationSettings(),
     this.searchingSheet = const SearchingSheetSettings(),
+    this.busyLabel = const BusyLabelSettings(),
   });
 
   /// Built-in defaults for a field neither the document nor its fallback
@@ -217,6 +219,10 @@ class RiderAppConfig {
   /// Contract v0.18.192 `searchingSheet` (owner 2026-11-30): the searching
   /// sheet cards, auto-advance, game switch and popup picture of the zone.
   final SearchingSheetSettings searchingSheet;
+
+  /// Contract v0.18.200 `busyLabel` (owner 2026-12-03 "Busy but still can
+  /// book"): the grey busy pill on Choose your ride (switch, sv/fr/en text).
+  final BusyLabelSettings busyLabel;
 
   /// ISO 3166 country of the zone (`SE`, `FR`, `TN`).
   final String country;
@@ -477,6 +483,7 @@ class RiderAppConfig {
           : fallback?.reservationsOn ?? true,
       liveLocation: LiveLocationSettings.fromWire(raw['liveLocation']),
       searchingSheet: SearchingSheetSettings.fromWire(raw['searchingSheet']),
+      busyLabel: BusyLabelSettings.fromWire(raw['busyLabel']),
       pickupSpotsOn: switch (booking) {
         {'pickupSpots': {'on': final bool on}} => on,
         _ => true,

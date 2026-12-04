@@ -24,6 +24,7 @@ class RideQuote {
     this.tripSeconds,
     this.routePolyline,
     this.pickupEtaSeconds,
+    this.availability,
   });
 
   final String id;
@@ -81,6 +82,15 @@ class RideQuote {
   /// category; null when no driver is online or from an older server.
   final int? pickupEtaSeconds;
 
+  /// v0.18.200 (contract.json#busyCategory, owner 2026-12-03 "Busy but still
+  /// can book"): the server's word for this category right now; null from an
+  /// older server (the row then looks as before).
+  final QuoteAvailability? availability;
+
+  /// Busy = no free driver of the category now. A ride booked for later
+  /// ([pickupAt] set) is never busy; `unknown` and null are not busy.
+  bool get isBusy => availability == QuoteAvailability.busy && pickupAt == null;
+
   /// [pickupEtaSeconds] in whole minutes (at least 1), or null.
   int? get pickupMinutes {
     final seconds = pickupEtaSeconds;
@@ -130,4 +140,19 @@ class SamePointWarning {
     }
     return null;
   }
+}
+
+/// v0.18.200 `Quote.availability` (contract.json#busyCategory).
+enum QuoteAvailability {
+  available,
+  busy,
+  unknown;
+
+  /// The wire word, or null for an absent or unknown one (older server).
+  static QuoteAvailability? fromWire(Object? raw) => switch (raw) {
+    'available' => QuoteAvailability.available,
+    'busy' => QuoteAvailability.busy,
+    'unknown' => QuoteAvailability.unknown,
+    _ => null,
+  };
 }
