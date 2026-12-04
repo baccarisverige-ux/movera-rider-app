@@ -121,4 +121,40 @@ void main() {
     expect(tapped, [3], reason: 'the selected tab does nothing');
     await tester.pumpAndSettle();
   });
+
+  // Owner 2026-12-04 (device): hold the glass ~300 ms, slide slowly to a
+  // tab, lift -> that tab's page opens, exactly like a tap.
+  for (final (label, index) in [
+    ('Payment', 1),
+    ('Schedule', 2),
+    ('Account', 3),
+  ]) {
+    testWidgets('hold, slow slide to $label and lift opens $label on Home', (
+      tester,
+    ) async {
+      await pumpHome(tester);
+      final from = tester.getCenter(find.text('Home').last);
+      final to = tester.getCenter(find.text(label).last);
+      final gesture = await tester.startGesture(from);
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      const steps = 40;
+      for (var i = 1; i <= steps; i++) {
+        await gesture.moveTo(Offset.lerp(from, to, i / steps)!);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pump(const Duration(milliseconds: 100));
+      await gesture.up();
+      await tester.pump();
+      await frames(tester, 12);
+      expect(
+        find.byType(RiderTabBarPage),
+        findsOneWidget,
+        reason: 'lifting the glass on $label opens its page',
+      );
+      expect(topBar(tester).selectedIndex, index);
+      await tearDownHome(tester);
+    });
+  }
 }
