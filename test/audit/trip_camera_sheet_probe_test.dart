@@ -202,22 +202,6 @@ Future<_Win> _watch(
   return w;
 }
 
-String _verdict(_Win w, {required bool cameraExpected}) {
-  final during = w.camFrames
-      .where((f) => w.lastSheetMove >= 0 && f <= w.lastSheetMove)
-      .length;
-  final after = w.camFrames
-      .where((f) => w.lastSheetMove < 0 || f > w.lastSheetMove)
-      .toList();
-  final ok = during == 0 && (!cameraExpected || after.isNotEmpty);
-  final delay = after.isEmpty || w.lastSheetMove < 0
-      ? '-'
-      : '${(after.first - w.lastSheetMove) * 16} ms after settle';
-  return 'camera ${w.camFrames.length} (during sheet move/finger: $during, '
-      'after settle: ${after.length}, first $delay) | '
-      '${ok ? 'PASS' : 'FAIL'}';
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -767,7 +751,7 @@ void main() {
     RideStatus.approachingDropoff,
   ]) {
     testWidgets('TRIP ${s.name}: driver fixes while the finger holds the '
-        'sheet never move the camera; one re-fit after the settle', (t) async {
+        'sheet never move the camera; it leaves at the release', (t) async {
       final feed = await openTrip(t, s);
       _hookCamera();
       double top() => tripTop(t);
@@ -792,7 +776,17 @@ void main() {
       await g.up();
       w.fingerUp = _frame;
       await _watch(t, top, 'trip-${s.name} release', frames: 90, into: w);
-      final v = _verdict(w, cameraExpected: true);
+      // Rider job 3 (Fable 2d): the camera leaves with the sheet at the
+      // release (one command in that frame), then at most one re-fit after
+      // the settle for the driver fixes held back meanwhile.
+      final after = _cmds.where((c) => c.frame >= w.fingerUp).toList();
+      final ok =
+          after.isNotEmpty &&
+          after.first.frame - w.fingerUp <= 1 &&
+          after.length <= 2;
+      final v =
+          'commands ${after.length} (frames ${after.map((c) => c.frame)}) '
+          '| ${ok ? 'PASS' : 'FAIL'}';
       _rows.add(
         'TRIP ${s.name}: drag held 1.6 s with 4 driver fixes, '
         'release | sheet 1:1 then snaps | held: $held | $v',
@@ -955,7 +949,8 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 450)),
     );
     feed.fix(RideStatus.driverAssigned, d, 59.321, 18.08);
-    await _watch(t, top, 'trip-2d fix glide', frames: 30);
+    // Still inside the 360 ms glide.
+    await _watch(t, top, 'trip-2d fix glide', frames: 18);
     final duringGlide = _cmds.where((c) => c.frame >= release).length;
     await t.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 450)),

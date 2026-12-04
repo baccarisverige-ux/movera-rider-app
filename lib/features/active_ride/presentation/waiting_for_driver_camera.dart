@@ -27,7 +27,6 @@ bool driverMarkerEases = !kIsWeb;
 /// buttons ([topInset] + 8 + 48) and the sheet are covered, the full stop
 /// keeps the [middle] stop's framing, room is kept for the pins (65 / 80 /
 /// 65 / 6). Pass to fitBounds with the returned padding (0).
-// TODO(job3-2d): stub until the trip fit lands (tests first).
 ({GeoPoint southwest, GeoPoint northeast, double padding}) waitingSheetFit({
   required GeoPoint driver,
   required GeoPoint target,
@@ -35,12 +34,22 @@ bool driverMarkerEases = !kIsWeb;
   required double topInset,
   required double sheet,
   required double middle,
-}) => waitingCameraFit(
-  a: driver,
-  b: target,
-  viewportHeight: viewport.height,
-  bottomObstruction: math.min(sheet, viewport.height * 0.75),
-);
+}) {
+  final bounds = viewportBoundsFor(
+    points: [driver, target],
+    viewport: viewport,
+    covered: EdgeInsets.only(
+      top: topInset + waitingTopButtons,
+      bottom: math.min(sheet, middle),
+    ),
+    markerRoom: const EdgeInsets.fromLTRB(65, 80, 65, 6),
+  );
+  return (southwest: bounds.southwest, northeast: bounds.northeast, padding: 0);
+}
+
+/// The safety button row over the trip map under the status bar
+/// (top + 8, about 48 tall).
+const double waitingTopButtons = 8 + 48;
 
 /// D-018: bounds and uniform padding that frame [a] and [b] above a bottom
 /// obstruction (the sheet) instead of padding every side by its height.

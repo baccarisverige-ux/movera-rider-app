@@ -49,6 +49,21 @@ extension _WaitingLayout on _WaitingForDriverState {
     );
   }
 
+  /// Rider job 3 (Fable 2d): at the release the camera leaves for the stop
+  /// the sheet will land on (the same choice the physics makes), framed as
+  /// the middle stop at most.
+  void _fitForRelease(SheetDragEndNotification n, MediaQueryData media) {
+    final offset = _sheetController.metrics?.offset;
+    if (offset == null) return;
+    // smooth_sheets 1.2 flips the drag's velocity into the sheet's own:
+    // velocityY > 0 grows the sheet (a drag down gives about -2500), which
+    // is what the snap grid takes.
+    final target = MoveraSnapGrid(
+      snaps: _snaps(media),
+    ).targetFor(offset, n.dragDetails.velocityY);
+    _mapKey.currentState?.fitForSheet(math.min(target, _minSheet(media)));
+  }
+
   /// job-rider-sheet-drag: the physics says the sheet landed (after the
   /// release and its spring, with the light haptic).
   void _onSheetLanded() {
