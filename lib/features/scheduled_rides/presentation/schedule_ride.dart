@@ -593,6 +593,12 @@ class _ScheduleRideState extends State<ScheduleRide> {
               _suggester.type(value);
             },
             textInputAction: MoveraKeyboard.action,
+            // Owner 2026-12-04 (done key everywhere): done on the pickup still
+            // moves on to the drop-off without closing the keyboard, as the
+            // old next key did.
+            onEditingComplete: controller == _dropoffController
+                ? null
+                : () => FocusScope.of(context).nextFocus(),
             style: GoogleFonts.poppins(
               color: _scheduleInk,
               fontSize: 13.5,
