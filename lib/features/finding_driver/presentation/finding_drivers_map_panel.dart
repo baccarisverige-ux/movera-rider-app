@@ -376,7 +376,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
                 cards: sheet.shown,
                 lang: lang,
                 autoAdvanceSeconds: sheet.autoAdvanceSeconds,
-                swipeBlocked: MoveraRace.capturingHorizontal,
+                swipeBlocked: _race.capturing,
                 onAction: _cardAction,
               ),
             ),

@@ -90,7 +90,7 @@ class _RideSheetCardStackState extends State<RideSheetCardStack> {
           cards: sheet.shown,
           lang: Localizations.localeOf(context).languageCode,
           autoAdvanceSeconds: sheet.autoAdvanceSeconds,
-          swipeBlocked: MoveraRace.capturingHorizontal,
+          swipeBlocked: _race.capturing,
           onAction: _action,
         ),
       ),

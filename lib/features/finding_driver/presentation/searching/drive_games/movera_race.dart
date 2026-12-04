@@ -26,6 +26,10 @@ class MoveraRaceController extends ChangeNotifier {
   static const bestKey = 'race';
 
   final FilbyteEngine engine;
+
+  /// True only while a round plays: this game's card stack swipeBlocked.
+  /// One per game (a stack of another screen never hears it).
+  final ValueNotifier<bool> capturing = ValueNotifier<bool>(false);
   bool _open = false;
   bool _disposed = false;
   int _best = 0;
@@ -60,7 +64,7 @@ class MoveraRaceController extends ChangeNotifier {
     _open = false;
     engine.phase = DriveRoundPhase.ready;
     _phase = DriveRoundPhase.ready;
-    MoveraRace.capturingHorizontal.value = false;
+    capturing.value = false;
     _notify();
   }
 
@@ -69,8 +73,7 @@ class MoveraRaceController extends ChangeNotifier {
   void _onEngine() {
     if (engine.phase == _phase) return;
     _phase = engine.phase;
-    MoveraRace.capturingHorizontal.value =
-        _open && _phase == DriveRoundPhase.playing;
+    capturing.value = _open && _phase == DriveRoundPhase.playing;
     if (_phase == DriveRoundPhase.over) {
       DriveGameBest.offer(bestKey, engine.coins).then((b) {
         _best = b;
@@ -85,7 +88,9 @@ class MoveraRaceController extends ChangeNotifier {
     _disposed = true;
     engine.removeListener(_onEngine);
     engine.dispose();
-    MoveraRace.capturingHorizontal.value = false;
+    // No write here: a write during unmount would rebuild a stack while the
+    // tree is locked. The stack drops its listener when it goes.
+    capturing.dispose();
     super.dispose();
   }
 }
@@ -94,6 +99,9 @@ class MoveraRaceController extends ChangeNotifier {
 bool moveraRaceFrontIsGame(GlobalKey stackKey, List<String> ids) {
   final state = _findStack(stackKey);
   if (state == null) return false;
+  // At rest only: while a change runs (auto-advance, spring) index still
+  // names the card that is leaving.
+  if (!state.atRest) return false;
   final i = state.index;
   return i >= 0 && i < ids.length && ids[i] == 'game';
 }
@@ -127,7 +135,7 @@ SearchingCardStackState? _findStack(GlobalKey key) {
 /// Before the start and after game over the cards' own left/right swipe
 /// works from ANY point of the card (the game closes as the swipe starts);
 /// while a round plays the stack is blocked (swipeBlocked =
-/// [MoveraRace.capturingHorizontal]) and the game steers from any point.
+/// [MoveraRaceController.capturing]) and the game steers from any point.
 /// Vertical drags are taken by neither: the sheet moves.
 class MoveraRaceInCard extends StatefulWidget {
   const MoveraRaceInCard({
@@ -135,16 +143,20 @@ class MoveraRaceInCard extends StatefulWidget {
     required this.race,
     required this.stackKey,
     required this.stack,
+    this.cardHeight = 360,
   });
 
   final MoveraRaceController race;
+
+  /// The stack's cardHeight (its cards are full width, this tall).
+  final double cardHeight;
 
   /// A key at or above the SearchingCardStack (e.g. the sheet's measuring
   /// KeyedSubtree): the stack's state is found under it.
   final GlobalKey stackKey;
 
   /// The SearchingCardStack (built with swipeBlocked:
-  /// MoveraRace.capturingHorizontal).
+  /// race.capturing).
   final Widget stack;
 
   @override
@@ -153,7 +165,11 @@ class MoveraRaceInCard extends StatefulWidget {
 
 class _MoveraRaceInCardState extends State<MoveraRaceInCard> {
   final GlobalKey _self = GlobalKey();
-  Rect? _card;
+
+  /// Ticks on every frame the cards move: the game re-lays itself over the
+  /// front card in that same frame.
+  final _Relayout _relayout = _Relayout();
+  Animation<double>? _motion;
   Offset? _down;
 
   @override
@@ -174,46 +190,47 @@ class _MoveraRaceInCardState extends State<MoveraRaceInCard> {
   @override
   void dispose() {
     widget.race.removeListener(_onRace);
+    _motion?.removeListener(_relayout.tick);
+    _relayout.dispose();
     super.dispose();
   }
 
   void _onRace() {
     if (!mounted) return;
     if (widget.race.open) {
-      _findStack(widget.stackKey)?.stopAuto();
-      _measureSoon();
+      final stack = _findStack(widget.stackKey);
+      stack?.stopAuto();
+      _follow(stack?.motion);
+    } else {
+      _follow(null);
     }
     setState(() {});
   }
 
-  void _measureSoon() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !widget.race.open) return;
-      final r = _measure();
-      if (r != null && r != _card) setState(() => _card = r);
-    });
+  void _follow(Animation<double>? motion) {
+    if (identical(motion, _motion)) return;
+    _motion?.removeListener(_relayout.tick);
+    _motion = motion?..addListener(_relayout.tick);
   }
 
-  /// The hit-testable (front) game card's rect, in this widget's space.
-  Rect? _measure() {
-    final me = _self.currentContext?.findRenderObject() as RenderBox?;
-    if (me == null || !me.hasSize) return null;
-    Rect? best;
+  /// The hit-testable (front) game card's render box (no size read: this
+  /// runs while painting the game).
+  RenderBox? _findCard() {
+    final ctx = _self.currentContext;
+    if (ctx == null) return null;
+    RenderBox? found;
     void visit(Element e) {
-      final k = e.widget.key;
-      if (k == const ValueKey('searching-card-game')) {
+      if (found != null) return;
+      if (e.widget.key == const ValueKey('searching-card-game')) {
         final ro = e.renderObject;
-        if (ro is RenderBox && ro.hasSize && !_ignored(ro)) {
-          final tl = ro.localToGlobal(Offset.zero, ancestor: me);
-          best = tl & ro.size;
-        }
+        if (ro is RenderBox && ro.attached && !_ignored(ro)) found = ro;
         return;
       }
       e.visitChildren(visit);
     }
 
-    (_self.currentContext! as Element).visitChildren(visit);
-    return best;
+    (ctx as Element).visitChildren(visit);
+    return found;
   }
 
   static bool _ignored(RenderObject ro) {
@@ -242,17 +259,24 @@ class _MoveraRaceInCardState extends State<MoveraRaceInCard> {
   @override
   Widget build(BuildContext context) {
     final open = widget.race.open;
-    if (open && _card == null) _measureSoon();
-    final r = _card;
+    if (open && _motion == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.race.open) {
+          _follow(_findStack(widget.stackKey)?.motion);
+        }
+      });
+    }
     return Stack(
       key: _self,
       children: [
         widget.stack,
-        if (open && r != null)
-          Positioned.fromRect(
+        if (open)
+          Positioned.fill(
             key: const ValueKey('race-in-card'),
-            rect: r,
-            child: _PassThrough(
+            child: _FollowCard(
+              findCard: _findCard,
+              cardHeight: widget.cardHeight,
+              relayout: _relayout,
               child: Listener(
                 // Only a touch that starts while no round plays can close
                 // the game (a steering swipe still in flight when the car
@@ -276,23 +300,124 @@ class _MoveraRaceInCardState extends State<MoveraRaceInCard> {
   }
 }
 
-/// Hit-tests its child but reports "not hit" to the parent Stack, so the
-/// card stack under it also receives the touch (and its swipe recognizer
-/// joins the arena). Buttons on the game still win taps.
-class _PassThrough extends SingleChildRenderObjectWidget {
-  const _PassThrough({required super.child});
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderPassThrough();
+class _Relayout extends ChangeNotifier {
+  void tick() => notifyListeners();
 }
 
-class _RenderPassThrough extends RenderProxyBox {
+/// Paints its child exactly over the front game card: the card's full
+/// paint transform (position, scale) is read while painting, so the game
+/// moves with the card in the same frame; [relayout] repaints it on every
+/// frame the cards move. Its size is the card's (full width x cardHeight).
+/// Hit tests its child but reports "not hit" to the parent Stack, so the
+/// card stack under it also receives the touch (its swipe recognizer joins
+/// the arena).
+class _FollowCard extends SingleChildRenderObjectWidget {
+  const _FollowCard({
+    required this.findCard,
+    required this.cardHeight,
+    required this.relayout,
+    required super.child,
+  });
+
+  final RenderBox? Function() findCard;
+  final double cardHeight;
+  final Listenable relayout;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderFollowCard(findCard, cardHeight, relayout);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderFollowCard r) {
+    r
+      ..findCard = findCard
+      ..cardHeight = cardHeight
+      ..relayout = relayout;
+  }
+}
+
+class _RenderFollowCard extends RenderProxyBox {
+  _RenderFollowCard(this.findCard, this._cardHeight, this._relayout);
+
+  RenderBox? Function() findCard;
+  Listenable _relayout;
+  double _cardHeight;
+  Matrix4? _m;
+
+  set cardHeight(double v) {
+    if (v == _cardHeight) return;
+    _cardHeight = v;
+    markNeedsLayout();
+  }
+
+  set relayout(Listenable v) {
+    if (identical(v, _relayout)) return;
+    if (attached) {
+      _relayout.removeListener(markNeedsPaint);
+      v.addListener(markNeedsPaint);
+    }
+    _relayout = v;
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _relayout.addListener(markNeedsPaint);
+  }
+
+  @override
+  void detach() {
+    _relayout.removeListener(markNeedsPaint);
+    super.detach();
+  }
+
+  @override
+  bool get alwaysNeedsCompositing => true;
+
+  @override
+  void performLayout() {
+    size = constraints.biggest;
+    child?.layout(
+      BoxConstraints.tight(Size(constraints.maxWidth, _cardHeight)),
+    );
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final card = findCard();
+    final p = parent;
+    if (child == null || card == null || p == null) {
+      _m = null;
+      return;
+    }
+    final m = card.getTransformTo(p);
+    _m = m;
+    layer = context.pushTransform(
+      needsCompositing,
+      offset,
+      m,
+      (c, o) => c.paintChild(child!, o),
+      oldLayer: layer is TransformLayer ? layer! as TransformLayer : null,
+    );
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    final m = _m;
+    if (m != null) transform.multiply(m);
+  }
+
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
-    if (!size.contains(position)) return false;
-    if (hitTestChildren(result, position: position)) {
-      result.add(BoxHitTestEntry(this, position));
-    }
+    final m = _m;
+    if (m == null || child == null) return false;
+    final hit = result.addWithPaintTransform(
+      transform: m,
+      position: position,
+      hitTest: (r, p) =>
+          child!.size.contains(p) && child!.hitTest(r, position: p),
+    );
+    if (hit) result.add(BoxHitTestEntry(this, position));
     return false;
   }
 }
@@ -305,11 +430,6 @@ class MoveraRace extends StatefulWidget {
   /// False while the card is not the shown one: the round pauses. It also
   /// pauses while its route is covered (a modal on top) or tickers are muted.
   final bool visible;
-
-  /// True only while a round is playing: SearchingCardStack.swipeBlocked.
-  static final ValueNotifier<bool> capturingHorizontal = ValueNotifier<bool>(
-    false,
-  );
 
   @override
   State<MoveraRace> createState() => _MoveraRaceState();
@@ -421,6 +541,8 @@ class _MoveraRaceState extends State<MoveraRace>
     return GestureDetector(
       key: const ValueKey('race-surface'),
       behavior: HitTestBehavior.translucent,
+      // Wins taps over the hidden card's Spela underneath.
+      onTap: () {},
       onHorizontalDragStart: playing ? _dragStart : null,
       onHorizontalDragUpdate: playing ? _dragUpdate : null,
       onHorizontalDragEnd: playing ? _dragEnd : null,
