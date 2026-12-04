@@ -248,7 +248,7 @@ void main() {
         final s = _state(tester);
         final from = tester.getCenter(find.text(right ? 'Home' : 'Account'));
         if (!right) {
-          // Park on Account first so the lens starts there at rest.
+          // Slide to Account first so the lens starts there at rest.
           final g = await tester.startGesture(
             tester.getCenter(find.text('Home')),
           );
@@ -414,67 +414,48 @@ void main() {
     },
   );
 
-  testWidgets('a slide parks the lens on the nearest tab and opens nothing', (
-    tester,
-  ) async {
-    final taps = <String>[];
-    await _pump(tester, taps: taps);
-    final from = tester.getCenter(find.text('Home'));
-    final to = tester.getCenter(find.text('Account'));
-    final gesture = await tester.startGesture(from);
-    await gesture.moveBy(const Offset(20, 0));
-    await gesture.moveTo(to);
-    await tester.pump();
-    // The lens trails the finger through a stiff spring.
-    for (var i = 0; i < 12; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-    expect(_state(tester).lift, 1);
-    expect(_state(tester).position, closeTo(3, 0.3));
-    await gesture.up();
-    await tester.pump(LiquidGlassNavRow.openDelay);
-    await tester.pumpAndSettle();
-    expect(taps, isEmpty, reason: 'a slide never opens a tab');
-    expect(_state(tester).parked, 3);
-    expect(_state(tester).position, closeTo(3, 0.01));
-    expect(_state(tester).lift, 1);
-
-    // Nothing happens while it waits.
-    await tester.pump(const Duration(seconds: 5));
-    expect(_state(tester).parked, 3);
-
-    // A tap on the ready tab opens it at once.
-    await tester.tap(find.text('Account'));
-    await tester.pump();
-    expect(taps, ['Account']);
-    await tester.pumpAndSettle();
-  });
-
-  testWidgets(
-    'parked on Payment, a tap on Schedule moves the glass there and opens it',
-    (tester) async {
+  // Owner 2026-12-04 (TestFlight 51): sliding the glass onto a tab and
+  // releasing must open that tab, like a tap.
+  for (final target in ['Payment', 'Schedule', 'Account']) {
+    testWidgets('a slide from Home released on $target opens $target', (
+      tester,
+    ) async {
       final taps = <String>[];
       await _pump(tester, taps: taps);
       final gesture = await tester.startGesture(
         tester.getCenter(find.text('Home')),
       );
       await gesture.moveBy(const Offset(20, 0));
-      await gesture.moveTo(tester.getCenter(find.text('Payment')));
+      await gesture.moveTo(tester.getCenter(find.text(target)));
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
       await gesture.up();
-      await tester.pumpAndSettle();
-      expect(_state(tester).parked, 1);
-
-      await tester.tap(find.text('Schedule'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 60));
-      expect(_state(tester).position, inExclusiveRange(1, 2));
-      expect(taps, isEmpty);
       await tester.pump(LiquidGlassNavRow.openDelay);
-      expect(taps, ['Schedule']);
-      expect(_state(tester).parked, isNull);
+      expect(taps, [target], reason: 'releasing the glass opens the tab');
       await tester.pumpAndSettle();
-    },
-  );
+    });
+  }
+
+  testWidgets('a slide released back on Home opens nothing', (tester) async {
+    final taps = <String>[];
+    await _pump(tester, taps: taps);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Home')),
+    );
+    await gesture.moveBy(const Offset(20, 0));
+    await gesture.moveTo(tester.getCenter(find.text('Payment')));
+    await gesture.moveTo(tester.getCenter(find.text('Home')));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+    await tester.pump(LiquidGlassNavRow.openDelay);
+    await tester.pumpAndSettle();
+    expect(taps, isEmpty);
+    expect(_state(tester).position, closeTo(0, 0.01));
+  });
 
   testWidgets('reduce motion: no lens, the tab opens at once', (tester) async {
     final taps = <String>[];
