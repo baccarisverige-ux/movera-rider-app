@@ -553,6 +553,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                       tracking: _tracking,
                       rideId: _rideId,
                       cameraBottomPadding: _cameraClearance(media),
+                      cameraHeld: () => _sheetMoving || !_sheetAtRest,
                       onTripRoute: (points) {
                         final rideId = _rideId?.trim();
                         if (rideId == null || rideId.isEmpty) return;
