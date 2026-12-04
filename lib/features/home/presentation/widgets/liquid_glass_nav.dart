@@ -775,9 +775,7 @@ class _RainbowRim extends CustomPainter {
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4
-      ..shader = SweepGradient(
-        colors: kGlassRimColors,
-      ).createShader(rect);
+      ..shader = SweepGradient(colors: kGlassRimColors).createShader(rect);
     canvas.drawRRect(
       RRect.fromRectAndRadius(rect.deflate(1.2), Radius.circular(radius - 1)),
       paint,
