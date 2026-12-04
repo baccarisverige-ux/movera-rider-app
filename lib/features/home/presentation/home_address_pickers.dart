@@ -56,7 +56,10 @@ extension _HomeAddressPickers on _HomeState {
                   // keyboard; padding by the inset again here doubled it.
                   return Container(
                     constraints: BoxConstraints(
-                      maxHeight: MediaQuery.of(context).size.height * 0.78,
+                      // Owner 2026-12-04: never under the status bar.
+                      maxHeight: AddressPickerLayout.maxHeight(
+                        MediaQuery.of(context),
+                      ),
                     ),
                     padding: const EdgeInsets.fromLTRB(24, 11, 24, 20),
                     decoration: const BoxDecoration(
