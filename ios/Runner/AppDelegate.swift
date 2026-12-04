@@ -37,7 +37,14 @@ import GoogleMaps
         }
       }
     }
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    let launched = super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    // Owner 2026-12-04 (light keyboard): the iOS 26 keyboard is rounded glass
+    // that shows what is behind it. The native window and Flutter's root view
+    // default to black, so the keyboard looked grey with black corners. White
+    // behind it gives the clean light keyboard.
+    window?.backgroundColor = .white
+    window?.rootViewController?.view.backgroundColor = .white
+    return launched
   }
 }
 

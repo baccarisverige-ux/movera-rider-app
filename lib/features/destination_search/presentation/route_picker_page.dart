@@ -682,6 +682,8 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
                 if (!active) _activate(field, stop: stop);
               },
               onChanged: active ? _onTyped : null,
+              // Owner 2026-12-04: always the light iOS keyboard.
+              keyboardAppearance: Brightness.light,
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _chooseFirstRow(),
               style: _t(16.5, color: locked ? _muted : _ink),
