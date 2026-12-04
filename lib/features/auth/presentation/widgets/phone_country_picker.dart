@@ -117,6 +117,8 @@ class _PhoneCountrySheetState extends State<PhoneCountrySheet> {
                   Expanded(
                     child: TextField(
                       keyboardAppearance: MoveraKeyboard.appearance,
+                      autocorrect: MoveraKeyboard.autocorrect,
+                      enableSuggestions: MoveraKeyboard.enableSuggestions,
                       key: const ValueKey('phone-country-search'),
                       controller: _query,
                       focusNode: _focus,

@@ -267,6 +267,8 @@ class _SupportTicketThreadState extends State<SupportTicketThread> {
                       else ...[
                         TextField(
                           keyboardAppearance: MoveraKeyboard.appearance,
+                          autocorrect: MoveraKeyboard.autocorrect,
+                          enableSuggestions: MoveraKeyboard.enableSuggestions,
                           key: const ValueKey('support-ticket-comment'),
                           controller: _reply,
                           maxLength: 2000,
@@ -319,6 +321,8 @@ class _SupportTicketThreadState extends State<SupportTicketThread> {
                             Expanded(
                               child: TextField(
                                 keyboardAppearance: MoveraKeyboard.appearance,
+                                autocorrect: MoveraKeyboard.autocorrect,
+                                enableSuggestions: MoveraKeyboard.enableSuggestions,
                                 key: const ValueKey('support-ticket-reply'),
                                 controller: _reply,
                                 maxLength: 5000,

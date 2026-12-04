@@ -346,6 +346,8 @@ Future<String?> showAccountTextEditor(
                   const SizedBox(height: 14),
                   TextField(
                     keyboardAppearance: MoveraKeyboard.appearance,
+                    autocorrect: MoveraKeyboard.autocorrect,
+                    enableSuggestions: MoveraKeyboard.enableSuggestions,
                     controller: controller,
                     keyboardType: keyboard,
                     inputFormatters: [

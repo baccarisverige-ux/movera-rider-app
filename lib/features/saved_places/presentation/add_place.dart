@@ -278,6 +278,8 @@ class _AddPlaceState extends State<AddPlace> {
                             SpStyle.label(context.l10n.spName),
                             TextField(
                               keyboardAppearance: MoveraKeyboard.appearance,
+                              autocorrect: MoveraKeyboard.autocorrect,
+                              enableSuggestions: MoveraKeyboard.enableSuggestions,
                               controller: _nameController,
                               enabled: slot == null,
                               style: SpStyle.text(),
@@ -292,6 +294,8 @@ class _AddPlaceState extends State<AddPlace> {
                               child: IgnorePointer(
                                 child: TextField(
                                   keyboardAppearance: MoveraKeyboard.appearance,
+                                  autocorrect: MoveraKeyboard.autocorrect,
+                                  enableSuggestions: MoveraKeyboard.enableSuggestions,
                                   controller: _locationController,
                                   style: SpStyle.text(),
                                   decoration: SpStyle.underline(

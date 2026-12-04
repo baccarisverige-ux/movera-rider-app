@@ -88,6 +88,8 @@ class _RideCompletedAddTipState extends State<RideCompletedAddTip> {
           title: Text(context.l10n.tipCustomAmount),
           content: TextField(
             keyboardAppearance: MoveraKeyboard.appearance,
+            autocorrect: MoveraKeyboard.autocorrect,
+            enableSuggestions: MoveraKeyboard.enableSuggestions,
             key: const ValueKey('tip-custom-field'),
             controller: field,
             autofocus: true,

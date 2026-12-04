@@ -223,6 +223,8 @@ class _RideCompletedGiveReviewState extends State<RideCompletedGiveReview> {
             12.height,
             TextField(
               keyboardAppearance: MoveraKeyboard.appearance,
+              autocorrect: MoveraKeyboard.autocorrect,
+              enableSuggestions: MoveraKeyboard.enableSuggestions,
               key: const ValueKey('rating-review'),
               controller: _review,
               maxLength: RatingTags.reviewMaxLength,
@@ -257,6 +259,8 @@ class _RideCompletedGiveReviewState extends State<RideCompletedGiveReview> {
           12.height,
           TextField(
             keyboardAppearance: MoveraKeyboard.appearance,
+            autocorrect: MoveraKeyboard.autocorrect,
+            enableSuggestions: MoveraKeyboard.enableSuggestions,
             key: const ValueKey('rating-comment'),
             controller: _comment,
             maxLength: RatingTags.commentMaxLength,

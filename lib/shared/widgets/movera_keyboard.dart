@@ -11,6 +11,14 @@ abstract final class MoveraKeyboard {
   /// Always the light keyboard, whatever the theme around it.
   static const Brightness appearance = Brightness.light;
 
+  /// No QuickType / predictive strip above the keys (owner target). The
+  /// Flutter iOS engine (FlutterTextInputPlugin.mm:1090-1095, 3.47.7) maps
+  /// autocorrect: false to UITextAutocorrectionTypeNo + SpellCheckingTypeNo,
+  /// which is what makes iOS drop the strip. enableSuggestions is the
+  /// Android side of the same thing.
+  static const bool autocorrect = false;
+  static const bool enableSuggestions = false;
+
   /// Search / address fields: capital first letter, "done" return key.
   static const TextCapitalization addressCapitalization =
       TextCapitalization.sentences;

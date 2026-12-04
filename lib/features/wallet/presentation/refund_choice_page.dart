@@ -374,12 +374,13 @@ class _RefundChoicePageState extends State<RefundChoicePage> {
       padding: const EdgeInsets.only(top: 10),
       child: TextField(
         keyboardAppearance: MoveraKeyboard.appearance,
+        autocorrect: MoveraKeyboard.autocorrect,
+        enableSuggestions: MoveraKeyboard.enableSuggestions,
         key: ValueKey(key),
         controller: controller,
         enabled: !_sending,
         keyboardType: keyboard,
         textCapitalization: caps,
-        autocorrect: false,
         onChanged: (_) {
           if (_checked || _error != null) {
             setState(() => _error = null);

@@ -670,6 +670,8 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
           Expanded(
             child: TextField(
               keyboardAppearance: MoveraKeyboard.appearance,
+              autocorrect: MoveraKeyboard.autocorrect,
+              enableSuggestions: MoveraKeyboard.enableSuggestions,
               key: ValueKey(
                 field == 'stop'
                     ? 'route-picker-field-stop-$stop'

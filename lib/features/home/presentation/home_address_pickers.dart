@@ -61,6 +61,8 @@ extension _HomeAddressPickers on _HomeState {
                         children: [
                           TextField(
                             keyboardAppearance: MoveraKeyboard.appearance,
+                            autocorrect: MoveraKeyboard.autocorrect,
+                            enableSuggestions: MoveraKeyboard.enableSuggestions,
                             controller: controller,
                             focusNode: focusNode,
                             autofocus: true,

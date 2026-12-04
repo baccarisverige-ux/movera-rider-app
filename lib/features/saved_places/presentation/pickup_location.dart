@@ -168,6 +168,8 @@ class _RiderSearchPickupLocationState extends State<RiderSearchPickupLocation> {
                     20.height,
                     TextField(
                       keyboardAppearance: MoveraKeyboard.appearance,
+                      autocorrect: MoveraKeyboard.autocorrect,
+                      enableSuggestions: MoveraKeyboard.enableSuggestions,
                       controller: _query,
                       autofocus: true,
                       textInputAction: TextInputAction.search,

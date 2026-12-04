@@ -217,6 +217,8 @@ class _ContactChangePageState extends State<ContactChangePage> {
             children: [
               TextField(
                 keyboardAppearance: MoveraKeyboard.appearance,
+                autocorrect: MoveraKeyboard.autocorrect,
+                enableSuggestions: MoveraKeyboard.enableSuggestions,
                 key: const ValueKey('contact-value'),
                 controller: _value,
                 enabled: !sent && !_busy,
@@ -259,6 +261,8 @@ class _ContactChangePageState extends State<ContactChangePage> {
                 const SizedBox(height: 8),
                 TextField(
                   keyboardAppearance: MoveraKeyboard.appearance,
+                  autocorrect: MoveraKeyboard.autocorrect,
+                  enableSuggestions: MoveraKeyboard.enableSuggestions,
                   key: const ValueKey('contact-code'),
                   controller: _code,
                   enabled: !_busy,

@@ -223,6 +223,8 @@ class _AddCardPageState extends State<AddCardPage> {
                     Text(label, style: _t(11, c: _muted)),
                     TextField(
                       keyboardAppearance: MoveraKeyboard.appearance,
+                      autocorrect: MoveraKeyboard.autocorrect,
+                      enableSuggestions: MoveraKeyboard.enableSuggestions,
                       key: key,
                       controller: controller,
                       focusNode: focus,

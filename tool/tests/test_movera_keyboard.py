@@ -15,11 +15,20 @@ class MoveraKeyboardTest(unittest.TestCase):
         for path in sorted((ROOT / 'lib').rglob('*.dart')):
             src = path.read_text(encoding='utf-8')
             for m in CTOR.finditer(src):
-                nxt = '\n'.join(src[m.end():].split('\n')[:3])
-                if 'keyboardAppearance: MoveraKeyboard.appearance' not in nxt:
+                nxt = '\n'.join(src[m.end():].split('\n')[:5])
+                if not all(k in nxt for k in (
+                        'keyboardAppearance: MoveraKeyboard.appearance',
+                        'autocorrect: MoveraKeyboard.autocorrect',
+                        'enableSuggestions: MoveraKeyboard.enableSuggestions')):
                     line = src.count('\n', 0, m.start()) + 1
                     missing.append(f'{path.relative_to(ROOT)}:{line}')
         self.assertEqual(missing, [], 'fields without the shared keyboard')
+
+    def test_shared_config_hides_suggestion_strip(self):
+        cfg = (ROOT / 'lib/shared/widgets/movera_keyboard.dart').read_text(
+            encoding='utf-8')
+        self.assertIn('static const bool autocorrect = false;', cfg)
+        self.assertIn('static const bool enableSuggestions = false;', cfg)
 
     def test_ios_solid_classic_keyboard(self):
         plist = (ROOT / 'ios/Runner/Info.plist').read_text(encoding='utf-8')

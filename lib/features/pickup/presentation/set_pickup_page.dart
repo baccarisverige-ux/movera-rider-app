@@ -834,6 +834,8 @@ class _SetPickupPageState extends State<SetPickupPage>
               const SizedBox(height: 12),
               TextField(
                 keyboardAppearance: MoveraKeyboard.appearance,
+                autocorrect: MoveraKeyboard.autocorrect,
+                enableSuggestions: MoveraKeyboard.enableSuggestions,
                 controller: controller,
                 autofocus: true,
                 textInputAction: TextInputAction.search,

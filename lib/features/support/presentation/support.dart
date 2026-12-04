@@ -961,6 +961,8 @@ class _SupportChatState extends State<SupportChat> {
   Widget _composer() {
     return TextField(
       keyboardAppearance: MoveraKeyboard.appearance,
+      autocorrect: MoveraKeyboard.autocorrect,
+      enableSuggestions: MoveraKeyboard.enableSuggestions,
       key: const ValueKey('support-message-field'),
       controller: _detail,
       enabled: !_sending,

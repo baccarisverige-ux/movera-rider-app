@@ -495,6 +495,8 @@ class _ConfirmPickupSpotState extends State<ConfirmPickupSpot> {
                 const SizedBox(height: 14),
                 TextField(
                   keyboardAppearance: MoveraKeyboard.appearance,
+                  autocorrect: MoveraKeyboard.autocorrect,
+                  enableSuggestions: MoveraKeyboard.enableSuggestions,
                   controller: _search,
                   onSubmitted: (_) => _lookup(),
                   decoration: InputDecoration(

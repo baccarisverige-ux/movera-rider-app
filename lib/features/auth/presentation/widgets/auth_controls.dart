@@ -428,6 +428,8 @@ class AuthPhoneField extends StatelessWidget {
     final onChanged = onCountryChanged;
     return TextField(
       keyboardAppearance: MoveraKeyboard.appearance,
+      autocorrect: MoveraKeyboard.autocorrect,
+      enableSuggestions: MoveraKeyboard.enableSuggestions,
       key: const ValueKey('auth-phone-field'),
       controller: controller,
       focusNode: focusNode,
@@ -554,6 +556,8 @@ class AuthTextField extends StatelessWidget {
       focusNode: focusNode,
       child: TextField(
         keyboardAppearance: MoveraKeyboard.appearance,
+        autocorrect: MoveraKeyboard.autocorrect,
+        enableSuggestions: MoveraKeyboard.enableSuggestions,
         controller: controller,
         focusNode: focusNode,
         textCapitalization: TextCapitalization.words,

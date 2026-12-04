@@ -582,6 +582,8 @@ class _ScheduleRideState extends State<ScheduleRide> {
         Expanded(
           child: TextField(
             keyboardAppearance: MoveraKeyboard.appearance,
+            autocorrect: MoveraKeyboard.autocorrect,
+            enableSuggestions: MoveraKeyboard.enableSuggestions,
             controller: controller,
             onChanged: (value) {
               setState(() {

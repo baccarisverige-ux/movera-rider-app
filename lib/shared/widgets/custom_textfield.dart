@@ -38,6 +38,8 @@ Widget customTextfield({
 }) {
   return TextFormField(
     keyboardAppearance: MoveraKeyboard.appearance,
+    autocorrect: MoveraKeyboard.autocorrect,
+    enableSuggestions: MoveraKeyboard.enableSuggestions,
     focusNode: focusNode,
     readOnly: readOnly,
     onTap: ontap,
