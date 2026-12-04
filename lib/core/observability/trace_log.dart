@@ -343,6 +343,11 @@ class TraceSwitch {
       enabled && on && (until == null || until!.isAfter(now));
 }
 
+/// v0.18.201 (`contract.json#sentryTest.netErrors`): a failed call (route
+/// template, status or result, the caught error).
+typedef NetErrorHook =
+    void Function(String method, String route, Object? status, Object? error);
+
 /// The ring buffer, the triggers and the rate limit.
 class TraceLog {
   TraceLog({
@@ -502,10 +507,22 @@ class TraceLog {
       record('push', name, {'type': ?type, 'sound': ?sound});
   void realtime(String type) => record('realtime', 'event', {'type': type});
 
+  /// v0.18.201 (`contract.json#sentryTest.netErrors`): called for every
+  /// failed call with the route template (never the raw URL) and the caught
+  /// error; the Sentry network-error reporter when it is set, else nothing.
+  NetErrorHook? netErrorHook;
+
   /// A network call: method, route template, status, ms; a ride step too.
-  void net(String method, String url, Object? status, int ms) {
+  void net(String method, String url, Object? status, int ms, {Object? error}) {
     final route = TraceScrub.routeTemplate(url);
     final failed = status is! int || status >= 400;
+    if (failed) {
+      try {
+        netErrorHook?.call(method, route, status, error);
+      } catch (_) {
+        // The bug log never fails because of Sentry.
+      }
+    }
     record('net', failed ? 'error' : 'call', {
       'method': method.toUpperCase(),
       'route': route,

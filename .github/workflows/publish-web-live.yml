@@ -95,6 +95,8 @@ jobs:
       # The live rider (the test week's server), once the repository variable
       # MOVERA_LIVE_API_URL names the server (e.g. https://movera-server-xxxx.onrender.com).
       # The only public build (the demo is no longer published).
+      - name: Check SENTRY_DSN (v0.18.201, contract.json#sentryTest.dsnCheck; trimmed, never printed)
+        run: sh tool/check_sentry_dsn.sh release
       - name: Build the live rider web
         if: ${{ vars.MOVERA_LIVE_API_URL != '' }}
         env:
@@ -128,7 +130,7 @@ jobs:
             --dart-define=MOVERA_API_BASE_URL="$LIVE_API" \
             --dart-define=MOVERA_AUTH_REQUIRED=true \
             --dart-define=MOVERA_APP_VERSION="$app_version" \
-            --dart-define=SENTRY_DSN="${SENTRY_DSN:-}" \
+            --dart-define=SENTRY_DSN="$(printf '%s' "${SENTRY_DSN:-}" | tr -d '[:space:]')" \
             --dart-define=GOOGLE_CLIENT_ID_WEB="${GOOGLE_CLIENT_ID_WEB:-}" \
             --dart-define=GOOGLE_CLIENT_ID_IOS="${GOOGLE_CLIENT_ID_IOS:-}" \
             --dart-define=GOOGLE_SERVER_CLIENT_ID="${GOOGLE_SERVER_CLIENT_ID:-}" \
@@ -160,6 +162,8 @@ jobs:
       # /movera-rider-app/app/, built in the same run so one Pages deploy carries both folders. It is built only
       # when the repository variable MOVERA_PROD_API_URL is set; while it is not set this step is skipped and the
       # published site is exactly as before (only /live/). The test app at /live/ never changes here.
+      - name: Check SENTRY_DSN (v0.18.201, contract.json#sentryTest.dsnCheck; trimmed, never printed)
+        run: sh tool/check_sentry_dsn.sh release
       - name: Build the real rider web (new real server)
         if: ${{ vars.MOVERA_PROD_API_URL != '' }}
         env:
@@ -190,7 +194,7 @@ jobs:
             --dart-define=MOVERA_API_BASE_URL="$PROD_API" \
             --dart-define=MOVERA_AUTH_REQUIRED=true \
             --dart-define=MOVERA_APP_VERSION="$app_version" \
-            --dart-define=SENTRY_DSN="${SENTRY_DSN:-}" \
+            --dart-define=SENTRY_DSN="$(printf '%s' "${SENTRY_DSN:-}" | tr -d '[:space:]')" \
             --dart-define=GOOGLE_CLIENT_ID_WEB="${GOOGLE_CLIENT_ID_WEB:-}" \
             --dart-define=GOOGLE_CLIENT_ID_IOS="${GOOGLE_CLIENT_ID_IOS:-}" \
             --dart-define=GOOGLE_SERVER_CLIENT_ID="${GOOGLE_SERVER_CLIENT_ID:-}" \

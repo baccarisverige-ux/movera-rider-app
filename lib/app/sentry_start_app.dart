@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/constants/app_version.dart';
+import 'package:movera_rider/core/observability/sentry_extras.dart';
 import 'package:movera_rider/core/observability/sentry_start.dart';
+import 'package:movera_rider/core/observability/trace_log.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 /// v0.18.196 (`contract.json#sentry`; owner 2026-12-02): starts Sentry (EU)
@@ -19,9 +21,34 @@ Future<void> startRiderSentry() async {
   if (sentryDsn.isEmpty) return;
   Future<String?> userId() async =>
       tokenSubject(await sink.accessToken?.call());
-  final starter = SentryStarter(
+  // v0.18.201 (contract.json#sentryTest): one test event per new testId and,
+  // only while the switch says netErrors, rate-limited handled network errors
+  // (fixed text + one route-template breadcrumb; no ids, query or bodies).
+  final tests = SentryTestSender(
+    (message) => Sentry.captureMessage(message, level: SentryLevel.info),
+  );
+  final netErrors = SentryNetErrorReporter(
+    send: (msg, method, route, code) async {
+      await Sentry.addBreadcrumb(
+        Breadcrumb.http(
+          url: Uri.parse(route),
+          method: method,
+          statusCode: code,
+        ),
+      );
+      await Sentry.captureMessage(msg, level: SentryLevel.warning);
+    },
+  );
+  TraceLog.instance.netErrorHook = netErrors.report;
+  late final SentryStarter starter;
+  starter = SentryStarter(
     dsn: sentryDsn,
     readSwitch: sink.readSentrySwitch,
+    readAnswer: sink.readSentrySwitchAnswer,
+    onAnswer: (answer) async {
+      netErrors.enabled = starter.started && answer.netErrors;
+      if (starter.started) await tests.maybeSend(answer.testId);
+    },
     init: () async {
       await SentryFlutter.init(
         (o) => configureSentryOptions(

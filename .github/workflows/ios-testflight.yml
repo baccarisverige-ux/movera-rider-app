@@ -122,6 +122,8 @@ jobs:
             *) echo "::error::GOOGLE_CLIENT_ID_IOS must end with .apps.googleusercontent.com"; exit 1 ;;
           esac
 
+      - name: Check SENTRY_DSN (v0.18.201, contract.json#sentryTest.dsnCheck; trimmed, never printed)
+        run: sh tool/check_sentry_dsn.sh release
       - name: "3. Build the real app archive (live defines, iPhone only)"
         env:
           PROD_API: ${{ vars.MOVERA_PROD_API_URL }}
@@ -157,7 +159,7 @@ jobs:
             --dart-define=MOVERA_API_BASE_URL="$PROD_API" \
             --dart-define=MOVERA_AUTH_REQUIRED=true \
             --dart-define=MOVERA_APP_VERSION="$name+$GITHUB_RUN_NUMBER" \
-            --dart-define=SENTRY_DSN="${SENTRY_DSN:-}" \
+            --dart-define=SENTRY_DSN="$(printf '%s' "${SENTRY_DSN:-}" | tr -d '[:space:]')" \
             --dart-define=MOVERA_GOOGLE_MAP_ID="${MAP_ID:-}" \
             --dart-define=GOOGLE_CLIENT_ID_WEB="${GOOGLE_CLIENT_ID_WEB:-}" \
             --dart-define=GOOGLE_CLIENT_ID_IOS="${GOOGLE_CLIENT_ID_IOS:-}" \

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'package:movera_rider/core/observability/sentry_allow.dart';
+import 'package:movera_rider/core/observability/sentry_extras.dart';
 
 /// Contract v0.18.196 (`contract.json#sentry`; owner 2026-12-02 "Yes, add
 /// Sentry" (EU), next to the crash catcher and the bug log, which keep
@@ -119,10 +120,21 @@ class SentryStarter {
     required this.readSwitch,
     required this.init,
     required this.close,
+    this.readAnswer,
+    this.onAnswer,
   });
 
   final String dsn;
   final Future<bool?> Function() readSwitch;
+
+  /// v0.18.201 (`contract.json#sentryTest.switch`): the full answer
+  /// { on, netErrors?, testId? }; when set it is read instead of
+  /// [readSwitch].
+  final Future<SentrySwitchAnswer?> Function()? readAnswer;
+
+  /// v0.18.201: called after every answer with [started] already updated
+  /// (the test event and the network-error switch).
+  final Future<void> Function(SentrySwitchAnswer answer)? onAnswer;
   final Future<void> Function() init;
   final Future<void> Function() close;
   bool started = false;
@@ -132,7 +144,8 @@ class SentryStarter {
   Future<void> check() async {
     if (dsn.trim().isEmpty) return;
     try {
-      final on = await readSwitch();
+      final answer = readAnswer == null ? null : await readAnswer!();
+      final on = readAnswer == null ? await readSwitch() : answer?.on;
       if (on == true && !started) {
         // Started only after init succeeded; a failed init is tried again at
         // the next check.
@@ -142,6 +155,7 @@ class SentryStarter {
         started = false;
         await close();
       }
+      if (answer != null) await onAnswer?.call(answer);
     } catch (_) {
       // Never shown and never fatal.
     }

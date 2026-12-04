@@ -132,6 +132,8 @@ jobs:
             echo "MOVERA_RELEASE_KEY_ALIAS=movera-test"
             echo "MOVERA_RELEASE_KEY_PASSWORD=$pw"
           } >> "$GITHUB_ENV"
+      - name: Check SENTRY_DSN (v0.18.201, contract.json#sentryTest.dsnCheck; trimmed, never printed)
+        run: sh tool/check_sentry_dsn.sh test
       - name: Build APK 1 and APK 2
         env:
           OLD_REF: ${{ inputs.old_ref }}
@@ -160,7 +162,7 @@ jobs:
               --dart-define=MOVERA_API_BASE_URL="$LIVE_API" \
               --dart-define=MOVERA_AUTH_REQUIRED=true \
               --dart-define=MOVERA_APP_VERSION="$app_version" \
-              --dart-define=SENTRY_DSN="${SENTRY_DSN:-}" \
+              --dart-define=SENTRY_DSN="$(printf '%s' "${SENTRY_DSN:-}" | tr -d '[:space:]')" \
               --dart-define=GOOGLE_CLIENT_ID_WEB="${GOOGLE_CLIENT_ID_WEB:-}" \
               --dart-define=GOOGLE_CLIENT_ID_IOS="${GOOGLE_CLIENT_ID_IOS:-}" \
               --dart-define=GOOGLE_SERVER_CLIENT_ID="${GOOGLE_SERVER_CLIENT_ID:-}" \
@@ -357,6 +359,8 @@ jobs:
           channel: stable
           flutter-version: '3.47.7'
           cache: true
+      - name: Check SENTRY_DSN (v0.18.201, contract.json#sentryTest.dsnCheck; trimmed, never printed)
+        run: sh tool/check_sentry_dsn.sh test
       - name: Build the app (live staging, test entry) and the androidTest APK
         if: steps.peers.outputs.ready == 'true'
         env:
@@ -380,7 +384,7 @@ jobs:
               --dart-define=MOVERA_API_BASE_URL="$LIVE_API" \
               --dart-define=MOVERA_AUTH_REQUIRED=true \
               --dart-define=MOVERA_APP_VERSION="$app_version" \
-              --dart-define=SENTRY_DSN="${SENTRY_DSN:-}" \
+              --dart-define=SENTRY_DSN="$(printf '%s' "${SENTRY_DSN:-}" | tr -d '[:space:]')" \
               --dart-define=GOOGLE_CLIENT_ID_WEB="${GOOGLE_CLIENT_ID_WEB:-}" \
               --dart-define=GOOGLE_CLIENT_ID_IOS="${GOOGLE_CLIENT_ID_IOS:-}" \
               --dart-define=GOOGLE_SERVER_CLIENT_ID="${GOOGLE_SERVER_CLIENT_ID:-}" \
@@ -404,7 +408,7 @@ jobs:
               --dart-define=MOVERA_API_BASE_URL="$LIVE_API" \
               --dart-define=MOVERA_AUTH_REQUIRED=true \
               --dart-define=MOVERA_APP_VERSION="$app_version" \
-              --dart-define=SENTRY_DSN="${SENTRY_DSN:-}" \
+              --dart-define=SENTRY_DSN="$(printf '%s' "${SENTRY_DSN:-}" | tr -d '[:space:]')" \
               --dart-define=GOOGLE_CLIENT_ID_WEB="${GOOGLE_CLIENT_ID_WEB:-}" \
               --dart-define=GOOGLE_CLIENT_ID_IOS="${GOOGLE_CLIENT_ID_IOS:-}" \
               --dart-define=GOOGLE_SERVER_CLIENT_ID="${GOOGLE_SERVER_CLIENT_ID:-}" \
