@@ -292,7 +292,7 @@ class _PhoneVerificationState extends State<PhoneVerification> {
       canPop: !_submitting,
       child: Stack(
         children: [
-          _content(context, phone, complete),
+          _content(context, phone, complete, barShown: showBar),
           if (showBar)
             Positioned(
               left: 0,
@@ -308,7 +308,12 @@ class _PhoneVerificationState extends State<PhoneVerification> {
     );
   }
 
-  Widget _content(BuildContext context, String? phone, bool complete) {
+  Widget _content(
+    BuildContext context,
+    String? phone,
+    bool complete, {
+    bool barShown = false,
+  }) {
     return AuthScaffold(
       step: 2,
       onBack: () => Navigator.of(context).maybePop(),
@@ -378,6 +383,9 @@ class _PhoneVerificationState extends State<PhoneVerification> {
             // after the 5th wrong code Verify is off until a new code.
             onPressed: complete && !_tooManyWrong ? _verify : null,
           ),
+          // The done bar covers the 44 pt above the keyboard: the page
+          // scrolls that much further, so nothing stays under it.
+          if (barShown) const SizedBox(height: KeyboardDoneBar.height),
         ],
       ),
     );

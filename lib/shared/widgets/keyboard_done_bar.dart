@@ -10,10 +10,13 @@ class KeyboardDoneBar extends StatelessWidget {
 
   final VoidCallback onDone;
 
+  /// The bar's height (the tick's touch target).
+  static const double height = 44;
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 44,
+      height: height,
       width: double.infinity,
       color: Colors.white,
       // The hairline is painted over the bar, so the tick keeps its 44.
