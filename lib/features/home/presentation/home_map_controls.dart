@@ -124,6 +124,23 @@ extension _HomeMapControls on _HomeState {
   /// hands back the neighbouring tab's index, so the rider can slide
   /// Home → Payment → Account and back without tapping. Schedule ride is a
   /// booking flow, not a page, so the swipe skips it (NAV-5).
+  /// A tap on Home's bar (Home, Payment, Account). The tab already shown:
+  /// Home moves the sheet to its low stop, the others do nothing.
+  void _selectTab(int tab) {
+    if (tab == _tab.value) {
+      if (tab == HomeTabs.home) {
+        _animateHomeSheetTo(SheetOffset.absolute(_sheetMinPixels));
+      }
+      return;
+    }
+    if (tab == HomeTabs.home) {
+      _tab.value = HomeTabs.home;
+      return;
+    }
+    _tab.value = tab;
+    _openTab(tab);
+  }
+
   void _openTab(int first) {
     unawaited(() async {
       int? after;
@@ -137,6 +154,7 @@ extension _HomeMapControls on _HomeState {
               mounted) {
             final forward = next > current;
             current = next;
+            _tab.value = next;
             final page = HomeTabPage(
               tab: next,
               child: next == HomeTabs.payment
@@ -150,8 +168,11 @@ extension _HomeMapControls on _HomeState {
             );
           }
           after = next;
+          if (mounted) _tab.value = HomeTabs.home;
         }),
       );
+      // Also when the flow could not start (another flow was open).
+      if (mounted) _tab.value = HomeTabs.home;
       // Owner 2026-12-04: Schedule chosen on a tab page's bar opens once the
       // page has closed.
       if (after == HomeTabs.schedule && mounted) await _openSchedule();

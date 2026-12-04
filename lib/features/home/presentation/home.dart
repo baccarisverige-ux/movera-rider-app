@@ -107,6 +107,9 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> with WidgetsBindingObserver {
+  /// The selected bottom tab (Fable step 3): Home's own bar shows it. The tab
+  /// pages are still pushed over Home for now.
+  final ValueNotifier<int> _tab = ValueNotifier(HomeTabs.home);
   final SheetController _homeSheetController = SheetController();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   late final HomeSheetController _sheetCtl = HomeSheetController(
@@ -468,6 +471,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     AppScope.instance.promotion.removeListener(_onPromotionChanged);
+    _tab.dispose();
     _settleTimer?.cancel();
     _routeFlowResumeTimer?.cancel();
     _detectRetryTimer?.cancel();
@@ -890,6 +894,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     await WidgetsBinding.instance.endOfFrame;
   }
 
+  // Kept (Fable step 3); the bar now uses _selectTab.
+  // ignore: unused_element
   void _openAccount() => _openTab(HomeTabs.account);
 
   /// The layout the map was sized for, see [_stableMapHeight].

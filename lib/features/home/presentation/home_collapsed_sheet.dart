@@ -169,37 +169,38 @@ extension _HomeCollapsedSheet on _HomeState {
                       // UI-4: the vertical padding is passed to the items as
                       // hitSlop, so the targets reach the bar's edges.
                       padding: EdgeInsets.symmetric(horizontal: ResSize.w * 4),
-                      child: LiquidGlassNavRow(
-                        selectedIndex: HomeTabs.home,
-                        floatingFraction: 1,
-                        hitSlop: ResSize.h * 5,
-                        itemHeight: ResSize.h * 52,
-                        entries: [
-                          LiquidGlassNavEntry(
-                            iconAsset: AppAssets.solarHome,
-                            label: context.l10n.navHome,
-                            onTap: () => _animateHomeSheetTo(
-                              SheetOffset.absolute(_sheetMinPixels),
+                      child: ValueListenableBuilder<int>(
+                        valueListenable: _tab,
+                        builder: (context, tab, _) => LiquidGlassNavRow(
+                          selectedIndex: tab,
+                          floatingFraction: 1,
+                          hitSlop: ResSize.h * 5,
+                          itemHeight: ResSize.h * 52,
+                          entries: [
+                            LiquidGlassNavEntry(
+                              iconAsset: AppAssets.solarHome,
+                              label: context.l10n.navHome,
+                              onTap: () => _selectTab(HomeTabs.home),
                             ),
-                          ),
-                          LiquidGlassNavEntry(
-                            iconAsset: AppAssets.solarWallet,
-                            label: context.l10n.navPayment,
-                            onTap: _openPayment,
-                          ),
-                          LiquidGlassNavEntry(
-                            iconAsset: AppAssets.solarCalendar,
-                            label: context.l10n.navScheduleTab,
-                            onTap: () => unawaited(_openSchedule()),
-                            selects: false,
-                            canOpen: _scheduleCanOpen,
-                          ),
-                          LiquidGlassNavEntry(
-                            iconAsset: AppAssets.solarUser,
-                            label: context.l10n.navAccount,
-                            onTap: _openAccount,
-                          ),
-                        ],
+                            LiquidGlassNavEntry(
+                              iconAsset: AppAssets.solarWallet,
+                              label: context.l10n.navPayment,
+                              onTap: () => _selectTab(HomeTabs.payment),
+                            ),
+                            LiquidGlassNavEntry(
+                              iconAsset: AppAssets.solarCalendar,
+                              label: context.l10n.navScheduleTab,
+                              onTap: () => unawaited(_openSchedule()),
+                              selects: false,
+                              canOpen: _scheduleCanOpen,
+                            ),
+                            LiquidGlassNavEntry(
+                              iconAsset: AppAssets.solarUser,
+                              label: context.l10n.navAccount,
+                              onTap: () => _selectTab(HomeTabs.account),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
