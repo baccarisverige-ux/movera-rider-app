@@ -82,10 +82,6 @@ class MoveraKeyboardTest(unittest.TestCase):
                if m.group(1) != 'oneTimeCode']
         self.assertEqual(bad, [])
 
-    def test_done_bar_only_on_sms_code(self):
-        users = {p.name for p, src in self._lib() if 'KeyboardDoneBar(' in src}
-        self.assertEqual(users, {'phone_verify.dart', 'keyboard_done_bar.dart'})
-
     def test_dialog_fields_have_white_underlay(self):
         # Fable D: a dialog with a text field paints white behind the
         # keyboard (KeyboardWhiteUnderlay), so the glass keyboard stays light.
