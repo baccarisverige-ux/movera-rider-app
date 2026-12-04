@@ -286,7 +286,11 @@ void main() {
     await tapVisible(tester, find.text('Continue'));
     await settle(tester);
     await typeCode(tester, '1234');
-    await tapVisible(tester, find.text('Verify'));
+    // The full code verifies by itself; tapping where Verify was would land
+    // on Home's tab bar (Payment), which now opens at touch-up.
+    if (find.text('Verify').hitTestable().evaluate().isNotEmpty) {
+      await tapVisible(tester, find.text('Verify'));
+    }
     await tester.pump();
     await tester.pump();
 
