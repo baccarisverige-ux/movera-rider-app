@@ -985,4 +985,56 @@ void main() {
     await t.pumpWidget(const SizedBox());
     await _frames(t, 2000);
   });
+
+  for (final stop in ['mid', 'high']) {
+    testWidgets('Owner build 52: released at $stop, the sheet STAYS there '
+        'while the search moves on (busier -> matching longer -> still '
+        'looking, raise row, timer ticks)', (t) async {
+      final c = await _openSearch(
+        t,
+        priceBumpAfter: const Duration(seconds: 3),
+      );
+      const sk = ValueKey('finding-sheet-card');
+      const h = 844.0;
+      await _fling(t, Offset(195, _top(t, sk) + 11), -50);
+      await _frames(t, 800);
+      if (stop == 'high') {
+        await _fling(t, Offset(195, _top(t, sk) + 11), -50);
+        await _frames(t, 800);
+      }
+      final want = h * (stop == 'mid' ? 0.602 : 0.868);
+      expect(h - _top(t, sk), closeTo(want, 1));
+      final heads = <String>{};
+      for (var i = 0; i < 150; i++) {
+        await t.pump(const Duration(seconds: 1));
+        await _frames(t, 48);
+        heads.add(c.copy.headline);
+        expect(
+          h - _top(t, sk),
+          closeTo(want, 1),
+          reason: 'moved by itself at ${i + 1} s (${c.copy.headline})',
+        );
+      }
+      expect(heads.length, greaterThan(1), reason: 'the text did change');
+      // Owner correction: "I can't scroll the sheet DOWN more" - with the
+      // longer text, the raise row and the "still looking" blocks, a pull
+      // down still reaches the 34 % low stop (map visible) and stays.
+      expect(c.showPriceBump || c.showRaiseEntry, isTrue);
+      await t.timedDragFrom(
+        Offset(195, _top(t, sk) + 11),
+        const Offset(0, 700),
+        const Duration(milliseconds: 1200),
+      );
+      await _frames(t, 1000);
+      expect(h - _top(t, sk), closeTo(h * 0.340, 1), reason: 'low stop');
+      for (var i = 0; i < 5; i++) {
+        await t.pump(const Duration(seconds: 1));
+        await _frames(t, 48);
+      }
+      expect(h - _top(t, sk), closeTo(h * 0.340, 1), reason: 'stays low');
+      c.dispose();
+      await t.pumpWidget(const SizedBox());
+      await _frames(t, 2000);
+    });
+  }
 }
