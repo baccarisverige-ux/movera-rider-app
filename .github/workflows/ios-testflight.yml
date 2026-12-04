@@ -216,7 +216,11 @@ jobs:
           set -euo pipefail
           # Owner 2026-12-04: the compatibility key turned the keyboard into the old flat grey one with a tall strip.
           xcodebuild -version
-          echo "iphoneos SDK: $(xcrun --sdk iphoneos --show-sdk-version)"
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "iphoneos SDK: $sdk"
+          if [ "${sdk%%.*}" -lt 26 ]; then
+            echo "::error::iphoneos SDK $sdk is older than 26 (no iOS 26 glass keyboard)."; exit 1
+          fi
           plist=build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app/Info.plist
           if plutil -p "$plist" | grep -q UIDesignRequiresCompatibility; then
             echo "::error::Built Info.plist contains UIDesignRequiresCompatibility (old flat keyboard)."; exit 1
