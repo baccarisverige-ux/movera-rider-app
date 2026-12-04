@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/app_update/ride_live_signal.dart';
 import 'package:movera_rider/features/fee_payment/presentation/pay_fee_button.dart';
@@ -678,13 +679,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                   // nearest; ~0.3 s critically damped settle, soft 18 px
                   // rubber edge, light haptic on landing.
                   physics: _sheetPhysics,
-                  snapGrid: SheetSnapGrid(
-                    snaps: [
-                      for (final snap in _snaps(media))
-                        SheetOffset.absolute(snap),
-                    ],
-                    minFlingSpeed: 500,
-                  ),
+                  snapGrid: MoveraSnapGrid(snaps: _snaps(media)),
                   // Owner 2026-11-23: the sheet now holds more (games row);
                   // a drag on the body moves the sheet first, then scrolls
                   // the body (as on the searching screen, N4).

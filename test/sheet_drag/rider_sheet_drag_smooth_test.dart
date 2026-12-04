@@ -732,4 +732,118 @@ void main() {
     await t.pumpWidget(const SizedBox());
     await _frames(t, 2000);
   });
+
+  // ---- Owner 2026-12-04 ("I can't swipe up/down freely, it gets stuck by
+  // the cards"): the sheet follows the finger from the first pixel, keeps
+  // its momentum on release, and its stops do not move under it. ----
+
+  /// Timestamped drag (real velocity); returns finger:sheet per frame.
+  Future<List<double>> track(
+    WidgetTester t,
+    Key sheet,
+    Offset start,
+    double step,
+    int n,
+  ) async {
+    final y0 = _top(t, sheet);
+    final g = await t.createGesture();
+    await g.down(start, timeStamp: Duration.zero);
+    final moved = <double>[];
+    for (var i = 0; i < n; i++) {
+      await g.moveBy(
+        Offset(0, step),
+        timeStamp: Duration(milliseconds: 16 * (i + 1)),
+      );
+      await t.pump(const Duration(milliseconds: 16));
+      moved.add(_top(t, sheet) - y0);
+    }
+    await g.up(timeStamp: Duration(milliseconds: 16 * n + 1));
+    return moved;
+  }
+
+  void expectOneToOne(List<double> moved, double step, String where) {
+    // From the 2nd frame on (the 1st 10 px are inside the touch slop) the
+    // sheet is exactly where the finger is: no 18 px lag.
+    for (var i = 1; i < moved.length; i++) {
+      expect(
+        moved[i],
+        closeTo(step * (i + 1), 1),
+        reason:
+            '$where frame ${i + 1}: finger ${step * (i + 1)}, '
+            'sheet ${moved[i]}',
+      );
+    }
+  }
+
+  testWidgets('SEARCH 2026-12-04: 1:1 from the first pixel on the cards, '
+      'header and body, both ways; stops never move under the sheet', (
+    t,
+  ) async {
+    final c = await _openSearch(t);
+    const sk = ValueKey('finding-sheet-card');
+    final cards = find.byKey(const ValueKey('finding-card-stack'));
+    final small = _top(t, sk);
+    for (final y in [t.getRect(cards).top + 30, small + 45, small + 160]) {
+      expectOneToOne(await track(t, sk, Offset(195, y), -10, 12), -10, 'up@$y');
+      await _frames(t, 1000);
+      final top = _top(t, sk);
+      expectOneToOne(
+        await track(t, sk, Offset(195, top + 160), 10, 12),
+        10,
+        'down@${top + 160}',
+      );
+      await _frames(t, 1000);
+    }
+    // Back on the small stop, then the search copy changes for a while:
+    // the small stop stays where the rider left the sheet.
+    // (a fast drag on the body from full; it lands with a small bounce
+    // that used to be measured as a new, 50 px higher small stop)
+    await t.timedDragFrom(
+      Offset(195, _top(t, sk) + 11),
+      const Offset(0, -400),
+      const Duration(milliseconds: 900),
+    );
+    await _frames(t, 1000);
+    for (var k = 0; k < 3 && (_top(t, sk) - small).abs() > 1; k++) {
+      await track(t, sk, Offset(195, _top(t, sk) + 160), 40, 6);
+      await _frames(t, 1000);
+    }
+    final landed = _top(t, sk);
+    expect(landed, closeTo(small, 0.5), reason: 'small stop unchanged');
+    // (the copy above the cards changes as the search goes on)
+    for (var i = 0; i < 60; i++) {
+      await t.pump(const Duration(seconds: 1));
+      await _frames(t, 64);
+    }
+    expect(_top(t, sk), closeTo(landed, 0.5), reason: 'no snap-back later');
+    c.dispose();
+    await t.pumpWidget(const SizedBox());
+    await _frames(t, 2000);
+  });
+
+  testWidgets('TRIP 2026-12-04: 1:1 from the first pixel on the cards and '
+      'body; a release keeps its momentum to the NEXT stop (mid), not past '
+      'it', (t) async {
+    await openTrip(t);
+    final mid = _top(t, tripSheet);
+    final cards = find.byKey(const ValueKey('ride-sheet-card-stack'));
+    expectOneToOne(
+      await track(t, tripSheet, Offset(195, mid + 160), -10, 12),
+      -10,
+      'body up',
+    );
+    await _frames(t, 1000);
+    await tripToFull(t);
+    final full = _top(t, tripSheet);
+    final y = t.getRect(cards).top + 30;
+    final moved = await track(t, tripSheet, Offset(195, y), 10, 16);
+    expectOneToOne(moved, 10, 'cards down');
+    // Released 160 px below full at ~625 px/s, closer to mid than to full:
+    // it glides to mid, not past it to the low stop.
+    await _frames(t, 1200);
+    expect(_top(t, tripSheet), closeTo(mid, 0.5), reason: 'next stop = mid');
+    expect(full, lessThan(mid));
+    await t.pumpWidget(const SizedBox());
+    await _frames(t, 2000);
+  });
 }

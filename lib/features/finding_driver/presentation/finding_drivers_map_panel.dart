@@ -284,6 +284,10 @@ extension _FindingDriversMapPanel on _FindingDriversState {
     return SingleChildScrollView(
       // N4: the sheet's own scroll controller, so the drag is shared.
       primary: true,
+      // job-rider-sheet-drag (owner 2026-12-04 "gets stuck"): the drag
+      // counts from the finger-down point, so the sheet does not lose the
+      // first 18 px (touch slop) and trail the finger for the whole drag.
+      dragStartBehavior: DragStartBehavior.down,
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

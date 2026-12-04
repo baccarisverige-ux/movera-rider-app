@@ -268,3 +268,58 @@ class _LandingSimulation extends Simulation {
     return done;
   }
 }
+
+/// job-rider-sheet-drag (owner 2026-12-04 "it gets stuck", Apple Maps /
+/// Uber feel): where a released sheet goes.
+///
+/// smooth_sheets' own grid picks the neighbours of the stop NEAREST to the
+/// sheet, not of the sheet itself: a sheet released between full and mid,
+/// a bit closer to mid, with a downward fling went past mid to the low stop.
+/// Here the release keeps its momentum: the sheet's position is projected
+/// [projection] seconds ahead at the release speed, and it glides to the
+/// stop nearest to that point. A fling of at least [minFlingSpeed] px/s
+/// always reaches at least the next stop in its direction; a slow release
+/// goes to the nearest stop.
+class MoveraSnapGrid implements SheetSnapGrid {
+  const MoveraSnapGrid({
+    required this.snaps,
+    this.minFlingSpeed = 500,
+    this.projection = 0.1,
+  });
+
+  final List<double> snaps;
+  final double minFlingSpeed;
+  final double projection;
+
+  List<double> get _sorted => [...snaps]..sort();
+
+  @override
+  SheetOffset getSnapOffset(
+    ViewportLayout layout,
+    double offset,
+    double velocity,
+  ) {
+    final s = _sorted;
+    if (offset <= s.first) return SheetOffset.absolute(s.first);
+    if (offset >= s.last) return SheetOffset.absolute(s.last);
+    double nearestTo(double y) =>
+        s.reduce((a, b) => (a - y).abs() <= (b - y).abs() ? a : b);
+    if (velocity.abs() < minFlingSpeed) {
+      return SheetOffset.absolute(nearestTo(offset));
+    }
+    final projected = offset + velocity * projection;
+    var target = nearestTo(projected);
+    if (velocity > 0 && target <= offset) {
+      target = s.firstWhere((v) => v > offset, orElse: () => s.last);
+    } else if (velocity < 0 && target >= offset) {
+      target = s.lastWhere((v) => v < offset, orElse: () => s.first);
+    }
+    return SheetOffset.absolute(target);
+  }
+
+  @override
+  (SheetOffset, SheetOffset) getBoundaries(ViewportLayout layout) {
+    final s = _sorted;
+    return (SheetOffset.absolute(s.first), SheetOffset.absolute(s.last));
+  }
+}

@@ -82,7 +82,10 @@ extension _FindingDriversSheetStops on _FindingDriversState {
     // (the key sits on the body, under the 22 px handle)
     final peek = top + 22 + 72;
     final current = _cardPeek;
-    if (current != null && (current - peek).abs() < 2) return;
+    // Owner 2026-12-04 ("snaps back"): measured once. The search copy above
+    // the cards changes length over time; re-measuring moved the small stop
+    // (382 -> 332) right after the rider had put the sheet there.
+    if (current != null) return;
     setState(() => _cardPeek = peek);
     final next = _smallSheet(media);
     if ((next - small).abs() > 1.5) {

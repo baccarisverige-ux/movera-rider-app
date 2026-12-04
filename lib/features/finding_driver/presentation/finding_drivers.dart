@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:movera_rider/core/sound/app_tones.dart';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/config/searching_sheet_settings.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/movera_park_game.dart';
@@ -1311,13 +1312,7 @@ class _FindingDriversState extends State<FindingDrivers>
                         // release to the nearest; ~0.3 s critically damped
                         // settle, soft 18 px rubber edge, haptic on landing.
                         physics: _sheetPhysics,
-                        snapGrid: SheetSnapGrid(
-                          snaps: [
-                            for (final snap in _searchSnaps(media))
-                              SheetOffset.absolute(snap),
-                          ],
-                          minFlingSpeed: 500,
-                        ),
+                        snapGrid: MoveraSnapGrid(snaps: _searchSnaps(media)),
                         // N4: a drag on the sheet body moves the sheet (and scrolls
                         // the body once the sheet is up). Disabled, the body's scroll
                         // view swallowed every swipe and only the 22 px handle could

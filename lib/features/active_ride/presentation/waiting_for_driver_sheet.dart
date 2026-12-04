@@ -164,6 +164,10 @@ extension _WaitingSheet on _WaitingForDriverState {
     return SingleChildScrollView(
       // The sheet's own scroll controller, so the drag is shared.
       primary: true,
+      // job-rider-sheet-drag (owner 2026-12-04 "gets stuck"): the drag
+      // counts from the finger-down point, so the sheet does not lose the
+      // first 18 px (touch slop) and trail the finger for the whole drag.
+      dragStartBehavior: DragStartBehavior.down,
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
