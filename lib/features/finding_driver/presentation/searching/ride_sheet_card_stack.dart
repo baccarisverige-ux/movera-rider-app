@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/config/searching_sheet_settings.dart';
-import 'package:movera_rider/features/finding_driver/presentation/searching/movera_park_game.dart';
+import 'package:movera_rider/features/finding_driver/presentation/searching/drive_games/movera_race.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_card_stack.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
 import 'package:movera_rider/features/safety/presentation/ride_safety_kit.dart';
@@ -31,21 +31,23 @@ class RideSheetCardStack extends StatefulWidget {
 }
 
 class _RideSheetCardStackState extends State<RideSheetCardStack> {
-  final ValueNotifier<bool> _gameActive = ValueNotifier<bool>(true);
+  /// Owner 2026-12-03: Movera Race inside the 4th card.
+  final MoveraRaceController _race = MoveraRaceController();
+  final GlobalKey _stackKey = GlobalKey(debugLabel: 'ride-sheet-cards');
 
   @override
   void didUpdateWidget(covariant RideSheetCardStack oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.active != widget.active) {
+    if (oldWidget.active && !widget.active) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _gameActive.value = widget.active;
+        if (mounted) _race.close();
       });
     }
   }
 
   @override
   void dispose() {
-    _gameActive.dispose();
+    _race.dispose();
     super.dispose();
   }
 
@@ -66,19 +68,32 @@ class _RideSheetCardStackState extends State<RideSheetCardStack> {
           Navigator.push<void>(context, RightToLeftTransition(SavedPlaces())),
         );
       case 'game':
-        unawaited(showMoveraParkGame(context, active: _gameActive));
+        _race.openGame(
+          frontIsGame: moveraRaceFrontIsGame(
+            _stackKey,
+            SearchingSheetSettings.current.shown.map((c) => c.id).toList(),
+          ),
+        );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final sheet = SearchingSheetSettings.current;
-    return SearchingCardStack(
-      key: const ValueKey('ride-sheet-card-stack'),
-      cards: sheet.shown,
-      lang: Localizations.localeOf(context).languageCode,
-      autoAdvanceSeconds: sheet.autoAdvanceSeconds,
-      onAction: _action,
+    return KeyedSubtree(
+      key: _stackKey,
+      child: MoveraRaceInCard(
+        race: _race,
+        stackKey: _stackKey,
+        stack: SearchingCardStack(
+          key: const ValueKey('ride-sheet-card-stack'),
+          cards: sheet.shown,
+          lang: Localizations.localeOf(context).languageCode,
+          autoAdvanceSeconds: sheet.autoAdvanceSeconds,
+          swipeBlocked: _race.capturing,
+          onAction: _action,
+        ),
+      ),
     );
   }
 }

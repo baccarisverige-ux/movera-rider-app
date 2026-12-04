@@ -128,18 +128,21 @@ void main() {
     // Owner 2026-12-03 (job-faster-pickup-text): searchRaiseBid text changed (fr shortened).
     // v0.18.200 (busy category): + busyCategoryPill (ride area).
     // Owner 2026-12-04 (job-rider-glass-tabbar): + navScheduleTab (one-word tab label).
+    // Owner 2026-12-03 (Movera Race, one game in the card): + the drive_games
+    // area (raceName, raceClose and 6 driveGame* texts); - the 7 parkGame*
+    // texts of the old Movera Park game (deleted, owner asked).
     const before = {
       'en': (
-        '61b323c7ef9d1c161a4097e56d38c9b1aabb259f20c048e8d04d2edf9313283c',
-        2676,
+        'a469f7a4edea712151a94b72d00d7b6ec1c039ec8d576b420837ed032af4b825',
+        2678,
       ),
       'fr': (
-        'cc6e29ee31063f12e5688752369f5a6851be970756f05c0b113bb445934df8df',
-        1995,
+        'da9ef824ddf88397df5bfde97abbe69918ed7f59d341aeab6bfb4bc1603e62f6',
+        1996,
       ),
       'sv': (
-        '287198df7c16423778c378c6f6548f515e5324e7a9c96802ef6e0988886097a2',
-        1995,
+        'd51abc2b576f30b6167ce35e2593f0ca3b9d813b79ea2eeb9b78e171fe67b87d',
+        1996,
       ),
     };
     for (final lang in _langs) {

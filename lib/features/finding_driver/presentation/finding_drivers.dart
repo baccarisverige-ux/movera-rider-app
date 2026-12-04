@@ -6,7 +6,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/config/searching_sheet_settings.dart';
-import 'package:movera_rider/features/finding_driver/presentation/searching/movera_park_game.dart';
+import 'package:movera_rider/features/finding_driver/presentation/searching/drive_games/movera_race.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_card_stack.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching_services.dart';
@@ -256,8 +256,10 @@ class _FindingDriversState extends State<FindingDrivers>
   /// v0.18.186: the optional reason picked on the cancel sheet.
   final ValueNotifier<String?> _cancelReason = ValueNotifier<String?>(null);
 
-  /// v0.18.192: Movera Park stays open while this is true (no driver yet).
-  final ValueNotifier<bool> _gameActive = ValueNotifier<bool>(true);
+  /// Owner 2026-12-03: Movera Race, played inside the 4th card; it closes
+  /// when a driver accepts.
+  final MoveraRaceController _race = MoveraRaceController();
+  final GlobalKey _raceCardStackKey = GlobalKey(debugLabel: 'race-card-stack');
   RideStatus? _terminalPending;
 
   /// 2026-11-27 (stuck Finding): a completed status seen while searching
@@ -992,7 +994,7 @@ class _FindingDriversState extends State<FindingDrivers>
     _sheetController.dispose();
     _driverMatched.dispose();
     _mapSeat.dispose();
-    _gameActive.dispose();
+    _race.dispose();
     // Widget teardown is not a rider business action. Navigation, hot
     // reload, restoration, or parent replacement may dispose this surface
     // while the ride is still active; cancellation must happen only through
