@@ -148,6 +148,11 @@ class MoveraRaceInCard extends StatefulWidget {
 
   final MoveraRaceController race;
 
+  /// Tests: whether the last paint of an open game found the front card
+  /// (false = the game was not drawn that frame).
+  @visibleForTesting
+  static bool debugLastPaintFoundCard = false;
+
   /// The stack's cardHeight (its cards are full width, this tall).
   final double cardHeight;
 
@@ -218,12 +223,13 @@ class _MoveraRaceInCardState extends State<MoveraRaceInCard> {
   RenderBox? _findCard() {
     final ctx = _self.currentContext;
     if (ctx == null) return null;
+    final root = ctx.findRenderObject();
     RenderBox? found;
     void visit(Element e) {
       if (found != null) return;
       if (e.widget.key == const ValueKey('searching-card-game')) {
         final ro = e.renderObject;
-        if (ro is RenderBox && ro.attached && !_ignored(ro)) found = ro;
+        if (ro is RenderBox && ro.attached && !_ignored(ro, root)) found = ro;
         return;
       }
       e.visitChildren(visit);
@@ -233,9 +239,13 @@ class _MoveraRaceInCardState extends State<MoveraRaceInCard> {
     return found;
   }
 
-  static bool _ignored(RenderObject ro) {
+  /// Whether the cards' own layering ignores [ro] (a copy behind or the one
+  /// leaving). The walk stops at this widget's [root]: an ancestor outside,
+  /// such as a scroll view ignoring pointers while it scrolls, says nothing
+  /// about which card is in front.
+  static bool _ignored(RenderObject ro, RenderObject? root) {
     RenderObject? p = ro.parent;
-    while (p != null) {
+    while (p != null && !identical(p, root)) {
       if (p is RenderIgnorePointer && p.ignoring) return true;
       if (p is RenderAbsorbPointer && p.absorbing) return true;
       p = p.parent;
@@ -388,8 +398,10 @@ class _RenderFollowCard extends RenderProxyBox {
     final p = parent;
     if (child == null || card == null || p == null) {
       _m = null;
+      MoveraRaceInCard.debugLastPaintFoundCard = false;
       return;
     }
+    MoveraRaceInCard.debugLastPaintFoundCard = true;
     final m = card.getTransformTo(p);
     _m = m;
     layer = context.pushTransform(
