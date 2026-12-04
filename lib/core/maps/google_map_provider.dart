@@ -37,6 +37,10 @@ class GoogleMapProvider implements MapProvider {
   @visibleForTesting
   Duration? debugLastFitDuration;
 
+  /// Tests: the [fitBounds] curve asked for by the latest request.
+  @visibleForTesting
+  Curve? debugLastFitCurve;
+
   GoogleMapController? get controller =>
       _owners.isEmpty ? null : _owners.last.controller;
 
@@ -146,6 +150,7 @@ class GoogleMapProvider implements MapProvider {
     Curve? curve,
   }) async {
     debugLastFitDuration = duration;
+    debugLastFitCurve = curve;
     debugOnFitBounds?.call(activeOwner, a, b);
     final map = controller;
     if (map == null || !_mayMove(map, follow)) return;

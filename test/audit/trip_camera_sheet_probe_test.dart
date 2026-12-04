@@ -33,6 +33,7 @@ import 'package:movera_rider/features/ride_selection/application/ride_selection_
 import 'package:movera_rider/features/ride_selection/domain/nearby_car.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
+import 'package:movera_rider/shared/design_system/motion/movera_curves.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_durations.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -121,7 +122,16 @@ final _out = StringBuffer();
 final _rows = <String>[];
 
 /// Camera COMMANDS (not the platform steps of an ease): fits and moves.
-final _cmds = <({int frame, GeoPoint? sw, GeoPoint? ne, Duration? duration})>[];
+final _cmds =
+    <
+      ({
+        int frame,
+        GeoPoint? sw,
+        GeoPoint? ne,
+        Duration? duration,
+        Curve? curve,
+      })
+    >[];
 
 void _hookCamera() {
   _cam.clear();
@@ -137,11 +147,12 @@ void _hookCamera() {
       sw: a,
       ne: b,
       duration: maps.debugLastFitDuration,
+      curve: maps.debugLastFitCurve,
     ));
   };
   maps.debugOnCameraCommand = (_, _) {
     _cam.add(_frame);
-    _cmds.add((frame: _frame, sw: null, ne: null, duration: null));
+    _cmds.add((frame: _frame, sw: null, ne: null, duration: null, curve: null));
   };
 }
 
@@ -299,6 +310,7 @@ void main() {
     double restTop,
     double startTop, {
     Duration want = snap,
+    int within = 1,
   }) {
     final bad = <String>[];
     final after = _cmds.where((c) => c.frame >= releaseFrame).toList();
@@ -324,14 +336,17 @@ void main() {
     }
     if (after.isEmpty) return bad;
     final first = after.first;
-    if (first.frame - releaseFrame > 1) {
+    if (first.frame - releaseFrame > within) {
       bad.add(
         'first command ${(first.frame - releaseFrame) * 16} ms after '
-        'release, want within one frame',
+        'release, want within $within frame(s)',
       );
     }
     if (first.duration != want) {
       bad.add('duration ${first.duration}, want the snap $want');
+    }
+    if (first.curve != MoveraCurves.snap) {
+      bad.add('curve ${first.curve}, want MoveraCurves.snap');
     }
     final fit = fitFor(screenH - restTop);
     if (first.sw == null ||
@@ -440,6 +455,193 @@ void main() {
     });
   }
 
+  // ---- Fable job 3 step 2c: a drag on the ride LIST (not the header). ----
+  Offset listPoint(WidgetTester t) => Offset(195, selectTop(t) + 100);
+
+  /// Drags the ride list by [dy] px in [steps] frames, holds [hold] frames,
+  /// lifts. Returns (commands while the finger was down, lift frame).
+  Future<(int, int)> listDrag(
+    WidgetTester t,
+    double dy, {
+    int steps = 5,
+    int hold = 0,
+    List<double>? path,
+    String tag = 'list',
+  }) async {
+    double top() => selectTop(t);
+    final before = _cmds.length;
+    // Real event times, so the release has the finger's velocity.
+    var ms = 0;
+    final g = await t.startGesture(listPoint(t));
+    for (final step in path ?? List<double>.filled(steps, dy / steps)) {
+      ms += 16;
+      await g.moveBy(Offset(0, step), timeStamp: Duration(milliseconds: ms));
+      await _tick(t, top, '$tag drag');
+    }
+    for (var i = 0; i < hold; i++) {
+      ms += 16;
+      await g.moveBy(Offset.zero, timeStamp: Duration(milliseconds: ms));
+      await _tick(t, top, '$tag hold');
+    }
+    final held = _cmds.length - before;
+    await g.up(timeStamp: Duration(milliseconds: ms + 1));
+    return (held, _frame);
+  }
+
+  Future<void> toLow(WidgetTester t) async {
+    await headerDrag(t, 1, 'select-setup');
+    await t.pump(const Duration(seconds: 2));
+  }
+
+  // At the low stop only the chosen ride shows and it is a header-style
+  // drag (select-ride-low-row-drag, step 2b); the list itself is dragged
+  // from the middle stop.
+  for (final c in [
+    (name: 'down from middle (to low)', low: false, dy: 150.0),
+    (name: 'up from middle (to full: no command)', low: false, dy: -150.0),
+  ]) {
+    testWidgets('CHOOSE YOUR RIDE 2c: list drag ${c.name} and lift: one '
+        'command by the 2nd frame, 360 ms snap curve, the stop it lands on', (
+      t,
+    ) async {
+      await openSelectRide(t);
+      if (c.low) await toLow(t);
+      _hookCamera();
+      double top() => selectTop(t);
+      final startTop = top();
+      final (held, lift) = await listDrag(t, c.dy, tag: 'list ${c.name}');
+      await _watch(t, top, 'list ${c.name} release', frames: 90);
+      final bad = releaseProblems(lift, top(), startTop, within: 2);
+      if ((top() - startTop).abs() < 1) bad.add('the sheet did not move');
+      if (c.name.contains('no command') && _cmds.isNotEmpty) {
+        bad.add('${_cmds.length} commands for middle -> full');
+      }
+      _rows.add(
+        'Choose your ride 2c: list drag ${c.name} | held: $held | '
+        '${bad.isEmpty ? 'PASS' : 'FAIL ${bad.join('; ')}'}',
+      );
+      expect(held, 0, reason: 'camera moved while the finger was down');
+      expect(bad, isEmpty);
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 2));
+    });
+  }
+
+  testWidgets('CHOOSE YOUR RIDE 2c: list lifted with the sheet exactly on '
+      'its stop: no camera command', (t) async {
+    await openSelectRide(t);
+    _hookCamera();
+    double top() => selectTop(t);
+    final startTop = top();
+    final (held, _) = await listDrag(
+      t,
+      0,
+      path: const [-10, -10, -10, 10, 10, 10],
+      hold: 10,
+      tag: 'list on-stop',
+    );
+    await _watch(t, top, 'list on-stop release', frames: 60);
+    expect((top() - startTop).abs(), lessThan(1));
+    expect(held, 0);
+    expect(_cmds, isEmpty, reason: 'frames ${_cmds.map((c) => c.frame)}');
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('CHOOSE YOUR RIDE 2c: scrolling the list inside the full '
+      'sheet: no camera command', (t) async {
+    await openSelectRide(t);
+    await t.tap(find.byKey(const ValueKey('select-ride-sheet-handle')));
+    for (var i = 0; i < 40; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    _hookCamera();
+    double top() => selectTop(t);
+    final startTop = top();
+    expect(startTop, lessThan(100), reason: 'the sheet is full');
+    final (held, _) = await listDrag(t, -120, tag: 'list full-scroll');
+    await _watch(t, top, 'list full-scroll release', frames: 60);
+    expect((top() - startTop).abs(), lessThan(1), reason: 'sheet moved');
+    expect(held, 0);
+    expect(_cmds, isEmpty, reason: 'frames ${_cmds.map((c) => c.frame)}');
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('CHOOSE YOUR RIDE 2c: a wrong guess is corrected once, '
+      '360 ms snap curve, not the 700 ms flight', (t) async {
+    await openSelectRide(t);
+    _hookCamera();
+    double top() => selectTop(t);
+    // A flick down from the middle: the camera starts for the low stop...
+    final (_, lift) = await listDrag(t, 150, tag: 'list wrong-guess');
+    for (var i = 0; i < 3; i++) {
+      await _tick(t, top, 'list wrong-guess glide');
+    }
+    // ...but the sheet is sent back to the middle stop.
+    final sheet = t.widget<DraggableScrollableSheet>(
+      find.byKey(const ValueKey('select-ride-sheet')),
+    );
+    unawaited(
+      sheet.controller!.animateTo(
+        midSheet / screenH,
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+      ),
+    );
+    await _watch(t, top, 'list wrong-guess release', frames: 90);
+    expect(screenH - top(), closeTo(midSheet, 1.5));
+    final after = _cmds.where((c) => c.frame >= lift).toList();
+    final bad = <String>[];
+    if (after.length != 2) {
+      bad.add('${after.length} commands (want the guess + 1 correction)');
+    }
+    if (after.isNotEmpty) {
+      final last = after.last;
+      final want = fitFor(midSheet);
+      if (last.duration != snap) bad.add('correction ${last.duration}');
+      if (last.curve != MoveraCurves.snap) bad.add('curve ${last.curve}');
+      if (last.sw == null ||
+          (last.sw!.latitude - want.southwest.latitude).abs() > 1e-7) {
+        bad.add('correction does not frame the middle stop');
+      }
+    }
+    _rows.add(
+      'Choose your ride 2c: wrong guess corrected | '
+      '${bad.isEmpty ? 'PASS' : 'FAIL ${bad.join('; ')}'}',
+    );
+    expect(bad, isEmpty);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('CHOOSE YOUR RIDE 2c: a finger down again while the camera '
+      'moves stops it within one frame', (t) async {
+    await openSelectRide(t);
+    _hookCamera();
+    double top() => selectTop(t);
+    final fake = GoogleMapsFlutterPlatform.instance as FakeMapsPlatform;
+    await listDrag(t, 150, tag: 'list stop');
+    for (var i = 0; i < 4; i++) {
+      await _tick(t, top, 'list stop glide');
+    }
+    final g = await t.startGesture(listPoint(t));
+    await _tick(t, top, 'list stop down');
+    final atDown = fake.cameraUpdates.length;
+    for (var i = 0; i < 20; i++) {
+      await _tick(t, top, 'list stop held');
+    }
+    final moved = fake.cameraUpdates.length - atDown;
+    _rows.add(
+      'Choose your ride 2c: finger down stops the camera | camera steps '
+      'after: $moved | ${moved == 0 ? 'PASS' : 'FAIL'}',
+    );
+    expect(moved, 0, reason: 'the camera kept moving under the finger');
+    await g.up();
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 2));
+  });
+
   // Fable step 1, landing on the trip screen: at each trip sheet stop
   // (waiting_for_driver_changes.dart: low 118 + bottom, mid
   // max(494 + bottom, 0.602 H), full min(0.868 H, H - top - 72)) the
@@ -474,15 +676,30 @@ void main() {
       for (final c in cases.entries) {
         test(
           'TRIP landing ${screen.width.toInt()}x${h.toInt()} '
-          '${stop.key} ${c.key}: pins land above the sheet',
-          skip: 'Fable job 3 step 2c: the trip screen fit is next',
+          '${stop.key} ${c.key}: '
+          '${stop.key == 'full' ? 'same camera as the middle stop' : 'pins land above the sheet'}',
           () {
-            final fit = waitingCameraFit(
-              a: c.value.$1,
-              b: c.value.$2,
-              viewportHeight: h,
-              bottomObstruction: math.min(stop.value, h * 0.75),
+            ({GeoPoint southwest, GeoPoint northeast, double padding}) at(
+              double sheet,
+            ) => waitingSheetFit(
+              driver: c.value.$1,
+              target: c.value.$2,
+              viewport: screen,
+              topInset: top,
+              sheet: sheet,
+              middle: mid,
             );
+            final fit = at(stop.value);
+            if (stop.key == 'full') {
+              final m = at(mid);
+              expect(
+                '${fit.southwest.latitude},${fit.southwest.longitude},'
+                    '${fit.northeast.latitude},${fit.northeast.longitude}',
+                '${m.southwest.latitude},${m.southwest.longitude},'
+                    '${m.northeast.latitude},${m.northeast.longitude}',
+              );
+              return;
+            }
             final bad = landingProblems(
               fit: fit,
               map: screen,
@@ -621,4 +838,139 @@ void main() {
       await t.pump(const Duration(seconds: 3));
     });
   }
+
+  // ---- Fable job 3 step 2d: the trip camera moves with the sheet. ----
+  // Stops on this 390 x 844 screen, no insets: low 118, middle
+  // max(494, 0.602 * 844).
+  const tripMid = 508.088;
+  const driverLL = GeoPoint(59.32, 18.08);
+  const pickupLL2 = GeoPoint(59.33, 18.07);
+
+  ({GeoPoint southwest, GeoPoint northeast, double padding}) tripFit(
+    double sheet,
+  ) => waitingSheetFit(
+    driver: driverLL,
+    target: pickupLL2,
+    viewport: const Size(390, screenH),
+    topInset: 0,
+    sheet: sheet,
+    middle: tripMid,
+  );
+
+  /// A quick drag of the trip sheet by [dy] (flick), then lift.
+  Future<int> tripFlick(WidgetTester t, double dy, String tag) async {
+    double top() => tripTop(t);
+    final g = await t.startGesture(Offset(195, top() + 11));
+    var ms = 0;
+    for (var i = 0; i < 4; i++) {
+      ms += 16;
+      await g.moveBy(Offset(0, dy / 4), timeStamp: Duration(milliseconds: ms));
+      await _tick(t, top, '$tag drag');
+    }
+    await g.up(timeStamp: Duration(milliseconds: ms + 1));
+    return _frame;
+  }
+
+  List<String> tripReleaseProblems(int release, double restSheet) {
+    final bad = <String>[];
+    final fits = _cmds.where((c) => c.frame >= release).toList();
+    if (fits.length != 1) {
+      bad.add(
+        '${fits.length} commands (frames ${fits.map((c) => c.frame)}), '
+        'want exactly 1',
+      );
+    }
+    if (fits.isEmpty) return bad;
+    final f = fits.first;
+    if (f.frame - release > 1) {
+      bad.add('first command ${(f.frame - release) * 16} ms after release');
+    }
+    if (f.duration != snap) bad.add('duration ${f.duration}');
+    if (f.curve != MoveraCurves.snap) bad.add('curve ${f.curve}');
+    final want = tripFit(restSheet);
+    if (f.sw == null ||
+        (f.sw!.latitude - want.southwest.latitude).abs() > 1e-6 ||
+        (f.ne!.latitude - want.northeast.latitude).abs() > 1e-6 ||
+        (f.sw!.longitude - want.southwest.longitude).abs() > 1e-6) {
+      bad.add('frames ${f.sw?.latitude}, want stop $restSheet');
+    }
+    return bad;
+  }
+
+  testWidgets('TRIP 2d: drag middle -> low and release: one command in the '
+      'release frame, 360 ms snap curve, framing low; none after the '
+      'settle', (t) async {
+    await openTrip(t, RideStatus.driverAssigned);
+    _hookCamera();
+    double top() => tripTop(t);
+    final release = await tripFlick(t, 160, 'trip-2d down');
+    await _watch(t, top, 'trip-2d down release', frames: 90);
+    final rest = screenH - top();
+    expect(rest, closeTo(118, 2), reason: 'landed at $rest');
+    final bad = tripReleaseProblems(release, rest);
+    _rows.add('TRIP 2d: middle -> low | ${bad.isEmpty ? 'PASS' : 'FAIL $bad'}');
+    expect(bad, isEmpty);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('TRIP 2d: flick up from low lands on middle and the camera '
+      'frames middle (velocity sign)', (t) async {
+    await openTrip(t, RideStatus.driverAssigned);
+    double top() => tripTop(t);
+    await tripFlick(t, 160, 'trip-2d setup');
+    await t.pump(const Duration(seconds: 2));
+    _hookCamera();
+    final release = await tripFlick(t, -80, 'trip-2d up');
+    await _watch(t, top, 'trip-2d up release', frames: 90);
+    final rest = screenH - top();
+    expect(rest, closeTo(tripMid, 2), reason: 'landed at $rest');
+    final bad = tripReleaseProblems(release, rest);
+    _rows.add('TRIP 2d: low -> middle | ${bad.isEmpty ? 'PASS' : 'FAIL $bad'}');
+    expect(bad, isEmpty);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('TRIP 2d: middle -> full sends no camera command', (t) async {
+    await openTrip(t, RideStatus.driverAssigned);
+    _hookCamera();
+    double top() => tripTop(t);
+    await tripFlick(t, -160, 'trip-2d full');
+    await _watch(t, top, 'trip-2d full release', frames: 90);
+    expect(screenH - top(), greaterThan(tripMid + 20));
+    expect(_cmds, isEmpty, reason: 'frames ${_cmds.map((c) => c.frame)}');
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('TRIP 2d: driver fixes during the glide do not move the '
+      'camera; the first fix after rest does', (t) async {
+    final feed = await openTrip(t, RideStatus.driverAssigned);
+    _hookCamera();
+    double top() => tripTop(t);
+    final release = await tripFlick(t, 160, 'trip-2d fix');
+    await _tick(t, top, 'trip-2d fix glide');
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 450)),
+    );
+    feed.fix(RideStatus.driverAssigned, d, 59.321, 18.08);
+    await _watch(t, top, 'trip-2d fix glide', frames: 30);
+    final duringGlide = _cmds.where((c) => c.frame >= release).length;
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 450)),
+    );
+    feed.fix(RideStatus.driverAssigned, d, 59.322, 18.08);
+    await _watch(t, top, 'trip-2d fix rest', frames: 60);
+    final total = _cmds.where((c) => c.frame >= release).length;
+    _rows.add(
+      'TRIP 2d: fixes during glide -> $duringGlide commands, after rest '
+      '-> ${total - duringGlide} | '
+      '${duringGlide == 1 && total > 1 ? 'PASS' : 'FAIL'}',
+    );
+    expect(duringGlide, 1, reason: 'only the release fit during the glide');
+    expect(total, greaterThan(1), reason: 'the fix after rest re-fits');
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 3));
+  });
 }

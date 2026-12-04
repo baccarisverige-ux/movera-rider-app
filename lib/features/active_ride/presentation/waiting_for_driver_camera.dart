@@ -22,6 +22,26 @@ Duration driverEaseDuration(Duration? sinceLastFix) {
 @visibleForTesting
 bool driverMarkerEases = !kIsWeb;
 
+/// Rider job 3 (Fable step 2d): the trip map's framing of [driver] and
+/// [target] for a sheet of [sheet] px, exact (viewportBoundsFor): the top
+/// buttons ([topInset] + 8 + 48) and the sheet are covered, the full stop
+/// keeps the [middle] stop's framing, room is kept for the pins (65 / 80 /
+/// 65 / 6). Pass to fitBounds with the returned padding (0).
+// TODO(job3-2d): stub until the trip fit lands (tests first).
+({GeoPoint southwest, GeoPoint northeast, double padding}) waitingSheetFit({
+  required GeoPoint driver,
+  required GeoPoint target,
+  required Size viewport,
+  required double topInset,
+  required double sheet,
+  required double middle,
+}) => waitingCameraFit(
+  a: driver,
+  b: target,
+  viewportHeight: viewport.height,
+  bottomObstruction: math.min(sheet, viewport.height * 0.75),
+);
+
 /// D-018: bounds and uniform padding that frame [a] and [b] above a bottom
 /// obstruction (the sheet) instead of padding every side by its height.
 ///
