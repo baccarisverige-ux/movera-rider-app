@@ -159,12 +159,15 @@ class SearchingCardStackState extends State<SearchingCardStack>
 
   void _springTo(double target, double velocity) {
     _target = target;
+    // Reduce motion: the fling speed is dropped, so the calm spring never
+    // overshoots the place however fast the finger leaves.
+    final reduced = MoveraMotion.reduced(context);
     _t.animateWith(
       SpringSimulation(
-        MoveraMotion.reduced(context) ? _calm : _spring,
+        reduced ? _calm : _spring,
         _t.value,
         target,
-        velocity,
+        reduced ? 0 : velocity,
         tolerance: const Tolerance(distance: 0.002, velocity: 0.05),
       ),
     );

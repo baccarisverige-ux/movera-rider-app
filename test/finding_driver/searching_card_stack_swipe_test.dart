@@ -405,19 +405,25 @@ void main() {
         ),
       ),
     );
-    await tester.pump(const Duration(seconds: 10));
+    // 10 ticks while blocked: nothing moves, no step is used.
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
     await tester.pumpAndSettle();
-    expect(
-      key.currentState!.autoRunning,
-      isTrue,
-      reason: 'the round is still to come',
-    );
+    expect(key.currentState!.index, 0);
+    expect(key.currentState!.autoRunning, isTrue);
     blocked.value = false;
     await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pumpAndSettle();
-    expect(key.currentState!.index, isNot(0), reason: 'it advances now');
-    key.currentState!.stopAuto();
+    // Unblocked: the full round of 4 steps, one per tick, back to the first.
+    // Watch 5 s in 100 ms steps; the distinct cards in order.
+    final seen = <int>[];
+    for (var i = 0; i < 50; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      final now = key.currentState!.index;
+      if (seen.isEmpty || seen.last != now) seen.add(now);
+    }
+    expect(seen, [0, 1, 2, 3, 0], reason: 'all 4 steps still to come');
+    expect(key.currentState!.autoRunning, isFalse, reason: 'one round only');
   });
 
   testWidgets('reduce motion: the spring does not bounce past the card', (
@@ -531,4 +537,58 @@ void main() {
     expect(scroll.offset, isNot(150));
     expect(key.currentState!.index, before);
   });
+
+  for (final speed in [1000.0, 3000.0]) {
+    testWidgets('reduce motion: a fling at $speed px/s does not overshoot', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final key = GlobalKey<SearchingCardStackState>();
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(390, 844),
+            disableAnimations: true,
+          ),
+          child: MaterialApp(
+            home: Scaffold(
+              body: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 100, 16, 0),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: SearchingCardStack(
+                    key: key,
+                    cards: _cards(),
+                    lang: 'sv',
+                    autoAdvanceSeconds: 0,
+                    onAction: (_) {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final rest = tester.getRect(_stack).left;
+      // 60 px left, released at ~1000 px/s (and a harder 3000 px/s flick).
+      await tester.fling(_stack, const Offset(-60, 0), speed);
+      var minLeft = double.infinity;
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        if (_card('payment').evaluate().isNotEmpty) {
+          final r = tester.getRect(_card('payment'));
+          if (r.left < minLeft) minLeft = r.left;
+        }
+      }
+      await tester.pumpAndSettle();
+      expect(key.currentState!.index, 1);
+      expect(
+        minLeft,
+        greaterThanOrEqualTo(rest - 0.01),
+        reason: 'no overshoot past the place with reduce motion',
+      );
+    });
+  }
 }
