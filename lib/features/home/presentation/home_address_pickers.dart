@@ -66,7 +66,7 @@ extension _HomeAddressPickers on _HomeState {
                             controller: controller,
                             focusNode: focusNode,
                             autofocus: true,
-                            textInputAction: TextInputAction.search,
+                            textInputAction: MoveraKeyboard.action,
                             onChanged: typed,
                             onSubmitted: (value) {
                               if (value.trim().isNotEmpty) {

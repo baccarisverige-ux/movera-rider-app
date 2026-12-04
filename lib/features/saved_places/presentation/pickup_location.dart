@@ -172,7 +172,7 @@ class _RiderSearchPickupLocationState extends State<RiderSearchPickupLocation> {
                       enableSuggestions: MoveraKeyboard.enableSuggestions,
                       controller: _query,
                       autofocus: true,
-                      textInputAction: TextInputAction.search,
+                      textInputAction: MoveraKeyboard.action,
                       onSubmitted: (_) => unawaited(_submitQuery()),
                       onChanged: (value) {
                         setState(() => _searchError = null);

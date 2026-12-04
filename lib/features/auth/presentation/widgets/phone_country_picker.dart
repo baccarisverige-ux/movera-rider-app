@@ -122,7 +122,7 @@ class _PhoneCountrySheetState extends State<PhoneCountrySheet> {
                       key: const ValueKey('phone-country-search'),
                       controller: _query,
                       focusNode: _focus,
-                      textInputAction: TextInputAction.search,
+                      textInputAction: MoveraKeyboard.action,
                       style: AuthText.input().copyWith(fontSize: 15),
                       cursorColor: AuthColors.ink,
                       decoration: InputDecoration(

@@ -436,7 +436,6 @@ class AuthPhoneField extends StatelessWidget {
       autofocus: autofocus,
       keyboardType: TextInputType.phone,
       textInputAction: TextInputAction.done,
-      autofillHints: const [AutofillHints.telephoneNumber],
       inputFormatters: [
         // rider-30: before the filter drops the '+'.
         NationalNumberFormatter(country: current, onCountry: onChanged),
@@ -536,7 +535,7 @@ class AuthTextField extends StatelessWidget {
     required this.controller,
     required this.focusNode,
     required this.hint,
-    this.textInputAction = TextInputAction.next,
+    this.textInputAction = MoveraKeyboard.action,
     this.onSubmitted,
     this.autofillHints,
     this.maxLength = 40,

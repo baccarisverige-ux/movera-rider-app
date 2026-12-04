@@ -838,7 +838,7 @@ class _SetPickupPageState extends State<SetPickupPage>
                 enableSuggestions: MoveraKeyboard.enableSuggestions,
                 controller: controller,
                 autofocus: true,
-                textInputAction: TextInputAction.search,
+                textInputAction: MoveraKeyboard.action,
                 onSubmitted: (value) => Navigator.pop(sheetContext, value),
                 decoration: InputDecoration(
                   hintText: context.l10n.searchAddress,

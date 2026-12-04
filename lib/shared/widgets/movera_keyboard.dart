@@ -18,8 +18,13 @@ abstract final class MoveraKeyboard {
   static const bool autocorrect = false;
   static const bool enableSuggestions = false;
 
+  /// Owner 2026-12-04: the blue done key on every field. Flutter treats
+  /// done like search/send (EditableText.performAction -> onSubmitted), so
+  /// each field's submit (first row, send message) is unchanged.
+  static const TextInputAction action = TextInputAction.done;
+
   /// Search / address fields: capital first letter, "done" return key.
   static const TextCapitalization addressCapitalization =
       TextCapitalization.sentences;
-  static const TextInputAction addressAction = TextInputAction.done;
+  static const TextInputAction addressAction = action;
 }
