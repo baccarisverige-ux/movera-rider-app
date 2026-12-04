@@ -82,6 +82,10 @@ class MoveraKeyboardTest(unittest.TestCase):
                if m.group(1) != 'oneTimeCode']
         self.assertEqual(bad, [])
 
+    def test_done_bar_only_on_sms_code(self):
+        users = {p.name for p, src in self._lib() if 'KeyboardDoneBar(' in src}
+        self.assertEqual(users, {'phone_verify.dart', 'keyboard_done_bar.dart'})
+
     def test_ios_keeps_liquid_glass_keyboard(self):
         # Owner target v2: the iOS 26 glass keyboard; the compatibility key
         # gave the old flat grey keyboard with a tall strip (build 60).
