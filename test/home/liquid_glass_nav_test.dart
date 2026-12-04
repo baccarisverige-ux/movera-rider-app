@@ -379,6 +379,26 @@ void main() {
       Color(0x4400C2FF),
       Color(0x00FFFFFF),
     ]);
+    // The coloured rim is painted ON TOP of the fill (inside it), so the
+    // lighter fill never covers or fades it.
+    final fill = find.descendant(
+      of: _lens,
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is DecoratedBox &&
+            (w.decoration as BoxDecoration).gradient != null &&
+            (w.decoration as BoxDecoration).border == null,
+      ),
+    );
+    expect(
+      find.descendant(
+        of: fill.first,
+        matching: find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter != null,
+        ),
+      ),
+      findsOneWidget,
+    );
   });
 
   for (final f in [1.0, 0.5, 0.0]) {
