@@ -450,4 +450,79 @@ extension _SelectRideSheetControl on _SelectRideState {
       });
     }());
   }
+
+  RouteFitPlan? _routeFitPlan() {
+    if (!mounted) return null;
+    final pickup = _pickupPosition;
+    final destination = widget.destinationPosition;
+    final media = MediaQuery.of(context);
+    final samePoint =
+        (pickup.latitude - destination.latitude).abs() < 0.00008 &&
+        (pickup.longitude - destination.longitude).abs() < 0.00008;
+    if (samePoint) {
+      return (
+        key: 'point|${pickup.latitude}|${pickup.longitude}',
+        move: () => AppScope.instance.maps.animateCamera(
+          GeoPoint(pickup.latitude, pickup.longitude),
+          zoom: 14.4,
+        ),
+      );
+    }
+    // D-009: the map sits behind the (initially expanded) sheet, so frame
+    // both pins in the part of the map the sheet leaves visible.
+    final minSheet = _minSheet(media);
+    final slideTarget = _fitSlideTarget;
+    final slide = slideTarget ?? _sheetSlide.value;
+    // Rider job 3 (Fable): the full stop has no framing of its own; it
+    // keeps the middle stop's (middle <-> full sends no camera command).
+    final sheetHeight = selectRideFramingSheet(
+      sheet: minSheet + (_maxSheet(media) - minSheet) * slide,
+      middle: _midSheet(media),
+    );
+    // Rider job 3 (Fable step 2b): a snap the sheet makes (header release,
+    // handle tap) moves the camera with it: the sheet's duration and
+    // curve. The first fit and a road that loads keep the flight.
+    final duration = slideTarget == null
+        ? null
+        : MoveraMotion.of(context, MoveraDurations.large);
+    final fit = selectRideCameraFit(
+      pickup: GeoPoint(pickup.latitude, pickup.longitude),
+      destination: GeoPoint(destination.latitude, destination.longitude),
+      mapWidth: media.size.width,
+      mapHeight: media.size.height - minSheet,
+      bottomObstruction: sheetHeight - minSheet,
+      // Owner round 4: the search bar at the top and the road's own
+      // points, so neither the line nor a time bubble is cut.
+      topObstruction:
+          media.padding.top + _SelectRideState._searchBarObstruction,
+      route: [
+        for (final p in _roadRoutePoints ?? const <LatLng>[])
+          GeoPoint(p.latitude, p.longitude),
+      ],
+    );
+    return (
+      // What decides the framing: the points, the road and the sheet's
+      // height to ~10 px (a settle lands within a few px of its stop).
+      key: [
+        pickup.latitude,
+        pickup.longitude,
+        destination.latitude,
+        destination.longitude,
+        identityHashCode(_roadRoutePoints),
+        media.size.width.round(),
+        media.size.height.round(),
+        media.padding.top.round(),
+        ((sheetHeight - minSheet) / 10).round(),
+      ].join('|'),
+      // The map may be gone or not laid out yet; the scheduler keeps the
+      // camera where it is and flies again on the next request.
+      move: () => AppScope.instance.maps.fitBounds(
+        fit.southwest,
+        fit.northeast,
+        padding: fit.padding,
+        duration: duration,
+        curve: duration == null ? null : MoveraCurves.snap,
+      ),
+    );
+  }
 }
