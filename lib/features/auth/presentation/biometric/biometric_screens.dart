@@ -734,7 +734,9 @@ class _BiometricUnlockGateState extends State<BiometricUnlockGate> {
     final auto = await bio.autoScan();
     if (!mounted) return;
     setState(() => _phase = _Phase.quick);
-    if (auto) _autoStartWhenShown();
+    // Owner 2026-12-03 "Wait for a tap" (`apps.signedOut`): right after the
+    // person's own Logga ut the scan waits for a tap; a cold start scans.
+    if (auto && !SignedOutNotice.ownSignOut) _autoStartWhenShown();
   }
 
   /// Owner 2026-12-02 "Yes, automatic": once the route is fully shown and the

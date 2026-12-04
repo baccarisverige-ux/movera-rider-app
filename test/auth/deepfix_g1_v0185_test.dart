@@ -74,6 +74,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   tearDown(() {
+    // Fable round 3: these tests run a real Logga ut; the next test starts as a new app run.
+    SignedOutNotice.resetForNewRun();
     SignedOutNotice.clear();
     L10n.use('en');
   });

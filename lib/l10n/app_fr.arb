@@ -1830,7 +1830,7 @@
   "fdLocationNotShared": "Votre position n'est pas partagée. Touchez pour la partager.",
   "bumpSubtitle": "Les chauffeurs à proximité voient le nouveau prix en premier.",
   "bumpSliderHint": "Glissez pour choisir. Au maximum {amount}. Movera confirme votre prix final.",
-  "searchRaiseBid": "Augmenter votre offre",
+  "searchRaiseBid": "Prise en charge plus rapide",
   "searchRaiseButton": "Augmenter",
   "searchAddStopChip": "Arrêt",
   "searchPayInCarLine": "Payer à bord · {price}",
