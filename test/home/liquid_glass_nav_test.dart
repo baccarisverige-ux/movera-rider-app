@@ -500,6 +500,83 @@ void main() {
     expect(_state(tester).position, closeTo(0, 0.01));
   });
 
+  // Fable step 1b (owner 2026-12-04): a slide whose finger leaves the bar
+  // (more than LiquidGlassNavRow.cancelSlop) cancels like iOS.
+  Future<TestGesture> slideToPayment(WidgetTester tester) async {
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Home')),
+    );
+    await gesture.moveBy(const Offset(20, 0));
+    await gesture.moveTo(tester.getCenter(find.text('Payment')));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    return gesture;
+  }
+
+  Rect bar(WidgetTester tester) =>
+      tester.getRect(find.byType(LiquidGlassNavRow));
+
+  for (final c in [
+    (name: '300 pt above the bar', dy: -300.0, opens: false),
+    (name: '20 pt above the bar', dy: -20.0, opens: true),
+    (name: '60 pt below the bar', dy: 60.0, opens: false),
+  ]) {
+    testWidgets('a slide to Payment lifted ${c.name} '
+        '${c.opens ? 'opens Payment' : 'opens nothing'}', (tester) async {
+      final taps = <String>[];
+      await _pump(tester, taps: taps);
+      final gesture = await slideToPayment(tester);
+      final r = bar(tester);
+      final x = tester.getCenter(find.text('Payment')).dx;
+      final y = c.dy < 0 ? r.top + c.dy : r.bottom + c.dy;
+      await gesture.moveTo(Offset(x, y));
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await tester.pump();
+      await tester.pump(LiquidGlassNavRow.openDelay);
+      await tester.pumpAndSettle();
+      if (c.opens) {
+        expect(taps, ['Payment']);
+      } else {
+        expect(taps, isEmpty);
+        expect(_state(tester).position, closeTo(0, 0.01));
+      }
+    });
+  }
+
+  testWidgets('finger outside the bar mid-slide: lens heads back to the '
+      'selected tab, and follows again when the finger returns', (
+    tester,
+  ) async {
+    final taps = <String>[];
+    await _pump(tester, taps: taps);
+    final gesture = await slideToPayment(tester);
+    await tester.pumpAndSettle();
+    expect(_state(tester).position, closeTo(1, 0.05));
+    final r = bar(tester);
+    final x = tester.getCenter(find.text('Payment')).dx;
+    await gesture.moveTo(Offset(x, r.top - 40 - 30 /* cancelSlop + 30 */));
+    await tester.pumpAndSettle();
+    expect(
+      _state(tester).position,
+      closeTo(0, 0.05),
+      reason: 'outside the bar the lens returns to Home',
+    );
+    await gesture.moveTo(Offset(x, r.center.dy));
+    await tester.pumpAndSettle();
+    expect(
+      _state(tester).position,
+      closeTo(1, 0.05),
+      reason: 'back inside, the lens follows the finger again',
+    );
+    await gesture.up();
+    await tester.pump(LiquidGlassNavRow.openDelay);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('reduce motion: no lens, the tab opens at once', (tester) async {
     final taps = <String>[];
     await _pump(tester, taps: taps, reduceMotion: true);
