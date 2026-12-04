@@ -111,10 +111,9 @@ void main() {
     );
     await tester.tap(find.text('Account'));
     await tester.pump();
-    await tester.pump(LiquidGlassNavRow.openDelay);
     expect(tapped, [3]);
     await tester.tap(find.text('Schedule'));
-    await tester.pump(LiquidGlassNavRow.openDelay);
+    await tester.pump(LiquidGlassNavRow.actionDelayMax);
     expect(tapped, [3], reason: 'the selected tab does nothing');
     await tester.pumpAndSettle();
   });
@@ -161,6 +160,34 @@ void main() {
     await frames(tester, 12);
     expect(find.byType(RoutePickerPage), findsOneWidget);
     expect(find.byType(RiderTabBarPage), findsNothing);
+    await tearDownHome(tester);
+  });
+
+  // Fable step 2: Schedule with Book later switched off says so at once
+  // (same notice as before) and the glass does not move or open anything.
+  testWidgets('tap Schedule with Book later off: notice, nothing opens', (
+    tester,
+  ) async {
+    Home.debugBookLaterAvailable = false;
+    addTearDown(() => Home.debugBookLaterAvailable = null);
+    await pumpHome(tester);
+    final row = find.byType(LiquidGlassNavRow).last;
+    await tester.tap(find.text('Schedule').last);
+    await tester.pump();
+    expect(
+      find.text(
+        "Booking for later isn't available yet, so nothing was booked.",
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester.state<LiquidGlassNavRowState>(row).pending,
+      isNull,
+      reason: 'the glass does not head to Schedule',
+    );
+    await frames(tester, 12);
+    expect(tester.state<LiquidGlassNavRowState>(row).position, 0);
+    expect(find.byType(RoutePickerPage), findsNothing);
     await tearDownHome(tester);
   });
 }

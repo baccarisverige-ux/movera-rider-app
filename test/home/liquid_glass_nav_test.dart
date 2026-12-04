@@ -12,15 +12,20 @@ Future<void> _pump(
   required List<String> taps,
   double floating = 1,
   bool reduceMotion = false,
+  bool Function()? paymentCanOpen,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
+  // Schedule is an action entry (opens its own page, never selected), as in
+  // the app; Payment can be gated by [paymentCanOpen].
   LiquidGlassNavEntry entry(String icon, String label) => LiquidGlassNavEntry(
     iconAsset: icon,
     label: label,
     onTap: () => taps.add(label),
+    selects: label != 'Schedule',
+    canOpen: label == 'Payment' ? paymentCanOpen : null,
   );
   await tester.pumpWidget(
     MoveraScreenUtilInit(
@@ -97,7 +102,7 @@ void main() {
         reason: 'the page opens once the lens has travelled',
       );
 
-      await tester.pump(LiquidGlassNavRow.openDelay);
+      await tester.pump(LiquidGlassNavRow.actionDelayMax);
       expect(taps, ['Schedule']);
       await tester.pumpAndSettle();
       expect(_state(tester).position, closeTo(2, 0.01));
@@ -306,7 +311,7 @@ void main() {
       await _pump(tester, taps: taps);
       final payment = tester.getRect(find.byType(PremiumBottomNavItem).at(1));
       await tester.tapAt(Offset(payment.left + dx, payment.center.dy));
-      await tester.pump(LiquidGlassNavRow.openDelay);
+      await tester.pump();
       await tester.pumpAndSettle();
       expect(taps, [dx < 0 ? 'Home' : 'Payment']);
     });
@@ -334,7 +339,7 @@ void main() {
     final payment = tester.getRect(find.byType(PremiumBottomNavItem).at(1));
     // 2 px inside Payment's slot, next to the magnified Home tab.
     await tester.tapAt(Offset(payment.left + 2, payment.center.dy));
-    await tester.pump(LiquidGlassNavRow.openDelay);
+    await tester.pump();
     await tester.pumpAndSettle();
     expect(taps, ['Payment']);
   });
@@ -475,7 +480,7 @@ void main() {
       }
       await gesture.up();
       await tester.pump();
-      await tester.pump(LiquidGlassNavRow.openDelay);
+      await tester.pump();
       expect(taps, [target], reason: 'releasing the glass opens the tab');
       await tester.pumpAndSettle();
     });
@@ -494,7 +499,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
     }
     await gesture.up();
-    await tester.pump(LiquidGlassNavRow.openDelay);
+    await tester.pump();
     await tester.pumpAndSettle();
     expect(taps, isEmpty);
     expect(_state(tester).position, closeTo(0, 0.01));
@@ -536,7 +541,7 @@ void main() {
       }
       await gesture.up();
       await tester.pump();
-      await tester.pump(LiquidGlassNavRow.openDelay);
+      await tester.pump();
       await tester.pumpAndSettle();
       if (c.opens) {
         expect(taps, ['Payment']);
@@ -573,8 +578,96 @@ void main() {
       reason: 'back inside, the lens follows the finger again',
     );
     await gesture.up();
-    await tester.pump(LiquidGlassNavRow.openDelay);
+    await tester.pump();
     await tester.pumpAndSettle();
+  });
+
+  // Fable step 2 (owner 2026-12-04): no fixed delay. A tab opens on the
+  // touch-up frame; an action entry (Schedule) waits for the lens, at most
+  // LiquidGlassNavRow.actionDelayMax.
+  testWidgets('tap Payment: opens on the next frame, lens still travelling', (
+    tester,
+  ) async {
+    final taps = <String>[];
+    await _pump(tester, taps: taps);
+    await tester.tap(find.text('Payment'));
+    await tester.pump();
+    expect(taps, ['Payment']);
+    expect(_state(tester).position, inExclusiveRange(0, 1));
+    await tester.pumpAndSettle();
+    expect(taps, ['Payment']);
+  });
+
+  testWidgets('slide to Account, hold, lift: opens on the next frame', (
+    tester,
+  ) async {
+    final taps = <String>[];
+    await _pump(tester, taps: taps);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Home')),
+    );
+    await gesture.moveBy(const Offset(20, 0));
+    await gesture.moveTo(tester.getCenter(find.text('Account')));
+    await tester.pumpAndSettle();
+    expect(_state(tester).position, closeTo(3, 0.01));
+    await gesture.up();
+    await tester.pump();
+    expect(taps, ['Account']);
+    await tester.pumpAndSettle();
+    expect(taps, ['Account']);
+  });
+
+  testWidgets('action entry (selects: false) waits for the lens, at most '
+      'actionDelayMax', (tester) async {
+    final taps = <String>[];
+    await _pump(tester, taps: taps);
+    await tester.tap(find.text('Schedule'));
+    await tester.pump();
+    expect(taps, isEmpty, reason: 'not on the touch-up frame');
+    await tester.pump(LiquidGlassNavRow.actionDelayMax);
+    expect(taps, ['Schedule']);
+    await tester.pumpAndSettle();
+    expect(taps, ['Schedule']);
+  });
+
+  testWidgets('action entry with the lens already resting on it opens at '
+      'once', (tester) async {
+    final taps = <String>[];
+    await _pump(tester, taps: taps);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Home')),
+    );
+    await gesture.moveBy(const Offset(20, 0));
+    await gesture.moveTo(tester.getCenter(find.text('Schedule')));
+    await tester.pumpAndSettle();
+    await gesture.up();
+    await tester.pump();
+    expect(taps, ['Schedule']);
+    taps.clear();
+    // Lens rests on Schedule (Home stays showing, nothing covers it).
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text('Schedule'));
+    await tester.pump();
+    expect(taps, ['Schedule']);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('canOpen false: nothing opens and the lens does not move', (
+    tester,
+  ) async {
+    final taps = <String>[];
+    await _pump(tester, taps: taps, paymentCanOpen: () => false);
+    await tester.tap(find.text('Payment'));
+    await tester.pump();
+    for (var i = 0; i < 31; i++) {
+      expect(_state(tester).position, 0);
+      expect(_state(tester).pending, isNull);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pumpAndSettle();
+    expect(taps, isEmpty);
+    expect(_state(tester).position, 0);
+    expect(_state(tester).pending, isNull);
   });
 
   testWidgets('reduce motion: no lens, the tab opens at once', (tester) async {
@@ -605,7 +698,7 @@ void main() {
     await _pump(tester, taps: taps);
     await tester.tap(find.text('Schedule'));
     await tester.pump();
-    await tester.pump(LiquidGlassNavRow.openDelay);
+    await tester.pump(LiquidGlassNavRow.actionDelayMax);
     expect(taps, ['Schedule']);
     await tester.pump(LiquidGlassNavRow.coverCheck);
     await tester.pumpAndSettle();
