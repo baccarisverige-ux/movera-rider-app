@@ -3601,6 +3601,8 @@
   "@waitingPausedDriverAway": {"description": "Contract v0.18.93 (contract.json#autoArrive.texts.riderPaused, job C9): line under the waiting clock while the server stopped it (waiting.away: the driver is away from the pickup)."},
   "stopWaitingPausedDriverAway": "Waiting time paused: your driver is away from the stop.",
   "@stopWaitingPausedDriverAway": {"description": "Contract v0.18.108 (contract.json#autoArrive.stops.texts.riderStopPaused, job C9b): line in the in-trip panel while the server stopped the wait at the open middle stop (stops[i].away: the driver is away from the stop)."},
+  "busyCategoryPill": "Busy",
+  "@busyCategoryPill": {"description": "v0.18.200 (contract.json#busyCategory): default text of the grey pill on Choose your ride for a category with no free driver; the admin busyLabel text wins."},
   "rcYes": "Yes",
   "rcNo": "No",
   "rcNotSure": "Not sure",

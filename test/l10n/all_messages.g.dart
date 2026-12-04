@@ -1396,6 +1396,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'checkingYourAreaRetry': l.checkingYourAreaRetry,
   'waitingPausedDriverAway': l.waitingPausedDriverAway,
   'stopWaitingPausedDriverAway': l.stopWaitingPausedDriverAway,
+  'busyCategoryPill': l.busyCategoryPill,
   'rcYes': l.rcYes,
   'rcNo': l.rcNo,
   'rcNotSure': l.rcNotSure,
@@ -5094,6 +5095,8 @@ class _Exhaustive implements AppLocalizations {
   String get waitingPausedDriverAway => '';
   @override
   String get stopWaitingPausedDriverAway => '';
+  @override
+  String get busyCategoryPill => '';
   @override
   String get rcYes => '';
   @override

@@ -77,6 +77,7 @@ class BiometricSignIn {
   static const _askAgainDaysKey = 'movera_bio_ask_again_days';
   static const _autoScanKey = 'movera_bio_auto_scan';
   static const _countryOnKey = 'movera_bio_country_on';
+  static const _keepAfterSignOutKey = 'movera_bio_keep_after_sign_out';
 
   /// `contract.json#configDefaults.biometricSignIn.askAgainDays` and
   /// `biometricSignIn.askAgainDaysRange` (owner 2026-12-02 answer 3).
@@ -262,6 +263,12 @@ class BiometricSignIn {
       // Owner 2026-12-02 "Yes, automatic": kept for when the app is signed out.
       final auto = answer['autoScan'];
       if (auto is bool) await _prefs.write(_autoScanKey, auto ? '1' : '0');
+      // v0.18.199 (owner 2026-12-03 "Keep Face ID after logout"): kept for
+      // the next "Logga ut".
+      final keep = answer['keepAfterSignOut'];
+      if (keep is bool) {
+        await _prefs.write(_keepAfterSignOutKey, keep ? '1' : '0');
+      }
       final enabled = answer['enabled'];
       if (enabled is bool) {
         await _prefs.write(_countryOnKey, enabled ? '1' : '0');
@@ -471,7 +478,16 @@ class BiometricSignIn {
     if (deviceId != null) await _revokeOnServer(deviceId);
   }
 
-  /// This phone only (sign-out: the server already revoked it; a refusal).
+  /// v0.18.199 (owner 2026-12-03 "Keep Face ID after logout",
+  /// `contract.json#biometricSignIn.apps.signedOut`): after "Logga ut" the
+  /// token stays while the country keeps Face ID after a sign-out (the last
+  /// status answer; on when never told), so the sign-in screen shows the
+  /// same Face ID block as on open. Off: the token goes (the v0.18.195 rule).
+  Future<void> afterSignOut() async {
+    if (await _prefs.read(_keepAfterSignOutKey) == '0') await forget();
+  }
+
+  /// This phone only (a refusal; a sign-out with keepAfterSignOut off).
   Future<void> forget() async {
     await _prefs.write(_onKey, null);
     await _prefs.write(_subjectKey, null);

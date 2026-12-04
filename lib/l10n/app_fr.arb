@@ -1390,6 +1390,7 @@
   "checkingYourAreaRetry": "Réessayer",
   "waitingPausedDriverAway": "Temps d’attente en pause : votre chauffeur n’est plus au point de prise en charge.",
   "stopWaitingPausedDriverAway": "Temps d’attente en pause : votre chauffeur n’est plus à l’arrêt.",
+  "busyCategoryPill": "Occupé",
   "rcYes": "Oui",
   "rcNo": "Non",
   "rcNotSure": "Je ne sais pas",
