@@ -59,16 +59,19 @@ void main() {
   }
 
   /// The bar on top of everything (the one the rider sees).
-  LiquidGlassNavRow topBar(WidgetTester tester) =>
-      tester.widgetList<LiquidGlassNavRow>(find.byType(LiquidGlassNavRow)).last;
+  LiquidGlassNavRow topBar(WidgetTester tester) {
+    final rows = find.byType(LiquidGlassNavRow);
+    return tester.widgetList<LiquidGlassNavRow>(rows).last;
+  }
 
   for (final (label, index) in [
     ('Payment', 1),
     ('Schedule', 2),
     ('Account', 3),
   ]) {
-    testWidgets('tap $label: the page opens with the tab bar, $label selected',
-        (tester) async {
+    testWidgets('tap $label: its page keeps the tab bar, $label selected', (
+      tester,
+    ) async {
       await pumpHome(tester);
       await tester.tap(find.text(label).last);
       await tester.pump();
