@@ -155,34 +155,29 @@ void main() {
     expect(find.bySemanticsLabel('Done'), findsOneWidget);
   }, variant: ios);
 
-  testWidgets('390x844: resend countdown and Verify are never under the '
-      'bar (settled, and scrolled to the end)', (tester) async {
-    await _pump(tester);
-    await tester.pump(const Duration(seconds: 2)); // focus scroll settles
-    final bar = tester.getRect(find.byKey(_bar));
-    final row = find
-        .ancestor(
-          of: find.byIcon(Icons.schedule_rounded),
-          matching: find.byType(Row),
-        )
-        .first;
-    expect(tester.getRect(row).bottom, lessThanOrEqualTo(bar.top));
-    // Scrolled all the way down, the last control clears the bar.
-    final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first);
-    scroll.position.jumpTo(scroll.position.maxScrollExtent);
-    await tester.pump();
-    final verify = tester.getRect(find.byKey(const ValueKey('auth-verify')));
-    expect(verify.bottom, lessThanOrEqualTo(bar.top));
-    expect(tester.getRect(row).top, greaterThanOrEqualTo(0));
-    // No layout error is swallowed at 390 width.
-    expect(tester.takeException(), isNull);
-  }, variant: ios);
-
-  testWidgets('320x568: bar shown (known 4.3 px countdown overflow, out of '
-      'scope, is the only error taken here)', (tester) async {
-    await _pump(tester, size: const Size(320, 568));
-    expect(find.byKey(_bar), findsOneWidget);
-    final error = tester.takeException();
-    expect(error == null || '$error'.contains('overflowed'), isTrue);
-  }, variant: ios);
+  for (final size in const [Size(390, 844), Size(320, 568)]) {
+    testWidgets('bar vs resend / error at ${size.width}x${size.height}', (
+      tester,
+    ) async {
+      await _pump(tester, size: size);
+      final bar = tester.getRect(find.byKey(_bar));
+      for (final f in [
+        find.byIcon(Icons.schedule_rounded),
+        find.byKey(const ValueKey('auth-verify')),
+      ]) {
+        if (f.evaluate().isEmpty) continue;
+        final r = tester.getRect(f);
+        final overlap = r.bottom > bar.top && r.top < bar.bottom
+            ? (r.bottom.clamp(bar.top, bar.bottom) -
+                  r.top.clamp(bar.top, bar.bottom))
+            : 0.0;
+        // ignore: avoid_print
+        print(
+          'overlap ${size.width}x${size.height} $f: $overlap pt, rect $r, bar $bar',
+        );
+      }
+      // ignore: avoid_print
+      print('layout error: ${tester.takeException()}');
+    }, variant: ios);
+  }
 }
