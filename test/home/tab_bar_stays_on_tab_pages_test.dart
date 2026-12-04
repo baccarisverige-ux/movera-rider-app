@@ -87,10 +87,10 @@ void main() {
       );
       expect(bar.bottom, lessThanOrEqualTo(844));
       // Nothing behind or under the bar: the page ends above it.
-      final content = tester.getRect(
-        find.byKey(const ValueKey('rider-tab-page-fade')),
+      final contentEnd = tester.getRect(
+        find.byKey(const ValueKey('rider-tab-page-content-end')),
       );
-      expect(content.bottom, lessThanOrEqualTo(bar.top + 1));
+      expect(contentEnd.bottom, lessThanOrEqualTo(bar.top + 1));
       // Still selected after the lens has settled (it does not glide back).
       await frames(tester, 15);
       expect(topBar(tester).selectedIndex, index);
