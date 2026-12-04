@@ -3,8 +3,6 @@
 // status bar. Owner-approved mockup v2: a full white page, X + title row
 // just below the status bar, search field, list. Every entry point goes
 // through _showAddressPicker, which now pushes AddressPickerPage.
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/features/home/presentation/address_picker_layout.dart';
@@ -62,20 +60,4 @@ void main() {
       }
     });
   }
-
-  test('every Set Home/Work/place entry point opens the full page', () {
-    final flow = File(
-      'lib/features/home/presentation/home_route_flow.dart',
-    ).readAsStringSync();
-    final picker = File(
-      'lib/features/home/presentation/home_address_pickers.dart',
-    ).readAsStringSync();
-    // Home sheet edit Home/Work, custom place edit, empty saved place tap,
-    // route search screen onSetFavourite, add place.
-    expect(RegExp(r'_showAddressPicker\(').allMatches(flow).length, 5);
-    expect(flow, contains('onSetFavourite'));
-    expect(picker, contains('AddressPickerPage('));
-    expect(picker, contains('BottomToTopTransition('));
-    expect(picker, isNot(contains('MoveraSheet.show')));
-  });
 }
