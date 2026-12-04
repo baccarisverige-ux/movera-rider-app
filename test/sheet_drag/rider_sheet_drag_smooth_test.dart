@@ -248,11 +248,9 @@ void main() {
 
     // Small stop: the top of the cards is on screen.
     final small = _top(t, sk);
-    expect(
-      t.getRect(stack).top,
-      lessThan(screenH - 40),
-      reason: 'small stop shows the top of the cards',
-    );
+    // Owner reference 2026-12-04: low stop = 34.0 % of the screen.
+    expect(screenH - small, closeTo(screenH * 0.340, 1));
+    expect(stack, findsOneWidget);
 
     // Slow drag up 1:1, no screen rebuild; released near the middle stop.
     await _drag(t, sk, Offset(195, small + 11), -170, screen: 'FindingDrivers');
@@ -783,7 +781,12 @@ void main() {
     const sk = ValueKey('finding-sheet-card');
     final cards = find.byKey(const ValueKey('finding-card-stack'));
     final small = _top(t, sk);
-    for (final y in [t.getRect(cards).top + 30, small + 45, small + 160]) {
+    // The cards are below the screen at the low stop: raise to mid first
+    // so the first drag really starts ON the cards.
+    await _fling(t, Offset(195, small + 11), -50);
+    await _frames(t, 800);
+    final mid = _top(t, sk);
+    for (final y in [t.getRect(cards).top + 30, mid + 45, mid + 160]) {
       expectOneToOne(await track(t, sk, Offset(195, y), -10, 12), -10, 'up@$y');
       await _frames(t, 1000);
       final top = _top(t, sk);
@@ -843,6 +846,72 @@ void main() {
     await _frames(t, 1200);
     expect(_top(t, tripSheet), closeTo(mid, 0.5), reason: 'next stop = mid');
     expect(full, lessThan(mid));
+    await t.pumpWidget(const SizedBox());
+    await _frames(t, 2000);
+  });
+
+  testWidgets('Owner reference 2026-12-04: SEARCH stops 34.0/60.2/86.8 % of '
+      'the screen, 12 pt top corners, full width; the route re-fits into the '
+      'map above the sheet ~150 ms after each settle, never during a drag', (
+    t,
+  ) async {
+    final c = await _openSearch(t);
+    const sk = ValueKey('finding-sheet-card');
+    const h = 844.0;
+    final s = t.state(find.byType(FindingDrivers)) as dynamic;
+    double height() => h - _top(t, sk);
+    expect(height(), closeTo(h * 0.340, 1), reason: 'low');
+    final card = t.widget<DecoratedBox>(find.byKey(sk));
+    final deco = card.decoration as BoxDecoration;
+    expect(
+      (deco.borderRadius! as BorderRadius).topLeft,
+      const Radius.circular(12),
+    );
+    expect(t.getRect(find.byKey(sk)).width, 390, reason: 'full width');
+    // A slow drag up to mid: no fit while the finger is down (even paused).
+    final fits0 = s.debugRouteFits as int;
+    final g = await t.createGesture();
+    await g.down(Offset(195, _top(t, sk) + 11), timeStamp: Duration.zero);
+    for (var i = 0; i < 22; i++) {
+      await g.moveBy(
+        const Offset(0, -10),
+        timeStamp: Duration(milliseconds: 40 * (i + 1)),
+      );
+      await t.pump(const Duration(milliseconds: 40));
+    }
+    await _frames(t, 400);
+    expect(s.debugRouteFits, fits0, reason: 'no re-fit while dragging');
+    await g.up(timeStamp: const Duration(milliseconds: 1400));
+    await _frames(t, 100);
+    expect(height(), closeTo(h * 0.602, 1), reason: 'mid');
+    expect(s.debugRouteFits, fits0, reason: 'not in the landing frame');
+    await _frames(t, 300);
+    expect(s.debugRouteFits, fits0 + 1, reason: 're-fit once after settle');
+    expect(s.debugLastFitBottom, closeTo(h * 0.602, 1), reason: 'padding');
+    // Fling up to high.
+    await _fling(t, Offset(195, _top(t, sk) + 11), -50);
+    await _frames(t, 800);
+    expect(height(), closeTo(h * 0.868, 1), reason: 'high');
+    expect(s.debugRouteFits, fits0 + 2);
+    c.dispose();
+    await t.pumpWidget(const SizedBox());
+    await _frames(t, 2000);
+  });
+
+  testWidgets('Owner reference 2026-12-04: TRIP mid 60.2 %, top at most '
+      '86.8 %, 12 pt corners; map re-fits only after the settle', (t) async {
+    await openTrip(t);
+    const h = 844.0;
+    expect(h - _top(t, tripSheet), closeTo(h * 0.602, 1), reason: 'mid');
+    final deco =
+        t.widget<DecoratedBox>(find.byKey(tripSheet)).decoration
+            as BoxDecoration;
+    expect(
+      (deco.borderRadius! as BorderRadius).topLeft,
+      const Radius.circular(12),
+    );
+    await tripToFull(t);
+    expect(h - _top(t, tripSheet), lessThanOrEqualTo(h * 0.868 + 1));
     await t.pumpWidget(const SizedBox());
     await _frames(t, 2000);
   });

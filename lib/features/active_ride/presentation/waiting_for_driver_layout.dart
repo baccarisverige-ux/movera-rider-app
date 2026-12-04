@@ -54,7 +54,9 @@ extension _WaitingLayout on _WaitingForDriverState {
   void _onSheetLanded() {
     _sheetMoving = false;
     _settleTimer?.cancel();
-    _onSheetSettled();
+    // Owner reference 2026-12-04: the map re-fits ~150 ms after the sheet
+    // stops (measured 130-200 ms), not in the landing frame.
+    _settleTimer = Timer(const Duration(milliseconds: 150), _onSheetSettled);
     _measureContent();
   }
 

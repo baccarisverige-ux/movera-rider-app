@@ -305,7 +305,14 @@ class _FindingDriversState extends State<FindingDrivers>
 
   /// Height of the small stop that shows the top of the cards (measured
   /// from the card stack once the sheet rests; null until then).
-  double? _cardPeek;
+  Timer? _routeFitTimer;
+  double? _fittedStop;
+
+  /// Test hooks: route fits after a settle, and the last fit's padding.
+  @visibleForTesting
+  int debugRouteFits = 0;
+  @visibleForTesting
+  double? debugLastFitBottom;
 
   /// v0.18.186 (contract.json#upgradeWhileSearching): the server's upgrade
   /// price shown on the sheet; asked again when it runs out, and not before
@@ -1049,6 +1056,7 @@ class _FindingDriversState extends State<FindingDrivers>
   void dispose() {
     _pulseTimer?.cancel();
     _popupTimer?.cancel();
+    _routeFitTimer?.cancel();
     _tick.dispose();
     _panelRev.dispose();
     _mapBits.dispose();
@@ -1113,7 +1121,6 @@ class _FindingDriversState extends State<FindingDrivers>
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     const mapReserve = 300.0;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measureCardPeek());
     return PopScope(
       canPop: _leaving && !_rebooking,
       onPopInvokedWithResult: (didPop, _) {
@@ -1129,7 +1136,8 @@ class _FindingDriversState extends State<FindingDrivers>
               right: 0,
               // Owner 2026-11-30: with the popup the sheet slides away and
               // the map takes the whole screen.
-              bottom: _popupOn ? 0 : mapReserve,
+              // Owner 2026-12-04: map under the sheet; the fit pads it.
+              bottom: 0,
               child: RepaintBoundary(
                 // G25 step A: on native the parked map stays mounted.
                 child: ParkableMap(
@@ -1334,7 +1342,7 @@ class _FindingDriversState extends State<FindingDrivers>
                               decoration: const BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.vertical(
-                                  top: Radius.circular(28),
+                                  top: Radius.circular(12),
                                 ),
                                 boxShadow: [
                                   BoxShadow(
@@ -1347,7 +1355,7 @@ class _FindingDriversState extends State<FindingDrivers>
                               child: Material(
                                 type: MaterialType.transparency,
                                 borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(28),
+                                  top: Radius.circular(12),
                                 ),
                                 clipBehavior: Clip.antiAlias,
                                 child: Column(

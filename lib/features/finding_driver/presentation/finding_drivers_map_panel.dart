@@ -190,12 +190,17 @@ extension _FindingDriversMapPanel on _FindingDriversState {
             _destinationPosition,
           ];
       if (points.isEmpty) return;
-      final mapHeight = _popupOn ? media.size.height : media.size.height - 300;
-      // The popup card (about 190) or the part of the resting sheet below
-      // the map's edge.
+      final mapHeight = media.size.height;
+      // The popup card (about 190), else the sheet where it rests now
+      // (owner reference 2026-12-04: map padding = sheet height).
+      final sheetNow = _sheetController.hasClient
+          ? _sheetController.metrics?.offset
+          : null;
       final bottom = _popupOn
           ? media.padding.bottom + 24 + 200
-          : math.max(0.0, _minSheet(media) - 300);
+          : math.min(sheetNow ?? _smallSheet(media), media.size.height * 0.75);
+      debugRouteFits++;
+      debugLastFitBottom = bottom;
       final fit = findingRouteFit(
         points: points,
         viewportHeight: mapHeight,

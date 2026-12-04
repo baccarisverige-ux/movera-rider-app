@@ -697,7 +697,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                         decoration: const BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(28),
+                            top: Radius.circular(12),
                           ),
                           boxShadow: [
                             BoxShadow(
@@ -711,7 +711,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                           key: const ValueKey<String>('waiting-panel'),
                           color: Colors.white,
                           borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(28),
+                            top: Radius.circular(12),
                           ),
                           clipBehavior: Clip.antiAlias,
                           child: Stack(
