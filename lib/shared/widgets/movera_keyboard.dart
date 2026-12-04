@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
 /// Owner 2026-12-04: every text field in the rider app asks iOS for the same
-/// keyboard: the flat light classic keyboard (target screenshot in Rules
-/// plan/screens-2026-12-04-keyboard/target.png). The solid, edge-to-edge
-/// style itself comes from ios/Runner/Info.plist
-/// (UIDesignRequiresCompatibility); these are the per-field parts.
+/// keyboard: the light iOS 26 glass keyboard with no suggestion strip
+/// (target in Rules plan/screens-2026-12-04-keyboard/target-v2-glass.png).
+/// The page behind it must be white so the glass reads light.
 /// test/keyboard/every_field_uses_movera_keyboard_test.dart fails if a field
 /// does not use them.
 abstract final class MoveraKeyboard {

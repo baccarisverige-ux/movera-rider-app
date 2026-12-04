@@ -1,6 +1,6 @@
 """Owner 2026-12-04: every rider text field uses the one shared keyboard
-config (lib/shared/widgets/movera_keyboard.dart), and iOS is asked for the
-solid classic keyboard (Info.plist UIDesignRequiresCompatibility)."""
+config (lib/shared/widgets/movera_keyboard.dart), and the iOS 26 glass keyboard
+is kept (no Info.plist UIDesignRequiresCompatibility)."""
 import re
 import unittest
 from pathlib import Path
@@ -30,10 +30,11 @@ class MoveraKeyboardTest(unittest.TestCase):
         self.assertIn('static const bool autocorrect = false;', cfg)
         self.assertIn('static const bool enableSuggestions = false;', cfg)
 
-    def test_ios_solid_classic_keyboard(self):
+    def test_ios_keeps_liquid_glass_keyboard(self):
+        # Owner target v2: the iOS 26 glass keyboard; the compatibility key
+        # gave the old flat grey keyboard with a tall strip (build 60).
         plist = (ROOT / 'ios/Runner/Info.plist').read_text(encoding='utf-8')
-        self.assertRegex(
-            plist, r'<key>UIDesignRequiresCompatibility</key>\s*<true/>')
+        self.assertNotIn('UIDesignRequiresCompatibility', plist)
 
 
 if __name__ == '__main__':
