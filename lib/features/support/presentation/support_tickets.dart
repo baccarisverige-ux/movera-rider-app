@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/contracts/status_words.g.dart';
@@ -265,6 +266,10 @@ class _SupportTicketThreadState extends State<SupportTicketThread> {
                         )
                       else ...[
                         TextField(
+                          keyboardAppearance: MoveraKeyboard.appearance,
+                          autocorrect: MoveraKeyboard.autocorrect,
+                          enableSuggestions: MoveraKeyboard.enableSuggestions,
+                          textInputAction: MoveraKeyboard.action,
                           key: const ValueKey('support-ticket-comment'),
                           controller: _reply,
                           maxLength: 2000,
@@ -316,6 +321,11 @@ class _SupportTicketThreadState extends State<SupportTicketThread> {
                           children: [
                             Expanded(
                               child: TextField(
+                                keyboardAppearance: MoveraKeyboard.appearance,
+                                autocorrect: MoveraKeyboard.autocorrect,
+                                enableSuggestions:
+                                    MoveraKeyboard.enableSuggestions,
+                                textInputAction: MoveraKeyboard.action,
                                 key: const ValueKey('support-ticket-reply'),
                                 controller: _reply,
                                 maxLength: 5000,

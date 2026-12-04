@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/core/constants/appfontweight.dart';
@@ -221,6 +222,10 @@ class _RideCompletedGiveReviewState extends State<RideCompletedGiveReview> {
           if (_reviewsShown) ...[
             12.height,
             TextField(
+              keyboardAppearance: MoveraKeyboard.appearance,
+              autocorrect: MoveraKeyboard.autocorrect,
+              enableSuggestions: MoveraKeyboard.enableSuggestions,
+              textInputAction: MoveraKeyboard.action,
               key: const ValueKey('rating-review'),
               controller: _review,
               maxLength: RatingTags.reviewMaxLength,
@@ -254,6 +259,10 @@ class _RideCompletedGiveReviewState extends State<RideCompletedGiveReview> {
           ],
           12.height,
           TextField(
+            keyboardAppearance: MoveraKeyboard.appearance,
+            autocorrect: MoveraKeyboard.autocorrect,
+            enableSuggestions: MoveraKeyboard.enableSuggestions,
+            textInputAction: MoveraKeyboard.action,
             key: const ValueKey('rating-comment'),
             controller: _comment,
             maxLength: RatingTags.commentMaxLength,

@@ -1,9 +1,12 @@
 import 'dart:async';
+
 import 'package:movera_rider/features/auth/presentation/biometric/biometric_screens.dart';
+
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/app/di.dart';
@@ -371,6 +374,8 @@ class _PhoneVerificationState extends State<PhoneVerification> {
               .clamp(36.0, _boxWidth)
               .toDouble();
     return Pinput(
+      keyboardAppearance: MoveraKeyboard.appearance,
+      enableSuggestions: MoveraKeyboard.enableSuggestions,
       key: const ValueKey('auth-code'),
       length: length,
       controller: _pin,

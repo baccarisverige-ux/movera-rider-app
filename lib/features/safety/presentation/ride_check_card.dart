@@ -3,6 +3,7 @@ import 'package:movera_rider/core/config/emergency_numbers.dart';
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
@@ -1280,6 +1281,10 @@ class _NoteFieldState extends State<_NoteField> {
   @override
   Widget build(BuildContext context) {
     return TextField(
+      keyboardAppearance: MoveraKeyboard.appearance,
+      autocorrect: MoveraKeyboard.autocorrect,
+      enableSuggestions: MoveraKeyboard.enableSuggestions,
+      textInputAction: MoveraKeyboard.action,
       key: const ValueKey<String>('ride-check-note'),
       controller: _note,
       onChanged: widget.onChanged,

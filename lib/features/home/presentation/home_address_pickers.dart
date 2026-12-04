@@ -60,10 +60,13 @@ extension _HomeAddressPickers on _HomeState {
                         closeTooltip: context.l10n.close,
                         children: [
                           TextField(
+                            keyboardAppearance: MoveraKeyboard.appearance,
+                            autocorrect: MoveraKeyboard.autocorrect,
+                            enableSuggestions: MoveraKeyboard.enableSuggestions,
                             controller: controller,
                             focusNode: focusNode,
                             autofocus: true,
-                            textInputAction: TextInputAction.search,
+                            textInputAction: MoveraKeyboard.action,
                             onChanged: typed,
                             onSubmitted: (value) {
                               if (value.trim().isNotEmpty) {

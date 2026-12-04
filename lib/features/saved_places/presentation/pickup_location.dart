@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/location/geocoding_repository.dart';
@@ -166,9 +167,12 @@ class _RiderSearchPickupLocationState extends State<RiderSearchPickupLocation> {
                     SpStyle.title(context.l10n.spSearchAddress),
                     20.height,
                     TextField(
+                      keyboardAppearance: MoveraKeyboard.appearance,
+                      autocorrect: MoveraKeyboard.autocorrect,
+                      enableSuggestions: MoveraKeyboard.enableSuggestions,
                       controller: _query,
                       autofocus: true,
-                      textInputAction: TextInputAction.search,
+                      textInputAction: MoveraKeyboard.action,
                       onSubmitted: (_) => unawaited(_submitQuery()),
                       onChanged: (value) {
                         setState(() => _searchError = null);

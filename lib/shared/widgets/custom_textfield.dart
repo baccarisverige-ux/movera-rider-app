@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -32,10 +33,13 @@ Widget customTextfield({
   double fontSize = 16,
   FocusNode? focusNode,
   bool readOnly = false,
-  TextInputAction? textInputAction,
+  TextInputAction textInputAction = MoveraKeyboard.action,
   List<TextInputFormatter>? inputFormatters,
 }) {
   return TextFormField(
+    keyboardAppearance: MoveraKeyboard.appearance,
+    autocorrect: MoveraKeyboard.autocorrect,
+    enableSuggestions: MoveraKeyboard.enableSuggestions,
     focusNode: focusNode,
     readOnly: readOnly,
     onTap: ontap,

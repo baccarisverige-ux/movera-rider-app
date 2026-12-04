@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/location/app_geocoding.dart';
 import 'package:movera_rider/core/location/location_access_notice.dart';
@@ -493,6 +494,10 @@ class _ConfirmPickupSpotState extends State<ConfirmPickupSpot> {
                 ],
                 const SizedBox(height: 14),
                 TextField(
+                  keyboardAppearance: MoveraKeyboard.appearance,
+                  autocorrect: MoveraKeyboard.autocorrect,
+                  enableSuggestions: MoveraKeyboard.enableSuggestions,
+                  textInputAction: MoveraKeyboard.action,
                   controller: _search,
                   onSubmitted: (_) => _lookup(),
                   decoration: InputDecoration(

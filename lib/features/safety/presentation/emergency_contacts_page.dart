@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/safety/application/safety_controller.dart';
 import 'package:movera_rider/features/safety/domain/emergency_contact.dart';
@@ -323,11 +324,19 @@ class _ContactEditorState extends State<_ContactEditor> {
             ),
             const SizedBox(height: 16),
             TextField(
+              keyboardAppearance: MoveraKeyboard.appearance,
+              autocorrect: MoveraKeyboard.autocorrect,
+              enableSuggestions: MoveraKeyboard.enableSuggestions,
+              textInputAction: MoveraKeyboard.action,
               controller: _name,
               textCapitalization: TextCapitalization.words,
               decoration: InputDecoration(labelText: context.l10n.contactName),
             ),
             TextField(
+              keyboardAppearance: MoveraKeyboard.appearance,
+              autocorrect: MoveraKeyboard.autocorrect,
+              enableSuggestions: MoveraKeyboard.enableSuggestions,
+              textInputAction: MoveraKeyboard.action,
               controller: _phone,
               keyboardType: TextInputType.phone,
               decoration: InputDecoration(labelText: context.l10n.contactPhone),

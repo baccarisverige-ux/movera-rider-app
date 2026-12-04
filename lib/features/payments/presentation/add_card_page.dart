@@ -1,4 +1,5 @@
 import 'package:movera_rider/features/payments/presentation/card_brand_label.dart';
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -221,6 +222,9 @@ class _AddCardPageState extends State<AddCardPage> {
                   children: [
                     Text(label, style: _t(11, c: _muted)),
                     TextField(
+                      keyboardAppearance: MoveraKeyboard.appearance,
+                      autocorrect: MoveraKeyboard.autocorrect,
+                      enableSuggestions: MoveraKeyboard.enableSuggestions,
                       key: key,
                       controller: controller,
                       focusNode: focus,
@@ -228,9 +232,7 @@ class _AddCardPageState extends State<AddCardPage> {
                       inputFormatters: formatters,
                       textCapitalization: capitalization,
                       obscureText: obscure,
-                      textInputAction: next == null
-                          ? TextInputAction.done
-                          : TextInputAction.next,
+                      textInputAction: MoveraKeyboard.action,
                       onSubmitted: (_) => next == null
                           ? _save()
                           : FocusScope.of(context).requestFocus(next),

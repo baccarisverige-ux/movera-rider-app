@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
@@ -344,6 +345,9 @@ Future<String?> showAccountTextEditor(
                   Text(title, style: accountText(22, weight: FontWeight.w700)),
                   const SizedBox(height: 14),
                   TextField(
+                    keyboardAppearance: MoveraKeyboard.appearance,
+                    autocorrect: MoveraKeyboard.autocorrect,
+                    enableSuggestions: MoveraKeyboard.enableSuggestions,
                     controller: controller,
                     keyboardType: keyboard,
                     inputFormatters: [

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:flutter/services.dart';
 import 'package:movera_rider/app/di.dart';
@@ -320,9 +321,7 @@ class _ChatState extends State<Chat> {
                             hintTextColor: const Color(0xff969696),
                             contentHorizPadding: 14,
                             contentVertPadding: 14,
-                            textInputAction: canSend
-                                ? TextInputAction.send
-                                : null,
+                            textInputAction: MoveraKeyboard.action,
                             onFieldSubmitted: canSend ? (_) => _send() : null,
                             // §78 CountryRules.chat.maxLength: the server
                             // refuses longer text (400 message_too_long).
