@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/ride_complete/domain/ride_dispute_not_served.dart';
@@ -959,6 +960,7 @@ class _SupportChatState extends State<SupportChat> {
 
   Widget _composer() {
     return TextField(
+      keyboardAppearance: MoveraKeyboard.appearance,
       key: const ValueKey('support-message-field'),
       controller: _detail,
       enabled: !_sending,

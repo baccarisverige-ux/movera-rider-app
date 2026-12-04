@@ -99,6 +99,7 @@ extension _HomeAddressPickers on _HomeState {
                         ),
                         8.height,
                         TextField(
+                          keyboardAppearance: MoveraKeyboard.appearance,
                           controller: controller,
                           focusNode: focusNode,
                           autofocus: true,
@@ -250,4 +251,5 @@ extension _HomeAddressPickers on _HomeState {
         return Icons.place_outlined;
     }
   }
-}
+}import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
+

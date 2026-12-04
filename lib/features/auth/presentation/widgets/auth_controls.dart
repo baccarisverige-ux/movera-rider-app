@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:movera_rider/shared/widgets/country_flag.dart';
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -426,6 +427,7 @@ class AuthPhoneField extends StatelessWidget {
     final current = country ?? PhoneCountries.sweden;
     final onChanged = onCountryChanged;
     return TextField(
+      keyboardAppearance: MoveraKeyboard.appearance,
       key: const ValueKey('auth-phone-field'),
       controller: controller,
       focusNode: focusNode,
@@ -551,6 +553,7 @@ class AuthTextField extends StatelessWidget {
     return AuthInputShell(
       focusNode: focusNode,
       child: TextField(
+        keyboardAppearance: MoveraKeyboard.appearance,
         controller: controller,
         focusNode: focusNode,
         textCapitalization: TextCapitalization.words,
