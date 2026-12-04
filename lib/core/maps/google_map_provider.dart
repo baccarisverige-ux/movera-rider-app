@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/animation.dart' show Curve;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -154,13 +156,18 @@ class GoogleMapProvider implements MapProvider {
     debugOnFitBounds?.call(activeOwner, a, b);
     final map = controller;
     if (map == null || !_mayMove(map, follow)) return;
+    // Rider job 3: corners across the 180° meridian (west > east, the
+    // short way round) pass through in order; tiltedFitCamera handles them.
+    // Any other pair is ordered as before (callers may pass two points).
+    final crosses =
+        a.longitude > b.longitude && a.longitude - b.longitude > 180;
     final southwest = LatLng(
       a.latitude < b.latitude ? a.latitude : b.latitude,
-      a.longitude < b.longitude ? a.longitude : b.longitude,
+      crosses ? a.longitude : math.min(a.longitude, b.longitude),
     );
     final northeast = LatLng(
       a.latitude > b.latitude ? a.latitude : b.latitude,
-      a.longitude > b.longitude ? a.longitude : b.longitude,
+      crosses ? b.longitude : math.max(a.longitude, b.longitude),
     );
     final view = mapViewOf(map);
     final size = view.size;

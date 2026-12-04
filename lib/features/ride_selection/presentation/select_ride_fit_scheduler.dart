@@ -76,6 +76,10 @@ class RouteFitScheduler {
     }
   }
 
+  /// The camera stopped short of the framing it was flying (a finger
+  /// stopped it): the next request flies it again.
+  void forgetFraming() => _lastKey = null;
+
   void dispose() {
     _disposed = true;
     _settled?.cancel();

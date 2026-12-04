@@ -30,6 +30,7 @@ import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 import 'package:movera_rider/features/active_ride/presentation/route_change_flow.dart'
     show routeStopMarkers;
+import 'package:movera_rider/core/maps/map_camera_motion.dart';
 import 'package:movera_rider/core/maps/map_owners.dart';
 import 'package:movera_rider/core/maps/route_polyline.dart';
 import 'package:movera_rider/features/ride_booking/application/trip_route_line.dart';
@@ -56,6 +57,7 @@ import 'package:movera_rider/features/ride_selection/domain/nearby_car.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_fit_scheduler.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
+import 'package:movera_rider/features/ride_selection/presentation/select_ride_map_owner.dart';
 import 'package:movera_rider/features/ride_selection/presentation/widgets/select_ride_route_canvas.dart';
 import 'package:movera_rider/core/config/zone_clock.dart';
 import 'package:movera_rider/features/scheduled_rides/application/stockholm_schedule.dart';
@@ -319,6 +321,24 @@ class _SelectRideState extends State<SelectRide>
 
   /// True while a finger moves the sheet (web overlay waits for settle).
   bool _sheetDragging = false;
+
+  /// Rider job 3 (Fable step 2c): a finger is on the sheet. A drag of the
+  /// ride list is the sheet's own (DraggableScrollableSheet); its stop is
+  /// guessed from the first move after the finger lifts.
+  bool _sheetFingerDown = false;
+  double? _liftExtent;
+
+  /// The stop the camera started for at the lift (null: none guessed).
+  double? _guessedStop;
+
+  /// A finger stopped a slide fit: the camera re-frames after the lift.
+  bool _cameraStoppedByFinger = false;
+
+  /// The screen snapped the sheet itself at this lift (header, handle).
+  bool _snapStartedAtLift = false;
+
+  /// Fires when the sheet has not moved for a frame after a guessed lift.
+  Timer? _sheetRest;
 
   /// The rider's promotion (admin panel), shown on top of the list.
   RiderPromotion? get _promotion => AppScope.instance.promotion.active;
@@ -611,6 +631,7 @@ class _SelectRideState extends State<SelectRide>
     _expiryRequote?.cancel();
     _busyRequote?.cancel();
     _fits.dispose();
+    _sheetRest?.cancel();
     _selection.catalogChanges?.removeListener(_onCatalogChanged);
     if (_ownsSelection) _selection.dispose();
     _sheetSlide.removeListener(_syncSheetOverlay);
@@ -1404,32 +1425,40 @@ class _SelectRideState extends State<SelectRide>
                 split,
                 media,
                 const ValueKey('categories-split-sheet'),
-                DraggableScrollableSheet(
-                  key: const ValueKey('select-ride-sheet'),
-                  controller: _sheetController,
-                  initialChildSize: _fractionOf(_midSheet(media), media),
-                  minChildSize: _fractionOf(minSheet, media),
-                  maxChildSize: _fractionOf(_maxSheet(media), media),
-                  snap: true,
-                  snapSizes: [_fractionOf(_midSheet(media), media)],
-                  snapAnimationDuration: MoveraMotion.of(
-                    context,
-                    MoveraDurations.large,
-                  ),
-                  builder: (context, scroll) => PointerInterceptor(
-                    child: Material(
-                      color: Colors.white,
-                      elevation: 18,
-                      shadowColor: const Color(
-                        0xFF162C36,
-                      ).withValues(alpha: 0.16),
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(28),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: NotificationListener<ScrollNotification>(
-                        onNotification: (n) => _onSheetScroll(n, media),
-                        child: _sheetBody(media, scroll),
+                NotificationListener<DraggableScrollableNotification>(
+                  onNotification: (n) => _onSheetExtent(n, media),
+                  child: DraggableScrollableSheet(
+                    key: const ValueKey('select-ride-sheet'),
+                    controller: _sheetController,
+                    initialChildSize: _fractionOf(_midSheet(media), media),
+                    minChildSize: _fractionOf(minSheet, media),
+                    maxChildSize: _fractionOf(_maxSheet(media), media),
+                    snap: true,
+                    snapSizes: [_fractionOf(_midSheet(media), media)],
+                    snapAnimationDuration: MoveraMotion.of(
+                      context,
+                      MoveraDurations.large,
+                    ),
+                    builder: (context, scroll) => Listener(
+                      onPointerDown: (_) => _onSheetPointerDown(),
+                      onPointerUp: (_) => _onSheetPointerUp(),
+                      onPointerCancel: (_) => _onSheetPointerUp(),
+                      child: PointerInterceptor(
+                        child: Material(
+                          color: Colors.white,
+                          elevation: 18,
+                          shadowColor: const Color(
+                            0xFF162C36,
+                          ).withValues(alpha: 0.16),
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(28),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: NotificationListener<ScrollNotification>(
+                            onNotification: (n) => _onSheetScroll(n, media),
+                            child: _sheetBody(media, scroll),
+                          ),
+                        ),
                       ),
                     ),
                   ),
