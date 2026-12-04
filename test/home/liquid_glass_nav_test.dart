@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/app/screen_scale.dart';
@@ -531,5 +533,48 @@ void main() {
     await tester.pump(LiquidGlassNavRow.coverCheck);
     await tester.pumpAndSettle();
     expect(_state(tester).position, closeTo(0, 0.01));
+  });
+
+  // Owner 2026-12-04 (TestFlight): with the soft-grey fill the selected
+  // icon and label were washed out because the lens was painted over them.
+  testWidgets('the selected icon and label are painted above the glass', (
+    tester,
+  ) async {
+    await _pump(tester, taps: []);
+    final stack = tester.widget<Stack>(
+      find.ancestor(of: _lens, matching: find.byType(Stack)).first,
+    );
+    bool holds(Widget child, Finder f) {
+      final inside = find.descendant(of: find.byWidget(child), matching: f);
+      return inside.evaluate().isNotEmpty;
+    }
+
+    int indexOf(Finder f) => stack.children.indexWhere((c) => holds(c, f));
+    final lensAt = indexOf(_lens);
+    final tabsAt = indexOf(find.text('Home'));
+    expect(lensAt, isNonNegative);
+    expect(tabsAt, greaterThan(lensAt), reason: 'tabs paint over the lens');
+    // The selected label keeps a readable contrast on the soft grey fill.
+    final label = tester.widget<Text>(find.text('Home'));
+    final inherited = DefaultTextStyle.of(tester.element(find.text('Home')));
+    final colour = label.style?.color ?? inherited.style.color!;
+    double channel(double v) {
+      if (v <= 0.03928) return v / 12.92;
+      return math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+    }
+
+    double lum(Color c) {
+      final r = channel(c.r);
+      final g = channel(c.g);
+      final b = channel(c.b);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+
+    final fill = lum(const Color.fromARGB(255, 230, 231, 234));
+    final text = lum(colour);
+    final light = math.max(fill, text) + 0.05;
+    final dark = math.min(fill, text) + 0.05;
+    final ratio = light / dark;
+    expect(ratio, greaterThanOrEqualTo(4.5));
   });
 }
