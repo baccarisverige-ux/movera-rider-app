@@ -100,6 +100,39 @@ void main() {
     _expectMoveraKeyboard(_lastClient(tester));
   });
 
+  testWidgets('chat field (customTextfield, empty text, no action given) '
+      'shows the done key', (tester) async {
+    phone(tester);
+    await tester.pumpWidget(
+      ScreenUtilInit(
+        designSize: const Size(390, 844),
+        builder: (_, _) => MaterialApp(
+          home: Scaffold(body: customTextfield(hint: 'Message')),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(TextFormField));
+    await tester.pump();
+    expect(_lastClient(tester)['inputAction'], 'TextInputAction.done');
+  });
+
+  testWidgets('multi-line review comment field shows the done key', (
+    tester,
+  ) async {
+    phone(tester);
+    await tester.pumpWidget(
+      ScreenUtilInit(
+        designSize: const Size(390, 844),
+        builder: (_, _) => MaterialApp(
+          home: Scaffold(body: customTextfield(hint: 'Comment', maxline: 4)),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(TextFormField));
+    await tester.pump();
+    expect(_lastClient(tester)['inputAction'], 'TextInputAction.done');
+  });
+
   testWidgets('SMS code (Pinput): light, no suggestions, autocorrect off', (
     tester,
   ) async {

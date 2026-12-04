@@ -45,8 +45,35 @@ class MoveraKeyboardTest(unittest.TestCase):
     def test_done_key_everywhere(self):
         # Owner 2026-12-04: blue done key; no search/send/go key anywhere.
         bad = [f'{p.relative_to(ROOT)}' for p, src in self._lib()
-               if re.search(r'TextInputAction\.(search|send|go)\b', src)]
+               if re.search(r'TextInputAction\.(search|send|go|next|newline|'
+                            r'previous|continueAction)\b', src)]
         self.assertEqual(bad, [])
+
+    def test_every_text_field_sets_input_action(self):
+        # Fable step 1: every TextField / TextFormField constructor names
+        # textInputAction (the whole constructor, not a few lines).
+        missing = []
+        for p, src in self._lib():
+            for m in re.finditer(
+                    r'(?<![A-Za-z_])(TextField|TextFormField)\(', src):
+                depth, i = 1, m.end()
+                while depth and i < len(src):
+                    depth += {'(': 1, ')': -1}.get(src[i], 0)
+                    i += 1
+                body = src[m.end():i]
+                # Only the constructor's own arguments (depth 1).
+                top, d = [], 0
+                for ch in body:
+                    if ch in '([{':
+                        d += 1
+                    elif ch in ')]}':
+                        d -= 1
+                    elif d == 0:
+                        top.append(ch)
+                if not re.search(r'\btextInputAction\s*:', ''.join(top)):
+                    line = src.count('\n', 0, m.start()) + 1
+                    missing.append(f'{p.relative_to(ROOT)}:{line}')
+        self.assertEqual(missing, [])
 
     def test_autofill_only_for_sms_code(self):
         # Owner 2026-12-04: autofill hints only on the SMS code field.
