@@ -131,6 +131,78 @@ Future<void> _fling(WidgetTester t, Offset start, double total) async {
   await t.flingFrom(start, Offset(0, total), 1500);
 }
 
+/// Opens SEARCH at 390x844 (optionally with reduce motion).
+Future<FindingDriverController> _openSearch(
+  WidgetTester t, {
+  bool reduce = false,
+  double height = 844,
+}) async {
+  t.view.physicalSize = Size(390, height);
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.reset);
+  RideRestoreCoordinator.instance.showing = RestoredSurface.home;
+  final server = InProcessMockClient();
+  final api = ApiClient(client: server);
+  final rt = MockRideRealtime(assignAfter: const Duration(days: 1), api: api);
+  server.rides['probe'] = {
+    'id': 'probe',
+    'status': 'findingDriver',
+    'version': 1,
+    'updatedAt': DateTime.now().toUtc().toIso8601String(),
+    'categoryId': 'economy',
+    'paymentMethodId': 'cash',
+  };
+  AppScope.instance.ride
+    ..rideId = 'probe'
+    ..status = RideStatus.findingDriver
+    ..suppressRestore = false
+    ..authoritativeVersion = 1
+    ..bookedCategoryId = 'economy'
+    ..bookedPaymentMethodId = 'cash';
+  final c = FindingDriverController(
+    realtime: rt,
+    api: api,
+    priceBumpAfter: const Duration(hours: 1),
+  );
+  final nav = GlobalKey<NavigatorState>();
+  await t.pumpWidget(
+    ScreenUtilInit(
+      designSize: const Size(375, 812),
+      builder: (_, _) => MaterialApp(
+        navigatorKey: nav,
+        builder: (ctx, child) => MediaQuery(
+          data: MediaQuery.of(ctx).copyWith(disableAnimations: reduce),
+          child: child!,
+        ),
+        home: const Scaffold(body: Text('h')),
+      ),
+    ),
+  );
+  unawaited(
+    nav.currentState!.push(
+      RideStageTransition(
+        FindingDrivers(
+          pickupAddress: 'Klockarvägen 37',
+          destinationAddress: 'Stockholm C',
+          pickupPosition: const LatLng(59.1962, 17.6279),
+          destinationPosition: const LatLng(59.33, 18.0587),
+          rideType: 'Movera',
+          price: 824,
+          paymentMethod: 'Cash',
+          realtime: rt,
+          searchStartedAt: DateTime.now(),
+          controller: c,
+        ),
+        settings: const RouteSettings(name: AppRoutes.findingDriver),
+      ),
+    ),
+  );
+  for (var i = 0; i < 15; i++) {
+    await t.pump(const Duration(milliseconds: 100));
+  }
+  return c;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -156,65 +228,7 @@ void main() {
 
   testWidgets('SEARCH sheet: no screen rebuilds, 3 stops, velocity snap, '
       'quick settle, rubber edge', (t) async {
-    t.view.physicalSize = const Size(390, 844);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.reset);
-    RideRestoreCoordinator.instance.showing = RestoredSurface.home;
-    final server = InProcessMockClient();
-    final api = ApiClient(client: server);
-    final rt = MockRideRealtime(assignAfter: const Duration(days: 1), api: api);
-    server.rides['probe'] = {
-      'id': 'probe',
-      'status': 'findingDriver',
-      'version': 1,
-      'updatedAt': DateTime.now().toUtc().toIso8601String(),
-      'categoryId': 'economy',
-      'paymentMethodId': 'cash',
-    };
-    AppScope.instance.ride
-      ..rideId = 'probe'
-      ..status = RideStatus.findingDriver
-      ..suppressRestore = false
-      ..authoritativeVersion = 1
-      ..bookedCategoryId = 'economy'
-      ..bookedPaymentMethodId = 'cash';
-    final c = FindingDriverController(
-      realtime: rt,
-      api: api,
-      priceBumpAfter: const Duration(hours: 1),
-    );
-    final nav = GlobalKey<NavigatorState>();
-    await t.pumpWidget(
-      ScreenUtilInit(
-        designSize: const Size(375, 812),
-        builder: (_, _) => MaterialApp(
-          navigatorKey: nav,
-          home: const Scaffold(body: Text('h')),
-        ),
-      ),
-    );
-    unawaited(
-      nav.currentState!.push(
-        RideStageTransition(
-          FindingDrivers(
-            pickupAddress: 'Klockarvägen 37',
-            destinationAddress: 'Stockholm C',
-            pickupPosition: const LatLng(59.1962, 17.6279),
-            destinationPosition: const LatLng(59.33, 18.0587),
-            rideType: 'Movera',
-            price: 824,
-            paymentMethod: 'Cash',
-            realtime: rt,
-            searchStartedAt: DateTime.now(),
-            controller: c,
-          ),
-          settings: const RouteSettings(name: AppRoutes.findingDriver),
-        ),
-      ),
-    );
-    for (var i = 0; i < 15; i++) {
-      await t.pump(const Duration(milliseconds: 100));
-    }
+    final c = await _openSearch(t);
     const sk = ValueKey('finding-sheet-card');
     const screenH = 844.0;
     final stack = find.byKey(const ValueKey('finding-card-stack'));
@@ -424,6 +438,9 @@ void main() {
           onNotification: (n) {
             if (n is SheetDragStartNotification) {
               physics.armForUserDrag(controller.metrics?.offset);
+            } else if (n is SheetDragEndNotification ||
+                n is SheetDragCancelNotification) {
+              physics.armForRelease();
             }
             return false;
           },
@@ -468,6 +485,29 @@ void main() {
     expect(top(), closeTo(rest, 0.5));
     expect(landed, 1, reason: 'animateTo is no user landing');
     expect(_haptics, 1);
+    // Fable round 2: an animateTo that starts while the finger is still
+    // down (only a drag START was sent) never lands either.
+    final down = await t.startGesture(Offset(200, top() + 20));
+    for (var i = 0; i < 4; i++) {
+      await down.moveBy(const Offset(0, -12));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    controller.animateTo(
+      const SheetOffset.absolute(600),
+      duration: const Duration(milliseconds: 200),
+    );
+    await _frames(t, 1000);
+    expect(landed, 1, reason: 'animateTo during a drag is no landing');
+    expect(_haptics, 1);
+    await down.up();
+    await _frames(t, 600);
+    controller.animateTo(
+      const SheetOffset.absolute(200),
+      duration: const Duration(milliseconds: 200),
+    );
+    await _frames(t, 1000);
+    expect(top(), closeTo(rest, 0.5));
+    expect(physics.debugArmed, isFalse);
     // Reduce motion: hard wall, no haptic.
     reduced = true;
     physics = MoveraSnapSheetPhysics(
@@ -488,10 +528,7 @@ void main() {
     expect(_haptics, 0, reason: 'no haptic with reduce motion');
   });
 
-  testWidgets('TRIP: a drag that ends without moving the sheet does not '
-      'leave it "moving" (back still lowers it and the map reframes)', (
-    t,
-  ) async {
+  Future<void> openTrip(WidgetTester t, {bool reduce = false}) async {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -501,6 +538,10 @@ void main() {
     );
     await t.pumpWidget(
       MaterialApp(
+        builder: (c, child) => MediaQuery(
+          data: MediaQuery.of(c).copyWith(disableAnimations: reduce),
+          child: child!,
+        ),
         home: WaitingForDriver(
           pickupAddress: 'P',
           destinationAddress: 'D',
@@ -515,32 +556,141 @@ void main() {
       ),
     );
     await _frames(t, 1500);
-    const sk = ValueKey<String>('waiting-sheet-card');
+  }
+
+  const tripSheet = ValueKey<String>('waiting-sheet-card');
+  dynamic tripState(WidgetTester t) =>
+      t.state(find.byType(WaitingForDriver)) as dynamic;
+
+  Future<void> tripToFull(WidgetTester t) async {
+    for (var i = 0; i < 2; i++) {
+      await _fling(t, Offset(195, _top(t, tripSheet) + 11), -50);
+      await _frames(t, 800);
+    }
+  }
+
+  testWidgets('TRIP (Fable round 2): a body scroll released with the content '
+      'scrolled clears "moving", and back afterwards gives no haptic but '
+      'still reframes the map', (t) async {
+    await openTrip(t);
     final map = find.byWidgetPredicate(
       (w) => w.runtimeType.toString() == '_WaitingRideMap',
     );
     double clearance() => (t.widget(map) as dynamic).cameraBottomPadding;
-    // Up to full by a user drag (lands, map reframes).
-    await t.timedDragFrom(
-      Offset(195, _top(t, sk) + 11),
-      const Offset(0, -300),
-      const Duration(milliseconds: 600),
-    );
-    await _frames(t, 1000);
+    await tripToFull(t);
+    final full = _top(t, tripSheet);
     final atFull = clearance();
-    // A drag that starts and is cancelled before the sheet moves.
-    final g = await t.startGesture(Offset(195, _top(t, sk) + 11));
-    await g.moveBy(const Offset(0, 30));
-    await t.pump(const Duration(milliseconds: 16));
-    await g.moveBy(const Offset(0, -30));
-    await t.pump(const Duration(milliseconds: 16));
-    await g.cancel();
-    await _frames(t, 600);
-    // Back (before pickup) lowers the sheet programmatically: the map
-    // reframes once it rests.
+    // Scroll the body 96 px (the sheet stays at full), release slowly.
+    await t.timedDragFrom(
+      Offset(195, full + 300),
+      const Offset(0, -96),
+      const Duration(milliseconds: 800),
+    );
+    await _frames(t, 800);
+    expect(_top(t, tripSheet), closeTo(full, 0.5));
+    expect(
+      tripState(t).debugSheetMoving,
+      isFalse,
+      reason: 'finger-up clears moving even when the physics is skipped',
+    );
+    _haptics = 0;
     await t.binding.handlePopRoute();
     await _frames(t, 1500);
-    expect(clearance(), isNot(atFull), reason: 'settle still runs');
+    expect(_haptics, 0, reason: 'back (animateTo) is no user landing');
+    expect(clearance(), isNot(atFull), reason: 'map reframes after back');
+    await t.pumpWidget(const SizedBox());
+    await _frames(t, 2000);
+  });
+
+  testWidgets('TRIP: content is measured only at rest (never while the '
+      'sheet is on its way)', (t) async {
+    await openTrip(t);
+    await tripToFull(t);
+    final s = tripState(t);
+    final real = s.debugContentHeight as double?;
+    expect(real, isNotNull);
+    // Back starts a programmatic move down; mid-way nothing is measured.
+    await t.binding.handlePopRoute();
+    await _frames(t, 48);
+    s.debugContentHeight = 1.0;
+    s.debugMeasureContent();
+    expect(s.debugContentHeight, 1.0, reason: 'measured mid-move');
+    await _frames(t, 1500);
+    s.debugMeasureContent();
+    expect(s.debugContentHeight, isNot(1.0), reason: 'measured at rest');
+    await t.pumpWidget(const SizedBox());
+    await _frames(t, 2000);
+  });
+
+  testWidgets('TRIP with reduce motion (screen wiring): no rubber edge, no '
+      'haptic', (t) async {
+    await openTrip(t, reduce: true);
+    await tripToFull(t);
+    final full = _top(t, tripSheet);
+    final g = await t.startGesture(Offset(195, full + 11));
+    for (var i = 0; i < 10; i++) {
+      await g.moveBy(const Offset(0, -20));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    expect(_top(t, tripSheet), closeTo(full, 0.5), reason: 'no rubber');
+    _haptics = 0;
+    await g.up();
+    await _frames(t, 600);
+    expect(_haptics, 0);
+    await t.pumpWidget(const SizedBox());
+    await _frames(t, 2000);
+  });
+
+  testWidgets('SEARCH (Fable round 2): a body scroll at full clears '
+      '"moving" at finger-up and a later animateTo gives no haptic', (t) async {
+    // A short phone: the body has more than fits, so it scrolls at full.
+    final c = await _openSearch(t, height: 600);
+    const sk = ValueKey('finding-sheet-card');
+    await _drag(t, sk, Offset(195, _top(t, sk) + 11), -440, oneToOne: false);
+    await _frames(t, 1000);
+    final full = _top(t, sk);
+    await t.timedDragFrom(
+      Offset(195, full + 200),
+      const Offset(0, -96),
+      const Duration(milliseconds: 800),
+    );
+    await _frames(t, 800);
+    final s = t.state(find.byType(FindingDrivers)) as dynamic;
+    final sc = t.state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('finding-sheet-card')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(sc.position.pixels, greaterThan(10), reason: 'body scrolled');
+    expect(s.debugSheetMoving, isFalse, reason: 'cleared at finger-up');
+    _haptics = 0;
+    await t.tap(find.byIcon(Icons.keyboard_arrow_down_rounded).first);
+    await _frames(t, 1200);
+    expect(_haptics, 0, reason: 'chevron animateTo is no user landing');
+    c.dispose();
+    await t.pumpWidget(const SizedBox());
+    await _frames(t, 2000);
+  });
+
+  testWidgets('SEARCH with reduce motion (screen wiring): no rubber edge, no '
+      'haptic', (t) async {
+    final c = await _openSearch(t, reduce: true);
+    const sk = ValueKey('finding-sheet-card');
+    final small = _top(t, sk);
+    final g = await t.startGesture(Offset(195, small + 11));
+    for (var i = 0; i < 10; i++) {
+      await g.moveBy(const Offset(0, 20));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    expect(_top(t, sk), closeTo(small, 0.5), reason: 'no rubber');
+    _haptics = 0;
+    await g.up();
+    await _frames(t, 600);
+    expect(_haptics, 0);
+    c.dispose();
     await t.pumpWidget(const SizedBox());
     await _frames(t, 2000);
   });

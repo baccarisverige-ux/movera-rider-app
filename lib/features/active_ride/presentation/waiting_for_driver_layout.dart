@@ -9,6 +9,10 @@ extension _WaitingLayout on _WaitingForDriverState {
     final media = MediaQuery.maybeOf(context);
     if (media == null) return;
     final offset = _sheetController.metrics?.offset;
+    if (offset != _lastSyncedOffset) {
+      _lastSyncedOffset = offset;
+      _sheetAtRest = false;
+    }
     _settleTimer?.cancel();
     // job-rider-sheet-drag: a drag (and its fling) lands through the
     // physics' onLanded; the timer only covers programmatic moves.
@@ -59,6 +63,8 @@ extension _WaitingLayout on _WaitingForDriverState {
   /// sheet. Only the map listens (no screen rebuild).
   void _onSheetSettled() {
     if (!mounted || !_sheetController.hasClient || _sheetMoving) return;
+    _sheetAtRest = true;
+    _measureContent();
     final media = MediaQuery.maybeOf(context);
     final offset = _sheetController.metrics?.offset;
     if (media == null || offset == null) return;

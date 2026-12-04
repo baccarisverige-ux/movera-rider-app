@@ -144,6 +144,7 @@ extension _FindingDriversSheetStops on _FindingDriversState {
     } else if (n is SheetDragEndNotification ||
         n is SheetDragCancelNotification) {
       _sheetMoving = false;
+      _sheetPhysics.armForRelease();
     }
     return false;
   }

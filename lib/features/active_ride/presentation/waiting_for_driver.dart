@@ -210,6 +210,23 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   /// settle, reframe or stop change happens while it is true.
   bool _sheetMoving = false;
 
+  /// False from any sheet move until it has been still for 140 ms (settle
+  /// timer) or a user release landed.
+  bool _sheetAtRest = true;
+  double? _lastSyncedOffset;
+
+  @visibleForTesting
+  bool get debugSheetMoving => _sheetMoving;
+
+  @visibleForTesting
+  double? get debugContentHeight => _contentHeight;
+
+  @visibleForTesting
+  set debugContentHeight(double? value) => _contentHeight = value;
+
+  @visibleForTesting
+  void debugMeasureContent() => _measureContent();
+
   /// Quick critically damped snap, soft rubber edge, light haptic on landing.
   late final MoveraSnapSheetPhysics _sheetPhysics = MoveraSnapSheetPhysics(
     onLanded: _onSheetLanded,
@@ -396,13 +413,10 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     if (media == null || body == null) return;
     // job-rider-sheet-drag: the stops never change under the finger or
     // while the sheet is still on its way; the next landing measures again.
-    if (_sheetMoving) return;
-    final at = _sheetController.hasClient
-        ? _sheetController.metrics?.offset
-        : null;
-    if (at != null && !_snaps(media).any((s) => (s - at).abs() <= 1.5)) {
-      return; // still on its way to a stop
-    }
+    // Fable round 2: only when the sheet is AT REST (no drag, and no move
+    // for 140 ms - the settle timer or a landing said so), not merely near
+    // a stop.
+    if (_sheetMoving || !_sheetAtRest) return;
     // The panel is a SingleChildScrollView; its child's own size is the
     // natural content height, whatever room the sheet gives it right now.
     SingleChildScrollView? scrollView;
@@ -650,6 +664,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                   // never reach the physics); settle and measure still wait
                   // until the sheet rests on a stop.
                   _sheetMoving = false;
+                  _sheetPhysics.armForRelease();
                   _syncSheetOverlay();
                 }
                 return false;

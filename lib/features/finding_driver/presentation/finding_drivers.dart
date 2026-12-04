@@ -299,6 +299,9 @@ class _FindingDriversState extends State<FindingDrivers>
   /// True from a drag start until the sheet lands (stops never change then).
   bool _sheetMoving = false;
 
+  @visibleForTesting
+  bool get debugSheetMoving => _sheetMoving;
+
   /// Height of the small stop that shows the top of the cards (measured
   /// from the card stack once the sheet rests; null until then).
   double? _cardPeek;

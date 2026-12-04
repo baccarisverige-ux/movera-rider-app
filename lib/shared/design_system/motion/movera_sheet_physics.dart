@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 
@@ -83,26 +86,42 @@ class MoveraSnapSheetPhysics extends SheetPhysics with SheetPhysicsMixin {
 
   bool get _reduced => reduceMotion?.call() ?? false;
 
-  /// Fable NO-GO 2026-12-03: the landing (haptic + [onLanded]) belongs to a
-  /// user drag only. The screen arms it on SheetDragStartNotification; the
-  /// first landing after that fires and disarms.
+  /// Fable NO-GO 2026-12-03 (round 2): the landing (haptic + [onLanded])
+  /// belongs to the ballistic run that a USER release starts, nothing else.
+  /// The screen calls [armForUserDrag] on SheetDragStartNotification (where
+  /// the sheet was) and [armForRelease] on SheetDragEnd/CancelNotification.
+  /// smooth_sheets asks the physics for that ballistic in the same call as
+  /// the notification; if it does not (a body released with its content
+  /// scrolled), the arm is dropped at the next microtask. An animateTo -
+  /// also one that starts while the finger is still down - never lands.
   bool _armed = false;
-  double? _armedOffset;
+  double? _dragStartOffset;
 
-  /// A user drag started (the sheet is at [offset] now).
+  /// A user drag started (the sheet is at [offset] now). Does not arm.
   void armForUserDrag(double? offset) {
-    _armed = true;
-    _armedOffset = offset;
+    _dragStartOffset = offset;
   }
+
+  /// The finger is up (drag end or cancel): the ballistic asked for right
+  /// now is the user's; any later one is not.
+  void armForRelease() {
+    _armed = true;
+    scheduleMicrotask(() => _armed = false);
+  }
+
+  /// Test hook: whether a release is armed right now.
+  @visibleForTesting
+  bool get debugArmed => _armed;
 
   /// smooth_sheets' BallisticSheetActivity drops any tick whose step
   /// reports an overflow; with the rubber edge the sheet may be past its
   /// stop on purpose, so nothing is ever an overflow (as BouncingSheetPhysics).
   /// The mixin's version kept a sheet 18 px past its stop at real frame
   /// rates (each 16 ms step back was discarded).
+  /// Reduce motion too: the clamped sheet never goes past a stop, and a
+  /// non-zero answer would only make the ballistic drop its steps.
   @override
-  double computeOverflow(double delta, SheetMetrics metrics) =>
-      _reduced ? super.computeOverflow(delta, metrics) : 0;
+  double computeOverflow(double delta, SheetMetrics metrics) => 0;
 
   /// The furthest the sheet goes past its top or bottom stop.
   static const double rubberExtent = 18;
@@ -193,7 +212,9 @@ class MoveraSnapSheetPhysics extends SheetPhysics with SheetPhysicsMixin {
     SheetSnapGrid snapGrid,
   ) {
     final sim = super.createBallisticSimulation(velocity, metrics, snapGrid);
-    if (!_armed) {
+    final armed = _armed;
+    _armed = false;
+    if (!armed) {
       // A programmatic move (animateTo) or the follow-up ballistic call
       // after a landing: no haptic, no onLanded.
       return sim == null ? null : _LandingSimulation(sim, null);
@@ -201,7 +222,7 @@ class MoveraSnapSheetPhysics extends SheetPhysics with SheetPhysicsMixin {
     if (sim == null) {
       // Released right on a stop. Only a landing if the sheet itself moved
       // during the drag (a body scroll that never reached the sheet is not).
-      final from = _armedOffset;
+      final from = _dragStartOffset;
       final moved = from == null || (metrics.offset - from).abs() > 0.5;
       _land(haptic: moved);
       return null;
@@ -210,9 +231,7 @@ class MoveraSnapSheetPhysics extends SheetPhysics with SheetPhysicsMixin {
   }
 
   void _land({required bool haptic}) {
-    if (!_armed) return;
-    _armed = false;
-    _armedOffset = null;
+    _dragStartOffset = null;
     if (haptic && haptics && !_reduced) HapticFeedback.lightImpact();
     onLanded?.call();
   }
