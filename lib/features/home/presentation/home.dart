@@ -98,6 +98,10 @@ const double homeOpeningZoom = 11.7;
 class Home extends StatefulWidget {
   const Home({super.key});
 
+  /// Tests only: overrides `AppScope.instance.bookLaterAvailable`.
+  @visibleForTesting
+  static bool? debugBookLaterAvailable;
+
   @override
   State<Home> createState() => _HomeState();
 }
@@ -817,6 +821,21 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   /// Book for later: the same Where to as Book now, then the date and time,
   /// then the categories in scheduled mode (Set pickup comes after Schedule).
+  /// Schedule's tab-bar gate: with Book later off it shows the same notice
+  /// as [_openSchedule] and the glass does not move; while a route flow is
+  /// already open it quietly does nothing.
+  bool _scheduleCanOpen() {
+    final available =
+        Home.debugBookLaterAvailable ?? AppScope.instance.bookLaterAvailable;
+    if (!available) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(context.l10n.resErrUnavailable)));
+      return false;
+    }
+    return !_routeFlowOpen;
+  }
+
   Future<void> _openSchedule() async {
     // rider-u124: switched off in this build: say so before the rider
     // picks a destination, a date, a category and a pickup for nothing.

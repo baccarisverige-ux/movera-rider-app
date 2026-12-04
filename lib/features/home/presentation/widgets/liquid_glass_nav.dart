@@ -15,11 +15,22 @@ class LiquidGlassNavEntry {
     required this.iconAsset,
     required this.label,
     required this.onTap,
+    this.selects = true,
+    this.canOpen,
   });
 
   final String iconAsset;
   final String label;
   final VoidCallback onTap;
+
+  /// False for an action entry (Schedule): it opens its own flow and never
+  /// becomes the selected tab, so it waits for the lens to arrive (at most
+  /// [LiquidGlassNavRow.actionDelayMax]) instead of opening at touch-up.
+  final bool selects;
+
+  /// When it returns false the entry opens nothing and the lens stays where
+  /// it is (the entry shows its own notice, if any).
+  final bool Function()? canOpen;
 }
 
 /// Home's bottom tabs with a "liquid glass" selection.
@@ -61,8 +72,9 @@ class LiquidGlassNavRow extends StatefulWidget {
   final double hitSlop;
   final double itemHeight;
 
-  /// How long the tapped tab's lens travels before its page opens.
-  static const Duration openDelay = Duration(milliseconds: 320);
+  /// The longest an action entry ([LiquidGlassNavEntry.selects] false)
+  /// waits for the lens before it runs; a tab opens at touch-up.
+  static const Duration actionDelayMax = Duration(milliseconds: 160);
 
   /// How long after a tab runs Home is checked to still be showing.
   static const Duration coverCheck = Duration(milliseconds: 700);
@@ -218,6 +230,10 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
 
   void _tick() {
     if (!mounted) return;
+    final waiting = _actionWaiting;
+    if (waiting != null && (_position.value - waiting).abs() < 0.15) {
+      _runAction(waiting);
+    }
     if (_dragging) {
       // A light tick each time the glass crosses onto another icon.
       final slot = _position.value.round();
@@ -376,23 +392,52 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
       entry.onTap();
       return;
     }
+    _commit(index, restingHere: restingHere);
+  }
+
+  /// The action entry waiting for the lens to arrive, or null.
+  int? _actionWaiting;
+
+  /// Opens [index] (a tap, or a released slide). A tab opens now, on the
+  /// touch-up frame, while the lens glides; an action entry waits for the
+  /// lens, at most [LiquidGlassNavRow.actionDelayMax].
+  void _commit(int index, {double velocity = 0, required bool restingHere}) {
+    final entry = widget.entries[index];
+    if (entry.canOpen?.call() == false) {
+      HapticFeedback.selectionClick();
+      if ((_position.value - _target).abs() > 0.01) {
+        _springTo(_target.round());
+      }
+      return;
+    }
     _parked = null;
     _pending = index;
-    _springTo(index);
-    if (_reduced || restingHere) {
+    _springTo(index, velocity: velocity);
+    _openTimer?.cancel();
+    _actionWaiting = null;
+    if (entry.selects || _reduced || restingHere) {
       HapticFeedback.mediumImpact();
       entry.onTap();
       _returnIfNotCovered(index);
       return;
     }
     HapticFeedback.selectionClick();
+    _actionWaiting = index;
+    _openTimer = Timer(
+      LiquidGlassNavRow.actionDelayMax,
+      () => _runAction(index),
+    );
+  }
+
+  /// Runs the waiting action entry once (lens arrived or time is up).
+  void _runAction(int index) {
+    if (_actionWaiting != index) return;
+    _actionWaiting = null;
     _openTimer?.cancel();
-    _openTimer = Timer(LiquidGlassNavRow.openDelay, () {
-      if (!mounted || _pending != index) return;
-      HapticFeedback.mediumImpact();
-      entry.onTap();
-      _returnIfNotCovered(index);
-    });
+    if (!mounted || _pending != index) return;
+    HapticFeedback.mediumImpact();
+    widget.entries[index].onTap();
+    _returnIfNotCovered(index);
   }
 
   /// A tab that opens nothing over Home (a notice, or a flow that is off)
@@ -482,15 +527,13 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
       _springTo(index, velocity: velocity);
       return;
     }
-    _pending = index;
-    _springTo(index, velocity: velocity);
-    _openTimer?.cancel();
-    _openTimer = Timer(LiquidGlassNavRow.openDelay, () {
-      if (!mounted || _pending != index) return;
-      HapticFeedback.mediumImpact();
-      widget.entries[index].onTap();
-      _returnIfNotCovered(index);
-    });
+    _commit(
+      index,
+      velocity: velocity,
+      restingHere:
+          (_position.value - index).abs() < 0.01 &&
+          _followVelocity.abs() < 0.05,
+    );
   }
 
   void _dragCancel() {

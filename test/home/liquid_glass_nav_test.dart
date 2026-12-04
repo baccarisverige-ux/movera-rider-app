@@ -593,7 +593,11 @@ void main() {
     await tester.tap(find.text('Payment'));
     await tester.pump();
     expect(taps, ['Payment']);
+    // The page opened on the touch-up frame; the lens is still gliding.
+    expect(_state(tester).pending, 1);
+    await tester.pump(const Duration(milliseconds: 16));
     expect(_state(tester).position, inExclusiveRange(0, 1));
+    expect(taps, ['Payment']);
     await tester.pumpAndSettle();
     expect(taps, ['Payment']);
   });

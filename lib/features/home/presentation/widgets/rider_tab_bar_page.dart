@@ -134,6 +134,8 @@ class RiderTabBarPage extends StatelessWidget {
                             onTap: () {
                               if (i != tab) onTab(i);
                             },
+                            // Schedule opens its own page, never selected.
+                            selects: i != 2,
                           ),
                       ],
                     ),

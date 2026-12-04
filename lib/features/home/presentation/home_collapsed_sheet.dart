@@ -191,6 +191,8 @@ extension _HomeCollapsedSheet on _HomeState {
                             iconAsset: AppAssets.solarCalendar,
                             label: context.l10n.navScheduleTab,
                             onTap: () => unawaited(_openSchedule()),
+                            selects: false,
+                            canOpen: _scheduleCanOpen,
                           ),
                           LiquidGlassNavEntry(
                             iconAsset: AppAssets.solarUser,
