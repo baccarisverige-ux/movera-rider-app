@@ -83,8 +83,12 @@ extension _HomeMapControls on _HomeState {
       _promotionExtra +
       HomeSheetScroll.barRise(MediaQuery.paddingOf(context).bottom);
 
+  // Owner 2026-12-03 (Fable round 2): the middle stop grows by the same
+  // rise, so the saved-place chips stay clear of the fade too.
   double get _sheetMidPixels =>
-      ResSize.h * _HomeState._sheetMaxHeight + _promotionExtra;
+      ResSize.h * _HomeState._sheetMaxHeight +
+      _promotionExtra +
+      HomeSheetScroll.barRise(MediaQuery.paddingOf(context).bottom);
 
   bool get _isSheetAtMiddle => _sheetCtl.isAtMiddle;
 

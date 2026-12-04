@@ -40,6 +40,71 @@ void main() {
     (Size(360, 640), 48),
   ];
   for (final (size, inset) in phones) {
+    testWidgets('middle stop: the saved-place chips are fully above the fade '
+        'at $size inset $inset', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = FakeViewPadding(bottom: inset);
+      tester.view.viewPadding = FakeViewPadding(bottom: inset);
+      addTearDown(tester.view.reset);
+      try {
+        await tester.pumpWidget(
+          MoveraScreenUtilInit(
+            builder: (_, __) => MaterialApp(
+              navigatorKey: moveraNavigatorKey,
+              home: const Home(),
+            ),
+          ),
+        );
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        await tester.tap(find.bySemanticsLabel('Toggle home panel').first);
+        for (var i = 0; i < 15; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        final clip = tester.renderObject<RenderClipRect>(
+          find.byKey(const ValueKey('home-sheet-content-clip')),
+        );
+        final end = clip
+            .localToGlobal(Offset(0, clip.clipper!.getClip(clip.size).bottom))
+            .dy;
+        final fadeStart = end - HomeSheetScroll.fade * ResSize.h;
+        final chip = tester.getRect(find.text('Set Home').first);
+        expect(
+          chip.bottom,
+          lessThanOrEqualTo(fadeStart + 0.01),
+          reason: 'chip $chip fade starts $fadeStart',
+        );
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(seconds: 2));
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+  }
+
+  testWidgets('scroll padding at a 34 pt inset clears the pill and the fade', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(bottom: 34);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MoveraScreenUtilInit(builder: (_, __) => const SizedBox()),
+    );
+    // Viewport bottom is the inset; the content must end at the fade start.
+    final need =
+        HomeSheetScroll.contentEndFromBottom(34) +
+        HomeSheetScroll.fade * ResSize.h -
+        34;
+    expect(HomeSheetScroll.navClearance(34), greaterThanOrEqualTo(need - 0.01));
+    expect(HomeSheetScroll.barGap(34), closeTo(34 + 8 * ResSize.h, 0.01));
+  });
+
+  for (final (size, inset) in phones) {
     testWidgets('sheet down: Where to? is fully above the fade at $size '
         'inset $inset', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;

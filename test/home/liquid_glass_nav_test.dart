@@ -240,6 +240,76 @@ void main() {
     });
   }
 
+  for (final speed in [2500.0, 4000.0]) {
+    for (final right in [true, false]) {
+      testWidgets('long flick ${right ? 'right' : 'left'} at $speed px/s '
+          'settles within 300 ms', (tester) async {
+        await _pump(tester, taps: []);
+        final s = _state(tester);
+        final from = tester.getCenter(find.text(right ? 'Home' : 'Account'));
+        if (!right) {
+          // Park on Account first so the lens starts there at rest.
+          final g = await tester.startGesture(
+            tester.getCenter(find.text('Home')),
+          );
+          await g.moveBy(const Offset(20, 0));
+          await g.moveTo(from);
+          await g.up();
+          await tester.pumpAndSettle();
+          expect(s.position, 3);
+        }
+        final gesture = await tester.startGesture(from);
+        final step = (right ? 1 : -1) * speed * 0.016;
+        for (var i = 0; i < 6; i++) {
+          await gesture.moveBy(Offset(step, 0));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await gesture.up();
+        final target = s.parked ?? 0;
+        var frames = 0;
+        var peak = 0.0;
+        while (frames < 40) {
+          await tester.pump(const Duration(milliseconds: 16));
+          frames++;
+          final past = right ? s.position - target : target - s.position;
+          if (past > peak) peak = past;
+          if (s.position == target && s.stretch == 0) break;
+        }
+        expect(frames * 16, lessThanOrEqualTo(300), reason: 'settle time');
+        expect(s.position, target);
+        expect(peak, lessThan(0.08));
+        await tester.pumpAndSettle();
+      });
+    }
+  }
+
+  testWidgets('pointer up after the bar is gone does not throw', (
+    tester,
+  ) async {
+    await _pump(tester, taps: []);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Home')),
+    );
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox.shrink());
+    await gesture.up();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final dx in [-1.5, 1.5]) {
+    testWidgets('tab hit boundary: ${dx < 0 ? 'left' : 'right'} of the '
+        'Home|Payment edge by 1.5 px', (tester) async {
+      final taps = <String>[];
+      await _pump(tester, taps: taps);
+      final payment = tester.getRect(find.byType(PremiumBottomNavItem).at(1));
+      await tester.tapAt(Offset(payment.left + dx, payment.center.dy));
+      await tester.pump(LiquidGlassNavRow.openDelay);
+      await tester.pumpAndSettle();
+      expect(taps, [dx < 0 ? 'Home' : 'Payment']);
+    });
+  }
+
   testWidgets('a resting finger idles the follow ticker', (tester) async {
     await _pump(tester, taps: []);
     final gesture = await tester.startGesture(

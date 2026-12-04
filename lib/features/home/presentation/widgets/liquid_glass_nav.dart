@@ -98,12 +98,19 @@ class LiquidGlassNavRow extends StatefulWidget {
 @visibleForTesting
 class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
     with TickerProviderStateMixin {
-  /// Release / tap spring: stiffness 400, damping ratio 0.8 (spec 350 /
-  /// 0.78, tuned so a real flick from mid-slot at 1500-2500 px/s still settles
-  /// within 300 ms). Small (about 1.5%) overshoot, exactly centred at rest.
+  /// Release / tap spring: stiffness 400, damping ratio 0.85 (spec 350 /
+  /// 0.78, tuned so every real release, including a flick across the whole
+  /// bar at 2500-4000 px/s, settles within 300 ms; longer trips scale the
+  /// stiffness). Small (under 1%) overshoot, exactly centred at rest.
+  @visibleForTesting
+  static const double snapRatio = 0.85;
   @visibleForTesting
   static final SpringDescription snapSpring =
-      SpringDescription.withDampingRatio(mass: 1, stiffness: 400, ratio: 0.8);
+      SpringDescription.withDampingRatio(
+        mass: 1,
+        stiffness: 400,
+        ratio: snapRatio,
+      );
 
   /// Finger-follow spring: stiff (stiffness 1400, damping ratio 0.9), so the
   /// lens trails the finger by 1-2 frames and has a real speed to stretch by.
@@ -222,13 +229,31 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
       _position.value = index.toDouble();
       return;
     }
+    // A longer trip gets a proportionally stiffer spring (same damping
+    // ratio, same feel), so every release settles within 300 ms, even a
+    // flick across the whole bar.
+    final distance = (index - _position.value).abs();
+    final spring = distance <= 1
+        ? snapSpring
+        : SpringDescription.withDampingRatio(
+            mass: 1,
+            stiffness: snapSpring.stiffness * distance,
+            ratio: snapRatio,
+          );
     _position.animateWith(
       SpringSimulation(
-        snapSpring,
+        spring,
         _position.value,
         index.toDouble(),
         velocity,
-        tolerance: _tolerance,
+        // A stiffer spring moves faster near the end too: scale the "still"
+        // speed with it so the same position tolerance ends the snap.
+        tolerance: Tolerance(
+          distance: _tolerance.distance,
+          velocity:
+              _tolerance.velocity *
+              math.sqrt(spring.stiffness / snapSpring.stiffness),
+        ),
         snapToEnd: true,
       ),
     );
