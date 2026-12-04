@@ -49,7 +49,14 @@ void main() {
     expect(box, findsOneWidget);
     expect(tester.getRect(box), const Rect.fromLTRB(0, 544, 390, 844));
     expect(tester.widget<ColoredBox>(box).color, Colors.white);
-    final dialog = tester.getRect(find.byType(AlertDialog));
+    final dialog = tester.getRect(
+      find
+          .descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
     // ignore: avoid_print
     print('tip dialog rect (keyboard 300): $dialog');
     expect(dialog.bottom, lessThanOrEqualTo(544));

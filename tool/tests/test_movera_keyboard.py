@@ -86,6 +86,25 @@ class MoveraKeyboardTest(unittest.TestCase):
         users = {p.name for p, src in self._lib() if 'KeyboardDoneBar(' in src}
         self.assertEqual(users, {'phone_verify.dart', 'keyboard_done_bar.dart'})
 
+    def test_dialog_fields_have_white_underlay(self):
+        # Fable D: a dialog with a text field paints white behind the
+        # keyboard (KeyboardWhiteUnderlay), so the glass keyboard stays light.
+        bad = []
+        for p, src in self._lib():
+            for m in re.finditer(r'(?<![A-Za-z_])showDialog(<[^>(]*>)?\(', src):
+                depth, i = 1, m.end()
+                while depth and i < len(src):
+                    depth += {'(': 1, ')': -1}.get(src[i], 0)
+                    i += 1
+                call = src[m.end():i]
+                has_field = re.search(
+                    r'(?<![A-Za-z_])(TextField|TextFormField|Pinput|'
+                    r'customTextfield)\(', call)
+                if has_field and 'KeyboardWhiteUnderlay(' not in call:
+                    bad.append(f'{p.relative_to(ROOT)}:'
+                               f'{src.count(chr(10), 0, m.start()) + 1}')
+        self.assertEqual(bad, [])
+
     def test_ios_keeps_liquid_glass_keyboard(self):
         # Owner target v2: the iOS 26 glass keyboard; the compatibility key
         # gave the old flat grey keyboard with a tall strip (build 60).
