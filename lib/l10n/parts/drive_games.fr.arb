@@ -1,0 +1,10 @@
+{
+  "driveGameFilbyteHint": "Glisse à gauche/droite · évite les voitures · prends les pièces",
+  "driveGameStart": "Démarrer",
+  "driveGameWin": "Bien conduit !",
+  "driveGameCrash": "Accident !",
+  "driveGameBest": "Record : {score}",
+  "driveGameCoins": "{coins} pièces",
+  "raceName": "Movera Race",
+  "raceClose": "Fermer le jeu"
+}

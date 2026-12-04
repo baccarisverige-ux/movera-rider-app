@@ -4,9 +4,10 @@ import 'dart:async';
 import 'package:movera_rider/core/sound/app_tones.dart';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/config/searching_sheet_settings.dart';
-import 'package:movera_rider/features/finding_driver/presentation/searching/movera_park_game.dart';
+import 'package:movera_rider/features/finding_driver/presentation/searching/drive_games/movera_race.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_card_stack.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching_services.dart';
@@ -41,6 +42,8 @@ import 'package:movera_rider/app/router/home_history_observer.dart';
 import 'package:movera_rider/app/router/ride_navigator.dart';
 import 'package:movera_rider/features/booking/application/booking_controller.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/core/maps/map_camera_motion.dart';
+import 'package:movera_rider/core/maps/camera_tilt.dart';
 import 'package:movera_rider/core/maps/map_owners.dart';
 import 'package:movera_rider/core/maps/route_polyline.dart';
 import 'package:movera_rider/core/web/web_overlay.dart';
@@ -80,6 +83,7 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/features/safety/presentation/ride_safety_kit.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
+import 'package:movera_rider/shared/design_system/motion/movera_sheet_physics.dart';
 import 'package:movera_rider/shared/design_system/movera_icon_button.dart';
 import 'package:movera_rider/shared/formatters/place_format.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
@@ -100,6 +104,7 @@ import 'package:movera_rider/shared/widgets/approximate_route_badge.dart';
 part 'finding_drivers_map_panel.dart';
 part 'finding_drivers_pickup_edit.dart';
 part 'finding_drivers_upgrade_cancel.dart';
+part 'finding_drivers_sheet_stops.dart';
 
 class FindingDrivers extends StatefulWidget {
   const FindingDrivers({
@@ -256,8 +261,10 @@ class _FindingDriversState extends State<FindingDrivers>
   /// v0.18.186: the optional reason picked on the cancel sheet.
   final ValueNotifier<String?> _cancelReason = ValueNotifier<String?>(null);
 
-  /// v0.18.192: Movera Park stays open while this is true (no driver yet).
-  final ValueNotifier<bool> _gameActive = ValueNotifier<bool>(true);
+  /// Owner 2026-12-03: Movera Race, played inside the 4th card; it closes
+  /// when a driver accepts.
+  final MoveraRaceController _race = MoveraRaceController();
+  final GlobalKey _raceCardStackKey = GlobalKey(debugLabel: 'race-card-stack');
   RideStatus? _terminalPending;
 
   /// 2026-11-27 (stuck Finding): a completed status seen while searching
@@ -267,9 +274,49 @@ class _FindingDriversState extends State<FindingDrivers>
 
   /// Whether the sheet is pulled up past its resting height; the collapse
   /// chevron is only offered then (AUD-3).
-  bool _sheetExpanded = false;
+  /// job-rider-sheet-drag (owner 2026-12-03): a notifier, so crossing the
+  /// threshold mid-drag rebuilds only the chevron, never the screen.
+  final ValueNotifier<bool> _sheetExpanded = ValueNotifier<bool>(false);
   int _nearbyPaintKey = 0;
   final SheetController _sheetController = SheetController();
+
+  /// job-rider-sheet-drag: the 1 s search tick bumps this; only the panel
+  /// body listens. The screen rebuilds only when its shape changes.
+  final ValueNotifier<int> _tick = ValueNotifier<int>(0);
+  Object? _tickShape;
+
+  /// The panel body rebuilds only when what it shows changed (not every
+  /// second); the progress line alone follows [_tick].
+  final ValueNotifier<int> _panelRev = ValueNotifier<int>(0);
+  Object? _panelShape;
+
+  /// job-rider-sheet-drag: the map's markers/lines changed (the 400 ms
+  /// rider pulse, nearby cars); only the map listens.
+  final ValueNotifier<int> _mapBits = ValueNotifier<int>(0);
+
+  /// Quick critically damped snap, soft rubber edge, light haptic on landing.
+  late final MoveraSnapSheetPhysics _sheetPhysics = MoveraSnapSheetPhysics(
+    onLanded: _onSheetLanded,
+    reduceMotion: () =>
+        mounted && (MediaQuery.maybeDisableAnimationsOf(context) ?? false),
+  );
+
+  /// True from a drag start until the sheet lands (stops never change then).
+  bool _sheetMoving = false;
+
+  @visibleForTesting
+  bool get debugSheetMoving => _sheetMoving;
+
+  /// Height of the small stop that shows the top of the cards (measured
+  /// from the card stack once the sheet rests; null until then).
+  Timer? _routeFitTimer;
+  double? _fittedStop;
+
+  /// Test hooks: route fits after a settle, and the last fit's padding.
+  @visibleForTesting
+  int debugRouteFits = 0;
+  @visibleForTesting
+  double? debugLastFitBottom;
 
   /// v0.18.186 (contract.json#upgradeWhileSearching): the server's upgrade
   /// price shown on the sheet; asked again when it runs out, and not before
@@ -408,10 +455,39 @@ class _FindingDriversState extends State<FindingDrivers>
         if (nearbyKey != _nearbyPaintKey) {
           _nearbyPaintKey = nearbyKey;
           _loadMapBits();
+          _mapBits.value++;
         }
-        setState(() {});
+        // job-rider-sheet-drag: the tick no longer rebuilds the whole screen
+        // (one hitch per second while dragging); the panel body listens to
+        // [_tick], the screen rebuilds only when its shape changes.
+        final shape = Object.hash(
+          _match.showPriceBump,
+          _match.ride.rideId,
+          _match.cancelled,
+        );
+        if (shape != _tickShape) {
+          _tickShape = shape;
+          setState(() {});
+        } else {
+          _tick.value++;
+          final panel = Object.hash(
+            _match.copy.headline,
+            _match.copy.subtitle,
+            _match.offerConfirmation,
+            _match.showRaiseEntry,
+            _match.currentPrice,
+            _match.maxOfferPrice,
+            _match.editInFlight,
+            _match.searchStep,
+            _match.showStillLooking,
+            _match.currency,
+          );
+          if (panel != _panelShape) {
+            _panelShape = panel;
+            _panelRev.value++;
+          }
+        }
         _syncSheetOverlay();
-        _openSheetForPriceBump();
         unawaited(_refreshUpgrade());
       },
       onMatched: () {
@@ -983,6 +1059,11 @@ class _FindingDriversState extends State<FindingDrivers>
   void dispose() {
     _pulseTimer?.cancel();
     _popupTimer?.cancel();
+    _routeFitTimer?.cancel();
+    _tick.dispose();
+    _panelRev.dispose();
+    _mapBits.dispose();
+    _sheetExpanded.dispose();
     if (_configSource case final Listenable source) {
       source.removeListener(_onConfigChanged);
     }
@@ -992,7 +1073,7 @@ class _FindingDriversState extends State<FindingDrivers>
     _sheetController.dispose();
     _driverMatched.dispose();
     _mapSeat.dispose();
-    _gameActive.dispose();
+    _race.dispose();
     // Widget teardown is not a rider business action. Navigation, hot
     // reload, restoration, or parent replacement may dispose this surface
     // while the ride is still active; cancellation must happen only through
@@ -1003,78 +1084,8 @@ class _FindingDriversState extends State<FindingDrivers>
     super.dispose();
   }
 
-  void _syncSheetOverlay() {
-    if (!_sheetController.hasClient) return;
-    final media = MediaQuery.maybeOf(context);
-    if (media == null) return;
-    final offset = _sheetController.metrics?.offset;
-    final expanded = offset != null && offset > _minSheet(media) + 12;
-    if (expanded != _sheetExpanded) _setSheetExpanded(expanded);
-    final cover = expanded || _match.showPriceBump;
-    if (cover == _overlayOn) return;
-    _overlayOn = cover;
-    setWebOverlayOpen(cover);
-  }
-
-  /// N4: the raise card is taller than the sheet's resting height (on a
-  /// 390 × 844 screen "Set new price" and "Keep waiting" sat below the
-  /// screen edge); when it appears the sheet opens to its top once, so the
-  /// whole card is in reach. The rider can still pull the sheet down.
-  bool _sheetOpenedForBump = false;
-
-  void _openSheetForPriceBump() {
-    final show = _match.showPriceBumpCard;
-    if (!show) {
-      _sheetOpenedForBump = false;
-      return;
-    }
-    if (_sheetOpenedForBump) return;
-    _sheetOpenedForBump = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_sheetController.hasClient) return;
-      final media = MediaQuery.maybeOf(context);
-      if (media == null) return;
-      _sheetController.animateTo(
-        SheetOffset.absolute(_maxSheet(media)),
-        duration: MoveraDurations.large,
-        curve: MoveraCurves.open,
-      );
-    });
-  }
-
-  void _setSheetExpanded(bool expanded) {
-    // Sheet metrics can change mid-layout; never rebuild during a frame.
-    if (SchedulerBinding.instance.schedulerPhase ==
-        SchedulerPhase.persistentCallbacks) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _sheetExpanded != expanded) {
-          setState(() => _sheetExpanded = expanded);
-        }
-      });
-      return;
-    }
-    if (mounted) setState(() => _sheetExpanded = expanded);
-  }
-
+  final GlobalKey _sheetCardKey = GlobalKey(debugLabel: 'finding-sheet');
   String _shortPlace(String value) => shortenPlace(value);
-
-  /// rider-u110: the sheet never rises over the top bar (Cancel and Safety
-  /// Kit sit at padding.top + 8, 48 px tall) or past the screen top; on a
-  /// short viewport the panel body scrolls instead.
-  double _sheetCeiling(MediaQueryData media) =>
-      media.size.height - media.padding.top - 64;
-
-  double _minSheet(MediaQueryData media) {
-    final base = _match.showPriceBump ? 520.0 : 332.0;
-    return math.min(base + media.padding.bottom, _sheetCeiling(media));
-  }
-
-  double _maxSheet(MediaQueryData media) {
-    final minH = _minSheet(media);
-    final maxH = media.size.height - media.padding.top - 72;
-    final wanted = maxH < minH + 48 ? minH + 48 : maxH;
-    return math.max(minH, math.min(wanted, _sheetCeiling(media)));
-  }
 
   Future<void> _answerStep({required bool wait}) async {
     setState(() {});
@@ -1107,8 +1118,6 @@ class _FindingDriversState extends State<FindingDrivers>
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final copy = _match.copy;
-    final progress = (_match.elapsedSeconds / 90).clamp(0.08, 0.86);
     const mapReserve = 300.0;
     return PopScope(
       canPop: _leaving && !_rebooking,
@@ -1125,7 +1134,8 @@ class _FindingDriversState extends State<FindingDrivers>
               right: 0,
               // Owner 2026-11-30: with the popup the sheet slides away and
               // the map takes the whole screen.
-              bottom: _popupOn ? 0 : mapReserve,
+              // Owner 2026-12-04: map under the sheet; the fit pads it.
+              bottom: 0,
               child: RepaintBoundary(
                 // G25 step A: on native the parked map stays mounted.
                 child: ParkableMap(
@@ -1142,41 +1152,44 @@ class _FindingDriversState extends State<FindingDrivers>
                       if (_mapParked) return;
                       _onKeptMapResumed();
                     },
-                    builder: (context, sharedKey) => CustomGoogleMap(
-                      key: sharedKey ?? const ValueKey('finding-map'),
-                      // Owner, live test 2026-10-26 (N6): the booking and trip maps stay
-                      // flat; the route is read from above, never along a tilted horizon.
-                      tiltWithZoom: false,
-                      initialPosition: CameraPosition(
-                        target: _pickupPosition,
-                        zoom: 14.0,
+                    builder: (context, sharedKey) => ValueListenableBuilder<int>(
+                      valueListenable: _mapBits,
+                      builder: (context, _, _) => CustomGoogleMap(
+                        key: sharedKey ?? const ValueKey('finding-map'),
+                        // Owner, live test 2026-10-26 (N6): the booking and trip maps stay
+                        // flat; the route is read from above, never along a tilted horizon.
+                        tiltWithZoom: false,
+                        initialPosition: CameraPosition(
+                          target: _pickupPosition,
+                          zoom: 14.0,
+                        ),
+                        markers: _markers,
+                        polylines: _polylines,
+                        circles: _editCircles,
+                        polygons: _editPolygons,
+                        onCameraMove: _onEditCameraMove,
+                        onCameraIdle: () => unawaited(_onEditCameraIdle()),
+                        myLocationEnabled: false,
+                        myLocationButtonEnabled: false,
+                        zoomControlsEnabled: false,
+                        mapToolbarEnabled: false,
+                        compassEnabled: false,
+                        buildingsEnabled: false,
+                        indoorViewEnabled: false,
+                        tiltGesturesEnabled: false,
+                        rotateGesturesEnabled: false,
+                        mapType: MapType.normal,
+                        onMapCreated: (controller) {
+                          _mapReady = true;
+                          _mapController = controller;
+                          _mapSeat.noteCreated(controller);
+                          AppScope.instance.maps.attach(
+                            controller,
+                            owner: MapOwners.finding,
+                          );
+                          unawaited(_refreshRoadRoute());
+                        },
                       ),
-                      markers: _markers,
-                      polylines: _polylines,
-                      circles: _editCircles,
-                      polygons: _editPolygons,
-                      onCameraMove: _onEditCameraMove,
-                      onCameraIdle: () => unawaited(_onEditCameraIdle()),
-                      myLocationEnabled: false,
-                      myLocationButtonEnabled: false,
-                      zoomControlsEnabled: false,
-                      mapToolbarEnabled: false,
-                      compassEnabled: false,
-                      buildingsEnabled: false,
-                      indoorViewEnabled: false,
-                      tiltGesturesEnabled: false,
-                      rotateGesturesEnabled: false,
-                      mapType: MapType.normal,
-                      onMapCreated: (controller) {
-                        _mapReady = true;
-                        _mapController = controller;
-                        _mapSeat.noteCreated(controller);
-                        AppScope.instance.maps.attach(
-                          controller,
-                          owner: MapOwners.finding,
-                        );
-                        unawaited(_refreshRoadRoute());
-                      },
                     ),
                   ),
                 ),
@@ -1208,21 +1221,27 @@ class _FindingDriversState extends State<FindingDrivers>
                         onPressed: _confirmCancel,
                         label: context.l10n.cancelRequest,
                       ),
-                      if (_sheetExpanded) ...[
-                        const SizedBox(width: 8),
-                        MoveraIconButton.round(
-                          icon: Icons.keyboard_arrow_down_rounded,
-                          onPressed: () {
-                            if (!_sheetController.hasClient) return;
-                            _sheetController.animateTo(
-                              SheetOffset.absolute(_minSheet(media)),
-                              duration: MoveraDurations.large,
-                              curve: MoveraCurves.close,
-                            );
-                          },
-                          label: context.l10n.collapse,
-                        ),
-                      ],
+                      ValueListenableBuilder<bool>(
+                        valueListenable: _sheetExpanded,
+                        builder: (context, expanded, _) {
+                          if (!expanded) return const SizedBox.shrink();
+                          return Padding(
+                            padding: const EdgeInsets.only(left: 8),
+                            child: MoveraIconButton.round(
+                              icon: Icons.keyboard_arrow_down_rounded,
+                              onPressed: () {
+                                if (!_sheetController.hasClient) return;
+                                _sheetController.animateTo(
+                                  SheetOffset.absolute(_smallSheet(media)),
+                                  duration: MoveraDurations.large,
+                                  curve: MoveraCurves.close,
+                                );
+                              },
+                              label: context.l10n.collapse,
+                            ),
+                          );
+                        },
+                      ),
                       // UI-10: the Safety Kit button gets the rest of the row
                       // (right-aligned) and never pushes past the screen edge.
                       Expanded(
@@ -1287,78 +1306,99 @@ class _FindingDriversState extends State<FindingDrivers>
                   offset: _popupOn ? const Offset(0, 1) : Offset.zero,
                   duration: MoveraDurations.large,
                   curve: MoveraCurves.open,
-                  child: SheetViewport(
-                    child: Sheet(
-                      controller: _sheetController,
-                      initialOffset: SheetOffset.absolute(_minSheet(media)),
-                      physics: MoveraSheetMotion.physics,
-                      snapGrid: SheetSnapGrid(
-                        snaps: [
-                          SheetOffset.absolute(_minSheet(media)),
-                          SheetOffset.absolute(_maxSheet(media)),
-                        ],
-                        minFlingSpeed: 520,
-                      ),
-                      // N4: a drag on the sheet body moves the sheet (and scrolls
-                      // the body once the sheet is up). Disabled, the body's scroll
-                      // view swallowed every swipe and only the 22 px handle could
-                      // open the sheet, so the raise card's Confirm stayed off
-                      // screen.
-                      scrollConfiguration: const SheetScrollConfiguration(),
-                      child: PointerInterceptor(
-                        child: SizedBox(
-                          height: _maxSheet(media),
-                          width: double.infinity,
-                          // Owner 2026-11-23: full width, 28 px top, a soft
-                          // upward shadow.
-                          child: DecoratedBox(
-                            key: const ValueKey('finding-sheet-card'),
-                            decoration: const BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.vertical(
-                                top: Radius.circular(28),
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Color(0x1F162C36),
-                                  blurRadius: 24,
-                                  offset: Offset(0, -6),
+                  child: NotificationListener<SheetNotification>(
+                    onNotification: _onSheetNotification,
+                    child: SheetViewport(
+                      child: Sheet(
+                        controller: _sheetController,
+                        initialOffset: SheetOffset.absolute(_smallSheet(media)),
+                        // job-rider-sheet-drag (owner 2026-12-03): 3 stops
+                        // (small shows the top of the cards / half / full),
+                        // fling > 500 px/s goes to the next stop, a slow
+                        // release to the nearest; ~0.3 s critically damped
+                        // settle, soft 18 px rubber edge, haptic on landing.
+                        physics: _sheetPhysics,
+                        snapGrid: MoveraSnapGrid(snaps: _searchSnaps(media)),
+                        // N4: a drag on the sheet body moves the sheet (and scrolls
+                        // the body once the sheet is up). Disabled, the body's scroll
+                        // view swallowed every swipe and only the 22 px handle could
+                        // open the sheet, so the raise card's Confirm stayed off
+                        // screen.
+                        scrollConfiguration: const SheetScrollConfiguration(),
+                        child: PointerInterceptor(
+                          child: SizedBox(
+                            // + white room under the content for the rubber
+                            // edge (no band opens under the sheet).
+                            height:
+                                _maxSheet(media) +
+                                MoveraSnapSheetPhysics.contentPad,
+                            width: double.infinity,
+                            // Owner 2026-11-23: full width, 28 px top, a soft
+                            // upward shadow.
+                            child: DecoratedBox(
+                              key: const ValueKey('finding-sheet-card'),
+                              decoration: const BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.vertical(
+                                  top: Radius.circular(12),
                                 ),
-                              ],
-                            ),
-                            child: Material(
-                              type: MaterialType.transparency,
-                              borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(28),
-                              ),
-                              clipBehavior: Clip.antiAlias,
-                              child: Column(
-                                children: [
-                                  const SizedBox(
-                                    width: double.infinity,
-                                    height: 22,
-                                    child: Center(
-                                      child: DecoratedBox(
-                                        decoration: BoxDecoration(
-                                          color: Color(0xFFE7EBEE),
-                                          borderRadius: BorderRadius.all(
-                                            Radius.circular(99),
-                                          ),
-                                        ),
-                                        child: SizedBox(width: 36, height: 4),
-                                      ),
-                                    ),
-                                  ),
-                                  // Owner 2026-11-30 (v0.18.192): no radar
-                                  // scan picture on any rider sheet.
-                                  Expanded(
-                                    child: _panelBody(
-                                      progress,
-                                      copy.headline,
-                                      copy.subtitle,
-                                    ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Color(0x1F162C36),
+                                    blurRadius: 24,
+                                    offset: Offset(0, -6),
                                   ),
                                 ],
+                              ),
+                              child: Material(
+                                type: MaterialType.transparency,
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(12),
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: Column(
+                                  children: [
+                                    const SizedBox(
+                                      width: double.infinity,
+                                      height: 22,
+                                      child: Center(
+                                        child: DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            color: Color(0xFFE7EBEE),
+                                            borderRadius: BorderRadius.all(
+                                              Radius.circular(99),
+                                            ),
+                                          ),
+                                          child: SizedBox(width: 36, height: 4),
+                                        ),
+                                      ),
+                                    ),
+                                    // Owner 2026-11-30 (v0.18.192): no radar
+                                    // scan picture on any rider sheet.
+                                    // job-rider-sheet-drag: only the body
+                                    // follows the 1 s tick, in its own layer.
+                                    Expanded(
+                                      key: _sheetCardKey,
+                                      child: RepaintBoundary(
+                                        child: ValueListenableBuilder<int>(
+                                          valueListenable: _panelRev,
+                                          builder: (context, _, _) {
+                                            final copy = _match.copy;
+                                            return _panelBody(
+                                              (_match.elapsedSeconds / 90)
+                                                  .clamp(0.08, 0.86),
+                                              copy.headline,
+                                              copy.subtitle,
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(
+                                      height: MoveraSnapSheetPhysics.contentPad,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
