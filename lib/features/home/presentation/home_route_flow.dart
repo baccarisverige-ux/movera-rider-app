@@ -538,6 +538,7 @@ extension _HomeRouteFlow on _HomeState {
         pickupPoint ??
         (gps == null ? null : GeoPoint(gps.latitude, gps.longitude));
     Map<String, dynamic>? draft;
+    int? tabFromBar;
     try {
       final page = RoutePickerPage(
         pickupAddress: _placeOrNull(_pickupAddress),
@@ -576,17 +577,38 @@ extension _HomeRouteFlow on _HomeState {
         onFinish: (selection) =>
             _confirmRouteSelection(selection, scheduled: scheduled),
       );
+      // Owner 2026-12-04: Schedule (Förboka) keeps the tab bar, Schedule
+      // selected; a tab on it closes the picker and opens that tab.
+      final Widget shown = scheduled
+          ? RiderTabBarPage(
+              tab: HomeTabs.schedule,
+              onTab: (i) {
+                tabFromBar = i;
+                Navigator.of(context).pop();
+              },
+              child: page,
+            )
+          : page;
       draft = await Navigator.of(context).push<Map<String, dynamic>>(
         fromBar
             ? WhereToSlideTransition(
-                page,
+                shown,
                 startFraction: _barTopFraction(),
                 barInset: _barInset(),
               )
-            : BottomToTopTransition(page),
+            : BottomToTopTransition(shown),
       );
     } finally {
       if (ownsCapture) routeCapture.stop();
+    }
+    final tab = tabFromBar;
+    if (tab != null && mounted) {
+      if (tab == HomeTabs.payment || tab == HomeTabs.account) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _openTab(tab);
+        });
+      }
+      return;
     }
 
     if (draft == null || !mounted) return;

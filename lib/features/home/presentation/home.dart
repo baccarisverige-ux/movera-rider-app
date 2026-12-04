@@ -37,6 +37,7 @@ import 'package:movera_rider/features/home/application/home_places_controller.da
 import 'package:movera_rider/features/home/application/home_sheet_controller.dart';
 import 'package:movera_rider/features/home/presentation/home_map_style.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_map_layer.dart';
+import 'package:movera_rider/features/home/presentation/widgets/rider_tab_bar_page.dart';
 import 'package:movera_rider/features/pickup/presentation/confirm_pickup_spot.dart';
 import 'package:movera_rider/app/deferred_screens.dart';
 import 'package:movera_rider/features/profile/presentation/account_home.dart';
