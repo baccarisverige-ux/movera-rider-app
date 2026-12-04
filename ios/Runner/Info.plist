@@ -90,5 +90,8 @@
 	<string>Movera uses Face ID so you can sign in without an SMS code. Your face never leaves your phone.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Movera may use Bluetooth only to connect audio headsets during in-app calls with your driver.</string>
+	<!-- Owner 2026-12-04: the flat light classic keyboard (no iOS 26 glass card). -->
+	<key>UIDesignRequiresCompatibility</key>
+	<true/>
 </dict>
 </plist>

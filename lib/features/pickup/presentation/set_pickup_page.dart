@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
@@ -832,6 +833,7 @@ class _SetPickupPageState extends State<SetPickupPage>
               ),
               const SizedBox(height: 12),
               TextField(
+                keyboardAppearance: MoveraKeyboard.appearance,
                 controller: controller,
                 autofocus: true,
                 textInputAction: TextInputAction.search,
