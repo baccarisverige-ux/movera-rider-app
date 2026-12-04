@@ -126,10 +126,10 @@ void main() {
     // + 4 (Fable round 3: switch failed, locked, unavailable, enable reason);
     // + bioScanFailed (Fable round 4).
     // Owner 2026-12-03 (job-faster-pickup-text): searchRaiseBid text changed (fr shortened).
-        // Owner 2026-12-03 (Movera Race, one game in the card): + the drive_games
+    // Owner 2026-12-03 (Movera Race, one game in the card): + the drive_games
     // area (raceName, raceClose and 6 driveGame* texts); - the 7 parkGame*
     // texts of the old Movera Park game (deleted, owner asked).
-        const before = {
+    const before = {
       'en': (
         '39b3686e7f4520e1cc285b514d0e1e23e15c5f85527a09e90c493d9242c29dff',
         2675,
