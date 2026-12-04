@@ -21,29 +21,10 @@ extension _FindingDriversSheetStops on _FindingDriversState {
     setWebOverlayOpen(cover);
   }
 
-  /// N4: the raise card is taller than the sheet's resting height (on a
-  /// 390 × 844 screen "Set new price" and "Keep waiting" sat below the
-  /// screen edge); when it appears the sheet opens to its top once, so the
-  /// whole card is in reach. The rider can still pull the sheet down.
-  void _openSheetForPriceBump() {
-    final show = _match.showPriceBumpCard;
-    if (!show) {
-      _sheetOpenedForBump = false;
-      return;
-    }
-    if (_sheetOpenedForBump) return;
-    _sheetOpenedForBump = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_sheetController.hasClient) return;
-      final media = MediaQuery.maybeOf(context);
-      if (media == null) return;
-      _sheetController.animateTo(
-        SheetOffset.absolute(_maxSheet(media)),
-        duration: MoveraDurations.large,
-        curve: MoveraCurves.open,
-      );
-    });
-  }
+  // Owner build 52 (2026-12-04, "when the text on top changes I can't
+  // swipe well"): the raise offer is now one small row in the panel, seen at
+  // the low stop, so the sheet no longer jumps to the top when it appears
+  // (that ran even under the finger) and the stops no longer depend on it.
 
   void _setSheetExpanded(bool expanded) {
     // Sheet metrics can change mid-layout; never rebuild during a frame.
@@ -80,6 +61,9 @@ extension _FindingDriversSheetStops on _FindingDriversState {
       final at = stops.where((s) => (s - offset).abs() <= 1.5);
       if (at.isEmpty) return;
       final stop = at.first;
+      // Reference: at the top stop only a strip of map is left; the camera
+      // keeps the mid framing (no zoom in and out on every visit).
+      if (stop >= stops.last - 1.5 && stops.length > 2) return;
       final last = _fittedStop;
       if (last != null && (last - stop).abs() < 1.5) return;
       _fittedStop = stop;
@@ -92,9 +76,6 @@ extension _FindingDriversSheetStops on _FindingDriversState {
   /// height; low = header + progress + first card, high = map reduced to a
   /// top strip). [SearchSheetStops] holds the fractions.
   double _smallSheet(MediaQueryData media) {
-    // N4: while the raise card shows, its own resting height (it is the
-    // thing to reach; the cards wait below it).
-    if (_match.showPriceBump) return _minSheet(media);
     final h = media.size.height;
     return math.min(h * SearchSheetStops.low, _maxSheet(media) - 96);
   }
@@ -103,9 +84,7 @@ extension _FindingDriversSheetStops on _FindingDriversState {
   List<double> _searchSnaps(MediaQueryData media) {
     final small = _smallSheet(media);
     final full = _maxSheet(media);
-    final mid = _match.showPriceBump
-        ? (small + full) / 2
-        : media.size.height * SearchSheetStops.mid;
+    final mid = media.size.height * SearchSheetStops.mid;
     return [
       small,
       if (mid > small + 48 && mid < full - 48) mid,
@@ -120,8 +99,7 @@ extension _FindingDriversSheetStops on _FindingDriversState {
       media.size.height - media.padding.top - 64;
 
   double _minSheet(MediaQueryData media) {
-    final base = _match.showPriceBump ? 520.0 : 332.0;
-    return math.min(base + media.padding.bottom, _sheetCeiling(media));
+    return math.min(332.0 + media.padding.bottom, _sheetCeiling(media));
   }
 
   double _maxSheet(MediaQueryData media) {

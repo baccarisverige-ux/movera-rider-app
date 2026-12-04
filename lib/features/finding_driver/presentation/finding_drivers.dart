@@ -42,6 +42,8 @@ import 'package:movera_rider/app/router/home_history_observer.dart';
 import 'package:movera_rider/app/router/ride_navigator.dart';
 import 'package:movera_rider/features/booking/application/booking_controller.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/core/maps/map_camera_motion.dart';
+import 'package:movera_rider/core/maps/camera_tilt.dart';
 import 'package:movera_rider/core/maps/map_owners.dart';
 import 'package:movera_rider/core/maps/route_polyline.dart';
 import 'package:movera_rider/core/web/web_overlay.dart';
@@ -484,7 +486,6 @@ class _FindingDriversState extends State<FindingDrivers>
           }
         }
         _syncSheetOverlay();
-        _openSheetForPriceBump();
         unawaited(_refreshUpgrade());
       },
       onMatched: () {
@@ -1080,10 +1081,6 @@ class _FindingDriversState extends State<FindingDrivers>
     AppScope.instance.maps.detach(owner: MapOwners.finding);
     super.dispose();
   }
-
-  /// N4: the sheet opened once for the raise card (see
-  /// _openSheetForPriceBump).
-  bool _sheetOpenedForBump = false;
 
   final GlobalKey _cardStackKey = GlobalKey(debugLabel: 'finding-card-stack');
   final GlobalKey _sheetCardKey = GlobalKey(debugLabel: 'finding-sheet');

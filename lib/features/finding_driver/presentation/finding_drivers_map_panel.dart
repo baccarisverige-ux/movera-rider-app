@@ -207,11 +207,31 @@ extension _FindingDriversMapPanel on _FindingDriversState {
         topObstruction: media.padding.top + 64,
         bottomObstruction: bottom,
       );
+      // Owner build 52 ("the zoom in/out is not perfect"): one eased move of
+      // a fixed 400 ms (reference: ~350-400 ms ease) instead of the
+      // platform's own animateCamera timing.
+      final size = mapViewOf(controller).size;
+      final pose = size == null
+          ? null
+          : tiltedFitCamera(
+              southwest: fit.bounds.southwest,
+              northeast: fit.bounds.northeast,
+              width: size.width,
+              height: size.height,
+              padding: fit.padding,
+              maxZoom: routeFitMaxZoom,
+              tilted: false,
+            );
       unawaited(
-        controller
-            .animateCamera(
-              CameraUpdate.newLatLngBounds(fit.bounds, fit.padding),
-            )
+        (pose != null
+                ? easeCameraTo(
+                    controller,
+                    pose,
+                    duration: const Duration(milliseconds: 400),
+                  )
+                : controller.animateCamera(
+                    CameraUpdate.newLatLngBounds(fit.bounds, fit.padding),
+                  ))
             .catchError((Object _) {}),
       );
     });

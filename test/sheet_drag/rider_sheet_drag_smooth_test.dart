@@ -136,6 +136,7 @@ Future<FindingDriverController> _openSearch(
   WidgetTester t, {
   bool reduce = false,
   double height = 844,
+  Duration priceBumpAfter = const Duration(hours: 1),
 }) async {
   t.view.physicalSize = Size(390, height);
   t.view.devicePixelRatio = 1;
@@ -162,7 +163,7 @@ Future<FindingDriverController> _openSearch(
   final c = FindingDriverController(
     realtime: rt,
     api: api,
-    priceBumpAfter: const Duration(hours: 1),
+    priceBumpAfter: priceBumpAfter,
   );
   final nav = GlobalKey<NavigatorState>();
   await t.pumpWidget(
@@ -892,7 +893,8 @@ void main() {
     await _fling(t, Offset(195, _top(t, sk) + 11), -50);
     await _frames(t, 800);
     expect(height(), closeTo(h * 0.868, 1), reason: 'high');
-    expect(s.debugRouteFits, fits0 + 2);
+    // Owner build 52: no re-fit at the top stop (map is only a strip).
+    expect(s.debugRouteFits, fits0 + 1);
     c.dispose();
     await t.pumpWidget(const SizedBox());
     await _frames(t, 2000);
@@ -912,6 +914,74 @@ void main() {
     );
     await tripToFull(t);
     expect(h - _top(t, tripSheet), lessThanOrEqualTo(h * 0.868 + 1));
+    await t.pumpWidget(const SizedBox());
+    await _frames(t, 2000);
+  });
+
+  testWidgets('Owner build 52 (2026-12-04): when the search text changes '
+      '(raise row appears, new headline), the stops and a drag in progress '
+      'do not change; the sheet still goes down to the low stop', (t) async {
+    final c = await _openSearch(t, priceBumpAfter: const Duration(seconds: 4));
+    const sk = ValueKey('finding-sheet-card');
+    const h = 844.0;
+    final low = _top(t, sk);
+    expect(h - low, closeTo(h * 0.340, 1));
+    // A slow drag up that is still going while the search moves on.
+    final g = await t.createGesture();
+    await g.down(Offset(195, low + 11), timeStamp: Duration.zero);
+    var ms = 0;
+    for (var i = 0; i < 10; i++) {
+      ms += 16;
+      await g.moveBy(
+        const Offset(0, -10),
+        timeStamp: Duration(milliseconds: ms),
+      );
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    final held = _top(t, sk);
+    // The raise row and a new headline arrive while the finger holds.
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(seconds: 1));
+    }
+    expect(c.showPriceBump || c.showRaiseEntry, isTrue, reason: 'text changed');
+    expect(_top(t, sk), closeTo(held, 0.5), reason: 'sheet stays under finger');
+    for (var i = 0; i < 4; i++) {
+      ms += 16;
+      await g.moveBy(
+        const Offset(0, 10),
+        timeStamp: Duration(milliseconds: ms),
+      );
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    expect(_top(t, sk), closeTo(held + 40, 1), reason: 'drag still 1:1');
+    await g.up(timeStamp: Duration(milliseconds: ms + 400));
+    await _frames(t, 1000);
+    // Down to the low stop: it is still 34 %, not pushed up by the text.
+    await t.timedDragFrom(
+      Offset(195, _top(t, sk) + 11),
+      const Offset(0, 300),
+      const Duration(milliseconds: 900),
+    );
+    await _frames(t, 1000);
+    expect(h - _top(t, sk), closeTo(h * 0.340, 1), reason: 'low stop kept');
+    c.dispose();
+    await t.pumpWidget(const SizedBox());
+    await _frames(t, 2000);
+  });
+
+  testWidgets('Owner build 52: route re-fit only at the low and mid stops, '
+      'never at the top stop, and only once the sheet rests', (t) async {
+    final c = await _openSearch(t);
+    const sk = ValueKey('finding-sheet-card');
+    final s = t.state(find.byType(FindingDrivers)) as dynamic;
+    await _fling(t, Offset(195, _top(t, sk) + 11), -50);
+    await _frames(t, 800);
+    final atMid = s.debugRouteFits as int;
+    await _fling(t, Offset(195, _top(t, sk) + 11), -50);
+    await _frames(t, 800);
+    expect(844 - _top(t, sk), closeTo(844 * 0.868, 1));
+    expect(s.debugRouteFits, atMid, reason: 'no re-fit at the top stop');
+    c.dispose();
     await t.pumpWidget(const SizedBox());
     await _frames(t, 2000);
   });
