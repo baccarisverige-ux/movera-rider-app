@@ -5,9 +5,13 @@
 // transition, and checks the standard set by SEARCH (#742): the camera never
 // moves while the finger is down or while the sheet glides; it re-fits once,
 // after the sheet has rested; a state change at rest never moves the sheet.
+// Rider job 3 (trip zoom, Fable step 1): Choose your ride now starts its
+// one camera command at the release (or handle tap), within one frame,
+// with the sheet's snap duration, framing the stop the sheet goes to.
 // The probe writes its table to build/trip_camera_probe.txt.
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,10 +32,12 @@ import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 import 'package:movera_rider/features/ride_selection/application/ride_selection_controller.dart';
 import 'package:movera_rider/features/ride_selection/domain/nearby_car.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
+import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../fixtures/fake_maps_platform.dart';
+import '../fixtures/map_landing.dart';
 
 class _Quotes implements QuoteRepository {
   @override
@@ -113,14 +119,29 @@ var _platformSeen = 0;
 final _out = StringBuffer();
 final _rows = <String>[];
 
+/// Camera COMMANDS (not the platform steps of an ease): fits and moves.
+final _cmds = <({int frame, GeoPoint? sw, GeoPoint? ne, Duration? duration})>[];
+
 void _hookCamera() {
   _cam.clear();
   _platformSeen = (GoogleMapsFlutterPlatform.instance as FakeMapsPlatform)
       .cameraUpdates
       .length;
   final maps = AppScope.instance.maps;
-  maps.debugOnFitBounds = (_, _, _) => _cam.add(_frame);
-  maps.debugOnCameraCommand = (_, _) => _cam.add(_frame);
+  _cmds.clear();
+  maps.debugOnFitBounds = (_, a, b) {
+    _cam.add(_frame);
+    _cmds.add((
+      frame: _frame,
+      sw: a,
+      ne: b,
+      duration: maps.debugLastFitDuration,
+    ));
+  };
+  maps.debugOnCameraCommand = (_, _) {
+    _cam.add(_frame);
+    _cmds.add((frame: _frame, sw: null, ne: null, duration: null));
+  };
 }
 
 /// One 16 ms frame; logs the sheet top.
@@ -234,13 +255,82 @@ void main() {
   double selectTop(WidgetTester t) =>
       t.getTopLeft(find.byKey(const ValueKey('select-ride-sheet-handle'))).dy;
 
+  // The sheet's snap (MoveraDurations.large) and its stops on this 390 x 844
+  // screen with no insets (select_ride_sheet_control.dart, no promotion):
+  // low = 22 + 42 + 1 + 78 + 12 + 134 = 289.
+  const snap = Duration(milliseconds: 360);
+  const lowSheet = 289.0;
+  const screenH = 844.0;
+  const pickupLL = GeoPoint(59.3326, 18.0649);
+  const destLL = GeoPoint(59.3429, 18.0496);
+
+  /// The framing of the stop whose sheet height is [sheet].
+  ({GeoPoint southwest, GeoPoint northeast, double padding}) fitFor(
+    double sheet,
+  ) => selectRideCameraFit(
+    pickup: pickupLL,
+    destination: destLL,
+    mapHeight: screenH - lowSheet,
+    bottomObstruction: sheet - lowSheet,
+    topObstruction: 76,
+  );
+
+  /// Fable step 1, timing: the one command starts at the release (within a
+  /// frame), lasts the sheet's snap and frames the stop the sheet goes to;
+  /// nothing more after the sheet rests. A sheet that goes back to the
+  /// stop it started from ([startTop]) keeps its framing: no command.
+  List<String> releaseProblems(
+    int releaseFrame,
+    double restTop,
+    double startTop,
+  ) {
+    final bad = <String>[];
+    final after = _cmds.where((c) => c.frame >= releaseFrame).toList();
+    if ((restTop - startTop).abs() < 1) {
+      if (after.isNotEmpty) {
+        bad.add('${after.length} commands, the sheet went back to its stop');
+      }
+      return bad;
+    }
+    if (after.length != 1) {
+      bad.add(
+        '${after.length} camera commands after release '
+        '(frames ${after.map((c) => c.frame).toList()}), want exactly 1',
+      );
+    }
+    if (after.isEmpty) return bad;
+    final first = after.first;
+    if (first.frame - releaseFrame > 1) {
+      bad.add(
+        'first command ${(first.frame - releaseFrame) * 16} ms after '
+        'release, want within one frame',
+      );
+    }
+    if (first.duration != snap) {
+      bad.add('duration ${first.duration}, want the snap $snap');
+    }
+    final want = fitFor(screenH - restTop);
+    if (first.sw == null ||
+        (first.sw!.latitude - want.southwest.latitude).abs() > 1e-7 ||
+        (first.ne!.latitude - want.northeast.latitude).abs() > 1e-7) {
+      bad.add(
+        'frames sw ${first.sw?.latitude}, want the target stop '
+        '${want.southwest.latitude} (sheet ${screenH - restTop})',
+      );
+    }
+    return bad;
+  }
+
   for (final dir in [-1.0, 1.0]) {
     final name = dir < 0 ? 'up' : 'down';
-    testWidgets('CHOOSE YOUR RIDE: header drag $name + release: camera only '
-        'after the sheet settles', (t) async {
+    testWidgets('CHOOSE YOUR RIDE: header drag $name: no camera under the '
+        'finger; one command at release, snap duration, target stop', (
+      t,
+    ) async {
       await openSelectRide(t);
       _hookCamera();
       double top() => selectTop(t);
+      final startTop = top();
       final start =
           t.getCenter(find.byKey(const ValueKey('select-ride-sheet-handle'))) +
           const Offset(0, 32);
@@ -250,37 +340,103 @@ void main() {
         await g.moveBy(Offset(0, 20 * dir));
         await _tick(t, top, 'select-$name drag');
       }
-      // Finger held still: nothing moves.
+      // Finger held still: nothing moves (a still finger then releases to
+      // the nearest stop, the one it started from: no camera command).
       await _watch(t, top, 'select-$name hold', frames: 15, into: w);
-      final heldCam = _cam.length;
+      final held = _cmds.length;
+      // A fling from here goes one stop on.
+      for (var i = 0; i < 3; i++) {
+        await g.moveBy(Offset(0, 20 * dir));
+        await _tick(t, top, 'select-$name fling');
+      }
+      final heldAll = _cmds.length;
       await g.up();
-      w.fingerUp = _frame;
+      final release = _frame;
+      w.fingerUp = release;
       await _watch(t, top, 'select-$name release', frames: 90, into: w);
-      final v = _verdict(w, cameraExpected: dir > 0);
+      final bad = releaseProblems(release, top(), startTop);
       _rows.add(
-        'Choose your ride: header drag $name, release | sheet glides '
-        'to the next stop | held: $heldCam | $v',
+        'Choose your ride: header drag $name, release | held: $held | '
+        '${bad.isEmpty ? 'PASS' : 'FAIL ${bad.join('; ')}'}',
       );
-      expect(heldCam, 0, reason: 'camera moved while the finger was down');
-      expect(v, endsWith('PASS'), reason: v);
+      expect(held, 0, reason: 'camera moved while the finger was down');
+      expect(heldAll, 0, reason: 'camera moved while the finger was down');
+      expect(bad, isEmpty);
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 2));
     });
   }
 
-  testWidgets('CHOOSE YOUR RIDE: tap on the handle (programmatic snap): '
-      'camera only after the sheet settles', (t) async {
+  testWidgets('CHOOSE YOUR RIDE: tap on the handle: one command within a '
+      'frame, snap duration, target stop', (t) async {
     await openSelectRide(t);
     _hookCamera();
     double top() => selectTop(t);
+    final startTop = top();
+    final tapFrame = _frame;
     await t.tap(find.byKey(const ValueKey('select-ride-sheet-handle')));
-    final w = await _watch(t, top, 'select-tap', frames: 90);
-    final v = _verdict(w, cameraExpected: false);
-    _rows.add('Choose your ride: handle tap (programmatic) | animates | $v');
-    expect(v, endsWith('PASS'), reason: v);
+    await _watch(t, top, 'select-tap', frames: 90);
+    final bad = releaseProblems(tapFrame, top(), startTop);
+    _rows.add(
+      'Choose your ride: handle tap | '
+      '${bad.isEmpty ? 'PASS' : 'FAIL ${bad.join('; ')}'}',
+    );
+    expect(bad, isEmpty);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 2));
   });
+
+  // Fable step 1, landing on the trip screen: at each trip sheet stop
+  // (waiting_for_driver_changes.dart: low 118 + bottom, mid
+  // max(494 + bottom, 0.602 H), full min(0.868 H, H - top - 72)) the
+  // fit (waitingCameraFit, clearance min(stop, 0.75 H)) puts the driver
+  // and the pickup / destination pin inside the map between the top
+  // buttons (top + 8 + 48) and the sheet.
+  for (final screen in const [Size(390, 844), Size(402, 874)]) {
+    const top = 62.0;
+    const bottom = 34.0;
+    final h = screen.height;
+    final mid = math.max(494 + bottom, h * 0.602);
+    final stopsH = {
+      'low': 118 + bottom,
+      'middle': mid,
+      'full': math.max(math.min(h * 0.868, h - top - 72), mid + 48),
+    };
+    final cases = {
+      'to pickup, driver 2 km away': (
+        const GeoPoint(59.3200, 18.0800),
+        const GeoPoint(59.3300, 18.0700),
+      ),
+      'to pickup, driver at the pickup': (
+        const GeoPoint(59.3301, 18.0701),
+        const GeoPoint(59.3300, 18.0700),
+      ),
+      'to destination, east-west': (
+        const GeoPoint(59.3300, 17.9800),
+        const GeoPoint(59.3300, 18.1200),
+      ),
+    };
+    for (final stop in stopsH.entries) {
+      for (final c in cases.entries) {
+        test('TRIP landing ${screen.width.toInt()}x${h.toInt()} '
+            '${stop.key} ${c.key}: pins land above the sheet', () {
+          final fit = waitingCameraFit(
+            a: c.value.$1,
+            b: c.value.$2,
+            viewportHeight: h,
+            bottomObstruction: math.min(stop.value, h * 0.75),
+          );
+          final bad = landingProblems(
+            fit: fit,
+            map: screen,
+            free: Rect.fromLTRB(0, top + 8 + 48, screen.width, h - stop.value),
+            pins: [c.value.$1, c.value.$2],
+          );
+          expect(bad, isEmpty, reason: '$bad');
+        });
+      }
+    }
+  }
 
   const d = MatchedDriver(id: 'a', firstName: 'Anna', plate: 'ABC123');
   const pickup = LatLng(59.33, 18.07);

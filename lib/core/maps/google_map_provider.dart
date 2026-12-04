@@ -31,6 +31,11 @@ class GoogleMapProvider implements MapProvider {
   @visibleForTesting
   void Function(String? owner, GeoPoint a, GeoPoint b)? debugOnFitBounds;
 
+  /// Tests: the [fitBounds] duration asked for by the latest request (set
+  /// before [debugOnFitBounds] is told).
+  @visibleForTesting
+  Duration? debugLastFitDuration;
+
   GoogleMapController? get controller =>
       _owners.isEmpty ? null : _owners.last.controller;
 
@@ -138,6 +143,7 @@ class GoogleMapProvider implements MapProvider {
     bool follow = false,
     Duration? duration,
   }) async {
+    debugLastFitDuration = duration;
     debugOnFitBounds?.call(activeOwner, a, b);
     final map = controller;
     if (map == null || !_mayMove(map, follow)) return;
