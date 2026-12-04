@@ -29,8 +29,8 @@ class LiquidGlassNavEntry {
 /// pressed); a tap
 /// glides it to the tapped tab and opens that tab; a slide carries it along
 /// the bar (stretching with its speed, magnifying the icons it passes, with a
-/// light tick per icon) and, on release, snaps it to the nearest tab without
-/// opening anything: the glass waits there, "ready", until the next tap.
+/// light tick per icon) and, on release, snaps it to the nearest tab and
+/// opens that tab, like a tap (owner 2026-12-04).
 ///
 /// The lens is about 1.4 tabs wide and a little taller than the bar; while
 /// sliding it trails the finger through a stiff spring and stretches with its
@@ -186,6 +186,10 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
   /// The tab the glass rests on after a slide, or null.
   @visibleForTesting
   int? get parked => _parked;
+
+  /// The tab a tap or a released slide is opening, for tests.
+  @visibleForTesting
+  int? get pending => _pending;
 
   /// Whether a finger is down on the bar (the lens is 12% larger).
   @visibleForTesting
@@ -430,8 +434,8 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
     _follow(_slotAt(details.localPosition.dx));
   }
 
-  /// A slide ends with the glass snapped to the nearest tab and nothing
-  /// opened: it waits there, ready, until the next tap.
+  /// A slide ends with the glass snapped to the nearest tab, which then
+  /// opens like a tap (owner 2026-12-04).
   void _dragEnd(DragEndDetails details) {
     if (!_dragging) return;
     _dragging = false;
@@ -442,8 +446,23 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
         ? 0.0
         : _followVelocity.clamp(-maxReleaseVelocity, maxReleaseVelocity);
     final index = _finger.round().clamp(0, widget.entries.length - 1);
-    _parked = index == widget.selectedIndex ? null : index;
+    // Owner 2026-12-04: releasing the glass on a tab opens that tab, exactly
+    // like a tap (it used to park there and open nothing).
+    _parked = null;
+    if (index == widget.selectedIndex) {
+      _pending = null;
+      _springTo(index, velocity: velocity);
+      return;
+    }
+    _pending = index;
     _springTo(index, velocity: velocity);
+    _openTimer?.cancel();
+    _openTimer = Timer(LiquidGlassNavRow.openDelay, () {
+      if (!mounted || _pending != index) return;
+      HapticFeedback.mediumImpact();
+      widget.entries[index].onTap();
+      _returnIfNotCovered(index);
+    });
   }
 
   void _dragCancel() {
@@ -566,6 +585,33 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
                         ),
                       ),
                     ),
+                    // Owner 2026-12-04 (TestFlight): the glass is painted
+                    // UNDER the tabs, so the selected icon and label stay on
+                    // top of its near-opaque fill.
+                    Positioned(
+                      left: centre - lensWidth / 2,
+                      width: lensWidth,
+                      top: lensTop,
+                      height: lensHeight,
+                      child: IgnorePointer(
+                        child: AnimatedOpacity(
+                          opacity: lift,
+                          duration: MoveraDurations.micro,
+                          child: Transform.scale(
+                            key: const ValueKey('liquid-glass-stretch'),
+                            scaleX: (1 + stretch) * (0.92 + 0.08 * lift),
+                            scaleY: (1 - stretch * 0.5) * (0.92 + 0.08 * lift),
+                            child: _GlassLens(
+                              key: const ValueKey('liquid-glass-lens'),
+                              radius: lensHeight / 2,
+                              // Owner 2026-11-02: the same glass with the
+                              // sheet open as with it down.
+                              strength: kGlassAlways ? 0 : 1 - floating,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                     Row(
                       children: [
                         for (var i = 0; i < count; i++)
@@ -597,30 +643,6 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
                             ),
                           ),
                       ],
-                    ),
-                    Positioned(
-                      left: centre - lensWidth / 2,
-                      width: lensWidth,
-                      top: lensTop,
-                      height: lensHeight,
-                      child: IgnorePointer(
-                        child: AnimatedOpacity(
-                          opacity: lift,
-                          duration: MoveraDurations.micro,
-                          child: Transform.scale(
-                            key: const ValueKey('liquid-glass-stretch'),
-                            scaleX: (1 + stretch) * (0.92 + 0.08 * lift),
-                            scaleY: (1 - stretch * 0.5) * (0.92 + 0.08 * lift),
-                            child: _GlassLens(
-                              key: const ValueKey('liquid-glass-lens'),
-                              radius: lensHeight / 2,
-                              // Owner 2026-11-02: the same glass with the
-                              // sheet open as with it down.
-                              strength: kGlassAlways ? 0 : 1 - floating,
-                            ),
-                          ),
-                        ),
-                      ),
                     ),
                   ],
                 ),
@@ -683,14 +705,19 @@ class _GlassLens extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
+              // Owner 2026-12-04 ("inside the glass looks too dark", option C
+              // "soft grey", about RGB 230,231,234): an even, near-opaque
+              // soft-grey fill; rim, shadow, sizes and motion are unchanged.
+              // Before: white 0.70, 0xFFE8ECEF 0.45, 0xFFD9DFE4 0.55 (each
+              // x kGlassFrost).
               colors: [
-                Colors.white.withValues(alpha: 0.70 * kGlassFrost),
+                const Color(0xFFEEEFF1).withValues(alpha: kGlassFrost),
                 const Color(
-                  0xFFE8ECEF,
-                ).withValues(alpha: (0.45 + tint) * kGlassFrost),
+                  0xFFE6E7EA,
+                ).withValues(alpha: (0.98 + tint) * kGlassFrost),
                 const Color(
-                  0xFFD9DFE4,
-                ).withValues(alpha: (0.55 + tint) * kGlassFrost),
+                  0xFFE3E4E8,
+                ).withValues(alpha: (0.98 + tint) * kGlassFrost),
               ],
             ),
           ),
@@ -728,6 +755,18 @@ class _GlassLens extends StatelessWidget {
   }
 }
 
+/// The faint rainbow edge of the glass (owner 2026-12-04: keep it as is).
+@visibleForTesting
+const List<Color> kGlassRimColors = [
+  Color(0x00FFFFFF),
+  Color(0x5500C2FF),
+  Color(0x55FF4FD8),
+  Color(0x55FFD24F),
+  Color(0x00FFFFFF),
+  Color(0x4400C2FF),
+  Color(0x00FFFFFF),
+];
+
 class _RainbowRim extends CustomPainter {
   const _RainbowRim({required this.radius});
 
@@ -739,17 +778,7 @@ class _RainbowRim extends CustomPainter {
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4
-      ..shader = SweepGradient(
-        colors: [
-          const Color(0x00FFFFFF),
-          const Color(0x5500C2FF),
-          const Color(0x55FF4FD8),
-          const Color(0x55FFD24F),
-          const Color(0x00FFFFFF),
-          const Color(0x4400C2FF),
-          const Color(0x00FFFFFF),
-        ],
-      ).createShader(rect);
+      ..shader = SweepGradient(colors: kGlassRimColors).createShader(rect);
     canvas.drawRRect(
       RRect.fromRectAndRadius(rect.deflate(1.2), Radius.circular(radius - 1)),
       paint,

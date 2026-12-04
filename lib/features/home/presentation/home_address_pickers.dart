@@ -60,6 +60,7 @@ extension _HomeAddressPickers on _HomeState {
                         closeTooltip: context.l10n.close,
                         children: [
                           TextField(
+                            keyboardAppearance: MoveraKeyboard.appearance,
                             controller: controller,
                             focusNode: focusNode,
                             autofocus: true,

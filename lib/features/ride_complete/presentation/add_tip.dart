@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/app/di.dart';
@@ -86,6 +87,7 @@ class _RideCompletedAddTipState extends State<RideCompletedAddTip> {
           semanticLabel: context.l10n.tipCustomAmount,
           title: Text(context.l10n.tipCustomAmount),
           content: TextField(
+            keyboardAppearance: MoveraKeyboard.appearance,
             key: const ValueKey('tip-custom-field'),
             controller: field,
             autofocus: true,

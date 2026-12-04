@@ -1,4 +1,5 @@
 import 'package:dotted_line/dotted_line.dart';
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -580,6 +581,7 @@ class _ScheduleRideState extends State<ScheduleRide> {
         ),
         Expanded(
           child: TextField(
+            keyboardAppearance: MoveraKeyboard.appearance,
             controller: controller,
             onChanged: (value) {
               setState(() {

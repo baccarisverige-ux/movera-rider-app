@@ -125,12 +125,16 @@ extension _HomeMapControls on _HomeState {
   /// Home → Payment → Account and back without tapping. Schedule ride is a
   /// booking flow, not a page, so the swipe skips it (NAV-5).
   void _openTab(int first) {
-    unawaited(
-      _runRouteFlow(
+    unawaited(() async {
+      int? after;
+      await _runRouteFlow(
         () => _withParkedHomeMap<void>(() async {
           var current = HomeTabs.home;
           int? next = first;
-          while (next != null && next != HomeTabs.home && mounted) {
+          while (next != null &&
+              next != HomeTabs.home &&
+              next != HomeTabs.schedule &&
+              mounted) {
             final forward = next > current;
             current = next;
             final page = HomeTabPage(
@@ -145,9 +149,13 @@ extension _HomeMapControls on _HomeState {
                   : LeftToRightTransition(page),
             );
           }
+          after = next;
         }),
-      ),
-    );
+      );
+      // Owner 2026-12-04: Schedule chosen on a tab page's bar opens once the
+      // page has closed.
+      if (after == HomeTabs.schedule && mounted) await _openSchedule();
+    }());
   }
 
   /// Owner round 3: how far the map rises with the sheet: a third of the

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/features/home/presentation/widgets/rider_tab_bar_page.dart';
 import 'package:movera_rider/shared/widgets/horizontal_swipe.dart';
 
 /// Bottom-bar order on Home: Home, Payment, Schedule ride, Account.
@@ -42,7 +43,13 @@ class HomeTabPage extends StatelessWidget {
     return HorizontalSwipe(
       onSwipeLeft: next != null ? () => Navigator.of(context).pop(next) : null,
       onSwipeRight: () => Navigator.of(context).pop(HomeTabs.previousOf(tab)),
-      child: child,
+      // Owner 2026-12-04: the tab bar stays on the tab pages, this tab
+      // selected; a tab on it closes the page with that tab's index.
+      child: RiderTabBarPage(
+        tab: tab,
+        onTab: (i) => Navigator.of(context).pop(i),
+        child: child,
+      ),
     );
   }
 }

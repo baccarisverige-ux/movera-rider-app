@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -36,6 +37,7 @@ Widget customTextfield({
   List<TextInputFormatter>? inputFormatters,
 }) {
   return TextFormField(
+    keyboardAppearance: MoveraKeyboard.appearance,
     focusNode: focusNode,
     readOnly: readOnly,
     onTap: ontap,
