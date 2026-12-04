@@ -168,7 +168,8 @@ class ApiQuoteRepository implements QuoteRepository {
         pickupEtaSeconds: switch (map['pickupEtaSeconds']) {
           final num s when s.isFinite && s >= 0 => s.round(),
           _ => null,
-        },
+        }, // v0.18.200 (contract.json#busyCategory): busy / available.
+        availability: QuoteAvailability.fromWire(map['availability']),
       );
       if (quote.expired) throw StateError('expired quote');
       return quote;
@@ -264,6 +265,7 @@ class ApiQuoteRepository implements QuoteRepository {
           routePolyline: found.routePolyline,
           // route-eta-2026-12-01: the server's pickup time travels too.
           pickupEtaSeconds: found.pickupEtaSeconds,
+          availability: found.availability,
           serverHeld: true,
         );
       }
@@ -432,6 +434,8 @@ class ApiQuoteRepository implements QuoteRepository {
         final num s when s.isFinite && s >= 0 => s.round(),
         _ => null,
       },
+      // v0.18.200 (contract.json#busyCategory): busy = no free driver now.
+      availability: QuoteAvailability.fromWire(map['availability']),
       // v0.18.167 (contract.json#googleRouteLine): the Google line only.
       routePolyline: switch ((map['routeSource'], map['routePolyline'])) {
         ('google', final String line) when line.isNotEmpty => line,
