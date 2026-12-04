@@ -15,7 +15,7 @@ class MoveraKeyboardTest(unittest.TestCase):
         for path in sorted((ROOT / 'lib').rglob('*.dart')):
             src = path.read_text(encoding='utf-8')
             for m in CTOR.finditer(src):
-                nxt = '\n'.join(src[m.end():].split('\n')[:5])
+                nxt = re.sub(r'\s+', ' ', '\n'.join(src[m.end():].split('\n')[:8]))
                 if not all(k in nxt for k in (
                         'keyboardAppearance: MoveraKeyboard.appearance',
                         'autocorrect: MoveraKeyboard.autocorrect',
