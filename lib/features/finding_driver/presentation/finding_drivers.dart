@@ -259,8 +259,7 @@ class _FindingDriversState extends State<FindingDrivers>
   /// Owner 2026-12-03: Movera Race, played inside the 4th card; it closes
   /// when a driver accepts.
   final MoveraRaceController _race = MoveraRaceController();
-  final GlobalKey<SearchingCardStackState> _cardStackKey =
-      GlobalKey<SearchingCardStackState>();
+  final GlobalKey _raceCardStackKey = GlobalKey(debugLabel: 'race-card-stack');
   RideStatus? _terminalPending;
 
   /// 2026-11-27 (stuck Finding): a completed status seen while searching

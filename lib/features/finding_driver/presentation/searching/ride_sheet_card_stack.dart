@@ -33,8 +33,7 @@ class RideSheetCardStack extends StatefulWidget {
 class _RideSheetCardStackState extends State<RideSheetCardStack> {
   /// Owner 2026-12-03: Movera Race inside the 4th card.
   final MoveraRaceController _race = MoveraRaceController();
-  final GlobalKey<SearchingCardStackState> _stackKey =
-      GlobalKey<SearchingCardStackState>();
+  final GlobalKey _stackKey = GlobalKey(debugLabel: 'ride-sheet-cards');
 
   @override
   void didUpdateWidget(covariant RideSheetCardStack oldWidget) {
@@ -69,23 +68,31 @@ class _RideSheetCardStackState extends State<RideSheetCardStack> {
           Navigator.push<void>(context, RightToLeftTransition(SavedPlaces())),
         );
       case 'game':
-        _race.openGame();
+        _race.openGame(
+          frontIsGame: moveraRaceFrontIsGame(
+            _stackKey,
+            SearchingSheetSettings.current.shown.map((c) => c.id).toList(),
+          ),
+        );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final sheet = SearchingSheetSettings.current;
-    return MoveraRaceInCard(
-      key: const ValueKey('ride-sheet-card-stack'),
-      race: _race,
-      stackKey: _stackKey,
-      stack: SearchingCardStack(
-        key: _stackKey,
-        cards: sheet.shown,
-        lang: Localizations.localeOf(context).languageCode,
-        autoAdvanceSeconds: sheet.autoAdvanceSeconds,
-        onAction: _action,
+    return KeyedSubtree(
+      key: _stackKey,
+      child: MoveraRaceInCard(
+        race: _race,
+        stackKey: _stackKey,
+        stack: SearchingCardStack(
+          key: const ValueKey('ride-sheet-card-stack'),
+          cards: sheet.shown,
+          lang: Localizations.localeOf(context).languageCode,
+          autoAdvanceSeconds: sheet.autoAdvanceSeconds,
+          swipeBlocked: MoveraRace.capturingHorizontal,
+          onAction: _action,
+        ),
       ),
     );
   }

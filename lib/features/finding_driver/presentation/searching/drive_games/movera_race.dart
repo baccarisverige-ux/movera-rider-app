@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/drive_games/drive_game_core.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/drive_games/drive_game_painters.dart';
@@ -25,6 +27,7 @@ class MoveraRaceController extends ChangeNotifier {
 
   final FilbyteEngine engine;
   bool _open = false;
+  bool _disposed = false;
   int _best = 0;
   DriveRoundPhase _phase = DriveRoundPhase.ready;
 
@@ -32,26 +35,33 @@ class MoveraRaceController extends ChangeNotifier {
   bool get open => _open;
   int get best => _best;
 
-  void openGame() {
-    if (_open) return;
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Opens the game in the card. [frontIsGame] is the card stack's front
+  /// card being the game card: a Spela tap during auto-advance on another
+  /// card does not open it.
+  void openGame({required bool frontIsGame}) {
+    if (_open || !frontIsGame) return;
     _open = true;
     engine.phase = DriveRoundPhase.ready;
     _phase = DriveRoundPhase.ready;
-    notifyListeners();
+    _notify();
     DriveGameBest.read(bestKey).then((b) {
       _best = b;
-      if (_open) notifyListeners();
+      if (_open) _notify();
     });
   }
 
-  /// Back to the card (a driver accepted, or the close button).
+  /// Back to the card (a driver accepted, the close button, a card swipe).
   void close() {
     if (!_open) return;
     _open = false;
     engine.phase = DriveRoundPhase.ready;
     _phase = DriveRoundPhase.ready;
     MoveraRace.capturingHorizontal.value = false;
-    notifyListeners();
+    _notify();
   }
 
   void start() => engine.start();
@@ -64,14 +74,15 @@ class MoveraRaceController extends ChangeNotifier {
     if (_phase == DriveRoundPhase.over) {
       DriveGameBest.offer(bestKey, engine.coins).then((b) {
         _best = b;
-        notifyListeners();
+        _notify();
       });
     }
-    notifyListeners();
+    _notify();
   }
 
   @override
   void dispose() {
+    _disposed = true;
     engine.removeListener(_onEngine);
     engine.dispose();
     MoveraRace.capturingHorizontal.value = false;
@@ -79,87 +90,223 @@ class MoveraRaceController extends ChangeNotifier {
   }
 }
 
+/// True when the stack under [stackKey] shows the game card in front.
+bool moveraRaceFrontIsGame(GlobalKey stackKey, List<String> ids) {
+  final state = _findStack(stackKey);
+  if (state == null) return false;
+  final i = state.index;
+  return i >= 0 && i < ids.length && ids[i] == 'game';
+}
+
+SearchingCardStackState? _findStack(GlobalKey key) {
+  final ctx = key.currentContext;
+  if (ctx == null) return null;
+  if (ctx is StatefulElement && ctx.state is SearchingCardStackState) {
+    return ctx.state as SearchingCardStackState;
+  }
+  SearchingCardStackState? found;
+  void visit(Element e) {
+    if (found != null) return;
+    if (e is StatefulElement && e.state is SearchingCardStackState) {
+      found = e.state as SearchingCardStackState;
+      return;
+    }
+    e.visitChildren(visit);
+  }
+
+  (ctx as Element).visitChildren(visit);
+  return found;
+}
+
 /// The searching card stack with Movera Race laid INSIDE its game card:
-/// while the game is open it covers the front card exactly (same size and
-/// corners), so the card's picture and text become the game. The stack file
-/// is not changed (job claude/rider-card-swipe-smooth owns it).
+/// while the game is open it covers the front card exactly (its real rect,
+/// read from the stack after layout), so the card's picture and text become
+/// the game.
 ///
-/// Before the start and after game over a left/right swipe on the game
-/// closes it and changes card like a swipe on any card (the stack's own
-/// [SearchingCardStackState.go]); while a round plays the game steers.
-class MoveraRaceInCard extends StatelessWidget {
+/// Gestures: the game layer lets every touch through to the cards too.
+/// Before the start and after game over the cards' own left/right swipe
+/// works from ANY point of the card (the game closes as the swipe starts);
+/// while a round plays the stack is blocked (swipeBlocked =
+/// [MoveraRace.capturingHorizontal]) and the game steers from any point.
+/// Vertical drags are taken by neither: the sheet moves.
+class MoveraRaceInCard extends StatefulWidget {
   const MoveraRaceInCard({
     super.key,
     required this.race,
     required this.stackKey,
     required this.stack,
-    this.cardHeight = 360,
-    this.dotsWidth = 16,
-    this.radius = 26,
   });
 
   final MoveraRaceController race;
-  final GlobalKey<SearchingCardStackState> stackKey;
 
-  /// The SearchingCardStack, built with [stackKey].
+  /// A key at or above the SearchingCardStack (e.g. the sheet's measuring
+  /// KeyedSubtree): the stack's state is found under it.
+  final GlobalKey stackKey;
+
+  /// The SearchingCardStack (built with swipeBlocked:
+  /// MoveraRace.capturingHorizontal).
   final Widget stack;
-  final double cardHeight;
-
-  /// The dots column right of the cards (10 px gap + 6 px dots).
-  final double dotsWidth;
-  final double radius;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: race,
-    builder: (context, _) {
-      // The cards must not auto-advance under an open game.
-      if (race.open) stackKey.currentState?.stopAuto();
-      return Stack(
-        children: [
-          stack,
-          if (race.open)
-            Positioned(
-              key: const ValueKey('race-in-card'),
-              left: 0,
-              top: 0,
-              right: dotsWidth,
-              height: cardHeight,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(radius),
-                child: MoveraRace(
-                  controller: race,
-                  onIdleSwipe: (dir) {
-                    race.close();
-                    stackKey.currentState?.go(dir);
-                  },
+  State<MoveraRaceInCard> createState() => _MoveraRaceInCardState();
+}
+
+class _MoveraRaceInCardState extends State<MoveraRaceInCard> {
+  final GlobalKey _self = GlobalKey();
+  Rect? _card;
+  Offset? _down;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.race.addListener(_onRace);
+  }
+
+  @override
+  void didUpdateWidget(covariant MoveraRaceInCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.race != widget.race) {
+      oldWidget.race.removeListener(_onRace);
+      widget.race.addListener(_onRace);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.race.removeListener(_onRace);
+    super.dispose();
+  }
+
+  void _onRace() {
+    if (!mounted) return;
+    if (widget.race.open) {
+      _findStack(widget.stackKey)?.stopAuto();
+      _measureSoon();
+    }
+    setState(() {});
+  }
+
+  void _measureSoon() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !widget.race.open) return;
+      final r = _measure();
+      if (r != null && r != _card) setState(() => _card = r);
+    });
+  }
+
+  /// The hit-testable (front) game card's rect, in this widget's space.
+  Rect? _measure() {
+    final me = _self.currentContext?.findRenderObject() as RenderBox?;
+    if (me == null || !me.hasSize) return null;
+    Rect? best;
+    void visit(Element e) {
+      final k = e.widget.key;
+      if (k == const ValueKey('searching-card-game')) {
+        final ro = e.renderObject;
+        if (ro is RenderBox && ro.hasSize && !_ignored(ro)) {
+          final tl = ro.localToGlobal(Offset.zero, ancestor: me);
+          best = tl & ro.size;
+        }
+        return;
+      }
+      e.visitChildren(visit);
+    }
+
+    (_self.currentContext! as Element).visitChildren(visit);
+    return best;
+  }
+
+  static bool _ignored(RenderObject ro) {
+    RenderObject? p = ro.parent;
+    while (p != null) {
+      if (p is RenderIgnorePointer && p.ignoring) return true;
+      if (p is RenderAbsorbPointer && p.absorbing) return true;
+      p = p.parent;
+    }
+    return false;
+  }
+
+  /// Idle: a mostly horizontal move past the touch slop closes the game,
+  /// so the real card is the one that follows the finger.
+  void _onMove(PointerMoveEvent e) {
+    final d = _down;
+    if (d == null || !widget.race.open) return;
+    if (widget.race.engine.phase == DriveRoundPhase.playing) return;
+    final m = e.position - d;
+    if (m.dx.abs() > kTouchSlop && m.dx.abs() > m.dy.abs()) {
+      _down = null;
+      widget.race.close();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final open = widget.race.open;
+    if (open && _card == null) _measureSoon();
+    final r = _card;
+    return Stack(
+      key: _self,
+      children: [
+        widget.stack,
+        if (open && r != null)
+          Positioned.fromRect(
+            key: const ValueKey('race-in-card'),
+            rect: r,
+            child: _PassThrough(
+              child: Listener(
+                // Only a touch that starts while no round plays can close
+                // the game (a steering swipe still in flight when the car
+                // crashes must not).
+                onPointerDown: (e) =>
+                    _down = widget.race.engine.phase == DriveRoundPhase.playing
+                    ? null
+                    : e.position,
+                onPointerMove: _onMove,
+                onPointerUp: (_) => _down = null,
+                onPointerCancel: (_) => _down = null,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(26),
+                  child: MoveraRace(controller: widget.race),
                 ),
               ),
             ),
-        ],
-      );
-    },
-  );
+          ),
+      ],
+    );
+  }
+}
+
+/// Hit-tests its child but reports "not hit" to the parent Stack, so the
+/// card stack under it also receives the touch (and its swipe recognizer
+/// joins the arena). Buttons on the game still win taps.
+class _PassThrough extends SingleChildRenderObjectWidget {
+  const _PassThrough({required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderPassThrough();
+}
+
+class _RenderPassThrough extends RenderProxyBox {
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (!size.contains(position)) return false;
+    if (hitTestChildren(result, position: position)) {
+      result.add(BoxHitTestEntry(this, position));
+    }
+    return false;
+  }
 }
 
 class MoveraRace extends StatefulWidget {
-  const MoveraRace({
-    super.key,
-    required this.controller,
-    this.visible = true,
-    this.onIdleSwipe,
-  });
+  const MoveraRace({super.key, required this.controller, this.visible = true});
 
   final MoveraRaceController controller;
 
-  /// A left (1 = next card) or right (-1) swipe while no round plays.
-  final ValueChanged<int>? onIdleSwipe;
-
-  /// False while the card is not the shown one: the round pauses.
+  /// False while the card is not the shown one: the round pauses. It also
+  /// pauses while its route is covered (a modal on top) or tickers are muted.
   final bool visible;
 
-  /// True only while a round is playing: the card stack must not change
-  /// card on a horizontal swipe (SearchingCardStack.swipeBlocked, #738).
+  /// True only while a round is playing: SearchingCardStack.swipeBlocked.
   static final ValueNotifier<bool> capturingHorizontal = ValueNotifier<bool>(
     false,
   );
@@ -173,6 +320,7 @@ class _MoveraRaceState extends State<MoveraRace>
   late final Ticker _ticker = createTicker(_tick);
   Duration _last = Duration.zero;
   bool _foreground = true;
+  bool _onTop = true;
   double _dragDx = 0;
   bool _dragUsed = false;
 
@@ -184,7 +332,15 @@ class _MoveraRaceState extends State<MoveraRace>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _c.addListener(_sync);
+    _c.addListener(_onController);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _onTop =
+        (ModalRoute.of(context)?.isCurrent ?? true) &&
+        TickerMode.valuesOf(context).enabled;
     _sync();
   }
 
@@ -192,8 +348,8 @@ class _MoveraRaceState extends State<MoveraRace>
   void didUpdateWidget(covariant MoveraRace oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
-      oldWidget.controller.removeListener(_sync);
-      widget.controller.addListener(_sync);
+      oldWidget.controller.removeListener(_onController);
+      widget.controller.addListener(_onController);
     }
     _sync();
   }
@@ -207,13 +363,18 @@ class _MoveraRaceState extends State<MoveraRace>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _c.removeListener(_sync);
+    _c.removeListener(_onController);
     _ticker.dispose();
     super.dispose();
   }
 
+  void _onController() {
+    _sync();
+    if (mounted) setState(() {});
+  }
+
   void _sync() {
-    if (_playing && widget.visible && _foreground && _c.open) {
+    if (_playing && widget.visible && _foreground && _onTop && _c.open) {
       if (!_ticker.isActive) {
         _last = Duration.zero;
         _ticker.start();
@@ -221,7 +382,6 @@ class _MoveraRaceState extends State<MoveraRace>
     } else if (_ticker.isActive) {
       _ticker.stop();
     }
-    if (mounted) setState(() {});
   }
 
   void _tick(Duration elapsed) {
@@ -230,20 +390,14 @@ class _MoveraRaceState extends State<MoveraRace>
     _e.step(dt);
   }
 
-  /// Whether the drag began during a round: such a drag only steers, even
-  /// when the round ends (or the build lags a frame) before it lifts.
-  bool _dragSteers = false;
-
   void _dragStart(DragStartDetails _) {
     _dragDx = 0;
     _dragUsed = false;
-    _dragSteers = _playing;
   }
 
   void _dragUpdate(DragUpdateDetails d) {
     _dragDx += d.delta.dx;
-    if (!_dragSteers && _playing) _dragSteers = true;
-    if (_dragSteers && !_dragUsed && _dragDx.abs() > 18) {
+    if (!_dragUsed && _dragDx.abs() > 18) {
       _dragUsed = true;
       _e.steer(_dragDx > 0 ? 1 : -1);
     }
@@ -251,84 +405,89 @@ class _MoveraRaceState extends State<MoveraRace>
 
   void _dragEnd(DragEndDetails d) {
     final v = d.primaryVelocity ?? 0;
-    if (_dragSteers || _playing) {
-      if (!_dragUsed && v.abs() > 200) _e.steer(v > 0 ? 1 : -1);
-      return;
-    }
-    if (_dragDx.abs() > 40 || v.abs() > 300) {
-      widget.onIdleSwipe?.call((_dragDx + v / 10) < 0 ? 1 : -1);
-    }
+    if (!_dragUsed && v.abs() > 200) _e.steer(v > 0 ? 1 : -1);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final playing = _playing;
-    final claims = playing || widget.onIdleSwipe != null;
-    return ColoredBox(
-      color: const Color(0xFF0F2A22),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          RepaintBoundary(
-            child: GestureDetector(
-              key: const ValueKey('race-surface'),
-              behavior: HitTestBehavior.opaque,
-              onHorizontalDragStart: claims ? _dragStart : null,
-              onHorizontalDragUpdate: claims ? _dragUpdate : null,
-              onHorizontalDragEnd: claims ? _dragEnd : null,
-              child: CustomPaint(painter: FilbytePainter(_e)),
-            ),
-          ),
-          Positioned(
-            left: 12,
-            top: 10,
-            child: _Pill(l10n.raceName, bg: const Color(0xCC0F2A22)),
-          ),
-          Positioned(
-            right: 12,
-            top: 10,
-            child: ListenableBuilder(
-              listenable: _e,
-              builder: (_, _) => Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  _Pill('${_e.coins}', lead: const _MiniCoin()),
-                  const SizedBox(height: 6),
-                  _Pill('${_e.kmh} km/h'),
-                ],
+    // ModalRoute.of registers the dependency that re-runs
+    // didChangeDependencies when the route stops / starts being on top.
+    ModalRoute.of(context);
+    // One detector over the WHOLE card (road, pills, hint bar, panel): while
+    // a round plays every start point steers. Idle it claims nothing, so the
+    // card stack under the game takes the swipe.
+    return GestureDetector(
+      key: const ValueKey('race-surface'),
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragStart: playing ? _dragStart : null,
+      onHorizontalDragUpdate: playing ? _dragUpdate : null,
+      onHorizontalDragEnd: playing ? _dragEnd : null,
+      child: RepaintBoundary(
+        child: ColoredBox(
+          color: const Color(0xFF0F2A22),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              RepaintBoundary(child: CustomPaint(painter: FilbytePainter(_e))),
+              Positioned(
+                left: 12,
+                top: 10,
+                child: _Pill(l10n.raceName, bg: const Color(0xCC0F2A22)),
               ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Container(
-              height: 26,
-              color: const Color(0x73000000),
-              alignment: Alignment.center,
-              child: Text(
-                l10n.driveGameFilbyteHint,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Color(0xFFE8F5EC), fontSize: 12),
+              Positioned(
+                right: 12,
+                top: 10,
+                // The only part rebuilt each frame, in its own layer.
+                child: RepaintBoundary(
+                  child: ListenableBuilder(
+                    listenable: _e,
+                    builder: (_, _) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        _Pill('${_e.coins}', lead: const _MiniCoin()),
+                        const SizedBox(height: 6),
+                        _Pill('${_e.kmh} km/h'),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
-          if (!playing) _overlay(context),
-          if (!playing)
-            Positioned(
-              right: 2,
-              bottom: 28,
-              child: IconButton(
-                key: const ValueKey('race-close'),
-                tooltip: l10n.raceClose,
-                onPressed: _c.close,
-                icon: const Icon(Icons.close, color: Colors.white70),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  height: 26,
+                  color: const Color(0x73000000),
+                  alignment: Alignment.center,
+                  child: Text(
+                    l10n.driveGameFilbyteHint,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Color(0xFFE8F5EC),
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
               ),
-            ),
-        ],
+              if (!playing) _overlay(context),
+              if (!playing)
+                Positioned(
+                  right: 2,
+                  bottom: 28,
+                  child: IconButton(
+                    key: const ValueKey('race-close'),
+                    tooltip: l10n.raceClose,
+                    onPressed: _c.close,
+                    icon: const Icon(Icons.close, color: Colors.white70),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

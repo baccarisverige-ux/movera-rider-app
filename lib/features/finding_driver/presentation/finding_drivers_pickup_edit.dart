@@ -410,7 +410,12 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
           ),
         );
       case 'game':
-        _race.openGame();
+        _race.openGame(
+          frontIsGame: moveraRaceFrontIsGame(
+            _raceCardStackKey,
+            SearchingSheetSettings.current.shown.map((c) => c.id).toList(),
+          ),
+        );
     }
   }
 }

@@ -365,16 +365,20 @@ extension _FindingDriversMapPanel on _FindingDriversState {
           ],
           const SizedBox(height: 16),
           // Owner 2026-11-30: the cards as a Smart Stack (safety first).
-          MoveraRaceInCard(
-            key: const ValueKey('finding-card-stack'),
-            race: _race,
-            stackKey: _cardStackKey,
-            stack: SearchingCardStack(
-              key: _cardStackKey,
-              cards: sheet.shown,
-              lang: lang,
-              autoAdvanceSeconds: sheet.autoAdvanceSeconds,
-              onAction: _cardAction,
+          // Owner 2026-12-03: Movera Race plays inside the game card.
+          KeyedSubtree(
+            key: _raceCardStackKey,
+            child: MoveraRaceInCard(
+              race: _race,
+              stackKey: _raceCardStackKey,
+              stack: SearchingCardStack(
+                key: const ValueKey('finding-card-stack'),
+                cards: sheet.shown,
+                lang: lang,
+                autoAdvanceSeconds: sheet.autoAdvanceSeconds,
+                swipeBlocked: MoveraRace.capturingHorizontal,
+                onAction: _cardAction,
+              ),
             ),
           ),
         ],

@@ -20,42 +20,55 @@ Widget _app(Widget child, {String lang = 'sv'}) => MaterialApp(
   home: Scaffold(body: child),
 );
 
-/// The searching card stack wired as the screens wire it; [toGame] moves
-/// it to the game card first.
+/// The searching card stack wired as the screens wire it (#738 stack:
+/// left/right swipes, full width, dots under the cards).
 class _Host extends StatelessWidget {
   const _Host({required this.race, required this.stackKey});
   final MoveraRaceController race;
-  final GlobalKey<SearchingCardStackState> stackKey;
+  final GlobalKey stackKey;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.all(16),
-    child: MoveraRaceInCard(
-      race: race,
-      stackKey: stackKey,
-      stack: SearchingCardStack(
-        key: stackKey,
-        cards: SearchingSheetSettings.current.shown,
-        lang: 'sv',
-        autoAdvanceSeconds: 0,
-        onAction: (id) {
-          if (id == 'game') race.openGame();
-        },
+    child: KeyedSubtree(
+      key: stackKey,
+      child: MoveraRaceInCard(
+        race: race,
+        stackKey: stackKey,
+        stack: SearchingCardStack(
+          cards: SearchingSheetSettings.current.shown,
+          lang: 'sv',
+          autoAdvanceSeconds: 0,
+          swipeBlocked: MoveraRace.capturingHorizontal,
+          onAction: (id) {
+            if (id == 'game') race.openGame(frontIsGame: true);
+          },
+        ),
       ),
     ),
   );
 }
 
-Future<void> _toGame(
-  WidgetTester tester,
-  GlobalKey<SearchingCardStackState> key,
-) async {
-  final ids = SearchingSheetSettings.current.shown.map((c) => c.id).toList();
-  while (ids[key.currentState!.index] != 'game') {
-    key.currentState!.go(1);
+SearchingCardStackState _stack(WidgetTester tester) =>
+    tester.state<SearchingCardStackState>(find.byType(SearchingCardStack));
+
+String _front(WidgetTester tester) =>
+    SearchingSheetSettings.current.shown[_stack(tester).index].id;
+
+Future<void> _toGame(WidgetTester tester) async {
+  while (_front(tester) != 'game') {
+    _stack(tester).go(1);
     await tester.pumpAndSettle();
   }
 }
+
+/// The front card's rect (the hit-testable copy).
+Rect _frontCard(WidgetTester tester) => tester.getRect(
+  find
+      .byKey(const ValueKey('searching-card-game'))
+      .hitTestable(at: Alignment.topCenter)
+      .first,
+);
 
 void main() {
   setUpAll(() {
@@ -135,14 +148,14 @@ void main() {
   testWidgets('the name is "Movera Race" in sv, en and fr', (tester) async {
     for (final lang in ['sv', 'en', 'fr']) {
       final race = MoveraRaceController(random: math.Random(1));
-      final key = GlobalKey<SearchingCardStackState>();
       await tester.pumpWidget(
         _app(
-          _Host(race: race, stackKey: key),
+          _Host(race: race, stackKey: GlobalKey()),
           lang: lang,
         ),
       );
-      race.openGame();
+      await _toGame(tester);
+      race.openGame(frontIsGame: true);
       await tester.pumpAndSettle();
       expect(find.text('Movera Race'), findsWidgets, reason: lang);
       await tester.pumpWidget(const SizedBox());
@@ -151,25 +164,22 @@ void main() {
   });
 
   testWidgets(
-    'Spela on the card plays the game INSIDE the card: one game, no sheet',
+    'Spela on the card plays the game INSIDE the card (real #738 card rect): '
+    'one game, no sheet',
     (tester) async {
       final race = MoveraRaceController(random: math.Random(1));
       addTearDown(race.dispose);
-      final key = GlobalKey<SearchingCardStackState>();
-      await tester.pumpWidget(_app(_Host(race: race, stackKey: key)));
-      await _toGame(tester, key);
+      await tester.pumpWidget(_app(_Host(race: race, stackKey: GlobalKey())));
+      await _toGame(tester);
       expect(find.byType(MoveraRace), findsNothing);
       final barriers = find.byType(ModalBarrier).evaluate().length;
+      final card = _frontCard(tester);
       await tester.tap(
-        find.byKey(const ValueKey('searching-card-button-game')),
+        find.byKey(const ValueKey('searching-card-button-game')).first,
       );
       await tester.pumpAndSettle();
       expect(find.byType(MoveraRace), findsOneWidget);
-      final card = tester.getRect(
-        find.byKey(const ValueKey('searching-card-game')).last,
-      );
-      final game = tester.getRect(find.byType(MoveraRace));
-      expect(game, card);
+      expect(tester.getRect(find.byType(MoveraRace)), card);
       expect(find.byType(BottomSheet), findsNothing);
       expect(find.byType(ModalBarrier).evaluate().length, barriers);
       expect(find.text('Hämta resenären'), findsNothing);
@@ -178,55 +188,186 @@ void main() {
     },
   );
 
+  test('the game opens only when the front card is the game card', () {
+    final race = MoveraRaceController(random: math.Random(1));
+    addTearDown(race.dispose);
+    race.openGame(frontIsGame: false);
+    expect(race.open, isFalse);
+    race.openGame(frontIsGame: true);
+    expect(race.open, isTrue);
+  });
+
+  test('no notifyListeners after dispose (late best-score read)', () async {
+    final race = MoveraRaceController(random: math.Random(1));
+    var calls = 0;
+    race.addListener(() => calls++);
+    race.openGame(frontIsGame: true);
+    race.dispose();
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(calls, 1);
+  });
+
+  /// 9 x 8 start points over the whole card.
+  List<Offset> grid(Rect r) => [
+    for (var i = 0; i < 9; i++)
+      for (var j = 0; j < 8; j++)
+        Offset(
+          r.left + r.width * (i + 0.5) / 9,
+          r.top + r.height * (j + 0.5) / 8,
+        ),
+  ];
+
   testWidgets(
-    'horizontal swipe steers only while playing; idle it changes card; '
-    'game over and Spela igen stay inside the card',
+    'idle (before the start and after game over): a horizontal swipe from '
+    'ANY point of the card changes the card (9x8 grid)',
+    (tester) async {
+      for (final over in [false, true]) {
+        for (final p in grid(const Rect.fromLTWH(0, 0, 1, 1))) {
+          final race = MoveraRaceController(random: math.Random(1));
+          await tester.pumpWidget(
+            _app(_Host(race: race, stackKey: GlobalKey())),
+          );
+          await _toGame(tester);
+          race.openGame(frontIsGame: true);
+          await tester.pumpAndSettle();
+          if (over) {
+            race.start();
+            race.engine.placeObstacle(race.engine.lane, FilbyteEngine.carY);
+            await tester.pump(const Duration(milliseconds: 16));
+            await tester.pump(const Duration(milliseconds: 16));
+            await tester.pumpAndSettle();
+            expect(race.engine.phase, DriveRoundPhase.over);
+          }
+          final r = tester.getRect(find.byType(MoveraRace));
+          final at = Offset(r.left + r.width * p.dx, r.top + r.height * p.dy);
+          await tester.timedDragFrom(
+            at,
+            const Offset(-160, 0),
+            const Duration(milliseconds: 200),
+          );
+          await tester.pumpAndSettle();
+          expect(_front(tester), isNot('game'), reason: 'over=$over at $p');
+          expect(race.open, isFalse, reason: 'over=$over at $p');
+          await tester.pumpWidget(const SizedBox());
+          race.dispose();
+        }
+      }
+    },
+  );
+
+  testWidgets(
+    'playing: a horizontal swipe from ANY point of the card steers and never '
+    'changes the card (9x8 grid, hint bar and pills included)',
     (tester) async {
       final race = MoveraRaceController(random: math.Random(1));
       addTearDown(race.dispose);
-      final key = GlobalKey<SearchingCardStackState>();
-      await tester.pumpWidget(_app(_Host(race: race, stackKey: key)));
-      await _toGame(tester, key);
-      final gameIndex = key.currentState!.index;
-      race.openGame();
+      await tester.pumpWidget(_app(_Host(race: race, stackKey: GlobalKey())));
+      await _toGame(tester);
+      race.openGame(frontIsGame: true);
       await tester.pumpAndSettle();
-      final surface = find.byKey(const ValueKey('race-surface'));
-      Offset at() => tester.getTopLeft(surface) + const Offset(40, 70);
-
       await tester.tap(find.byKey(const ValueKey('race-start')));
       await tester.pump();
+      race.engine.holdSpawns();
       expect(MoveraRace.capturingHorizontal.value, isTrue);
-      await tester.dragFrom(at(), const Offset(120, 0));
-      await tester.pump(const Duration(milliseconds: 16));
-      expect(race.engine.lane, 2);
-      expect(key.currentState!.index, gameIndex);
-      expect(race.open, isTrue);
-
-      await tester.pump(const Duration(milliseconds: 400));
-      race.engine.placeObstacle(race.engine.lane, FilbyteEngine.carY);
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.pump(const Duration(milliseconds: 16));
-      expect(race.engine.phase, DriveRoundPhase.over);
-      expect(MoveraRace.capturingHorizontal.value, isFalse);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('race-over')), findsOneWidget);
-      expect(find.byKey(const ValueKey('race-stars-1')), findsOneWidget);
-
-      await tester.tap(find.byKey(const ValueKey('race-start')));
-      await tester.pump();
-      expect(race.engine.phase, DriveRoundPhase.playing);
-      race.engine.placeObstacle(race.engine.lane, FilbyteEngine.carY);
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.pumpAndSettle();
-
-      // Idle: a left swipe closes the game and shows the next card.
-      await tester.dragFrom(at(), const Offset(-120, 0));
-      await tester.pumpAndSettle();
-      expect(race.open, isFalse);
-      expect(key.currentState!.index, isNot(gameIndex));
+      final r = tester.getRect(find.byType(MoveraRace));
+      var dir = 1;
+      for (final p in grid(r)) {
+        final before = race.engine.lane;
+        final want = (before + dir).clamp(0, 2);
+        if (want == before) dir = -dir;
+        await tester.timedDragFrom(
+          p,
+          Offset(90.0 * dir, 0),
+          const Duration(milliseconds: 120),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(race.engine.lane, (before + dir).clamp(0, 2), reason: '$p');
+        expect(_front(tester), 'game', reason: '$p');
+        expect(race.engine.phase, DriveRoundPhase.playing);
+      }
     },
   );
+
+  testWidgets('a steering swipe still in flight when the car crashes does '
+      'not close the game', (tester) async {
+    final race = MoveraRaceController(random: math.Random(1));
+    addTearDown(race.dispose);
+    await tester.pumpWidget(_app(_Host(race: race, stackKey: GlobalKey())));
+    await _toGame(tester);
+    race.openGame(frontIsGame: true);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('race-start')));
+    await tester.pump();
+    final r = tester.getRect(find.byType(MoveraRace));
+    final g = await tester.startGesture(r.center);
+    race.engine.holdSpawns();
+    await g.moveBy(const Offset(30, 0));
+    await tester.pump(const Duration(milliseconds: 400));
+    race.engine.placeObstacle(race.engine.lane, FilbyteEngine.carY);
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(race.engine.phase, DriveRoundPhase.over);
+    await g.moveBy(const Offset(-120, 0));
+    await tester.pump(const Duration(milliseconds: 16));
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(race.open, isTrue);
+    expect(_front(tester), 'game');
+    expect(find.byKey(const ValueKey('race-over')), findsOneWidget);
+  });
+
+  testWidgets('game over and Spela igen stay inside the card', (tester) async {
+    final race = MoveraRaceController(random: math.Random(1));
+    addTearDown(race.dispose);
+    await tester.pumpWidget(_app(_Host(race: race, stackKey: GlobalKey())));
+    await _toGame(tester);
+    race.openGame(frontIsGame: true);
+    await tester.pumpAndSettle();
+    final card = tester.getRect(find.byType(MoveraRace));
+    await tester.tap(find.byKey(const ValueKey('race-start')));
+    await tester.pump();
+    race.engine.placeObstacle(race.engine.lane, FilbyteEngine.carY);
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pumpAndSettle();
+    expect(MoveraRace.capturingHorizontal.value, isFalse);
+    final over = tester.getRect(find.byKey(const ValueKey('race-over')));
+    expect(card.contains(over.center), isTrue);
+    expect(find.byKey(const ValueKey('race-stars-1')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('race-start')));
+    await tester.pump();
+    expect(race.engine.phase, DriveRoundPhase.playing);
+    expect(_front(tester), 'game');
+  });
+
+  testWidgets('a vertical drag on the game card moves the sheet, not the '
+      'game or the cards', (tester) async {
+    final race = MoveraRaceController(random: math.Random(1));
+    addTearDown(race.dispose);
+    var vertical = 0;
+    await tester.pumpWidget(
+      _app(
+        GestureDetector(
+          onVerticalDragEnd: (_) => vertical++,
+          child: _Host(race: race, stackKey: GlobalKey()),
+        ),
+      ),
+    );
+    await _toGame(tester);
+    race.openGame(frontIsGame: true);
+    await tester.pumpAndSettle();
+    final r = tester.getRect(find.byType(MoveraRace));
+    await tester.dragFrom(r.center, const Offset(0, -120));
+    await tester.pumpAndSettle();
+    expect(vertical, 1);
+    await tester.tap(find.byKey(const ValueKey('race-start')));
+    await tester.pump();
+    await tester.dragFrom(r.center, const Offset(0, -120));
+    await tester.pump();
+    expect(vertical, 2);
+    expect(_front(tester), 'game');
+  });
 
   testWidgets('pauses when the card is not visible or the app backgrounds', (
     tester,
@@ -240,7 +381,7 @@ void main() {
         child: MoveraRace(controller: race, visible: visible),
       ),
     );
-    race.openGame();
+    race.openGame(frontIsGame: true);
     await tester.pumpWidget(game(true));
     await tester.pumpAndSettle();
     race.engine.holdSpawns();
@@ -270,43 +411,40 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('a vertical drag on the game is not taken while playing', (
+  testWidgets('pauses while a modal covers the screen (route not current)', (
     tester,
   ) async {
     final race = MoveraRaceController(random: math.Random(1));
     addTearDown(race.dispose);
-    var vertical = 0;
-    race.openGame();
+    race.openGame(frontIsGame: true);
     await tester.pumpWidget(
       _app(
-        GestureDetector(
-          onVerticalDragEnd: (_) => vertical++,
-          child: SizedBox(
-            width: 340,
-            height: 360,
-            child: MoveraRace(controller: race),
-          ),
-        ),
+        SizedBox(width: 340, height: 360, child: MoveraRace(controller: race)),
       ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('race-start')));
     await tester.pump();
-    await tester.dragFrom(
-      tester.getTopLeft(find.byKey(const ValueKey('race-surface'))) +
-          const Offset(40, 250),
-      const Offset(0, -120),
-    );
-    await tester.pump();
-    expect(vertical, 1);
+    race.engine.holdSpawns();
+    await tester.pump(const Duration(milliseconds: 200));
+    final nav = tester.state<NavigatorState>(find.byType(Navigator));
+    nav.push(MaterialPageRoute<void>(builder: (_) => const Text('modal')));
+    await tester.pumpAndSettle();
+    final t1 = race.engine.t;
+    await tester.pump(const Duration(seconds: 1));
+    expect(race.engine.t, t1);
+    nav.pop();
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(race.engine.t, greaterThan(t1));
   });
 
   testWidgets('closes back to the card when a driver accepts', (tester) async {
     final race = MoveraRaceController(random: math.Random(1));
     addTearDown(race.dispose);
-    final key = GlobalKey<SearchingCardStackState>();
-    await tester.pumpWidget(_app(_Host(race: race, stackKey: key)));
-    race.openGame();
+    await tester.pumpWidget(_app(_Host(race: race, stackKey: GlobalKey())));
+    await _toGame(tester);
+    race.openGame(frontIsGame: true);
     await tester.pumpAndSettle();
     expect(find.byType(MoveraRace), findsOneWidget);
     race.close();
