@@ -454,4 +454,81 @@ void main() {
       reason: 'no overshoot when animations are reduced',
     );
   });
+
+  testWidgets('after a two-finger touch, swipes and sheet drags still work', (
+    tester,
+  ) async {
+    final key = GlobalKey<SearchingCardStackState>();
+    final scroll = ScrollController();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            controller: scroll,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 300, 16, 900),
+              child: SearchingCardStack(
+                key: key,
+                cards: _cards(),
+                lang: 'sv',
+                autoAdvanceSeconds: 0,
+                onAction: (_) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    scroll.jumpTo(150);
+    await tester.pump();
+    var id = 10;
+    Future<void> twoFingers(Offset a, Offset b, {bool upFirst = true}) async {
+      id += 2;
+      final c = tester.getCenter(_stack);
+      final g1 = await tester.startGesture(c, pointer: id);
+      await g1.moveBy(a / 2);
+      final g2 = await tester.startGesture(
+        c + const Offset(60, 20),
+        pointer: id + 1,
+      );
+      await g1.moveBy(a / 2);
+      await g2.moveBy(b);
+      if (upFirst) {
+        await g2.up();
+        await g1.up();
+      } else {
+        await g1.up();
+        await g2.up();
+      }
+      await tester.pumpAndSettle();
+    }
+
+    // Several two-finger touches: pinch-ish, sideways, mixed.
+    await twoFingers(Offset.zero, Offset.zero); // a two-finger tap
+    await twoFingers(const Offset(-4, 3), const Offset(5, -2));
+    await twoFingers(const Offset(-40, 2), const Offset(0, 50), upFirst: false);
+    await twoFingers(const Offset(3, 40), const Offset(-60, 0));
+    final idx = key.currentState!.index;
+
+    // A single-finger horizontal swipe changes the card.
+    await tester.drag(_stack, const Offset(-150, 0));
+    await tester.pumpAndSettle();
+    expect(key.currentState!.index, (idx + 1) % 4, reason: 'swipe works');
+
+    // A vertical drag moves the sheet and keeps the card.
+    final before = key.currentState!.index;
+    scroll.jumpTo(150);
+    await tester.pump();
+    await tester.drag(_stack, const Offset(0, -80));
+    await tester.pumpAndSettle();
+    expect(scroll.offset, isNot(150), reason: 'sheet drag works');
+    expect(key.currentState!.index, before);
+    // And again with a diagonal (mostly vertical) drag.
+    scroll.jumpTo(150);
+    await tester.pump();
+    await tester.drag(_stack, const Offset(-25, -60));
+    await tester.pumpAndSettle();
+    expect(scroll.offset, isNot(150));
+    expect(key.currentState!.index, before);
+  });
 }

@@ -564,37 +564,64 @@ Widget searchingImage(String? source, Widget builtIn) {
 
 /// A horizontal drag that claims only a mostly-horizontal move
 /// (|dx| > |dy| once past the slop); a mostly-vertical move is rejected so
-/// the sheet's vertical drag / scroll wins the arena.
+/// the sheet's vertical drag / scroll wins the arena. The direction is read
+/// from the FIRST finger of the gesture; every pointer's state is dropped
+/// when it lifts, is cancelled or rejected, so a two-finger touch never
+/// leaves stale state behind (review round 2, 2026-12-03).
 class _HorizontalOnlyDrag extends HorizontalDragGestureRecognizer {
   _HorizontalOnlyDrag() : super(debugOwner: null);
 
   final _start = <int, Offset>{};
   final _now = <int, Offset>{};
+  int? _primary;
   bool _won = false;
+
+  void _forget(int pointer) {
+    _start.remove(pointer);
+    _now.remove(pointer);
+    if (_primary == pointer) {
+      _primary = _start.isEmpty ? null : _start.keys.first;
+    }
+  }
+
+  void _reset() {
+    _start.clear();
+    _now.clear();
+    _primary = null;
+    _won = false;
+  }
 
   @override
   void addAllowedPointer(PointerDownEvent event) {
+    if (_start.isEmpty) _reset();
+    _primary ??= event.pointer;
     _start[event.pointer] = event.position;
     _now[event.pointer] = event.position;
-    _won = false;
     super.addAllowedPointer(event);
   }
 
   @override
   void handleEvent(PointerEvent event) {
-    if (event is PointerMoveEvent && _start.containsKey(event.pointer)) {
-      _now[event.pointer] = event.position;
-      if (!_won) {
-        final d = event.position - _start[event.pointer]!;
+    final p = event.pointer;
+    if (event is PointerMoveEvent && _start.containsKey(p)) {
+      _now[p] = event.position;
+      if (!_won && p == _primary) {
+        final d = event.position - _start[p]!;
         final slop = computeHitSlop(event.kind, gestureSettings);
         if (d.dy.abs() >= d.dx.abs() && d.distance > slop) {
-          resolvePointer(event.pointer, GestureDisposition.rejected);
-          stopTrackingPointer(event.pointer);
+          // Mostly vertical: step aside for the whole gesture.
+          final all = _start.keys.toList();
+          _reset();
+          for (final q in all) {
+            resolvePointer(q, GestureDisposition.rejected);
+            stopTrackingPointer(q);
+          }
           return;
         }
       }
     }
     super.handleEvent(event);
+    if (event is PointerUpEvent || event is PointerCancelEvent) _forget(p);
   }
 
   @override
@@ -608,11 +635,10 @@ class _HorizontalOnlyDrag extends HorizontalDragGestureRecognizer {
     )) {
       return false;
     }
-    for (final p in _start.keys) {
-      final d = _now[p]! - _start[p]!;
-      if (d.dx.abs() <= d.dy.abs()) return false;
-    }
-    return true;
+    final p = _primary;
+    if (p == null || !_start.containsKey(p)) return false;
+    final d = _now[p]! - _start[p]!;
+    return d.dx.abs() > d.dy.abs();
   }
 
   @override
@@ -622,10 +648,21 @@ class _HorizontalOnlyDrag extends HorizontalDragGestureRecognizer {
   }
 
   @override
+  void rejectGesture(int pointer) {
+    _forget(pointer);
+    super.rejectGesture(pointer);
+  }
+
+  @override
   void didStopTrackingLastPointer(int pointer) {
-    _start.remove(pointer);
-    _now.remove(pointer);
+    _reset();
     super.didStopTrackingLastPointer(pointer);
+  }
+
+  @override
+  void dispose() {
+    _reset();
+    super.dispose();
   }
 }
 
