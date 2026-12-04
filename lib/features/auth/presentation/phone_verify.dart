@@ -6,7 +6,6 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:movera_rider/shared/widgets/keyboard_done_bar.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/api/api_error.dart';
@@ -102,11 +101,6 @@ class _PhoneVerificationState extends State<PhoneVerification> {
     final challenge = _challenge;
     if (challenge != null) _startResendWindow(challenge.retryAfter);
     _pin.addListener(_pinChanged);
-    _pinFocus.addListener(_focusChanged);
-  }
-
-  void _focusChanged() {
-    if (mounted) setState(() {});
   }
 
   @override
@@ -280,31 +274,9 @@ class _PhoneVerificationState extends State<PhoneVerification> {
     // here unmounted the screen that opens the app (or the new-rider name
     // step) once the verify signs the rider in, so a signed-in rider was
     // left on the Sign in form.
-    // Owner 2026-12-04 (Fable): iOS number pad has no return key; a white
-    // done bar sits on the keyboard, on this screen only.
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    final showBar =
-        defaultTargetPlatform == TargetPlatform.iOS &&
-        !(PhoneVerification.debugWeb ?? kIsWeb) &&
-        _pinFocus.hasFocus &&
-        keyboard > 0;
     return PopScope(
       canPop: !_submitting,
-      child: Stack(
-        children: [
-          _content(context, phone, complete),
-          if (showBar)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: keyboard,
-              child: KeyboardDoneBar(
-                key: const ValueKey('sms-done-bar'),
-                onDone: _keyboardDone,
-              ),
-            ),
-        ],
-      ),
+      child: _content(context, phone, complete),
     );
   }
 
@@ -422,21 +394,6 @@ class _PhoneVerificationState extends State<PhoneVerification> {
       submittedPinTheme: _box(width: width),
       errorPinTheme: _box(width: width, error: true),
     );
-  }
-
-  /// The done tick: a complete code is checked (once: not again if the last
-  /// digit already sent it), otherwise the keyboard closes.
-  void _keyboardDone() {
-    final code = _pin.text.trim();
-    if (_complete(code) &&
-        !_submitting &&
-        !_tooManyWrong &&
-        _autoSent != code) {
-      _autoSent = code;
-      unawaited(_verify());
-      return;
-    }
-    _pinFocus.unfocus();
   }
 
   void _refocus() {

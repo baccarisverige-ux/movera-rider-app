@@ -130,16 +130,10 @@ void main() {
     final len = tester.widget<Pinput>(find.byType(Pinput)).length;
     await tester.enterText(find.byType(EditableText), '1' * len);
     await tester.pump();
-    // The last digit already sends the code (and Pinput closes the
-    // keyboard, so the bar goes); a tick, if still there, adds nothing.
-    final tick = find.descendant(
-      of: find.byKey(_bar),
-      matching: find.byType(IconButton),
+    await tester.tap(
+      find.descendant(of: find.byKey(_bar), matching: find.byType(IconButton)),
     );
-    if (tick.evaluate().isNotEmpty) {
-      await tester.tap(tick);
-      await tester.pump();
-    }
+    await tester.pump();
     expect(auth.verifies, 1);
   }, variant: ios);
 
@@ -162,8 +156,7 @@ void main() {
       await _pump(tester, size: size);
       final bar = tester.getRect(find.byKey(_bar));
       for (final f in [
-        find.byIcon(Icons.schedule_rounded),
-        find.byKey(const ValueKey('auth-verify')),
+        find.byKey(const ValueKey('auth-resend-wait-highlight')),
       ]) {
         if (f.evaluate().isEmpty) continue;
         final r = tester.getRect(f);
@@ -172,12 +165,8 @@ void main() {
                   r.top.clamp(bar.top, bar.bottom))
             : 0.0;
         // ignore: avoid_print
-        print(
-          'overlap ${size.width}x${size.height} $f: $overlap pt, rect $r, bar $bar',
-        );
+        print('overlap ${size.width}x${size.height}: $overlap pt');
       }
-      // ignore: avoid_print
-      print('layout error: ${tester.takeException()}');
     }, variant: ios);
   }
 }
