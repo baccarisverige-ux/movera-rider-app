@@ -352,9 +352,9 @@ void main() {
     final gradient =
         boxes.firstWhere((d) => d.gradient != null).gradient! as LinearGradient;
     expect(gradient.colors, [
-      Colors.white.withValues(alpha: 0.88 * 0.9),
-      const Color(0xFFF6F8F9).withValues(alpha: 0.62 * 0.9),
-      const Color(0xFFEEF1F4).withValues(alpha: 0.70 * 0.9),
+      Colors.white.withValues(alpha: 0.95 * 0.9),
+      const Color(0xFFF8FAFB).withValues(alpha: 0.80 * 0.9),
+      const Color(0xFFF1F4F6).withValues(alpha: 0.85 * 0.9),
     ]);
     // Lighter than before at every stop (more white, more opaque).
     expect(gradient.colors[0].a, greaterThan(0.70 * 0.9));

@@ -707,13 +707,13 @@ class _GlassLens extends StatelessWidget {
               // motion are unchanged. Before: white 0.70, 0xFFE8ECEF 0.45,
               // 0xFFD9DFE4 0.55 (each x kGlassFrost).
               colors: [
-                Colors.white.withValues(alpha: 0.88 * kGlassFrost),
+                Colors.white.withValues(alpha: 0.95 * kGlassFrost),
                 const Color(
-                  0xFFF6F8F9,
-                ).withValues(alpha: (0.62 + tint) * kGlassFrost),
+                  0xFFF8FAFB,
+                ).withValues(alpha: (0.80 + tint) * kGlassFrost),
                 const Color(
-                  0xFFEEF1F4,
-                ).withValues(alpha: (0.70 + tint) * kGlassFrost),
+                  0xFFF1F4F6,
+                ).withValues(alpha: (0.85 + tint) * kGlassFrost),
               ],
             ),
           ),
