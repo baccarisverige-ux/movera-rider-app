@@ -322,7 +322,8 @@ class _SupportTicketThreadState extends State<SupportTicketThread> {
                               child: TextField(
                                 keyboardAppearance: MoveraKeyboard.appearance,
                                 autocorrect: MoveraKeyboard.autocorrect,
-                                enableSuggestions: MoveraKeyboard.enableSuggestions,
+                                enableSuggestions:
+                                    MoveraKeyboard.enableSuggestions,
                                 key: const ValueKey('support-ticket-reply'),
                                 controller: _reply,
                                 maxLength: 5000,
