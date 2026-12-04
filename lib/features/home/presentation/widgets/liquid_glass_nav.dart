@@ -91,6 +91,11 @@ class LiquidGlassNavRow extends StatefulWidget {
   /// Widest stretch along the motion while the lens moves fast.
   static const double maxStretch = 0.15;
 
+  /// A slide whose finger is more than this above the row's top or below its
+  /// bottom is cancelled: the lens heads back to [selectedIndex] and lifting
+  /// there opens nothing (like iOS).
+  static const double cancelSlop = 40;
+
   @override
   State<LiquidGlassNavRow> createState() => LiquidGlassNavRowState();
 }
@@ -426,12 +431,26 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
     _pending = null;
     _dragging = true;
     _lastTickSlot = _position.value.round();
+    _outside = false;
     _follow(_slotAt(details.localPosition.dx));
   }
 
+  /// True while the sliding finger is more than
+  /// [LiquidGlassNavRow.cancelSlop] outside the row vertically.
+  bool _outside = false;
+
   void _dragUpdate(DragUpdateDetails details) {
     if (!_dragging) return;
-    _follow(_slotAt(details.localPosition.dx));
+    final dy = details.localPosition.dy;
+    final height = context.size?.height ?? 0;
+    _outside =
+        dy < -LiquidGlassNavRow.cancelSlop ||
+        dy > height + LiquidGlassNavRow.cancelSlop;
+    _follow(
+      _outside
+          ? widget.selectedIndex.toDouble()
+          : _slotAt(details.localPosition.dx),
+    );
   }
 
   /// A slide ends with the glass snapped to the nearest tab, which then
@@ -445,6 +464,15 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
     final velocity = _reduced
         ? 0.0
         : _followVelocity.clamp(-maxReleaseVelocity, maxReleaseVelocity);
+    if (_outside) {
+      // Finger left the bar: cancel, back to the selected tab, open nothing.
+      _outside = false;
+      _parked = null;
+      _pending = null;
+      _openTimer?.cancel();
+      _springTo(widget.selectedIndex, velocity: velocity);
+      return;
+    }
     final index = _finger.round().clamp(0, widget.entries.length - 1);
     // Owner 2026-12-04: releasing the glass on a tab opens that tab, exactly
     // like a tap (it used to park there and open nothing).
