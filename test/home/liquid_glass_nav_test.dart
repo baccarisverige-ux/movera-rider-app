@@ -339,7 +339,7 @@ void main() {
 
   // Owner 2026-12-04: the inside of the glass is lighter; the rim, the
   // rainbow edge, the shadow and the sizes stay as they were.
-  testWidgets('glass fill is lighter, rim and shadow unchanged', (
+  testWidgets('glass fill is soft grey (option C), rim and shadow unchanged', (
     tester,
   ) async {
     await _pump(tester, taps: []);
@@ -352,9 +352,9 @@ void main() {
     final gradient =
         boxes.firstWhere((d) => d.gradient != null).gradient! as LinearGradient;
     expect(gradient.colors, [
-      Colors.white.withValues(alpha: 0.95 * 0.9),
-      const Color(0xFFF8FAFB).withValues(alpha: 0.80 * 0.9),
-      const Color(0xFFF1F4F6).withValues(alpha: 0.85 * 0.9),
+      const Color(0xFFEEEFF1).withValues(alpha: 0.9),
+      const Color(0xFFE6E7EA).withValues(alpha: 0.98 * 0.9),
+      const Color(0xFFE3E4E8).withValues(alpha: 0.98 * 0.9),
     ]);
     // Lighter than before at every stop (more white, more opaque).
     expect(gradient.colors[0].a, greaterThan(0.70 * 0.9));

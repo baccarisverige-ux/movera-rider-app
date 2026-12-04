@@ -702,18 +702,19 @@ class _GlassLens extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              // Owner 2026-12-04 ("inside the glass looks too dark, make it
-              // less"): a lighter, whiter fill; the rim, shadow, sizes and
-              // motion are unchanged. Before: white 0.70, 0xFFE8ECEF 0.45,
-              // 0xFFD9DFE4 0.55 (each x kGlassFrost).
+              // Owner 2026-12-04 ("inside the glass looks too dark", option C
+              // "soft grey", about RGB 230,231,234): an even, near-opaque
+              // soft-grey fill; rim, shadow, sizes and motion are unchanged.
+              // Before: white 0.70, 0xFFE8ECEF 0.45, 0xFFD9DFE4 0.55 (each
+              // x kGlassFrost).
               colors: [
-                Colors.white.withValues(alpha: 0.95 * kGlassFrost),
+                const Color(0xFFEEEFF1).withValues(alpha: kGlassFrost),
                 const Color(
-                  0xFFF8FAFB,
-                ).withValues(alpha: (0.80 + tint) * kGlassFrost),
+                  0xFFE6E7EA,
+                ).withValues(alpha: (0.98 + tint) * kGlassFrost),
                 const Color(
-                  0xFFF1F4F6,
-                ).withValues(alpha: (0.85 + tint) * kGlassFrost),
+                  0xFFE3E4E8,
+                ).withValues(alpha: (0.98 + tint) * kGlassFrost),
               ],
             ),
           ),
