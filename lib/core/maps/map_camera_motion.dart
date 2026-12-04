@@ -163,6 +163,10 @@ const Duration cameraEaseDuration = Duration(milliseconds: 450);
 /// and out ([flightEase]) and lands on its goal on time.
 const Duration cameraFlightDuration = Duration(milliseconds: 700);
 
+/// Owner reference 2026-12-04: the route re-fit after the sheet settles is
+/// one eased move of about 350-400 ms (SEARCH uses 400 ms).
+const Duration routeRefitDuration = Duration(milliseconds: 400);
+
 /// The shortest flight (a hop of a few pixels).
 const Duration _shortestFlight = Duration(milliseconds: 250);
 

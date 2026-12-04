@@ -73,10 +73,13 @@ extension _WaitingLayout on _WaitingForDriverState {
     for (final snap in _snaps(media)) {
       if ((offset - snap).abs() > 1.5) continue;
       final last = _settledSheet.value;
-      if (last != null && (last - snap).abs() < 1.5) return;
+      if (last != null && (last - snap).abs() < 1.5) break;
+      // Another stop: the map rebuilds with the new room and re-fits once.
       _settledSheet.value = snap;
       return;
     }
+    // Same stop (or between stops): a fit held back during the move runs.
+    _mapKey.currentState?.fitHeldCamera();
   }
 
   Future<void> _parkMapForStageChange() async {

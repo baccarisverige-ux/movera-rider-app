@@ -136,6 +136,7 @@ class GoogleMapProvider implements MapProvider {
     GeoPoint b, {
     double padding = 56,
     bool follow = false,
+    Duration? duration,
   }) async {
     debugOnFitBounds?.call(activeOwner, a, b);
     final map = controller;
@@ -171,7 +172,8 @@ class GoogleMapProvider implements MapProvider {
         await easeCameraTo(
           map,
           fitted,
-          duration: follow ? cameraEaseDuration : cameraFlightDuration,
+          duration:
+              duration ?? (follow ? cameraEaseDuration : cameraFlightDuration),
         );
         return;
       }
