@@ -43,12 +43,18 @@ void main() {
       // ignore: avoid_print
       print('freeze-proof inactive: ${events.map((e) => e.message).toList()}');
       expect(events.single.kind, 'freeze');
-      expect(events.single.message, 'The screen froze for 8 s (screen /ride/finding)');
+      expect(
+        events.single.message,
+        'The screen froze for 8 s (screen /ride/finding)',
+      );
       c.stop();
     });
 
     test('PROOF: a gap while HIDDEN or PAUSED is NOT a freeze today', () {
-      for (final state in [AppLifecycleState.hidden, AppLifecycleState.paused]) {
+      for (final state in [
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
         final events = <CrashEvent>[];
         final c = catcherWith(MemoryCrashFiles(), events)..start();
         c.lifecycle(AppLifecycleState.inactive);
@@ -70,7 +76,10 @@ void main() {
       CrashReport.currentScreen = '/ride/finding';
       now = now.add(const Duration(seconds: 9));
       c.checkFreeze();
-      expect(events.single.message, 'The screen froze for 8 s (screen /ride/finding)');
+      expect(
+        events.single.message,
+        'The screen froze for 8 s (screen /ride/finding)',
+      );
       c.stop();
     });
   });
@@ -83,7 +92,8 @@ void main() {
       final first = catcherWith(files, [])..start();
       first.crumbs.route('/');
       first.lifecycle(AppLifecycleState.inactive);
-      first.stop(); // the process is gone: no hidden / paused / detached handled
+      first
+          .stop(); // the process is gone: no hidden / paused / detached handled
       final events = <CrashEvent>[];
       catcherWith(files, events).start();
       // ignore: avoid_print
@@ -97,7 +107,10 @@ void main() {
 
     test('PROOF: killed by the OS after reaching the background (paused or '
         'hidden) is NOT reported today', () {
-      for (final state in [AppLifecycleState.hidden, AppLifecycleState.paused]) {
+      for (final state in [
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
         final files = MemoryCrashFiles();
         final first = catcherWith(files, [])..start();
         first.crumbs.route('/');
