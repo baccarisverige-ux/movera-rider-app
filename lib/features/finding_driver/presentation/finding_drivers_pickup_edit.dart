@@ -53,7 +53,9 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
       if (!mounted) return;
       _pulseStep = (_pulseStep + 1) % 4;
       _loadMapBits();
-      setState(() {});
+      // job-rider-sheet-drag: the pulse repaints the map only, never the
+      // whole screen (it ran every 400 ms, also mid-drag).
+      _mapBits.value++;
     });
   }
 

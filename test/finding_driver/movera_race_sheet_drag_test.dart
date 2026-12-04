@@ -139,6 +139,16 @@ void main() {
         );
         await settle(tester, 10);
       }
+      // Owner sheet reference 2026-12-04: the top stop is 86.8 % of the
+      // screen, so the last part of the card is reached by scrolling the
+      // sheet body (as a rider does).
+      for (var i = 0; i < 4 && tester.getRect(cards).top + 360 > 830; i++) {
+        await tester.dragFrom(
+          tester.getTopLeft(sheet) + const Offset(195, 120),
+          const Offset(0, -60),
+        );
+        await settle(tester, 10);
+      }
       expect(tester.getRect(cards).top + 360, lessThan(844));
       final ids = SearchingSheetSettings.current.shown
           .map((c) => c.id)
