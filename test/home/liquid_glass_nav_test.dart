@@ -198,32 +198,73 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('on release it snaps to the tab centre within 300 ms', (
-    tester,
-  ) async {
+  for (final speed in [0.0, 1500.0, 2500.0]) {
+    testWidgets('release at $speed px/s: settles within 300 ms, centred', (
+      tester,
+    ) async {
+      await _pump(tester, taps: []);
+      final s = _state(tester);
+      final home = tester.getCenter(find.text('Home'));
+      final gesture = await tester.startGesture(home);
+      await gesture.moveBy(const Offset(20, 0));
+      // Rest mid-slot (between Payment and Schedule), lens caught up.
+      await gesture.moveTo(home + const Offset(135, 0));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(s.position, closeTo(1.5, 0.01));
+      if (speed > 0) {
+        // A flick: 4 frames at [speed] px/s, then release while moving.
+        for (var i = 0; i < 4; i++) {
+          await gesture.moveBy(Offset(speed * 0.016, 0));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+      }
+      await gesture.up();
+      // Where the finger was let go (the nearest tab), never Home here.
+      final target = s.parked!;
+      expect(target, speed > 0 ? greaterThan(1) : isIn([1, 2]));
+      var frames = 0;
+      var peak = 0.0;
+      while (frames < 40) {
+        await tester.pump(const Duration(milliseconds: 16));
+        frames++;
+        final over = (s.position - target).abs();
+        if (frames > 1 && over > peak && s.position > target) peak = over;
+        if (s.position == target && s.stretch == 0) break;
+      }
+      expect(frames * 16, lessThanOrEqualTo(300), reason: 'settle time');
+      expect(s.position, target, reason: 'exactly centred at rest');
+      expect(peak, lessThan(0.08), reason: 'overshoot under 8% of a tab');
+      await tester.pumpAndSettle();
+    });
+  }
+
+  testWidgets('a resting finger idles the follow ticker', (tester) async {
     await _pump(tester, taps: []);
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('Home')),
     );
-    await gesture.moveBy(const Offset(20, 0));
-    await gesture.moveTo(tester.getCenter(find.text('Payment')));
-    for (var i = 0; i < 20; i++) {
+    await gesture.moveBy(const Offset(60, 0));
+    for (var i = 0; i < 30; i++) {
       await tester.pump(const Duration(milliseconds: 16));
     }
+    expect(tester.binding.hasScheduledFrame, isFalse);
     await gesture.up();
-    final s = _state(tester);
-    var frames = 0;
-    var max = 0.0;
-    while (frames < 40) {
-      await tester.pump(const Duration(milliseconds: 16));
-      frames++;
-      max = s.position > max ? s.position : max;
-      if (s.position == 1 && s.stretch == 0) break;
-    }
-    expect(frames * 16, lessThanOrEqualTo(300));
-    expect(s.position, 1, reason: 'exactly centred at rest');
-    expect(max, lessThan(1.08), reason: 'only a small overshoot');
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('a magnified tab does not take its neighbour\'s taps', (
+    tester,
+  ) async {
+    final taps = <String>[];
+    await _pump(tester, taps: taps);
+    final payment = tester.getRect(find.byType(PremiumBottomNavItem).at(1));
+    // 2 px inside Payment's slot, next to the magnified Home tab.
+    await tester.tapAt(Offset(payment.left + 2, payment.center.dy));
+    await tester.pump(LiquidGlassNavRow.openDelay);
+    await tester.pumpAndSettle();
+    expect(taps, ['Payment']);
   });
 
   testWidgets('glass colours are unchanged', (tester) async {
@@ -262,19 +303,25 @@ void main() {
     });
   }
 
-  testWidgets('reduce motion: the lens follows 1:1, no stretch', (
+  testWidgets('reduce motion: the lens follows the finger 1:1, no stretch', (
     tester,
   ) async {
     await _pump(tester, taps: [], reduceMotion: true);
-    final gesture = await tester.startGesture(
-      tester.getCenter(find.text('Home')),
-    );
+    final s = _state(tester);
+    final home = tester.getCenter(find.text('Home'));
+    final gesture = await tester.startGesture(home);
     await gesture.moveBy(const Offset(20, 0));
-    await gesture.moveBy(const Offset(180, 0));
+    await gesture.moveTo(home + const Offset(135, 0));
     await tester.pump(const Duration(milliseconds: 16));
-    expect(_state(tester).stretch, 0);
+    expect(s.position, closeTo(1.5, 0.01), reason: '1:1 with the finger');
+    expect(s.stretch, 0);
+    await gesture.moveTo(home + const Offset(200, 0));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(s.position, closeTo(200 / 90, 0.01));
     await gesture.up();
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(s.position, 2, reason: 'snaps at once, no overshoot');
+    expect(s.stretch, 0);
   });
 
   testWidgets(

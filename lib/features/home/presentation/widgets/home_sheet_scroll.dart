@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
 
@@ -12,11 +14,29 @@ import 'package:movera_rider/shared/widgets/responsive_size.dart';
 class HomeSheetScroll extends StatelessWidget {
   const HomeSheetScroll({super.key, required this.child});
 
-  /// Space the floating bottom navigation covers at the full stop, less the
-  /// content's own bottom padding. Owner 2026-12-03: the bar stays the
-  /// floating pill and the content ends above it, so the last card must
-  /// scroll clear of the pill (up to 31 pt gap + 52 pt pill + 6 pt gap).
-  static double get navClearance => ResSize.h * 96;
+  /// The floating pill's gap above the screen bottom (owner 2026-12-03:
+  /// the same place at every sheet position): 31 pt as on main, and at
+  /// least 8 pt above the home indicator on phones with a bottom inset.
+  static double barGap(double inset) =>
+      math.max(ResSize.h * 31, inset + ResSize.h * 8);
+
+  /// How much higher than on main the pill sits on this phone; the collapsed
+  /// sheet grows by the same amount so the "Where to?" card stays clear.
+  static double barRise(double inset) => barGap(inset) - ResSize.h * 31;
+
+  /// The pill's visible height (62 pt laid out, drawn at 84%).
+  static const double barVisible = 62 * 0.84;
+
+  /// The soft fade at the bottom of the sheet's content.
+  static const double fade = 16;
+
+  /// Where the sheet's content ends, measured up from the screen bottom:
+  /// 2 pt above the pill's visible top.
+  static double contentEndFromBottom(double inset) =>
+      barGap(inset) + ResSize.h * (barVisible + 2);
+
+  static double navClearance(double inset) =>
+      contentEndFromBottom(inset) + ResSize.h * fade - inset;
 
   final Widget child;
 
@@ -25,7 +45,9 @@ class HomeSheetScroll extends StatelessWidget {
     return SingleChildScrollView(
       primary: true,
       physics: const ClampingScrollPhysics(),
-      padding: EdgeInsets.only(bottom: navClearance),
+      padding: EdgeInsets.only(
+        bottom: navClearance(MediaQuery.paddingOf(context).bottom),
+      ),
       child: child,
     );
   }

@@ -1,0 +1,106 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/app/navigator_key.dart';
+import 'package:movera_rider/app/screen_scale.dart';
+import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
+import 'package:movera_rider/features/home/presentation/home.dart';
+import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
+import 'package:movera_rider/shared/widgets/responsive_size.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Owner 2026-12-03: "The content inside the sheet must show only above the
+/// tab bar". With the sheet down, the whole "Where to?" card stays above the
+/// content fade and clear of the floating pill, on every phone, with or
+/// without a bottom inset; the pill sits 31 pt above the bottom as on main.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    FindingDriverController.active = null;
+    AppScope.instance.ride
+      ..rideId = null
+      ..status = RideStatus.idle
+      ..suppressRestore = false;
+  });
+
+  const phones = <(Size, double)>[
+    (Size(390, 844), 0),
+    (Size(390, 844), 34),
+    (Size(393, 852), 34),
+    (Size(375, 667), 0),
+    (Size(360, 800), 24),
+    (Size(360, 640), 48),
+  ];
+  for (final (size, inset) in phones) {
+    testWidgets('sheet down: Where to? is fully above the fade at $size '
+        'inset $inset', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = FakeViewPadding(bottom: inset);
+      tester.view.viewPadding = FakeViewPadding(bottom: inset);
+      addTearDown(tester.view.reset);
+      try {
+        await tester.pumpWidget(
+          MoveraScreenUtilInit(
+            builder: (_, __) => MaterialApp(
+              navigatorKey: moveraNavigatorKey,
+              home: const Home(),
+            ),
+          ),
+        );
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        final clip = tester.renderObject<RenderClipRect>(
+          find.byKey(const ValueKey('home-sheet-content-clip')),
+        );
+        final end = clip
+            .localToGlobal(Offset(0, clip.clipper!.getClip(clip.size).bottom))
+            .dy;
+        final fadeStart = end - HomeSheetScroll.fade * ResSize.h;
+        final card = tester.getRect(
+          find.byKey(const ValueKey('home-where-to')),
+        );
+        final bar = tester.getRect(
+          find.byKey(const ValueKey('home-tab-bar-surface')),
+        );
+        expect(
+          card.bottom,
+          lessThanOrEqualTo(fadeStart + 0.01),
+          reason: 'card $card fade starts $fadeStart',
+        );
+        expect(end, lessThanOrEqualTo(bar.top + 0.01));
+        // Pill 31 pt above the bottom as on main, and at least 8 pt above
+        // the home indicator.
+        expect(
+          size.height - bar.bottom,
+          closeTo(math.max(31 * ResSize.h, inset + 8 * ResSize.h), 1),
+        );
+        // The card takes its taps everywhere (not cut by the clip).
+        final hits = tester
+            .hitTestOnBinding(Offset(card.center.dx, card.bottom - 3))
+            .path
+            .map((e) => e.target);
+        expect(
+          hits.contains(
+            tester.renderObject(find.byKey(const ValueKey('home-where-to'))),
+          ),
+          isTrue,
+        );
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(seconds: 2));
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+  }
+}

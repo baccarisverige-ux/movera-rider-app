@@ -12,16 +12,15 @@ extension _HomeCollapsedSheet on _HomeState {
   }) {
     final promotion = _promotion;
     // Owner 2026-12-03: the pill floats in the same place at every sheet
-    // position: 31 pt above the screen bottom as before, and at least 8 pt
-    // above the home indicator. `sheetHeight` is the visible sheet; the bar
-    // is laid out 62 pt tall (52 item + 2 x 5 hitSlop).
+    // position, 31 pt above the screen bottom as on main, at least 8 pt
+    // above the home indicator (HomeSheetScroll.barGap). `sheetHeight` is the visible sheet (this Stack's top is its
+    // top); the bar is laid out 62 pt tall (52 item + 2 x 5 hitSlop).
     final inset = MediaQuery.paddingOf(context).bottom;
-    final barBottom = math.max(ResSize.h * 31 - inset, ResSize.h * 8);
-    // The sheet's content stops 6 pt above the pill's visible top (the bar
-    // is drawn at 84% from its bottom edge), in this Stack's coordinates
-    // (its top is the sheet's visible top).
+    final barTop = sheetHeight - HomeSheetScroll.barGap(inset) - ResSize.h * 62;
+    // The sheet's content ends just above the pill's visible top (the bar is
+    // drawn at 84% from its bottom edge), after a soft fade.
     final contentEnd =
-        sheetHeight - inset - barBottom - ResSize.h * (62 * 0.84 + 6);
+        sheetHeight - HomeSheetScroll.contentEndFromBottom(inset);
     final placesReveal = Curves.easeOutCubic.transform(
       ((sheetProgress - 0.25) / 0.75).clamp(0.0, 1.0),
     );
@@ -55,7 +54,11 @@ extension _HomeCollapsedSheet on _HomeState {
                   blendMode: BlendMode.dstIn,
                   shaderCallback: (rect) {
                     final end = (contentEnd / rect.height).clamp(0.0, 1.0);
-                    final fade = (16 / rect.height).clamp(0.0, end);
+                    final fade =
+                        (ResSize.h * HomeSheetScroll.fade / rect.height).clamp(
+                          0.0,
+                          end,
+                        );
                     return LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
@@ -152,7 +155,7 @@ extension _HomeCollapsedSheet on _HomeState {
                 right: ResSize.w * 30,
                 // Owner 2026-12-03 (floating pill clip): the same place at
                 // every sheet position, floating above the home indicator.
-                top: sheetHeight - inset - barBottom - ResSize.h * 62,
+                top: barTop,
                 child: Transform.scale(
                   scale: 0.84,
                   alignment: Alignment.bottomCenter,

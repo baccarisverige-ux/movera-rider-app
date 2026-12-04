@@ -98,11 +98,12 @@ class LiquidGlassNavRow extends StatefulWidget {
 @visibleForTesting
 class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
     with TickerProviderStateMixin {
-  /// Release / tap spring: stiffness 350, damping ratio 0.78. Snaps to the
-  /// tab in about 280 ms with a small (about 2%) overshoot.
+  /// Release / tap spring: stiffness 400, damping ratio 0.8 (spec 350 /
+  /// 0.78, tuned so a real flick from mid-slot at 1500-2500 px/s still settles
+  /// within 300 ms). Small (about 1.5%) overshoot, exactly centred at rest.
   @visibleForTesting
   static final SpringDescription snapSpring =
-      SpringDescription.withDampingRatio(mass: 1, stiffness: 350, ratio: 0.78);
+      SpringDescription.withDampingRatio(mass: 1, stiffness: 400, ratio: 0.8);
 
   /// Finger-follow spring: stiff (stiffness 1400, damping ratio 0.9), so the
   /// lens trails the finger by 1-2 frames and has a real speed to stretch by.
@@ -113,6 +114,10 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
   // In tab slots: under a point from the tab centre and nearly still, the
   // spring snaps exactly onto the centre (the lens is perfectly centred).
   static const Tolerance _tolerance = Tolerance(distance: 0.01, velocity: 0.6);
+
+  /// The most speed (tab slots per second) carried into the release snap.
+  @visibleForTesting
+  static const double maxReleaseVelocity = 4;
 
   /// Where the finger is during a slide, in tab slots.
   double _finger = 0;
@@ -259,8 +264,18 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
       _finger,
       _followVelocity,
     );
-    _followVelocity = sim.dx(dt);
-    _position.value = sim.x(dt);
+    final x = sim.x(dt);
+    final v = sim.dx(dt);
+    if ((x - _finger).abs() < 0.001 && v.abs() < 0.05) {
+      // Caught up with a resting finger: settle exactly and idle the ticker
+      // (no frames while the finger stays still).
+      _followVelocity = 0;
+      _position.value = _finger;
+      _follower.stop();
+      return;
+    }
+    _followVelocity = v;
+    _position.value = x;
   }
 
   void _stopFollow() {
@@ -369,13 +384,14 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
   }
 
   void _pointerUp(PointerEvent event) {
-    if (!_pressed) return;
+    if (!mounted || !_pressed) return;
     setState(() => _pressed = false);
     _updateTouch();
   }
 
   void _dragStart(DragStartDetails details) {
-    if (_reduced) return;
+    // With reduce motion the lens still follows the finger, 1:1 (see
+    // [_follow]), with no stretch and no overshoot.
     _position.stop();
     _openTimer?.cancel();
     _pending = null;
@@ -396,7 +412,10 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
     _dragging = false;
     // Carry the lens's own speed into the snap so nothing jumps.
     _stopFollow();
-    final velocity = _reduced ? 0.0 : _followVelocity;
+    // Capped so a hard flick still settles within 300 ms.
+    final velocity = _reduced
+        ? 0.0
+        : _followVelocity.clamp(-maxReleaseVelocity, maxReleaseVelocity);
     final index = _finger.round().clamp(0, widget.entries.length - 1);
     _parked = index == widget.selectedIndex ? null : index;
     _springTo(index, velocity: velocity);
@@ -527,6 +546,9 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
                         for (var i = 0; i < count; i++)
                           Expanded(
                             child: Transform.scale(
+                              // Taps keep each tab's own slot: the magnified
+                              // icon must not steal its neighbour's edge.
+                              transformHitTests: false,
                               // The lens magnifies what it passes over.
                               scale:
                                   1 +
@@ -730,34 +752,31 @@ class FrostedTabBarSurface extends StatelessWidget {
   final double radius;
   final EdgeInsetsGeometry padding;
 
-  /// White tint over the blur.
+  /// White tint of the pill.
   static const double tint = 0.55;
+
+  /// Tight + wide shadow, painted outside the pill only.
+  static final List<BoxShadow> shadows = [
+    BoxShadow(
+      color: Colors.black.withValues(alpha: 0.08),
+      blurRadius: 6,
+      offset: const Offset(0, 2),
+    ),
+    BoxShadow(
+      color: Colors.black.withValues(alpha: 0.12),
+      blurRadius: 36,
+      offset: const Offset(0, 14),
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final shape = BorderRadius.circular(radius);
-    return DecoratedBox(
+    return CustomPaint(
       key: const ValueKey('frosted-tab-bar-shadow'),
-      decoration: BoxDecoration(
-        borderRadius: shape,
-        // Light outer rim.
-        border: Border.all(
-          color: const Color(0xFF1D252C).withValues(alpha: 0.06),
-          width: 0.6,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            blurRadius: 36,
-            offset: const Offset(0, 14),
-          ),
-        ],
-      ),
+      // Shadows only OUTSIDE the pill, so the 55% fill reads white rather
+      // than grey (the shadow does not show through it).
+      painter: _OuterShadow(radius: radius, shadows: shadows),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -801,4 +820,41 @@ class FrostedTabBarSurface extends StatelessWidget {
       ),
     );
   }
+}
+
+class _OuterShadow extends CustomPainter {
+  const _OuterShadow({required this.radius, required this.shadows});
+
+  final double radius;
+  final List<BoxShadow> shadows;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pill = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(radius),
+    );
+    final outside = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect((Offset.zero & size).inflate(120))
+      ..addRRect(pill);
+    canvas.save();
+    canvas.clipPath(outside);
+    for (final shadow in shadows) {
+      canvas.drawRRect(pill.shift(shadow.offset), shadow.toPaint());
+    }
+    canvas.restore();
+    // Light outer rim.
+    canvas.drawRRect(
+      pill.deflate(0.3),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.6
+        ..color = const Color(0xFF1D252C).withValues(alpha: 0.06),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_OuterShadow oldDelegate) =>
+      oldDelegate.radius != radius || oldDelegate.shadows != shadows;
 }
