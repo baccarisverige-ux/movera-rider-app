@@ -29,8 +29,8 @@ class LiquidGlassNavEntry {
 /// pressed); a tap
 /// glides it to the tapped tab and opens that tab; a slide carries it along
 /// the bar (stretching with its speed, magnifying the icons it passes, with a
-/// light tick per icon) and, on release, snaps it to the nearest tab without
-/// opening anything: the glass waits there, "ready", until the next tap.
+/// light tick per icon) and, on release, snaps it to the nearest tab and
+/// opens that tab, like a tap (owner 2026-12-04).
 ///
 /// The lens is about 1.4 tabs wide and a little taller than the bar; while
 /// sliding it trails the finger through a stiff spring and stretches with its
@@ -186,6 +186,10 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
   /// The tab the glass rests on after a slide, or null.
   @visibleForTesting
   int? get parked => _parked;
+
+  /// The tab a tap or a released slide is opening, for tests.
+  @visibleForTesting
+  int? get pending => _pending;
 
   /// Whether a finger is down on the bar (the lens is 12% larger).
   @visibleForTesting
@@ -430,8 +434,8 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
     _follow(_slotAt(details.localPosition.dx));
   }
 
-  /// A slide ends with the glass snapped to the nearest tab and nothing
-  /// opened: it waits there, ready, until the next tap.
+  /// A slide ends with the glass snapped to the nearest tab, which then
+  /// opens like a tap (owner 2026-12-04).
   void _dragEnd(DragEndDetails details) {
     if (!_dragging) return;
     _dragging = false;
@@ -442,8 +446,23 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
         ? 0.0
         : _followVelocity.clamp(-maxReleaseVelocity, maxReleaseVelocity);
     final index = _finger.round().clamp(0, widget.entries.length - 1);
-    _parked = index == widget.selectedIndex ? null : index;
+    // Owner 2026-12-04: releasing the glass on a tab opens that tab, exactly
+    // like a tap (it used to park there and open nothing).
+    _parked = null;
+    if (index == widget.selectedIndex) {
+      _pending = null;
+      _springTo(index, velocity: velocity);
+      return;
+    }
+    _pending = index;
     _springTo(index, velocity: velocity);
+    _openTimer?.cancel();
+    _openTimer = Timer(LiquidGlassNavRow.openDelay, () {
+      if (!mounted || _pending != index) return;
+      HapticFeedback.mediumImpact();
+      widget.entries[index].onTap();
+      _returnIfNotCovered(index);
+    });
   }
 
   void _dragCancel() {

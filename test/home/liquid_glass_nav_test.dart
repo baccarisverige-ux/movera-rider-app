@@ -222,7 +222,7 @@ void main() {
       }
       await gesture.up();
       // Where the finger was let go (the nearest tab), never Home here.
-      final target = s.parked!;
+      final target = s.pending!;
       expect(target, speed > 0 ? greaterThan(1) : isIn([1, 2]));
       var frames = 0;
       var peak = 0.0;
@@ -265,7 +265,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 16));
         }
         await gesture.up();
-        final target = s.parked ?? 0;
+        final target = s.pending ?? 0;
         var frames = 0;
         var peak = 0.0;
         while (frames < 40) {
