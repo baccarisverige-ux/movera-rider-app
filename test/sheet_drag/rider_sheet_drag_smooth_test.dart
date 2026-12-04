@@ -526,6 +526,44 @@ void main() {
     await g.up();
     await _frames(t, 600);
     expect(_haptics, 0, reason: 'no haptic with reduce motion');
+    // A real landing from one stop to the other: it lands (onLanded) but,
+    // with reduce motion, gives no haptic.
+    final landedBefore = landed;
+    _haptics = 0;
+    await t.timedDragFrom(
+      Offset(200, top() + 20),
+      const Offset(0, -300),
+      const Duration(milliseconds: 600),
+    );
+    await _frames(t, 1000);
+    expect(top(), lessThan(rest - 300), reason: 'reached the other stop');
+    expect(landed, landedBefore + 1, reason: 'it did land');
+    expect(_haptics, 0, reason: 'reduce motion: landing without haptic');
+
+    // Not reduced: a drag that goes away and comes back to the same stop
+    // (the sheet ends where it started) lands without a haptic.
+    reduced = false;
+    physics = MoveraSnapSheetPhysics(onLanded: () => landed++);
+    await t.pumpWidget(app());
+    await _frames(t, 300);
+    final at = top();
+    final back = await t.startGesture(Offset(200, at + 20));
+    for (var i = 0; i < 4; i++) {
+      await back.moveBy(const Offset(0, 15));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    for (var i = 0; i < 4; i++) {
+      await back.moveBy(const Offset(0, -15));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    await _frames(t, 300);
+    expect(top(), closeTo(at, 0.5));
+    final landedMoved = landed;
+    _haptics = 0;
+    await back.up();
+    await _frames(t, 600);
+    expect(landed, landedMoved + 1, reason: 'the release still lands');
+    expect(_haptics, 0, reason: 'sheet did not move: no haptic');
   });
 
   Future<void> openTrip(WidgetTester t, {bool reduce = false}) async {
