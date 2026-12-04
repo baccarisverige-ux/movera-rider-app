@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
@@ -53,7 +54,11 @@ void main() {
     addTearDown(tester.view.reset);
     final nav = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
-      MaterialApp(navigatorKey: nav, home: const SizedBox()),
+      ScreenUtilInit(
+        designSize: const Size(390, 844),
+        builder: (_, _) =>
+            MaterialApp(navigatorKey: nav, home: const SizedBox()),
+      ),
     );
     nav.currentState!.push(
       WhereToSlideTransition(
