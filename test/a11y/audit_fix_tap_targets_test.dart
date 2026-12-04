@@ -159,7 +159,8 @@ void main() {
         expect(rect.width, greaterThanOrEqualTo(48), reason: label);
         expect(rect.height, greaterThanOrEqualTo(48), reason: label);
       }
-      for (final label in ['Home', 'Payment', 'Schedule ride']) {
+      // Owner 2026-12-04: the 3rd tab reads one word, "Schedule".
+      for (final label in ['Home', 'Payment', 'Schedule']) {
         final node = tester.getSemantics(
           find.bySemanticsLabel(RegExp('^$label\n')).first,
         );

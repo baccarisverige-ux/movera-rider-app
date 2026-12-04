@@ -152,7 +152,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   // The search card ends around 113 logical px from the top of the sheet.
   // Leave space for the floating navigation bar below it at the collapsed snap.
-  static const double _sheetMinHeight = 214;
+  // Owner 2026-12-03: 8 more so the whole card clears the content fade
+  // above the floating pill on small phones too.
+  static const double _sheetMinHeight = 222;
   static const double _sheetMaxHeight = 294;
 
   bool _destinationSheetOpen = false;
@@ -291,7 +293,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   static const Color _premiumInk = Color(0xFF1D252C);
   static const Color _premiumMuted = Color(0xFF5C656C);
-  static const Color _premiumLine = Color(0xFFE7EBEE);
   static const Color _premiumAccent = Color(0xFF2D5878);
 
   @override

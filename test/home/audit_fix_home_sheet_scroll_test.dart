@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/shared/widgets/responsive_size.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
+import 'package:flutter/rendering.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
@@ -81,6 +84,19 @@ void main() {
           reason: 'the last card ($last) must scroll above the nav ($navTop)',
         );
         expect(last.top, greaterThanOrEqualTo(0));
+        // Owner 2026-12-03: and fully clear of the content fade above the
+        // floating pill.
+        final clip = tester.renderObject<RenderClipRect>(
+          find.byKey(const ValueKey('home-sheet-content-clip')),
+        );
+        final end = clip
+            .localToGlobal(Offset(0, clip.clipper!.getClip(clip.size).bottom))
+            .dy;
+        expect(
+          last.bottom,
+          lessThanOrEqualTo(end - HomeSheetScroll.fade * ResSize.h + 0.01),
+          reason: 'the last card ($last) clears the fade (ends $end)',
+        );
         expect(tester.takeException(), isNull);
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());

@@ -388,6 +388,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'navHome': l.navHome,
   'navPayment': l.navPayment,
   'navScheduleRide': l.navScheduleRide,
+  'navScheduleTab': l.navScheduleTab,
   'navAccount': l.navAccount,
   'addAStop': l.addAStop,
   'advancePlanAhead': l.advancePlanAhead,
@@ -3080,6 +3081,8 @@ class _Exhaustive implements AppLocalizations {
   String get navPayment => '';
   @override
   String get navScheduleRide => '';
+  @override
+  String get navScheduleTab => '';
   @override
   String get navAccount => '';
   @override

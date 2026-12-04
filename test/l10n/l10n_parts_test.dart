@@ -127,21 +127,22 @@ void main() {
     // + bioScanFailed (Fable round 4).
     // Owner 2026-12-03 (job-faster-pickup-text): searchRaiseBid text changed (fr shortened).
     // v0.18.200 (busy category): + busyCategoryPill (ride area).
+    // Owner 2026-12-04 (job-rider-glass-tabbar): + navScheduleTab (one-word tab label).
     // Owner 2026-12-03 (Movera Race, one game in the card): + the drive_games
     // area (raceName, raceClose and 6 driveGame* texts); - the 7 parkGame*
     // texts of the old Movera Park game (deleted, owner asked).
     const before = {
       'en': (
-        '1d7612233d12ec7fb20cac78afeed4b2d3b18737d64563f6e1d4f891ed814fdd',
-        2677,
+        'a469f7a4edea712151a94b72d00d7b6ec1c039ec8d576b420837ed032af4b825',
+        2678,
       ),
       'fr': (
-        'e20f2ec22623fee0710a8d114e8c7a7ab88957b2f8ca029cc9dc1eb53708ae81',
-        1995,
+        'da9ef824ddf88397df5bfde97abbe69918ed7f59d341aeab6bfb4bc1603e62f6',
+        1996,
       ),
       'sv': (
-        '6b0594ed20490c2ffd47c5358ffd42fc8c11f9217b6889c4e7b9a5f032d6744c',
-        1995,
+        'd51abc2b576f30b6167ce35e2593f0ca3b9d813b79ea2eeb9b78e171fe67b87d',
+        1996,
       ),
     };
     for (final lang in _langs) {
