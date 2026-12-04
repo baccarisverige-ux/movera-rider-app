@@ -90,7 +90,10 @@ void main() {
         ),
       );
       expect(
-        find.textContaining('Höj ditt bud', findRichText: true),
+        find.textContaining(
+          'Lägg till pengar för snabbare upphämtning',
+          findRichText: true,
+        ),
         findsOneWidget,
       );
       expect(find.byKey(const ValueKey('raise-bid-step-40')), findsNothing);
@@ -161,7 +164,7 @@ void main() {
       expect(key.currentState!.index, 0);
       await tester.drag(
         find.byKey(const ValueKey('searching-card-stack')),
-        const Offset(0, -120),
+        const Offset(-120, 0),
       );
       await tester.pumpAndSettle();
       expect(key.currentState!.index, 1);

@@ -105,6 +105,7 @@ class AuthController {
     String? pendingName,
   }) async {
     SignedOutNotice.clear();
+    SignedOutNotice.signedIn();
     try {
       final riderId = UserDataWipe.riderIdFor(
         accessToken: await _auth.readAccessToken(),
@@ -199,8 +200,9 @@ class AuthController {
   /// (UserDataWipe), even when the backend cannot be reached.
   Future<void> signOut() async {
     // v0.18.5 auth.signedOut.ownSignOut: no message after the rider's own
-    // Sign out.
-    SignedOutNotice.clear();
+    // Sign out. Fable round 1 (v0.18.199): marked before the server is
+    // called, so a background 401 is never read as "ended by Movera".
+    SignedOutNotice.beginOwnSignOut();
     // v0.18.5 legal: nothing to accept while signed out.
     _legalSignedOut();
     // Queued cancels still go out with this rider's own session.
@@ -225,9 +227,10 @@ class AuthController {
       // Local wipe even when the backend sign-out fails (tokens are cleared
       // the same way in AuthRepository.signOut).
       await UserDataWipe.run();
-      // v0.18.189 (contract.json#biometricSignIn.revokedWhen): the server
-      // ended this phone's Face ID with the session; the token goes too.
-      await BiometricSignIn.instance?.forget();
+      // v0.18.199 (contract.json#biometricSignIn.apps.signedOut): the token
+      // stays while the country keeps Face ID after a sign-out (default on);
+      // off, the server ended this phone's Face ID and the token goes too.
+      await BiometricSignIn.instance?.afterSignOut();
     }
   }
 
