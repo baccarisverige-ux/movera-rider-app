@@ -281,6 +281,7 @@ class _AddPlaceState extends State<AddPlace> {
                               autocorrect: MoveraKeyboard.autocorrect,
                               enableSuggestions:
                                   MoveraKeyboard.enableSuggestions,
+                              textInputAction: MoveraKeyboard.action,
                               controller: _nameController,
                               enabled: slot == null,
                               style: SpStyle.text(),
@@ -298,6 +299,7 @@ class _AddPlaceState extends State<AddPlace> {
                                   autocorrect: MoveraKeyboard.autocorrect,
                                   enableSuggestions:
                                       MoveraKeyboard.enableSuggestions,
+                                  textInputAction: MoveraKeyboard.action,
                                   controller: _locationController,
                                   style: SpStyle.text(),
                                   decoration: SpStyle.underline(

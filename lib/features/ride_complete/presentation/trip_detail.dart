@@ -288,6 +288,7 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
                   keyboardAppearance: MoveraKeyboard.appearance,
                   autocorrect: MoveraKeyboard.autocorrect,
                   enableSuggestions: MoveraKeyboard.enableSuggestions,
+                  textInputAction: MoveraKeyboard.action,
                   key: const ValueKey<String>('receipt-dispute-detail'),
                   controller: detail,
                   minLines: 2,

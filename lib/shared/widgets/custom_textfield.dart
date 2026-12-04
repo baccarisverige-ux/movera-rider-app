@@ -33,7 +33,7 @@ Widget customTextfield({
   double fontSize = 16,
   FocusNode? focusNode,
   bool readOnly = false,
-  TextInputAction? textInputAction,
+  TextInputAction textInputAction = MoveraKeyboard.action,
   List<TextInputFormatter>? inputFormatters,
 }) {
   return TextFormField(

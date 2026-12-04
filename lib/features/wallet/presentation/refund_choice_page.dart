@@ -376,6 +376,7 @@ class _RefundChoicePageState extends State<RefundChoicePage> {
         keyboardAppearance: MoveraKeyboard.appearance,
         autocorrect: MoveraKeyboard.autocorrect,
         enableSuggestions: MoveraKeyboard.enableSuggestions,
+        textInputAction: MoveraKeyboard.action,
         key: ValueKey(key),
         controller: controller,
         enabled: !_sending,

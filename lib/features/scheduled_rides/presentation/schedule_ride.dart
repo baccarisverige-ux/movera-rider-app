@@ -592,9 +592,7 @@ class _ScheduleRideState extends State<ScheduleRide> {
               });
               _suggester.type(value);
             },
-            textInputAction: controller == _dropoffController
-                ? TextInputAction.done
-                : TextInputAction.next,
+            textInputAction: MoveraKeyboard.action,
             style: GoogleFonts.poppins(
               color: _scheduleInk,
               fontSize: 13.5,

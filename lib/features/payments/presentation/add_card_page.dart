@@ -232,9 +232,7 @@ class _AddCardPageState extends State<AddCardPage> {
                       inputFormatters: formatters,
                       textCapitalization: capitalization,
                       obscureText: obscure,
-                      textInputAction: next == null
-                          ? TextInputAction.done
-                          : TextInputAction.next,
+                      textInputAction: MoveraKeyboard.action,
                       onSubmitted: (_) => next == null
                           ? _save()
                           : FocusScope.of(context).requestFocus(next),

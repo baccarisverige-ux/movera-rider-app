@@ -497,6 +497,7 @@ class _ConfirmPickupSpotState extends State<ConfirmPickupSpot> {
                   keyboardAppearance: MoveraKeyboard.appearance,
                   autocorrect: MoveraKeyboard.autocorrect,
                   enableSuggestions: MoveraKeyboard.enableSuggestions,
+                  textInputAction: MoveraKeyboard.action,
                   controller: _search,
                   onSubmitted: (_) => _lookup(),
                   decoration: InputDecoration(

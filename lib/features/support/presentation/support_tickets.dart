@@ -269,6 +269,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread> {
                           keyboardAppearance: MoveraKeyboard.appearance,
                           autocorrect: MoveraKeyboard.autocorrect,
                           enableSuggestions: MoveraKeyboard.enableSuggestions,
+                          textInputAction: MoveraKeyboard.action,
                           key: const ValueKey('support-ticket-comment'),
                           controller: _reply,
                           maxLength: 2000,
@@ -324,6 +325,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread> {
                                 autocorrect: MoveraKeyboard.autocorrect,
                                 enableSuggestions:
                                     MoveraKeyboard.enableSuggestions,
+                                textInputAction: MoveraKeyboard.action,
                                 key: const ValueKey('support-ticket-reply'),
                                 controller: _reply,
                                 maxLength: 5000,

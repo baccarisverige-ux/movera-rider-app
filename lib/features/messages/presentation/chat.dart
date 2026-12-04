@@ -321,9 +321,7 @@ class _ChatState extends State<Chat> {
                             hintTextColor: const Color(0xff969696),
                             contentHorizPadding: 14,
                             contentVertPadding: 14,
-                            textInputAction: canSend
-                                ? MoveraKeyboard.action
-                                : null,
+                            textInputAction: MoveraKeyboard.action,
                             onFieldSubmitted: canSend ? (_) => _send() : null,
                             // §78 CountryRules.chat.maxLength: the server
                             // refuses longer text (400 message_too_long).

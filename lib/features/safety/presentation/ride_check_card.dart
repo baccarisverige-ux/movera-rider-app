@@ -1284,6 +1284,7 @@ class _NoteFieldState extends State<_NoteField> {
       keyboardAppearance: MoveraKeyboard.appearance,
       autocorrect: MoveraKeyboard.autocorrect,
       enableSuggestions: MoveraKeyboard.enableSuggestions,
+      textInputAction: MoveraKeyboard.action,
       key: const ValueKey<String>('ride-check-note'),
       controller: _note,
       onChanged: widget.onChanged,
