@@ -127,18 +127,19 @@ void main() {
     // + bioScanFailed (Fable round 4).
     // Owner 2026-12-03 (job-faster-pickup-text): searchRaiseBid text changed (fr shortened).
     // v0.18.200 (busy category): + busyCategoryPill (ride area).
+    // Owner 2026-12-04 (job-rider-glass-tabbar): + navScheduleTab (one-word tab label).
     const before = {
       'en': (
-        '5c9308bee3fe81ba9fddd120d01a84b0d79088240e40c7303e7b6edd38288f1c',
-        2675,
+        '61b323c7ef9d1c161a4097e56d38c9b1aabb259f20c048e8d04d2edf9313283c',
+        2676,
       ),
       'fr': (
-        'c5c8fd0e3b1e6bd0d9606a1aaec07d71508849e33484a284ff46db40030f78db',
-        1994,
+        'cc6e29ee31063f12e5688752369f5a6851be970756f05c0b113bb445934df8df',
+        1995,
       ),
       'sv': (
-        '5bda913a5894bf16726005224ace50bb190d15ecb040412f90888069a58018c0',
-        1994,
+        '287198df7c16423778c378c6f6548f515e5324e7a9c96802ef6e0988886097a2',
+        1995,
       ),
     };
     for (final lang in _langs) {

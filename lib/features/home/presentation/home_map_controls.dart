@@ -76,11 +76,19 @@ extension _HomeMapControls on _HomeState {
   double get _promotionExtra =>
       _promotion == null ? 0 : PromotionTicket.height + ResSize.h * 10;
 
+  // Owner 2026-12-03: plus however much higher the floating pill sits on a
+  // phone with a bottom inset, so the "Where to?" card stays clear of it.
   double get _sheetMinPixels =>
-      ResSize.h * _HomeState._sheetMinHeight + _promotionExtra;
+      ResSize.h * _HomeState._sheetMinHeight +
+      _promotionExtra +
+      HomeSheetScroll.barRise(MediaQuery.paddingOf(context).bottom);
 
+  // Owner 2026-12-03 (Fable round 2): the middle stop grows by the same
+  // rise, so the saved-place chips stay clear of the fade too.
   double get _sheetMidPixels =>
-      ResSize.h * _HomeState._sheetMaxHeight + _promotionExtra;
+      ResSize.h * _HomeState._sheetMaxHeight +
+      _promotionExtra +
+      HomeSheetScroll.barRise(MediaQuery.paddingOf(context).bottom);
 
   bool get _isSheetAtMiddle => _sheetCtl.isAtMiddle;
 
