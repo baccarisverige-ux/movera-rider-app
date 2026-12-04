@@ -61,24 +61,31 @@ Future<void> _fonts() async {
   const f =
       '/tmp/claude-0/-home-user/d060db8a-999b-50ab-b1f5-d1356b0c784a/scratchpad/fonts/';
   const map = {
-    100: 'Regular', 200: 'Regular', 300: 'Regular', 400: 'Regular',
-    500: 'Medium', 600: 'SemiBold', 700: 'Bold', 800: 'Bold', 900: 'Bold',
+    100: 'Regular',
+    200: 'Regular',
+    300: 'Regular',
+    400: 'Regular',
+    500: 'Medium',
+    600: 'SemiBold',
+    700: 'Bold',
+    800: 'Bold',
+    900: 'Bold',
   };
   for (final e in map.entries) {
     final name = e.key == 400 ? 'Poppins_regular' : 'Poppins_${e.key}';
-    await (FontLoader(name)
-          ..addFont(Future.value(b('${f}Poppins-${e.value}.ttf'))))
-        .load();
+    await (FontLoader(
+      name,
+    )..addFont(Future.value(b('${f}Poppins-${e.value}.ttf')))).load();
   }
-  await (FontLoader('Poppins')
-        ..addFont(Future.value(b('${f}Poppins-Regular.ttf'))))
-      .load();
+  await (FontLoader(
+    'Poppins',
+  )..addFont(Future.value(b('${f}Poppins-Regular.ttf')))).load();
   for (final w in [400, 500, 600, 700, 800]) {
     final file = w >= 800 ? '800' : (w >= 600 ? '600' : '500');
     final name = w == 400 ? 'Urbanist_regular' : 'Urbanist_$w';
-    await (FontLoader(name)
-          ..addFont(Future.value(b('${f}Urbanist-$file.ttf'))))
-        .load();
+    await (FontLoader(
+      name,
+    )..addFont(Future.value(b('${f}Urbanist-$file.ttf')))).load();
   }
   const mf =
       '/tmp/claude-0/-home-user/d060db8a-999b-50ab-b1f5-d1356b0c784a/scratchpad/flutter347/bin/cache/artifacts/material_fonts/';
@@ -87,24 +94,35 @@ Future<void> _fonts() async {
     r.addFont(Future.value(b('${mf}Roboto-$w.ttf')));
   }
   await r.load();
-  for (final fam in ['.SF Pro Text', '.SF Pro Display', '.SF UI Text',
-      '.SF UI Display', 'CupertinoSystemText', 'CupertinoSystemDisplay']) {
+  for (final fam in [
+    '.SF Pro Text',
+    '.SF Pro Display',
+    '.SF UI Text',
+    '.SF UI Display',
+    'CupertinoSystemText',
+    'CupertinoSystemDisplay',
+  ]) {
     final l = FontLoader(fam);
     for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
-      l.addFont(Future.value(b('/usr/share/fonts/opentype/inter/Inter-$w.otf')));
+      l.addFont(
+        Future.value(b('/usr/share/fonts/opentype/inter/Inter-$w.otf')),
+      );
     }
     await l.load();
   }
-  await (FontLoader('MaterialIcons')
-        ..addFont(Future.value(b('${mf}MaterialIcons-Regular.otf'))))
-      .load();
+  await (FontLoader(
+    'MaterialIcons',
+  )..addFont(Future.value(b('${mf}MaterialIcons-Regular.otf')))).load();
 }
 
 Map<String, Object?> _bar(WidgetTester t, String key, [int n = 0]) {
   final all = find.byKey(ValueKey(key), skipOffstage: false);
   if (all.evaluate().length <= n) return {'present': false};
   final surf = all.at(n);
-  final onstage = find.byKey(ValueKey(key)).evaluate().contains(surf.evaluate().first);
+  final onstage = find
+      .byKey(ValueKey(key))
+      .evaluate()
+      .contains(surf.evaluate().first);
   final row = find.descendant(
     of: surf.first,
     matching: find.byType(LiquidGlassNavRow, skipOffstage: false),
@@ -113,7 +131,10 @@ Map<String, Object?> _bar(WidgetTester t, String key, [int n = 0]) {
   final st = t.state<LiquidGlassNavRowState>(row.first);
   final lens = find.descendant(
     of: surf.first,
-    matching: find.byKey(const ValueKey('liquid-glass-lens'), skipOffstage: false),
+    matching: find.byKey(
+      const ValueKey('liquid-glass-lens'),
+      skipOffstage: false,
+    ),
     skipOffstage: false,
   );
   final sr = t.getRect(surf.first);
@@ -140,6 +161,7 @@ Future<void> _frame(WidgetTester t, {String note = ''}) async {
   _t += 16;
   _frameNo++;
   final nav = moveraNavigatorKey.currentState!;
+  // ignore: unused_local_variable
   var depth = 0;
   nav.popUntil((r) {
     depth++;
@@ -160,8 +182,9 @@ Future<void> _frame(WidgetTester t, {String note = ''}) async {
     await t.runAsync(() async {
       final img = await ro.toImage(pixelRatio: 2);
       final png = await img.toByteData(format: ui.ImageByteFormat.png);
-      File('$_dir/f${_frameNo.toString().padLeft(4, '0')}.png')
-          .writeAsBytesSync(png!.buffer.asUint8List());
+      File(
+        '$_dir/f${_frameNo.toString().padLeft(4, '0')}.png',
+      ).writeAsBytesSync(png!.buffer.asUint8List());
       img.dispose();
     });
   }
@@ -221,8 +244,10 @@ Offset _tab(WidgetTester t, String key, int i) {
   // padding 4*w each side; 4 equal slots; bar drawn at 0.84 from bottom
   // centre, getRect already includes the transform.
   final inner = r.width - 2 * 4 * 0.84 * ResSize.w;
-  return Offset(r.left + 4 * 0.84 * ResSize.w + inner * (i + 0.5) / 4,
-      r.center.dy);
+  return Offset(
+    r.left + 4 * 0.84 * ResSize.w + inner * (i + 0.5) / 4,
+    r.center.dy,
+  );
 }
 
 Future<void> _pumpHome(WidgetTester t, String name) async {
@@ -263,11 +288,15 @@ Future<void> _pumpHome(WidgetTester t, String name) async {
 
 Future<void> _end(WidgetTester t, String name) async {
   File('$_dir/probe.json').writeAsStringSync(
-    const JsonEncoder.withIndent(' ').convert({'events': _events, 'frames': _log}),
+    const JsonEncoder.withIndent(
+      ' ',
+    ).convert({'events': _events, 'frames': _log}),
   );
   // Compact text table.
   final b = StringBuffer('events:\n${_events.join('\n')}\n\n');
-  b.writeln('t | HOME on? x,y lensCx pos touch pend | PAGE on? x,y lensCx pos touch pend | routes | note');
+  b.writeln(
+    't | HOME on? x,y lensCx pos touch pend | PAGE on? x,y lensCx pos touch pend | routes | note',
+  );
   for (final f in _log) {
     String s(Object? m) {
       final x = m! as Map;
@@ -276,7 +305,9 @@ Future<void> _end(WidgetTester t, String name) async {
           'cx=${x['lensCx']} w=${x['lensW']} p=${x['pos']} tc=${x['touch']} pd=${x['pending']}';
     }
 
-    b.writeln('${f['t']} | ${s(f['home'])} | ${s(f['page'])} | ${s(f['page2'])} | ${f['routeAnimating']} | ${f['note']}');
+    b.writeln(
+      '${f['t']} | ${s(f['home'])} | ${s(f['page'])} | ${s(f['page2'])} | ${f['routeAnimating']} | ${f['note']}',
+    );
   }
   File('$_dir/probe.txt').writeAsStringSync(b.toString());
   await t.pumpWidget(const SizedBox());
@@ -284,13 +315,11 @@ Future<void> _end(WidgetTester t, String name) async {
   debugDefaultTargetPlatformOverride = null;
 }
 
-
 // ---- Expectations (PROBE_EXPECT=1): each encodes "smooth, like iOS". ----
 List<int> _ev(String kind) => [
-      for (final e in _events)
-        if (e.contains(' $kind'))
-          int.parse(e.split(' ').first.substring(2)),
-    ];
+  for (final e in _events)
+    if (e.contains(' $kind')) int.parse(e.split(' ').first.substring(2)),
+];
 int _evAt(String kind, [int n = 0]) => _ev(kind)[n];
 Map _hb(Map f) => f['home'] as Map;
 Map _p(Map f) => f['page'] as Map;
@@ -300,11 +329,11 @@ bool _on(Map b) => b['present'] == true && b['onstage'] == true;
 /// Frames where a page's bar is visible somewhere other than the Home bar's
 /// place (the bar slides with the page, or two bars show side by side).
 int _barNotSteady() => _log.where((f) {
-      for (final b in [_p(f), _p2(f)]) {
-        if (_on(b) && ((b['barX'] as num) - 58.1).abs() > 1) return true;
-      }
-      return false;
-    }).length;
+  for (final b in [_p(f), _p2(f)]) {
+    if (_on(b) && ((b['barX'] as num) - 58.1).abs() > 1) return true;
+  }
+  return false;
+}).length;
 
 /// The Home bar's lens moves while (or after) a page closes.
 double _homeLensTravelAfter(int t) {
@@ -316,24 +345,38 @@ double _homeLensTravelAfter(int t) {
   return ps.map((p) => (p - ps.first).abs()).reduce((a, b) => a > b ? a : b);
 }
 
-int _firstPageOnstage({int after = 0}) => _log
-    .firstWhere((f) => (f['t'] as int) > after && _on(_p(f)),
-        orElse: () => {'t': 99999})['t'] as int;
+int _firstPageOnstage({int after = 0}) =>
+    _log.firstWhere(
+          (f) => (f['t'] as int) > after && _on(_p(f)),
+          orElse: () => {'t': 99999},
+        )['t']
+        as int;
 
 final Map<String, void Function()> _expect = {
   'A_home_tap_payment': () {
     final up = _evAt('TAP-UP');
-    expect(_firstPageOnstage() - up, lessThanOrEqualTo(100),
-        reason: 'iOS: the tab page shows on touch-up; here the lens travels '
-            'and the page appears only after the 320 ms openDelay '
-            '(liquid_glass_nav.dart:385) plus a 300 ms slide');
-    expect(_barNotSteady(), 0,
-        reason: 'the page bar slides in with the page over the Home bar '
-            '(double bar): rider_tab_bar_page.dart:107 inside the '
-            'RightToLeftTransition (home_map_controls.dart:146-150)');
+    expect(
+      _firstPageOnstage() - up,
+      lessThanOrEqualTo(100),
+      reason:
+          'iOS: the tab page shows on touch-up; here the lens travels '
+          'and the page appears only after the 320 ms openDelay '
+          '(liquid_glass_nav.dart:385) plus a 300 ms slide',
+    );
+    expect(
+      _barNotSteady(),
+      0,
+      reason:
+          'the page bar slides in with the page over the Home bar '
+          '(double bar): rider_tab_bar_page.dart:107 inside the '
+          'RightToLeftTransition (home_map_controls.dart:146-150)',
+    );
   },
-  'B_home_tap_account': () => expect(_barNotSteady(), 0,
-      reason: 'page bar slides with the page (double bar)'),
+  'B_home_tap_account': () => expect(
+    _barNotSteady(),
+    0,
+    reason: 'page bar slides with the page (double bar)',
+  ),
   'C_home_tap_schedule': () {
     expect(_ev('PUSH').length, 2);
   },
@@ -341,35 +384,51 @@ final Map<String, void Function()> _expect = {
   'E_payment_tap_account': () {
     final up = _evAt('TAP-UP', 1);
     expect(
-        _log.where((f) => (f['t'] as int) > up && _on(_hb(f))).length, 0,
-        reason: 'Payment -> Account pops Payment and pushes Account '
-            '(home_map_controls.dart:134-150): Home and its bar show between '
-            'the two pages, its lens glides Payment->Home '
-            '(liquid_glass_nav.dart:331-336) while Payment slides out right '
-            'and Account slides in from the right');
+      _log.where((f) => (f['t'] as int) > up && _on(_hb(f))).length,
+      0,
+      reason:
+          'Payment -> Account pops Payment and pushes Account '
+          '(home_map_controls.dart:134-150): Home and its bar show between '
+          'the two pages, its lens glides Payment->Home '
+          '(liquid_glass_nav.dart:331-336) while Payment slides out right '
+          'and Account slides in from the right',
+    );
   },
   'F_payment_tap_home': () {
     final pop = _evAt('POP');
-    expect(_homeLensTravelAfter(pop - 16), lessThan(0.05),
-        reason: 'the lens already slid to Home on the page bar; after the '
-            'pop the Home bar lens slides Payment->Home a second time '
-            '(liquid_glass_nav.dart:331-336, _pending kept at 1 since the tap)');
+    expect(
+      _homeLensTravelAfter(pop - 16),
+      lessThan(0.05),
+      reason:
+          'the lens already slid to Home on the page bar; after the '
+          'pop the Home bar lens slides Payment->Home a second time '
+          '(liquid_glass_nav.dart:331-336, _pending kept at 1 since the tap)',
+    );
   },
   'G_account_tap_payment': () {
     final up = _evAt('TAP-UP', 1);
     expect(
-        _log.where((f) => (f['t'] as int) > up && _on(_hb(f))).length, 0,
-        reason: 'Home shows between Account and Payment');
+      _log.where((f) => (f['t'] as int) > up && _on(_hb(f))).length,
+      0,
+      reason: 'Home shows between Account and Payment',
+    );
   },
   'H_payment_tap_schedule': () {
     final up = _evAt('TAP-UP', 1);
-    expect(_homeLensTravelAfter(up), lessThan(0.05),
-        reason: 'Home lens glides Payment->Home while Schedule opens');
+    expect(
+      _homeLensTravelAfter(up),
+      lessThan(0.05),
+      reason: 'Home lens glides Payment->Home while Schedule opens',
+    );
   },
   'I_home_slide_to_payment': () {
-    expect(_evAt('PUSH', 1) - _evAt('SLIDE-UP'), lessThanOrEqualTo(50),
-        reason: 'lens already on Payment at lift; page still waits the '
-            '320 ms openDelay (liquid_glass_nav.dart:459-465)');
+    expect(
+      _evAt('PUSH', 1) - _evAt('SLIDE-UP'),
+      lessThanOrEqualTo(50),
+      reason:
+          'lens already on Payment at lift; page still waits the '
+          '320 ms openDelay (liquid_glass_nav.dart:459-465)',
+    );
   },
   'J_home_flick_to_account': () => expect(_barNotSteady(), 0),
   'K_home_slide_back_same': () {
@@ -377,9 +436,13 @@ final Map<String, void Function()> _expect = {
     expect((_hb(_log.last)['pos'] as num).toDouble(), 0);
   },
   'L_home_slide_off_bar': () => expect(_ev('PUSH').length, 1),
-  'L2_home_slide_then_off_bar': () => expect(_ev('PUSH').length, 1,
-      reason: 'finger lifted 300 pt above the bar still opens Payment '
-          '(_dragEnd ignores where the finger is: liquid_glass_nav.dart:439-465)'),
+  'L2_home_slide_then_off_bar': () => expect(
+    _ev('PUSH').length,
+    1,
+    reason:
+        'finger lifted 300 pt above the bar still opens Payment '
+        '(_dragEnd ignores where the finger is: liquid_glass_nav.dart:439-465)',
+  ),
   'M_tap_during_animation': () {
     expect(_ev('PUSH').length, 2);
     expect((_p(_log.last)['pos'] as num).toDouble(), 3);
@@ -391,45 +454,68 @@ final Map<String, void Function()> _expect = {
     final upAt = _evAt('EDGE-UP');
     final moving = _log.where((f) {
       final t = f['t'] as int;
-      return t > start && t < upAt && _on(_hb(f)) &&
+      return t > start &&
+          t < upAt &&
+          _on(_hb(f)) &&
           ((_hb(f)['pos'] as num) - 1).abs() > 0.02;
     }).length;
-    expect(moving, 0,
-        reason: 'Home lens starts gliding to Home while the finger is still '
-            'dragging the page (TickerMode on => didChangeDependencies, '
-            'liquid_glass_nav.dart:330-336), before the back is decided');
+    expect(
+      moving,
+      0,
+      reason:
+          'Home lens starts gliding to Home while the finger is still '
+          'dragging the page (TickerMode on => didChangeDependencies, '
+          'liquid_glass_nav.dart:330-336), before the back is decided',
+    );
   },
   'P2_payment_edge_swipe_cancelled': () {
     final stop = _evAt('USER-GESTURE-STOP');
     final f = _log.firstWhere((f) => (f['t'] as int) > stop + 32);
     final pos = (_hb(f)['pos'] as num).toDouble();
-    expect((pos - pos.round()).abs(), lessThan(0.02),
-        reason: 'cancelled swipe-back freezes the hidden Home lens half way '
-            '(pos=$pos, touched size) and the next back snaps it in 1 frame');
+    expect(
+      (pos - pos.round()).abs(),
+      lessThan(0.02),
+      reason:
+          'cancelled swipe-back freezes the hidden Home lens half way '
+          '(pos=$pos, touched size) and the next back snaps it in 1 frame',
+    );
   },
   'Q_payment_nav_pop': () {
     final pop = _evAt('POP');
-    expect(_homeLensTravelAfter(pop - 16), lessThan(0.05),
-        reason: 'Home lens glides Payment->Home after the page closed');
+    expect(
+      _homeLensTravelAfter(pop - 16),
+      lessThan(0.05),
+      reason: 'Home lens glides Payment->Home after the page closed',
+    );
   },
   'R_sheet_swipe_left': () {
     final first = _log.firstWhere((f) => _on(_p(f)));
     final hp = _log.lastWhere((f) => (f['t'] as int) <= (first['t'] as int));
-    expect((_hb(hp)['pos'] as num).toDouble(), closeTo(1, 0.05),
-        reason: 'sheet swipe opens Payment instantly while the Home bar '
-            'still shows Home selected (home_collapsed_sheet.dart:39-40 '
-            'calls _openPayment directly, no lens move): the selection '
-            'jumps when the page bar slides over');
+    expect(
+      (_hb(hp)['pos'] as num).toDouble(),
+      closeTo(1, 0.05),
+      reason:
+          'sheet swipe opens Payment instantly while the Home bar '
+          'still shows Home selected (home_collapsed_sheet.dart:39-40 '
+          'calls _openPayment directly, no lens move): the selection '
+          'jumps when the page bar slides over',
+    );
   },
   'S_payment_slide_to_account': () {
     final up = _evAt('SLIDE-UP');
     expect(
-        _log.where((f) => (f['t'] as int) > up && _on(_hb(f))).length, 0,
-        reason: 'Home shows between Payment and Account');
+      _log.where((f) => (f['t'] as int) > up && _on(_hb(f))).length,
+      0,
+      reason: 'Home shows between Payment and Account',
+    );
   },
 };
 
 void main() {
+  // Local probe only (needs local fonts, writes frame PNGs): runs when
+  // PROBE_RUN=1 or PROBE_EXPECT=1; normal CI sees an empty file.
+  final env = Platform.environment;
+  if (env['PROBE_RUN'] != '1' && env['PROBE_EXPECT'] != '1') return;
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
@@ -456,13 +542,21 @@ void main() {
     _events.add('t=$_t TAP-UP $bar#$i');
   }
 
-  Future<void> slide(WidgetTester t, String bar, int from, int to,
-      {int steps = 20, double liftDy = 0}) async {
+  Future<void> slide(
+    WidgetTester t,
+    String bar,
+    int from,
+    int to, {
+    int steps = 20,
+    double liftDy = 0,
+  }) async {
     final a = _tab(t, bar, from), b = _tab(t, bar, to);
     final g = await t.startGesture(a);
     await _frame(t, note: 'DOWN $bar#$from');
     for (var i = 1; i <= steps; i++) {
-      await g.moveTo(Offset.lerp(a, b, i / steps)! + Offset(0, liftDy * i / steps));
+      await g.moveTo(
+        Offset.lerp(a, b, i / steps)! + Offset(0, liftDy * i / steps),
+      );
       await _frame(t);
     }
     await g.up();
