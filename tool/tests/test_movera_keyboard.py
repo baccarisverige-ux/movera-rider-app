@@ -101,6 +101,44 @@ class MoveraKeyboardTest(unittest.TestCase):
                                f'{src.count(chr(10), 0, m.start()) + 1}')
         self.assertEqual(bad, [])
 
+    def test_numeric_fields_open_the_number_pad(self):
+        # Owner 2026-12-04: a field where only numbers are typed opens the
+        # number (or phone) pad, never the letters keyboard.
+        site = re.compile(
+            r'(?<![A-Za-z_])(TextField|TextFormField|Pinput|customTextfield|'
+            r'_input|_field|showAccountTextEditor)\(')
+        numeric = re.compile(
+            r"digitsOnly|'(auth-code|auth-phone-field|contact-code|"
+            r"tip-custom-field|add-card-(number|expiry|cvc)|refund-swish-phone|"
+            r"refund-clearing|refund-account)'|l10n\.(contactPhone|"
+            r"contactNewPhone|contactCode|tipMax|refundSwishPhone|"
+            r"refundClearingNumber|refundAccountNumber)\b")
+        pad = re.compile(
+            r'TextInputType\.(number|phone|numberWithOptions)\b')
+        bad, seen = [], set()
+        for p, src in self._lib():
+            for m in site.finditer(src):
+                depth, i = 1, m.end()
+                while depth and i < len(src):
+                    depth += {'(': 1, ')': -1}.get(src[i], 0)
+                    i += 1
+                call = src[m.end():i]
+                hit = numeric.search(call)
+                if not hit:
+                    continue
+                seen.add(hit.group(0))
+                # Add card's _input defaults to the number pad.
+                default_pad = m.group(1) == '_input' and 'keyboard:' not in call
+                if not (pad.search(call) or default_pad or
+                        'keyboardType: keyboard' in call):
+                    bad.append(f'{p.relative_to(ROOT)}:'
+                               f'{src.count(chr(10), 0, m.start()) + 1}')
+        self.assertEqual(bad, [])
+        # The check really sees the numeric fields it is about.
+        for name in ("'auth-code'", "'tip-custom-field'", "'add-card-cvc'",
+                     "'refund-account'", "'contact-code'"):
+            self.assertIn(name, seen)
+
     def test_ios_keeps_liquid_glass_keyboard(self):
         # Owner target v2: the iOS 26 glass keyboard; the compatibility key
         # gave the old flat grey keyboard with a tall strip (build 60).
