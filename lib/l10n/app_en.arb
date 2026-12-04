@@ -847,6 +847,48 @@
   "@cancelFreeChained": {
     "description": "Fix job 5 (v0.18.33, owner Q3 + Q5): waiting screen cancel line for a trip queued behind the driver's current trip, or a late chained trip."
   },
+  "driveGameFilbyteHint": "Swipe left/right · avoid cars · take coins",
+  "@driveGameFilbyteHint": {
+    "description": "Hint bar at the bottom of game 1."
+  },
+  "driveGameStart": "Start",
+  "@driveGameStart": {
+    "description": "Start button of a driving game."
+  },
+  "driveGameWin": "Well driven!",
+  "@driveGameWin": {
+    "description": "Game 1 end banner when the time ran out without a crash."
+  },
+  "driveGameCrash": "Crash!",
+  "@driveGameCrash": {
+    "description": "Game 1 end banner after hitting a car."
+  },
+  "driveGameBest": "Best: {score}",
+  "@driveGameBest": {
+    "description": "Best score kept on this phone.",
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "driveGameCoins": "{coins} coins",
+  "@driveGameCoins": {
+    "description": "Coins taken in game 1.",
+    "placeholders": {
+      "coins": {
+        "type": "String"
+      }
+    }
+  },
+  "raceName": "Movera Race",
+  "raceClose": "Close the game",
+  "@raceName": {
+    "description": "Owner 2026-12-03: the Movera Park game's name, the brand name \"Movera Race\" in every language."
+  },
+  "@raceClose": {
+    "description": "Close button of the game inside the card (back to the card)."
+  },
   "dpTripsSince": "{trips} trips · Since {year}",
   "@dpTripsSince": {
     "description": "v0.18.155 driver profile (owner 2026-11-20 \"Now build all\"): driver card, profile sheet, rating.",
@@ -4566,39 +4608,6 @@
   "payInCarInfoOk": "OK",
   "@payInCarInfoOk": {
     "description": "Close button of the pay in the car info sheet."
-  },
-  "parkGameHint": "Tap to stop the car in the green spot",
-  "@parkGameHint": {
-    "description": "Movera Park: the hint under the countdown."
-  },
-  "parkGameScore": "Score {score}",
-  "@parkGameScore": {
-    "description": "Movera Park: the score top right.",
-    "placeholders": {
-      "score": {
-        "type": "String"
-      }
-    }
-  },
-  "parkGamePerfect": "Perfect!",
-  "@parkGamePerfect": {
-    "description": "Movera Park: stopped on the spot."
-  },
-  "parkGameGood": "Nice!",
-  "@parkGameGood": {
-    "description": "Movera Park: close to the spot."
-  },
-  "parkGameMiss": "Try again",
-  "@parkGameMiss": {
-    "description": "Movera Park: far from the spot."
-  },
-  "parkGameAgain": "Play again",
-  "@parkGameAgain": {
-    "description": "Movera Park: start the next round."
-  },
-  "parkGameClose": "Close",
-  "@parkGameClose": {
-    "description": "Movera Park: close the game."
   },
   "waitRowFree": "Free waiting {time}",
   "@waitRowFree": {
