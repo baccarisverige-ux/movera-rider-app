@@ -98,16 +98,24 @@ extension _SelectRideSheetControl on _SelectRideState {
   void _snapSheetTo(double target) {
     final media = _media;
     if (media == null || !_sheetController.isAttached) return;
-    _fitSlideTarget = target;
-    unawaited(_fitRoute());
+    // Owner 2026-12-04 (trip camera audit): the route re-fits only once the
+    // sheet has landed and rested (as on SEARCH), never while it glides.
     final minSheet = _minSheet(media);
     final pixels = minSheet + (_maxSheet(media) - minSheet) * target;
     unawaited(
-      _sheetController.animateTo(
-        _fractionOf(pixels, media),
-        duration: MoveraMotion.of(context, MoveraDurations.large),
-        curve: MoveraCurves.snap,
-      ),
+      _sheetController
+          .animateTo(
+            _fractionOf(pixels, media),
+            duration: MoveraMotion.of(context, MoveraDurations.large),
+            curve: MoveraCurves.snap,
+          )
+          .then((_) {
+            if (!mounted || _sheetDragging) return;
+            if ((_sheetSlide.value - target).abs() > 0.02) return;
+            _settledStop = target;
+            _fitSlideTarget = null;
+            _fits.settled();
+          }),
     );
   }
 

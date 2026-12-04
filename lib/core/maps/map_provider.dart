@@ -13,11 +13,16 @@ abstract class MapProvider {
     double bearing = 0,
     bool follow = false,
   });
+
+  /// [duration]: the eased move's length when set (a route re-fit after a
+  /// sheet settles is 400 ms, like SEARCH); otherwise the flight or the
+  /// follow glide.
   Future<void> fitBounds(
     GeoPoint a,
     GeoPoint b, {
     double padding = 56,
     bool follow = false,
+    Duration? duration,
   });
   void upsertMarker(String id, GeoPoint point, {double heading = 0});
   void removeMarker(String id);

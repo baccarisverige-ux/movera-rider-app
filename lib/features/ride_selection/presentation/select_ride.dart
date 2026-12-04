@@ -31,6 +31,7 @@ import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 import 'package:movera_rider/features/active_ride/presentation/route_change_flow.dart'
     show routeStopMarkers;
 import 'package:movera_rider/core/maps/map_owners.dart';
+import 'package:movera_rider/core/maps/map_camera_motion.dart';
 import 'package:movera_rider/core/maps/route_polyline.dart';
 import 'package:movera_rider/features/ride_booking/application/trip_route_line.dart';
 import 'package:movera_rider/core/performance/route_transition_metrics.dart';
@@ -805,6 +806,7 @@ class _SelectRideState extends State<SelectRide>
         fit.southwest,
         fit.northeast,
         padding: fit.padding,
+        duration: routeRefitDuration,
       ),
     );
   }

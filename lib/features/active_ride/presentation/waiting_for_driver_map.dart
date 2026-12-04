@@ -13,7 +13,13 @@ class _WaitingRideMap extends StatefulWidget {
     this.cameraBottomPadding = 140,
     this.onTripRoute,
     this.rideId,
+    this.cameraHeld,
   });
+
+  /// Owner 2026-12-04 (trip camera audit): true while a finger holds the
+  /// sheet or the sheet is still gliding to a stop. A driver fix then does
+  /// not move the camera; the map re-fits once the sheet rests.
+  final bool Function()? cameraHeld;
 
   /// The trip whose stored road line ([LegRouteHub]) this map draws.
   final String? rideId;
@@ -162,6 +168,16 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
   // driver meaningfully doesn't re-trigger animateCamera every paint.
   LatLng? _lastFitDriverPoint;
   bool _lastFitInTrip = false;
+
+  /// A fit skipped while the sheet moved (see [_WaitingRideMap.cameraHeld]).
+  bool _fitPending = false;
+
+  /// The sheet rests again: the fit held back meanwhile runs now, once.
+  void fitHeldCamera() {
+    if (!_fitPending || !_mapReady) return;
+    _lastFitDriverPoint = null;
+    _maybeFitCamera();
+  }
 
   bool get _inTrip => DriverEta.isInTrip(widget.tracking.status);
 
@@ -410,6 +426,11 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
     if (_paused) return;
     final driver = _currentDriverPosition();
     if (driver == null) return;
+    if (widget.cameraHeld?.call() ?? false) {
+      _fitPending = true;
+      return;
+    }
+    _fitPending = false;
     final target = _inTrip ? widget.destinationPosition : widget.pickupPosition;
     final samePoint =
         _lastFitDriverPoint != null &&
