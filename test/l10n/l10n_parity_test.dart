@@ -19,7 +19,9 @@ void main() {
   const sameAsEnglish = <String, Set<String>>{
     'fr': {
       // v0.18.192: "OK" and "Score {score}" are the same in French.
-      'payInCarInfoOk', 'parkGameScore',
+      'payInCarInfoOk',
+      // Owner 2026-12-03: the game's brand name is "Movera Race" everywhere.
+      'raceName',
       // v0.18.186: "{category} · {price}" has no words.
       'scUpgradeCardLineNoEta',
       'appTitle', 'menu', 'menuNotifications', 'menuBusiness',
@@ -48,6 +50,8 @@ void main() {
       'gamePuzzleTitle',
     },
     'sv': {
+      // Owner 2026-12-03: the game's brand name is "Movera Race" everywhere.
+      'raceName',
       // v0.18.192: "OK" is the same in Swedish.
       'payInCarInfoOk',
       // v0.18.186: "{category} · {price}" has no words.

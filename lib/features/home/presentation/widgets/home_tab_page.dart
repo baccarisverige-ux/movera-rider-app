@@ -1,4 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:movera_rider/features/home/presentation/widgets/rider_tab_scope.dart';
+import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
+import 'package:movera_rider/features/home/presentation/widgets/rider_tab_bar_page.dart';
 import 'package:movera_rider/shared/widgets/horizontal_swipe.dart';
 
 /// Bottom-bar order on Home: Home, Payment, Schedule ride, Account.
@@ -27,22 +32,173 @@ abstract final class HomeTabs {
   }
 }
 
-/// A bottom-bar page pushed over Home. A swipe pops it with the index of
-/// the neighbouring page (see [HomeTabs.swipeOrder]) so Home can open that
-/// one next.
-class HomeTabPage extends StatelessWidget {
-  const HomeTabPage({super.key, required this.tab, required this.child});
+/// Home's tab layer (owner 2026-12-04, one still bar; Fable step 5): the
+/// Payment and Account pages over Home, under Home's one tab bar. No route
+/// is pushed: [tab] says which page shows, [onSelect] changes it.
+///
+/// The layer is opaque (the scaffold colour) and fades in and out against
+/// Home over [fade] (at once with reduce motion); switching between Payment
+/// and Account is instant. Each page is built on its first selection, kept
+/// while the rider stays on the tabs, and disposed when Home shows again.
+/// [onCovering] reports when the layer fully covers Home (Home then goes
+/// offstage) and when it starts to leave.
+class HomeTabLayer extends StatefulWidget {
+  const HomeTabLayer({
+    super.key,
+    required this.tab,
+    required this.onSelect,
+    required this.pageFor,
+    this.onCovering,
+  });
 
-  final int tab;
-  final Widget child;
+  final ValueListenable<int> tab;
+  final ValueChanged<int> onSelect;
+  final Widget Function(int tab) pageFor;
+  final ValueChanged<bool>? onCovering;
+
+  static const Duration fade = Duration(milliseconds: 120);
+
+  @override
+  State<HomeTabLayer> createState() => _HomeTabLayerState();
+}
+
+class _HomeTabLayerState extends State<HomeTabLayer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _fade = AnimationController(
+    vsync: this,
+    duration: HomeTabLayer.fade,
+  )..addStatusListener(_onStatus);
+
+  /// The pages built in this session, by tab.
+  final Map<int, Widget> _pages = {};
+
+  /// The page showing (kept while the layer fades out to Home).
+  int _shown = HomeTabs.home;
+  bool _covering = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.tab.addListener(_onTab);
+    if (widget.tab.value != HomeTabs.home) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _onTab();
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(HomeTabLayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.tab != widget.tab) {
+      oldWidget.tab.removeListener(_onTab);
+      widget.tab.addListener(_onTab);
+      _onTab();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.tab.removeListener(_onTab);
+    _fade.dispose();
+    super.dispose();
+  }
+
+  bool get _reduced => MoveraMotion.reduced(context);
+
+  void _onTab() {
+    final tab = widget.tab.value;
+    if (tab == HomeTabs.payment || tab == HomeTabs.account) {
+      _pages.putIfAbsent(tab, () => widget.pageFor(tab));
+      setState(() => _shown = tab);
+      if (_reduced) {
+        _fade.value = 1;
+      } else {
+        _fade.forward();
+      }
+    } else if (tab == HomeTabs.home) {
+      _report(false);
+      // Under a page (Schedule opened from a tab) Home is selected out of
+      // sight: no fade to play when that page closes.
+      if (_reduced || !TickerMode.valuesOf(context).enabled) {
+        _fade.value = 0;
+      } else {
+        _fade.reverse();
+      }
+      setState(() {});
+    }
+  }
+
+  void _onStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed) {
+      _report(true);
+    } else if (status == AnimationStatus.dismissed) {
+      _report(false);
+      // Home shows again: the session's pages go.
+      if (widget.tab.value == HomeTabs.home && mounted) {
+        setState(() {
+          _pages.clear();
+          _shown = HomeTabs.home;
+        });
+      }
+    } else {
+      _report(false);
+    }
+  }
+
+  void _report(bool covering) {
+    if (_covering == covering) return;
+    _covering = covering;
+    widget.onCovering?.call(covering);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final next = HomeTabs.nextOf(tab);
-    return HorizontalSwipe(
-      onSwipeLeft: next != null ? () => Navigator.of(context).pop(next) : null,
-      onSwipeRight: () => Navigator.of(context).pop(HomeTabs.previousOf(tab)),
-      child: child,
+    if (_pages.isEmpty) return const SizedBox.shrink();
+    final order = [
+      for (final t in const [HomeTabs.payment, HomeTabs.account])
+        if (_pages.containsKey(t)) t,
+    ];
+    final index = order.indexOf(_shown);
+    final leaving = widget.tab.value == HomeTabs.home;
+    return Positioned.fill(
+      child: IgnorePointer(
+        ignoring: leaving,
+        child: FadeTransition(
+          opacity: _fade,
+          child: PointerInterceptor(
+            child: Listener(
+              // Nothing of Home below can be touched while a tab shows.
+              behavior: HitTestBehavior.opaque,
+              child: Material(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                child: RiderTabScope(
+                  goHome: () => widget.onSelect(HomeTabs.home),
+                  child: HorizontalSwipe(
+                    onSwipeLeft: HomeTabs.nextOf(_shown) == null
+                        ? null
+                        : () => widget.onSelect(HomeTabs.nextOf(_shown)!),
+                    onSwipeRight: () =>
+                        widget.onSelect(HomeTabs.previousOf(_shown)),
+                    child: RiderTabBarPage(
+                      child: IndexedStack(
+                        index: index < 0 ? 0 : index,
+                        children: [
+                          for (final t in order)
+                            KeyedSubtree(
+                              key: ValueKey('home-tab-layer-page-$t'),
+                              child: _pages[t]!,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

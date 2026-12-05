@@ -356,7 +356,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(popup, findsNothing);
-    expect(sheetBox().top, lessThan(852 - 300));
+    // Back on its low stop (owner reference 2026-12-04: 34 % of the screen).
+    expect(sheetBox().top, lessThanOrEqualTo(852 - 852 * 0.34 + 1));
   });
 
   Future<void> staged(WidgetTester tester, String id) async {

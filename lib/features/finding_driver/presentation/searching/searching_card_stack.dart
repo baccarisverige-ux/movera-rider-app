@@ -100,6 +100,14 @@ class SearchingCardStackState extends State<SearchingCardStack>
   int get index => _index;
   bool get autoRunning => _auto != null;
 
+  /// Owner 2026-12-03 (Movera Race in the game card): the change progress
+  /// (0 = the front card at rest). Listen to follow the front card.
+  Animation<double> get motion => _t;
+
+  /// True when no change runs and no finger drags: [index] is the card
+  /// fully in place.
+  bool get atRest => !_t.isAnimating && !_dragging && _t.value == 0;
+
   @override
   void initState() {
     super.initState();

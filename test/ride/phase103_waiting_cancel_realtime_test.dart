@@ -23,6 +23,8 @@ import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../fixtures/map_landing.dart';
+
 class _Offline extends http.BaseClient {
   int calls = 0;
   @override
@@ -400,29 +402,30 @@ void main() {
   });
 
   group('D-018 camera padding is bottom-only', () {
+    // Rider job 3: the trip fit is exact (waitingSheetFit): the sheet is
+    // covered at the bottom only and both points land above it.
     test('frames the points above the sheet instead of padding every side', () {
       const driver = GeoPoint(59.34, 18.05);
       const pickup = GeoPoint(59.33, 18.07);
-      final fit = waitingCameraFit(
-        a: driver,
-        b: pickup,
-        viewportHeight: 844,
-        bottomObstruction: 190,
+      final fit = waitingSheetFit(
+        driver: driver,
+        target: pickup,
+        viewport: const Size(390, 844),
+        topInset: 0,
+        sheet: 190,
+        middle: 500,
       );
-      // Uniform padding is a small edge margin, not the sheet height.
-      expect(fit.padding, lessThan(190));
-      // North, east and west edges are the real points...
-      expect(fit.northeast.latitude, 59.34);
-      expect(fit.northeast.longitude, 18.07);
-      expect(fit.southwest.longitude, 18.05);
-      // ...and only the south edge is stretched to clear the sheet.
-      final span = 59.34 - 59.33;
-      final full = 844 - 2 * fit.padding;
-      final usable = 844 - 190 - 2 * fit.padding;
+      expect(fit.padding, 0);
       expect(
-        fit.southwest.latitude,
-        closeTo(59.34 - span * full / usable, 1e-9),
+        landingProblems(
+          fit: fit,
+          map: const Size(390, 844),
+          free: const Rect.fromLTRB(0, waitingTopButtons, 390, 844 - 190),
+          pins: const [driver, pickup],
+        ),
+        isEmpty,
       );
+      // The south edge reaches under the sheet; the points stay above it.
       expect(fit.southwest.latitude, lessThan(59.33));
     });
   });

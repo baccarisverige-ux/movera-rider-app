@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/realtime/call_events.dart';
 import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
@@ -284,6 +285,10 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
                 Text(context.l10n.reportReceiptIssueBody),
                 const SizedBox(height: 14),
                 TextField(
+                  keyboardAppearance: MoveraKeyboard.appearance,
+                  autocorrect: MoveraKeyboard.autocorrect,
+                  enableSuggestions: MoveraKeyboard.enableSuggestions,
+                  textInputAction: MoveraKeyboard.action,
                   key: const ValueKey<String>('receipt-dispute-detail'),
                   controller: detail,
                   minLines: 2,

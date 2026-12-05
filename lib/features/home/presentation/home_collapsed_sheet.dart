@@ -11,12 +11,9 @@ extension _HomeCollapsedSheet on _HomeState {
     required Widget detailContent,
   }) {
     final promotion = _promotion;
-    // Owner 2026-12-03: the pill floats in the same place at every sheet
-    // position, 31 pt above the screen bottom as on main, at least 8 pt
-    // above the home indicator (HomeSheetScroll.barGap). `sheetHeight` is the visible sheet (this Stack's top is its
-    // top); the bar is laid out 62 pt tall (52 item + 2 x 5 hitSlop).
+    // The tab bar floats on Home's root Stack (Fable step 4, see
+    // home_tab_bar.dart); the content still ends above it.
     final inset = MediaQuery.paddingOf(context).bottom;
-    final barTop = sheetHeight - HomeSheetScroll.barGap(inset) - ResSize.h * 62;
     // The sheet's content ends just above the pill's visible top (the bar is
     // drawn at 84% from its bottom edge), after a soft fade.
     final contentEnd =
@@ -37,7 +34,12 @@ extension _HomeCollapsedSheet on _HomeState {
       key: const ValueKey('home-sheet-surface'),
       decoration: HomeSheetEdge.decoration,
       child: HorizontalSwipe(
-        onSwipeLeft: _openPayment,
+        // Step 6: the sheet swipe selects Payment through the tab state,
+        // not while Where to? or a route flow is open (as before).
+        onSwipeLeft: () {
+          if (_destinationSheetOpen || _routeFlowOpen) return;
+          _selectTab(HomeTabs.payment);
+        },
         child: SafeArea(
           top: false,
           child: Stack(
@@ -143,59 +145,6 @@ extension _HomeCollapsedSheet on _HomeState {
                                 ),
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: ResSize.w * 30,
-                right: ResSize.w * 30,
-                // Owner 2026-12-03 (floating pill clip): the same place at
-                // every sheet position, floating above the home indicator.
-                top: barTop,
-                child: Transform.scale(
-                  scale: 0.84,
-                  alignment: Alignment.bottomCenter,
-                  // Owner 2026-12-03: a frosted, slightly transparent 3D
-                  // pill at every sheet position. Its own layer so the blur
-                  // and the lens repaint without the sheet.
-                  child: RepaintBoundary(
-                    child: FrostedTabBarSurface(
-                      key: const ValueKey('home-tab-bar-surface'),
-                      radius: 32,
-                      // UI-4: the vertical padding is passed to the items as
-                      // hitSlop, so the targets reach the bar's edges.
-                      padding: EdgeInsets.symmetric(horizontal: ResSize.w * 4),
-                      child: LiquidGlassNavRow(
-                        selectedIndex: HomeTabs.home,
-                        floatingFraction: 1,
-                        hitSlop: ResSize.h * 5,
-                        itemHeight: ResSize.h * 52,
-                        entries: [
-                          LiquidGlassNavEntry(
-                            iconAsset: AppAssets.solarHome,
-                            label: context.l10n.navHome,
-                            onTap: () => _animateHomeSheetTo(
-                              SheetOffset.absolute(_sheetMinPixels),
-                            ),
-                          ),
-                          LiquidGlassNavEntry(
-                            iconAsset: AppAssets.solarWallet,
-                            label: context.l10n.navPayment,
-                            onTap: _openPayment,
-                          ),
-                          LiquidGlassNavEntry(
-                            iconAsset: AppAssets.solarCalendar,
-                            label: context.l10n.navScheduleTab,
-                            onTap: () => unawaited(_openSchedule()),
-                          ),
-                          LiquidGlassNavEntry(
-                            iconAsset: AppAssets.solarUser,
-                            label: context.l10n.navAccount,
-                            onTap: _openAccount,
                           ),
                         ],
                       ),

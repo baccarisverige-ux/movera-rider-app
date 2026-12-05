@@ -116,7 +116,6 @@ class _RiderNameScreenState extends State<RiderNameScreen> {
               controller: _first,
               focusNode: _firstFocus,
               hint: context.l10n.firstName,
-              autofillHints: const [AutofillHints.givenName],
               onSubmitted: (_) => _lastFocus.requestFocus(),
             ),
             if (_error != null) AuthErrorText(_error!),
@@ -128,7 +127,6 @@ class _RiderNameScreenState extends State<RiderNameScreen> {
               focusNode: _lastFocus,
               hint: context.l10n.lastName,
               textInputAction: TextInputAction.done,
-              autofillHints: const [AutofillHints.familyName],
               // rider-u78: first (40) + space + last stays within the
               // profile's 80 characters.
               maxLength: RiderProfileData.maxNameLength - 41,

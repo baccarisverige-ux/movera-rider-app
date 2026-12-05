@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
+import 'package:movera_rider/core/maps/fit_in_rect.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 
 /// The strip of map above the fully opened sheet, under the status bar.
@@ -25,53 +26,54 @@ double selectRideMaxSheetHeight(MediaQueryData media) {
   return maxH < minH + 64 ? minH + 64 : maxH;
 }
 
-/// D-009: bounds that frame [pickup] and [destination] inside a map of
-/// [mapHeight] whose bottom [bottomObstruction] pixels are covered by the
-/// sheet and whose top [topObstruction] pixels sit under the search bar.
-/// google_maps_flutter only takes one uniform padding, so the covered bands
-/// are reserved by stretching the bounds south and north.
+/// D-009: bounds that frame [pickup] and [destination] (and the road's
+/// [route] points) in the part of a [mapWidth] x [mapHeight] map that the
+/// sheet ([bottomObstruction] px at the bottom) and the address bar
+/// ([topObstruction] px at the top) leave free, with room for the pins and
+/// their time bubbles ([selectRideMarkerRoom]).
 ///
-/// Owner round 4: [route] (the road line's points, when known) widens the
-/// bounds so a road that bulges past the straight line stays on screen, and
-/// [edgePadding] leaves room for the time bubbles drawn above the pins
-/// (about 110 x 56 px, anchored at their bottom centre).
+/// Rider job 3 (Fable step 2a): exact landing. The bounds are the whole
+/// map's view ([viewportBoundsFor]); pass them to fitBounds with the
+/// returned padding (0). The caller passes the sheet height of the stop
+/// it frames for; the full stop uses the middle stop's (see
+/// select_ride.dart).
 ({GeoPoint southwest, GeoPoint northeast, double padding}) selectRideCameraFit({
   required GeoPoint pickup,
   required GeoPoint destination,
+  required double mapWidth,
   required double mapHeight,
   required double bottomObstruction,
   double topObstruction = 0,
   List<GeoPoint> route = const [],
-  double edgePadding = selectRideEdgePadding,
 }) {
-  var south = math.min(pickup.latitude, destination.latitude);
-  var north = math.max(pickup.latitude, destination.latitude);
-  var west = math.min(pickup.longitude, destination.longitude);
-  var east = math.max(pickup.longitude, destination.longitude);
-  for (final point in route) {
-    south = math.min(south, point.latitude);
-    north = math.max(north, point.latitude);
-    west = math.min(west, point.longitude);
-    east = math.max(east, point.longitude);
-  }
-  final bottom = math.max(bottomObstruction, 0.0);
-  final top = math.max(topObstruction, 0.0);
-  // R-007: with the sheet up only a strip of map is left; the full edge
-  // padding on both sides of it left almost nothing, so the bounds were
-  // stretched ~6x and a long route (city -> airport) shrank to a dot. The
-  // padding gives way to at most a fifth of the visible strip each side.
-  final visible = math.max(mapHeight - bottom - top, 1.0);
-  final padding = math.min(edgePadding, math.max(visible * 0.2, 12.0));
-  final usable = math.max(visible - 2 * padding, visible * 0.4);
-  final span = north - south;
-  final stretchedSouth = south - span * (bottom / usable);
-  final stretchedNorth = north + span * (top / usable);
+  final bounds = viewportBoundsFor(
+    points: [pickup, destination, ...route],
+    viewport: Size(mapWidth, mapHeight),
+    covered: EdgeInsets.only(
+      top: math.max(topObstruction, 0.0),
+      bottom: math.max(bottomObstruction, 0.0),
+    ),
+    markerRoom: selectRideMarkerRoom,
+  );
   return (
-    southwest: GeoPoint(math.max(stretchedSouth, -85.0), west),
-    northeast: GeoPoint(math.min(stretchedNorth, 85.0), east),
-    padding: padding,
+    southwest: bounds.southwest,
+    northeast: bounds.northeast,
+    padding: 0.0,
   );
 }
+
+/// Rider job 3 (Fable): the sheet height the camera frames for at a stop
+/// of [sheet] px. The full stop has no framing of its own: it keeps the
+/// middle stop's, so middle <-> full sends no camera command.
+double selectRideFramingSheet({
+  required double sheet,
+  required double middle,
+}) => math.min(sheet, middle);
+
+/// Room a pin needs around its ground point: the time bubble above it
+/// (RouteTimeMarker, anchor 0.94: "Arrive by 23:48" about 130 x 80 with the
+/// pin; "8 min" about 57 x 79), so 65 each side, 80 above, 6 below.
+const EdgeInsets selectRideMarkerRoom = EdgeInsets.fromLTRB(65, 80, 65, 6);
 
 /// Room kept around the route on Select Ride: the time bubble above a pin
 /// is about 110 px wide and 56 px tall, so half its width plus a margin.

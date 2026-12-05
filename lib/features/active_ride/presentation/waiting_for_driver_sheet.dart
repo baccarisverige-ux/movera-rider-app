@@ -64,28 +64,26 @@ extension _WaitingSheet on _WaitingForDriverState {
     required double start,
     required Widget child,
   }) {
-    return AnimatedBuilder(
-      animation: _sheetController,
-      builder: (context, child) {
-        final open = _openness(media);
-        final t = Curves.easeOutCubic.transform(
-          ((open - start) / (1 - start)).clamp(0.0, 1.0),
-        );
-        return IgnorePointer(
-          ignoring: open < 0.5,
-          child: ExcludeSemantics(
-            excluding: open < 0.5,
-            child: Opacity(
-              opacity: t,
-              child: Transform.translate(
-                offset: Offset(0, 14 * (1 - t)),
-                child: child,
-              ),
-            ),
-          ),
-        );
-      },
-      child: child,
+    // job-rider-sheet-drag (owner 2026-12-03): the fade follows the sheet
+    // as a FadeTransition (repaint only, no rebuild per drag frame); the
+    // pointer/semantics gate flips only when the half-open mark is crossed.
+    double reveal() => Curves.easeOutCubic.transform(
+      ((_openness(media) - start) / (1 - start)).clamp(0.0, 1.0),
+    );
+    return ValueListenableBuilder<bool>(
+      valueListenable: _revealOpen,
+      builder: (context, open, child) => IgnorePointer(
+        ignoring: !open,
+        child: ExcludeSemantics(excluding: !open, child: child),
+      ),
+      child: FadeTransition(
+        opacity: SheetDrivenValue(_sheetController, reveal),
+        child: SheetDrivenShift(
+          value: SheetDrivenValue(_sheetController, reveal),
+          distance: 14,
+          child: child,
+        ),
+      ),
     );
   }
 
@@ -166,6 +164,10 @@ extension _WaitingSheet on _WaitingForDriverState {
     return SingleChildScrollView(
       // The sheet's own scroll controller, so the drag is shared.
       primary: true,
+      // job-rider-sheet-drag (owner 2026-12-04 "gets stuck"): the drag
+      // counts from the finger-down point, so the sheet does not lose the
+      // first 18 px (touch slop) and trail the finger for the whole drag.
+      dragStartBehavior: DragStartBehavior.down,
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

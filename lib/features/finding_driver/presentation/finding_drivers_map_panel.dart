@@ -190,23 +190,48 @@ extension _FindingDriversMapPanel on _FindingDriversState {
             _destinationPosition,
           ];
       if (points.isEmpty) return;
-      final mapHeight = _popupOn ? media.size.height : media.size.height - 300;
-      // The popup card (about 190) or the part of the resting sheet below
-      // the map's edge.
+      final mapHeight = media.size.height;
+      // The popup card (about 190), else the sheet where it rests now
+      // (owner reference 2026-12-04: map padding = sheet height).
+      final sheetNow = _sheetController.hasClient
+          ? _sheetController.metrics?.offset
+          : null;
       final bottom = _popupOn
           ? media.padding.bottom + 24 + 200
-          : math.max(0.0, _minSheet(media) - 300);
+          : math.min(sheetNow ?? _smallSheet(media), media.size.height * 0.75);
+      debugRouteFits++;
+      debugLastFitBottom = bottom;
       final fit = findingRouteFit(
         points: points,
         viewportHeight: mapHeight,
         topObstruction: media.padding.top + 64,
         bottomObstruction: bottom,
       );
+      // Owner build 52 ("the zoom in/out is not perfect"): one eased move of
+      // a fixed 400 ms (reference: ~350-400 ms ease) instead of the
+      // platform's own animateCamera timing.
+      final size = mapViewOf(controller).size;
+      final pose = size == null
+          ? null
+          : tiltedFitCamera(
+              southwest: fit.bounds.southwest,
+              northeast: fit.bounds.northeast,
+              width: size.width,
+              height: size.height,
+              padding: fit.padding,
+              maxZoom: routeFitMaxZoom,
+              tilted: false,
+            );
       unawaited(
-        controller
-            .animateCamera(
-              CameraUpdate.newLatLngBounds(fit.bounds, fit.padding),
-            )
+        (pose != null
+                ? easeCameraTo(
+                    controller,
+                    pose,
+                    duration: const Duration(milliseconds: 400),
+                  )
+                : controller.animateCamera(
+                    CameraUpdate.newLatLngBounds(fit.bounds, fit.padding),
+                  ))
             .catchError((Object _) {}),
       );
     });
@@ -284,6 +309,10 @@ extension _FindingDriversMapPanel on _FindingDriversState {
     return SingleChildScrollView(
       // N4: the sheet's own scroll controller, so the drag is shared.
       primary: true,
+      // job-rider-sheet-drag (owner 2026-12-04 "gets stuck"): the drag
+      // counts from the finger-down point, so the sheet does not lose the
+      // first 18 px (touch slop) and trail the finger for the whole drag.
+      dragStartBehavior: DragStartBehavior.down,
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -324,7 +353,13 @@ extension _FindingDriversMapPanel on _FindingDriversState {
             ),
           ],
           const SizedBox(height: 12),
-          SearchProgressLine(value: progress),
+          // job-rider-sheet-drag: only the line follows the 1 s tick.
+          ValueListenableBuilder<int>(
+            valueListenable: _tick,
+            builder: (context, _, _) => SearchProgressLine(
+              value: (_match.elapsedSeconds / 90).clamp(0.08, 0.86),
+            ),
+          ),
           const SizedBox(height: 14),
           // "Höj ditt bud": one small closed row while the raise step is
           // active (as before); "Snabbare upphämtning" is popup only.
@@ -365,12 +400,21 @@ extension _FindingDriversMapPanel on _FindingDriversState {
           ],
           const SizedBox(height: 16),
           // Owner 2026-11-30: the cards as a Smart Stack (safety first).
-          SearchingCardStack(
-            key: const ValueKey('finding-card-stack'),
-            cards: sheet.shown,
-            lang: lang,
-            autoAdvanceSeconds: sheet.autoAdvanceSeconds,
-            onAction: _cardAction,
+          // Owner 2026-12-03: Movera Race plays inside the game card.
+          KeyedSubtree(
+            key: _raceCardStackKey,
+            child: MoveraRaceInCard(
+              race: _race,
+              stackKey: _raceCardStackKey,
+              stack: SearchingCardStack(
+                key: const ValueKey('finding-card-stack'),
+                cards: sheet.shown,
+                lang: lang,
+                autoAdvanceSeconds: sheet.autoAdvanceSeconds,
+                swipeBlocked: _race.capturing,
+                onAction: _cardAction,
+              ),
+            ),
           ),
         ],
       ),

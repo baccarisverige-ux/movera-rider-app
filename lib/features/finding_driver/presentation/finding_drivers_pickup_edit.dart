@@ -53,7 +53,9 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
       if (!mounted) return;
       _pulseStep = (_pulseStep + 1) % 4;
       _loadMapBits();
-      setState(() {});
+      // job-rider-sheet-drag: the pulse repaints the map only, never the
+      // whole screen (it ran every 400 ms, also mid-drag).
+      _mapBits.value++;
     });
   }
 
@@ -375,18 +377,18 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
   }
 
   /// v0.18.192 (owner 2026-11-30): the game closes itself when a driver
-  /// accepts.
+  /// accepts (Movera Race in the card, owner 2026-12-03).
   void _syncGameActive() {
     final on = _match.matchCount == 0 && !_leaving;
-    if (_gameActive.value == on) return;
+    if (on || !_race.open) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _gameActive.value = on;
+      if (mounted) _race.close();
     });
   }
 
   /// The Smart Stack card buttons (contract.json#searchingSheet.stack):
   /// safety -> Safety Kit, payment -> pay in the car info, places -> Saved
-  /// places, game -> Movera Park. The round quick actions row is gone
+  /// places, game -> Movera Race inside the card. The round quick actions row is gone
   /// (owner 2026-11-30; the Safety Kit button stays on the map).
   void _cardAction(String id) {
     switch (id) {
@@ -410,7 +412,12 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
           ),
         );
       case 'game':
-        unawaited(showMoveraParkGame(context, active: _gameActive));
+        _race.openGame(
+          frontIsGame: moveraRaceFrontIsGame(
+            _raceCardStackKey,
+            SearchingSheetSettings.current.shown.map((c) => c.id).toList(),
+          ),
+        );
     }
   }
 }

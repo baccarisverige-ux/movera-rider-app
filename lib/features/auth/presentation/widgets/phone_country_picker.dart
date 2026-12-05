@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:movera_rider/shared/widgets/country_flag.dart';
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/auth/domain/phone_country.dart';
@@ -115,10 +116,13 @@ class _PhoneCountrySheetState extends State<PhoneCountrySheet> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: TextField(
+                      keyboardAppearance: MoveraKeyboard.appearance,
+                      autocorrect: MoveraKeyboard.autocorrect,
+                      enableSuggestions: MoveraKeyboard.enableSuggestions,
                       key: const ValueKey('phone-country-search'),
                       controller: _query,
                       focusNode: _focus,
-                      textInputAction: TextInputAction.search,
+                      textInputAction: MoveraKeyboard.action,
                       style: AuthText.input().copyWith(fontSize: 15),
                       cursorColor: AuthColors.ink,
                       decoration: InputDecoration(

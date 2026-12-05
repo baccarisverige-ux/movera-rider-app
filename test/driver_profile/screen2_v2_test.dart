@@ -215,7 +215,7 @@ void main() {
   });
   tearDown(() => L10n.use('en'));
 
-  testWidgets('1: the sheet is full width, 28 px top, soft upward shadow', (
+  testWidgets('1: the sheet is full width, 12 px top, soft upward shadow', (
     tester,
   ) async {
     await _pumpWaiting(tester);
@@ -225,7 +225,8 @@ void main() {
     final box = tester.widget<DecoratedBox>(sheet).decoration as BoxDecoration;
     expect(
       box.borderRadius,
-      const BorderRadius.vertical(top: Radius.circular(28)),
+      // Owner 2026-12-04 (reference): straight top, small 12 pt curve.
+      const BorderRadius.vertical(top: Radius.circular(12)),
     );
     expect(box.boxShadow!.single.offset.dy, lessThan(0));
   });

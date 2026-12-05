@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/api/api_error.dart';
@@ -372,12 +373,15 @@ class _RefundChoicePageState extends State<RefundChoicePage> {
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: TextField(
+        keyboardAppearance: MoveraKeyboard.appearance,
+        autocorrect: MoveraKeyboard.autocorrect,
+        enableSuggestions: MoveraKeyboard.enableSuggestions,
+        textInputAction: MoveraKeyboard.action,
         key: ValueKey(key),
         controller: controller,
         enabled: !_sending,
         keyboardType: keyboard,
         textCapitalization: caps,
-        autocorrect: false,
         onChanged: (_) {
           if (_checked || _error != null) {
             setState(() => _error = null);

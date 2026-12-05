@@ -120,34 +120,37 @@ extension _HomeMapControls on _HomeState {
     Curve curve = MoveraCurves.open,
   }) => _sheetCtl.animateTo(target, duration: duration, curve: curve);
 
-  /// Opens a bottom-bar tab over Home. A horizontal swipe on that page
-  /// hands back the neighbouring tab's index, so the rider can slide
-  /// Home → Payment → Account and back without tapping. Schedule ride is a
-  /// booking flow, not a page, so the swipe skips it (NAV-5).
-  void _openTab(int first) {
-    unawaited(
-      _runRouteFlow(
-        () => _withParkedHomeMap<void>(() async {
-          var current = HomeTabs.home;
-          int? next = first;
-          while (next != null && next != HomeTabs.home && mounted) {
-            final forward = next > current;
-            current = next;
-            final page = HomeTabPage(
-              tab: next,
-              child: next == HomeTabs.payment
-                  ? walletAndPaymentsScreen(initialTab: 1)
-                  : const AccountHomePage(),
-            );
-            next = await Navigator.of(context).push<int>(
-              forward
-                  ? RightToLeftTransition(page)
-                  : LeftToRightTransition(page),
-            );
-          }
-        }),
-      ),
-    );
+  /// Selects a bottom tab (owner 2026-12-04, one still bar; Fable step 5).
+  /// No route is pushed: Home's tab layer shows Payment or Account under
+  /// the one bar. The tab already shown: Home moves the sheet to its low
+  /// stop, the others do nothing. While a tab shows, Home's map is parked
+  /// (one session from leaving Home to coming back).
+  void _selectTab(int tab) {
+    if (tab == _tab.value) {
+      if (tab == HomeTabs.home) {
+        _animateHomeSheetTo(SheetOffset.absolute(_sheetMinPixels));
+      }
+      return;
+    }
+    if (tab == HomeTabs.schedule) return;
+    final from = _tab.value;
+    _tab.value = tab;
+    // A tab change is a screen change (tracking, as a route change was).
+    moveraNavigationEpoch.value += 1;
+    RestartWatch.touch();
+    CrashBreadcrumbs.instance.route(switch (tab) {
+      HomeTabs.payment => 'tab_payment',
+      HomeTabs.account => 'tab_account',
+      _ => 'home',
+    });
+    if (from == HomeTabs.home) {
+      final session = _tabSession = Completer<void>();
+      unawaited(_withParkedHomeMap<void>(() => session.future));
+    } else if (tab == HomeTabs.home) {
+      final session = _tabSession;
+      _tabSession = null;
+      if (session != null && !session.isCompleted) session.complete();
+    }
   }
 
   /// Owner round 3: how far the map rises with the sheet: a third of the

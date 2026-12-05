@@ -1,11 +1,8 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/config/searching_sheet_settings.dart';
-import 'package:movera_rider/features/finding_driver/presentation/searching/movera_park_game.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_card_stack.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -193,38 +190,4 @@ void main() {
     expect(key.currentState!.index, 0);
     expect(key.currentState!.autoRunning, isFalse);
   });
-
-  testWidgets(
-    'Movera Park: 3-2-1, the car drives, a tap scores, closes when a driver accepts',
-    (tester) async {
-      var closed = 0;
-      final key = GlobalKey<MoveraParkGameState>();
-      Widget game(bool active) => _app(
-        SizedBox(
-          height: 420,
-          child: MoveraParkGame(
-            key: key,
-            random: math.Random(1),
-            active: active,
-            onClose: () => closed++,
-          ),
-        ),
-      );
-      await tester.pumpWidget(game(true));
-      expect(find.text('3'), findsOneWidget);
-      expect(key.currentState!.phase, ParkPhase.countdown);
-      await tester.pump(const Duration(milliseconds: 3200));
-      await tester.pump(const Duration(milliseconds: 16));
-      expect(key.currentState!.phase, ParkPhase.driving);
-      key.currentState!.freezeDriving(key.currentState!.spot);
-      await tester.tap(find.byKey(const ValueKey('park-tap-area')));
-      await tester.pump();
-      expect(key.currentState!.lastPoints, 100);
-      expect(find.text('Perfekt!'), findsOneWidget);
-      expect(find.text('Poäng 100'), findsOneWidget);
-      await tester.pumpWidget(game(false));
-      await tester.pump();
-      expect(closed, 1);
-    },
-  );
 }

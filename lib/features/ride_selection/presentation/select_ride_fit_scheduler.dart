@@ -68,6 +68,11 @@ class RouteFitScheduler {
     } finally {
       _flying = false;
     }
+    if (!_again) {
+      final landed = _landed;
+      _landed = null;
+      landed?.complete();
+    }
     if (_again && !_disposed) {
       final forced = _againForced;
       _again = false;
@@ -76,8 +81,23 @@ class RouteFitScheduler {
     }
   }
 
+  /// Completes once no flight runs and none is queued.
+  Future<void> whenIdle() async {
+    while (_flying && !_disposed) {
+      await (_landed ??= Completer<void>()).future;
+    }
+  }
+
+  Completer<void>? _landed;
+
+  /// The camera stopped short of the framing it was flying (a finger
+  /// stopped it): the next request flies it again.
+  void forgetFraming() => _lastKey = null;
+
   void dispose() {
     _disposed = true;
+    _landed?.complete();
+    _landed = null;
     _settled?.cancel();
     _settled = null;
   }

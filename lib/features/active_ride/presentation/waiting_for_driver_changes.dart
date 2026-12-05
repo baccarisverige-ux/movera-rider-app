@@ -291,8 +291,10 @@ extension _WaitingChanges on _WaitingForDriverState {
   /// Room the map keeps clear at the bottom: the resting sheet, but never so
   /// much that the route shrinks to a sliver when the sheet is fully up.
   double _cameraClearance(MediaQueryData media) {
-    final resting = _settledSheet ?? _minSheet(media);
-    return math.min(resting, media.size.height * 0.6);
+    final resting = _settledSheet.value ?? _minSheet(media);
+    // Rider job 3 (Fable): the resting stop's height; the full stop is
+    // framed as the middle one (cameraMiddleSheet).
+    return resting;
   }
 
   /// Low stop: the handle and one compact row (ETA, driver, plate).
@@ -300,11 +302,21 @@ extension _WaitingChanges on _WaitingForDriverState {
 
   /// Owner 2026-11-23: + the approved panel animation's slot (96 + 8 px)
   /// at the top, so the driver card shows as before.
-  double _minSheet(MediaQueryData media) => 494 + media.padding.bottom;
+  ///
+  /// Owner reference 2026-12-04: the middle stop is 60.2 % of the screen
+  /// and the top stop at most 86.8 % (as on SEARCH), never lower than the
+  /// approved panel (494 + inset).
+  double _minSheet(MediaQueryData media) => math.max(
+    494 + media.padding.bottom,
+    media.size.height * SearchSheetStops.mid,
+  );
 
   double _maxSheet(MediaQueryData media) {
     final minH = _minSheet(media);
-    final maxH = media.size.height - media.padding.top - 72;
+    final maxH = math.min(
+      media.size.height * SearchSheetStops.high,
+      media.size.height - media.padding.top - 72,
+    );
     final screenMax = maxH < minH + 48 ? minH + 48 : maxH;
     // The full stop ends where the content does: no empty white space.
     final content = _contentHeight;

@@ -15,22 +15,26 @@ extension _WaitingCompactRow on _WaitingForDriverState {
       top: _WaitingForDriverState._handleHeight,
       left: 0,
       right: 0,
-      child: AnimatedBuilder(
-        animation: _sheetController,
-        builder: (context, child) {
-          final open = _openness(media);
-          final t = Curves.easeOutCubic.transform(
-            (1 - open / 0.6).clamp(0.0, 1.0),
-          );
+      // job-rider-sheet-drag (owner 2026-12-03): FadeTransition (repaint
+      // only); the in-tree and tap gates flip only when crossed.
+      child: ValueListenableBuilder<bool>(
+        valueListenable: _compactOn,
+        builder: (context, on, child) {
           // Out of the tree while hidden, so it never doubles the header.
-          if (t <= 0.01) return const SizedBox.shrink();
-          return IgnorePointer(
-            ignoring: t < 0.5,
-            child: Opacity(
-              opacity: t,
-              child: Transform.translate(
-                offset: Offset(0, -8 * (1 - t)),
-                child: child,
+          if (!on) return const SizedBox.shrink();
+          double shown() => Curves.easeOutCubic.transform(
+            (1 - _openness(media) / 0.6).clamp(0.0, 1.0),
+          );
+          return ValueListenableBuilder<bool>(
+            valueListenable: _compactTappable,
+            builder: (context, tappable, child) =>
+                IgnorePointer(ignoring: !tappable, child: child),
+            child: FadeTransition(
+              opacity: SheetDrivenValue(_sheetController, shown),
+              child: SheetDrivenShift(
+                value: SheetDrivenValue(_sheetController, shown),
+                distance: -8,
+                child: child!,
               ),
             ),
           );

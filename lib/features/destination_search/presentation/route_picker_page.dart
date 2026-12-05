@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/home/application/home_places_controller.dart';
 import 'package:movera_rider/features/home/presentation/widgets/saved_places_row.dart';
@@ -668,6 +669,9 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
+              keyboardAppearance: MoveraKeyboard.appearance,
+              autocorrect: MoveraKeyboard.autocorrect,
+              enableSuggestions: MoveraKeyboard.enableSuggestions,
               key: ValueKey(
                 field == 'stop'
                     ? 'route-picker-field-stop-$stop'
@@ -682,7 +686,10 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
                 if (!active) _activate(field, stop: stop);
               },
               onChanged: active ? _onTyped : null,
-              textInputAction: TextInputAction.search,
+              // Owner 2026-12-04 target keyboard: capital first letter,
+              // "done" return key (still chooses the first row).
+              textCapitalization: MoveraKeyboard.addressCapitalization,
+              textInputAction: MoveraKeyboard.addressAction,
               onSubmitted: (_) => _chooseFirstRow(),
               style: _t(16.5, color: locked ? _muted : _ink),
               cursorColor: _accent,
@@ -1393,9 +1400,20 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     // step would then open its sheet over the screen the rider went back to.
     return PopScope(
       canPop: !_finishing,
-      child: Scaffold(
-        backgroundColor: split == null ? Colors.white : Colors.transparent,
-        body: SafeArea(
+      // Owner 2026-12-04 (grey keyboard, black corners): from the Where to?
+      // bar / Later the page was see-through even when open. The Scaffold
+      // shrinks its body above the keyboard, so nothing was painted behind
+      // the iOS 26 glass keyboard (the opaque route hides Home): black, and
+      // the keyboard sampled it as grey. See-through only while it moves.
+      child: AnimatedBuilder(
+        animation: split?.animation ?? kAlwaysCompleteAnimation,
+        builder: (context, child) => Scaffold(
+          backgroundColor: split == null || split.animation.isCompleted
+              ? Colors.white
+              : Colors.transparent,
+          body: child,
+        ),
+        child: SafeArea(
           top: split == null,
           bottom: false,
           child: Stack(

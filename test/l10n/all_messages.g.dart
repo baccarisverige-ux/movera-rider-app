@@ -289,6 +289,14 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'cancelledNoFee': l.cancelledNoFee,
   'freeRuleHours': l.freeRuleHours(37),
   'cancelFreeChained': l.cancelFreeChained,
+  'driveGameFilbyteHint': l.driveGameFilbyteHint,
+  'driveGameStart': l.driveGameStart,
+  'driveGameWin': l.driveGameWin,
+  'driveGameCrash': l.driveGameCrash,
+  'driveGameBest': l.driveGameBest('<score>'),
+  'driveGameCoins': l.driveGameCoins('<coins>'),
+  'raceName': l.raceName,
+  'raceClose': l.raceClose,
   'dpTripsSince': l.dpTripsSince('<trips>', '<year>'),
   'dpSince': l.dpSince('<month>'),
   'dpTrips': l.dpTrips,
@@ -1838,13 +1846,6 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'payInCarInfoTitle': l.payInCarInfoTitle,
   'payInCarInfoBody': l.payInCarInfoBody,
   'payInCarInfoOk': l.payInCarInfoOk,
-  'parkGameHint': l.parkGameHint,
-  'parkGameScore': l.parkGameScore('<score>'),
-  'parkGamePerfect': l.parkGamePerfect,
-  'parkGameGood': l.parkGameGood,
-  'parkGameMiss': l.parkGameMiss,
-  'parkGameAgain': l.parkGameAgain,
-  'parkGameClose': l.parkGameClose,
   'waitRowFree': l.waitRowFree('<time>'),
   'waitRowPaid': l.waitRowPaid('<time>', '<price>'),
   'dmHeader': l.dmHeader,
@@ -2073,6 +2074,8 @@ const messagePlaceholders = <String, List<String>>{
   'cancelledFeeCharged': ['amount'],
   'cancelledNoShowFee': ['amount'],
   'freeRuleHours': [],
+  'driveGameBest': ['score'],
+  'driveGameCoins': ['coins'],
   'dpTripsSince': ['trips', 'year'],
   'dpSince': ['month'],
   'dpFromDriver': ['name'],
@@ -2276,7 +2279,6 @@ const messagePlaceholders = <String, List<String>>{
   'scCancelScheduledNote': ['window', 'amount'],
   'bumpSliderHint': ['amount'],
   'searchPayInCarLine': ['price'],
-  'parkGameScore': ['score'],
   'waitRowFree': ['time'],
   'waitRowPaid': ['time', 'price'],
   'arrivedSubtitle': ['name'],
@@ -2881,6 +2883,22 @@ class _Exhaustive implements AppLocalizations {
   String freeRuleHours(int count) => '';
   @override
   String get cancelFreeChained => '';
+  @override
+  String get driveGameFilbyteHint => '';
+  @override
+  String get driveGameStart => '';
+  @override
+  String get driveGameWin => '';
+  @override
+  String get driveGameCrash => '';
+  @override
+  String driveGameBest(String score) => '';
+  @override
+  String driveGameCoins(String coins) => '';
+  @override
+  String get raceName => '';
+  @override
+  String get raceClose => '';
   @override
   String dpTripsSince(String trips, String year) => '';
   @override
@@ -5979,20 +5997,6 @@ class _Exhaustive implements AppLocalizations {
   String get payInCarInfoBody => '';
   @override
   String get payInCarInfoOk => '';
-  @override
-  String get parkGameHint => '';
-  @override
-  String parkGameScore(String score) => '';
-  @override
-  String get parkGamePerfect => '';
-  @override
-  String get parkGameGood => '';
-  @override
-  String get parkGameMiss => '';
-  @override
-  String get parkGameAgain => '';
-  @override
-  String get parkGameClose => '';
   @override
   String waitRowFree(String time) => '';
   @override

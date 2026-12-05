@@ -36,39 +36,6 @@
   "@payInCarInfoOk": {
     "description": "Close button of the pay in the car info sheet."
   },
-  "parkGameHint": "Tap to stop the car in the green spot",
-  "@parkGameHint": {
-    "description": "Movera Park: the hint under the countdown."
-  },
-  "parkGameScore": "Score {score}",
-  "@parkGameScore": {
-    "description": "Movera Park: the score top right.",
-    "placeholders": {
-      "score": {
-        "type": "String"
-      }
-    }
-  },
-  "parkGamePerfect": "Perfect!",
-  "@parkGamePerfect": {
-    "description": "Movera Park: stopped on the spot."
-  },
-  "parkGameGood": "Nice!",
-  "@parkGameGood": {
-    "description": "Movera Park: close to the spot."
-  },
-  "parkGameMiss": "Try again",
-  "@parkGameMiss": {
-    "description": "Movera Park: far from the spot."
-  },
-  "parkGameAgain": "Play again",
-  "@parkGameAgain": {
-    "description": "Movera Park: start the next round."
-  },
-  "parkGameClose": "Close",
-  "@parkGameClose": {
-    "description": "Movera Park: close the game."
-  },
   "waitRowFree": "Free waiting {time}",
   "@waitRowFree": {
     "description": "Owner 2026-11-30 arrived sheet: the waiting row while the free minutes count down (m:ss).",

@@ -173,6 +173,21 @@ void main() {
       expect(_target(pose)[1], closeTo(18.0701, 0.0002));
     });
 
+    test('rider job 3: a fit across the 180° meridian keeps its corners '
+        '(the short way round, not the whole world)', () async {
+      mapViewOf(fake)
+        ..size = const Size(390, 700)
+        ..tiltWithZoom = false;
+      // Fiji: west corner at 179.80 E, east corner at 179.85 W.
+      await maps.fitBounds(
+        const GeoPoint(-17.30, 179.80),
+        const GeoPoint(-17.20, -179.85),
+      );
+      final pose = fake.poses.single;
+      expect(_target(pose)[1].abs(), greaterThan(179.7));
+      expect(_zoom(pose), greaterThan(8));
+    });
+
     test('without a known viewport the plain bounds fit is kept', () async {
       await maps.fitBounds(
         const GeoPoint(59.3293, 18.0686),

@@ -1,0 +1,44 @@
+{
+  "driveGameFilbyteHint": "Swipe left/right · avoid cars · take coins",
+  "@driveGameFilbyteHint": {
+    "description": "Hint bar at the bottom of game 1."
+  },
+  "driveGameStart": "Start",
+  "@driveGameStart": {
+    "description": "Start button of a driving game."
+  },
+  "driveGameWin": "Well driven!",
+  "@driveGameWin": {
+    "description": "Game 1 end banner when the time ran out without a crash."
+  },
+  "driveGameCrash": "Crash!",
+  "@driveGameCrash": {
+    "description": "Game 1 end banner after hitting a car."
+  },
+  "driveGameBest": "Best: {score}",
+  "@driveGameBest": {
+    "description": "Best score kept on this phone.",
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "driveGameCoins": "{coins} coins",
+  "@driveGameCoins": {
+    "description": "Coins taken in game 1.",
+    "placeholders": {
+      "coins": {
+        "type": "String"
+      }
+    }
+  },
+  "raceName": "Movera Race",
+  "raceClose": "Close the game",
+  "@raceName": {
+    "description": "Owner 2026-12-03: the Movera Park game's name, the brand name \"Movera Race\" in every language."
+  },
+  "@raceClose": {
+    "description": "Close button of the game inside the card (back to the card)."
+  }
+}

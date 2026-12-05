@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:movera_rider/shared/widgets/country_flag.dart';
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -426,13 +427,15 @@ class AuthPhoneField extends StatelessWidget {
     final current = country ?? PhoneCountries.sweden;
     final onChanged = onCountryChanged;
     return TextField(
+      keyboardAppearance: MoveraKeyboard.appearance,
+      autocorrect: MoveraKeyboard.autocorrect,
+      enableSuggestions: MoveraKeyboard.enableSuggestions,
       key: const ValueKey('auth-phone-field'),
       controller: controller,
       focusNode: focusNode,
       autofocus: autofocus,
       keyboardType: TextInputType.phone,
       textInputAction: TextInputAction.done,
-      autofillHints: const [AutofillHints.telephoneNumber],
       inputFormatters: [
         // rider-30: before the filter drops the '+'.
         NationalNumberFormatter(country: current, onCountry: onChanged),
@@ -532,7 +535,7 @@ class AuthTextField extends StatelessWidget {
     required this.controller,
     required this.focusNode,
     required this.hint,
-    this.textInputAction = TextInputAction.next,
+    this.textInputAction = MoveraKeyboard.action,
     this.onSubmitted,
     this.autofillHints,
     this.maxLength = 40,
@@ -551,6 +554,9 @@ class AuthTextField extends StatelessWidget {
     return AuthInputShell(
       focusNode: focusNode,
       child: TextField(
+        keyboardAppearance: MoveraKeyboard.appearance,
+        autocorrect: MoveraKeyboard.autocorrect,
+        enableSuggestions: MoveraKeyboard.enableSuggestions,
         controller: controller,
         focusNode: focusNode,
         textCapitalization: TextCapitalization.words,

@@ -146,8 +146,12 @@ void main() {
       'Add money for faster pickup',
       findRichText: true,
     );
+    // Owner build 52 (2026-12-04): the sheet no longer jumps to the top
+    // when the raise row appears; it rests on its low stop. Pull it up by
+    // its text first (not the handle), then down, then up again.
+    await tester.drag(row, const Offset(0, -400));
+    await tester.pump(const Duration(milliseconds: 600));
     final before = tester.getRect(row);
-    // Pull the sheet down by its text (not the handle), then back up.
     await tester.drag(row, const Offset(0, 220));
     await tester.pump(const Duration(milliseconds: 600));
     final down = tester.getRect(row);

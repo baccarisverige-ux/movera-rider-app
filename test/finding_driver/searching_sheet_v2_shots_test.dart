@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -15,7 +14,6 @@ import 'package:movera_rider/features/active_ride/presentation/waiting_fee_count
 import 'package:movera_rider/features/driver_profile/presentation/driver_on_way_card.dart';
 import 'package:movera_rider/features/messages/domain/chat_options.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
-import 'package:movera_rider/features/finding_driver/presentation/searching/movera_park_game.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_card_stack.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
 import 'package:movera_rider/features/finding_driver/presentation/upgrade_offer.dart';
@@ -82,7 +80,6 @@ const _assets = [
   'assets/images/searching/card_places.jpg',
   'assets/images/searching/card_game.jpg',
   'assets/images/searching/popup_clock.jpg',
-  'assets/images/searching/park_car.png',
 ];
 
 Widget _app(Widget body) => MaterialApp(
@@ -264,25 +261,6 @@ void main() {
       _app(_sheet([..._top(), stack()], top: 70)),
       'stack-3d-transition-sv',
       before: () async => stackKey.currentState!.showTransition(0.45),
-    );
-    final gameKey = GlobalKey<MoveraParkGameState>();
-    await shoot(
-      tester,
-      _app(
-        Positioned(
-          left: 12,
-          right: 12,
-          bottom: 46,
-          height: 420,
-          child: MoveraParkGame(
-            key: gameKey,
-            random: math.Random(3),
-            onClose: () {},
-          ),
-        ),
-      ),
-      'game-playing-sv',
-      before: () async => gameKey.currentState!.freezeDriving(0.45),
     );
     final now = DateTime.now();
     final quote = UpgradeQuote.fromJson({

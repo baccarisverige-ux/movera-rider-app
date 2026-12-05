@@ -10,6 +10,7 @@ import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/core/config/rider_zones_controller.dart';
+import 'package:movera_rider/features/ride_selection/presentation/ride_price_roll.dart';
 import 'package:movera_rider/features/ride_selection/presentation/checking_area_view.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
@@ -30,6 +31,7 @@ import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 import 'package:movera_rider/features/active_ride/presentation/route_change_flow.dart'
     show routeStopMarkers;
+import 'package:movera_rider/core/maps/map_camera_motion.dart';
 import 'package:movera_rider/core/maps/map_owners.dart';
 import 'package:movera_rider/core/maps/route_polyline.dart';
 import 'package:movera_rider/features/ride_booking/application/trip_route_line.dart';
@@ -56,6 +58,7 @@ import 'package:movera_rider/features/ride_selection/domain/nearby_car.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_fit_scheduler.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
+import 'package:movera_rider/features/ride_selection/presentation/select_ride_map_owner.dart';
 import 'package:movera_rider/features/ride_selection/presentation/widgets/select_ride_route_canvas.dart';
 import 'package:movera_rider/core/config/zone_clock.dart';
 import 'package:movera_rider/features/scheduled_rides/application/stockholm_schedule.dart';
@@ -315,10 +318,34 @@ class _SelectRideState extends State<SelectRide>
   MediaQueryData? _media;
   double? _settledStop;
 
-  late final RouteFitScheduler _fits = RouteFitScheduler(plan: _routeFitPlan);
+  late final RouteFitScheduler _fits = RouteFitScheduler(
+    plan: () => _routeFitPlan(),
+  );
 
   /// True while a finger moves the sheet (web overlay waits for settle).
   bool _sheetDragging = false;
+
+  /// Rider job 3 (Fable step 2c): a finger is on the sheet. A drag of the
+  /// ride list is the sheet's own (DraggableScrollableSheet); its stop is
+  /// guessed from the first move after the finger lifts.
+  bool _sheetFingerDown = false;
+  double? _liftExtent;
+
+  /// The stop the camera started for at the lift (null: none guessed).
+  double? _guessedStop;
+
+  /// A finger stopped a slide fit: the camera re-frames after the lift.
+  bool _cameraStoppedByFinger = false;
+
+  /// The screen snapped the sheet itself at this lift (header, handle).
+  bool _snapStartedAtLift = false;
+
+  /// A camera move that goes with the sheet was started since the last
+  /// finger down (a finger then stops it).
+  bool _slideFitStarted = false;
+
+  /// Fires when the sheet has not moved for a frame after a guessed lift.
+  Timer? _sheetRest;
 
   /// The rider's promotion (admin panel), shown on top of the list.
   RiderPromotion? get _promotion => AppScope.instance.promotion.active;
@@ -540,7 +567,7 @@ class _SelectRideState extends State<SelectRide>
     // shown is the price of the route booked.
     final stops = await _routeStops();
     if (!mounted) return;
-    await _selection.loadQuotes(
+    final round = _selection.loadQuotes(
       stops: stops,
       generation: generation,
       pickup: _quotePickupLabel,
@@ -552,7 +579,16 @@ class _SelectRideState extends State<SelectRide>
       ),
       pickupPoint: _geoPoint(_pickupPosition),
       destinationPoint: _geoPoint(widget.destinationPosition),
+      // Step 1c: each answered batch shows at once. The controller calls
+      // this only while this round is the current one.
+      onProgress: () {
+        if (mounted) setState(() {});
+      },
     );
+    // Rider job 7 idea 1: one rebuild as the round starts, so the tiles
+    // see which rides are being priced (isQuoting) and show the shimmer.
+    setState(() {});
+    await round;
     if (!mounted) return;
     unawaited(_refreshRoadRoute()); // v0.18.167: the quote's Google route
     // v0.18.44 §67: a drop-off too close to the pickup is not a ride; the
@@ -611,6 +647,7 @@ class _SelectRideState extends State<SelectRide>
     _expiryRequote?.cancel();
     _busyRequote?.cancel();
     _fits.dispose();
+    _sheetRest?.cancel();
     _selection.catalogChanges?.removeListener(_onCatalogChanged);
     if (_ownsSelection) _selection.dispose();
     _sheetSlide.removeListener(_syncSheetOverlay);
@@ -749,65 +786,6 @@ class _SelectRideState extends State<SelectRide>
   /// frames the route for that stop, so the map moves with the sheet
   /// instead of after it.
   double? _fitSlideTarget;
-
-  RouteFitPlan? _routeFitPlan() {
-    if (!mounted) return null;
-    final pickup = _pickupPosition;
-    final destination = widget.destinationPosition;
-    final media = MediaQuery.of(context);
-    final samePoint =
-        (pickup.latitude - destination.latitude).abs() < 0.00008 &&
-        (pickup.longitude - destination.longitude).abs() < 0.00008;
-    if (samePoint) {
-      return (
-        key: 'point|${pickup.latitude}|${pickup.longitude}',
-        move: () => AppScope.instance.maps.animateCamera(
-          GeoPoint(pickup.latitude, pickup.longitude),
-          zoom: 14.4,
-        ),
-      );
-    }
-    // D-009: the map sits behind the (initially expanded) sheet, so frame
-    // both pins in the part of the map the sheet leaves visible.
-    final minSheet = _minSheet(media);
-    final slide = _fitSlideTarget ?? _sheetSlide.value;
-    final sheetHeight = minSheet + (_maxSheet(media) - minSheet) * slide;
-    final fit = selectRideCameraFit(
-      pickup: GeoPoint(pickup.latitude, pickup.longitude),
-      destination: GeoPoint(destination.latitude, destination.longitude),
-      mapHeight: media.size.height - minSheet,
-      bottomObstruction: sheetHeight - minSheet,
-      // Owner round 4: the search bar at the top and the road's own
-      // points, so neither the line nor a time bubble is cut.
-      topObstruction: media.padding.top + _searchBarObstruction,
-      route: [
-        for (final p in _roadRoutePoints ?? const <LatLng>[])
-          GeoPoint(p.latitude, p.longitude),
-      ],
-    );
-    return (
-      // What decides the framing: the points, the road and the sheet's
-      // height to ~10 px (a settle lands within a few px of its stop).
-      key: [
-        pickup.latitude,
-        pickup.longitude,
-        destination.latitude,
-        destination.longitude,
-        identityHashCode(_roadRoutePoints),
-        media.size.width.round(),
-        media.size.height.round(),
-        media.padding.top.round(),
-        ((sheetHeight - minSheet) / 10).round(),
-      ].join('|'),
-      // The map may be gone or not laid out yet; the scheduler keeps the
-      // camera where it is and flies again on the next request.
-      move: () => AppScope.instance.maps.fitBounds(
-        fit.southwest,
-        fit.northeast,
-        padding: fit.padding,
-      ),
-    );
-  }
 
   /// G25: the map kept under the next stage (native) is this screen's again.
   void _onKeptMapResumed() {
@@ -1389,32 +1367,40 @@ class _SelectRideState extends State<SelectRide>
                 split,
                 media,
                 const ValueKey('categories-split-sheet'),
-                DraggableScrollableSheet(
-                  key: const ValueKey('select-ride-sheet'),
-                  controller: _sheetController,
-                  initialChildSize: _fractionOf(_midSheet(media), media),
-                  minChildSize: _fractionOf(minSheet, media),
-                  maxChildSize: _fractionOf(_maxSheet(media), media),
-                  snap: true,
-                  snapSizes: [_fractionOf(_midSheet(media), media)],
-                  snapAnimationDuration: MoveraMotion.of(
-                    context,
-                    MoveraDurations.large,
-                  ),
-                  builder: (context, scroll) => PointerInterceptor(
-                    child: Material(
-                      color: Colors.white,
-                      elevation: 18,
-                      shadowColor: const Color(
-                        0xFF162C36,
-                      ).withValues(alpha: 0.16),
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(28),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: NotificationListener<ScrollNotification>(
-                        onNotification: (n) => _onSheetScroll(n, media),
-                        child: _sheetBody(media, scroll),
+                NotificationListener<DraggableScrollableNotification>(
+                  onNotification: (n) => _onSheetExtent(n, media),
+                  child: DraggableScrollableSheet(
+                    key: const ValueKey('select-ride-sheet'),
+                    controller: _sheetController,
+                    initialChildSize: _fractionOf(_midSheet(media), media),
+                    minChildSize: _fractionOf(minSheet, media),
+                    maxChildSize: _fractionOf(_maxSheet(media), media),
+                    snap: true,
+                    snapSizes: [_fractionOf(_midSheet(media), media)],
+                    snapAnimationDuration: MoveraMotion.of(
+                      context,
+                      MoveraDurations.large,
+                    ),
+                    builder: (context, scroll) => Listener(
+                      onPointerDown: (_) => _onSheetPointerDown(),
+                      onPointerUp: (_) => _onSheetPointerUp(),
+                      onPointerCancel: (_) => _onSheetPointerUp(),
+                      child: PointerInterceptor(
+                        child: Material(
+                          color: Colors.white,
+                          elevation: 18,
+                          shadowColor: const Color(
+                            0xFF162C36,
+                          ).withValues(alpha: 0.16),
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(28),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: NotificationListener<ScrollNotification>(
+                            onNotification: (n) => _onSheetScroll(n, media),
+                            child: _sheetBody(media, scroll),
+                          ),
+                        ),
                       ),
                     ),
                   ),

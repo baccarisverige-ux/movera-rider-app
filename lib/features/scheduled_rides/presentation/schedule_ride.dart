@@ -1,4 +1,5 @@
 import 'package:dotted_line/dotted_line.dart';
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -580,6 +581,9 @@ class _ScheduleRideState extends State<ScheduleRide> {
         ),
         Expanded(
           child: TextField(
+            keyboardAppearance: MoveraKeyboard.appearance,
+            autocorrect: MoveraKeyboard.autocorrect,
+            enableSuggestions: MoveraKeyboard.enableSuggestions,
             controller: controller,
             onChanged: (value) {
               setState(() {
@@ -588,9 +592,13 @@ class _ScheduleRideState extends State<ScheduleRide> {
               });
               _suggester.type(value);
             },
-            textInputAction: controller == _dropoffController
-                ? TextInputAction.done
-                : TextInputAction.next,
+            textInputAction: MoveraKeyboard.action,
+            // Owner 2026-12-04 (done key everywhere): done on the pickup still
+            // moves on to the drop-off without closing the keyboard, as the
+            // old next key did.
+            onEditingComplete: controller == _dropoffController
+                ? null
+                : () => FocusScope.of(context).nextFocus(),
             style: GoogleFonts.poppins(
               color: _scheduleInk,
               fontSize: 13.5,

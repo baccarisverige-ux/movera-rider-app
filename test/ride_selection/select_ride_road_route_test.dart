@@ -222,6 +222,86 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  // Rider job 3 (Fable): once the sheet has rested, a road line that
+  // answers later gets the normal flight, not the sheet's 360 ms move.
+  testWidgets('a road that answers after a sheet snap rested gets the normal '
+      'flight', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final routing = RoutingService(
+      api: ApiClient(
+        client: InProcessMockClient(),
+        env: const AppEnv(
+          flavor: AppFlavor.test,
+          apiBaseUrl: 'https://t.invalid',
+        ),
+      ),
+      allowPublicRoadFallback: true,
+      isWeb: true,
+      publicRoad: (from, to, {timeout = Duration.zero}) async {
+        await Future<void>.delayed(const Duration(seconds: 3));
+        return road;
+      },
+    );
+    RoutingService.defaultProvider = () => routing;
+    final durations = <Duration?>[];
+    final maps = AppScope.instance.maps;
+    maps.debugOnFitBounds = (_, _, _) =>
+        durations.add(maps.debugLastFitDuration);
+    addTearDown(() {
+      maps
+        ..debugOnFitBounds = null
+        ..detach(owner: MapOwners.selectRide);
+    });
+    final selection = RideSelectionController();
+    addTearDown(selection.dispose);
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: nav,
+        home: const Scaffold(body: Text('road-home')),
+      ),
+    );
+    nav.currentState!.push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: AppRoutes.selectRide),
+        builder: (_) => SelectRide(
+          pickupAddress: 'Klockarvägen, Bårsta',
+          destinationAddress: 'Södertälje centrum',
+          pickupPosition: pickup,
+          destinationPosition: destination,
+          pickupAlreadyConfirmed: true,
+          selection: selection,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    final map = _FakeMap();
+    maps.attach(map, owner: MapOwners.selectRide);
+    // The rider snaps the sheet down with the header and it rests.
+    final handle = find.byKey(const ValueKey('select-ride-sheet-handle'));
+    await tester.fling(handle, const Offset(0, 120), 1500);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(durations, isNotEmpty, reason: 'the snap moved the camera');
+    expect(durations.last, const Duration(milliseconds: 360));
+    durations.clear();
+
+    // The road answers after the rest.
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(casing(tester)!.points.length, road.length, reason: 'road drawn');
+    expect(durations, isNotEmpty, reason: 'the road re-frames');
+    expect(durations, everyElement(isNull), reason: 'the normal flight');
+
+    nav.currentState!.pop();
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   // Owner N2: without OSRM the server answers /routes with its straight
   // estimate (two points). The line is then only the direct line; the map
   // says so, as the trip map does, instead of passing it off as the road.

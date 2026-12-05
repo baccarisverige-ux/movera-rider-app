@@ -213,6 +213,21 @@ jobs:
           check LAContext NSFaceIDUsageDescription
           exit "$missing"
 
+      - name: Keyboard stays the iOS 26 glass keyboard (no UIDesignRequiresCompatibility)
+        run: |
+          set -euo pipefail
+          # Owner 2026-12-04: the compatibility key turned the keyboard into the old flat grey one with a tall strip.
+          xcodebuild -version
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "iphoneos SDK: $sdk"
+          if [ "${sdk%%.*}" -lt 26 ]; then
+            echo "::error::iphoneos SDK $sdk is older than 26 (no iOS 26 glass keyboard)."; exit 1
+          fi
+          plist=build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app/Info.plist
+          if plutil -p "$plist" | grep -q UIDesignRequiresCompatibility; then
+            echo "::error::Built Info.plist contains UIDesignRequiresCompatibility (old flat keyboard)."; exit 1
+          fi
+
       - name: "2. Sign for the App Store (certificate + profile from the API key)"
         env:
           TEAM_ID: ${{ steps.bundle.outputs.team_id }}

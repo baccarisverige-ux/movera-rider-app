@@ -1,3 +1,5 @@
+import 'package:movera_rider/shared/widgets/keyboard_white_underlay.dart';
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/app/di.dart';
@@ -81,44 +83,50 @@ class _RideCompletedAddTipState extends State<RideCompletedAddTip> {
     String? error;
     final amount = await showDialog<Money>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setLocal) => AlertDialog(
-          semanticLabel: context.l10n.tipCustomAmount,
-          title: Text(context.l10n.tipCustomAmount),
-          content: TextField(
-            key: const ValueKey('tip-custom-field'),
-            controller: field,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              suffixText: currencySymbol(max.currency),
-              helperText: context.l10n.tipMax(formatMoney(max)),
-              errorText: error,
+      builder: (dialogContext) => KeyboardWhiteUnderlay(
+        child: StatefulBuilder(
+          builder: (dialogContext, setLocal) => AlertDialog(
+            semanticLabel: context.l10n.tipCustomAmount,
+            title: Text(context.l10n.tipCustomAmount),
+            content: TextField(
+              keyboardAppearance: MoveraKeyboard.appearance,
+              autocorrect: MoveraKeyboard.autocorrect,
+              enableSuggestions: MoveraKeyboard.enableSuggestions,
+              textInputAction: MoveraKeyboard.action,
+              key: const ValueKey('tip-custom-field'),
+              controller: field,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                suffixText: currencySymbol(max.currency),
+                helperText: context.l10n.tipMax(formatMoney(max)),
+                errorText: error,
+              ),
             ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(context.l10n.cancel),
+              ),
+              TextButton(
+                key: const ValueKey('tip-custom-ok'),
+                onPressed: () {
+                  final whole = int.tryParse(field.text.trim());
+                  if (whole == null || whole < 1) {
+                    setLocal(() => error = context.l10n.tipAmountNotAllowed);
+                    return;
+                  }
+                  final money = Money(whole * per, max.currency);
+                  if (money.amountMinor > max.amountMinor) {
+                    setLocal(() => error = context.l10n.tipAboveMax);
+                    return;
+                  }
+                  Navigator.of(dialogContext).pop(money);
+                },
+                child: Text(context.l10n.gotIt),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(context.l10n.cancel),
-            ),
-            TextButton(
-              key: const ValueKey('tip-custom-ok'),
-              onPressed: () {
-                final whole = int.tryParse(field.text.trim());
-                if (whole == null || whole < 1) {
-                  setLocal(() => error = context.l10n.tipAmountNotAllowed);
-                  return;
-                }
-                final money = Money(whole * per, max.currency);
-                if (money.amountMinor > max.amountMinor) {
-                  setLocal(() => error = context.l10n.tipAboveMax);
-                  return;
-                }
-                Navigator.of(dialogContext).pop(money);
-              },
-              child: Text(context.l10n.gotIt),
-            ),
-          ],
         ),
       ),
     );

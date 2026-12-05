@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/rider_error_kind.dart';
@@ -215,6 +216,10 @@ class _ContactChangePageState extends State<ContactChangePage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               TextField(
+                keyboardAppearance: MoveraKeyboard.appearance,
+                autocorrect: MoveraKeyboard.autocorrect,
+                enableSuggestions: MoveraKeyboard.enableSuggestions,
+                textInputAction: MoveraKeyboard.action,
                 key: const ValueKey('contact-value'),
                 controller: _value,
                 enabled: !sent && !_busy,
@@ -256,6 +261,10 @@ class _ContactChangePageState extends State<ContactChangePage> {
                 ),
                 const SizedBox(height: 8),
                 TextField(
+                  keyboardAppearance: MoveraKeyboard.appearance,
+                  autocorrect: MoveraKeyboard.autocorrect,
+                  enableSuggestions: MoveraKeyboard.enableSuggestions,
+                  textInputAction: MoveraKeyboard.action,
                   key: const ValueKey('contact-code'),
                   controller: _code,
                   enabled: !_busy,

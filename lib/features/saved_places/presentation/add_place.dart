@@ -1,3 +1,4 @@
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/saved_places/application/current_address.dart';
@@ -276,6 +277,11 @@ class _AddPlaceState extends State<AddPlace> {
                             20.height,
                             SpStyle.label(context.l10n.spName),
                             TextField(
+                              keyboardAppearance: MoveraKeyboard.appearance,
+                              autocorrect: MoveraKeyboard.autocorrect,
+                              enableSuggestions:
+                                  MoveraKeyboard.enableSuggestions,
+                              textInputAction: MoveraKeyboard.action,
                               controller: _nameController,
                               enabled: slot == null,
                               style: SpStyle.text(),
@@ -289,6 +295,11 @@ class _AddPlaceState extends State<AddPlace> {
                               onTap: _pickLocation,
                               child: IgnorePointer(
                                 child: TextField(
+                                  keyboardAppearance: MoveraKeyboard.appearance,
+                                  autocorrect: MoveraKeyboard.autocorrect,
+                                  enableSuggestions:
+                                      MoveraKeyboard.enableSuggestions,
+                                  textInputAction: MoveraKeyboard.action,
                                   controller: _locationController,
                                   style: SpStyle.text(),
                                   decoration: SpStyle.underline(

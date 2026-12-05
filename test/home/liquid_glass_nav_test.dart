@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/app/screen_scale.dart';
@@ -10,15 +12,31 @@ Future<void> _pump(
   required List<String> taps,
   double floating = 1,
   bool reduceMotion = false,
+  bool Function()? paymentCanOpen,
+  bool parentSelects = true,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
+  // Schedule is an action entry (opens its own page, never selected), as in
+  // the app; Payment can be gated by [paymentCanOpen].
+  // Fable step 5: like Home, the parent selects the tapped tab (a selecting
+  // entry); the lens then moves once to it.
+  var selected = 0;
+  late StateSetter rebuild;
+  const labels = ['Home', 'Payment', 'Schedule', 'Account'];
   LiquidGlassNavEntry entry(String icon, String label) => LiquidGlassNavEntry(
     iconAsset: icon,
     label: label,
-    onTap: () => taps.add(label),
+    onTap: () {
+      taps.add(label);
+      if (parentSelects && label != 'Schedule') {
+        rebuild(() => selected = labels.indexOf(label));
+      }
+    },
+    selects: label != 'Schedule',
+    canOpen: label == 'Payment' ? paymentCanOpen : null,
   );
   await tester.pumpWidget(
     MoveraScreenUtilInit(
@@ -34,14 +52,20 @@ Future<void> _pump(
             alignment: Alignment.bottomCenter,
             child: SizedBox(
               width: 360,
-              child: LiquidGlassNavRow(
-                floatingFraction: floating,
-                entries: [
-                  entry(AppAssets.solarHome, 'Home'),
-                  entry(AppAssets.solarWallet, 'Payment'),
-                  entry(AppAssets.solarCalendar, 'Schedule'),
-                  entry(AppAssets.solarUser, 'Account'),
-                ],
+              child: StatefulBuilder(
+                builder: (context, setState) {
+                  rebuild = setState;
+                  return LiquidGlassNavRow(
+                    selectedIndex: selected,
+                    floatingFraction: floating,
+                    entries: [
+                      entry(AppAssets.solarHome, 'Home'),
+                      entry(AppAssets.solarWallet, 'Payment'),
+                      entry(AppAssets.solarCalendar, 'Schedule'),
+                      entry(AppAssets.solarUser, 'Account'),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -95,7 +119,7 @@ void main() {
         reason: 'the page opens once the lens has travelled',
       );
 
-      await tester.pump(LiquidGlassNavRow.openDelay);
+      await tester.pump(LiquidGlassNavRow.actionDelayMax);
       expect(taps, ['Schedule']);
       await tester.pumpAndSettle();
       expect(_state(tester).position, closeTo(2, 0.01));
@@ -221,8 +245,10 @@ void main() {
         }
       }
       await gesture.up();
-      // Where the finger was let go (the nearest tab), never Home here.
-      final target = s.parked!;
+      // Where the finger was let go (the nearest tab), never Home here: the
+      // parent selects it (Schedule waits as an action).
+      await tester.pump(Duration.zero);
+      final target = s.pending ?? s.widget.selectedIndex;
       expect(target, speed > 0 ? greaterThan(1) : isIn([1, 2]));
       var frames = 0;
       var peak = 0.0;
@@ -248,7 +274,7 @@ void main() {
         final s = _state(tester);
         final from = tester.getCenter(find.text(right ? 'Home' : 'Account'));
         if (!right) {
-          // Park on Account first so the lens starts there at rest.
+          // Slide to Account first so the lens starts there at rest.
           final g = await tester.startGesture(
             tester.getCenter(find.text('Home')),
           );
@@ -265,7 +291,8 @@ void main() {
           await tester.pump(const Duration(milliseconds: 16));
         }
         await gesture.up();
-        final target = s.parked ?? 0;
+        await tester.pump(Duration.zero);
+        final target = s.pending ?? s.widget.selectedIndex;
         var frames = 0;
         var peak = 0.0;
         while (frames < 40) {
@@ -304,7 +331,7 @@ void main() {
       await _pump(tester, taps: taps);
       final payment = tester.getRect(find.byType(PremiumBottomNavItem).at(1));
       await tester.tapAt(Offset(payment.left + dx, payment.center.dy));
-      await tester.pump(LiquidGlassNavRow.openDelay);
+      await tester.pump();
       await tester.pumpAndSettle();
       expect(taps, [dx < 0 ? 'Home' : 'Payment']);
     });
@@ -332,12 +359,16 @@ void main() {
     final payment = tester.getRect(find.byType(PremiumBottomNavItem).at(1));
     // 2 px inside Payment's slot, next to the magnified Home tab.
     await tester.tapAt(Offset(payment.left + 2, payment.center.dy));
-    await tester.pump(LiquidGlassNavRow.openDelay);
+    await tester.pump();
     await tester.pumpAndSettle();
     expect(taps, ['Payment']);
   });
 
-  testWidgets('glass colours are unchanged', (tester) async {
+  // Owner 2026-12-04: the inside of the glass is lighter; the rim, the
+  // rainbow edge, the shadow and the sizes stay as they were.
+  testWidgets('glass fill is soft grey (option C), rim and shadow unchanged', (
+    tester,
+  ) async {
     await _pump(tester, taps: []);
     final boxes = tester
         .widgetList<DecoratedBox>(
@@ -348,16 +379,53 @@ void main() {
     final gradient =
         boxes.firstWhere((d) => d.gradient != null).gradient! as LinearGradient;
     expect(gradient.colors, [
-      Colors.white.withValues(alpha: 0.70 * 0.9),
-      const Color(0xFFE8ECEF).withValues(alpha: 0.45 * 0.9),
-      const Color(0xFFD9DFE4).withValues(alpha: 0.55 * 0.9),
+      const Color(0xFFEEEFF1).withValues(alpha: 0.9),
+      const Color(0xFFE6E7EA).withValues(alpha: 0.98 * 0.9),
+      const Color(0xFFE3E4E8).withValues(alpha: 0.98 * 0.9),
     ]);
+    // Lighter than before at every stop (more white, more opaque).
+    expect(gradient.colors[0].a, greaterThan(0.70 * 0.9));
+    expect(gradient.colors[1].a, greaterThan(0.45 * 0.9));
+    expect(gradient.colors[2].a, greaterThan(0.55 * 0.9));
+    final lens = tester.getSize(_lens);
+    expect(lens.width, closeTo(84, 0.5), reason: 'size unchanged');
+    expect(lens.height, closeTo(56, 0.5), reason: 'size unchanged');
     final shadow = boxes.firstWhere((d) => d.boxShadow != null).boxShadow!;
     expect(shadow.first.color, Colors.black.withValues(alpha: 0.16));
     expect(shadow.first.blurRadius, 16);
     expect(shadow.first.offset, const Offset(0, 6));
     final rim = boxes.firstWhere((d) => d.border != null).border! as Border;
     expect(rim.top.color, Colors.white.withValues(alpha: 0.9));
+    expect(rim.top.width, 1);
+    expect(kGlassRimColors, const [
+      Color(0x00FFFFFF),
+      Color(0x5500C2FF),
+      Color(0x55FF4FD8),
+      Color(0x55FFD24F),
+      Color(0x00FFFFFF),
+      Color(0x4400C2FF),
+      Color(0x00FFFFFF),
+    ]);
+    // The coloured rim is painted ON TOP of the fill (inside it), so the
+    // lighter fill never covers or fades it.
+    final fill = find.descendant(
+      of: _lens,
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is DecoratedBox &&
+            (w.decoration as BoxDecoration).gradient != null &&
+            (w.decoration as BoxDecoration).border == null,
+      ),
+    );
+    expect(
+      find.descendant(
+        of: fill.first,
+        matching: find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter != null,
+        ),
+      ),
+      findsOneWidget,
+    );
   });
 
   for (final f in [1.0, 0.5, 0.0]) {
@@ -414,67 +482,217 @@ void main() {
     },
   );
 
-  testWidgets('a slide parks the lens on the nearest tab and opens nothing', (
-    tester,
-  ) async {
-    final taps = <String>[];
-    await _pump(tester, taps: taps);
-    final from = tester.getCenter(find.text('Home'));
-    final to = tester.getCenter(find.text('Account'));
-    final gesture = await tester.startGesture(from);
-    await gesture.moveBy(const Offset(20, 0));
-    await gesture.moveTo(to);
-    await tester.pump();
-    // The lens trails the finger through a stiff spring.
-    for (var i = 0; i < 12; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-    expect(_state(tester).lift, 1);
-    expect(_state(tester).position, closeTo(3, 0.3));
-    await gesture.up();
-    await tester.pump(LiquidGlassNavRow.openDelay);
-    await tester.pumpAndSettle();
-    expect(taps, isEmpty, reason: 'a slide never opens a tab');
-    expect(_state(tester).parked, 3);
-    expect(_state(tester).position, closeTo(3, 0.01));
-    expect(_state(tester).lift, 1);
-
-    // Nothing happens while it waits.
-    await tester.pump(const Duration(seconds: 5));
-    expect(_state(tester).parked, 3);
-
-    // A tap on the ready tab opens it at once.
-    await tester.tap(find.text('Account'));
-    await tester.pump();
-    expect(taps, ['Account']);
-    await tester.pumpAndSettle();
-  });
-
-  testWidgets(
-    'parked on Payment, a tap on Schedule moves the glass there and opens it',
-    (tester) async {
+  // Owner 2026-12-04 (TestFlight 51): sliding the glass onto a tab and
+  // releasing must open that tab, like a tap.
+  for (final target in ['Payment', 'Schedule', 'Account']) {
+    testWidgets('a slide from Home released on $target opens $target', (
+      tester,
+    ) async {
       final taps = <String>[];
       await _pump(tester, taps: taps);
       final gesture = await tester.startGesture(
         tester.getCenter(find.text('Home')),
       );
       await gesture.moveBy(const Offset(20, 0));
-      await gesture.moveTo(tester.getCenter(find.text('Payment')));
+      await gesture.moveTo(tester.getCenter(find.text(target)));
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
       await gesture.up();
-      await tester.pumpAndSettle();
-      expect(_state(tester).parked, 1);
-
-      await tester.tap(find.text('Schedule'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 60));
-      expect(_state(tester).position, inExclusiveRange(1, 2));
-      expect(taps, isEmpty);
-      await tester.pump(LiquidGlassNavRow.openDelay);
-      expect(taps, ['Schedule']);
-      expect(_state(tester).parked, isNull);
+      await tester.pump();
+      expect(taps, [target], reason: 'releasing the glass opens the tab');
       await tester.pumpAndSettle();
-    },
-  );
+    });
+  }
+
+  testWidgets('a slide released back on Home opens nothing', (tester) async {
+    final taps = <String>[];
+    await _pump(tester, taps: taps);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Home')),
+    );
+    await gesture.moveBy(const Offset(20, 0));
+    await gesture.moveTo(tester.getCenter(find.text('Payment')));
+    await gesture.moveTo(tester.getCenter(find.text('Home')));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(taps, isEmpty);
+    expect(_state(tester).position, closeTo(0, 0.01));
+  });
+
+  // Fable step 1b (owner 2026-12-04): a slide whose finger leaves the bar
+  // (more than LiquidGlassNavRow.cancelSlop) cancels like iOS.
+  Future<TestGesture> slideToPayment(WidgetTester tester) async {
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Home')),
+    );
+    await gesture.moveBy(const Offset(20, 0));
+    await gesture.moveTo(tester.getCenter(find.text('Payment')));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    return gesture;
+  }
+
+  Rect bar(WidgetTester tester) =>
+      tester.getRect(find.byType(LiquidGlassNavRow));
+
+  for (final c in [
+    (name: '300 pt above the bar', dy: -300.0, opens: false),
+    (name: '20 pt above the bar', dy: -20.0, opens: true),
+    (name: '60 pt below the bar', dy: 60.0, opens: false),
+  ]) {
+    testWidgets('a slide to Payment lifted ${c.name} '
+        '${c.opens ? 'opens Payment' : 'opens nothing'}', (tester) async {
+      final taps = <String>[];
+      await _pump(tester, taps: taps);
+      final gesture = await slideToPayment(tester);
+      final r = bar(tester);
+      final x = tester.getCenter(find.text('Payment')).dx;
+      final y = c.dy < 0 ? r.top + c.dy : r.bottom + c.dy;
+      await gesture.moveTo(Offset(x, y));
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await tester.pump();
+      await tester.pump();
+      await tester.pumpAndSettle();
+      if (c.opens) {
+        expect(taps, ['Payment']);
+      } else {
+        expect(taps, isEmpty);
+        expect(_state(tester).position, closeTo(0, 0.01));
+      }
+    });
+  }
+
+  testWidgets('finger outside the bar mid-slide: lens heads back to the '
+      'selected tab, and follows again when the finger returns', (
+    tester,
+  ) async {
+    final taps = <String>[];
+    await _pump(tester, taps: taps);
+    final gesture = await slideToPayment(tester);
+    await tester.pumpAndSettle();
+    expect(_state(tester).position, closeTo(1, 0.05));
+    final r = bar(tester);
+    final x = tester.getCenter(find.text('Payment')).dx;
+    await gesture.moveTo(Offset(x, r.top - 40 - 30 /* cancelSlop + 30 */));
+    await tester.pumpAndSettle();
+    expect(
+      _state(tester).position,
+      closeTo(0, 0.05),
+      reason: 'outside the bar the lens returns to Home',
+    );
+    await gesture.moveTo(Offset(x, r.center.dy));
+    await tester.pumpAndSettle();
+    expect(
+      _state(tester).position,
+      closeTo(1, 0.05),
+      reason: 'back inside, the lens follows the finger again',
+    );
+    await gesture.up();
+    await tester.pump();
+    await tester.pumpAndSettle();
+  });
+
+  // Fable step 2 (owner 2026-12-04): no fixed delay. A tab opens on the
+  // touch-up frame; an action entry (Schedule) waits for the lens, at most
+  // LiquidGlassNavRow.actionDelayMax.
+  testWidgets('tap Payment: opens on the next frame, lens still travelling', (
+    tester,
+  ) async {
+    final taps = <String>[];
+    await _pump(tester, taps: taps);
+    await tester.tap(find.text('Payment'));
+    await tester.pump();
+    expect(taps, ['Payment']);
+    // The page opened on the touch-up frame; the lens is still gliding.
+    expect(_state(tester).widget.selectedIndex, 1);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(_state(tester).position, inExclusiveRange(0, 1));
+    expect(taps, ['Payment']);
+    await tester.pumpAndSettle();
+    expect(taps, ['Payment']);
+  });
+
+  testWidgets('slide to Account, hold, lift: opens on the next frame', (
+    tester,
+  ) async {
+    final taps = <String>[];
+    await _pump(tester, taps: taps);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Home')),
+    );
+    await gesture.moveBy(const Offset(20, 0));
+    await gesture.moveTo(tester.getCenter(find.text('Account')));
+    await tester.pumpAndSettle();
+    expect(_state(tester).position, closeTo(3, 0.01));
+    await gesture.up();
+    await tester.pump();
+    expect(taps, ['Account']);
+    await tester.pumpAndSettle();
+    expect(taps, ['Account']);
+  });
+
+  testWidgets('action entry (selects: false) waits for the lens, at most '
+      'actionDelayMax', (tester) async {
+    final taps = <String>[];
+    await _pump(tester, taps: taps);
+    await tester.tap(find.text('Schedule'));
+    await tester.pump();
+    expect(taps, isEmpty, reason: 'not on the touch-up frame');
+    await tester.pump(LiquidGlassNavRow.actionDelayMax);
+    expect(taps, ['Schedule']);
+    await tester.pumpAndSettle();
+    expect(taps, ['Schedule']);
+  });
+
+  testWidgets('action entry with the lens already resting on it opens at '
+      'once', (tester) async {
+    final taps = <String>[];
+    await _pump(tester, taps: taps);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Home')),
+    );
+    await gesture.moveBy(const Offset(20, 0));
+    await gesture.moveTo(tester.getCenter(find.text('Schedule')));
+    await tester.pumpAndSettle();
+    await gesture.up();
+    await tester.pump();
+    expect(taps, ['Schedule']);
+    taps.clear();
+    // Lens rests on Schedule (Home stays showing, nothing covers it).
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text('Schedule'));
+    await tester.pump();
+    expect(taps, ['Schedule']);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('canOpen false: nothing opens and the lens does not move', (
+    tester,
+  ) async {
+    final taps = <String>[];
+    await _pump(tester, taps: taps, paymentCanOpen: () => false);
+    await tester.tap(find.text('Payment'));
+    await tester.pump();
+    for (var i = 0; i < 31; i++) {
+      expect(_state(tester).position, 0);
+      expect(_state(tester).pending, isNull);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pumpAndSettle();
+    expect(taps, isEmpty);
+    expect(_state(tester).position, 0);
+    expect(_state(tester).pending, isNull);
+  });
 
   testWidgets('reduce motion: no lens, the tab opens at once', (tester) async {
     final taps = <String>[];
@@ -504,10 +722,53 @@ void main() {
     await _pump(tester, taps: taps);
     await tester.tap(find.text('Schedule'));
     await tester.pump();
-    await tester.pump(LiquidGlassNavRow.openDelay);
+    await tester.pump(LiquidGlassNavRow.actionDelayMax);
     expect(taps, ['Schedule']);
-    await tester.pump(LiquidGlassNavRow.coverCheck);
+    await tester.pump(LiquidGlassNavRow.actionFallback);
     await tester.pumpAndSettle();
     expect(_state(tester).position, closeTo(0, 0.01));
+  });
+
+  // Owner 2026-12-04 (TestFlight): with the soft-grey fill the selected
+  // icon and label were washed out because the lens was painted over them.
+  testWidgets('the selected icon and label are painted above the glass', (
+    tester,
+  ) async {
+    await _pump(tester, taps: []);
+    final stack = tester.widget<Stack>(
+      find.ancestor(of: _lens, matching: find.byType(Stack)).first,
+    );
+    bool holds(Widget child, Finder f) {
+      final inside = find.descendant(of: find.byWidget(child), matching: f);
+      return inside.evaluate().isNotEmpty;
+    }
+
+    int indexOf(Finder f) => stack.children.indexWhere((c) => holds(c, f));
+    final lensAt = indexOf(_lens);
+    final tabsAt = indexOf(find.text('Home'));
+    expect(lensAt, isNonNegative);
+    expect(tabsAt, greaterThan(lensAt), reason: 'tabs paint over the lens');
+    // The selected label keeps a readable contrast on the soft grey fill.
+    final label = tester.widget<Text>(find.text('Home'));
+    final inherited = DefaultTextStyle.of(tester.element(find.text('Home')));
+    final colour = label.style?.color ?? inherited.style.color!;
+    double channel(double v) {
+      if (v <= 0.03928) return v / 12.92;
+      return math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+    }
+
+    double lum(Color c) {
+      final r = channel(c.r);
+      final g = channel(c.g);
+      final b = channel(c.b);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+
+    final fill = lum(const Color.fromARGB(255, 230, 231, 234));
+    final text = lum(colour);
+    final light = math.max(fill, text) + 0.05;
+    final dark = math.min(fill, text) + 0.05;
+    final ratio = light / dark;
+    expect(ratio, greaterThanOrEqualTo(4.5));
   });
 }

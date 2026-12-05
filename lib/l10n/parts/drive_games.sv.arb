@@ -1,0 +1,10 @@
+{
+  "driveGameFilbyteHint": "Svep vänster/höger · undvik bilar · ta mynt",
+  "driveGameStart": "Starta",
+  "driveGameWin": "Bra kört!",
+  "driveGameCrash": "Krock!",
+  "driveGameBest": "Bästa: {score}",
+  "driveGameCoins": "{coins} mynt",
+  "raceName": "Movera Race",
+  "raceClose": "Stäng spelet"
+}
