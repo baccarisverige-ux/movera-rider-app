@@ -153,10 +153,21 @@ void main() {
     await _settle(tester);
   }
 
+  /// Confirms Plan your ride the way a rider does: the destination's
+  /// suggestion again (the stop already moved the focus there).
+  Future<void> confirmPicker(WidgetTester tester) async {
+    await tester.enterText(find.byType(TextField).last, 'Arlanda Airport');
+    await tester.pump();
+    final pick = find.textContaining(
+      'Stockholm Arlanda Airport',
+      findRichText: true,
+    );
+    await _waitFor(tester, pick, tries: 30);
+    await tester.tap(pick.first);
+  }
+
   Future<void> finishPicker(WidgetTester tester) async {
-    final done = find.byKey(const ValueKey('route-picker-done'));
-    await _waitFor(tester, done, tries: 10);
-    await tester.tap(done);
+    await confirmPicker(tester);
     await _waitFor(tester, find.byType(SelectRide), tries: 40);
     await _settle(tester);
   }
@@ -249,7 +260,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('home-places')));
     await _settle(tester);
     await tester.tap(find.byKey(const ValueKey('places-popup-recent-0')));
-    await _waitFor(tester, find.byType(SelectRide), tries: 60);
+    await _waitFor(tester, find.byType(SelectRide), tries: 200);
+    expect(find.byType(SelectRide), findsOneWidget);
     await _settle(tester);
     final before = tester.widget<SelectRide>(find.byType(SelectRide));
     expect(before.onAddStop, isNotNull);
@@ -315,9 +327,7 @@ void main() {
       await fillNewStop(tester, 'KTH');
       // The rider waited: the kept time is now under the lead time.
       now = now.add(const Duration(hours: 2));
-      final done = find.byKey(const ValueKey('route-picker-done'));
-      await _waitFor(tester, done, tries: 10);
-      await tester.tap(done);
+      await confirmPicker(tester);
       await _waitFor(tester, find.byType(ScheduleDateTimeSelector), tries: 40);
       expect(find.byType(ScheduleDateTimeSelector), findsOneWidget);
       await tester.tap(find.byKey(const Key('schedule-continue')));
