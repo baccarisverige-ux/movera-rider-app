@@ -14,6 +14,8 @@ import 'package:movera_rider/features/ride_selection/presentation/select_ride.da
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 
+import '../fixtures/map_landing.dart';
+
 class _ImmediateQuotes implements QuoteRepository {
   @override
   Future<RideQuote> quote({
@@ -148,19 +150,20 @@ void main() {
       final fit = selectRideCameraFit(
         pickup: pickup,
         destination: destination,
+        mapWidth: 390,
         mapHeight: 496,
         bottomObstruction: 210,
       );
-      expect(fit.northeast.latitude, destination.latitude);
-      expect(fit.northeast.longitude, pickup.longitude);
-      expect(fit.southwest.longitude, destination.longitude);
-      // Only the south edge is stretched, by the covered share of the map.
-      final span = destination.latitude - pickup.latitude;
-      final full = 496 - 2 * fit.padding;
-      final usable = 496 - 210 - 2 * fit.padding;
+      // Rider job 3: exact landing, the whole map's view, padding 0.
+      expect(fit.padding, 0);
       expect(
-        fit.southwest.latitude,
-        closeTo(destination.latitude - span * full / usable, 1e-9),
+        landingProblems(
+          fit: fit,
+          map: const Size(390, 496),
+          free: const Rect.fromLTRB(0, 0, 390, 496 - 210),
+          pins: const [pickup, destination],
+        ),
+        isEmpty,
       );
     });
   });
@@ -170,51 +173,57 @@ void main() {
     const destination = GeoPoint(59.3429, 18.0496);
 
     test('the road route widens the bounds past the straight line', () {
+      const road = [
+        pickup,
+        GeoPoint(59.3300, 18.0900), // a detour east of both pins
+        GeoPoint(59.3500, 18.0600), // and north of the destination
+        destination,
+      ];
       final fit = selectRideCameraFit(
         pickup: pickup,
         destination: destination,
+        mapWidth: 390,
         mapHeight: 496,
         bottomObstruction: 0,
-        route: const [
-          pickup,
-          GeoPoint(59.3300, 18.0900), // a detour east of both pins
-          GeoPoint(59.3500, 18.0600), // and north of the destination
-          destination,
-        ],
+        route: road,
       );
-      expect(fit.northeast.longitude, 18.0900);
-      expect(fit.northeast.latitude, 59.3500);
-      expect(fit.southwest.longitude, destination.longitude);
-      expect(fit.southwest.latitude, pickup.latitude);
+      expect(
+        landingProblems(
+          fit: fit,
+          map: const Size(390, 496),
+          free: const Rect.fromLTRB(0, 0, 390, 496),
+          pins: road,
+          road: road,
+        ),
+        isEmpty,
+      );
     });
 
-    test('the search bar at the top stretches the bounds north', () {
+    test('the search bar at the top keeps the pins and bubbles below it', () {
       final fit = selectRideCameraFit(
         pickup: pickup,
         destination: destination,
+        mapWidth: 390,
         mapHeight: 496,
         bottomObstruction: 0,
         topObstruction: 100,
       );
-      final span = destination.latitude - pickup.latitude;
-      final usable = 496 - 100 - 2 * fit.padding;
       expect(
-        fit.northeast.latitude,
-        closeTo(destination.latitude + span * (100 / usable), 1e-9),
+        landingProblems(
+          fit: fit,
+          map: const Size(390, 496),
+          free: const Rect.fromLTRB(0, 100, 390, 496),
+          pins: const [pickup, destination],
+        ),
+        isEmpty,
       );
-      expect(fit.southwest.latitude, pickup.latitude);
     });
 
-    test('the padding leaves room for a time bubble beside the edge', () {
-      final fit = selectRideCameraFit(
-        pickup: pickup,
-        destination: destination,
-        mapHeight: 496,
-        bottomObstruction: 0,
-      );
-      // Half of a ~110 px bubble plus a margin.
-      expect(fit.padding, greaterThanOrEqualTo(70));
-      expect(fit.padding, selectRideEdgePadding);
+    test('room is kept for a time bubble beside and above a pin', () {
+      // Half of a ~130 px bubble, and the bubble's height above the pin.
+      expect(selectRideMarkerRoom.left, greaterThanOrEqualTo(65));
+      expect(selectRideMarkerRoom.right, greaterThanOrEqualTo(65));
+      expect(selectRideMarkerRoom.top, greaterThanOrEqualTo(80));
     });
   });
 
@@ -228,26 +237,24 @@ void main() {
       final fit = selectRideCameraFit(
         pickup: pickup,
         destination: arlanda,
+        mapWidth: 390,
         mapHeight: 373,
         bottomObstruction: 160,
         topObstruction: 76,
       );
-      const visible = 373 - 160 - 76;
-      // The padding gives way so the route keeps most of the strip.
-      expect(fit.padding, lessThanOrEqualTo(visible * 0.2 + 1e-9));
-      final span = arlanda.latitude - pickup.latitude;
-      final fitted = fit.northeast.latitude - fit.southwest.latitude;
-      // Before: the bounds were stretched ~6.3x (zoom ~6, route a dot).
-      expect(fitted / span, lessThan(4.5));
-      // The route's own pixels sit between the search bar and the sheet.
-      final pxPerDeg = (373 - 2 * fit.padding) / fitted;
-      final routeTop =
-          fit.padding + (fit.northeast.latitude - arlanda.latitude) * pxPerDeg;
-      final routeBottom =
-          fit.padding + (fit.northeast.latitude - pickup.latitude) * pxPerDeg;
-      expect(routeTop, greaterThanOrEqualTo(76 - 1e-6));
-      expect(routeBottom, lessThanOrEqualTo(373 - 160 + 1e-6));
-      expect(routeBottom - routeTop, greaterThan(visible * 0.5));
+      expect(
+        landingProblems(
+          fit: fit,
+          map: const Size(390, 373),
+          free: const Rect.fromLTRB(0, 76, 390, 373 - 160),
+          pins: const [pickup, arlanda],
+        ),
+        isEmpty,
+      );
+      // Before R-007 the route was a dot (zoom ~6). It now fills the strip
+      // the pin room leaves (137 - 80 - 6 = 51 px), never less than 40.
+      final tall = (landed[0].dy - landed[1].dy).abs();
+      expect(tall, greaterThan(51 - 1));
     });
   });
 }

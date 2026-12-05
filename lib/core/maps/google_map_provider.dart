@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/animation.dart' show Curve;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/core/maps/camera_mode.dart';
 import 'package:movera_rider/core/maps/camera_tilt.dart';
@@ -30,6 +33,15 @@ class GoogleMapProvider implements MapProvider {
   /// frame, before the active map is checked.
   @visibleForTesting
   void Function(String? owner, GeoPoint a, GeoPoint b)? debugOnFitBounds;
+
+  /// Tests: the [fitBounds] duration asked for by the latest request (set
+  /// before [debugOnFitBounds] is told).
+  @visibleForTesting
+  Duration? debugLastFitDuration;
+
+  /// Tests: the [fitBounds] curve asked for by the latest request.
+  @visibleForTesting
+  Curve? debugLastFitCurve;
 
   GoogleMapController? get controller =>
       _owners.isEmpty ? null : _owners.last.controller;
@@ -136,17 +148,26 @@ class GoogleMapProvider implements MapProvider {
     GeoPoint b, {
     double padding = 56,
     bool follow = false,
+    Duration? duration,
+    Curve? curve,
   }) async {
+    debugLastFitDuration = duration;
+    debugLastFitCurve = curve;
     debugOnFitBounds?.call(activeOwner, a, b);
     final map = controller;
     if (map == null || !_mayMove(map, follow)) return;
+    // Rider job 3: corners across the 180° meridian (west > east, the
+    // short way round) pass through in order; tiltedFitCamera handles them.
+    // Any other pair is ordered as before (callers may pass two points).
+    final crosses =
+        a.longitude > b.longitude && a.longitude - b.longitude > 180;
     final southwest = LatLng(
       a.latitude < b.latitude ? a.latitude : b.latitude,
-      a.longitude < b.longitude ? a.longitude : b.longitude,
+      crosses ? a.longitude : math.min(a.longitude, b.longitude),
     );
     final northeast = LatLng(
       a.latitude > b.latitude ? a.latitude : b.latitude,
-      a.longitude > b.longitude ? a.longitude : b.longitude,
+      crosses ? b.longitude : math.max(a.longitude, b.longitude),
     );
     final view = mapViewOf(map);
     final size = view.size;
@@ -171,7 +192,9 @@ class GoogleMapProvider implements MapProvider {
         await easeCameraTo(
           map,
           fitted,
-          duration: follow ? cameraEaseDuration : cameraFlightDuration,
+          duration:
+              duration ?? (follow ? cameraEaseDuration : cameraFlightDuration),
+          curve: duration == null ? null : curve,
         );
         return;
       }

@@ -11,9 +11,16 @@ class _WaitingRideMap extends StatefulWidget {
     this.stops = const <RouteStop>[],
     required this.tracking,
     this.cameraBottomPadding = 140,
+    this.cameraMiddleSheet = double.infinity,
     this.onTripRoute,
     this.rideId,
+    this.cameraHeld,
   });
+
+  /// Owner 2026-12-04 (trip camera audit): true while a finger holds the
+  /// sheet or the sheet is still gliding to a stop. A driver fix then does
+  /// not move the camera; the map re-fits once the sheet rests.
+  final bool Function()? cameraHeld;
 
   /// The trip whose stored road line ([LegRouteHub]) this map draws.
   final String? rideId;
@@ -26,9 +33,13 @@ class _WaitingRideMap extends StatefulWidget {
   final List<RouteStop> stops;
   final DriverTrackingController tracking;
 
-  /// Approximates the sheet's on-screen clearance so [fitBounds] doesn't
-  /// frame the driver and target only to have the bottom sheet cover them.
+  /// The height of the stop the sheet rests on (only the camera fit uses
+  /// it; the map widget's own padding stays zero). Rider job 3: the full
+  /// stop is framed as the middle one ([cameraMiddleSheet]).
   final double cameraBottomPadding;
+
+  /// The middle stop's height: the framing never goes above it.
+  final double cameraMiddleSheet;
 
   /// The real road route of the trip, once the map has it (Ride check
   /// measures "off the route" against it).
@@ -122,7 +133,7 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
     if (controller != null) {
       AppScope.instance.maps.attach(controller, owner: MapOwners.waiting);
     }
-    _lastFitDriverPoint = null;
+    _lastFitKey = null;
     _lastPaint = null;
     paintIfDue();
     if (_mapReady) unawaited(_refreshRoadRoute(force: true));
@@ -160,8 +171,18 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
 
   // M-08: last point the camera was fit to, so a fix that hasn't moved the
   // driver meaningfully doesn't re-trigger animateCamera every paint.
-  LatLng? _lastFitDriverPoint;
-  bool _lastFitInTrip = false;
+  /// Rider job 3: the framing last flown (driver point, leg, framed sheet);
+  /// the same framing is never flown twice.
+  String? _lastFitKey;
+
+  /// A fit skipped while the sheet moved (see [_WaitingRideMap.cameraHeld]).
+  bool _fitPending = false;
+
+  /// The sheet rests again: the fit held back meanwhile runs now, once.
+  void fitHeldCamera() {
+    if (!_fitPending || !_mapReady) return;
+    _maybeFitCamera();
+  }
 
   bool get _inTrip => DriverEta.isInTrip(widget.tracking.status);
 
@@ -243,9 +264,8 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
     super.didUpdateWidget(oldWidget);
     if ((oldWidget.cameraBottomPadding - widget.cameraBottomPadding).abs() >
         1) {
-      // The sheet came to rest at another stop: reframe gently so the
-      // driver and the pickup stay above it.
-      _lastFitDriverPoint = null;
+      // The sheet came to rest at another stop: reframe for it, unless the
+      // release already flew this framing (rider job 3).
       if (_mapReady) _maybeFitCamera();
     }
     if (oldWidget.pickupPosition == widget.pickupPosition &&
@@ -410,32 +430,62 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
     if (_paused) return;
     final driver = _currentDriverPosition();
     if (driver == null) return;
+    if (widget.cameraHeld?.call() ?? false) {
+      _fitPending = true;
+      return;
+    }
+    _fitPending = false;
+    // A follow update: it leaves a map the rider is holding or has just
+    // moved alone (the camera never moves under a finger).
+    _fitFor(driver, widget.cameraBottomPadding, follow: true);
+  }
+
+  /// Rider job 3 (Fable 2d): the sheet was released toward [sheet] (its
+  /// target stop's height): the camera leaves now for that stop's framing,
+  /// with the sheet's duration and curve. Not held back by
+  /// [_WaitingRideMap.cameraHeld] (that is for driver fixes only).
+  void fitForSheet(double sheet) {
+    if (_paused || !_mapReady) return;
+    final driver = _currentDriverPosition();
+    if (driver == null) return;
+    _fitFor(
+      driver,
+      sheet,
+      duration: MoveraMotion.of(context, MoveraDurations.large),
+      curve: MoveraCurves.snap,
+    );
+  }
+
+  void _fitFor(
+    LatLng driver,
+    double sheet, {
+    bool follow = false,
+    Duration? duration,
+    Curve? curve,
+  }) {
+    final framed = math.min(sheet, widget.cameraMiddleSheet);
+    final key =
+        '${driver.latitude},${driver.longitude}|$_inTrip|${framed.round()}';
+    if (key == _lastFitKey) return;
+    _lastFitKey = key;
     final target = _inTrip ? widget.destinationPosition : widget.pickupPosition;
-    final samePoint =
-        _lastFitDriverPoint != null &&
-        _lastFitInTrip == _inTrip &&
-        _lastFitDriverPoint!.latitude == driver.latitude &&
-        _lastFitDriverPoint!.longitude == driver.longitude;
-    if (samePoint) return;
-    _lastFitDriverPoint = driver;
-    _lastFitInTrip = _inTrip;
-    // D-018: the sheet's clearance used to be passed as fitBounds' uniform
-    // padding, i.e. applied to all four sides, which zoomed far out. Reserve
-    // it at the bottom only by extending the framed bounds southwards.
-    final fit = waitingCameraFit(
-      a: GeoPoint(driver.latitude, driver.longitude),
-      b: GeoPoint(target.latitude, target.longitude),
-      viewportHeight: MediaQuery.maybeSizeOf(context)?.height ?? 800,
-      bottomObstruction: widget.cameraBottomPadding,
+    final media = MediaQuery.maybeOf(context);
+    final fit = waitingSheetFit(
+      driver: GeoPoint(driver.latitude, driver.longitude),
+      target: GeoPoint(target.latitude, target.longitude),
+      viewport: media?.size ?? const Size(390, 800),
+      topInset: media?.padding.top ?? 0,
+      sheet: framed,
+      middle: widget.cameraMiddleSheet,
     );
     unawaited(
-      // A follow update: it leaves a map the rider is holding or has just
-      // moved alone (the camera never moves under a finger).
       AppScope.instance.maps.fitBounds(
         fit.southwest,
         fit.northeast,
         padding: fit.padding,
-        follow: true,
+        follow: follow,
+        duration: duration,
+        curve: curve,
       ),
     );
   }

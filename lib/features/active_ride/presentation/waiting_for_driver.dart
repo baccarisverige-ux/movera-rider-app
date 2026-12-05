@@ -90,6 +90,7 @@ import 'package:movera_rider/features/safety/domain/ride_check_record.dart';
 import 'package:movera_rider/features/safety/domain/safety_event.dart';
 import 'package:movera_rider/features/safety/presentation/ride_check_card.dart';
 import 'package:movera_rider/features/safety/presentation/ride_safety_kit.dart';
+import 'package:movera_rider/core/maps/fit_in_rect.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_sheet_physics.dart';
 import 'package:movera_rider/shared/design_system/motion/sheet_driven.dart';
@@ -553,6 +554,8 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                       tracking: _tracking,
                       rideId: _rideId,
                       cameraBottomPadding: _cameraClearance(media),
+                      cameraMiddleSheet: _minSheet(media),
+                      cameraHeld: () => _sheetMoving || !_sheetAtRest,
                       onTripRoute: (points) {
                         final rideId = _rideId?.trim();
                         if (rideId == null || rideId.isEmpty) return;
@@ -666,6 +669,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                   // until the sheet rests on a stop.
                   _sheetMoving = false;
                   _sheetPhysics.armForRelease();
+                  if (n is SheetDragEndNotification) _fitForRelease(n, media);
                   _syncSheetOverlay();
                 }
                 return false;
