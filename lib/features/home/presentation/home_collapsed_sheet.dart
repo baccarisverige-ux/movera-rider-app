@@ -5,6 +5,7 @@ extension _HomeCollapsedSheet on _HomeState {
     double sheetProgress,
     double detailProgress,
     double sheetHeight, {
+    required double toFull,
     required Widget toggleHandle,
     required Widget whereToCard,
     required Widget Function(double reveal) savedPlacesContent,
@@ -28,11 +29,24 @@ extension _HomeCollapsedSheet on _HomeState {
     // UI-4: the toggle handle's target is 12 px taller than the 32 px it
     // used to be; half comes out of the padding above, half out of the gap.
     final handleLift = math.min(6.0, ResSize.h * 11);
-    // Owner round 4: square corners, raised over the map by an upward
-    // shadow (HomeSheetEdge), like the sign-in card over its scene.
+    // Home sheet v3e step 2 (owner-approved 2026-12-04): at the low stop
+    // the sheet's top edge sits [HomeSheetGap.collapsed] pt above the first
+    // row (Where to?, or the promotion row above it), with the grab line
+    // centred in that space. From the low to the middle stop the space grows
+    // back to the round 4 spacing, so the middle stop and up are unchanged.
+    final roomy =
+        ResSize.h * 11 -
+        handleLift +
+        44 +
+        math.max(0.0, ResSize.h * 12 + handleLift - 12);
+    final gap =
+        HomeSheetGap.collapsed +
+        (roomy - HomeSheetGap.collapsed) * sheetProgress.clamp(0.0, 1.0);
+    // v3e: 22 pt top corners and a soft shadow, easing to a plain page
+    // between the high stop and full (HomeSheetEdge).
     return Container(
       key: const ValueKey('home-sheet-surface'),
-      decoration: HomeSheetEdge.decoration,
+      decoration: HomeSheetEdge.decorationFor(toFull),
       child: HorizontalSwipe(
         // Step 6: the sheet swipe selects Payment through the tab state,
         // not while Where to? or a route flow is open (as before).
@@ -77,19 +91,12 @@ extension _HomeCollapsedSheet on _HomeState {
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(
                         HomeSheetLayout.sideMargin,
-                        ResSize.h * 11 - handleLift,
+                        gap,
                         HomeSheetLayout.sideMargin,
                         ResSize.h * 7,
                       ),
                       child: Column(
                         children: [
-                          toggleHandle,
-                          SizedBox(
-                            height: math.max(
-                              0.0,
-                              ResSize.h * 12 + handleLift - 12,
-                            ),
-                          ),
                           if (promotion != null)
                             IgnorePointer(
                               ignoring: ticketVisible < 0.6,
@@ -152,11 +159,59 @@ extension _HomeCollapsedSheet on _HomeState {
                   ),
                 ),
               ),
+              // v3e step 2: the grab line, centred in the gap above the
+              // first row. Its 48 x 44 target may reach into the card's top
+              // edge, but inside the card the card's own tap wins.
+              Positioned(
+                top: gap / 2 - 22,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: _HitAbove(
+                    cut: gap - (gap / 2 - 22),
+                    child: toggleHandle,
+                  ),
+                ),
+              ),
             ],
           ),
         ),
       ),
     );
+  }
+}
+
+/// The Home sheet's gap above its first row at the low stop.
+abstract final class HomeSheetGap {
+  /// Sheet top edge to the first row (the approved v3e mockup), in pt.
+  static const double collapsed = 23;
+}
+
+/// Takes hits only above [cut] (local px): below it the row under the
+/// grab line keeps its own taps.
+class _HitAbove extends SingleChildRenderObjectWidget {
+  const _HitAbove({required this.cut, super.child});
+
+  final double cut;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderHitAbove(cut);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderHitAbove renderObject) {
+    renderObject.cut = cut;
+  }
+}
+
+class _RenderHitAbove extends RenderProxyBox {
+  _RenderHitAbove(this.cut);
+
+  double cut;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (position.dy > cut) return false;
+    return super.hitTest(result, position: position);
   }
 }
 

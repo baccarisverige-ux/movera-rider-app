@@ -90,8 +90,15 @@ extension _HomeMapControls on _HomeState {
       _promotionExtra +
       HomeSheetScroll.barRise(MediaQuery.paddingOf(context).bottom);
 
-  /// Home sheet v3e step 1: stop 3, halfway from the middle stop to full.
-  double get _sheetMid2Pixels => (_sheetMidPixels + _sheetFullPixels) / 2;
+  /// Home sheet v3e (Fable on step 1): stop 3's top is the midpoint between
+  /// stop 2's top and the status bar + 8. It never depends on where full is
+  /// (step 3 moves full to the very top).
+  double get _sheetMid2Pixels {
+    final screen = MediaQuery.sizeOf(context).height;
+    final ceiling = MediaQuery.paddingOf(context).top + ResSize.h * 8;
+    final stop2Top = screen - _sheetMidPixels;
+    return screen - (stop2Top + ceiling) / 2;
+  }
 
   /// Owner round 1: the web map ignores pointers while the sheet covers it.
   /// Told once the sheet settles, not on every drag offset (each call

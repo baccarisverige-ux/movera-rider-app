@@ -39,6 +39,7 @@ void main() {
   }
 
   var haptics = 0;
+  var appPops = 0;
 
   Future<void> pumpHome(
     WidgetTester tester, {
@@ -48,10 +49,12 @@ void main() {
   }) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     haptics = 0;
+    appPops = 0;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
       (call) async {
         if (call.method == 'HapticFeedback.vibrate') haptics++;
+        if (call.method == 'SystemNavigator.pop') appPops++;
         return null;
       },
     );
@@ -111,7 +114,7 @@ void main() {
   // motion only: low keeps today's height (step 2 takes it to 659.6 with
   // the tight gap) and full keeps today's (top inset + 8; step 3 takes it
   // to 0). Stop 2 is today's middle; stop 3 is halfway from it to full.
-  const spec = <double>[625.8, 548.3, 309.5, 70.6];
+  const spec = <double>[659.6, 548.3, 309.5, 70.6];
 
   group('402x874 insets 62/34', () {
     testWidgets('four stops at the spec heights', (tester) async {
@@ -280,6 +283,60 @@ void main() {
       }
       expect(sheetTop(tester), closeTo(spec[3], 1), reason: 'full stays');
       expect(whereTo, findsWidgets);
+      await done(tester);
+    });
+  });
+
+  group('Fable on step 1', () {
+    for (final stop in [2, 3]) {
+      testWidgets('back at stop ${stop + 1} lowers the sheet to stop 1 and '
+          'does not leave the app', (tester) async {
+        await pumpHome(tester);
+        await goTo(tester, stop, spec);
+        expect(sheetTop(tester), closeTo(spec[stop], 1));
+        await tester.binding.handlePopRoute();
+        await frames(tester, 20);
+        expect(appPops, 0, reason: 'the app stays');
+        expect(find.byType(Home), findsOneWidget);
+        expect(sheetTop(tester), closeTo(spec[0], 1));
+        await done(tester);
+      });
+    }
+
+    testWidgets('stop 3 does not move when full moves', (tester) async {
+      Home.debugFullSheetPixels = 600;
+      addTearDown(() => Home.debugFullSheetPixels = null);
+      await pumpHome(tester);
+      // Stop 3's top: midpoint of stop 2's top and status bar + 8.
+      await goTo(tester, 2, spec);
+      expect(sheetTop(tester), closeTo(spec[2], 1));
+      await done(tester);
+    });
+
+    testWidgets('a one-stop move lands within 300 ms of release, every '
+        'stop pair', (tester) async {
+      await pumpHome(tester);
+      final times = <String>[];
+      Future<void> move(int from, int to) async {
+        final dir = to > from ? -1.0 : 1.0;
+        await tester.flingFrom(grab(tester), Offset(0, dir * 50), 2000);
+        var ms = 0;
+        while ((sheetTop(tester) - spec[to]).abs() > 0.5 && ms < 3000) {
+          await tester.pump(const Duration(milliseconds: 4));
+          ms += 4;
+        }
+        times.add(
+          '${from + 1}->${to + 1}: $ms ms (top ${sheetTop(tester).toStringAsFixed(2)})',
+        );
+        expect(ms, lessThanOrEqualTo(300), reason: times.join(', '));
+        await frames(tester, 10);
+      }
+
+      for (final (a, b) in [(0, 1), (1, 2), (2, 3), (3, 2), (2, 1), (1, 0)]) {
+        await move(a, b);
+      }
+      // ignore: avoid_print
+      print('LANDING ${times.join(', ')}');
       await done(tester);
     });
   });

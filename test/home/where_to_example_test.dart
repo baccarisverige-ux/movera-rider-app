@@ -178,7 +178,8 @@ void main() {
   });
 
   testWidgets('two parts from the sheet in the MIDDLE', (tester) async {
-    await twoParts(tester, drag: -60, open: false);
+    // v3e step 2: 100 (was 60), the low stop is lower.
+    await twoParts(tester, drag: -100, open: false);
   });
 
   testWidgets('two parts from the sheet UP', (tester) async {
@@ -240,8 +241,9 @@ void main() {
   ) async {
     await pumpHome(tester);
     final low = sheetTop(tester);
-    // A short drag up from the bar settles on the middle snap.
-    await tester.drag(find.byType(WhereToCard), const Offset(0, -60));
+    // A short drag up from the bar settles on the middle snap (v3e step
+    // 2: the low stop is lower, so the drag is 100, was 60).
+    await tester.drag(find.byType(WhereToCard), const Offset(0, -100));
     await frames(tester, 10);
     final middle = sheetTop(tester);
     expect(homeSheetOpen(tester), isFalse, reason: 'not fully open');
@@ -281,15 +283,16 @@ void main() {
     }
     expect(homeSheetOpen(tester), isTrue, reason: 'drag up expands');
     expect(find.byType(RoutePickerPage), findsNothing);
-    // One stop per drag: the first drag down already closes "open"
-    // (above stop 3); two more reach the bar.
+    // One stop per drag. Fable on step 1: stop 3 is still "open" (above
+    // stop 2); the second drag down closes it, the third reaches the bar.
+    await tester.drag(find.byType(WhereToCard), const Offset(0, 600));
+    await frames(tester, 10);
+    expect(homeSheetOpen(tester), isTrue, reason: 'stop 3 is open');
     await tester.drag(find.byType(WhereToCard), const Offset(0, 600));
     await frames(tester, 10);
     expect(homeSheetOpen(tester), isFalse, reason: 'drag down collapses');
-    for (var i = 0; i < 2; i++) {
-      await tester.drag(find.byType(WhereToCard), const Offset(0, 600));
-      await frames(tester, 10);
-    }
+    await tester.drag(find.byType(WhereToCard), const Offset(0, 600));
+    await frames(tester, 10);
     expect(homeSheetOpen(tester), isFalse);
     expect(find.byType(RoutePickerPage), findsNothing);
     await tearDownHome(tester);

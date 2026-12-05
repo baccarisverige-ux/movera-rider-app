@@ -108,6 +108,11 @@ class Home extends StatefulWidget {
   @visibleForTesting
   static bool? debugBookLaterAvailable;
 
+  /// Tests only: the full stop's height in px (proves stop 3 does not
+  /// depend on it).
+  @visibleForTesting
+  static double? debugFullSheetPixels;
+
   @override
   State<Home> createState() => _HomeState();
 }
@@ -134,6 +139,15 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   Widget? _tabBarCache;
   Object? _tabBarCacheKey;
   final SheetController _homeSheetController = SheetController();
+
+  /// Home sheet v3e (Fable on step 1: a one-stop move lands within 300 ms):
+  /// the search sheet's quick critically damped snap. Home keeps hard stops
+  /// (no rubber edge: the reduce-motion path) and its own stop haptic
+  /// (_trackSettledSnap), as the approved v3e mockup.
+  late final MoveraSnapSheetPhysics _homeSheetPhysics = MoveraSnapSheetPhysics(
+    haptics: false,
+    reduceMotion: () => true,
+  );
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   late final HomeSheetController _sheetCtl = HomeSheetController(
     controller: _homeSheetController,
@@ -188,7 +202,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   // Leave space for the floating navigation bar below it at the collapsed snap.
   // Owner 2026-12-03: 8 more so the whole card clears the content fade
   // above the floating pill on small phones too.
-  static const double _sheetMinHeight = 222;
+  // Home sheet v3e step 2 (owner-approved 2026-12-04): the collapsed sheet
+  // is 31.4 design px shorter with the tight 23 pt gap (sheet top 659.6 at 402 x 874).
+  static const double _sheetMinHeight = 190.6;
   static const double _sheetMaxHeight = 294;
 
   bool _destinationSheetOpen = false;
@@ -849,9 +865,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       _syncWebOverlay(settled);
     });
 
-    // Home sheet v3e step 1: "open" (the white wash, back closes it) is
-    // above stop 3.
-    final expanded = offset > _sheetMid2Pixels + ResSize.h * 8;
+    // Home sheet v3e (Fable on step 1): "open" (the white wash, back
+    // lowers it) is above stop 2, so stop 3 and full are both open.
+    final expanded = offset > _sheetMidPixels + ResSize.h * 8;
     if (expanded != _destinationSheetOpen) {
       setState(() => _destinationSheetOpen = expanded);
     }
@@ -953,7 +969,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final viewportHeight = MediaQuery.of(context).size.height;
     final mapHeight = _stableMapHeight(MediaQuery.of(context).size);
     final topInset = MediaQuery.of(context).padding.top + ResSize.h * 8;
-    final fullSheetPixels = viewportHeight - topInset;
+    final fullSheetPixels =
+        Home.debugFullSheetPixels ?? viewportHeight - topInset;
     _sheetFullPixels = fullSheetPixels;
 
     return ValueListenableBuilder<int>(
@@ -1131,7 +1148,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                           // Building them once per real rebuild, instead of inside
                           // the AnimatedBuilder's per-frame builder below, avoids
                           // reconstructing this subtree on every drag tick.
+                          // v3e step 2: its own node (it sits on the sheet's
+                          // Stack now, not in the scroll view).
                           final premiumToggleHandle = Semantics(
+                            container: true,
                             button: true,
                             label: context.l10n.homeTogglePanel,
                             child: Tooltip(
@@ -1209,7 +1229,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               initialOffset: SheetOffset.absolute(
                                 _sheetMinPixels,
                               ),
-                              physics: MoveraSheetMotion.physics,
+                              physics: _homeSheetPhysics,
                               // Home sheet v3e step 1: four stops, one
                               // stop per gesture.
                               snapGrid: MoveraOneStopSnapGrid(
@@ -1250,10 +1270,17 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                               .clamp(0.0, 1.0);
                                       final detailProgress = Curves.easeInCubic
                                           .transform(rawDetailProgress);
+                                      // v3e: 0 at stop 3, 1 at full.
+                                      final toFull =
+                                          ((sheetHeight - _sheetMid2Pixels) /
+                                                  (fullSheetPixels -
+                                                      _sheetMid2Pixels))
+                                              .clamp(0.0, 1.0);
                                       return _premiumCollapsedSheet(
                                         sheetProgress,
                                         detailProgress,
                                         sheetHeight,
+                                        toFull: toFull,
                                         toggleHandle: premiumToggleHandle,
                                         whereToCard: premiumWhereToCard,
                                         savedPlacesContent:
