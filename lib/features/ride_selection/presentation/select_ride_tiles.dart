@@ -866,7 +866,13 @@ extension _SelectRideTiles on _SelectRideState {
       color: _SelectRideState._ink,
       weight: FontWeight.w400,
     );
-    final pickup = _scheduledPickup == null ? _pickupMinutes(ride) : null;
+    // A spent quote's ETA is never a pill (Fable 2026-12-05). The tile's
+    // price read (priceFor) already drops a spent quote earlier in this
+    // build; this does not lean on that order.
+    final fresh = _selection.quoteIsFresh(ride.id);
+    final pickup = _scheduledPickup == null && fresh
+        ? _pickupMinutes(ride)
+        : null;
     final arrival = pickup == null ? null : _arrivalFor(ride);
     if (pickup == null || arrival == null) {
       return Text(
@@ -886,6 +892,8 @@ extension _SelectRideTiles on _SelectRideState {
             key: ValueKey('eta-pill-${ride.id}'),
             text: l10n.durMin('$pickup'),
             style: style,
+            // No live ETA from the server yet (owner 2026-12-05).
+            live: false,
           );
           final pillWidth = EtaPill.widthOf(
             context,
