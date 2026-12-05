@@ -127,6 +127,13 @@ class RiderContentController extends ChangeNotifier {
     recommendedClosed: _recommendedClosed,
   );
 
+  /// Tests only: replaces the content (no store, no server).
+  @visibleForTesting
+  void debugSetContent(RiderContent content) {
+    _content = content;
+    notifyListeners();
+  }
+
   List<ContentItem> get banners => _content.banners(now);
   ContentItem? get help => _content.help(now);
 

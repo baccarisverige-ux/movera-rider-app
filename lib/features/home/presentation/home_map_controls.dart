@@ -90,16 +90,14 @@ extension _HomeMapControls on _HomeState {
       _promotionExtra +
       HomeSheetScroll.barRise(MediaQuery.paddingOf(context).bottom);
 
-  bool get _isSheetAtMiddle => _sheetCtl.isAtMiddle;
-
-  void _cancelSheetIdleTimer() => _sheetCtl.cancelIdleTimer();
-
-  void _scheduleSheetIdleClose() {
-    _sheetCtl.scheduleIdleClose(
-      accessibleNavigation:
-          MediaQuery.maybeOf(context)?.accessibleNavigation ?? false,
-      isMounted: () => mounted,
-    );
+  /// Home sheet v3e (Fable on step 1): stop 3's top is the midpoint between
+  /// stop 2's top and the status bar + 8. It never depends on where full is
+  /// (step 3 moves full to the very top).
+  double get _sheetMid2Pixels {
+    final screen = MediaQuery.sizeOf(context).height;
+    final ceiling = MediaQuery.paddingOf(context).top + ResSize.h * 8;
+    final stop2Top = screen - _sheetMidPixels;
+    return screen - (stop2Top + ceiling) / 2;
   }
 
   /// Owner round 1: the web map ignores pointers while the sheet covers it.
@@ -132,6 +130,8 @@ extension _HomeMapControls on _HomeState {
       }
       return;
     }
+    // Leaving Home for a tab ends a held glide (Fable, final read).
+    _endHold();
     if (tab == HomeTabs.schedule) return;
     final from = _tab.value;
     _tab.value = tab;

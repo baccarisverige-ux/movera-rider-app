@@ -11,8 +11,10 @@ import 'package:movera_rider/features/home/presentation/widgets/home_sheet_edge.
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Owner round 4: the Home sheet has square corners and is raised over the
-/// map by an upward shadow, the same edge as the sign-in card.
+/// Owner round 4: the Home sheet is raised over the map by an upward shadow,
+/// the same edge as the sign-in card. Home sheet v3e (owner-approved
+/// 2026-12-04): its top corners are now rounded (22 pt) below the high
+/// stop, and it is a plain page at full.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -25,10 +27,13 @@ void main() {
       ..suppressRestore = false;
   });
 
-  test('the edge is white, square and cast upward', () {
-    const d = HomeSheetEdge.decoration;
+  test('the edge is white, rounded 22 pt and cast upward', () {
+    final d = HomeSheetEdge.decorationFor(0);
     expect(d.color, Colors.white);
-    expect(d.borderRadius, isNull, reason: 'no rounded corners');
+    expect(
+      d.borderRadius,
+      const BorderRadius.vertical(top: Radius.circular(22)),
+    );
     expect(d.border, isNull);
     expect(d.boxShadow, hasLength(2));
     for (final shadow in d.boxShadow!) {
@@ -40,6 +45,9 @@ void main() {
       d.boxShadow!.first.blurRadius,
       greaterThan(d.boxShadow!.last.blurRadius),
     );
+    final full = HomeSheetEdge.decorationFor(1);
+    expect(full.borderRadius, isNull, reason: 'square at full');
+    expect(full.boxShadow, isNull, reason: 'no shadow at full');
   });
 
   testWidgets('the Home sheet uses that edge', (tester) async {
@@ -61,7 +69,7 @@ void main() {
       final surface = find.byKey(const ValueKey('home-sheet-surface'));
       expect(surface, findsOneWidget);
       final box = tester.widget<Container>(surface);
-      expect(box.decoration, HomeSheetEdge.decoration);
+      expect(box.decoration, HomeSheetEdge.decorationFor(0));
       // Edge to edge, down to the bottom of the screen.
       final rect = tester.getRect(surface);
       expect(rect.left, 0);

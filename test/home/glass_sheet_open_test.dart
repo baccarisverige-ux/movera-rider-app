@@ -127,15 +127,19 @@ void main() {
         final barDown = tester.getRect(barSurface);
         expect(contentEnd(tester), lessThanOrEqualTo(barDown.top));
 
-        // Pull the sheet from its handle to the top.
-        final handle = tester.getRect(surface).topCenter + const Offset(0, 20);
-        await tester.timedDragFrom(
-          handle,
-          Offset(0, -handle.dy),
-          const Duration(milliseconds: 500),
-        );
-        for (var i = 0; i < 20; i++) {
-          await tester.pump(const Duration(milliseconds: 100));
+        // Pull the sheet from its handle to the top: home sheet v3e step 1,
+        // one stop per drag, so three pulls.
+        for (var pull = 0; pull < 3; pull++) {
+          final handle =
+              tester.getRect(surface).topCenter + const Offset(0, 20);
+          await tester.timedDragFrom(
+            handle,
+            Offset(0, -handle.dy),
+            const Duration(milliseconds: 500),
+          );
+          for (var i = 0; i < 20; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
         }
         expect(
           tester.getRect(surface).top,

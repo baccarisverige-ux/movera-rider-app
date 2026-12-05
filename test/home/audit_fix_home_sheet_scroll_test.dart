@@ -63,8 +63,16 @@ void main() {
         }
 
         // Open the sheet to the top stop, then scroll its content.
-        await dragUp(find.bySemanticsLabel('Toggle home panel').first);
+        // Home sheet v3e: one stop per drag, three to the top stop.
+        for (var d = 0; d < 3; d++) {
+          await dragUp(find.bySemanticsLabel('Toggle home panel').first);
+        }
         await dragUp(find.text('Rides per week').first);
+        // At large text the page is long: scroll once more (from the middle
+        // of the sheet).
+        if (scale > 1) {
+          await dragUp(find.byKey(const ValueKey('home-sheet-content-clip')));
+        }
 
         final navTop = tester
             .getRect(find.byType(PremiumBottomNavItem).first)
