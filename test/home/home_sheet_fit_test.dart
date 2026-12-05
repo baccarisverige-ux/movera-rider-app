@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -203,8 +204,11 @@ void main() {
             expect(journey, inInclusiveRange(72 * h - 0.01, 80 * h + 0.01));
             if (!promotion && !banner) {
               // Tall phones: the largest sizes. 375x667: smaller, as far
-              // as the measured space needs (58 / 72 with Poppins on a
-              // device; this test's stand-in font is a little narrower).
+              // as the measured space needs. The exact 58 / 72 (ending 22
+              // pt above the bar) were measured with the real Poppins files
+              // loaded, in the step 4 screenshot run (not in the repo);
+              // this test's stand-in Roboto is a little narrower, so here
+              // it lands near 62 / 76.
               if (small) {
                 expect(picture, lessThan(66 * h - 0.5));
                 expect(journey, lessThan(80 * h - 0.5));
@@ -244,17 +248,275 @@ void main() {
       }
     }
 
-    testWidgets('$p 402x874: a promotion row shrinks the pictures first', (
+    // Fable, final read: at full the promotion row has faded out and takes
+    // no height, so it does not change the picture sizes.
+    for (final (size, top, bottom) in phones) {
+      testWidgets('$p $size: at full, a promotion does not change the '
+          'picture sizes', (tester) async {
+        Future<(double, double)> sizes(bool promotion) async {
+          await pumpHome(
+            tester,
+            platform: platform,
+            size: size,
+            top: top,
+            bottom: bottom,
+            promotion: promotion,
+          );
+          await stopsOf(tester);
+          final r = (
+            pictureHeight(tester),
+            journeyCard(tester, 'Highly rated chauffeur').height,
+          );
+          await done(tester);
+          return r;
+        }
+
+        final without = await sizes(false);
+        final withPromo = await sizes(true);
+        expect(withPromo.$1, closeTo(without.$1, 0.01));
+        expect(withPromo.$2, closeTo(without.$2, 0.01));
+      });
+    }
+
+    // Fable, final read: where the banner row is left out (the owner
+    // decides on banners). Logged as home.sheet_fit.banners_hidden.
+    testWidgets('$p: where the banner row is left out at full', (tester) async {
+      final hidden = <String>[];
+      for (final (size, top, bottom) in phones) {
+        for (final promotion in [false, true]) {
+          await pumpHome(
+            tester,
+            platform: platform,
+            size: size,
+            top: top,
+            bottom: bottom,
+            promotion: promotion,
+            banner: true,
+          );
+          await stopsOf(tester);
+          final shown = find
+              .byKey(const Key('content-banners'))
+              .evaluate()
+              .isNotEmpty;
+          if (!shown) hidden.add('$size${promotion ? ' promotion' : ''}');
+          expect(verticalScrollables(tester), isEmpty);
+          await done(tester);
+        }
+      }
+      // ignore: avoid_print
+      print('BANNERS-HIDDEN $p ${hidden.isEmpty ? 'none' : hidden.join('; ')}');
+      // Recorded 2026-12-05: with today's page the 126 pt banner row does
+      // not fit at full on any of these phones, so it is left out on all
+      // six (reported to the owner). A change to this list must be seen.
+      expect(hidden, hasLength(6), reason: '$hidden');
+    });
+
+    for (final down in [false, true]) {
+      testWidgets('$p: catch a gliding sheet, drag, flick '
+          '${down ? 'down' : 'up'}: the next stop that way', (tester) async {
+        await pumpHome(tester, platform: platform);
+        final want = await stopsOf(tester);
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const ValueKey('home-tab-bar-surface')),
+            matching: find.text('Home'),
+          ),
+        );
+        await frames(tester, 15);
+        // Low -> stop 2 glide, caught on the way.
+        await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
+        await tester.pump(const Duration(milliseconds: 40));
+        final g = await tester.startGesture(grab(tester));
+        await tester.pump(const Duration(milliseconds: 50));
+        for (var k = 0; k < 6; k++) {
+          await g.moveBy(Offset(0, down ? 8 : -8));
+          await tester.pump(const Duration(milliseconds: 8));
+        }
+        await g.up();
+        await frames(tester, 15);
+        expect(sheetTop(tester), closeTo(want[down ? 0 : 1], 0.5));
+        await done(tester);
+      });
+    }
+
+    // Fable, final read: the hold's safety exits. The finger never lifts
+    // (a missed pointer-up); the sheet must still end on a stop.
+    Future<TestGesture> hold(WidgetTester tester) async {
+      await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
+      await tester.pump(const Duration(milliseconds: 40));
+      final g = await tester.startGesture(grab(tester));
+      await tester.pump(const Duration(milliseconds: 50));
+      final held = sheetTop(tester);
+      await frames(tester, 3);
+      expect(sheetTop(tester), closeTo(held, 0.1), reason: 'held');
+      return g;
+    }
+
+    const stops402 = [659.6, 548.3, 309.5, 0.0];
+    double sheetTopAny(WidgetTester tester) => tester
+        .getRect(
+          find.byKey(const ValueKey('home-sheet-surface'), skipOffstage: false),
+        )
+        .top;
+    void expectOnStop(WidgetTester tester, String why) {
+      final t = sheetTopAny(tester);
+      expect(
+        stops402.any((s) => (s - t).abs() < 1),
+        isTrue,
+        reason: '$why: sheet top $t',
+      );
+    }
+
+    testWidgets('$p: a route over Home ends the hold', (tester) async {
+      await pumpHome(tester, platform: platform);
+      final g = await hold(tester);
+      unawaited(
+        moveraNavigatorKey.currentState!.push(
+          MaterialPageRoute<void>(builder: (_) => const Scaffold()),
+        ),
+      );
+      await frames(tester, 15);
+      expectOnStop(tester, 'route');
+      await g.cancel();
+      await done(tester);
+    });
+
+    testWidgets('$p: a tab ends the hold', (tester) async {
+      await pumpHome(tester, platform: platform);
+      final g = await hold(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('home-tab-bar-surface')),
+          matching: find.text('Payment'),
+        ),
+      );
+      await frames(tester, 15);
+      expectOnStop(tester, 'tab');
+      await g.cancel();
+      await done(tester);
+    });
+
+    testWidgets('$p: the background ends the hold', (tester) async {
+      await pumpHome(tester, platform: platform);
+      final g = await hold(tester);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await frames(tester, 2);
+      // No frames run in the background; the release has started, and on
+      // return the sheet is on a stop (not frozen in the hold).
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await frames(tester, 15);
+      expectOnStop(tester, 'background');
+      await g.cancel();
+      await done(tester);
+    });
+
+    testWidgets('$p: a programmatic move during a hold wins', (tester) async {
+      await pumpHome(tester, platform: platform);
+      final g = await hold(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('home-tab-bar-surface')),
+          matching: find.text('Home'),
+        ),
+      );
+      await frames(tester, 15);
+      expect(sheetTop(tester), closeTo(stops402[0], 1));
+      await g.up();
+      await frames(tester, 15);
+      expect(sheetTop(tester), closeTo(stops402[0], 1), reason: 'still low');
+      await done(tester);
+    });
+
+    // Confirm (Fable): the fit does not jump. The sizes are fitted to full,
+    // so they are the same on every frame from stop 3 to full.
+    testWidgets('$p: no size jump from stop 3 to full, frame by frame', (
       tester,
     ) async {
-      await pumpHome(tester, platform: platform, promotion: true);
-      await stopsOf(tester);
-      final withPromo = pictureHeight(tester);
-      await done(tester);
       await pumpHome(tester, platform: platform);
-      await stopsOf(tester);
-      final without = pictureHeight(tester);
-      expect(withPromo, lessThanOrEqualTo(without));
+      for (var s = 0; s < 2; s++) {
+        await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
+        await frames(tester, 15);
+      }
+      final first = pictureHeight(tester);
+      await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
+      for (var k = 0; k < 40; k++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(pictureHeight(tester), closeTo(first, 0.01), reason: 'frame $k');
+      }
+      await done(tester);
+    });
+
+    // Confirm (Fable): at large text the switch to a scroll view at full
+    // keeps the pictures and the banners (no reload).
+    testWidgets('$p: the scroll view at large text keeps the content', (
+      tester,
+    ) async {
+      await pumpHome(
+        tester,
+        platform: platform,
+        size: const Size(375, 667),
+        top: 20,
+        bottom: 0,
+        textScale: 2,
+        banner: true,
+      );
+      for (var s = 0; s < 2; s++) {
+        await tester.flingFrom(grab(tester), const Offset(0, -900), 3000);
+        await frames(tester, 15);
+      }
+      final imageBefore = tester.state(
+        find
+            .descendant(
+              of: find.byType(AdvanceBookingCard),
+              matching: find.byType(Image),
+            )
+            .first,
+      );
+      final bannerBefore = tester.state(
+        find
+            .descendant(
+              of: find.byKey(const Key('content-banners')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.flingFrom(grab(tester), const Offset(0, -900), 3000);
+      await frames(tester, 15);
+      expect(verticalScrollables(tester), hasLength(1), reason: 'scrolls');
+      expect(
+        identical(
+          tester.state(
+            find
+                .descendant(
+                  of: find.byType(AdvanceBookingCard),
+                  matching: find.byType(Image),
+                )
+                .first,
+          ),
+          imageBefore,
+        ),
+        isTrue,
+        reason: 'the picture is not reloaded',
+      );
+      expect(
+        identical(
+          tester.state(
+            find
+                .descendant(
+                  of: find.byKey(const Key('content-banners')),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          ),
+          bannerBefore,
+        ),
+        isTrue,
+        reason: 'the banners are not rebuilt from scratch',
+      );
       await done(tester);
     });
 

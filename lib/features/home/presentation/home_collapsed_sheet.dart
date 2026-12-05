@@ -272,15 +272,13 @@ extension _HomeSheetFitting on _HomeState {
         HomeSheetScroll.contentEndFromBottom(inset) -
         ResSize.h * HomeSheetScroll.fade -
         (capsuleBottom + HomeSheetGap.belowCapsule);
-    final promo = _promotion == null
-        ? 0.0
-        : PromotionTicket.height + ResSize.h * 10;
     final bannerRow = AppScope.instance.content.banners.isEmpty
         ? 0.0
         : ContentBanners.height + 14;
-    // The content at its largest sizes, without the banner row.
-    final measured =
-        card + promo + heightOf(_fitSavedKey) + heightOf(_fitDetailKey);
+    // The content at its largest sizes, without the banner row. The
+    // promotion row has faded out at full and takes no height there, so it
+    // is not counted (Fable, final read).
+    final measured = card + heightOf(_fitSavedKey) + heightOf(_fitDetailKey);
     final base =
         measured +
         _fitShrink * HomeSheetFit.room -
@@ -288,12 +286,22 @@ extension _HomeSheetFitting on _HomeState {
     final room = HomeSheetFit.room;
     final normalText = media.textScaler.scale(10) <= 10.01;
     final hideBanners =
-        normalText && bannerRow > 0 && base - promo + bannerRow - room > avail;
+        normalText && bannerRow > 0 && base + bannerRow - room > avail;
     final needed = base + (hideBanners ? 0 : bannerRow);
     final shrink = ((needed - avail) / room).clamp(0.0, 1.0);
-    // The promotion row is hidden at full: it shrinks the pictures first
-    // (it is counted above) but never makes the page scroll.
-    final overflows = needed - promo - room > avail + 0.5;
+    final overflows = needed - room > avail + 0.5;
+    if (hideBanners != _hideBanners) {
+      AppLog.info(
+        hideBanners
+            ? 'home.sheet_fit.banners_hidden'
+            : 'home.sheet_fit.banners_shown',
+        extra: {
+          'screen': '${media.size.width.round()}x${media.size.height.round()}',
+          'neededPt': needed.round(),
+          'availablePt': avail.round(),
+        },
+      );
+    }
     if ((shrink - _fitShrink).abs() < 0.005 &&
         hideBanners == _hideBanners &&
         overflows == _contentOverflows) {

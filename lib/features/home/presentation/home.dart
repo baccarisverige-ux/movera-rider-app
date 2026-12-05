@@ -58,6 +58,7 @@ import 'package:movera_rider/features/home/presentation/widgets/home_location_no
 import 'package:movera_rider/features/home/presentation/widgets/home_tab_page.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_edge.dart';
+import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_layout.dart';
 import 'package:movera_rider/shared/widgets/horizontal_swipe.dart';
 import 'package:movera_rider/features/home/presentation/widgets/advance_booking_card.dart';
@@ -159,6 +160,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     midPixels: () => _sheetMidPixels,
     mid2Pixels: () => _sheetMid2Pixels,
     fullPixels: () => _sheetFullPixels,
+    // A programmatic move during a held glide wins (Fable, final read).
+    beforeMove: () => _glideCaught = false,
   );
   late final HomeLocationController _locationCtl = HomeLocationController(
     location: AppScope.instance.location,
@@ -406,6 +409,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _homeRoute = ModalRoute.of(context);
+    // A route over Home ends a held glide (Fable, final read).
+    if (_homeRoute?.isCurrent == false) _endHold();
     final hidden = !TickerMode.valuesOf(context).enabled;
     final changed = hidden != _homeHidden;
     _homeHidden = hidden;
@@ -484,6 +489,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.detached) {
+      _endHold();
       _locationCtl.pauseLiveUpdates();
       _presence.stop();
       return;
@@ -805,6 +811,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     }
     if (n is SheetDragStartNotification) {
       _sheetFingerDown = true;
+      if (_glideCaught) _dragDuringHold = true;
       final offset = _homeSheetController.metrics?.offset;
       if (offset != null) {
         for (final stop in _sheetCtl.stops) {
@@ -908,14 +915,23 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// drag then takes over, and a release without a drag snaps by the
   /// one-stop rule from the stop the glide started at.
   bool _glideCaught = false;
+  double? _heldAt;
+  bool _dragDuringHold = false;
 
-  void _catchGlide() {
-    if (!_homeSheetController.hasClient) return;
+  int? _holdPointer;
+
+  void _catchGlide(int pointer) {
+    // One finger holds; another finger meanwhile (a tap on the bar) does
+    // not catch again or release it.
+    if (_glideCaught || !_homeSheetController.hasClient) return;
     final offset = _homeSheetController.metrics?.offset;
     if (offset == null) return;
     final resting = _sheetCtl.stops.any((s) => (offset - s).abs() <= 1.5);
     if (resting) return;
     _glideCaught = true;
+    _holdPointer = pointer;
+    _heldAt = offset;
+    _dragDuringHold = false;
     unawaited(
       // smooth_sheets ignores an animateTo to the offset it already has,
       // so the hold aims a thousandth of a pixel away over a long time:
@@ -928,17 +944,22 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     );
   }
 
-  void _releaseCaught() {
-    if (!_glideCaught) return;
+  void _releaseCaught(int pointer) {
+    if (!_glideCaught || pointer != _holdPointer) return;
     _glideCaught = false;
-    if (_sheetFingerDown || !_homeSheetController.hasClient) return;
-    // The finger went up without a drag (a drag's release snaps itself).
+    // A drag during this touch snaps by its own release, whichever of the
+    // pointer-up and the sheet's drag-end comes first (Fable, final read).
+    if (_dragDuringHold || !_homeSheetController.hasClient) return;
+    final heldAt = _heldAt;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _sheetFingerDown || !_homeSheetController.hasClient) {
+      if (!mounted || _dragDuringHold || !_homeSheetController.hasClient) {
         return;
       }
       final offset = _homeSheetController.metrics?.offset;
       if (offset == null) return;
+      // Something else moved the sheet meanwhile (a programmatic move): it
+      // wins.
+      if (heldAt == null || (offset - heldAt).abs() > 0.01) return;
       unawaited(
         _sheetCtl.animateTo(
           SheetOffset.absolute(_homeSnapGrid.targetFor(offset, 0)),
@@ -946,6 +967,24 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         ),
       );
     });
+  }
+
+  /// Safety exit for the hold (Fable, final read): Home covered by a route,
+  /// a tab selected, or the app in the background ends it, so a missed
+  /// pointer-up never leaves the sheet frozen between stops.
+  void _endHold() {
+    if (!_glideCaught) return;
+    _glideCaught = false;
+    if (!_homeSheetController.hasClient) return;
+    final offset = _homeSheetController.metrics?.offset;
+    if (offset == null) return;
+    // At once, not after a frame: in the background no frame comes.
+    unawaited(
+      _sheetCtl.animateTo(
+        SheetOffset.absolute(_homeSnapGrid.targetFor(offset, 0)),
+        duration: MoveraDurations.normal,
+      ),
+    );
   }
 
   /// Reads where the sheet rests once it has been still for a moment.
@@ -1342,9 +1381,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                     const SheetScrollConfiguration(),
                                 child: Listener(
                                   behavior: HitTestBehavior.translucent,
-                                  onPointerDown: (_) => _catchGlide(),
-                                  onPointerUp: (_) => _releaseCaught(),
-                                  onPointerCancel: (_) => _releaseCaught(),
+                                  onPointerDown: (e) => _catchGlide(e.pointer),
+                                  onPointerUp: (e) => _releaseCaught(e.pointer),
+                                  onPointerCancel: (e) =>
+                                      _releaseCaught(e.pointer),
                                   child: PointerInterceptor(
                                     child: SizedBox(
                                       height: fullSheetPixels,

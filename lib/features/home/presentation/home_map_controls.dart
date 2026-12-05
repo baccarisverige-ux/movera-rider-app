@@ -130,6 +130,8 @@ extension _HomeMapControls on _HomeState {
       }
       return;
     }
+    // Leaving Home for a tab ends a held glide (Fable, final read).
+    _endHold();
     if (tab == HomeTabs.schedule) return;
     final from = _tab.value;
     _tab.value = tab;

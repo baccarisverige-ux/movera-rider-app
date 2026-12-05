@@ -19,6 +19,7 @@ class HomeSheetController {
     required double Function() midPixels,
     double Function()? mid2Pixels,
     double Function()? fullPixels,
+    this.beforeMove,
   }) : _controller = controller,
        _minPixels = minPixels,
        _midPixels = midPixels,
@@ -30,6 +31,10 @@ class HomeSheetController {
   final double Function() _midPixels;
   final double Function()? _mid2Pixels;
   final double Function()? _fullPixels;
+
+  /// Called before every programmatic move (v3e: it ends a held glide, so
+  /// the move wins).
+  final VoidCallback? beforeMove;
 
   /// The sheet's stops, low to full.
   List<double> get stops => [
@@ -52,6 +57,7 @@ class HomeSheetController {
     Curve curve = MoveraCurves.open,
   }) async {
     if (!_controller.hasClient) return;
+    beforeMove?.call();
     await _controller.animateTo(target, duration: duration, curve: curve);
   }
 
