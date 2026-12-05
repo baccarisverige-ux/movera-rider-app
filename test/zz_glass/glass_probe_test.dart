@@ -20,6 +20,7 @@ import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/core/location/location_repository.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_tab_page.dart';
 import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
@@ -175,6 +176,7 @@ Future<void> _frame(WidgetTester t, {String note = ''}) async {
     'page2': _bar(t, 'rider-tab-page-bar', 1),
     'routeAnimating': _routesAnimating(),
     'maps': find.byType(CustomGoogleMap, skipOffstage: false).evaluate().length,
+    'layer': _layerOpacity(),
   });
   if (_video) {
     final ro =
@@ -188,6 +190,20 @@ Future<void> _frame(WidgetTester t, {String note = ''}) async {
       img.dispose();
     });
   }
+}
+
+/// Step 5: the tab layer's opacity (0 when it shows nothing).
+double _layerOpacity() {
+  final fade = find.descendant(
+    of: find.byType(HomeTabLayer, skipOffstage: false),
+    matching: find.byType(FadeTransition, skipOffstage: false),
+    skipOffstage: false,
+  );
+  final e = fade.evaluate();
+  if (e.isEmpty) return 0;
+  return double.parse(
+    (e.first.widget as FadeTransition).opacity.value.toStringAsFixed(3),
+  );
 }
 
 String _routesAnimating() {
@@ -335,190 +351,148 @@ int _barNotSteady() => _log.where((f) {
   return false;
 }).length;
 
-/// The Home bar's lens moves while (or after) a page closes.
-double _homeLensTravelAfter(int t) {
-  final ps = [
-    for (final f in _log)
-      if ((f['t'] as int) > t && _on(_hb(f))) (_hb(f)['pos'] as num).toDouble(),
-  ];
-  if (ps.isEmpty) return 0;
-  return ps.map((p) => (p - ps.first).abs()).reduce((a, b) => a > b ? a : b);
-}
+double _lay(Map f) => (f['layer'] as num).toDouble();
 
-int _firstPageOnstage({int after = 0}) =>
+/// Frames after [t] where the tab layer is not fully in (Home shows).
+int _layerGapsAfter(int t) =>
+    _log.where((f) => (f['t'] as int) > t && _lay(f) < 1).length;
+
+int _firstLayerShown({int after = 0}) =>
     _log.firstWhere(
-          (f) => (f['t'] as int) > after && _on(_p(f)),
+          (f) => (f['t'] as int) >= after && _lay(f) > 0,
           orElse: () => {'t': 99999},
         )['t']
         as int;
 
+/// Total distance the (one) bar's lens travels after [t].
+double _lensPathAfter(int t) {
+  final ps = [
+    for (final f in _log)
+      if ((f['t'] as int) >= t) (_hb(f)['pos'] as num).toDouble(),
+  ];
+  var d = 0.0;
+  for (var i = 1; i < ps.length; i++) {
+    d += (ps[i] - ps[i - 1]).abs();
+  }
+  return d;
+}
+
+double _lastPos() => (_hb(_log.last)['pos'] as num).toDouble();
+
+// Step 5 (one still bar, tab layer): Payment and Account are a layer over
+// Home under the one bar; no route is pushed for a tab.
 final Map<String, void Function()> _expect = {
   'A_home_tap_payment': () {
     final up = _evAt('TAP-UP');
     expect(
-      _firstPageOnstage() - up,
+      _firstLayerShown(after: up) - up,
       lessThanOrEqualTo(100),
-      reason:
-          'iOS: the tab page shows on touch-up; here the lens travels '
-          'and the page appears only after the 320 ms openDelay '
-          '(liquid_glass_nav.dart:385) plus a 300 ms slide',
+      reason: 'the tab page shows within 100 ms of touch-up',
     );
-    expect(
-      _barNotSteady(),
-      0,
-      reason:
-          'the page bar slides in with the page over the Home bar '
-          '(double bar): rider_tab_bar_page.dart:107 inside the '
-          'RightToLeftTransition (home_map_controls.dart:146-150)',
-    );
+    expect(_barNotSteady(), 0, reason: 'one still bar');
+    expect(_ev('PUSH').length, 1, reason: 'no route for a tab');
   },
-  'B_home_tap_account': () => expect(
-    _barNotSteady(),
-    0,
-    reason: 'page bar slides with the page (double bar)',
-  ),
+  'B_home_tap_account': () {
+    expect(_barNotSteady(), 0);
+    expect(_ev('PUSH').length, 1);
+  },
   'C_home_tap_schedule': () {
     expect(_ev('PUSH').length, 2);
   },
   'D_home_tap_home': () => expect(_ev('PUSH').length, 1),
   'E_payment_tap_account': () {
     final up = _evAt('TAP-UP', 1);
-    expect(
-      _log.where((f) => (f['t'] as int) > up && _on(_hb(f))).length,
-      0,
-      reason:
-          'Payment -> Account pops Payment and pushes Account '
-          '(home_map_controls.dart:134-150): Home and its bar show between '
-          'the two pages, its lens glides Payment->Home '
-          '(liquid_glass_nav.dart:331-336) while Payment slides out right '
-          'and Account slides in from the right',
-    );
+    expect(_layerGapsAfter(up), 0, reason: 'Home never shows between tabs');
+    expect(_ev('PUSH').length, 1);
+    expect(_lastPos(), 3);
   },
   'F_payment_tap_home': () {
-    final pop = _evAt('POP');
+    final up = _evAt('TAP-UP', 1);
+    expect(_lastPos(), 0);
     expect(
-      _homeLensTravelAfter(pop - 16),
-      lessThan(0.05),
-      reason:
-          'the lens already slid to Home on the page bar; after the '
-          'pop the Home bar lens slides Payment->Home a second time '
-          '(liquid_glass_nav.dart:331-336, _pending kept at 1 since the tap)',
+      _lensPathAfter(up),
+      lessThan(1.16),
+      reason: 'the lens moves Payment->Home once',
     );
   },
   'G_account_tap_payment': () {
     final up = _evAt('TAP-UP', 1);
-    expect(
-      _log.where((f) => (f['t'] as int) > up && _on(_hb(f))).length,
-      0,
-      reason: 'Home shows between Account and Payment',
-    );
+    expect(_layerGapsAfter(up), 0, reason: 'Home shows between tabs');
+    expect(_lastPos(), 1);
   },
   'H_payment_tap_schedule': () {
     final up = _evAt('TAP-UP', 1);
     expect(
-      _homeLensTravelAfter(up),
+      _lensPathAfter(up),
       lessThan(0.05),
-      reason: 'Home lens glides Payment->Home while Schedule opens',
+      reason: 'lens moves while Schedule opens (until step 8)',
     );
   },
   'I_home_slide_to_payment': () {
-    expect(
-      _evAt('PUSH', 1) - _evAt('SLIDE-UP'),
-      lessThanOrEqualTo(50),
-      reason:
-          'lens already on Payment at lift; page still waits the '
-          '320 ms openDelay (liquid_glass_nav.dart:459-465)',
-    );
+    final up = _evAt('SLIDE-UP');
+    expect(_firstLayerShown(after: up) - up, lessThanOrEqualTo(50));
   },
   'J_home_flick_to_account': () => expect(_barNotSteady(), 0),
   'K_home_slide_back_same': () {
     expect(_ev('PUSH').length, 1);
-    expect((_hb(_log.last)['pos'] as num).toDouble(), 0);
+    expect(_lastPos(), 0);
   },
   'L_home_slide_off_bar': () => expect(_ev('PUSH').length, 1),
-  'L2_home_slide_then_off_bar': () => expect(
-    _ev('PUSH').length,
-    1,
-    reason:
-        'finger lifted 300 pt above the bar still opens Payment '
-        '(_dragEnd ignores where the finger is: liquid_glass_nav.dart:439-465)',
-  ),
-  // KNOWN FAILURE until step 5 (Fable 2026-12-04, accepted): tabs open at
-  // touch-up, so a second tap 160 ms later lands on the Payment page's bar
-  // while it still slides in (Schedule slot): Payment closes and Where-to
-  // opens. Step 5 (one still bar, no pushed tab pages) must make it pass:
-  // tap Payment, tap Account 160 ms later -> Account selected, Payment's page
-  // never the final page, zero route pushes, lens ends on Account without
-  // going back through Home. PROBE_STRICT_M=1 checks it now.
+  'L2_home_slide_then_off_bar': () {
+    expect(_ev('PUSH').length, 1);
+    expect(_lastPos(), 0, reason: 'finger left the bar: nothing opens');
+  },
+  // Strict since step 5: tap Payment, tap Account 160 ms later -> Account
+  // selected, zero pushes, the lens ends on Account without going back
+  // through Home.
   'M_tap_during_animation': () {
-    if (Platform.environment['PROBE_STRICT_M'] != '1') {
-      markTestSkipped('M: known failure until step 5');
-      return;
-    }
-    expect(_ev('PUSH').length, 2);
-    expect((_p(_log.last)['pos'] as num).toDouble(), 3);
-  },
-  'N_double_tap_payment': () => expect(_ev('PUSH').length, 2),
-  'O_tap_while_sheet_moves': () => expect(_ev('PUSH').length, 2),
-  'P_payment_system_back_swipe': () {
-    final start = _evAt('USER-GESTURE-START');
-    final upAt = _evAt('EDGE-UP');
-    final moving = _log.where((f) {
-      final t = f['t'] as int;
-      return t > start &&
-          t < upAt &&
-          _on(_hb(f)) &&
-          ((_hb(f)['pos'] as num) - 1).abs() > 0.02;
-    }).length;
+    final second = _evAt('TAP-UP', 1);
+    final at = _log.lastWhere((f) => (f['t'] as int) <= second);
+    final from = (_hb(at)['pos'] as num).toDouble();
+    final after = [
+      for (final f in _log)
+        if ((f['t'] as int) > second) (_hb(f)['pos'] as num).toDouble(),
+    ];
+    expect(_ev('PUSH').length, 1);
+    expect(_lastPos(), 3);
     expect(
-      moving,
-      0,
-      reason:
-          'Home lens starts gliding to Home while the finger is still '
-          'dragging the page (TickerMode on => didChangeDependencies, '
-          'liquid_glass_nav.dart:330-336), before the back is decided',
+      after.reduce((a, b) => a < b ? a : b),
+      greaterThanOrEqualTo(from - 0.01),
     );
   },
-  'P2_payment_edge_swipe_cancelled': () {
-    final stop = _evAt('USER-GESTURE-STOP');
-    final f = _log.firstWhere((f) => (f['t'] as int) > stop + 32);
-    final pos = (_hb(f)['pos'] as num).toDouble();
-    expect(
-      (pos - pos.round()).abs(),
-      lessThan(0.02),
-      reason:
-          'cancelled swipe-back freezes the hidden Home lens half way '
-          '(pos=$pos, touched size) and the next back snaps it in 1 frame',
-    );
+  'N_double_tap_payment': () {
+    expect(_ev('PUSH').length, 1);
+    expect(_lastPos(), 1);
   },
+  'O_tap_while_sheet_moves': () {
+    expect(_ev('PUSH').length, 1);
+    expect(_lastPos(), 1);
+  },
+  // P and P2 (step 5): an edge drag on Payment starts no route animation.
+  'P_payment_system_back_swipe': () =>
+      expect(_ev('USER-GESTURE-START'), isEmpty),
+  'P2_payment_edge_swipe_cancelled': () =>
+      expect(_ev('USER-GESTURE-START'), isEmpty),
   'Q_payment_nav_pop': () {
-    final pop = _evAt('POP');
-    expect(
-      _homeLensTravelAfter(pop - 16),
-      lessThan(0.05),
-      reason: 'Home lens glides Payment->Home after the page closed',
-    );
+    final back = _evAt('maybePop');
+    expect(_lastPos(), 0);
+    expect(_lensPathAfter(back), lessThan(1.16), reason: 'moves once');
   },
   'R_sheet_swipe_left': () {
-    final first = _log.firstWhere((f) => _on(_p(f)));
+    final first = _log.firstWhere((f) => _lay(f) > 0);
     final hp = _log.lastWhere((f) => (f['t'] as int) <= (first['t'] as int));
     expect(
       (_hb(hp)['pos'] as num).toDouble(),
       closeTo(1, 0.05),
       reason:
-          'sheet swipe opens Payment instantly while the Home bar '
-          'still shows Home selected (home_collapsed_sheet.dart:39-40 '
-          'calls _openPayment directly, no lens move): the selection '
-          'jumps when the page bar slides over',
+          'sheet swipe shows Payment while the bar still shows Home '
+          '(until step 6)',
     );
   },
   'S_payment_slide_to_account': () {
     final up = _evAt('SLIDE-UP');
-    expect(
-      _log.where((f) => (f['t'] as int) > up && _on(_hb(f))).length,
-      0,
-      reason: 'Home shows between Payment and Account',
-    );
+    expect(_layerGapsAfter(up), 0, reason: 'Home shows between tabs');
+    expect(_lastPos(), 3);
   },
 };
 
@@ -543,7 +517,8 @@ void main() {
       ..suppressRestore = false;
   });
 
-  const home = 'home-tab-bar-surface', page = 'rider-tab-page-bar';
+  // Step 5: one bar (Home's) on Home and on the tab pages.
+  const home = 'home-tab-bar-surface', page = home;
 
   Future<void> tap(WidgetTester t, String bar, int i) async {
     final g = await t.startGesture(_tab(t, bar, i));

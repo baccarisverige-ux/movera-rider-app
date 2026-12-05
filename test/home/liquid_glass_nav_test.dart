@@ -13,6 +13,7 @@ Future<void> _pump(
   double floating = 1,
   bool reduceMotion = false,
   bool Function()? paymentCanOpen,
+  bool parentSelects = true,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
@@ -20,10 +21,20 @@ Future<void> _pump(
   addTearDown(tester.view.resetDevicePixelRatio);
   // Schedule is an action entry (opens its own page, never selected), as in
   // the app; Payment can be gated by [paymentCanOpen].
+  // Fable step 5: like Home, the parent selects the tapped tab (a selecting
+  // entry); the lens then moves once to it.
+  var selected = 0;
+  late StateSetter rebuild;
+  const labels = ['Home', 'Payment', 'Schedule', 'Account'];
   LiquidGlassNavEntry entry(String icon, String label) => LiquidGlassNavEntry(
     iconAsset: icon,
     label: label,
-    onTap: () => taps.add(label),
+    onTap: () {
+      taps.add(label);
+      if (parentSelects && label != 'Schedule') {
+        rebuild(() => selected = labels.indexOf(label));
+      }
+    },
     selects: label != 'Schedule',
     canOpen: label == 'Payment' ? paymentCanOpen : null,
   );
@@ -41,14 +52,20 @@ Future<void> _pump(
             alignment: Alignment.bottomCenter,
             child: SizedBox(
               width: 360,
-              child: LiquidGlassNavRow(
-                floatingFraction: floating,
-                entries: [
-                  entry(AppAssets.solarHome, 'Home'),
-                  entry(AppAssets.solarWallet, 'Payment'),
-                  entry(AppAssets.solarCalendar, 'Schedule'),
-                  entry(AppAssets.solarUser, 'Account'),
-                ],
+              child: StatefulBuilder(
+                builder: (context, setState) {
+                  rebuild = setState;
+                  return LiquidGlassNavRow(
+                    selectedIndex: selected,
+                    floatingFraction: floating,
+                    entries: [
+                      entry(AppAssets.solarHome, 'Home'),
+                      entry(AppAssets.solarWallet, 'Payment'),
+                      entry(AppAssets.solarCalendar, 'Schedule'),
+                      entry(AppAssets.solarUser, 'Account'),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -228,8 +245,10 @@ void main() {
         }
       }
       await gesture.up();
-      // Where the finger was let go (the nearest tab), never Home here.
-      final target = s.pending!;
+      // Where the finger was let go (the nearest tab), never Home here: the
+      // parent selects it (Schedule waits as an action).
+      await tester.pump(Duration.zero);
+      final target = s.pending ?? s.widget.selectedIndex;
       expect(target, speed > 0 ? greaterThan(1) : isIn([1, 2]));
       var frames = 0;
       var peak = 0.0;
@@ -272,7 +291,8 @@ void main() {
           await tester.pump(const Duration(milliseconds: 16));
         }
         await gesture.up();
-        final target = s.pending ?? 0;
+        await tester.pump(Duration.zero);
+        final target = s.pending ?? s.widget.selectedIndex;
         var frames = 0;
         var peak = 0.0;
         while (frames < 40) {
@@ -594,7 +614,7 @@ void main() {
     await tester.pump();
     expect(taps, ['Payment']);
     // The page opened on the touch-up frame; the lens is still gliding.
-    expect(_state(tester).pending, 1);
+    expect(_state(tester).widget.selectedIndex, 1);
     await tester.pump(const Duration(milliseconds: 16));
     expect(_state(tester).position, inExclusiveRange(0, 1));
     expect(taps, ['Payment']);
@@ -704,7 +724,7 @@ void main() {
     await tester.pump();
     await tester.pump(LiquidGlassNavRow.actionDelayMax);
     expect(taps, ['Schedule']);
-    await tester.pump(LiquidGlassNavRow.coverCheck);
+    await tester.pump(LiquidGlassNavRow.actionFallback);
     await tester.pumpAndSettle();
     expect(_state(tester).position, closeTo(0, 0.01));
   });

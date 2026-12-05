@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:movera_rider/app/router/home_history_observer.dart';
+import 'package:movera_rider/core/observability/crash_breadcrumbs.dart';
+import 'package:movera_rider/core/observability/restart_watch.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 
 import 'dart:math' as math;
@@ -112,6 +115,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// The selected bottom tab (Fable step 3): Home's own bar shows it. The tab
   /// pages are still pushed over Home for now.
   final ValueNotifier<int> _tab = ValueNotifier(HomeTabs.home);
+
+  /// The tab session (leaving Home until Home shows again): Home's map stays
+  /// parked until it completes.
+  Completer<void>? _tabSession;
+
+  /// True while the tab layer fully covers Home: Home's map and sheet are
+  /// then offstage, without tickers and out of the semantics tree.
+  final ValueNotifier<bool> _homeCovered = ValueNotifier(false);
 
   /// The tab bar widget, reused while nothing it depends on changes, so a
   /// rebuild of Home (e.g. during a sheet drag) never rebuilds the bar.
@@ -479,6 +490,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     AppScope.instance.promotion.removeListener(_onPromotionChanged);
     _tab.dispose();
+    _homeCovered.dispose();
+    final session = _tabSession;
+    if (session != null && !session.isCompleted) session.complete();
     _settleTimer?.cancel();
     _routeFlowResumeTimer?.cancel();
     _detectRetryTimer?.cancel();
@@ -867,7 +881,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     );
   }
 
-  void _openPayment() => _openTab(HomeTabs.payment);
+  void _openPayment() => _selectTab(HomeTabs.payment);
 
   /// The full-screen menu, with Home's map parked underneath like the
   /// other full-screen pages.
@@ -901,9 +915,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     await WidgetsBinding.instance.endOfFrame;
   }
 
-  // Kept (Fable step 3); the bar now uses _selectTab.
   // ignore: unused_element
-  void _openAccount() => _openTab(HomeTabs.account);
+  void _openAccount() => _selectTab(HomeTabs.account);
 
   /// The layout the map was sized for, see [_stableMapHeight].
   Size? _mapLayout;
@@ -915,18 +928,28 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final topInset = MediaQuery.of(context).padding.top + ResSize.h * 8;
     final fullSheetPixels = viewportHeight - topInset;
 
-    return PopScope(
-      canPop: !_destinationSheetOpen,
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
-        if (_destinationSheetOpen) {
-          _closeDestinationSheet();
-        }
-      },
+    return ValueListenableBuilder<int>(
+      valueListenable: _tab,
+      builder: (context, tab, scaffold) => PopScope(
+        // Back on a tab goes Home (no route to pop).
+        canPop: !_destinationSheetOpen && tab == HomeTabs.home,
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) return;
+          if (_tab.value != HomeTabs.home) {
+            _selectTab(HomeTabs.home);
+          } else if (_destinationSheetOpen) {
+            _closeDestinationSheet();
+          }
+        },
+        child: scaffold!,
+      ),
       child: Scaffold(
         key: _scaffoldKey,
         backgroundColor: const Color(0xFFEEF1E8),
         extendBody: true,
+        // Home has no text field of its own; the tab pages (their own
+        // Scaffolds) resize for the keyboard themselves.
+        resizeToAvoidBottomInset: false,
         body: FocusTraversalGroup(
           child: Listener(
             behavior: HitTestBehavior.translucent,
@@ -935,256 +958,305 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             onPointerCancel: (_) => _scheduleSheetIdleClose(),
             child: Stack(
               children: [
-                SizedBox(
-                  height: viewportHeight,
-                  width: double.infinity,
+                // Keeps the Stack the screen's size while Home is offstage
+                // (the tab layer and the bar are positioned in it).
+                SizedBox(height: viewportHeight, width: double.infinity),
+                // Home (map and sheet), always in the same place in the tree
+                // so the map is never re-created; offstage, without tickers
+                // and out of semantics while the tab layer covers it.
+                ValueListenableBuilder<bool>(
+                  valueListenable: _homeCovered,
+                  builder: (context, covered, home) => Offstage(
+                    offstage: covered,
+                    child: TickerMode(
+                      enabled: !covered,
+                      child: ExcludeSemantics(excluding: covered, child: home),
+                    ),
+                  ),
                   child: Stack(
                     children: [
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        height: mapHeight,
-                        // Owner round 3: the map rises a little (a third of
-                        // the way) as the sheet goes up, like the other ride
-                        // apps, so the rider's spot stays above the sheet.
-                        child: AnimatedBuilder(
-                          animation: _homeSheetController,
-                          builder: (context, map) => Transform.translate(
-                            offset: Offset(0, -_mapLift(mapHeight)),
-                            child: map,
-                          ),
-                          child: RepaintBoundary(
-                            child: _startCamera == null
-                                ? _locatingSurface(context)
-                                : HomeMapLayer(
-                                    key: const ValueKey('home-map-layer'),
-                                    location: _locationCtl,
-                                    parked: _mapParked,
-                                    padding: EdgeInsets.only(
-                                      bottom: _sheetMinPixels,
-                                    ),
-                                    initialPosition: _startCamera!,
-                                    birthCamera: () {
-                                      final camera = _mapBirthCamera;
-                                      _mapBornAt = camera.target;
-                                      return camera;
-                                    },
-                                    mapStyle: homeMapStyle,
-                                    onCameraMove: _handleMapCameraMove,
-                                    onMapCreated: _onHomeMapCreated,
-                                    onMapResumed: _onHomeMapResumed,
-                                  ),
-                          ),
-                        ),
-                      ),
-                      if (_showRecenterButton && _currentLatLng != null)
-                        Positioned(
-                          right: ResSize.w * 18,
-                          bottom: _sheetMinPixels + ResSize.h * 14,
-                          child: PointerInterceptor(
-                            child: Tooltip(
-                              message: context.l10n.homeRecenterMap,
-                              child: Semantics(
-                                button: true,
-                                label: context.l10n.homeRecenterMap,
-                                child: Material(
-                                  color: Colors.white,
-                                  shape: const CircleBorder(),
-                                  elevation: 8,
-                                  shadowColor: Colors.black26,
-                                  child: InkWell(
-                                    onTap: _recenterOnUser,
-                                    customBorder: const CircleBorder(),
-                                    child: const SizedBox(
-                                      width: 48,
-                                      height: 48,
-                                      child: Icon(
-                                        Icons.near_me_outlined,
-                                        color: _premiumInk,
-                                        size: 22,
+                      SizedBox(
+                        height: viewportHeight,
+                        width: double.infinity,
+                        child: Stack(
+                          children: [
+                            Positioned(
+                              top: 0,
+                              left: 0,
+                              right: 0,
+                              height: mapHeight,
+                              // Owner round 3: the map rises a little (a third of
+                              // the way) as the sheet goes up, like the other ride
+                              // apps, so the rider's spot stays above the sheet.
+                              child: AnimatedBuilder(
+                                animation: _homeSheetController,
+                                builder: (context, map) => Transform.translate(
+                                  offset: Offset(0, -_mapLift(mapHeight)),
+                                  child: map,
+                                ),
+                                child: RepaintBoundary(
+                                  child: _startCamera == null
+                                      ? _locatingSurface(context)
+                                      : HomeMapLayer(
+                                          key: const ValueKey('home-map-layer'),
+                                          location: _locationCtl,
+                                          parked: _mapParked,
+                                          padding: EdgeInsets.only(
+                                            bottom: _sheetMinPixels,
+                                          ),
+                                          initialPosition: _startCamera!,
+                                          birthCamera: () {
+                                            final camera = _mapBirthCamera;
+                                            _mapBornAt = camera.target;
+                                            return camera;
+                                          },
+                                          mapStyle: homeMapStyle,
+                                          onCameraMove: _handleMapCameraMove,
+                                          onMapCreated: _onHomeMapCreated,
+                                          onMapResumed: _onHomeMapResumed,
+                                        ),
+                                ),
+                              ),
+                            ),
+                            if (_showRecenterButton && _currentLatLng != null)
+                              Positioned(
+                                right: ResSize.w * 18,
+                                bottom: _sheetMinPixels + ResSize.h * 14,
+                                child: PointerInterceptor(
+                                  child: Tooltip(
+                                    message: context.l10n.homeRecenterMap,
+                                    child: Semantics(
+                                      button: true,
+                                      label: context.l10n.homeRecenterMap,
+                                      child: Material(
+                                        color: Colors.white,
+                                        shape: const CircleBorder(),
+                                        elevation: 8,
+                                        shadowColor: Colors.black26,
+                                        child: InkWell(
+                                          onTap: _recenterOnUser,
+                                          customBorder: const CircleBorder(),
+                                          child: const SizedBox(
+                                            width: 48,
+                                            height: 48,
+                                            child: Icon(
+                                              Icons.near_me_outlined,
+                                              color: _premiumInk,
+                                              size: 22,
+                                            ),
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
+                            HomeLocationNotice(
+                              location: _locationCtl,
+                              bottom: _sheetMinPixels,
+                              onRetry: _detectCurrentAddress,
+                              onPrecise: _turnOnPreciseLocation,
                             ),
-                          ),
-                        ),
-                      HomeLocationNotice(
-                        location: _locationCtl,
-                        bottom: _sheetMinPixels,
-                        onRetry: _detectCurrentAddress,
-                        onPrecise: _turnOnPreciseLocation,
-                      ),
-                      if (_destinationSheetOpen)
-                        Positioned.fill(
-                          // UI-13: a plain 5% white wash. The 1.4 sigma
-                          // backdrop blur over the platform map was costly
-                          // (web, low-end Android) and almost invisible.
-                          child: IgnorePointer(
-                            key: const ValueKey('home-sheet-open-wash'),
-                            child: ColoredBox(
-                              color: AppColor.white.withValues(alpha: 0.05),
-                            ),
-                          ),
-                        ),
-                      Positioned(
-                        left: screenHorizPadding,
-                        top: ResSize.h * 60,
-                        child: HomeReservationChrono(
-                          onRebook: () => unawaited(_openSchedule()),
-                          openRoute: _withParkedHomeMap,
-                        ),
-                      ),
-                      Positioned.fill(
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            screenHorizPadding,
-                            ResSize.h * 50,
-                            screenHorizPadding,
-                            0,
-                          ),
-                          child: Align(
-                            alignment: Alignment.topRight,
-                            child: Builder(
-                              builder: (drawerContext) => PremiumTopActions(
-                                onMenuTap: _openMenu,
-                                onPlacesTap: _openPlaces,
+                            if (_destinationSheetOpen)
+                              Positioned.fill(
+                                // UI-13: a plain 5% white wash. The 1.4 sigma
+                                // backdrop blur over the platform map was costly
+                                // (web, low-end Android) and almost invisible.
+                                child: IgnorePointer(
+                                  key: const ValueKey('home-sheet-open-wash'),
+                                  child: ColoredBox(
+                                    color: AppColor.white.withValues(
+                                      alpha: 0.05,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            Positioned(
+                              left: screenHorizPadding,
+                              top: ResSize.h * 60,
+                              child: HomeReservationChrono(
+                                onRebook: () => unawaited(_openSchedule()),
+                                openRoute: _withParkedHomeMap,
                               ),
                             ),
-                          ),
+                            Positioned.fill(
+                              child: Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  screenHorizPadding,
+                                  ResSize.h * 50,
+                                  screenHorizPadding,
+                                  0,
+                                ),
+                                child: Align(
+                                  alignment: Alignment.topRight,
+                                  child: Builder(
+                                    builder: (drawerContext) =>
+                                        PremiumTopActions(
+                                          onMenuTap: _openMenu,
+                                          onPlacesTap: _openPlaces,
+                                        ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      SheetViewport(
+                        child: Builder(
+                          builder: (context) {
+                            // These four pieces never depend on the drag animation
+                            // itself - only on state that changes via setState (the
+                            // destination/saved-places data, not the sheet offset).
+                            // Building them once per real rebuild, instead of inside
+                            // the AnimatedBuilder's per-frame builder below, avoids
+                            // reconstructing this subtree on every drag tick.
+                            final premiumToggleHandle = Semantics(
+                              button: true,
+                              label: context.l10n.homeTogglePanel,
+                              child: Tooltip(
+                                message: context.l10n.homeTogglePanel,
+                                child: InkWell(
+                                  onTap: _toggleHomeSheet,
+                                  borderRadius: BorderRadius.circular(14),
+                                  // UI-4: 48 x 44 target (was 48 x 32). It starts
+                                  // 6 px higher and the gap below is 6 px shorter,
+                                  // so the bar and the content stay where they were.
+                                  child: SizedBox(
+                                    width: 48,
+                                    height: 44,
+                                    child: Center(
+                                      child: Container(
+                                        width: ResSize.w * 42,
+                                        height: ResSize.h * 4,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFCED4D8),
+                                          borderRadius: BorderRadius.circular(
+                                            11,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                            final premiumWhereToCard = WhereToCard(
+                              key: _whereToCardKey,
+                              destinationAddress: _destinationAddress,
+                              onDestinationTap: _handleDestinationTap,
+                              onOpenSchedule: _openSchedule,
+                            );
+                            // Owner round 1: one gap between every section of
+                            // the expanded sheet (HomeSheetLayout).
+                            Widget premiumSavedPlacesContent(
+                              double reveal,
+                            ) => Column(
+                              children: [
+                                SizedBox(height: HomeSheetLayout.sectionGap),
+                                SavedPlacesRow(
+                                  homeAddress: _placeOrNull(_homeAddress),
+                                  workAddress: _placeOrNull(_workAddress),
+                                  savedPlaces: _savedPlaces,
+                                  reveal: reveal,
+                                  onUseSavedPlace: _useSavedPlaceAsDestination,
+                                  onEditSavedPlace: _editSavedPlace,
+                                  onEditCustomPlace: _editCustomPlace,
+                                  onAddPlace: _openAddPlacePicker,
+                                ),
+                              ],
+                            );
+                            final premiumDetailContent = Column(
+                              children: [
+                                // v0.10.0: the admin's rider banners (Content).
+                                ContentBanners(
+                                  controller: AppScope.instance.content,
+                                ),
+                                AdvanceBookingCard(
+                                  onOpenSchedule: _openSchedule,
+                                ),
+                                SizedBox(height: HomeSheetLayout.sectionGap),
+                                HomeJourneySection(
+                                  onDestinationTap: _handleDestinationTap,
+                                  onOpenSchedule: _openSchedule,
+                                  onRideTypeTap: (rideId) =>
+                                      _handleDestinationTap(
+                                        initialRideId: rideId,
+                                      ),
+                                ),
+                              ],
+                            );
+                            return Sheet(
+                              controller: _homeSheetController,
+                              initialOffset: SheetOffset.absolute(
+                                _sheetMinPixels,
+                              ),
+                              physics: MoveraSheetMotion.physics,
+                              snapGrid: SheetSnapGrid(
+                                snaps: [
+                                  SheetOffset.absolute(_sheetMinPixels),
+                                  if (!_skipMiddleSnap)
+                                    SheetOffset.absolute(_sheetMidPixels),
+                                  const SheetOffset(1),
+                                ],
+                                minFlingSpeed: 520,
+                              ),
+                              scrollConfiguration:
+                                  const SheetScrollConfiguration(),
+                              child: PointerInterceptor(
+                                child: SizedBox(
+                                  height: fullSheetPixels,
+                                  width: double.infinity,
+                                  child: AnimatedBuilder(
+                                    animation: _homeSheetController,
+                                    builder: (context, child) {
+                                      final sheetHeight =
+                                          _homeSheetController.hasClient
+                                          ? (_homeSheetController
+                                                    .metrics
+                                                    ?.offset ??
+                                                _sheetMinPixels)
+                                          : _sheetMinPixels;
+                                      final sheetProgress =
+                                          ((sheetHeight - _sheetMinPixels) /
+                                                  (_sheetMidPixels -
+                                                      _sheetMinPixels))
+                                              .clamp(0.0, 1.0);
+                                      final rawDetailProgress =
+                                          ((sheetHeight - _sheetMidPixels) /
+                                                  (fullSheetPixels -
+                                                      _sheetMidPixels))
+                                              .clamp(0.0, 1.0);
+                                      final detailProgress = Curves.easeInCubic
+                                          .transform(rawDetailProgress);
+                                      return _premiumCollapsedSheet(
+                                        sheetProgress,
+                                        detailProgress,
+                                        sheetHeight,
+                                        toggleHandle: premiumToggleHandle,
+                                        whereToCard: premiumWhereToCard,
+                                        savedPlacesContent:
+                                            premiumSavedPlacesContent,
+                                        detailContent: premiumDetailContent,
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ],
                   ),
                 ),
-                SheetViewport(
-                  child: Builder(
-                    builder: (context) {
-                      // These four pieces never depend on the drag animation
-                      // itself - only on state that changes via setState (the
-                      // destination/saved-places data, not the sheet offset).
-                      // Building them once per real rebuild, instead of inside
-                      // the AnimatedBuilder's per-frame builder below, avoids
-                      // reconstructing this subtree on every drag tick.
-                      final premiumToggleHandle = Semantics(
-                        button: true,
-                        label: context.l10n.homeTogglePanel,
-                        child: Tooltip(
-                          message: context.l10n.homeTogglePanel,
-                          child: InkWell(
-                            onTap: _toggleHomeSheet,
-                            borderRadius: BorderRadius.circular(14),
-                            // UI-4: 48 x 44 target (was 48 x 32). It starts
-                            // 6 px higher and the gap below is 6 px shorter,
-                            // so the bar and the content stay where they were.
-                            child: SizedBox(
-                              width: 48,
-                              height: 44,
-                              child: Center(
-                                child: Container(
-                                  width: ResSize.w * 42,
-                                  height: ResSize.h * 4,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFCED4D8),
-                                    borderRadius: BorderRadius.circular(11),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                      final premiumWhereToCard = WhereToCard(
-                        key: _whereToCardKey,
-                        destinationAddress: _destinationAddress,
-                        onDestinationTap: _handleDestinationTap,
-                        onOpenSchedule: _openSchedule,
-                      );
-                      // Owner round 1: one gap between every section of
-                      // the expanded sheet (HomeSheetLayout).
-                      Widget premiumSavedPlacesContent(double reveal) => Column(
-                        children: [
-                          SizedBox(height: HomeSheetLayout.sectionGap),
-                          SavedPlacesRow(
-                            homeAddress: _placeOrNull(_homeAddress),
-                            workAddress: _placeOrNull(_workAddress),
-                            savedPlaces: _savedPlaces,
-                            reveal: reveal,
-                            onUseSavedPlace: _useSavedPlaceAsDestination,
-                            onEditSavedPlace: _editSavedPlace,
-                            onEditCustomPlace: _editCustomPlace,
-                            onAddPlace: _openAddPlacePicker,
-                          ),
-                        ],
-                      );
-                      final premiumDetailContent = Column(
-                        children: [
-                          // v0.10.0: the admin's rider banners (Content).
-                          ContentBanners(controller: AppScope.instance.content),
-                          AdvanceBookingCard(onOpenSchedule: _openSchedule),
-                          SizedBox(height: HomeSheetLayout.sectionGap),
-                          HomeJourneySection(
-                            onDestinationTap: _handleDestinationTap,
-                            onOpenSchedule: _openSchedule,
-                            onRideTypeTap: (rideId) =>
-                                _handleDestinationTap(initialRideId: rideId),
-                          ),
-                        ],
-                      );
-                      return Sheet(
-                        controller: _homeSheetController,
-                        initialOffset: SheetOffset.absolute(_sheetMinPixels),
-                        physics: MoveraSheetMotion.physics,
-                        snapGrid: SheetSnapGrid(
-                          snaps: [
-                            SheetOffset.absolute(_sheetMinPixels),
-                            if (!_skipMiddleSnap)
-                              SheetOffset.absolute(_sheetMidPixels),
-                            const SheetOffset(1),
-                          ],
-                          minFlingSpeed: 520,
-                        ),
-                        scrollConfiguration: const SheetScrollConfiguration(),
-                        child: PointerInterceptor(
-                          child: SizedBox(
-                            height: fullSheetPixels,
-                            width: double.infinity,
-                            child: AnimatedBuilder(
-                              animation: _homeSheetController,
-                              builder: (context, child) {
-                                final sheetHeight =
-                                    _homeSheetController.hasClient
-                                    ? (_homeSheetController.metrics?.offset ??
-                                          _sheetMinPixels)
-                                    : _sheetMinPixels;
-                                final sheetProgress =
-                                    ((sheetHeight - _sheetMinPixels) /
-                                            (_sheetMidPixels - _sheetMinPixels))
-                                        .clamp(0.0, 1.0);
-                                final rawDetailProgress =
-                                    ((sheetHeight - _sheetMidPixels) /
-                                            (fullSheetPixels - _sheetMidPixels))
-                                        .clamp(0.0, 1.0);
-                                final detailProgress = Curves.easeInCubic
-                                    .transform(rawDetailProgress);
-                                return _premiumCollapsedSheet(
-                                  sheetProgress,
-                                  detailProgress,
-                                  sheetHeight,
-                                  toggleHandle: premiumToggleHandle,
-                                  whereToCard: premiumWhereToCard,
-                                  savedPlacesContent: premiumSavedPlacesContent,
-                                  detailContent: premiumDetailContent,
-                                );
-                              },
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+                HomeTabLayer(
+                  tab: _tab,
+                  onSelect: _selectTab,
+                  onCovering: (covering) => _homeCovered.value = covering,
+                  pageFor: (tab) => tab == HomeTabs.payment
+                      ? walletAndPaymentsScreen(initialTab: 1)
+                      : const AccountHomePage(),
                 ),
                 _tabBar(context),
               ],

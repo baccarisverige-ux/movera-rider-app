@@ -8,7 +8,8 @@ import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
-import 'package:movera_rider/features/home/presentation/widgets/home_tab_page.dart';
+import 'package:movera_rider/features/profile/presentation/account_home.dart';
+import 'package:movera_rider/features/wallet/presentation/wallet.dart';
 import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
@@ -158,7 +159,7 @@ void main() {
       await tester.dragFrom(at(tester), const Offset(0, -300));
       await frames(tester, 15);
       expect(sheetTop(tester), lessThan(low - 50));
-      expect(find.byType(HomeTabPage), findsNothing);
+      expect(_tabPage, findsNothing);
       expect(find.byType(RoutePickerPage), findsNothing);
       await done(tester);
     });
@@ -175,7 +176,7 @@ void main() {
     await tester.dragFrom(labelOf(tester, 'Payment'), const Offset(0, 300));
     await frames(tester, 15);
     expect(sheetTop(tester), closeTo(low, 1));
-    expect(find.byType(HomeTabPage), findsNothing);
+    expect(_tabPage, findsNothing);
     await done(tester);
   });
 
@@ -187,7 +188,7 @@ void main() {
     await tester.dragFrom(labelOf(tester, 'Payment'), const Offset(0, -300));
     await frames(tester, 15);
     expect(sheetTop(tester), closeTo(full, 1));
-    expect(find.byType(HomeTabPage), findsNothing);
+    expect(_tabPage, findsNothing);
     expect(find.byType(RoutePickerPage), findsNothing);
     await done(tester);
   });
@@ -213,7 +214,7 @@ void main() {
       );
       await frames(tester, 12);
       expect(
-        find.byType(HomeTabPage),
+        _tabPage,
         label == 'Payment' || label == 'Account'
             ? findsOneWidget
             : findsNothing,
@@ -244,7 +245,7 @@ void main() {
     await frames(tester, 5, ms: 16);
     await g.up();
     await frames(tester, 15);
-    expect(find.byType(HomeTabPage), findsNothing, reason: 'no left swipe');
+    expect(_tabPage, findsNothing, reason: 'no left swipe');
     expect(state.position, closeTo(0, 0.01));
     await done(tester);
   });
@@ -296,3 +297,8 @@ void main() {
     await done(tester);
   });
 }
+
+/// A tab page in Home's tab layer (Payment or Account).
+final _tabPage = find.byWidgetPredicate(
+  (w) => w is WalletAndPaymentsScreen || w is AccountHomePage,
+);

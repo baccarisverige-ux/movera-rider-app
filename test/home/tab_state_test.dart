@@ -8,6 +8,8 @@ import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_tab_page.dart';
+import 'package:movera_rider/features/profile/presentation/account_home.dart';
+import 'package:movera_rider/features/wallet/presentation/wallet.dart';
 import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -107,7 +109,7 @@ void main() {
     await tester.tap(topBarText('Account'));
     await tester.pump();
     await frames(tester, 12);
-    expect(find.byType(HomeTabPage), findsOneWidget);
+    expect(_tabPage, findsOneWidget);
     expect(homeTab(tester), HomeTabs.account);
     await tearDownHome(tester);
   });
@@ -122,7 +124,7 @@ void main() {
     await moveraNavigatorKey.currentState!.maybePop();
     await tester.pump();
     await frames(tester, 12);
-    expect(find.byType(HomeTabPage), findsNothing);
+    expect(_tabPage, findsNothing);
     expect(homeTab(tester), HomeTabs.home);
     await tearDownHome(tester);
   });
@@ -134,10 +136,10 @@ void main() {
     await tester.tap(topBarText('Payment'));
     await tester.pump();
     await frames(tester, 12);
-    await tester.fling(find.byType(HomeTabPage), const Offset(300, 0), 1500);
+    await tester.fling(_tabPage, const Offset(300, 0), 1500);
     await tester.pump();
     await frames(tester, 12);
-    expect(find.byType(HomeTabPage), findsNothing);
+    expect(_tabPage, findsNothing);
     expect(homeTab(tester), HomeTabs.home);
     await tearDownHome(tester);
   });
@@ -152,7 +154,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pump();
     await frames(tester, 12);
-    expect(find.byType(HomeTabPage), findsNothing);
+    expect(_tabPage, findsNothing);
     expect(homeTab(tester), HomeTabs.home);
     await tearDownHome(tester);
   });
@@ -171,8 +173,13 @@ void main() {
     expect(homeTab(tester), HomeTabs.home);
     await frames(tester, 12);
     expect(homeTab(tester), HomeTabs.home);
-    expect(find.byType(HomeTabPage), findsNothing);
+    expect(_tabPage, findsNothing);
     expect(sheetTop(), closeTo(low, 1), reason: 'back at the low stop');
     await tearDownHome(tester);
   });
 }
+
+/// A tab page in Home's tab layer (Payment or Account).
+final _tabPage = find.byWidgetPredicate(
+  (w) => w is WalletAndPaymentsScreen || w is AccountHomePage,
+);

@@ -76,8 +76,9 @@ class LiquidGlassNavRow extends StatefulWidget {
   /// waits for the lens before it runs; a tab opens at touch-up.
   static const Duration actionDelayMax = Duration(milliseconds: 160);
 
-  /// How long after a tab runs Home is checked to still be showing.
-  static const Duration coverCheck = Duration(milliseconds: 700);
+  /// How long after an action entry runs the lens waits for its page to
+  /// cover the bar before it glides back to [selectedIndex].
+  static const Duration actionFallback = Duration(milliseconds: 700);
 
   /// How much the whole bar grows while a finger is down on it (owner
   /// 2026-12-03, measured from the iOS tab bar: about 3%).
@@ -183,14 +184,17 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
     }
   }
 
-  /// The tab whose page is opening.
-  int? _pending;
+  /// The action entry (Schedule) whose flow is opening; a selecting tab
+  /// never sets it: the parent changes [LiquidGlassNavRow.selectedIndex]
+  /// and the lens springs there once ([didUpdateWidget]).
+  int? _action;
 
-  /// The tab the glass was slid to and rests on, "ready", with nothing open.
-  int? _parked;
+  /// The release speed of the tap or slide that selected a tab, carried into
+  /// the one spring [didUpdateWidget] starts.
+  double _releaseVelocity = 0;
 
   Timer? _openTimer;
-  Timer? _coverTimer;
+  Timer? _fallbackTimer;
   bool _dragging = false;
   bool _pressed = false;
   int _lastTickSlot = -1;
@@ -200,13 +204,9 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
   @visibleForTesting
   double get position => _position.value;
 
-  /// The tab the glass rests on after a slide, or null.
+  /// The action entry whose flow is opening, for tests.
   @visibleForTesting
-  int? get parked => _parked;
-
-  /// The tab a tap or a released slide is opening, for tests.
-  @visibleForTesting
-  int? get pending => _pending;
+  int? get pending => _action;
 
   /// Whether a finger is down on the bar (the lens is 12% larger).
   @visibleForTesting
@@ -246,8 +246,7 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
     setState(() {});
   }
 
-  double get _target =>
-      (_pending ?? _parked ?? widget.selectedIndex).toDouble();
+  double get _target => (_action ?? widget.selectedIndex).toDouble();
 
   void _springTo(int index, {double velocity = 0}) {
     if (_reduced) {
@@ -346,15 +345,15 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Home's route is covered while a tab page is open (tickers off). When it
-    // shows again, glide back from the tab that was opened to the selection.
+    // An action entry's flow covered the bar (tickers off): it is open, so
+    // the lens goes back to the selection silently, out of sight.
     final active = TickerMode.valuesOf(context).enabled;
-    if (active && !_wasActive && _pending != null) {
-      _pending = null;
-      _parked = null;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _springTo(widget.selectedIndex);
-      });
+    if (!active && _wasActive && _action != null) {
+      _action = null;
+      _fallbackTimer?.cancel();
+      _openTimer?.cancel();
+      _actionWaiting = null;
+      _position.value = widget.selectedIndex.toDouble();
     }
     _wasActive = active;
   }
@@ -362,17 +361,22 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
   @override
   void didUpdateWidget(LiquidGlassNavRow oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.selectedIndex != widget.selectedIndex &&
-        _pending == null &&
-        _parked == null) {
-      _springTo(widget.selectedIndex);
+    if (oldWidget.selectedIndex != widget.selectedIndex && _action == null) {
+      final velocity = _releaseVelocity;
+      _releaseVelocity = 0;
+      if (!TickerMode.valuesOf(context).enabled) {
+        _position.value = widget.selectedIndex.toDouble();
+      } else {
+        // The one move to the new tab, with the release speed.
+        _springTo(widget.selectedIndex, velocity: velocity);
+      }
     }
   }
 
   @override
   void dispose() {
     _openTimer?.cancel();
-    _coverTimer?.cancel();
+    _fallbackTimer?.cancel();
     _follower.dispose();
     _position.dispose();
     _touch.dispose();
@@ -385,8 +389,8 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
     final entry = widget.entries[index];
     final restingHere =
         _position.value.round() == index && !_position.isAnimating;
-    if (index == widget.selectedIndex && _parked == null) {
-      _pending = null;
+    if (index == widget.selectedIndex) {
+      _action = null;
       _springTo(index);
       HapticFeedback.mediumImpact();
       entry.onTap();
@@ -398,9 +402,10 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
   /// The action entry waiting for the lens to arrive, or null.
   int? _actionWaiting;
 
-  /// Opens [index] (a tap, or a released slide). A tab opens now, on the
-  /// touch-up frame, while the lens glides; an action entry waits for the
-  /// lens, at most [LiquidGlassNavRow.actionDelayMax].
+  /// Opens [index] (a tap, or a released slide). A tab is selected now, on
+  /// the touch-up frame: the parent changes [LiquidGlassNavRow.selectedIndex]
+  /// and the lens moves once. An action entry waits for the lens, at most
+  /// [LiquidGlassNavRow.actionDelayMax].
   void _commit(int index, {double velocity = 0, required bool restingHere}) {
     final entry = widget.entries[index];
     if (entry.canOpen?.call() == false) {
@@ -410,15 +415,31 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
       }
       return;
     }
-    _parked = null;
-    _pending = index;
-    _springTo(index, velocity: velocity);
     _openTimer?.cancel();
     _actionWaiting = null;
-    if (entry.selects || _reduced || restingHere) {
+    if (entry.selects) {
+      _action = null;
+      _releaseVelocity = velocity;
       HapticFeedback.mediumImpact();
       entry.onTap();
-      _returnIfNotCovered(index);
+      // Safety net: a parent that did not select the tab gets the lens back.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _dragging || _action != null) return;
+        _releaseVelocity = 0;
+        if (widget.selectedIndex != index &&
+            (_position.value - widget.selectedIndex).abs() > 0.001 &&
+            !_position.isAnimating) {
+          _springTo(widget.selectedIndex);
+        }
+      });
+      return;
+    }
+    _action = index;
+    _springTo(index, velocity: velocity);
+    if (_reduced || restingHere) {
+      HapticFeedback.mediumImpact();
+      entry.onTap();
+      _startFallback(index);
       return;
     }
     HapticFeedback.selectionClick();
@@ -434,21 +455,20 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
     if (_actionWaiting != index) return;
     _actionWaiting = null;
     _openTimer?.cancel();
-    if (!mounted || _pending != index) return;
+    if (!mounted || _action != index) return;
     HapticFeedback.mediumImpact();
     widget.entries[index].onTap();
-    _returnIfNotCovered(index);
+    _startFallback(index);
   }
 
-  /// A tab that opens nothing over Home (a notice, or a flow that is off)
-  /// must not stay selected: once the page would have covered Home, glide
-  /// back to [LiquidGlassNavRow.selectedIndex] if Home is still showing.
-  void _returnIfNotCovered(int index) {
-    _coverTimer?.cancel();
-    _coverTimer = Timer(LiquidGlassNavRow.coverCheck, () {
-      if (!mounted || _pending != index) return;
-      if (!TickerMode.valuesOf(context).enabled) return;
-      _pending = null;
+  /// An action entry whose flow did not cover the bar (a notice, a flow that
+  /// is off) must not stay lit: after [LiquidGlassNavRow.actionFallback]
+  /// the lens glides back to the selection.
+  void _startFallback(int index) {
+    _fallbackTimer?.cancel();
+    _fallbackTimer = Timer(LiquidGlassNavRow.actionFallback, () {
+      if (!mounted || _action != index) return;
+      _action = null;
       _springTo(widget.selectedIndex);
     });
   }
@@ -473,7 +493,7 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
     // [_follow]), with no stretch and no overshoot.
     _position.stop();
     _openTimer?.cancel();
-    _pending = null;
+    _action = null;
     _dragging = true;
     _lastTickSlot = _position.value.round();
     _outside = false;
@@ -512,8 +532,7 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
     if (_outside) {
       // Finger left the bar: cancel, back to the selected tab, open nothing.
       _outside = false;
-      _parked = null;
-      _pending = null;
+      _action = null;
       _openTimer?.cancel();
       _springTo(widget.selectedIndex, velocity: velocity);
       return;
@@ -521,9 +540,8 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
     final index = _finger.round().clamp(0, widget.entries.length - 1);
     // Owner 2026-12-04: releasing the glass on a tab opens that tab, exactly
     // like a tap (it used to park there and open nothing).
-    _parked = null;
     if (index == widget.selectedIndex) {
-      _pending = null;
+      _action = null;
       _springTo(index, velocity: velocity);
       return;
     }
