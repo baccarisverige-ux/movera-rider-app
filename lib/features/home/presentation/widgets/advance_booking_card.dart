@@ -49,12 +49,13 @@ class AdvanceBookingCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
               child: SizedBox(
                 width: double.infinity,
-                height: ResSize.h * 88,
+                // v3e step 4: fitted to the full page (66 down to 58).
+                height: HomeSheetFit.pictureOf(context),
                 child: Image.asset(
                   excludeFromSemantics: true,
                   'assets/images/advance_booking_driver.webp',
                   fit: BoxFit.cover,
-                  alignment: const Alignment(0, -0.28),
+                  alignment: const Alignment(0, -0.2),
                   filterQuality: FilterQuality.high,
                   cacheWidth: 800,
                 ),

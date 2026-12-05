@@ -10,6 +10,8 @@ import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
+import 'package:movera_rider/features/promotions/domain/rider_promotion.dart';
+import 'package:movera_rider/features/promotions/presentation/promotion_ticket.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
@@ -104,68 +106,91 @@ void main() {
     expect(HomeSheetScroll.barGap(34), closeTo(34 + 8 * ResSize.h, 0.01));
   });
 
-  for (final (size, inset) in phones) {
-    testWidgets('sheet down: Where to? is fully above the fade at $size '
-        'inset $inset', (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1;
-      tester.view.padding = FakeViewPadding(bottom: inset);
-      tester.view.viewPadding = FakeViewPadding(bottom: inset);
-      addTearDown(tester.view.reset);
-      try {
-        await tester.pumpWidget(
-          MoveraScreenUtilInit(
-            builder: (_, __) => MaterialApp(
-              navigatorKey: moveraNavigatorKey,
-              home: const Home(),
+  // Home sheet v3e step 2: with the shorter low stop too, with and
+  // without the promotion row.
+  for (final promotion in [false, true]) {
+    for (final (size, inset) in phones) {
+      testWidgets('sheet down: Where to? is fully above the fade at $size '
+          'inset $inset${promotion ? ' with a promotion' : ''}', (
+        tester,
+      ) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        tester.view.padding = FakeViewPadding(bottom: inset);
+        tester.view.viewPadding = FakeViewPadding(bottom: inset);
+        addTearDown(tester.view.reset);
+        try {
+          await tester.pumpWidget(
+            MoveraScreenUtilInit(
+              builder: (_, __) => MaterialApp(
+                navigatorKey: moveraNavigatorKey,
+                home: const Home(),
+              ),
             ),
-          ),
-        );
-        for (var i = 0; i < 10; i++) {
-          await tester.pump(const Duration(milliseconds: 100));
+          );
+          for (var i = 0; i < 10; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          if (promotion) {
+            AppScope.instance.promotion.value = const RiderPromotion(
+              id: 'promo-1',
+              title: 'Welcome',
+              percentOff: 20,
+              ridesLeft: 3,
+              ridesTotal: 3,
+            );
+            for (var i = 0; i < 15; i++) {
+              await tester.pump(const Duration(milliseconds: 100));
+            }
+          }
+          final clip = tester.renderObject<RenderClipRect>(
+            find.byKey(const ValueKey('home-sheet-content-clip')),
+          );
+          final end = clip
+              .localToGlobal(Offset(0, clip.clipper!.getClip(clip.size).bottom))
+              .dy;
+          final fadeStart = end - HomeSheetScroll.fade * ResSize.h;
+          if (promotion) {
+            final row = tester.getRect(find.byType(PromotionTicket).first);
+            expect(row.bottom, lessThanOrEqualTo(fadeStart + 0.01));
+          }
+          final card = tester.getRect(
+            find.byKey(const ValueKey('home-where-to')),
+          );
+          final bar = tester.getRect(
+            find.byKey(const ValueKey('home-tab-bar-surface')),
+          );
+          expect(
+            card.bottom,
+            lessThanOrEqualTo(fadeStart + 0.01),
+            reason: 'card $card fade starts $fadeStart',
+          );
+          expect(end, lessThanOrEqualTo(bar.top + 0.01));
+          // Pill 31 pt above the bottom as on main, and at least 8 pt above
+          // the home indicator.
+          expect(
+            size.height - bar.bottom,
+            closeTo(math.max(31 * ResSize.h, inset + 8 * ResSize.h), 1),
+          );
+          // The card takes its taps everywhere (not cut by the clip).
+          final hits = tester
+              .hitTestOnBinding(Offset(card.center.dx, card.bottom - 3))
+              .path
+              .map((e) => e.target);
+          expect(
+            hits.contains(
+              tester.renderObject(find.byKey(const ValueKey('home-where-to'))),
+            ),
+            isTrue,
+          );
+        } finally {
+          AppScope.instance.promotion.value = null;
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump(const Duration(seconds: 2));
+          debugDefaultTargetPlatformOverride = null;
         }
-        final clip = tester.renderObject<RenderClipRect>(
-          find.byKey(const ValueKey('home-sheet-content-clip')),
-        );
-        final end = clip
-            .localToGlobal(Offset(0, clip.clipper!.getClip(clip.size).bottom))
-            .dy;
-        final fadeStart = end - HomeSheetScroll.fade * ResSize.h;
-        final card = tester.getRect(
-          find.byKey(const ValueKey('home-where-to')),
-        );
-        final bar = tester.getRect(
-          find.byKey(const ValueKey('home-tab-bar-surface')),
-        );
-        expect(
-          card.bottom,
-          lessThanOrEqualTo(fadeStart + 0.01),
-          reason: 'card $card fade starts $fadeStart',
-        );
-        expect(end, lessThanOrEqualTo(bar.top + 0.01));
-        // Pill 31 pt above the bottom as on main, and at least 8 pt above
-        // the home indicator.
-        expect(
-          size.height - bar.bottom,
-          closeTo(math.max(31 * ResSize.h, inset + 8 * ResSize.h), 1),
-        );
-        // The card takes its taps everywhere (not cut by the clip).
-        final hits = tester
-            .hitTestOnBinding(Offset(card.center.dx, card.bottom - 3))
-            .path
-            .map((e) => e.target);
-        expect(
-          hits.contains(
-            tester.renderObject(find.byKey(const ValueKey('home-where-to'))),
-          ),
-          isTrue,
-        );
-      } finally {
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump(const Duration(seconds: 2));
-        debugDefaultTargetPlatformOverride = null;
-      }
-    });
+      });
+    }
   }
 }

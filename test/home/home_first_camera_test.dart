@@ -13,6 +13,10 @@ import 'package:movera_rider/core/location/location_repository.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_location_notice.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_map_layer.dart';
+import 'package:movera_rider/features/home/presentation/widgets/premium_top_actions.dart';
+import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -167,6 +171,43 @@ void main() {
     expect(start.longitude, closeTo(17.9110, 0.001));
     gps.gate!.complete();
     gps.gate = null;
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 40));
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  // Home sheet v3e step 2 (Fable): the shorter low stop. The map's bottom
+  // padding is the sheet at stop 1, the rider's point at first camera lands
+  // in the visible map between the top capsule and the sheet, and the
+  // recenter button and the location notice sit just above the sheet.
+  testWidgets('v3e: at stop 1 the map padding is the sheet and the first '
+      'camera point is in the visible map', (tester) async {
+    gps.failFirst = 0;
+    await pumpHome(tester);
+    await frames(tester, 20);
+    final sheetTop = tester
+        .getRect(find.byKey(const ValueKey('home-sheet-surface')))
+        .top;
+    final screen = tester.view.physicalSize.height;
+    final layer = tester.widget<HomeMapLayer>(find.byType(HomeMapLayer));
+    expect(layer.padding.bottom, closeTo(screen - sheetTop, 0.5));
+    final map = tester.getRect(find.byType(HomeMapLayer));
+    // The camera target sits in the middle of the padded map.
+    final pointY = map.top + (map.height - layer.padding.bottom) / 2;
+    final capsule = tester.getRect(find.byType(PremiumTopActions));
+    expect(pointY, greaterThan(capsule.bottom));
+    expect(pointY, lessThan(sheetTop));
+    final recenter = find.byIcon(Icons.near_me_outlined);
+    expect(recenter, findsOneWidget);
+    final r = tester.getRect(
+      find.ancestor(of: recenter, matching: find.byType(Material)).first,
+    );
+    expect(r.bottom, lessThanOrEqualTo(sheetTop));
+    expect(sheetTop - r.bottom, closeTo(ResSize.h * 14, 0.5));
+    final notice = tester.widget<HomeLocationNotice>(
+      find.byType(HomeLocationNotice),
+    );
+    expect(notice.bottom, closeTo(screen - sheetTop, 0.5));
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 40));
     debugDefaultTargetPlatformOverride = null;
