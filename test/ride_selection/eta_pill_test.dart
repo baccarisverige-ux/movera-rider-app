@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
@@ -23,6 +26,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _Quotes implements QuoteRepository {
   int? etaSeconds = 5 * 60;
   int tripSeconds = 12 * 60;
+  Duration ttl = const Duration(minutes: 10);
+  Duration answerDelay = const Duration(milliseconds: 50);
   QuoteAvailability? availability = QuoteAvailability.available;
   int calls = 0;
 
@@ -40,13 +45,13 @@ class _Quotes implements QuoteRepository {
     calls++;
     final eta = etaSeconds;
     final busy = availability;
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await Future<void>.delayed(answerDelay);
     return RideQuote(
       id: 'q_${rideType}_$calls',
       rideType: rideType,
       totalMinor: 28700,
       currency: 'SEK',
-      expiresAt: DateTime.now().add(const Duration(minutes: 10)),
+      expiresAt: DateTime.now().add(ttl),
       signedPayload: 'mock-api',
       pickupEtaSeconds: eta,
       tripSeconds: tripSeconds,
@@ -279,6 +284,50 @@ void main() {
       find.descendant(of: pill, matching: find.text('5 min')),
       findsOneWidget,
     );
+    await close(tester);
+  });
+
+  // Fable 2026-12-05 (#757 conditions).
+  test('the pill text meets 4.5:1 on its fill (about 5.5:1)', () {
+    double channel(double c) => c <= 0.03928
+        ? c / 12.92
+        : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+    double luminance(Color c) =>
+        0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b);
+    final fill = luminance(EtaPill.tint);
+    final ink = luminance(EtaPill.ink);
+    final ratio = (fill + 0.05) / (ink + 0.05);
+    expect(ratio, greaterThanOrEqualTo(4.5));
+    expect(ratio, closeTo(5.5, 0.4));
+  });
+
+  testWidgets('the pill is not live: the dot is still (live is false)', (
+    tester,
+  ) async {
+    await open(tester);
+    expect(tester.widget<EtaPill>(pill).live, isFalse);
+    await close(tester);
+  });
+
+  testWidgets('a quote past its expiresAt: plain text, no pill', (
+    tester,
+  ) async {
+    addTearDown(ServerClock.reset);
+    await open(tester);
+    expect(pill, findsOneWidget);
+    // The next quote never answers in time.
+    quotes.answerDelay = const Duration(minutes: 5);
+    // The quote runs out (the server clock moves 11 minutes on; the test
+    // clock does not move DateTime.now), and the screen builds again as
+    // its expiry timer makes it do.
+    final server = DateTime.utc(2026, 12, 5, 12);
+    ServerClock.observeDateHeader(
+      HttpDate.format(server),
+      receivedAt: server.subtract(const Duration(minutes: 11)),
+    );
+    tester.element(find.byType(SelectRide)).markNeedsBuild();
+    await tester.pump();
+    expect(pill, findsNothing);
     await close(tester);
   });
 }
