@@ -272,4 +272,27 @@ void main() {
     expect(rebuilds, 0);
     await done(tester);
   });
+
+  testWidgets('a new text scale rebuilds the bar so the labels re-fit', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+    final before = tester.widget<LiquidGlassNavRow>(
+      find.byType(LiquidGlassNavRow),
+    );
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pump();
+    final after = tester.widget<LiquidGlassNavRow>(
+      find.byType(LiquidGlassNavRow),
+    );
+    expect(identical(before, after), isFalse);
+    expect(
+      MediaQuery.textScalerOf(
+        tester.element(find.byType(LiquidGlassNavRow)),
+      ).scale(10),
+      closeTo(13, 0.01),
+    );
+    await done(tester);
+  });
 }

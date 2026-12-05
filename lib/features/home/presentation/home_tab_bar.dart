@@ -15,6 +15,7 @@ extension _HomeTabBar on _HomeState {
       ResSize.w,
       ResSize.h,
       Localizations.localeOf(context),
+      MediaQuery.textScalerOf(context),
     );
     if (_tabBarCache != null && _tabBarCacheKey == key) return _tabBarCache!;
     _tabBarCacheKey = key;
