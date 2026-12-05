@@ -26,8 +26,9 @@ const _line = Color(0xFFE7EBEE);
 const _teal = Color(0xFF2A7A84);
 const _art = 'assets/images/menu';
 
-/// The height of a "Start your journey" card, in design px.
-const double journeyCardHeightDesign = 104;
+/// The height of a "Start your journey" card, in design px, at its largest
+/// (v3e step 4: [HomeSheetFit] shrinks it to 72 when the page needs room).
+const double journeyCardHeightDesign = HomeSheetLayout.journeyMaxDesign;
 
 /// Rides this device completed in one calendar month, grouped for the
 /// "Your month" card. The backend will later own these figures.
@@ -506,9 +507,8 @@ class _JourneyCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(HomeSheetLayout.cardRadius),
         child: Container(
-          // Owner round 1: taller (was 88) now that Help centre is gone,
-          // so the expanded sheet fills.
-          height: ResSize.h * journeyCardHeightDesign,
+          // v3e step 4: fitted to the full page (80 down to 72).
+          height: HomeSheetFit.journeyOf(context),
           padding: EdgeInsets.fromLTRB(
             ResSize.w * 9,
             ResSize.h * 8,

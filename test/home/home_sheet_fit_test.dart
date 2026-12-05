@@ -1,0 +1,442 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/app/navigator_key.dart';
+import 'package:movera_rider/app/screen_scale.dart';
+import 'package:movera_rider/core/content/rider_content.dart';
+import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
+import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
+import 'package:movera_rider/features/home/presentation/home.dart';
+import 'package:movera_rider/features/home/presentation/widgets/advance_booking_card.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
+import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
+import 'package:movera_rider/features/promotions/domain/rider_promotion.dart';
+import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
+import 'package:movera_rider/shared/widgets/responsive_size.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Home sheet v3e, step 4 (owner "ALL must be on the screen"): at full the
+/// page fits between the capsule and the tab bar with no scrolling at
+/// normal text size (the picture 66 -> 58 and the journey cards 80 -> 72
+/// take what the fixed parts leave), and a drag that starts on the content
+/// moves the sheet one stop, on iOS and Android alike. Only large text that
+/// cannot fit scrolls, and only at full.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    await _textFonts();
+  });
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    FindingDriverController.active = null;
+    AppScope.instance.ride
+      ..rideId = null
+      ..status = RideStatus.idle
+      ..suppressRestore = false;
+  });
+  tearDown(() {
+    AppScope.instance.promotion.value = null;
+    AppScope.instance.content.debugSetContent(RiderContent.empty);
+  });
+
+  final sheetFinder = find.byKey(const ValueKey('home-sheet-surface'));
+  final cardFinder = find.byType(WhereToCard);
+
+  Future<void> frames(WidgetTester tester, int n, {int ms = 100}) async {
+    for (var i = 0; i < n; i++) {
+      await tester.pump(Duration(milliseconds: ms));
+    }
+  }
+
+  Future<void> pumpHome(
+    WidgetTester tester, {
+    required TargetPlatform platform,
+    Size size = const Size(402, 874),
+    double top = 62,
+    double bottom = 34,
+    bool promotion = false,
+    bool banner = false,
+    double textScale = 1,
+  }) async {
+    debugDefaultTargetPlatformOverride = platform;
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = FakeViewPadding(top: top, bottom: bottom);
+    tester.view.viewPadding = FakeViewPadding(top: top, bottom: bottom);
+    addTearDown(tester.view.reset);
+    if (textScale != 1) {
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    }
+    await tester.pumpWidget(
+      MoveraScreenUtilInit(
+        builder: (_, __) =>
+            MaterialApp(navigatorKey: moveraNavigatorKey, home: const Home()),
+      ),
+    );
+    await frames(tester, 10);
+    if (promotion) {
+      AppScope.instance.promotion.value = const RiderPromotion(
+        id: 'promo-1',
+        title: 'Welcome',
+        percentOff: 20,
+        ridesLeft: 3,
+        ridesTotal: 3,
+      );
+      await frames(tester, 15);
+    }
+    if (banner) {
+      AppScope.instance.content.debugSetContent(
+        RiderContent.fromJson({
+          'items': [
+            {
+              'slot': 'rider-banner-1',
+              'zoneId': 'Z001',
+              'version': 1,
+              'publishedAt': '2026-10-28T08:00:00Z',
+              'title': 'Banner',
+              'text': {'en': 'Text en', 'sv': 'Text sv'},
+            },
+          ],
+        })!,
+      );
+      await frames(tester, 5);
+    }
+  }
+
+  Future<void> done(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 2));
+    debugDefaultTargetPlatformOverride = null;
+  }
+
+  double sheetTop(WidgetTester tester) => tester.getRect(sheetFinder).top;
+
+  Offset grab(WidgetTester tester) {
+    final r = tester.getRect(sheetFinder);
+    return Offset(r.left + 30, r.top + 40);
+  }
+
+  Future<List<double>> stopsOf(WidgetTester tester) async {
+    final tops = <double>[sheetTop(tester)];
+    for (var s = 0; s < 3; s++) {
+      await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
+      await frames(tester, 15);
+      tops.add(sheetTop(tester));
+    }
+    return tops;
+  }
+
+  double fadeStart(WidgetTester tester) {
+    final clip = tester.renderObject<RenderClipRect>(
+      find.byKey(const ValueKey('home-sheet-content-clip')),
+    );
+    final end = clip
+        .localToGlobal(Offset(0, clip.clipper!.getClip(clip.size).bottom))
+        .dy;
+    return end - HomeSheetScroll.fade * ResSize.h;
+  }
+
+  Iterable<ScrollableState> verticalScrollables(WidgetTester tester) => tester
+      .stateList<ScrollableState>(
+        find.descendant(of: sheetFinder, matching: find.byType(Scrollable)),
+      )
+      .where((s) => s.axisDirection == AxisDirection.down);
+
+  Rect journeyCard(WidgetTester tester, String title) => tester.getRect(
+    find.ancestor(of: find.text(title), matching: find.byType(InkWell)).first,
+  );
+
+  double pictureHeight(WidgetTester tester) => tester
+      .getSize(
+        find
+            .descendant(
+              of: find.byType(AdvanceBookingCard),
+              matching: find.byType(Image),
+            )
+            .first,
+      )
+      .height;
+
+  const platforms = [TargetPlatform.iOS, TargetPlatform.android];
+  const phones = <(Size, double, double)>[
+    (Size(375, 667), 20, 0),
+    (Size(390, 844), 47, 34),
+    (Size(402, 874), 62, 34),
+  ];
+
+  for (final platform in platforms) {
+    final p = platform.name;
+    for (final (size, top, bottom) in phones) {
+      final small = size.height < 800;
+      for (final promotion in [false, true]) {
+        for (final banner in [false, true]) {
+          final name =
+              '$p $size${promotion ? ' promotion' : ''}${banner ? ' banner' : ''}';
+          testWidgets('$name: full fits with no scrolling', (tester) async {
+            await pumpHome(
+              tester,
+              platform: platform,
+              size: size,
+              top: top,
+              bottom: bottom,
+              promotion: promotion,
+              banner: banner,
+            );
+            await stopsOf(tester);
+            expect(sheetTop(tester), closeTo(0, 0.5), reason: 'at full');
+            expect(tester.takeException(), isNull, reason: 'no overflow');
+            expect(verticalScrollables(tester), isEmpty, reason: 'no scroll');
+            final last = journeyCard(tester, 'Highly rated chauffeur');
+            expect(last.bottom, lessThanOrEqualTo(fadeStart(tester) + 0.01));
+            final h = ResSize.h;
+            final picture = pictureHeight(tester);
+            final journey = last.height;
+            expect(picture, inInclusiveRange(58 * h - 0.01, 66 * h + 0.01));
+            expect(journey, inInclusiveRange(72 * h - 0.01, 80 * h + 0.01));
+            if (!promotion && !banner) {
+              // Tall phones: the largest sizes. 375x667: smaller, as far
+              // as the measured space needs (58 / 72 with Poppins on a
+              // device; this test's stand-in font is a little narrower).
+              if (small) {
+                expect(picture, lessThan(66 * h - 0.5));
+                expect(journey, lessThan(80 * h - 0.5));
+              } else {
+                expect(picture, closeTo(66 * h, 0.5));
+                expect(journey, closeTo(80 * h, 0.5));
+              }
+              final bar = tester.getRect(
+                find.byKey(const ValueKey('home-tab-bar-surface')),
+              );
+              final spare = bar.top - last.bottom;
+              // ignore: avoid_print
+              print(
+                'FITREPORT $name picture ${(picture / h).toStringAsFixed(1)} '
+                'journey ${(journey / h).toStringAsFixed(1)} design pt, '
+                'ends ${spare.toStringAsFixed(1)} pt above the bar',
+              );
+              if (small) expect(spare, inInclusiveRange(10, 40));
+            }
+            // Never stretched: the picture covers its box.
+            final image = tester.widget<Image>(
+              find
+                  .descendant(
+                    of: find.byType(AdvanceBookingCard),
+                    matching: find.byType(Image),
+                  )
+                  .first,
+            );
+            expect(image.fit, BoxFit.cover);
+            // Section gap: 9 design pt between Where to? and the places.
+            final card = tester.getRect(cardFinder);
+            final places = tester.getRect(find.text('Set Home').first);
+            expect(places.top - card.bottom, greaterThan(9 * h - 0.5));
+            await done(tester);
+          });
+        }
+      }
+    }
+
+    testWidgets('$p 402x874: a promotion row shrinks the pictures first', (
+      tester,
+    ) async {
+      await pumpHome(tester, platform: platform, promotion: true);
+      await stopsOf(tester);
+      final withPromo = pictureHeight(tester);
+      await done(tester);
+      await pumpHome(tester, platform: platform);
+      await stopsOf(tester);
+      final without = pictureHeight(tester);
+      expect(withPromo, lessThanOrEqualTo(without));
+      await done(tester);
+    });
+
+    testWidgets('$p 402x874: at stops 1-3 nothing is cut mid-element at '
+        'the content edge', (tester) async {
+      await pumpHome(tester, platform: platform);
+      for (var s = 0; s < 3; s++) {
+        final end = fadeStart(tester) + HomeSheetScroll.fade * ResSize.h;
+        for (final f in [
+          cardFinder,
+          find.byType(AdvanceBookingCard),
+          find.text('Highly rated chauffeur'),
+        ]) {
+          if (f.evaluate().isEmpty) continue;
+          // Only what is drawn: the detail fades in toward full.
+          final faded = tester
+              .widgetList<Opacity>(
+                find.ancestor(of: f.first, matching: find.byType(Opacity)),
+              )
+              .any((o) => o.opacity < 0.05);
+          if (faded) continue;
+          final r = tester.getRect(f.first);
+          final cut = r.top < end - 1 && r.bottom > end + 1;
+          expect(cut, isFalse, reason: 'stop ${s + 1}: $r cut at $end');
+        }
+        await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
+        await frames(tester, 15);
+      }
+      await done(tester);
+    });
+
+    for (final dy in [400.0, 900.0, 1600.0]) {
+      for (final fling in [true, false]) {
+        testWidgets('$p: a ${fling ? 'flick' : 'still release'} of $dy from '
+            'the content moves one stop each time', (tester) async {
+          await pumpHome(tester, platform: platform);
+          final tops = <double>[sheetTop(tester)];
+          final want = await stopsOf(tester);
+          await tester.tap(
+            find.descendant(
+              of: find.byKey(const ValueKey('home-tab-bar-surface')),
+              matching: find.text('Home'),
+            ),
+          );
+          await frames(tester, 15);
+          for (var s = 0; s < 3; s++) {
+            final from = s == 0
+                ? tester.getCenter(cardFinder)
+                : tester.getCenter(cardFinder);
+            if (fling) {
+              await tester.flingFrom(from, Offset(0, -dy), 3000);
+            } else {
+              final g = await tester.startGesture(from);
+              for (var k = 0; k < 20; k++) {
+                await g.moveBy(Offset(0, -dy / 20));
+                await tester.pump(const Duration(milliseconds: 16));
+              }
+              await tester.pump(const Duration(milliseconds: 300));
+              await g.up();
+            }
+            await frames(tester, 15);
+            tops.add(sheetTop(tester));
+            expect(
+              sheetTop(tester),
+              closeTo(want[s + 1], 0.5),
+              reason: '$tops',
+            );
+          }
+          // From full, a drag down on the content lands on stop 3.
+          await tester.flingFrom(
+            tester.getCenter(find.byType(AdvanceBookingCard)),
+            Offset(0, dy),
+            3000,
+          );
+          await frames(tester, 15);
+          expect(sheetTop(tester), closeTo(want[2], 0.5));
+          await done(tester);
+        });
+      }
+    }
+
+    testWidgets('$p: taps still work; a small slip does not move the sheet', (
+      tester,
+    ) async {
+      await pumpHome(tester, platform: platform);
+      final low = sheetTop(tester);
+      final g = await tester.startGesture(tester.getCenter(cardFinder));
+      await g.moveBy(const Offset(0, -5));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(sheetTop(tester), closeTo(low, 0.5), reason: 'a slip');
+      await g.up();
+      await frames(tester, 10);
+      expect(find.byType(RoutePickerPage), findsOneWidget);
+      await done(tester);
+      await pumpHome(tester, platform: platform);
+      await stopsOf(tester);
+      await tester.tap(find.text('Comfort car'));
+      await frames(tester, 10);
+      expect(find.byType(RoutePickerPage), findsOneWidget);
+      await done(tester);
+    });
+
+    testWidgets('$p 375x667 text x2: only at full the content scrolls; '
+        'drags keep the one-stop rule', (tester) async {
+      await pumpHome(
+        tester,
+        platform: platform,
+        size: const Size(375, 667),
+        top: 20,
+        bottom: 0,
+        textScale: 2,
+      );
+      final low = sheetTop(tester);
+      final tops = <double>[low];
+      for (var s = 0; s < 2; s++) {
+        expect(verticalScrollables(tester), isEmpty, reason: 'below full');
+        await tester.flingFrom(grab(tester), const Offset(0, -900), 3000);
+        await frames(tester, 15);
+        tops.add(sheetTop(tester));
+        expect(tops.last, lessThan(tops[tops.length - 2]), reason: '$tops');
+      }
+      final stop3 = sheetTop(tester);
+      expect(verticalScrollables(tester), isEmpty, reason: 'stop 3');
+      await tester.flingFrom(grab(tester), const Offset(0, -900), 3000);
+      await frames(tester, 15);
+      expect(sheetTop(tester), closeTo(0, 0.5));
+      expect(verticalScrollables(tester), hasLength(1), reason: 'at full');
+      // Every element can be reached.
+      await tester.scrollUntilVisible(
+        find.text('Highly rated chauffeur'),
+        100,
+        scrollable: find.byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+        ),
+      );
+      await frames(tester, 5);
+      expect(sheetTop(tester), closeTo(0, 0.5), reason: 'scrolling keeps full');
+      // Scrolled part-way: a drag down scrolls the content first.
+      final scroll = verticalScrollables(tester).single.position;
+      expect(scroll.pixels, greaterThan(50));
+      final before = scroll.pixels;
+      await tester.dragFrom(const Offset(180, 300), const Offset(0, 40));
+      await frames(tester, 10);
+      expect(sheetTop(tester), closeTo(0, 0.5));
+      expect(scroll.pixels, lessThan(before));
+      // Back to the top, then a drag down lowers the sheet one stop.
+      scroll.jumpTo(0);
+      await frames(tester, 2);
+      await tester.flingFrom(
+        const Offset(180, 300),
+        const Offset(0, 900),
+        3000,
+      );
+      await frames(tester, 15);
+      expect(sheetTop(tester), closeTo(stop3, 0.5));
+      expect(verticalScrollables(tester), isEmpty, reason: 'below full');
+      await done(tester);
+    });
+  }
+}
+
+/// The fit depends on real text metrics: the test font draws every glyph as
+/// a square and wraps far more than any real font. The app's Poppins is not
+/// in the repo (assets/google_fonts/README.md), so the Roboto that ships
+/// with the Flutter SDK stands in under Poppins' family names. The app
+/// itself measures its content at run time, whatever the font.
+Future<void> _textFonts() async {
+  final root = File(
+    Platform.resolvedExecutable,
+  ).parent.parent.parent.parent.parent.parent.path;
+  final dir = '$root/bin/cache/artifacts/material_fonts';
+  Future<ByteData> bytes(String file) async =>
+      ByteData.sublistView(File('$dir/$file').readAsBytesSync());
+  for (final (family, file) in [
+    ('Poppins_regular', 'Roboto-Regular.ttf'),
+    ('Poppins_300', 'Roboto-Light.ttf'),
+    ('Poppins_500', 'Roboto-Medium.ttf'),
+    ('Poppins_600', 'Roboto-Medium.ttf'),
+    ('Poppins_700', 'Roboto-Bold.ttf'),
+    ('Poppins_800', 'Roboto-Bold.ttf'),
+    ('Roboto', 'Roboto-Regular.ttf'),
+  ]) {
+    await (FontLoader(family)..addFont(bytes(file))).load();
+  }
+}

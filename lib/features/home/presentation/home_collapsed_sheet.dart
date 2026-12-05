@@ -23,8 +23,9 @@ extension _HomeCollapsedSheet on _HomeState {
     final placesReveal = Curves.easeOutCubic.transform(
       ((sheetProgress - 0.25) / 0.75).clamp(0.0, 1.0),
     );
+    // v3e (approved mockup): the detail is fully shown from the high stop.
     final detailReveal = Curves.easeOutCubic.transform(
-      ((detailProgress - 0.15) / 0.85).clamp(0.0, 1.0),
+      ((detailProgress - 0.1) / 0.4).clamp(0.0, 1.0),
     );
     final ticketVisible = 1 - Curves.easeOutCubic.transform(detailProgress);
     // UI-4: the toggle handle's target is 12 px taller than the 32 px it
@@ -97,73 +98,91 @@ extension _HomeCollapsedSheet on _HomeState {
                       ],
                     ).createShader(rect);
                   },
-                  child: HomeSheetScroll(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        HomeSheetLayout.sideMargin,
-                        gap,
-                        HomeSheetLayout.sideMargin,
-                        ResSize.h * 7,
-                      ),
-                      child: Column(
-                        children: [
-                          if (promotion != null)
-                            IgnorePointer(
-                              ignoring: ticketVisible < 0.6,
-                              child: Align(
-                                alignment: Alignment.topCenter,
-                                heightFactor: ticketVisible,
-                                child: Opacity(
-                                  opacity: ticketVisible,
-                                  child: Transform.translate(
-                                    offset: Offset(
-                                      0,
-                                      -10 * (1 - ticketVisible),
-                                    ),
-                                    child: Padding(
-                                      padding: EdgeInsets.only(
-                                        bottom: ResSize.h * 10,
+                  // v3e step 4: a plain column (no scroll view), so a drag
+                  // on the content moves the sheet one stop like any other
+                  // drag. Only when the page cannot fit even at its smallest
+                  // sizes (large text) and the sheet rests at full does it
+                  // scroll (HomeSheetScroll, the sheet's primary controller).
+                  child: _sheetContentHost(
+                    KeyedSubtree(
+                      key: _sheetContentKey,
+                      child: HomeSheetFit(
+                        shrink: _fitShrink,
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            HomeSheetLayout.sideMargin,
+                            gap,
+                            HomeSheetLayout.sideMargin,
+                            ResSize.h * 7,
+                          ),
+                          child: Column(
+                            children: [
+                              if (promotion != null)
+                                IgnorePointer(
+                                  ignoring: ticketVisible < 0.6,
+                                  child: Align(
+                                    alignment: Alignment.topCenter,
+                                    heightFactor: ticketVisible,
+                                    child: Opacity(
+                                      opacity: ticketVisible,
+                                      child: Transform.translate(
+                                        offset: Offset(
+                                          0,
+                                          -10 * (1 - ticketVisible),
+                                        ),
+                                        child: Padding(
+                                          padding: EdgeInsets.only(
+                                            bottom: ResSize.h * 10,
+                                          ),
+                                          // Owner round 1: the "simple row" here;
+                                          // the ride list keeps the ticket.
+                                          child: PromotionTicket(
+                                            promotion: promotion,
+                                            flat: true,
+                                          ),
+                                        ),
                                       ),
-                                      // Owner round 1: the "simple row" here;
-                                      // the ride list keeps the ticket.
-                                      child: PromotionTicket(
-                                        promotion: promotion,
-                                        flat: true,
+                                    ),
+                                  ),
+                                ),
+                              whereToCard,
+                              IgnorePointer(
+                                ignoring: sheetProgress < 0.92,
+                                child: Align(
+                                  alignment: Alignment.topCenter,
+                                  heightFactor: sheetProgress,
+                                  child: KeyedSubtree(
+                                    key: _fitSavedKey,
+                                    child: savedPlacesContent(placesReveal),
+                                  ),
+                                ),
+                              ),
+                              IgnorePointer(
+                                ignoring: detailProgress < 0.92,
+                                child: Align(
+                                  alignment: Alignment.topCenter,
+                                  heightFactor: detailProgress,
+                                  child: Opacity(
+                                    opacity: detailReveal,
+                                    child: Transform.translate(
+                                      offset: Offset(
+                                        0,
+                                        12 * (1 - detailReveal),
+                                      ),
+                                      child: Padding(
+                                        key: _fitDetailKey,
+                                        padding: EdgeInsets.only(
+                                          top: HomeSheetLayout.sectionGap,
+                                        ),
+                                        child: detailContent,
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                          whereToCard,
-                          IgnorePointer(
-                            ignoring: sheetProgress < 0.92,
-                            child: Align(
-                              alignment: Alignment.topCenter,
-                              heightFactor: sheetProgress,
-                              child: savedPlacesContent(placesReveal),
-                            ),
+                            ],
                           ),
-                          IgnorePointer(
-                            ignoring: detailProgress < 0.92,
-                            child: Align(
-                              alignment: Alignment.topCenter,
-                              heightFactor: detailProgress,
-                              child: Opacity(
-                                opacity: detailReveal,
-                                child: Transform.translate(
-                                  offset: Offset(0, 12 * (1 - detailReveal)),
-                                  child: Padding(
-                                    padding: EdgeInsets.only(
-                                      top: HomeSheetLayout.sectionGap,
-                                    ),
-                                    child: detailContent,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -205,6 +224,87 @@ extension _HomeCollapsedSheet on _HomeState {
         ),
       ),
     );
+  }
+}
+
+extension _HomeSheetFitting on _HomeState {
+  /// v3e step 4: the content without a scroll view, or (large text that
+  /// cannot fit, resting at full) inside HomeSheetScroll.
+  Widget _sheetContentHost(Widget content) {
+    if (_sheetScrolls) return HomeSheetScroll(child: content);
+    return OverflowBox(
+      alignment: Alignment.topCenter,
+      minHeight: 0,
+      maxHeight: double.infinity,
+      child: content,
+    );
+  }
+
+  /// v3e step 4: fits the full page between the capsule (+ 18) and the
+  /// content end above the tab bar. Measured after a frame: the fixed parts
+  /// keep their size, the picture and the journey cards take what is left
+  /// (HomeSheetFit), banners show only when they fit at normal text size.
+  void _scheduleSheetFit() {
+    if (_fitScheduled) return;
+    _fitScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _fitScheduled = false;
+      if (!mounted) return;
+      _fitSheetContent();
+    });
+  }
+
+  void _fitSheetContent() {
+    double heightOf(GlobalKey key) {
+      final box = key.currentContext?.findRenderObject();
+      return box is RenderBox && box.hasSize ? box.size.height : 0;
+    }
+
+    final card = heightOf(_whereToCardKey);
+    if (card == 0) return;
+    final media = MediaQuery.of(context);
+    final inset = media.padding.bottom;
+    final capsuleBottom =
+        ResSize.h * PremiumTopActions.topDesign +
+        PremiumTopActions.visibleHeight;
+    final avail =
+        media.size.height -
+        HomeSheetScroll.contentEndFromBottom(inset) -
+        ResSize.h * HomeSheetScroll.fade -
+        (capsuleBottom + HomeSheetGap.belowCapsule);
+    final promo = _promotion == null
+        ? 0.0
+        : PromotionTicket.height + ResSize.h * 10;
+    final bannerRow = AppScope.instance.content.banners.isEmpty
+        ? 0.0
+        : ContentBanners.height + 14;
+    // The content at its largest sizes, without the banner row.
+    final measured =
+        card + promo + heightOf(_fitSavedKey) + heightOf(_fitDetailKey);
+    final base =
+        measured +
+        _fitShrink * HomeSheetFit.room -
+        (_hideBanners ? 0 : bannerRow);
+    final room = HomeSheetFit.room;
+    final normalText = media.textScaler.scale(10) <= 10.01;
+    final hideBanners =
+        normalText && bannerRow > 0 && base - promo + bannerRow - room > avail;
+    final needed = base + (hideBanners ? 0 : bannerRow);
+    final shrink = ((needed - avail) / room).clamp(0.0, 1.0);
+    // The promotion row is hidden at full: it shrinks the pictures first
+    // (it is counted above) but never makes the page scroll.
+    final overflows = needed - promo - room > avail + 0.5;
+    if ((shrink - _fitShrink).abs() < 0.005 &&
+        hideBanners == _hideBanners &&
+        overflows == _contentOverflows) {
+      return;
+    }
+    // ignore: invalid_use_of_protected_member
+    setState(() {
+      _fitShrink = shrink;
+      _hideBanners = hideBanners;
+      _contentOverflows = overflows;
+    });
   }
 }
 
