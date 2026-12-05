@@ -26,6 +26,7 @@ import 'package:movera_rider/features/home/presentation/widgets/home_sheet_layou
 import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 
+part 'route_picker_chips.dart';
 part 'route_picker_fields.dart';
 part 'route_picker_rows.dart';
 
@@ -93,6 +94,7 @@ class RoutePickerPage extends StatefulWidget {
     required this.workAddress,
     this.savedPlaces = const [],
     this.pageTitle,
+    this.showPlaceChips,
     this.pickupLocked = false,
     this.driverOnTheWay = true,
     this.openWithNewStop = false,
@@ -139,6 +141,10 @@ class RoutePickerPage extends StatefulWidget {
 
   /// Header text; "Change route" while a ride is live.
   final String? pageTitle;
+
+  /// Step 3: the chips row; by default only in the new-booking flow (the
+  /// one caller without its own title).
+  final bool? showPlaceChips;
 
   /// The driver is already at the pickup: it is shown but cannot change.
   final bool pickupLocked;
@@ -372,6 +378,8 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
       _activate('destination');
     }
   }
+
+  bool get _showChips => widget.showPlaceChips ?? widget.pageTitle == null;
 
   void _activate(String field, {int stop = -1}) {
     if (field == 'pickup' && widget.pickupLocked) return;
@@ -684,36 +692,30 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
         ),
       );
     }
+    // Step 3: in new booking Home, Work and the saved places are chips
+    // (mockup v5), so they are not repeated here. The Set Home / Set Work
+    // rows are gone in every caller; the others keep saved ones as rows.
     for (final (target, label, value) in [
       ('home', context.l10n.placeHome, _home),
       ('work', context.l10n.placeWork, _work),
     ]) {
-      final set = value != null && value.trim().isNotEmpty;
-      if (!set && widget.onSetFavourite == null) continue;
+      if (_showChips || value == null || value.trim().isEmpty) continue;
       rows.add(
         _row(
-          // Same Solar linear icons as the Home sheet chips.
+          key: ValueKey('route-picker-saved-$target'),
           leading: AppIconAsset(
             target == 'home' ? AppAssets.solarHome : AppAssets.solarCase,
             size: 24,
             color: _ink,
           ),
-          title: Text(
-            set ? label : context.l10n.routeSetFavourite(label),
-            style: _t(
-              16,
-              weight: set ? FontWeight.w500 : FontWeight.w600,
-              color: set ? _ink : _accent,
-            ),
-          ),
-          subtitle: set
-              ? compactAddress(value)
-              : context.l10n.routeAddFavouriteAddress(label.toLowerCase()),
-          onTap: set ? () => _choose(value) : () => _setFavourite(target),
+          title: Text(label, style: _t(16)),
+          subtitle: compactAddress(value),
+          onTap: () => _choose(value),
         ),
       );
     }
-    for (final place in widget.savedPlaces) {
+    for (final place
+        in _showChips ? const <SavedPlaceData>[] : widget.savedPlaces) {
       final address = place.address.trim();
       if (address.isEmpty) continue;
       rows.add(
@@ -1047,6 +1049,11 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
                 key: const ValueKey('route-picker-max-stops'),
                 style: _t(12.5, weight: FontWeight.w400, color: _muted),
               ),
+            ),
+          if (_showChips && !typing)
+            Padding(
+              padding: const EdgeInsets.only(top: 2, bottom: 2),
+              child: _chipsRow(),
             ),
         ],
       ),

@@ -147,7 +147,7 @@ void main() {
         tester,
         places: const [
           SavedPlaceData(title: 'Gym', type: 'gym', address: 'Gymvägen 1'),
-          SavedPlaceData(title: 'Mamma', type: 'family', address: 'Mor 2'),
+          SavedPlaceData(title: 'Mamma', type: 'mamma', address: 'Mor 2'),
         ],
       );
       final x = [
@@ -173,6 +173,13 @@ void main() {
       expect(_key('route-picker-chips'), findsNothing);
       await pump(tester, title: 'Adjust pickup', field: 'pickup');
       expect(_key('route-picker-chips'), findsNothing);
+    });
+
+    testWidgets('without chips, a saved Home stays a list row', (tester) async {
+      await pump(tester, title: 'Change route', locked: true, home: _home);
+      expect(_key('route-picker-saved-home'), findsOneWidget);
+      await pump(tester, home: _home);
+      expect(_key('route-picker-saved-home'), findsNothing);
     });
 
     testWidgets('Set Home / Set Work list rows are gone in all callers', (
@@ -260,11 +267,17 @@ void main() {
     });
 
     testWidgets('a double tap finishes once', (tester) async {
-      final run = await pump(tester, work: _work);
+      // onFinish looks the route up (network), so it is still running when
+      // the second tap of a double tap lands.
+      final finish = Completer<Map<String, dynamic>?>();
+      final run = await pump(tester, work: _work, finish: finish);
       await tester.tap(_key('route-picker-chip-work'));
+      await tester.pump(const Duration(milliseconds: 80));
       await tester.tap(_key('route-picker-chip-work'), warnIfMissed: false);
-      await tester.pumpAndSettle();
+      await tester.pump();
       expect(run.finished, hasLength(1));
+      finish.complete(null);
+      await tester.pumpAndSettle();
     });
   });
 
@@ -350,7 +363,7 @@ void main() {
         tester,
         home: _home,
         places: const [
-          SavedPlaceData(title: 'Mamma', type: 'family', address: 'Mor 2'),
+          SavedPlaceData(title: 'Mamma', type: 'mamma', address: 'Mor 2'),
         ],
       );
       expect(

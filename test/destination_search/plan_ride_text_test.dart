@@ -250,8 +250,14 @@ void main() {
           expect(r.width, greaterThanOrEqualTo(44));
           expect(r.height, greaterThanOrEqualTo(44));
         }
-        for (final i in [Icons.add_rounded, Icons.swap_vert_rounded]) {
-          expect(tester.widget<Icon>(find.byIcon(i)).size, 26);
+        // Step 3: the unsaved chips also carry a "+", so look inside the
+        // buttons themselves.
+        for (final tip in ['Add stop', 'Swap pickup and destination']) {
+          final icon = find.descendant(
+            of: find.byTooltip(tip),
+            matching: find.byType(Icon),
+          );
+          expect(tester.widget<Icon>(icon).size, 26);
         }
       });
 
