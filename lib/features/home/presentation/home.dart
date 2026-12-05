@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
@@ -87,6 +88,7 @@ part 'home_location_detect.dart';
 part 'home_map_controls.dart';
 part 'home_route_flow.dart';
 part 'home_start_camera.dart';
+part 'home_tab_bar.dart';
 part 'home_routes.dart';
 
 typedef _SavedPlaceData = SavedPlaceData;
@@ -110,6 +112,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// The selected bottom tab (Fable step 3): Home's own bar shows it. The tab
   /// pages are still pushed over Home for now.
   final ValueNotifier<int> _tab = ValueNotifier(HomeTabs.home);
+
+  /// The tab bar widget, reused while nothing it depends on changes, so a
+  /// rebuild of Home (e.g. during a sheet drag) never rebuilds the bar.
+  Widget? _tabBarCache;
+  Object? _tabBarCacheKey;
   final SheetController _homeSheetController = SheetController();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   late final HomeSheetController _sheetCtl = HomeSheetController(
@@ -1179,6 +1186,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                     },
                   ),
                 ),
+                _tabBar(context),
               ],
             ),
           ),
