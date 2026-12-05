@@ -110,11 +110,10 @@ void main() {
     }
   }
 
-  // Spec (README v3): sheet tops at 402x874, insets 62/34. Step 1 is
-  // motion only: low keeps today's height (step 2 takes it to 659.6 with
-  // the tight gap) and full keeps today's (top inset + 8; step 3 takes it
-  // to 0). Stop 2 is today's middle; stop 3 is halfway from it to full.
-  const spec = <double>[659.6, 548.3, 309.5, 70.6];
+  // Spec (README v3): sheet tops at 402x874, insets 62/34: 659.6 (step 2),
+  // stop 2 today's middle, stop 3 halfway from stop 2's top to the status
+  // bar + 8 (Fable), full at y = 0 (step 3).
+  const spec = <double>[659.6, 548.3, 309.5, 0];
 
   group('402x874 insets 62/34', () {
     testWidgets('four stops at the spec heights', (tester) async {
@@ -342,7 +341,7 @@ void main() {
   });
 
   testWidgets('390x844 insets 47/34: four stops, stop 3 halfway between '
-      'stop 2 and full', (tester) async {
+      'stop 2 and the status bar + 8 (full at 0 since step 3)', (tester) async {
     await pumpHome(tester, size: const Size(390, 844), top: 47);
     final tops = <double>[sheetTop(tester)];
     for (var s = 1; s < 4; s++) {
@@ -355,8 +354,8 @@ void main() {
       isTrue,
       reason: '$tops',
     );
-    expect(tops[3], closeTo(47 + 8.6, 1), reason: '$tops');
-    expect(tops[2], closeTo((tops[1] + tops[3]) / 2, 1.5), reason: '$tops');
+    expect(tops[3], closeTo(0, 0.5), reason: '$tops');
+    expect(tops[2], closeTo((tops[1] + 47 + 8.6) / 2, 1.5), reason: '$tops');
     await done(tester);
   });
 }

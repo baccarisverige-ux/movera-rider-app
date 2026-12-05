@@ -11,6 +11,7 @@ import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
+import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
 import 'package:movera_rider/features/promotions/domain/rider_promotion.dart';
 import 'package:movera_rider/features/promotions/presentation/promotion_ticket.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
@@ -110,7 +111,7 @@ void main() {
   /// The first row: the promotion row when shown, else Where to?.
   double firstRowTop(WidgetTester tester, bool promotion) => promotion
       ? tester.getRect(find.byType(PromotionTicket).first).top
-      : tester.getRect(cardFinder).top;
+      : tester.getRect(find.byType(WhereToCard)).top;
 
   const phones = <(Size, double, double)>[
     (Size(402, 874), 62, 34),
@@ -223,7 +224,7 @@ void main() {
     await g.up();
     await frames(tester, 15);
     final full = surface(tester);
-    expect(sheet(tester).top, closeTo(70.6, 1));
+    expect(sheet(tester).top, closeTo(0, 1));
     expect(
       full.borderRadius == null ||
           (full.borderRadius! as BorderRadius).topLeft.x == 0,

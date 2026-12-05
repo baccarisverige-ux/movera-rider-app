@@ -6,6 +6,7 @@ extension _HomeCollapsedSheet on _HomeState {
     double detailProgress,
     double sheetHeight, {
     required double toFull,
+    required String handleLabel,
     required Widget toggleHandle,
     required Widget whereToCard,
     required Widget Function(double reveal) savedPlacesContent,
@@ -39,9 +40,18 @@ extension _HomeCollapsedSheet on _HomeState {
         handleLift +
         44 +
         math.max(0.0, ResSize.h * 12 + handleLift - 12);
-    final gap =
+    final gapBelowFull =
         HomeSheetGap.collapsed +
         (roomy - HomeSheetGap.collapsed) * sheetProgress.clamp(0.0, 1.0);
+    // v3e step 3: from stop 3 to full the space eases to the top capsule's
+    // bottom + 18, so "Where to?" sits clearly below it on the full page.
+    // The capsule's bottom comes from the constants that place it.
+    final capsuleBottom =
+        ResSize.h * PremiumTopActions.topDesign +
+        PremiumTopActions.visibleHeight;
+    final gap =
+        gapBelowFull +
+        (capsuleBottom + HomeSheetGap.belowCapsule - gapBelowFull) * toFull;
     // v3e: 22 pt top corners and a soft shadow, easing to a plain page
     // between the high stop and full (HomeSheetEdge).
     return Container(
@@ -167,9 +177,26 @@ extension _HomeCollapsedSheet on _HomeState {
                 left: 0,
                 right: 0,
                 child: Center(
-                  child: _HitAbove(
-                    cut: gap - (gap / 2 - 22),
-                    child: toggleHandle,
+                  // v3e step 3: it fades out toward full; at full it is not
+                  // painted or tappable, but a screen reader can still
+                  // lower the sheet with it.
+                  child: Semantics(
+                    container: true,
+                    button: true,
+                    label: handleLabel,
+                    onTap: _sheetHandleAction,
+                    child: ExcludeSemantics(
+                      child: IgnorePointer(
+                        ignoring: toFull >= 1,
+                        child: Opacity(
+                          opacity: (1 - toFull).clamp(0.0, 1.0),
+                          child: _HitAbove(
+                            cut: gap - (gap / 2 - 22),
+                            child: toggleHandle,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -185,6 +212,9 @@ extension _HomeCollapsedSheet on _HomeState {
 abstract final class HomeSheetGap {
   /// Sheet top edge to the first row (the approved v3e mockup), in pt.
   static const double collapsed = 23;
+
+  /// At full: the top capsule's bottom to "Where to?", in pt.
+  static const double belowCapsule = 18;
 }
 
 /// Takes hits only above [cut] (local px): below it the row under the

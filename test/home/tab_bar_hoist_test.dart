@@ -126,8 +126,13 @@ void main() {
       }
       expect(sheetTop(tester), lessThan(low - 100), reason: 'sheet rose');
       expectRect(tester.getRect(barFinder), want, 'full');
-      await toMiddle(tester);
-      expectRect(tester.getRect(barFinder), want, 'after toggle');
+      // Home sheet v3e step 3: the grab line is not tappable at full; Home
+      // on the bar lowers the sheet instead.
+      await tester.tap(
+        find.descendant(of: barFinder, matching: find.text('Home')),
+      );
+      await frames(tester, 15);
+      expectRect(tester.getRect(barFinder), want, 'after Home');
       await done(tester);
     });
   }
