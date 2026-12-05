@@ -188,13 +188,13 @@ void main() {
         await pump(tester, c);
         await tester.enterText(_key('route-picker-field-${c.field}'), 'Oden');
         await tester.pumpAndSettle();
-        final rich = tester
-            .widgetList<RichText>(find.byType(RichText))
-            .map((r) => r.text)
-            .whereType<TextSpan>()
-            .expand((s) => s.children ?? const <InlineSpan>[])
-            .whereType<TextSpan>()
-            .where((s) => s.text == 'Oden');
+        final rich = <TextSpan>[];
+        for (final r in tester.widgetList<RichText>(find.byType(RichText))) {
+          r.text.visitChildren((span) {
+            if (span is TextSpan && span.text == 'Oden') rich.add(span);
+            return true;
+          });
+        }
         expect(rich, isNotEmpty);
         expect(rich.first.style!.fontWeight, FontWeight.w700);
         expect(rich.first.style!.fontSize, closeTo(12.8, .01));
@@ -204,6 +204,13 @@ void main() {
         tester,
       ) async {
         await pump(tester, c, pickup: _long);
+        // As in the mockup, the pickup is shown, not being edited: while
+        // the rider edits it, its row also carries clear and the map pin
+        // (2 x 44 pt) and the text scrolls inside the field.
+        if (c.field == 'pickup') {
+          await tester.tap(_key('route-picker-field-destination'));
+          await tester.pumpAndSettle();
+        }
         final field = _key('route-picker-field-pickup');
         final style = tester.widget<TextField>(field).style!;
         final painter = TextPainter(

@@ -24,7 +24,7 @@ extension _RoutePickerFields on _RoutePickerPageState {
     // which leaves more room for the address.
     return Container(
       key: ValueKey('route-picker-row-$name'),
-      // 56 at normal text; grows with the rider's text size.
+      // 48 at normal text (step 2); grows with the rider's text size.
       constraints: BoxConstraints(minHeight: _rowHeight),
       padding: const EdgeInsets.only(right: 6),
       child: Row(
@@ -75,7 +75,8 @@ extension _RoutePickerFields on _RoutePickerPageState {
                 hintStyle: _t(
                   16.5,
                   weight: FontWeight.w400,
-                  color: const Color(0xFF9AA2A8),
+                  // Step 2: darker, so the smaller hint keeps 4.5:1 on white.
+                  color: const Color(0xFF6E767C),
                 ),
                 border: InputBorder.none,
                 // UI-4: not dense, so the field is at least 48 px tall (it
@@ -126,22 +127,25 @@ extension _RoutePickerFields on _RoutePickerPageState {
               iconSize: 18,
               tooltip: context.l10n.removeStop,
             )
-          else if (field == 'destination')
-            // UI-4: a 44 x 44 target (was 42 x 38); the badge stays put.
-            // v5 (owner 2026-12-05): one map pin, inside the box on the
-            // drop-off row; it picks for the pickup while that is active.
+          // Fable/owner 2026-12-05: the pin sits on the row of the field
+          // it acts on; with a locked pickup it stays on the drop-off row.
+          else if (field != 'stop' &&
+              (active ||
+                  (field == 'destination' &&
+                      widget.pickupLocked &&
+                      _active != 'destination')))
             MoveraHitArea(
               key: const ValueKey('route-picker-map-pin'),
-              label: _active == 'pickup'
+              label: field == 'pickup'
                   ? context.l10n.setPickupOnMap
                   : context.l10n.chooseDestinationOnMap,
               onTap: () {
-                if (_active != 'pickup' && !active) _activate('destination');
+                if (!active) _activate(field);
                 _pickOnMap();
               },
               alignment: Alignment.centerRight,
               child: PremiumRouteLocationBadge(
-                color: _active == 'pickup'
+                color: field == 'pickup'
                     ? _RoutePickerPageState._pickupGreen
                     : _RoutePickerPageState._destinationBlue,
                 size: 38,
@@ -152,7 +156,8 @@ extension _RoutePickerFields on _RoutePickerPageState {
     );
   }
 
-  double get _rowHeight => MediaQuery.textScalerOf(context).scale(16) + 40;
+  // Step 2: 48 at normal text (mockup v5); grows with the rider's size.
+  double get _rowHeight => MediaQuery.textScalerOf(context).scale(13) + 35;
 
   Widget _fields() {
     final rows = <Widget>[
@@ -283,7 +288,7 @@ extension _RoutePickerFields on _RoutePickerPageState {
         Column(
           children: [
             SizedBox(
-              height: 56,
+              height: _rowHeight,
               child: IconButton(
                 constraints: _tapTarget,
                 tooltip: context.l10n.addStop,
@@ -296,7 +301,7 @@ extension _RoutePickerFields on _RoutePickerPageState {
             ),
             if (_stops.isEmpty)
               SizedBox(
-                height: 56,
+                height: _rowHeight,
                 child: IconButton(
                   constraints: _tapTarget,
                   tooltip: context.l10n.swapPickupDestination,

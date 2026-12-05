@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 
@@ -630,7 +631,24 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     double size, {
     FontWeight weight = FontWeight.w500,
     Color color = _ink,
+  }) => _tAt(
+    math.max(size * _textScale, _textFloor),
+    weight: weight,
+    color: color,
+  );
+
+  /// A size that does not follow the screen scale (header title, button).
+  TextStyle _tAt(
+    double size, {
+    FontWeight weight = FontWeight.w500,
+    Color color = _ink,
   }) => GoogleFonts.poppins(fontSize: size, fontWeight: weight, color: color);
+
+  /// Plan your ride step 2 (Fable 2026-12-05): every text on this screen
+  /// is 0.8 x its old size, never under 11 pt; the rider's system text
+  /// size still multiplies on top.
+  static const double _textScale = 0.8;
+  static const double _textFloor = 11;
 
   /// rider-u91: a place the rider named ('Mamma', type 'mamma') shows that
   /// name; a known type keeps its translated label, and a place with no
@@ -1004,7 +1022,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
                     child: Center(
                       child: Text(
                         widget.pageTitle ?? context.l10n.planYourRide,
-                        style: _t(14.3, weight: FontWeight.w700),
+                        style: _tAt(14.3, weight: FontWeight.w700),
                       ),
                     ),
                   ),
@@ -1027,10 +1045,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
                     ? context.l10n.g7TooManyStops('$_maxStops')
                     : context.l10n.g7MaxStopsShown('$_maxStops'),
                 key: const ValueKey('route-picker-max-stops'),
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  color: Color(0xFF5C656C),
-                ),
+                style: _t(12.5, weight: FontWeight.w400, color: _muted),
               ),
             ),
         ],
@@ -1098,7 +1113,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
                       ),
                       child: Text(
                         widget.finishLabel ?? context.l10n.seePrices,
-                        style: _t(
+                        style: _tAt(
                           16,
                           weight: FontWeight.w600,
                           color: Colors.white,
