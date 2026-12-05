@@ -231,8 +231,7 @@ class SelectRide extends StatefulWidget {
   /// Free cars around the pickup (§13); default `GET /rider/nearby-vehicles`.
   final NearbyCarsSource? nearbyCars;
 
-  /// v0.18.204 (contract.json#livePickupEta): the live pickup ETA; default
-  /// `GET /rider/pickup-eta`.
+  /// v0.18.204: the live pickup ETA; default `GET /rider/pickup-eta`.
   final PickupEtaSource? pickupEta;
 
   /// The rider's live trip; defaults to `GET /rider/trips/active`.
@@ -280,8 +279,7 @@ class _SelectRideState extends State<SelectRide>
   );
   Timer? _glideTicker;
 
-  /// v0.18.204 (contract.json#livePickupEta.app; Fable live ETA step 4): the
-  /// live pickup ETA poller; it only feeds the tiles' time line.
+  /// v0.18.204 (contract.json#livePickupEta.app): feeds the time line only.
   late final LiveEtaPoller _liveEta = LiveEtaPoller(
     source: widget.pickupEta ?? LiveEtaPoller.apiSource(AppScope.instance.api),
     quoteMinutes: (id) => _selection.authoritativeQuotes[id]?.pickupMinutes,
@@ -412,8 +410,7 @@ class _SelectRideState extends State<SelectRide>
     WidgetsBinding.instance.addObserver(this);
     _nearby.addListener(_onNearbyCars);
     _liveEta.addListener(_onLiveEta);
-    // Any touch keeps the live pickup ETA asking (5 minutes untouched stop
-    // it); a global route, so the widget tree stays as it was.
+    // Any touch keeps the live ETA asking (a global route: same tree).
     GestureBinding.instance.pointerRouter.addGlobalRoute(_onAnyPointer);
     unawaited(_loadCarIcons());
     if (widget.initialRideId != null) {
@@ -717,7 +714,6 @@ class _SelectRideState extends State<SelectRide>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _appInForeground = state == AppLifecycleState.resumed;
     _syncNearbyWatch();
-    // Fable final read: the live ETA and its pulse follow the app at once.
     _syncLiveEta();
     // A busy retry that fell due while the app was away runs now.
     if (_appInForeground &&
