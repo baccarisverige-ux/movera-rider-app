@@ -501,12 +501,13 @@ class ApiClient {
         watch.elapsedMilliseconds,
       );
       rethrow;
-    } catch (_) {
+    } catch (e) {
       TraceLog.instance.net(
         method,
         uri.path,
         'offline',
         watch.elapsedMilliseconds,
+        error: e,
       );
       rethrow;
     }

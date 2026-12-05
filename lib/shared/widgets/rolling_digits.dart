@@ -14,10 +14,19 @@ import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
 /// Screen readers read [text] (the final value) from the first frame.
 /// The height never changes.
 class RollingDigits extends StatefulWidget {
-  const RollingDigits({super.key, required this.text, required this.style});
+  const RollingDigits({
+    super.key,
+    required this.text,
+    required this.style,
+    this.rollIn = true,
+  });
 
   final String text;
   final TextStyle style;
+
+  /// Whether the first value rolls in (a price does; the ETA pill shows its
+  /// first value still and rolls only on a change).
+  final bool rollIn;
 
   static const Duration duration = Duration(milliseconds: 420);
   static const Duration crossfade = Duration(milliseconds: 180);
@@ -124,7 +133,7 @@ class _RollingDigitsState extends State<RollingDigits>
     super.didChangeDependencies();
     if (_planned) return;
     _planned = true;
-    if (MoveraMotion.reduced(context)) return;
+    if (MoveraMotion.reduced(context) || !widget.rollIn) return;
     // The first value: the digits roll in, the currency and spaces stand.
     final to = _places(widget.text);
     _plan([for (final c in to) _isDigit(c) ? '' : c], to);

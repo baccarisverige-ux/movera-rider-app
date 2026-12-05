@@ -331,7 +331,9 @@ class ApiRiderConfigRepository extends ChangeNotifier
   /// each one with a newer version; reconnects after [retryAfter] when the
   /// stream ends or fails. A second call moves the watch to the new zone.
   Future<void> watch(String zoneId) async {
-    if (_watching == zoneId && _stream != null) return;
+    if (_watching == zoneId && (_stream != null || _openingFor(zoneId))) {
+      return;
+    }
     await _stopStream();
     _watching = zoneId;
     _asked = zoneId;
@@ -342,13 +344,52 @@ class ApiRiderConfigRepository extends ChangeNotifier
     await _connect(zoneId);
   }
 
-  Future<void> _connect(String zoneId) async {
-    if (_disposed || _watching != zoneId) return;
+  /// Fable stream step 1: bumped whenever the stream in use is dropped or
+  /// replaced (stop, dispose, reconnect, 401, resume). An open, a stream or
+  /// a callback of an older generation does nothing.
+  int _connectGeneration = 0;
+
+  /// Single-flight: the open in progress, its zone and its generation.
+  Future<void>? _opening;
+  String? _openingZone;
+  int _openingGeneration = -1;
+
+  bool _openingFor(String zoneId) =>
+      _opening != null &&
+      _openingZone == zoneId &&
+      _openingGeneration == _connectGeneration;
+
+  Future<void> _connect(String zoneId) {
+    if (_disposed || _watching != zoneId) return Future<void>.value();
+    if (_openingFor(zoneId)) return _opening!;
+    final generation = _connectGeneration;
+    late final Future<void> opening;
+    opening = _open(zoneId, generation).whenComplete(() {
+      if (identical(_opening, opening)) {
+        _opening = null;
+        _openingZone = null;
+      }
+    });
+    _opening = opening;
+    _openingZone = zoneId;
+    _openingGeneration = generation;
+    return opening;
+  }
+
+  bool _current(int generation, String zoneId) =>
+      generation == _connectGeneration && !_disposed && _watching == zoneId;
+
+  Future<void> _open(String zoneId, int generation) async {
     try {
       final lines = await _api.openEventStream(
         '$streamPath?zoneId=${Uri.encodeComponent(zoneId)}',
         lastEventId: _documents[zoneId]?.version.toString(),
       );
+      if (!_current(generation, zoneId)) {
+        // Stopped, moved or disposed while opening: close it, touch nothing.
+        unawaited(lines.listen((_) {}).cancel());
+        return;
+      }
       _renewTried = false;
       // R3: the 200 alone is not connected; an event or 30 s up is.
       _connectedTimer?.cancel();
@@ -363,8 +404,13 @@ class ApiRiderConfigRepository extends ChangeNotifier
       }
       _connectedOnce = true;
       final events = ConfigEventParser();
+      // Never overwrite a live subscription.
+      final previous = _stream;
+      _stream = null;
+      if (previous != null) unawaited(previous.cancel());
       _stream = lines.listen(
         (line) {
+          if (generation != _connectGeneration) return;
           final data = events.add(line);
           if (data == null) return;
           // A real event: the stream is connected (R3).
@@ -383,11 +429,16 @@ class ApiRiderConfigRepository extends ChangeNotifier
             unawaited(refresh(zoneId));
           }
         },
-        onDone: () => _reconnect(zoneId),
-        onError: (Object _) => _reconnect(zoneId),
+        onDone: () {
+          if (generation == _connectGeneration) _reconnect(zoneId);
+        },
+        onError: (Object _) {
+          if (generation == _connectGeneration) _reconnect(zoneId);
+        },
         cancelOnError: true,
       );
     } catch (error) {
+      if (generation != _connectGeneration) return;
       if (_isUnauthorized(error)) {
         await _afterUnauthorized(zoneId);
         return;
@@ -409,6 +460,7 @@ class ApiRiderConfigRepository extends ChangeNotifier
   /// when it is read, the stream connects once more, else the watch stops
   /// until [watch] is called again after sign-in.
   Future<void> _afterUnauthorized(String zoneId) async {
+    _connectGeneration++;
     _stream = null;
     _setUp(false);
     if (_disposed || _watching != zoneId) return;
@@ -437,16 +489,25 @@ class ApiRiderConfigRepository extends ChangeNotifier
     if (_disposed || zoneId == null) return;
     if (_retry?.isActive ?? false) return;
     if (_watching == null) return watch(zoneId);
+    if (_openingFor(zoneId)) {
+      // An open is already on its way: only read the document again.
+      unawaited(refresh(zoneId));
+      return;
+    }
     // Not awaited: cancelling a dead socket may never complete.
     final old = _stream;
-    _stream = null;
-    _setUp(false);
-    unawaited(old?.cancel());
+    if (old != null) {
+      _connectGeneration++;
+      _stream = null;
+      _setUp(false);
+      unawaited(old.cancel());
+    }
     unawaited(refresh(zoneId));
     await _connect(zoneId);
   }
 
   void _reconnect(String zoneId) {
+    _connectGeneration++;
     _stream = null;
     _setUp(false);
     _connectedTimer?.cancel();
@@ -461,6 +522,7 @@ class ApiRiderConfigRepository extends ChangeNotifier
   }
 
   Future<void> _stopStream() async {
+    _connectGeneration++;
     _retry?.cancel();
     _retry = null;
     _connectedTimer?.cancel();
@@ -474,6 +536,7 @@ class ApiRiderConfigRepository extends ChangeNotifier
   @override
   void dispose() {
     _disposed = true;
+    _connectGeneration++;
     _watching = null;
     unawaited(_stopStream());
     super.dispose();

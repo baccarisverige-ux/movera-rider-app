@@ -7,6 +7,7 @@ import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/observability/crash_catcher.dart';
 import 'package:movera_rider/core/observability/crash_report.dart';
 import 'package:movera_rider/core/observability/observability.dart';
+import 'package:movera_rider/core/observability/sentry_extras.dart';
 
 /// Privacy-safe remote observability sink. It intentionally uses raw HTTP
 /// instead of ApiClient so logging an ApiClient request cannot recurse.
@@ -508,7 +509,12 @@ class HttpObservabilitySink implements LoggerSink, AnalyticsSink, CrashSink {
 
   /// v0.18.196 (`contract.json#sentry.init`): GET /telemetry/sentry-switch
   /// (no sign-in needed); null when the server did not answer.
-  Future<bool?> readSentrySwitch() async {
+  Future<bool?> readSentrySwitch() async =>
+      (await readSentrySwitchAnswer())?.on;
+
+  /// v0.18.201 (`contract.json#sentryTest.switch`): the full answer
+  /// { on, netErrors?, testId? }; null when the server did not answer.
+  Future<SentrySwitchAnswer?> readSentrySwitchAnswer() async {
     try {
       final response = await _client
           .get(
@@ -517,8 +523,7 @@ class HttpObservabilitySink implements LoggerSink, AnalyticsSink, CrashSink {
           )
           .timeout(const Duration(seconds: 10));
       if (response.statusCode != 200) return null;
-      final map = jsonDecode(response.body);
-      return map is Map ? map['on'] == true : null;
+      return SentrySwitchAnswer.fromJson(jsonDecode(response.body));
     } catch (_) {
       return null;
     }
