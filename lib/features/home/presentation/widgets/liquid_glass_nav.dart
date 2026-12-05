@@ -51,9 +51,9 @@ class LiquidGlassNavEntry {
 /// stronger so it reads on white. With reduce motion on, the selection simply
 /// moves and the tab opens at once.
 ///
-/// Every tab except Home opens a page over Home, so the tapped tab only shows
-/// as selected while its page opens; when Home is shown again the lens glides
-/// back to [selectedIndex].
+/// The parent owns the selection: a selecting entry's tap or slide calls its
+/// onTap, the parent changes [selectedIndex] and the lens moves there once.
+/// An action entry (Schedule) is lit only while its flow opens.
 class LiquidGlassNavRow extends StatefulWidget {
   const LiquidGlassNavRow({
     super.key,

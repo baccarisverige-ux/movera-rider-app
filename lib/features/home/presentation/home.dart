@@ -915,9 +915,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     await WidgetsBinding.instance.endOfFrame;
   }
 
-  // ignore: unused_element
-  void _openAccount() => _selectTab(HomeTabs.account);
-
   /// The layout the map was sized for, see [_stableMapHeight].
   Size? _mapLayout;
 

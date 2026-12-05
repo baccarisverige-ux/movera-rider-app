@@ -172,8 +172,6 @@ Future<void> _frame(WidgetTester t, {String note = ''}) async {
     't': _t,
     'note': note,
     'home': _bar(t, 'home-tab-bar-surface'),
-    'page': _bar(t, 'rider-tab-page-bar'),
-    'page2': _bar(t, 'rider-tab-page-bar', 1),
     'routeAnimating': _routesAnimating(),
     'maps': find.byType(CustomGoogleMap, skipOffstage: false).evaluate().length,
     'layer': _layerOpacity(),
@@ -322,7 +320,7 @@ Future<void> _end(WidgetTester t, String name) async {
     }
 
     b.writeln(
-      '${f['t']} | ${s(f['home'])} | ${s(f['page'])} | ${s(f['page2'])} | ${f['routeAnimating']} | ${f['note']}',
+      '${f['t']} | ${s(f['home'])} | layer ${f['layer']} | ${f['routeAnimating']} | ${f['note']}',
     );
   }
   File('$_dir/probe.txt').writeAsStringSync(b.toString());
@@ -338,18 +336,16 @@ List<int> _ev(String kind) => [
 ];
 int _evAt(String kind, [int n = 0]) => _ev(kind)[n];
 Map _hb(Map f) => f['home'] as Map;
-Map _p(Map f) => f['page'] as Map;
-Map _p2(Map f) => f['page2'] as Map;
-bool _on(Map b) => b['present'] == true && b['onstage'] == true;
 
-/// Frames where a page's bar is visible somewhere other than the Home bar's
-/// place (the bar slides with the page, or two bars show side by side).
-int _barNotSteady() => _log.where((f) {
-  for (final b in [_p(f), _p2(f)]) {
-    if (_on(b) && ((b['barX'] as num) - 58.1).abs() > 1) return true;
-  }
-  return false;
-}).length;
+/// Frames where the one bar is not where it was on the first frame.
+int _barNotSteady() {
+  final first = _hb(_log.first);
+  return _log.where((f) {
+    final b = _hb(f);
+    return ((b['barX'] as num) - (first['barX'] as num)).abs() > 0.1 ||
+        ((b['barY'] as num) - (first['barY'] as num)).abs() > 0.1;
+  }).length;
+}
 
 double _lay(Map f) => (f['layer'] as num).toDouble();
 
