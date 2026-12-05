@@ -542,18 +542,7 @@ extension _SelectRideTiles on _SelectRideState {
                                 ),
                               )
                             else
-                              Expanded(
-                                child: Text(
-                                  _timesFor(ride),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: _text(
-                                    13.5,
-                                    color: _SelectRideState._ink,
-                                    weight: FontWeight.w400,
-                                  ),
-                                ),
-                              ),
+                              Expanded(child: _timeLine(ride)),
                             if (discount > 0)
                               _fitPrice(
                                 context,
@@ -863,6 +852,92 @@ extension _SelectRideTiles on _SelectRideState {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// The line under the ride name. Job 7 idea 3 (owner 2026-12-05): with a
+  /// pickup ETA for a ride now, the plain arrival clock and then the green
+  /// "• 5 min" pill (EtaPill); otherwise today's text. The clock gives way
+  /// first on a narrow row; screen readers hear plain words.
+  Widget _timeLine(_RideOption ride) {
+    final style = _text(
+      13.5,
+      color: _SelectRideState._ink,
+      weight: FontWeight.w400,
+    );
+    // A spent quote's ETA is never a pill (Fable 2026-12-05). The tile's
+    // price read (priceFor) already drops a spent quote earlier in this
+    // build; this does not lean on that order.
+    final fresh = _selection.quoteIsFresh(ride.id);
+    // v0.18.204 (contract.json#livePickupEta; Fable live ETA step 4): a live
+    // reading replaces the quote's minute (no flip-flop rule in the poller);
+    // live with no free car: today's text, no pill. Never on a booked ride.
+    final liveView = _scheduledPickup == null && fresh
+        ? _liveEta.viewFor(ride.id)
+        : null;
+    final pickup = _scheduledPickup == null && fresh
+        ? (liveView != null ? liveView.minutes : _pickupMinutes(ride))
+        : null;
+    final arrival = pickup == null
+        ? null
+        : _arrivalFor(ride, pickupMinutes: pickup);
+    if (pickup == null || arrival == null) {
+      return Text(
+        _timesFor(ride),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      );
+    }
+    final l10n = context.l10n;
+    return Semantics(
+      label: '${l10n.arriveBy(arrival)}, ${l10n.etaPickupInMin('$pickup')}',
+      excludeSemantics: true,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final pill = EtaPill(
+            key: ValueKey('eta-pill-${ride.id}'),
+            text: l10n.durMin('$pickup'),
+            style: style,
+            // v0.18.204: live and younger than staleAfterSeconds pulses.
+            live: liveView?.live ?? false,
+            pulse: _livePulse,
+          );
+          final pillWidth = EtaPill.widthOf(
+            context,
+            l10n.durMin('$pickup'),
+            style,
+          );
+          // The pill keeps its size while it fits; the clock gives way
+          // first (it truncates, then goes). Only a row too narrow for the
+          // pill alone scales the pill down; the row never widens.
+          if (pillWidth > constraints.maxWidth) {
+            return Align(
+              alignment: Alignment.centerLeft,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: pill,
+              ),
+            );
+          }
+          return Row(
+            children: [
+              Flexible(
+                child: Text(
+                  arrival,
+                  maxLines: 1,
+                  overflow: TextOverflow.clip,
+                  softWrap: false,
+                  style: style,
+                ),
+              ),
+              const SizedBox(width: 6),
+              pill,
+            ],
+          );
+        },
       ),
     );
   }

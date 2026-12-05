@@ -5,6 +5,8 @@ import 'package:http/http.dart' as http;
 import 'package:movera_rider/core/app_update/min_app_version.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/api/api_error.dart';
+import 'package:movera_rider/core/api/client_os_version.dart';
+import 'package:movera_rider/core/constants/app_version.dart' as build;
 import 'package:movera_rider/core/api/idempotency.dart';
 import 'package:movera_rider/core/api/in_process_mock_client.dart';
 import 'package:movera_rider/core/auth/token_store.dart';
@@ -31,6 +33,45 @@ class ApiClient {
     return bare.endsWith('/auth/otp/verify') || bare.endsWith('/auth/provider')
         ? {'X-Movera-Device': id}
         : const {};
+  }
+
+  /// v0.18.202 step 4d (contract.json#headers.X-Movera-Client,
+  /// driverNoticeGroups.clientHeader; Fable 2026-12-05): on iOS and Android
+  /// every API request names the app and the phone's system, e.g.
+  /// `MoveraRider/1.4.0 (iOS 26.1)`, so the server can say "iPhone" or
+  /// "Android phone" in a signed-in-elsewhere notice. Built only from the
+  /// platform and the app version: nothing personal (no device name the
+  /// person set, no advertising id). Null on the web: never sent there.
+  static String? moveraClient = clientHeaderValue(
+    platform: MinAppVersion.platform,
+    appVersion: build.appVersion,
+    osVersion: clientOsVersion(),
+  );
+
+  static Map<String, String> get clientHeader {
+    final value = moveraClient;
+    return value == null ? const {} : {'X-Movera-Client': value};
+  }
+
+  /// The header's value (contract form; at most 120 characters), or null.
+  static String? clientHeaderValue({
+    required String? platform,
+    required String appVersion,
+    required String? osVersion,
+  }) {
+    final system = switch (platform) {
+      'ios' => 'iOS',
+      'android' => 'Android',
+      _ => null,
+    };
+    if (system == null) return null;
+    final core = appVersion.trim().split('+').first;
+    final version = RegExp(r'^\d+\.\d+\.\d+$').hasMatch(core) ? core : 'dev';
+    final os = osVersion == null
+        ? null
+        : RegExp(r'\d+(\.\d+){0,2}').firstMatch(osVersion)?.group(0);
+    final value = 'MoveraRider/$version ($system${os == null ? '' : ' $os'})';
+    return value.length <= 120 ? value : null;
   }
 
   /// `X-Api-Version` on every request: `contract.json#headers` (v0.5).
@@ -202,6 +243,7 @@ class ApiClient {
         'X-Request-Id': requestId,
         'X-Api-Version': apiVersion,
         'X-Contract-Version': contractVersion,
+        ...clientHeader,
         if (access != null) 'Authorization': 'Bearer $access',
         if (lastEventId != null) 'Last-Event-ID': lastEventId,
       });
@@ -284,6 +326,7 @@ class ApiClient {
       'X-Request-Id': requestId,
       'X-Api-Version': apiVersion,
       'X-Contract-Version': contractVersion,
+      ...clientHeader,
       if (token != null) 'Authorization': 'Bearer $token',
     };
     var response = await _getWithRetry(uri, headers(access));
@@ -330,6 +373,7 @@ class ApiClient {
         'X-Api-Version': apiVersion,
         'X-Contract-Version': contractVersion,
         ...installHeader(path),
+        ...clientHeader,
         // v0.18.154 P16c: X-App-Version + X-App-Platform (Android / iOS).
         ...MinAppVersion.headers,
         if (access != null) 'Authorization': 'Bearer $access',
@@ -457,12 +501,13 @@ class ApiClient {
         watch.elapsedMilliseconds,
       );
       rethrow;
-    } catch (_) {
+    } catch (e) {
       TraceLog.instance.net(
         method,
         uri.path,
         'offline',
         watch.elapsedMilliseconds,
+        error: e,
       );
       rethrow;
     }
@@ -531,6 +576,8 @@ class ApiClient {
               headers: {
                 'Accept': 'application/json',
                 'Content-Type': 'application/json',
+                // v0.18.202 step 4d: the token refresh names the app too.
+                ...clientHeader,
               },
               body: jsonEncode({'refreshToken': refresh}),
             )

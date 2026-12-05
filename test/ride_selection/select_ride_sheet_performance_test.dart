@@ -12,6 +12,9 @@ import 'package:movera_rider/features/ride_selection/domain/nearby_car.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/features/ride_selection/application/live_eta_poller.dart';
+import 'package:movera_rider/features/ride_selection/domain/live_pickup_eta.dart';
+import '../zone_config/zone_config_fakes.dart';
 
 /// Owner (iPhone PWA): the categories sheet was slow to slide. The sheet
 /// moves over the map, which on the web is a platform view, so every frame
@@ -22,6 +25,9 @@ import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 /// (docs/select-ride-sheet-performance.md).
 
 class _Quotes implements QuoteRepository {
+  _Quotes({this.eta = false});
+  final bool eta;
+
   @override
   Future<RideQuote> quote({
     required String rideType,
@@ -40,8 +46,43 @@ class _Quotes implements QuoteRepository {
       currency: 'SEK',
       expiresAt: DateTime.now().add(const Duration(minutes: 5)),
       signedPayload: 'sig',
+      pickupEtaSeconds: eta ? 300 : null,
+      tripSeconds: eta ? 600 : null,
     ),
   );
+}
+
+/// v0.18.204: every category live, measured just now.
+class _LiveAll implements PickupEtaSource {
+  _LiveAll(this.clock);
+  final DateTime Function() clock;
+  @override
+  Future<PickupEtaAnswer> at(GeoPoint pickup) {
+    final now = clock();
+    return Future.value(
+      PickupEtaAnswer(
+        serverTime: now,
+        pollAfter: const Duration(seconds: 12),
+        staleAfter: const Duration(seconds: 30),
+        readings: {
+          for (final id in const [
+            'economy',
+            'comfort',
+            'premium',
+            'xl',
+            'priority',
+            'electric',
+          ])
+            id: PickupEtaReading(
+              categoryId: id,
+              etaSeconds: 300,
+              live: true,
+              measuredAt: now,
+            ),
+        },
+      ),
+    );
+  }
 }
 
 class _NoCars implements NearbyCarsSource {
@@ -89,12 +130,14 @@ void main() {
   Future<RideSelectionController> pumpSelectRide(
     WidgetTester tester, {
     NearbyCarsSource? cars,
+    PickupEtaSource? live,
+    bool eta = false,
   }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final selection = RideSelectionController(quotes: _Quotes());
+    final selection = RideSelectionController(quotes: _Quotes(eta: eta));
     addTearDown(selection.dispose);
     await tester.pumpWidget(
       MaterialApp(
@@ -106,6 +149,7 @@ void main() {
           pickupAlreadyConfirmed: true,
           selection: selection,
           nearbyCars: cars ?? _NoCars(),
+          pickupEta: live,
         ),
       ),
     );
@@ -279,4 +323,71 @@ void main() {
     );
     await settle(tester);
   });
+
+  // Fable final read (v0.18.204 live pickup ETA): the drag stays cheap with
+  // a live answer and the pulse running; the pulse repaints the dots only.
+  testWidgets(
+    'with a live answer and the pulse running, a drag tick and a pulse frame rebuild no row',
+    (tester) async {
+      final saved = AppScope.instance.riderConfig;
+      addTearDown(() {
+        AppScope.instance.riderConfig = saved;
+        LiveEtaPoller.debugElapsed = null;
+      });
+      AppScope.instance.riderConfig = EditedZoneConfigs({
+        'Z001': {
+          'features': {'livePickupEta': true},
+        },
+      });
+      final start = tester.binding.clock.now();
+      LiveEtaPoller.debugElapsed = () =>
+          tester.binding.clock.now().difference(start);
+      await pumpSelectRide(
+        tester,
+        eta: true,
+        live: _LiveAll(() => tester.binding.clock.now().toUtc()),
+      );
+      final pulse = find.byKey(const ValueKey('eta-pill-pulse'));
+      expect(pulse, findsWidgets);
+      final controller =
+          (tester.widget<FadeTransition>(pulse.first).opacity as dynamic).parent
+              as AnimationController;
+      expect(controller.isAnimating, isTrue);
+      final map = find.byKey(const ValueKey('select-ride-map'));
+      final list = find.byKey(const ValueKey('select-ride-list'));
+      final mapBefore = tester.widget<CustomGoogleMap>(map);
+      final listBefore = tester.widget<ListView>(list);
+      final rowBefore = tester.widget<RidePicture>(
+        find.byType(RidePicture).first,
+      );
+      // Pulse frames alone: nothing above the dot is rebuilt.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(
+        identical(
+          tester.widget<RidePicture>(find.byType(RidePicture).first),
+          rowBefore,
+        ),
+        isTrue,
+      );
+      final topBefore = sheetTop(tester);
+      final gesture = await dragSheet(tester, step: const Offset(0, -20));
+      expect(sheetTop(tester), lessThan(topBefore - 100));
+      expect(identical(tester.widget<CustomGoogleMap>(map), mapBefore), isTrue);
+      expect(identical(tester.widget<ListView>(list), listBefore), isTrue);
+      expect(
+        identical(
+          tester.widget<RidePicture>(find.byType(RidePicture).first),
+          rowBefore,
+        ),
+        isTrue,
+      );
+      expect(controller.isAnimating, isTrue);
+      await gesture.up();
+      await settle(tester);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 1));
+    },
+  );
 }

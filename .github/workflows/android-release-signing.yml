@@ -76,6 +76,8 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release-signing/keystore.jks"
           chmod 600 "$RUNNER_TEMP/release-signing/keystore.jks"
           echo "MOVERA_RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/release-signing/keystore.jks" >> "$GITHUB_ENV"
+      - name: Check SENTRY_DSN (v0.18.201, contract.json#sentryTest.dsnCheck; trimmed, never printed)
+        run: sh tool/check_sentry_dsn.sh release
       - name: Build and inspect signed production release APK
         env:
           MOVERA_RELEASE_STORE_PASSWORD: ${{ secrets.MOVERA_RELEASE_STORE_PASSWORD }}
@@ -99,7 +101,7 @@ jobs:
             --dart-define=MOVERA_FLAVOR=production \
             --dart-define=MOVERA_API_BASE_URL=https://api.movera.example \
             --dart-define=MOVERA_APP_VERSION="$app_version" \
-            --dart-define=SENTRY_DSN="${SENTRY_DSN:-}" \
+            --dart-define=SENTRY_DSN="$(printf '%s' "${SENTRY_DSN:-}" | tr -d '[:space:]')" \
             --dart-define=SENTRY_ENVIRONMENT=production \
             --dart-define=GOOGLE_CLIENT_ID_WEB="${GOOGLE_CLIENT_ID_WEB:-}" \
             --dart-define=GOOGLE_CLIENT_ID_IOS="${GOOGLE_CLIENT_ID_IOS:-}" \
@@ -124,6 +126,8 @@ jobs:
           fi
       # Only when the app_bundle box is ticked. Same entry file, dart-defines and release key (Gradle reads the same
       # MOVERA_RELEASE_* values) as the APK above; nothing is uploaded to any store.
+      - name: Check SENTRY_DSN (v0.18.201, contract.json#sentryTest.dsnCheck; trimmed, never printed)
+        run: sh tool/check_sentry_dsn.sh release
       - name: Build and inspect signed production App Bundle (only when asked)
         if: ${{ inputs.app_bundle }}
         env:
@@ -140,7 +144,7 @@ jobs:
             --dart-define=MOVERA_FLAVOR=production \
             --dart-define=MOVERA_API_BASE_URL=https://api.movera.example \
             --dart-define=MOVERA_APP_VERSION="$app_version" \
-            --dart-define=SENTRY_DSN="${SENTRY_DSN:-}" \
+            --dart-define=SENTRY_DSN="$(printf '%s' "${SENTRY_DSN:-}" | tr -d '[:space:]')" \
             --dart-define=SENTRY_ENVIRONMENT=production \
             --dart-define=GOOGLE_CLIENT_ID_WEB="${GOOGLE_CLIENT_ID_WEB:-}" \
             --dart-define=GOOGLE_CLIENT_ID_IOS="${GOOGLE_CLIENT_ID_IOS:-}" \
