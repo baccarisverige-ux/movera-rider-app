@@ -29,6 +29,30 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Screens run on the host platform (no map platform view in tests) with the
 /// phone density and tap-target padding, so desktop-compact IconButtons do
 /// not count.
+/// textContrastGuideline, minus one node: the maps plugin's own Linux
+/// placeholder text ("TargetPlatform.linux is not yet supported by the maps
+/// plugin"), which only exists in tests and never reaches a rider. Its box
+/// is the whole map, so its "contrast" is the histogram of everything drawn
+/// over the map, including the sheet (job 7 idea 3: the ETA pill's green
+/// moved it). Matched by that exact label only; every other text is
+/// checked as before.
+///
+/// Note (2026-12-05): Select ride @ 390x844 failed on this node only when
+/// the whole file ran and passed alone, so state leaks between this file's
+/// tests (earlier screens change what Select ride draws at check time).
+class _ContrastSkippingMapStub extends MinimumTextContrastGuideline {
+  const _ContrastSkippingMapStub();
+
+  static const mapsPluginLinuxStub =
+      'TargetPlatform.linux is not yet supported by the maps plugin';
+
+  @override
+  bool shouldSkipNode(SemanticsData data) =>
+      data.label == mapsPluginLinuxStub || super.shouldSkipNode(data);
+}
+
+const _contrastSkippingMapStub = _ContrastSkippingMapStub();
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -123,7 +147,7 @@ void main() {
           }
           await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
           await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-          await expectLater(tester, meetsGuideline(textContrastGuideline));
+          await expectLater(tester, meetsGuideline(_contrastSkippingMapStub));
         } finally {
           semantics.dispose();
           await tester.pumpWidget(const SizedBox.shrink());
