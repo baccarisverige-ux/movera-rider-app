@@ -128,8 +128,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// page covers Home, the rider is back on Home under it.
   bool _homeWhenCovered = false;
 
-  /// The tab bar widget, reused while nothing it depends on changes, so a
-  /// rebuild of Home (e.g. during a sheet drag) never rebuilds the bar.
+  /// The tab bar widget, reused while nothing in its cache key changes, so
+  /// a rebuild of Home never rebuilds the bar.
   Widget? _tabBarCache;
   Object? _tabBarCacheKey;
   final SheetController _homeSheetController = SheetController();

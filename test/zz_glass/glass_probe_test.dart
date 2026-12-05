@@ -161,13 +161,6 @@ Future<void> _frame(WidgetTester t, {String note = ''}) async {
   await t.pump(const Duration(milliseconds: 16));
   _t += 16;
   _frameNo++;
-  final nav = moveraNavigatorKey.currentState!;
-  // ignore: unused_local_variable
-  var depth = 0;
-  nav.popUntil((r) {
-    depth++;
-    return true;
-  });
   _log.add({
     't': _t,
     'note': note,

@@ -1,10 +1,10 @@
 part of 'home.dart';
 
-/// Fable step 4 (owner 2026-12-04, one still bar): Home's tab bar sits on
-/// Home's root Stack above the sheet, where it was inside the sheet (31 pt
-/// above the screen bottom, at least 8 pt above the home indicator,
-/// [HomeSheetScroll.barGap]); laid out 62 pt tall (52 item + 2 x 5 hitSlop)
-/// and drawn at 84% from its bottom edge. It never rebuilds with the sheet.
+/// Home's one tab bar (owner 2026-12-04, one still bar): on Home's root
+/// Stack above the sheet and the tab layer, 31 pt above the screen bottom
+/// and at least 8 pt above the home indicator ([HomeSheetScroll.barGap]);
+/// laid out 62 pt tall (52 item + 2 x 5 hitSlop) and drawn at 84% from its
+/// bottom edge. The same bar on Home, Payment and Account; it never moves.
 extension _HomeTabBar on _HomeState {
   /// Schedule from the bar. From Payment or Account the rider lands on Home
   /// once Schedule's page covers it (step 8); a flow that never covers Home
