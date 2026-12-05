@@ -19,6 +19,12 @@ class PremiumTopActions extends StatelessWidget {
 
   /// The capsule is drawn at this scale (approved footprint on Home).
   static const double _scale = 0.82;
+
+  /// Where Home places the capsule's top, in design px (ResSize.h).
+  static const double topDesign = 50;
+
+  /// The capsule's drawn height (56 laid out, scaled).
+  static const double visibleHeight = 56 * _scale;
   static const Color ink = Color(0xFF111614);
   static const Color pinBlue = Color(0xFF1A73E8);
 
