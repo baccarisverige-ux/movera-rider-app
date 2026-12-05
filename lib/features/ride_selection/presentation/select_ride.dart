@@ -10,6 +10,7 @@ import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/core/config/rider_zones_controller.dart';
+import 'package:movera_rider/features/ride_selection/presentation/ride_price_roll.dart';
 import 'package:movera_rider/features/ride_selection/presentation/checking_area_view.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
@@ -540,7 +541,7 @@ class _SelectRideState extends State<SelectRide>
     // shown is the price of the route booked.
     final stops = await _routeStops();
     if (!mounted) return;
-    await _selection.loadQuotes(
+    final round = _selection.loadQuotes(
       stops: stops,
       generation: generation,
       pickup: _quotePickupLabel,
@@ -553,6 +554,10 @@ class _SelectRideState extends State<SelectRide>
       pickupPoint: _geoPoint(_pickupPosition),
       destinationPoint: _geoPoint(widget.destinationPosition),
     );
+    // Rider job 7 idea 1: one rebuild as the round starts, so the tiles
+    // see which rides are being priced (isQuoting) and show the shimmer.
+    setState(() {});
+    await round;
     if (!mounted) return;
     unawaited(_refreshRoadRoute()); // v0.18.167: the quote's Google route
     // v0.18.44 §67: a drop-off too close to the pickup is not a ride; the

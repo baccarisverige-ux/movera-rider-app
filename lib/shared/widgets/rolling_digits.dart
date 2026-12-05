@@ -106,8 +106,15 @@ class _RollingDigitsState extends State<RollingDigits>
   double? _height;
   TextStyle? _measuredStyle;
 
-  TextStyle get _style =>
-      widget.style.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+  /// As a Text widget draws it: the inherited style merged in, so the
+  /// measured height is the height a plain Text of the price has.
+  TextStyle get _style => DefaultTextStyle.of(context).style
+      .merge(widget.style)
+      .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+
+  TextHeightBehavior? get _heightBehavior =>
+      DefaultTextStyle.of(context).textHeightBehavior ??
+      DefaultTextHeightBehavior.maybeOf(context);
 
   static const _stagger = 0.06;
   static const _maxStagger = 0.3;
@@ -193,6 +200,7 @@ class _RollingDigitsState extends State<RollingDigits>
     final painter = TextPainter(
       text: TextSpan(text: '0', style: style),
       textDirection: TextDirection.ltr,
+      textHeightBehavior: _heightBehavior,
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
     )..layout();
@@ -206,6 +214,7 @@ class _RollingDigitsState extends State<RollingDigits>
       final painter = TextPainter(
         text: TextSpan(text: char, style: _style),
         textDirection: TextDirection.ltr,
+        textHeightBehavior: _heightBehavior,
         textScaler: MediaQuery.textScalerOf(context),
         maxLines: 1,
       )..layout();
