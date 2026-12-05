@@ -248,6 +248,44 @@ extension _SelectRideQuotes on _SelectRideState {
     }
   }
 
+  /// v0.18.203 (contract.json#livePickupEta.app; Fable live ETA step 4): the
+  /// live pickup ETA asks while this screen is the visible route, the app is
+  /// in front, no booking step covers it, the zone's features.livePickupEta
+  /// is on, the ride is for now and a pickup is known.
+  void _syncLiveEta() {
+    if (!mounted) return;
+    final route = ModalRoute.of(context);
+    final visible =
+        !_bookingInFlight && _appInForeground && (route?.isCurrent ?? true);
+    _liveEta.sync(
+      enabled:
+          (_zoneConfig?.features['livePickupEta'] ?? false) &&
+          _scheduledPickup == null,
+      visible: visible,
+      pickup: GeoPoint(_pickupPosition.latitude, _pickupPosition.longitude),
+    );
+    _syncLivePulse(visible);
+  }
+
+  /// The one pulse runs only while a tile is live, the screen shows and the
+  /// rider has not asked for less motion.
+  void _syncLivePulse([bool? visible]) {
+    if (!mounted) return;
+    final route = ModalRoute.of(context);
+    final shown =
+        visible ??
+        (!_bookingInFlight && _appInForeground && (route?.isCurrent ?? true));
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final run = shown && !reduce && _liveEta.anyLive;
+    if (run && !_livePulse.isAnimating) {
+      _livePulse.repeat(reverse: true);
+    } else if (!run && _livePulse.isAnimating) {
+      _livePulse
+        ..stop()
+        ..value = 1;
+    }
+  }
+
   /// [_syncNearbyWatch] after this frame: build decides what shows, and the
   /// controller must not notify while the tree builds.
   void _scheduleNearbySync() {
@@ -256,6 +294,7 @@ extension _SelectRideQuotes on _SelectRideState {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _nearbySyncScheduled = false;
       _syncNearbyWatch();
+      _syncLiveEta();
     });
   }
 

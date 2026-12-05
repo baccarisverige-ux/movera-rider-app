@@ -870,10 +870,18 @@ extension _SelectRideTiles on _SelectRideState {
     // price read (priceFor) already drops a spent quote earlier in this
     // build; this does not lean on that order.
     final fresh = _selection.quoteIsFresh(ride.id);
-    final pickup = _scheduledPickup == null && fresh
-        ? _pickupMinutes(ride)
+    // v0.18.203 (contract.json#livePickupEta; Fable live ETA step 4): a live
+    // reading replaces the quote's minute (no flip-flop rule in the poller);
+    // live with no free car: today's text, no pill. Never on a booked ride.
+    final liveView = _scheduledPickup == null && fresh
+        ? _liveEta.viewFor(ride.id)
         : null;
-    final arrival = pickup == null ? null : _arrivalFor(ride);
+    final pickup = _scheduledPickup == null && fresh
+        ? (liveView != null ? liveView.minutes : _pickupMinutes(ride))
+        : null;
+    final arrival = pickup == null
+        ? null
+        : _arrivalFor(ride, pickupMinutes: pickup);
     if (pickup == null || arrival == null) {
       return Text(
         _timesFor(ride),
@@ -892,8 +900,9 @@ extension _SelectRideTiles on _SelectRideState {
             key: ValueKey('eta-pill-${ride.id}'),
             text: l10n.durMin('$pickup'),
             style: style,
-            // No live ETA from the server yet (owner 2026-12-05).
-            live: false,
+            // v0.18.203: live and younger than staleAfterSeconds pulses.
+            live: liveView?.live ?? false,
+            pulse: _livePulse,
           );
           final pillWidth = EtaPill.widthOf(
             context,

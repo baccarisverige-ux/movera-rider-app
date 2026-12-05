@@ -312,7 +312,7 @@ extension _SelectRideSheetControl on _SelectRideState {
   /// ride is picked up at its chosen time, so only the trip counts.
   /// route-eta-2026-12-01 (Fable review): only from the server's numbers;
   /// null when one of them is missing (nothing is shown then).
-  String? _arrivalFor(_RideOption ride) {
+  String? _arrivalFor(_RideOption ride, {int? pickupMinutes}) {
     final trip = _serverTripMinutes(ride.id);
     if (trip == null) return null;
     final scheduled = _scheduledPickup;
@@ -327,7 +327,9 @@ extension _SelectRideSheetControl on _SelectRideState {
         ),
       );
     }
-    final pickup = _pickupMinutes(ride);
+    // v0.18.203: with a live pickup ETA, the shown minute's reading, so the
+    // clock and the minutes change in the same frame.
+    final pickup = pickupMinutes ?? _pickupMinutes(ride);
     if (pickup == null) return null;
     return clockTime(DateTime.now().add(Duration(minutes: pickup + trip)));
   }

@@ -19,6 +19,58 @@ import 'package:movera_rider/features/ride_selection/presentation/eta_pill.dart'
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:movera_rider/shared/widgets/rolling_digits.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:movera_rider/core/config/rider_app_config.dart';
+import 'package:movera_rider/features/ride_selection/application/live_eta_poller.dart';
+import 'package:movera_rider/features/ride_selection/domain/live_pickup_eta.dart';
+import '../zone_config/zone_config_fakes.dart';
+
+/// v0.18.203 (Fable live ETA step 4): GET /rider/pickup-eta in widget tests.
+class _LiveEta implements PickupEtaSource {
+  _LiveEta(this.clock);
+  final DateTime Function() clock;
+  int calls = 0;
+  bool hold = false;
+  int stale = 30;
+  Map<String, (int?, bool)> cats = {'economy': (5 * 60, true)};
+
+  @override
+  Future<PickupEtaAnswer> at(GeoPoint pickup) {
+    calls++;
+    if (hold) {
+      final gate = Completer<PickupEtaAnswer>();
+      held = gate;
+      return gate.future;
+    }
+    return Future.value(_now());
+  }
+
+  Completer<PickupEtaAnswer>? held;
+
+  /// Answers the held request now.
+  void release() {
+    hold = false;
+    held?.complete(_now());
+    held = null;
+  }
+
+  PickupEtaAnswer _now() {
+    final now = clock();
+    return PickupEtaAnswer(
+      serverTime: now,
+      pollAfter: const Duration(seconds: 12),
+      staleAfter: Duration(seconds: stale),
+      readings: {
+        for (final e in cats.entries)
+          e.key: PickupEtaReading(
+            categoryId: e.key,
+            etaSeconds: e.value.$1,
+            live: e.value.$2,
+            measuredAt: e.value.$2 ? now : null,
+          ),
+      },
+    );
+  }
+}
 
 /// Rider job 7 idea 3 (owner 2026-12-05: the pill now, from the quote's
 /// pickup ETA, with a still dot; the pulse waits for a live server ETA):
@@ -87,6 +139,7 @@ void main() {
     bool reduce = false,
     double textScale = 1,
     void Function(_Quotes q)? before,
+    PickupEtaSource? live,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -116,6 +169,7 @@ void main() {
           pickupPosition: const LatLng(59.295, 18.006),
           destinationPosition: const LatLng(59.3157, 18.034),
           selection: selection,
+          pickupEta: live ?? _LiveEta(DateTime.now),
         ),
       ),
     );
@@ -329,5 +383,198 @@ void main() {
     await tester.pump();
     expect(pill, findsNothing);
     await close(tester);
+  });
+
+  // v0.18.203 (contract.json#livePickupEta; Fable live ETA step 4).
+  group('live pickup ETA', () {
+    late RiderConfigRepository saved;
+    late DateTime start;
+    setUp(() => saved = AppScope.instance.riderConfig);
+    tearDown(() {
+      AppScope.instance.riderConfig = saved;
+      LiveEtaPoller.debugElapsed = null;
+    });
+    final pulse = find.byKey(const ValueKey('eta-pill-pulse'));
+
+    _LiveEta liveOn(WidgetTester tester, {bool on = true}) {
+      AppScope.instance.riderConfig = EditedZoneConfigs({
+        'Z001': {
+          'features': {'livePickupEta': on},
+        },
+      });
+      start = tester.binding.clock.now();
+      LiveEtaPoller.debugElapsed = () =>
+          tester.binding.clock.now().difference(start);
+      return _LiveEta(() => tester.binding.clock.now().toUtc());
+    }
+
+    testWidgets('feature off: 0 requests and the still pill', (tester) async {
+      final live = liveOn(tester, on: false);
+      await open(tester, live: live);
+      await tester.pump(const Duration(seconds: 30));
+      expect(live.calls, 0);
+      expect(pill, findsOneWidget);
+      expect(pulse, findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('frame sequence: static -> live (pulses) -> stale (still, '
+        'the number stays)', (tester) async {
+      final live = liveOn(tester)..hold = true;
+      await open(tester, live: live);
+      // Frame 1, static: the quote's 5 min, a still dot.
+      expect(live.calls, 1);
+      expect(
+        find.descendant(of: pill, matching: find.text('5 min')),
+        findsOneWidget,
+      );
+      expect(pulse, findsNothing);
+      // Frame 2, live: the answer lands; the dot pulses.
+      live.release();
+      await tester.pump();
+      await tester.pump();
+      expect(live.calls, 1);
+      expect(pulse, findsOneWidget);
+      expect(tester.widget<EtaPill>(pill).live, isTrue);
+      // Frame 3, stale: no answer for 30 s; at that moment the pulse stops.
+      live.hold = true;
+      await tester.pump(const Duration(seconds: 29));
+      expect(pulse, findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+      expect(pulse, findsNothing);
+      expect(
+        find.descendant(of: pill, matching: find.text('5 min')),
+        findsOneWidget,
+      );
+      await close(tester);
+    });
+
+    testWidgets('5 -> 6 -> 6: the minute changes on the second 6, only the '
+        'changed digit rolls, the clock in the same frame', (tester) async {
+      final live = liveOn(tester);
+      await open(tester, live: live);
+      await tester.pump();
+      expect(
+        find.descendant(of: pill, matching: find.text('5 min')),
+        findsOneWidget,
+      );
+      live.cats = {'economy': (6 * 60, true)};
+      await tester.pump(const Duration(seconds: 12));
+      await tester.pump();
+      expect(
+        find.descendant(of: pill, matching: find.text('5 min')),
+        findsOneWidget,
+      );
+      expect(inTile(find.text(clock(5 + 12))), findsOneWidget);
+      await tester.pump(const Duration(seconds: 12));
+      await tester.pump();
+      final slots = tester
+          .widgetList<RollingDigitSlot>(
+            find.descendant(of: pill, matching: find.byType(RollingDigitSlot)),
+          )
+          .toList();
+      expect(
+        slots.where((s) => s.moving).map((s) => '${s.from}${s.to}').toList(),
+        ['56'],
+      );
+      expect(inTile(find.text(clock(6 + 12))), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('5 -> 8: changes at once', (tester) async {
+      final live = liveOn(tester);
+      await open(tester, live: live);
+      live.cats = {'economy': (8 * 60, true)};
+      await tester.pump(const Duration(seconds: 12));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(
+        find.descendant(of: pill, matching: find.text('8 min')),
+        findsOneWidget,
+      );
+      expect(inTile(find.text(clock(8 + 12))), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('live with no free car: no pill, today\'s text', (
+      tester,
+    ) async {
+      final live = liveOn(tester)..cats = {'economy': (null, true)};
+      await open(tester, live: live);
+      await tester.pump();
+      expect(pill, findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('busy: the grey Busy pill even with a live answer', (
+      tester,
+    ) async {
+      final live = liveOn(tester);
+      await open(
+        tester,
+        live: live,
+        before: (q) => q
+          ..availability = QuoteAvailability.busy
+          ..etaSeconds = null,
+      );
+      expect(find.byKey(const ValueKey('busy-pill-economy')), findsOneWidget);
+      expect(pill, findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('one animation for the whole list while live; none with '
+        'reduce motion or when nothing is live', (tester) async {
+      final live = liveOn(tester)
+        ..cats = {
+          'economy': (5 * 60, true),
+          'comfort': (7 * 60, true),
+          'premium': (9 * 60, false),
+        };
+      await open(tester, live: live);
+      await tester.pump();
+      final fades = tester.widgetList<FadeTransition>(pulse).toList();
+      expect(fades.length, greaterThanOrEqualTo(2));
+      final parents = fades
+          .map((f) => (f.opacity as dynamic).parent as Animation<double>)
+          .toSet();
+      expect(parents, hasLength(1), reason: 'one controller drives every dot');
+      final controller = parents.single as AnimationController;
+      expect(controller.isAnimating, isTrue);
+      // Nothing live: the controller stops.
+      live.cats = {'economy': (5 * 60, false)};
+      await tester.pump(const Duration(seconds: 12));
+      await tester.pump();
+      expect(pulse, findsNothing);
+      expect(controller.isAnimating, isFalse);
+      await close(tester);
+    });
+
+    testWidgets('reduce motion: live, but the dot does not animate', (
+      tester,
+    ) async {
+      final live = liveOn(tester);
+      await open(tester, live: live, reduce: true);
+      await tester.pump();
+      final fade = tester.widget<FadeTransition>(pulse);
+      final controller =
+          (fade.opacity as dynamic).parent as AnimationController;
+      expect(controller.isAnimating, isFalse);
+      await close(tester);
+    });
+
+    testWidgets('the quote and its price are untouched while the poller runs', (
+      tester,
+    ) async {
+      final live = liveOn(tester)..cats = {'economy': (9 * 60, true)};
+      await open(tester, live: live);
+      final before = selection.authoritativeQuotes['economy']!;
+      await tester.pump(const Duration(seconds: 24));
+      await tester.pump();
+      final after = selection.authoritativeQuotes['economy']!;
+      expect(after.id, before.id);
+      expect(after.totalMinor, before.totalMinor);
+      expect(after.pickupEtaSeconds, before.pickupEtaSeconds);
+      expect(inTile(find.text('287,00 kr')), findsOneWidget);
+      await close(tester);
+    });
   });
 }
