@@ -474,16 +474,14 @@ final Map<String, void Function()> _expect = {
     expect(_lastPos(), 0);
     expect(_lensPathAfter(back), lessThan(1.16), reason: 'moves once');
   },
+  // Step 6: the sheet swipe selects Payment like the bar: the lens moves
+  // 0 -> 1 once, the layer fades in, no route.
   'R_sheet_swipe_left': () {
-    final first = _log.firstWhere((f) => _lay(f) > 0);
-    final hp = _log.lastWhere((f) => (f['t'] as int) <= (first['t'] as int));
-    expect(
-      (_hb(hp)['pos'] as num).toDouble(),
-      closeTo(1, 0.05),
-      reason:
-          'sheet swipe shows Payment while the bar still shows Home '
-          '(until step 6)',
-    );
+    final up = _evAt('SWIPE-UP');
+    expect(_lastPos(), 1);
+    expect(_lensPathAfter(up - 16), lessThan(1.16), reason: 'moves once');
+    expect(_firstLayerShown(after: up - 16) - up, lessThanOrEqualTo(100));
+    expect(_ev('PUSH').length, 1);
   },
   'S_payment_slide_to_account': () {
     final up = _evAt('SLIDE-UP');

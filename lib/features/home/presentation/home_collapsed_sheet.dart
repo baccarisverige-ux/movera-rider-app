@@ -34,7 +34,12 @@ extension _HomeCollapsedSheet on _HomeState {
       key: const ValueKey('home-sheet-surface'),
       decoration: HomeSheetEdge.decoration,
       child: HorizontalSwipe(
-        onSwipeLeft: _openPayment,
+        // Step 6: the sheet swipe selects Payment through the tab state,
+        // not while Where to? or a route flow is open (as before).
+        onSwipeLeft: () {
+          if (_destinationSheetOpen || _routeFlowOpen) return;
+          _selectTab(HomeTabs.payment);
+        },
         child: SafeArea(
           top: false,
           child: Stack(

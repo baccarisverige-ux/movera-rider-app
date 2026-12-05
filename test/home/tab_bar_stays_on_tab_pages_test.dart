@@ -458,6 +458,46 @@ void main() {
     expect(find.byType(AccountHomePage), findsOneWidget);
     await done(tester);
   });
+
+  // Fable step 6 (condition R): the Home sheet swipe goes through the tab
+  // state, like the bar.
+  testWidgets('a left swipe on the Home sheet selects Payment: lens 0 -> 1 '
+      'once, layer fades in, no push', (tester) async {
+    await pumpHome(tester);
+    final card = tester.getCenter(find.byKey(const ValueKey('home-where-to')));
+    await tester.flingFrom(card, const Offset(-300, 0), 1500);
+    final seen = <double>[];
+    final layers = <double>[];
+    await tester.pump();
+    await frames(tester, 40, (_) {
+      seen.add(lens(tester));
+      layers.add(layer(tester));
+    });
+    expect(tab(tester), 1);
+    expect(seen.last, 1);
+    var reversed = 0.0;
+    for (var i = 1; i < seen.length; i++) {
+      final step = seen[i] - seen[i - 1];
+      if (step < 0) reversed += -step;
+    }
+    expect(reversed, lessThan(0.16), reason: 'positions $seen');
+    expect(layers.first, lessThan(1), reason: 'the layer fades in');
+    expect(layers.last, 1);
+    expect(routes.events, isEmpty);
+    await done(tester);
+  });
+
+  testWidgets('a right swipe on the Home sheet does nothing', (tester) async {
+    await pumpHome(tester);
+    final card = tester.getCenter(find.byKey(const ValueKey('home-where-to')));
+    await tester.flingFrom(card, const Offset(300, 0), 1500);
+    await tester.pump();
+    await frames(tester, 40);
+    expect(tab(tester), 0);
+    expect(lens(tester), 0);
+    expect(routes.events, isEmpty);
+    await done(tester);
+  });
 }
 
 class _Routes extends NavigatorObserver {

@@ -881,8 +881,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     );
   }
 
-  void _openPayment() => _selectTab(HomeTabs.payment);
-
   /// The full-screen menu, with Home's map parked underneath like the
   /// other full-screen pages.
   void _openMenu() {
