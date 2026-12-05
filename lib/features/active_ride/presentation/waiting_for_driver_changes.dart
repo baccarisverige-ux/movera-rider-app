@@ -292,9 +292,9 @@ extension _WaitingChanges on _WaitingForDriverState {
   /// much that the route shrinks to a sliver when the sheet is fully up.
   double _cameraClearance(MediaQueryData media) {
     final resting = _settledSheet.value ?? _minSheet(media);
-    // Owner reference 2026-12-04: map padding = sheet height (at the top
-    // stop capped, so the route keeps a usable band above the sheet).
-    return math.min(resting, media.size.height * 0.75);
+    // Rider job 3 (Fable): the resting stop's height; the full stop is
+    // framed as the middle one (cameraMiddleSheet).
+    return resting;
   }
 
   /// Low stop: the handle and one compact row (ETA, driver, plate).

@@ -298,15 +298,18 @@ class MoveraSnapGrid implements SheetSnapGrid {
     ViewportLayout layout,
     double offset,
     double velocity,
-  ) {
+  ) => SheetOffset.absolute(targetFor(offset, velocity));
+
+  /// The stop a release at [offset] with [velocity] (px/s, positive grows
+  /// the sheet) lands on. Rider job 3: the trip camera starts for it at the
+  /// release.
+  double targetFor(double offset, double velocity) {
     final s = _sorted;
-    if (offset <= s.first) return SheetOffset.absolute(s.first);
-    if (offset >= s.last) return SheetOffset.absolute(s.last);
+    if (offset <= s.first) return s.first;
+    if (offset >= s.last) return s.last;
     double nearestTo(double y) =>
         s.reduce((a, b) => (a - y).abs() <= (b - y).abs() ? a : b);
-    if (velocity.abs() < minFlingSpeed) {
-      return SheetOffset.absolute(nearestTo(offset));
-    }
+    if (velocity.abs() < minFlingSpeed) return nearestTo(offset);
     final projected = offset + velocity * projection;
     var target = nearestTo(projected);
     if (velocity > 0 && target <= offset) {
@@ -314,7 +317,7 @@ class MoveraSnapGrid implements SheetSnapGrid {
     } else if (velocity < 0 && target >= offset) {
       target = s.lastWhere((v) => v < offset, orElse: () => s.first);
     }
-    return SheetOffset.absolute(target);
+    return target;
   }
 
   @override

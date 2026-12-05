@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show Size;
 
+import 'package:flutter/animation.dart' show Curve;
+
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/core/maps/camera_tilt.dart';
 import 'package:movera_rider/core/web/rider_map_bridge.dart';
@@ -114,6 +116,10 @@ class MapView {
   /// (null while the glide is a damped follow).
   Duration? _flight;
   int _flownMicros = 0;
+
+  /// The running flight's curve when the caller gave one (a camera move
+  /// that goes with the sheet's snap); otherwise [flightEase].
+  Curve? _flightCurve;
 
   /// True while the web layer moves the camera (a flight or a follow
   /// glide) on the browser's frame clock (requestAnimationFrame) instead of
@@ -404,13 +410,17 @@ Future<void> easeCameraTo(
   GoogleMapController controller,
   CameraPosition to, {
   Duration duration = cameraEaseDuration,
+  Curve? curve,
 }) {
   final view = mapViewOf(controller);
   if (view.touching) return Future<void>.value();
   final running = view._done;
+  // Rider job 3: with a [curve] the move is a flight on the clock of
+  // exactly [duration] (the sheet's snap), whatever its length.
+  final onClock = curve != null || duration >= _flightThreshold;
   // rider-j8-15: a flight (a recenter) during a follow glide starts afresh
   // below, so it gets its own clock instead of the follow glide's speed.
-  final startsFlight = view._flight == null && duration >= _flightThreshold;
+  final startsFlight = view._flight == null && onClock;
   if (view.easing && view._goal != null && running != null && !startsFlight) {
     view._goal = to;
     view._goalDuration = duration;
@@ -438,7 +448,10 @@ Future<void> easeCameraTo(
   final done = view._done = Completer<void>();
   view._goal = to;
   view._goalDuration = duration;
-  view._flight = duration >= _flightThreshold
+  view._flightCurve = curve;
+  view._flight = curve != null
+      ? duration
+      : onClock
       ? Duration(
           microseconds: math.min(
             duration.inMicroseconds,
@@ -517,9 +530,10 @@ Future<void> _glide(
         // that the eased curve covers in it, so a fixed goal follows the
         // curve exactly and a moved one is turned to smoothly.
         final span = flight.inMicroseconds;
-        final before = flightEase(view._flownMicros / span);
+        final ease = view._flightCurve?.transform ?? flightEase;
+        final before = ease((view._flownMicros / span).clamp(0.0, 1.0));
         view._flownMicros += frame == 0 ? cameraEaseFrame.inMicroseconds : dt;
-        final after = flightEase(view._flownMicros / span);
+        final after = ease((view._flownMicros / span).clamp(0.0, 1.0));
         last = after >= 1 || frame >= _maxEaseFrames;
         final share = (after - before) / (1 - before);
         next = last

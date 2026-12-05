@@ -99,6 +99,8 @@ extension _SelectRideSheetControl on _SelectRideState {
     final media = _media;
     if (media == null || !_sheetController.isAttached) return;
     _fitSlideTarget = target;
+    _snapStartedAtLift = true;
+    _slideFitStarted = true;
     unawaited(_fitRoute());
     final minSheet = _minSheet(media);
     final pixels = minSheet + (_maxSheet(media) - minSheet) * target;
@@ -145,8 +147,10 @@ extension _SelectRideSheetControl on _SelectRideState {
     _snapSheetTo(_sheetSlide.value > 0.98 ? _midValue(media) : 1);
   }
 
-  /// A tick when the sheet lands on a new stop, and the route re-framed
-  /// above it.
+  /// A tick when the sheet lands on a new stop. Rider job 3 (Fable 2c):
+  /// the camera already left for the stop guessed at the lift; when the
+  /// sheet rests elsewhere, one correcting move at the sheet's speed (an
+  /// unchanged framing is skipped by its key).
   bool _onSheetScroll(ScrollNotification n, MediaQueryData media) {
     if (n is ScrollStartNotification && n.dragDetails != null) {
       _sheetDragging = true;
@@ -156,16 +160,121 @@ extension _SelectRideSheetControl on _SelectRideState {
       _sheetDragging = false;
       _syncSheetOverlay();
     }
+    if (_sheetFingerDown) return false;
     final v = _sheetSlide.value;
-    final stops = <double>[0, _midValue(media), 1];
-    final nearest = stops.reduce(
-      (a, b) => (a - v).abs() <= (b - v).abs() ? a : b,
+    final nearest = _nearestStop(v, media);
+    if ((nearest - v).abs() > 0.02) return false;
+    if (nearest == _settledStop &&
+        _guessedStop == null &&
+        _fitSlideTarget == null) {
+      return false;
+    }
+    if (nearest != _settledStop) HapticFeedback.selectionClick();
+    _restedOn(nearest);
+    return false;
+  }
+
+  /// The sheet rests on [stop]: the framing of that stop at the sheet's
+  /// speed (the same framing as the one flown at the lift is skipped), then
+  /// later fits (a road line that loads) get the normal flight again.
+  void _restedOn(double stop) {
+    _sheetRest?.cancel();
+    _sheetRest = null;
+    _guessedStop = null;
+    _settledStop = stop;
+    if (_fitSlideTarget == null) return;
+    _fitSlideTarget = stop;
+    _slideFitStarted = true;
+    unawaited(_fitRoute());
+    // A fit queued behind the running flight still needs the stop; once
+    // nothing flies, later fits (a road line) get the normal flight.
+    unawaited(
+      _fits.whenIdle().then((_) {
+        if (_fitSlideTarget == stop && !_sheetFingerDown) {
+          _fitSlideTarget = null;
+        }
+      }),
     );
-    if ((nearest - v).abs() > 0.02 || nearest == _settledStop) return false;
-    _settledStop = nearest;
-    _fitSlideTarget = null;
-    HapticFeedback.selectionClick();
-    _fits.settled();
+  }
+
+  double _nearestStop(double v, MediaQueryData media) {
+    final stops = <double>[0, _midValue(media), 1];
+    return stops.reduce((a, b) => (a - v).abs() <= (b - v).abs() ? a : b);
+  }
+
+  /// Rider job 3 (Fable 2c): a finger on the sheet. A slide fit still
+  /// flying stops under it (the map's own touch rule, [MapView.interrupt]).
+  void _onSheetPointerDown() {
+    _sheetFingerDown = true;
+    _snapStartedAtLift = false;
+    final slideFit = _slideFitStarted;
+    _slideFitStarted = false;
+    _liftExtent = null;
+    _guessedStop = null;
+    final map = AppScope.instance.maps.controller;
+    if (!slideFit || map == null || !selectRideMayMoveMap()) {
+      return;
+    }
+    final view = mapViewOf(map);
+    if (!view.easing) return;
+    view.interrupt();
+    _fits.forgetFraming();
+    _cameraStoppedByFinger = true;
+  }
+
+  /// The finger lifted: the next extent change says where the sheet goes.
+  void _onSheetPointerUp() {
+    _sheetFingerDown = false;
+    _liftExtent = _sheetController.isAttached ? _sheetController.size : null;
+    if (!_cameraStoppedByFinger) return;
+    _cameraStoppedByFinger = false;
+    // A sheet that does not move after the lift: the camera finishes the
+    // framing of the stop it is on.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _liftExtent == null) return;
+      final media = _media;
+      if (media == null) return;
+      _fitSlideTarget = _nearestStop(_sheetSlide.value, media);
+      unawaited(_fitRoute());
+      _fitSlideTarget = null;
+    });
+  }
+
+  /// Rider job 3 (Fable 2c): the first move of the sheet after the lift
+  /// (its own snap after a list drag): the camera leaves now for the next
+  /// stop in that direction, at the sheet's speed. A snap the screen made
+  /// itself ([_snapSheetTo]) already chose its stop.
+  bool _onSheetExtent(DraggableScrollableNotification n, MediaQueryData media) {
+    if ((_guessedStop != null || _fitSlideTarget != null) &&
+        !_sheetFingerDown) {
+      // A move the list's own snap did not finish (another snap took the
+      // sheet elsewhere ends without a ScrollEnd): the rest is the first
+      // frame without a move.
+      _sheetRest?.cancel();
+      _sheetRest = Timer(const Duration(milliseconds: 50), () {
+        _sheetRest = null;
+        if (!mounted || _sheetFingerDown) return;
+        final v = _sheetSlide.value;
+        final nearest = _nearestStop(v, media);
+        if ((nearest - v).abs() > 0.02) return;
+        _restedOn(nearest);
+      });
+    }
+    final lift = _liftExtent;
+    if (_sheetFingerDown || lift == null) return false;
+    if ((n.extent - lift).abs() < 0.0005) return false;
+    _liftExtent = null;
+    if (_fitSlideTarget != null && _snapStartedAtLift) return false;
+    final current = _sheetSlide.value;
+    final up = n.extent > lift;
+    final stops = <double>[0, _midValue(media), 1];
+    final target = up
+        ? stops.firstWhere((s) => s > current + 0.01, orElse: () => 1)
+        : stops.lastWhere((s) => s < current - 0.01, orElse: () => 0);
+    _guessedStop = target;
+    _fitSlideTarget = target;
+    _slideFitStarted = true;
+    unawaited(_fitRoute());
     return false;
   }
 
@@ -364,5 +473,80 @@ extension _SelectRideSheetControl on _SelectRideState {
         _destinationTimePin = arrival == null ? null : pins.last;
       });
     }());
+  }
+
+  RouteFitPlan? _routeFitPlan() {
+    if (!mounted) return null;
+    final pickup = _pickupPosition;
+    final destination = widget.destinationPosition;
+    final media = MediaQuery.of(context);
+    final samePoint =
+        (pickup.latitude - destination.latitude).abs() < 0.00008 &&
+        (pickup.longitude - destination.longitude).abs() < 0.00008;
+    if (samePoint) {
+      return (
+        key: 'point|${pickup.latitude}|${pickup.longitude}',
+        move: () => AppScope.instance.maps.animateCamera(
+          GeoPoint(pickup.latitude, pickup.longitude),
+          zoom: 14.4,
+        ),
+      );
+    }
+    // D-009: the map sits behind the (initially expanded) sheet, so frame
+    // both pins in the part of the map the sheet leaves visible.
+    final minSheet = _minSheet(media);
+    final slideTarget = _fitSlideTarget;
+    final slide = slideTarget ?? _sheetSlide.value;
+    // Rider job 3 (Fable): the full stop has no framing of its own; it
+    // keeps the middle stop's (middle <-> full sends no camera command).
+    final sheetHeight = selectRideFramingSheet(
+      sheet: minSheet + (_maxSheet(media) - minSheet) * slide,
+      middle: _midSheet(media),
+    );
+    // Rider job 3 (Fable step 2b): a snap the sheet makes (header release,
+    // handle tap) moves the camera with it: the sheet's duration and
+    // curve. The first fit and a road that loads keep the flight.
+    final duration = slideTarget == null
+        ? null
+        : MoveraMotion.of(context, MoveraDurations.large);
+    final fit = selectRideCameraFit(
+      pickup: GeoPoint(pickup.latitude, pickup.longitude),
+      destination: GeoPoint(destination.latitude, destination.longitude),
+      mapWidth: media.size.width,
+      mapHeight: media.size.height - minSheet,
+      bottomObstruction: sheetHeight - minSheet,
+      // Owner round 4: the search bar at the top and the road's own
+      // points, so neither the line nor a time bubble is cut.
+      topObstruction:
+          media.padding.top + _SelectRideState._searchBarObstruction,
+      route: [
+        for (final p in _roadRoutePoints ?? const <LatLng>[])
+          GeoPoint(p.latitude, p.longitude),
+      ],
+    );
+    return (
+      // What decides the framing: the points, the road and the sheet's
+      // height to ~10 px (a settle lands within a few px of its stop).
+      key: [
+        pickup.latitude,
+        pickup.longitude,
+        destination.latitude,
+        destination.longitude,
+        identityHashCode(_roadRoutePoints),
+        media.size.width.round(),
+        media.size.height.round(),
+        media.padding.top.round(),
+        ((sheetHeight - minSheet) / 10).round(),
+      ].join('|'),
+      // The map may be gone or not laid out yet; the scheduler keeps the
+      // camera where it is and flies again on the next request.
+      move: () => AppScope.instance.maps.fitBounds(
+        fit.southwest,
+        fit.northeast,
+        padding: fit.padding,
+        duration: duration,
+        curve: duration == null ? null : MoveraCurves.snap,
+      ),
+    );
   }
 }
