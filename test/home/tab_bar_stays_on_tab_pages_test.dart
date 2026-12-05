@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
@@ -571,6 +572,71 @@ void main() {
     expect(routes.events, isEmpty);
     await done(tester);
   });
+
+  // Fable step 9: the bar steps aside for the keyboard (Home's Scaffold no
+  // longer resizes, and the iOS keyboard is translucent).
+  double barOpacity(WidgetTester tester) {
+    final f = find.ancestor(
+      of: barFinder,
+      matching: find.byType(AnimatedOpacity),
+    );
+    if (f.evaluate().isEmpty) return 1;
+    return tester.renderObject<RenderAnimatedOpacity>(f.first).opacity.value;
+  }
+
+  bool barInSemantics(WidgetTester tester) => !find
+      .ancestor(of: barFinder, matching: find.byType(ExcludeSemantics))
+      .evaluate()
+      .any((e) => (e.widget as ExcludeSemantics).excluding);
+
+  for (final reduce in [false, true]) {
+    testWidgets('keyboard on Payment${reduce ? ' (reduce motion)' : ''}: the '
+        'bar fades out ${reduce ? 'at once' : 'within 120 ms'}, takes no '
+        'taps, leaves semantics, never moves, and comes back', (tester) async {
+      if (reduce) {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+      }
+      await pumpHome(tester);
+      await tapTab(tester, 'Payment');
+      await frames(tester, 40);
+      expect(barOpacity(tester), 1);
+      expect(barInSemantics(tester), isTrue);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pump();
+      var ms = 0;
+      while (barOpacity(tester) > 0 && ms < 400) {
+        await tester.pump(const Duration(milliseconds: 16));
+        ms += 16;
+        expectOneStillBar(tester, 'hiding $ms');
+      }
+      expect(ms, lessThanOrEqualTo(reduce ? 0 : 128));
+      expect(barFinder.hitTestable(), findsNothing);
+      expect(barInSemantics(tester), isFalse);
+      // The page uses the full height above the keyboard.
+      expect(
+        tester
+            .getRect(find.byKey(const ValueKey('rider-tab-page-content-end')))
+            .bottom,
+        844,
+      );
+      tester.view.resetViewInsets();
+      await tester.pump();
+      ms = 0;
+      while (barOpacity(tester) < 1 && ms < 400) {
+        await tester.pump(const Duration(milliseconds: 16));
+        ms += 16;
+        expectOneStillBar(tester, 'showing $ms');
+      }
+      expect(ms, lessThanOrEqualTo(reduce ? 0 : 128));
+      expect(barFinder.hitTestable(), findsOneWidget);
+      expect(barInSemantics(tester), isTrue);
+      await done(tester);
+    });
+  }
 }
 
 class _Routes extends NavigatorObserver {
