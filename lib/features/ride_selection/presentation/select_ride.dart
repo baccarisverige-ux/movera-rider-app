@@ -1492,4 +1492,3 @@ class _SelectRideState extends State<SelectRide>
   /// The promotion's text colour: teal dark enough to read on white.
   static const Color _tealText = Color(0xFF117C74);
 }
-
