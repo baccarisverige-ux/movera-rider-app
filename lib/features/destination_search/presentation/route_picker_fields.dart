@@ -1,5 +1,11 @@
 part of 'route_picker_page.dart';
 
+/// Plan your ride v5 box outline (owner mockup 2026-12-05).
+const Color _planGreen = Color(0xFF079A60);
+
+/// v5: every button beside or above the box is at least 44 x 44.
+const BoxConstraints _tapTarget = BoxConstraints(minWidth: 44, minHeight: 44);
+
 /// The route fields: pickup, stops and drop-off, with "+" and swap.
 extension _RoutePickerFields on _RoutePickerPageState {
   Widget _field({
@@ -12,31 +18,27 @@ extension _RoutePickerFields on _RoutePickerPageState {
   }) {
     final active = _active == field && (field != 'stop' || _activeStop == stop);
     final locked = field == 'pickup' && widget.pickupLocked;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
-      height: 56,
-      padding: const EdgeInsets.only(left: 14, right: 8),
-      decoration: BoxDecoration(
-        color: active ? Colors.white : Colors.transparent,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: active ? _RoutePickerPageState._accent : Colors.transparent,
-          width: 1.6,
-        ),
-        boxShadow: active
-            ? [
-                BoxShadow(
-                  color: _RoutePickerPageState._accent.withValues(alpha: 0.10),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : null,
-      ),
+    final name = field == 'stop' ? 'stop-$stop' : field;
+    // Plan your ride v5 (owner 2026-12-05): the rows sit inside one green
+    // box, so a row has no frame of its own; the dot column is narrower,
+    // which leaves more room for the address.
+    return Container(
+      key: ValueKey('route-picker-row-$name'),
+      // 56 at normal text; grows with the rider's text size.
+      constraints: BoxConstraints(minHeight: _rowHeight),
+      padding: const EdgeInsets.only(right: 6),
       child: Row(
         children: [
-          SizedBox(width: 26, child: Center(child: leading)),
-          const SizedBox(width: 10),
+          SizedBox(
+            width: 34,
+            child: Center(
+              child: KeyedSubtree(
+                key: ValueKey('route-picker-dot-$name'),
+                child: leading,
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
           Expanded(
             child: TextField(
               keyboardAppearance: MoveraKeyboard.appearance,
@@ -124,16 +126,22 @@ extension _RoutePickerFields on _RoutePickerPageState {
               iconSize: 18,
               tooltip: context.l10n.removeStop,
             )
-          else if (active)
+          else if (field == 'destination')
             // UI-4: a 44 x 44 target (was 42 x 38); the badge stays put.
+            // v5 (owner 2026-12-05): one map pin, inside the box on the
+            // drop-off row; it picks for the pickup while that is active.
             MoveraHitArea(
-              label: field == 'pickup'
+              key: const ValueKey('route-picker-map-pin'),
+              label: _active == 'pickup'
                   ? context.l10n.setPickupOnMap
                   : context.l10n.chooseDestinationOnMap,
-              onTap: _pickOnMap,
+              onTap: () {
+                if (_active != 'pickup' && !active) _activate('destination');
+                _pickOnMap();
+              },
               alignment: Alignment.centerRight,
               child: PremiumRouteLocationBadge(
-                color: field == 'pickup'
+                color: _active == 'pickup'
                     ? _RoutePickerPageState._pickupGreen
                     : _RoutePickerPageState._destinationBlue,
                 size: 38,
@@ -143,6 +151,8 @@ extension _RoutePickerFields on _RoutePickerPageState {
       ),
     );
   }
+
+  double get _rowHeight => MediaQuery.textScalerOf(context).scale(16) + 40;
 
   Widget _fields() {
     final rows = <Widget>[
@@ -157,8 +167,8 @@ extension _RoutePickerFields on _RoutePickerPageState {
             ? context.l10n.yourCurrentLocation
             : context.l10n.findingYourAddress,
         leading: Container(
-          width: 22,
-          height: 22,
+          width: 18,
+          height: 18,
           decoration: const BoxDecoration(
             color: Color(0xFFDCEFE6),
             shape: BoxShape.circle,
@@ -183,9 +193,10 @@ extension _RoutePickerFields on _RoutePickerPageState {
           stop: i,
           hint: context.l10n.stopNumber('${i + 1}'),
           leading: Container(
-            width: 14,
-            height: 14,
+            width: 11,
+            height: 11,
             decoration: BoxDecoration(
+              color: Colors.white,
               shape: BoxShape.circle,
               border: Border.all(color: _RoutePickerPageState._ink, width: 2),
             ),
@@ -196,31 +207,72 @@ extension _RoutePickerFields on _RoutePickerPageState {
         controller: _destination,
         focus: _destinationFocus,
         hint: context.l10n.whereTo,
-        leading: const Icon(
-          Icons.search_rounded,
-          color: _RoutePickerPageState._ink,
-          size: 24,
+        leading: Container(
+          width: 11,
+          height: 11,
+          decoration: const BoxDecoration(
+            color: _RoutePickerPageState._ink,
+            shape: BoxShape.circle,
+          ),
         ),
       ),
     ];
+    final count = rows.length;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
+          // v5: one box, 1.6 px #079A60, radius 18, a divider between rows.
           child: Container(
+            key: const ValueKey('route-picker-box'),
             decoration: BoxDecoration(
-              color: _RoutePickerPageState._box,
-              borderRadius: BorderRadius.circular(20),
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: _planGreen, width: 1.6),
             ),
             child: Stack(
               children: [
-                Column(children: rows),
+                // The line that joins the dots, from the first row's centre
+                // to the last one's (rows are all the same height).
+                Positioned(
+                  left: 17 - 0.8,
+                  top: 0,
+                  bottom: 0,
+                  width: 1.6,
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final row = (box.maxHeight - (count - 1)) / count;
+                      return Padding(
+                        padding: EdgeInsets.symmetric(vertical: row / 2),
+                        child: Container(
+                          key: const ValueKey('route-picker-dot-line'),
+                          color: const Color(0xFF8A9298),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                Column(
+                  children: [
+                    for (var i = 0; i < count; i++) ...[
+                      if (i > 0)
+                        const Divider(
+                          height: 1,
+                          thickness: 1,
+                          indent: 38,
+                          endIndent: 12,
+                          color: _RoutePickerPageState._line,
+                        ),
+                      rows[i],
+                    ],
+                  ],
+                ),
                 // Q1: with stops, the one swap sits between the last stop
                 // and the destination.
                 if (_stops.isNotEmpty)
                   Positioned(
                     left: 5,
-                    top: 56.0 * (_stops.length + 1) - 22,
+                    top: (_rowHeight + 1) * (_stops.length + 1) - 22,
                     child: _stopSwap(),
                   ),
               ],
@@ -233,6 +285,7 @@ extension _RoutePickerFields on _RoutePickerPageState {
             SizedBox(
               height: 56,
               child: IconButton(
+                constraints: _tapTarget,
                 tooltip: context.l10n.addStop,
                 onPressed: widget.stopsSupported && _stops.length < _maxStops
                     ? _addStop
@@ -245,6 +298,7 @@ extension _RoutePickerFields on _RoutePickerPageState {
               SizedBox(
                 height: 56,
                 child: IconButton(
+                  constraints: _tapTarget,
                   tooltip: context.l10n.swapPickupDestination,
                   onPressed: widget.pickupLocked ? null : _swap,
                   icon: const Icon(Icons.swap_vert_rounded, size: 26),

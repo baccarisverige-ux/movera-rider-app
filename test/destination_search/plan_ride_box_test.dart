@@ -62,6 +62,8 @@ void main() {
     double scale = 1,
   }) async {
     final finished = <RoutePickerSelection>[];
+    // A fresh page each call, so a second pump starts from its own args.
+    await tester.pumpWidget(const SizedBox());
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -203,7 +205,11 @@ void main() {
         expect(rectOf(tester, pin).width, greaterThanOrEqualTo(44));
         expect(rectOf(tester, pin).height, greaterThanOrEqualTo(44));
         expect(
-          find.bySemanticsLabel('Choose destination on map'),
+          find.bySemanticsLabel(
+            c.field == 'pickup'
+                ? 'Set pickup on map'
+                : 'Choose destination on map',
+          ),
           findsOneWidget,
         );
         for (final tip in ['Add stop', 'Swap pickup and destination']) {

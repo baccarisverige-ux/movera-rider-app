@@ -179,7 +179,6 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
   static const Color _ink = Color(0xFF1D252C);
   static const Color _muted = Color(0xFF5C656C);
   static const Color _line = Color(0xFFEEF1F2);
-  static const Color _box = Color(0xFFF3F5F6);
   static const Color _accent = Color(0xFF2D5878);
   static const Color _pickupGreen = Color(0xFF079A60);
   static const Color _destinationBlue = Color(0xFF1769E8);
@@ -995,16 +994,17 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
                 children: [
                   const SizedBox(width: 4),
                   IconButton(
+                    constraints: _tapTarget,
                     tooltip: context.l10n.close,
                     onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.close_rounded, size: 26),
+                    icon: const Icon(Icons.close_rounded, size: 20),
                     color: _ink,
                   ),
                   Expanded(
                     child: Center(
                       child: Text(
                         widget.pageTitle ?? context.l10n.planYourRide,
-                        style: _t(18, weight: FontWeight.w700),
+                        style: _t(14.3, weight: FontWeight.w700),
                       ),
                     ),
                   ),
