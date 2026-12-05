@@ -159,4 +159,50 @@ void main() {
     expect(() => rt.subscribe('  '), throwsStateError);
     expect(requests, 0);
   });
+
+  test('five quick resumes during a pending trip stream open: one stream '
+      '(Fable stream step 1)', () async {
+    final pending = Completer<void>();
+    var opens = 0;
+    var listened = 0;
+    var cancelled = 0;
+    final rt = ApiRideRealtime(
+      api: ApiClient(
+        env: const AppEnv(
+          flavor: AppFlavor.staging,
+          apiBaseUrl: 'https://x.invalid',
+        ),
+        client: MockClient.streaming((request, _) async {
+          if (request.url.path.endsWith('/events')) {
+            opens++;
+            final lines = StreamController<List<int>>(
+              onListen: () => listened++,
+              onCancel: () => cancelled++,
+            );
+            await pending.future;
+            return http.StreamedResponse(lines.stream, 200);
+          }
+          return http.StreamedResponse(
+            Stream.value(
+              utf8.encode(jsonEncode(projection('driverAssigned', 1, t1))),
+            ),
+            200,
+          );
+        }),
+      ),
+      pollInterval: const Duration(days: 1),
+    );
+    addTearDown(rt.dispose);
+    final sub = rt.subscribe('ride-123').listen((_) {});
+    addTearDown(sub.cancel);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(opens, 1);
+    for (var i = 0; i < 5; i++) {
+      await rt.reconnectAndResync('ride-123');
+    }
+    pending.complete();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(opens, 1, reason: 'one request while the first open is pending');
+    expect(listened - cancelled, 1);
+  });
 }
