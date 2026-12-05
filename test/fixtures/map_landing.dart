@@ -85,3 +85,10 @@ List<String> landingProblems({
   }
   return bad;
 }
+
+/// Job 7 idea 2: the Choose your ride top bar ("<-", address field, "+")
+/// in the owner's mockup at 402x874 (Rules/plan/
+/// screens-2026-12-04-choose-ride-mockups/2-topbar-after-1-bar-with-plus.png,
+/// 145 px at 3x ~ 48 pt drawn; the bar keeps its 50 pt minimum), with and
+/// without stops.
+const double mockupTopBarHeight = 50;

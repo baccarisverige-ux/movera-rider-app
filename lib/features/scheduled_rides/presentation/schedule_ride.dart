@@ -191,6 +191,7 @@ class _ScheduleRideState extends State<ScheduleRide> {
         return;
       }
       if (currentStep >= 1) {
+        var addStopAsked = false;
         await _withParkedScheduleMap(() {
           return openScheduledCategorySelector(
             context,
@@ -198,8 +199,17 @@ class _ScheduleRideState extends State<ScheduleRide> {
             editingReservationId: widget.editing?.reservationId,
             initialRideId: widget.editing?.categoryId,
             initialPaymentMethod: widget.editing?.paymentMethod,
+            // Job 7 idea 2: "+" on the categories screen comes back to this
+            // route with a new empty stop, focused; the time stays.
+            onAddStop: _stopsSupported && _stopControllers.length < 3
+                ? () => addStopAsked = true
+                : null,
           );
         });
+        if (addStopAsked && mounted) {
+          setState(() => currentStep = 0);
+          _addStop(focus: true);
+        }
       }
     } finally {
       _nextInFlight = false;
@@ -296,11 +306,17 @@ class _ScheduleRideState extends State<ScheduleRide> {
     setState(() => currentStep = 0);
   }
 
-  void _addStop() {
+  /// The stop field opened by "+" on the categories screen (keyboard up).
+  TextEditingController? _autofocusStop;
+
+  void _addStop({bool focus = false}) {
     if (!_stopsSupported || _stopControllers.length >= 3) return;
     final controller = TextEditingController();
     controller.addListener(_syncRouteToSession);
-    setState(() => _stopControllers.add(controller));
+    setState(() {
+      _stopControllers.add(controller);
+      if (focus) _autofocusStop = controller;
+    });
     _syncRouteToSession();
   }
 
@@ -581,6 +597,7 @@ class _ScheduleRideState extends State<ScheduleRide> {
         ),
         Expanded(
           child: TextField(
+            autofocus: identical(controller, _autofocusStop),
             keyboardAppearance: MoveraKeyboard.appearance,
             autocorrect: MoveraKeyboard.autocorrect,
             enableSuggestions: MoveraKeyboard.enableSuggestions,

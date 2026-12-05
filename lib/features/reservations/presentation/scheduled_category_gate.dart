@@ -19,6 +19,7 @@ Future<void> openScheduledCategorySelector(
   String? editingReservationId,
   String? initialRideId,
   String? initialPaymentMethod,
+  VoidCallback? onAddStop,
 }) async {
   final pickupLabel = session.pickup.trim().isEmpty
       ? 'Current location'
@@ -71,6 +72,8 @@ Future<void> openScheduledCategorySelector(
       note: session.note.trim().isEmpty ? null : session.note.trim(),
       editingReservationId: editingReservationId,
       pickupAlreadyConfirmed: true,
+      // Job 7 idea 2: the flow that opened this reopens the route.
+      onAddStop: onAddStop,
       onScheduled: editingReservationId == null
           ? (context, id) => RideScheduledPage.open(
               context,

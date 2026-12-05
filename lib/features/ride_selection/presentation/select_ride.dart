@@ -20,6 +20,8 @@ import 'package:movera_rider/features/wallet/domain/rider_debt.dart';
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
 import 'package:movera_rider/features/promotions/presentation/promotion_details_sheet.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -107,6 +109,7 @@ part 'select_ride_reveal.dart';
 part 'select_ride_sheet_control.dart';
 part 'select_ride_tiles.dart';
 part 'select_ride_zone_check.dart';
+part 'select_ride_top_bar.dart';
 
 class SelectRide extends StatefulWidget {
   const SelectRide({
@@ -139,6 +142,7 @@ class SelectRide extends StatefulWidget {
     this.activeTrips,
     this.preferredCategoryId,
     this.offerSaveAddress,
+    this.onAddStop,
   });
 
   static bool canPlanReturn(Reservation origin) =>
@@ -237,6 +241,12 @@ class SelectRide extends StatefulWidget {
   /// The rider's live trip; defaults to `GET /rider/trips/active`.
   final ActiveTripRepository? activeTrips;
 
+  /// Job 7 idea 2 (owner 2026-12-01): the "+" in the top bar. Set by the
+  /// flow that opened this screen; the screen closes and that flow reopens
+  /// Plan your ride with a new empty stop. Null (the upgrade screen while
+  /// finding a driver, or stops unsupported): no "+".
+  final VoidCallback? onAddStop;
+
   @override
   State<SelectRide> createState() => _SelectRideState();
 }
@@ -246,6 +256,9 @@ class _SelectRideState extends State<SelectRide>
   static const Color _ink = Color(0xFF1D252C);
   static const Color _muted = Color(0xFF5C656C);
   static const Color _line = Color(0xFFE7EBEE);
+
+  /// Job 7 idea 2: the top bar's address field and "+" (mockup grey).
+  static const Color _fieldGrey = Color(0xFFF1F1EF);
   static const Color _accent = Color(0xFF2D5878);
   static const Color _accentSoft = Color(0xFFEAF2F8);
 
@@ -578,8 +591,12 @@ class _SelectRideState extends State<SelectRide>
     unawaited(_fitRoute());
   }
 
-  /// Height of the back-and-address bar over the map, under the status bar.
-  static const double _searchBarObstruction = 76;
+  /// The top bar's measured height; null until its first layout
+  /// (job 7 idea 2, select_ride_top_bar.dart).
+  double? _searchBarHeight;
+
+  /// The "+" was tapped: one hand-back, one Plan your ride.
+  bool _addStopAsked = false;
 
   Future<void> _mountMapWhenRouteSettles() async {
     final navigationBarrierWatch = Stopwatch()..start();
@@ -1380,29 +1397,7 @@ class _SelectRideState extends State<SelectRide>
                 bottom: minSheet + 12,
                 child: const ApproximateRouteBadge(),
               ),
-            // Owner round 2: the address bar slides up out of the way when
-            // the sheet is fully up, and comes back as it goes down.
-            AnimatedBuilder(
-              animation: _sheetSlide,
-              builder: (context, child) {
-                final hide = ((_sheetSlide.value - 0.8) / 0.2).clamp(0.0, 1.0);
-                return Positioned(
-                  top: media.padding.top + 8 - hide * (media.padding.top + 90),
-                  left: 16,
-                  right: 16,
-                  child: IgnorePointer(
-                    ignoring: hide > 0.5,
-                    child: Opacity(opacity: 1 - hide, child: child),
-                  ),
-                );
-              },
-              child: categoriesSplitHeader(
-                split,
-                media,
-                PointerInterceptor(child: _searchBar()),
-                barHeight: _searchBarObstruction,
-              ),
-            ),
+            _topBarLayer(media, split),
             Positioned.fill(
               child: categoriesSplitSheet(
                 split,

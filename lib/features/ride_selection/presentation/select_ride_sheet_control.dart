@@ -519,8 +519,7 @@ extension _SelectRideSheetControl on _SelectRideState {
       bottomObstruction: sheetHeight - minSheet,
       // Owner round 4: the search bar at the top and the road's own
       // points, so neither the line nor a time bubble is cut.
-      topObstruction:
-          media.padding.top + _SelectRideState._searchBarObstruction,
+      topObstruction: media.padding.top + _searchBarObstruction,
       route: [
         for (final p in _roadRoutePoints ?? const <LatLng>[])
           GeoPoint(p.latitude, p.longitude),
@@ -538,6 +537,7 @@ extension _SelectRideSheetControl on _SelectRideState {
         media.size.width.round(),
         media.size.height.round(),
         media.padding.top.round(),
+        _searchBarObstruction.round(),
         ((sheetHeight - minSheet) / 10).round(),
       ].join('|'),
       // The map may be gone or not laid out yet; the scheduler keeps the
