@@ -158,6 +158,7 @@ extension _HomeRouteFlow on _HomeState {
     // with this route and a new empty stop.
     var addStopAsked = false;
     GeoPoint? addStopPickup;
+    Future<void> Function()? reopenCategories;
     await _withParkedHomeMap(() async {
       final pickupResult = await _prefillPickup(
         _pickupAddress ?? 'Current location',
@@ -219,6 +220,21 @@ extension _HomeRouteFlow on _HomeState {
                 confirmedPickupPosition.latitude,
                 confirmedPickupPosition.longitude,
               );
+        // Fable review item 1: Plan your ride closed with no change comes
+        // back to this same categories screen.
+        reopenCategories = () => _openCategoriesFromPicker(
+          pickup: bookingAddress,
+          destination: resolvedDestination,
+          pickupPosition: confirmedPickupPosition,
+          pickupIsFallback: pickupResult.isFallback,
+          destinationPosition: confirmedDestinationPosition,
+          stops: const <String>[],
+          stopPoints: const <GeoPoint?>[],
+          scheduledAt: null,
+          scheduled: false,
+          preferredCategoryId: preferredCategoryId,
+          offerSaveAddress: offerSave ? resolvedDestination : null,
+        );
       }
 
       return pushCategories(
@@ -252,6 +268,7 @@ extension _HomeRouteFlow on _HomeState {
       initialField: 'destination',
       pickupPoint: addStopPickup,
       openWithNewStop: true,
+      onClosedUnchanged: reopenCategories,
     );
   });
 
@@ -523,16 +540,28 @@ extension _HomeRouteFlow on _HomeState {
       }
       // Job 7 idea 2: back from "+" on the categories screen, the time the
       // rider already chose stays.
-      scheduledAt = keepScheduledAt;
-      scheduledAt ??= await ScheduleDateTimeSelector.choose(
-        context,
-        timeZone: window.timeZone,
+      // Fable review: a kept time that is now too soon is not skipped
+      // past the check: the time screen opens on it, which moves it to the
+      // next legal slot and says so.
+      final kept = keepScheduledAt;
+      final schedule = PickupSchedule(
+        window.timeZone,
         horizonDays: window.horizonDays,
-        freeChangeBeforeMin: window.freeChangeBeforeMin,
-        // Review round 3: no client trip-time guess before a quote; the
-        // picker shows no arrival time until the server's.
-        tripMinutes: null,
       );
+      if (kept != null && schedule.isLegalPickup(kept)) {
+        scheduledAt = kept;
+      } else {
+        scheduledAt = await ScheduleDateTimeSelector.choose(
+          context,
+          initial: kept,
+          timeZone: window.timeZone,
+          horizonDays: window.horizonDays,
+          freeChangeBeforeMin: window.freeChangeBeforeMin,
+          // Review round 3: no client trip-time guess before a quote; the
+          // picker shows no arrival time until the server's.
+          tripMinutes: null,
+        );
+      }
       // Backing out of the time picker returns to Where to.
       if (scheduledAt == null || !mounted) return null;
     }
@@ -564,6 +593,7 @@ extension _HomeRouteFlow on _HomeState {
     bool fromBar = false,
     bool openWithNewStop = false,
     DateTime? keepScheduledAt,
+    Future<void> Function()? onClosedUnchanged,
   }) async {
     // Either the capture the caller started at tap time, or a fresh one for
     // entry points that open the picker directly.
@@ -631,7 +661,15 @@ extension _HomeRouteFlow on _HomeState {
       if (ownsCapture) routeCapture.stop();
     }
 
-    if (draft == null || !mounted) return;
+    if (!mounted) return;
+    if (draft == null) {
+      // Fable review item 1: opened by "+" and closed with no change: back
+      // to Choose your ride with the route it had.
+      if (onClosedUnchanged != null && _homeIsCurrent) {
+        await onClosedUnchanged();
+      }
+      return;
+    }
     final rawPickup = draft['pickup'] as String? ?? '';
     final rawDestination = draft['destination'] as String? ?? '';
     final rawStops = (draft['stops'] as List<dynamic>? ?? <dynamic>[])
@@ -732,88 +770,138 @@ extension _HomeRouteFlow on _HomeState {
       final scheduledAt = DateTime.tryParse(
         draft['scheduledAt'] as String? ?? '',
       );
-      // Owner round 1: what tells a plain Back on the categories screen from
-      // a booking or a schedule, which leave it another way.
-      final rideBefore = AppScope.instance.ride.rideId;
-      final statusBefore = AppScope.instance.ride.status;
-      var scheduledHere = false;
-      // Job 7 idea 2: the "+" in the categories bar.
-      var addStopAsked = false;
-      // Saved-places design step 7 (owner 2026-11-18): a saved place picked
-      // here, now or Senare, opens with its fixed category like the pop-up.
-      final fixedCategory = initialRideId == null && stops.isEmpty
-          ? await PlaceQuickSave().categoryForAddress(destination)
-          : null;
-      if (!mounted) return;
-      // Park the Home map before opening categories. Two Google Maps at once
-      // crashes the browser tab on Flutter web.
-      final result = await _withParkedHomeMap(() {
-        return pushCategories<Object?>(
-          context,
-          SelectRide(
-            pickupAddress: pickup.isNotEmpty
-                ? pickup
-                : (_pickupAddress ?? 'Current location'),
-            destinationAddress: destination,
-            pickupPosition: pickupPosition,
-            pickupIsFallback: pickupIsFallback,
-            destinationPosition: destinationPosition,
-            stops: List<String>.from(stops),
-            stopPoints: List<GeoPoint?>.from(stopPoints),
-            bookingMode: scheduledAt == null
-                ? BookingMode.now
-                : BookingMode.scheduled,
-            lockBookingMode: scheduledAt != null,
-            initialScheduledFor: scheduledAt,
-            // NAV-11: a Home card asked for this category.
-            initialRideId: initialRideId,
-            preferredCategoryId: fixedCategory,
-            onAddStop: _HomeState._stopsSupported
-                ? () => addStopAsked = true
-                : null,
-            onScheduled: (context, id) {
-              scheduledHere = true;
-              _scheduledInFlow = true;
-              return RideScheduledPage.open(
-                context,
-                reservationId: id,
-                replace: scheduledAt == null,
-                untilHome: scheduledAt != null,
-              );
-            },
-          ),
-          settings: const RouteSettings(name: AppRoutes.selectRide),
-          // Back reopens the address screen after the reverse played out.
-          waitForClose: true,
-        );
-      });
-      // Owner round 1: Back (the arrow or the system back) on the
-      // categories screen returns to the address screen, filled with the
-      // same route, instead of Home. Only for a plain Back: Home on top
-      // again, no result, nothing booked or scheduled. Each reopen waits
-      // for the rider, so this cannot loop.
-      final ride = AppScope.instance.ride;
-      final backedOut =
-          mounted &&
-          result == null &&
-          !scheduledHere &&
-          _homeIsCurrent &&
-          ride.rideId == rideBefore &&
-          ride.status == statusBefore;
-      if (!backedOut) return;
-      await _showRouteAddressPicker(
-        initialField: 'destination',
+      await _openCategoriesFromPicker(
+        pickup: pickup.isNotEmpty
+            ? pickup
+            : (_pickupAddress ?? 'Current location'),
+        destination: destination,
+        pickupPosition: pickupPosition,
+        pickupIsFallback: pickupIsFallback,
+        destinationPosition: destinationPosition,
+        stops: stops,
+        stopPoints: stopPoints,
+        scheduledAt: scheduledAt,
         scheduled: scheduled,
         initialRideId: initialRideId,
-        pickupPoint: pickupIsFallback
-            ? null
-            : GeoPoint(pickupPosition.latitude, pickupPosition.longitude),
-        // Job 7 idea 2: the same loop, opened on a new empty stop; a booked
-        // time stays.
-        openWithNewStop: addStopAsked,
-        keepScheduledAt: addStopAsked ? scheduledAt : null,
       );
     }
+  }
+
+  /// The categories screen for a route from Plan your ride; a plain Back
+  /// reopens Plan your ride, "+" reopens it on a new empty stop.
+  Future<void> _openCategoriesFromPicker({
+    required String pickup,
+    required String destination,
+    required LatLng pickupPosition,
+    required bool pickupIsFallback,
+    required LatLng destinationPosition,
+    required List<String> stops,
+    required List<GeoPoint?> stopPoints,
+    required DateTime? scheduledAt,
+    required bool scheduled,
+    String? initialRideId,
+    String? preferredCategoryId,
+    String? offerSaveAddress,
+  }) async {
+    // Owner round 1: what tells a plain Back on the categories screen from
+    // a booking or a schedule, which leave it another way.
+    final rideBefore = AppScope.instance.ride.rideId;
+    final statusBefore = AppScope.instance.ride.status;
+    var scheduledHere = false;
+    // Job 7 idea 2: the "+" in the categories bar.
+    var addStopAsked = false;
+    // Saved-places design step 7 (owner 2026-11-18): a saved place picked
+    // here, now or Senare, opens with its fixed category like the pop-up.
+    var fixedCategory = preferredCategoryId;
+    if (fixedCategory == null && initialRideId == null && stops.isEmpty) {
+      fixedCategory = await PlaceQuickSave().categoryForAddress(destination);
+    }
+    if (!mounted) return;
+    // Park the Home map before opening categories. Two Google Maps at once
+    // crashes the browser tab on Flutter web.
+    final result = await _withParkedHomeMap(() {
+      return pushCategories<Object?>(
+        context,
+        SelectRide(
+          pickupAddress: pickup,
+          destinationAddress: destination,
+          pickupPosition: pickupPosition,
+          pickupIsFallback: pickupIsFallback,
+          destinationPosition: destinationPosition,
+          stops: List<String>.from(stops),
+          stopPoints: List<GeoPoint?>.from(stopPoints),
+          bookingMode: scheduledAt == null
+              ? BookingMode.now
+              : BookingMode.scheduled,
+          lockBookingMode: scheduledAt != null,
+          initialScheduledFor: scheduledAt,
+          // NAV-11: a Home card asked for this category.
+          initialRideId: initialRideId,
+          preferredCategoryId: fixedCategory,
+          offerSaveAddress: offerSaveAddress,
+          onAddStop: _HomeState._stopsSupported
+              ? () => addStopAsked = true
+              : null,
+          onScheduled: (context, id) {
+            scheduledHere = true;
+            _scheduledInFlow = true;
+            return RideScheduledPage.open(
+              context,
+              reservationId: id,
+              replace: scheduledAt == null,
+              untilHome: scheduledAt != null,
+            );
+          },
+        ),
+        settings: const RouteSettings(name: AppRoutes.selectRide),
+        // Back reopens the address screen after the reverse played out.
+        waitForClose: true,
+      );
+    });
+    // Owner round 1: Back (the arrow or the system back) on the
+    // categories screen returns to the address screen, filled with the
+    // same route, instead of Home. Only for a plain Back: Home on top
+    // again, no result, nothing booked or scheduled. Each reopen waits
+    // for the rider, so this cannot loop.
+    final ride = AppScope.instance.ride;
+    final backedOut =
+        mounted &&
+        result == null &&
+        !scheduledHere &&
+        _homeIsCurrent &&
+        ride.rideId == rideBefore &&
+        ride.status == statusBefore;
+    if (!backedOut) return;
+    Future<void> reopen() => _openCategoriesFromPicker(
+      pickup: pickup,
+      destination: destination,
+      pickupPosition: pickupPosition,
+      pickupIsFallback: pickupIsFallback,
+      destinationPosition: destinationPosition,
+      stops: stops,
+      stopPoints: stopPoints,
+      scheduledAt: scheduledAt,
+      scheduled: scheduled,
+      initialRideId: initialRideId,
+      preferredCategoryId: preferredCategoryId,
+      offerSaveAddress: offerSaveAddress,
+    );
+
+    await _showRouteAddressPicker(
+      initialField: 'destination',
+      scheduled: scheduled,
+      initialRideId: initialRideId,
+      pickupPoint: pickupIsFallback
+          ? null
+          : GeoPoint(pickupPosition.latitude, pickupPosition.longitude),
+      // Job 7 idea 2: the same loop, opened on a new empty stop; a booked
+      // time stays.
+      openWithNewStop: addStopAsked,
+      keepScheduledAt: addStopAsked ? scheduledAt : null,
+      // Fable review item 1: closed with no change, this same screen
+      // comes back.
+      onClosedUnchanged: addStopAsked ? reopen : null,
+    );
   }
 
   Future<void> _openAddPlacePicker() async {

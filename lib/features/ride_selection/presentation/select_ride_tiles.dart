@@ -261,7 +261,8 @@ extension _SelectRideTiles on _SelectRideState {
         ),
       if (_stopsNotice case final notice?)
         Padding(
-          padding: const EdgeInsets.only(top: 2),
+          // Fable review: a long notice never touches the field's edge.
+          padding: const EdgeInsets.only(top: 2, bottom: 6),
           child: Text(
             notice,
             key: const ValueKey('select-ride-stops-left-out'),

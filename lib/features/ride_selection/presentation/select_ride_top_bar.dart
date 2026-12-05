@@ -15,16 +15,19 @@ extension _SelectRideTopBar on _SelectRideState {
     if (_searchBarObstruction != before) unawaited(_fitRoute());
   }
 
-  /// The "+" shows while the route has room for one more stop.
+  /// The "+" shows while the route has room for one more stop, and never
+  /// while a booking is in flight (Fable review item 2).
   bool get _canAddStop {
-    if (widget.onAddStop == null || _addStopAsked) return false;
+    if (widget.onAddStop == null || _addStopAsked || _bookingInFlight) {
+      return false;
+    }
     final stops = widget.stops.where((s) => s.trim().isNotEmpty).length;
     return stops < (_zoneConfig?.maxStops ?? ZoneDefaults.maxStops);
   }
 
   void _askAddStop() {
     final onAddStop = widget.onAddStop;
-    if (onAddStop == null || _addStopAsked) return;
+    if (onAddStop == null || _addStopAsked || _bookingInFlight) return;
     _addStopAsked = true;
     onAddStop();
     Navigator.pop(context);

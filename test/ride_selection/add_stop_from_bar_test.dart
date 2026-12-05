@@ -243,8 +243,7 @@ void main() {
           (w) =>
               w is Container &&
               w.decoration is BoxDecoration &&
-              (w.decoration! as BoxDecoration).color ==
-                  const Color(0xFFF1F1EF),
+              (w.decoration! as BoxDecoration).color == const Color(0xFFF1F1EF),
         ),
       );
       expect(field, findsOneWidget);

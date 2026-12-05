@@ -241,9 +241,7 @@ void main() {
   });
 
   testWidgets('Fable 3: the saved-place shortcut: "+" opens Plan your ride '
-      'with the right pickup and destination; closing returns', (
-    tester,
-  ) async {
+      'with the right pickup and destination; closing returns', (tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       'movera_recent_addresses': <String>['Stockholm Arlanda Airport'],
     });
