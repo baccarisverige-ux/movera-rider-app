@@ -248,7 +248,7 @@ extension _SelectRideQuotes on _SelectRideState {
     }
   }
 
-  /// v0.18.203 (contract.json#livePickupEta.app; Fable live ETA step 4): the
+  /// v0.18.204 (contract.json#livePickupEta.app; Fable live ETA step 4): the
   /// live pickup ETA asks while this screen is the visible route, the app is
   /// in front, no booking step covers it, the zone's features.livePickupEta
   /// is on, the ride is for now and a pickup is known.
@@ -275,7 +275,7 @@ extension _SelectRideQuotes on _SelectRideState {
     final shown =
         visible ??
         (!_bookingInFlight && _appInForeground && (route?.isCurrent ?? true));
-    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final reduce = MoveraMotion.reduced(context);
     final run = shown && !reduce && _liveEta.anyLive;
     if (run && !_livePulse.isAnimating) {
       _livePulse.repeat(reverse: true);

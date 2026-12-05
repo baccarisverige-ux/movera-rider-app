@@ -8,7 +8,7 @@ import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
 import 'package:movera_rider/features/ride_selection/application/live_eta_poller.dart';
 import 'package:movera_rider/features/ride_selection/domain/live_pickup_eta.dart';
 
-/// v0.18.203 (contract.json#livePickupEta; Fable live ETA step 4): the
+/// v0.18.204 (contract.json#livePickupEta; Fable live ETA step 4): the
 /// Choose-your-ride poller, the live state and the no-flip-flop minutes.
 class _Source implements PickupEtaSource {
   final List<GeoPoint> asked = [];
@@ -282,6 +282,84 @@ void main() {
         expect(async.pendingTimers, isEmpty);
       });
     });
+  });
+
+  group('Fable final read', () {
+    test(
+      'fix 1: pickup changed mid-request and that request FAILS: one request for the new point at once',
+      () {
+        fakeAsync((async) {
+          for (final error in <Object>[
+            const ApiError(code: 'unavailable', message: 'x', statusCode: 503),
+            const ApiError(
+              code: 'rate_limited',
+              message: 'x',
+              statusCode: 429,
+              retryAfter: Duration(seconds: 30),
+            ),
+            StateError('network'),
+          ]) {
+            final source = _Source();
+            final p = LiveEtaPoller(
+              source: source,
+              elapsed: () => async.elapsed,
+            );
+            p.sync(enabled: true, visible: true, pickup: _a);
+            async.flushMicrotasks();
+            p.sync(enabled: true, visible: true, pickup: _b);
+            async.flushMicrotasks();
+            expect(source.asked, [_a], reason: '$error');
+            source.pending.first.completeError(error);
+            async.flushMicrotasks();
+            expect(source.asked, [_a, _b], reason: '$error');
+            expect(
+              p.failing,
+              isFalse,
+              reason: 'the old point\'s failure is dropped',
+            );
+            p.dispose();
+          }
+        });
+      },
+    );
+
+    test(
+      'fix 2: once polling stopped and the reading is stale, the tile shows the quote again',
+      () {
+        fakeAsync((async) {
+          final source = _Source()
+            ..answer = () =>
+                _answer(stale: 30, cats: {'economy': (420, true, 0)});
+          final p = LiveEtaPoller(source: source, elapsed: () => async.elapsed);
+          p.sync(enabled: true, visible: true, pickup: _a);
+          async.flushMicrotasks();
+          expect(p.viewFor('economy')!.minutes, 7);
+          // Still asking and stale (no answers): the number stays, no pulse.
+          source.answer = null;
+          source.fail = () => const ApiError(
+            code: 'rate_limited',
+            message: 'x',
+            statusCode: 429,
+            retryAfter: Duration(minutes: 10),
+          );
+          async.elapse(const Duration(seconds: 40));
+          expect(
+            p.viewFor('economy'),
+            isA<LiveEtaView>()
+                .having((v) => v.live, 'live', false)
+                .having((v) => v.minutes, 'minutes', 7),
+          );
+          // Idle after 5 minutes untouched: the tile goes back to the quote (a re-quote's 9 min shows).
+          async.elapse(const Duration(minutes: 5));
+          expect(p.viewFor('economy'), isNull);
+          // Covered: the same.
+          p.touch();
+          p.sync(enabled: true, visible: false, pickup: _a);
+          expect(p.viewFor('economy'), isNull);
+          p.dispose();
+        });
+      },
+    );
   });
 
   group('live state', () {

@@ -1,6 +1,6 @@
 import 'package:movera_rider/core/maps/geo_point.dart';
 
-/// v0.18.203 (contract.json#livePickupEta; Fable live ETA step 4): one
+/// v0.18.204 (contract.json#livePickupEta; Fable live ETA step 4): one
 /// category's reading in `GET /rider/pickup-eta`. [etaSeconds] null = no
 /// figure (with [live]: measured just now, no free car).
 class PickupEtaReading {

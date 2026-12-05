@@ -231,7 +231,7 @@ class SelectRide extends StatefulWidget {
   /// Free cars around the pickup (§13); default `GET /rider/nearby-vehicles`.
   final NearbyCarsSource? nearbyCars;
 
-  /// v0.18.203 (contract.json#livePickupEta): the live pickup ETA; default
+  /// v0.18.204 (contract.json#livePickupEta): the live pickup ETA; default
   /// `GET /rider/pickup-eta`.
   final PickupEtaSource? pickupEta;
 
@@ -280,7 +280,7 @@ class _SelectRideState extends State<SelectRide>
   );
   Timer? _glideTicker;
 
-  /// v0.18.203 (contract.json#livePickupEta.app; Fable live ETA step 4): the
+  /// v0.18.204 (contract.json#livePickupEta.app; Fable live ETA step 4): the
   /// live pickup ETA poller; it only feeds the tiles' time line.
   late final LiveEtaPoller _liveEta = LiveEtaPoller(
     source: widget.pickupEta ?? LiveEtaPoller.apiSource(AppScope.instance.api),
@@ -717,6 +717,8 @@ class _SelectRideState extends State<SelectRide>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _appInForeground = state == AppLifecycleState.resumed;
     _syncNearbyWatch();
+    // Fable final read: the live ETA and its pulse follow the app at once.
+    _syncLiveEta();
     // A busy retry that fell due while the app was away runs now.
     if (_appInForeground &&
         _busyRequote == null &&

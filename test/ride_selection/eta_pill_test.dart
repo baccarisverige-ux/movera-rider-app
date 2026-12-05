@@ -24,7 +24,7 @@ import 'package:movera_rider/features/ride_selection/application/live_eta_poller
 import 'package:movera_rider/features/ride_selection/domain/live_pickup_eta.dart';
 import '../zone_config/zone_config_fakes.dart';
 
-/// v0.18.203 (Fable live ETA step 4): GET /rider/pickup-eta in widget tests.
+/// v0.18.204 (Fable live ETA step 4): GET /rider/pickup-eta in widget tests.
 class _LiveEta implements PickupEtaSource {
   _LiveEta(this.clock);
   final DateTime Function() clock;
@@ -385,7 +385,7 @@ void main() {
     await close(tester);
   });
 
-  // v0.18.203 (contract.json#livePickupEta; Fable live ETA step 4).
+  // v0.18.204 (contract.json#livePickupEta; Fable live ETA step 4).
   group('live pickup ETA', () {
     late RiderConfigRepository saved;
     late DateTime start;
@@ -547,6 +547,108 @@ void main() {
       expect(controller.isAnimating, isFalse);
       await close(tester);
     });
+
+    AnimationController pulseOf(WidgetTester tester) =>
+        (tester.widget<FadeTransition>(pulse).opacity as dynamic).parent
+            as AnimationController;
+
+    testWidgets(
+      'Fable: the pulse stops while covered, and starts again on return',
+      (tester) async {
+        final live = liveOn(tester);
+        await open(tester, live: live);
+        await tester.pump();
+        final controller = pulseOf(tester);
+        expect(controller.isAnimating, isTrue);
+        final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+        unawaited(
+          nav.push(
+            MaterialPageRoute<void>(
+              builder: (_) => const Scaffold(body: Text('cover')),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(controller.isAnimating, isFalse, reason: 'covered');
+        nav.pop();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(controller.isAnimating, isTrue, reason: 'back');
+        await close(tester);
+      },
+    );
+
+    testWidgets('Fable: the pulse stops in the background', (tester) async {
+      final live = liveOn(tester);
+      await open(tester, live: live);
+      await tester.pump();
+      final controller = pulseOf(tester);
+      expect(controller.isAnimating, isTrue);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      await tester.pump();
+      expect(controller.isAnimating, isFalse);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.pump();
+      expect(controller.isAnimating, isTrue);
+      await close(tester);
+    });
+
+    testWidgets('Fable: the pulse stops while a booking is in flight', (
+      tester,
+    ) async {
+      final live = liveOn(tester);
+      await open(tester, live: live);
+      await tester.pump();
+      final controller = pulseOf(tester);
+      expect(controller.isAnimating, isTrue);
+      await tester.tap(find.byKey(const ValueKey('select-ride-book')));
+      await tester.pump();
+      await tester.pump();
+      expect(controller.isAnimating, isFalse);
+      await close(tester);
+    });
+
+    testWidgets(
+      'Fable: the touch hook: a pointer down anywhere restarts the idle limit; after dispose nothing is called',
+      (tester) async {
+        final live = liveOn(tester);
+        await open(tester, live: live);
+        await tester.pump();
+        // 4 min, then a touch anywhere, then 4 more min: still asking.
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(seconds: 12));
+        }
+        await tester.tapAt(const Offset(5, 400));
+        await tester.pump();
+        final before = live.calls;
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(seconds: 12));
+        }
+        expect(
+          live.calls,
+          greaterThan(before + 15),
+          reason: 'the touch restarted the 5 minutes',
+        );
+        // Untouched for 5 more minutes: it stops.
+        for (var i = 0; i < 15; i++) {
+          await tester.pump(const Duration(seconds: 12));
+        }
+        final stopped = live.calls;
+        await tester.pump(const Duration(minutes: 2));
+        expect(live.calls, stopped);
+        await close(tester);
+        // After dispose: a pointer event reaches nothing and throws nothing.
+        final calls = live.calls;
+        final g = await tester.startGesture(const Offset(10, 10));
+        await g.up();
+        await tester.pump(const Duration(minutes: 1));
+        expect(tester.takeException(), isNull);
+        expect(live.calls, calls);
+      },
+    );
 
     testWidgets('reduce motion: live, but the dot does not animate', (
       tester,

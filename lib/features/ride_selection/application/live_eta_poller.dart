@@ -47,7 +47,7 @@ class LiveEtaMinutes {
   }
 }
 
-/// v0.18.203 (contract.json#livePickupEta.app; Fable live ETA step 4): asks
+/// v0.18.204 (contract.json#livePickupEta.app; Fable live ETA step 4): asks
 /// `GET /rider/pickup-eta` while Choose your ride is the visible route, the
 /// app is in front, the zone's features.livePickupEta is on and a pickup is
 /// known. One request at a time; a pickup change drops a late answer; the
@@ -200,32 +200,37 @@ class LiveEtaPoller extends ChangeNotifier {
     _inFlight = true;
     requests++;
     final generation = _generation;
-    Duration wait;
+    Duration? wait;
     try {
       final answer = await _source.at(point);
       if (_disposed) return;
-      if (generation != _generation) {
-        // A late answer for an old pickup: dropped; the new point is asked.
-        _inFlight = false;
-        if (_active) _fetchNow();
-        return;
+      if (generation == _generation) {
+        _apply(answer);
+        _failures = 0;
+        wait = answer.pollAfter;
       }
-      _apply(answer);
-      _failures = 0;
-      wait = answer.pollAfter;
     } on ApiError catch (error) {
       if (_disposed) return;
-      if (error.statusCode == 429) {
-        wait = error.retryAfter ?? defaultRetryAfter;
-      } else {
-        wait = _fail();
+      if (generation == _generation) {
+        wait = error.statusCode == 429
+            ? error.retryAfter ?? defaultRetryAfter
+            : _fail();
       }
     } catch (_) {
       if (_disposed) return;
-      wait = _fail();
+      if (generation == _generation) wait = _fail();
+    } finally {
+      _inFlight = false;
     }
-    _inFlight = false;
-    if (generation == _generation) _schedule(wait);
+    if (_disposed) return;
+    // Fable final read, fix 1: a pickup that moved during the request (an
+    // answer or a failure, every exit) is asked at once; the old answer or
+    // failure is dropped.
+    if (generation != _generation) {
+      if (_active) _fetchNow();
+      return;
+    }
+    _schedule(wait!);
   }
 
   Duration _fail() {
@@ -312,7 +317,12 @@ class LiveEtaPoller extends ChangeNotifier {
     }
     final shown = _minutes[categoryId]?.shown;
     if (shown == null) return null;
-    return LiveEtaView(minutes: shown, live: _fresh(categoryId));
+    final fresh = _fresh(categoryId);
+    // Fable final read, fix 2: a stale reading is shown only while the
+    // poller is still asking; once it stopped (idle, covered, background)
+    // the tile goes back to the quote's minutes and the static pill.
+    if (!fresh && !_active) return null;
+    return LiveEtaView(minutes: shown, live: fresh);
   }
 
   /// Whether any tile is live now (the one pulse animation runs only then).

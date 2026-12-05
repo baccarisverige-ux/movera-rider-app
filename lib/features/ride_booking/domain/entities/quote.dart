@@ -100,7 +100,7 @@ class RideQuote {
 
   /// Seconds to the shown whole minutes (at least 1), rounded up: the one
   /// rule for the quote's pickup minutes and the live pickup ETA's
-  /// (v0.18.203 contract.json#livePickupEta, Fable step 4).
+  /// (v0.18.204 contract.json#livePickupEta, Fable step 4).
   static int minutesOf(int seconds) {
     final minutes = (seconds / 60).ceil();
     return minutes < 1 ? 1 : minutes;

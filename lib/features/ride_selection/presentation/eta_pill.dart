@@ -16,7 +16,7 @@ class EtaPill extends StatelessWidget {
     this.pulse,
   });
 
-  /// v0.18.203 (Fable live ETA step 4): the screen's one pulse animation; the
+  /// v0.18.204 (Fable live ETA step 4): the screen's one pulse animation; the
   /// dot fades with it only while [live] (a FadeTransition repaints the dot,
   /// the tile never rebuilds). Null or not live: a still dot.
   final Animation<double>? pulse;
