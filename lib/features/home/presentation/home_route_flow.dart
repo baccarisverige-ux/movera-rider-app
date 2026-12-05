@@ -154,6 +154,10 @@ extension _HomeRouteFlow on _HomeState {
       _rememberAddress(destination);
     });
     await _persistAddressData();
+    // Job 7 idea 2: the "+" on the categories screen reopens Plan your ride
+    // with this route and a new empty stop.
+    var addStopAsked = false;
+    GeoPoint? addStopPickup;
     await _withParkedHomeMap(() async {
       final pickupResult = await _prefillPickup(
         _pickupAddress ?? 'Current location',
@@ -196,6 +200,27 @@ extension _HomeRouteFlow on _HomeState {
       }
       final confirmedDestinationPosition = destinationPosition;
       if (!mounted) return null;
+      void askAddStop() {
+        addStopAsked = true;
+        // ignore: invalid_use_of_protected_member
+        setState(() {
+          _destinationAddress = resolvedDestination;
+          _destinationFix = (
+            address: resolvedDestination,
+            point: GeoPoint(
+              confirmedDestinationPosition.latitude,
+              confirmedDestinationPosition.longitude,
+            ),
+          );
+        });
+        addStopPickup = pickupResult.isFallback
+            ? null
+            : GeoPoint(
+                confirmedPickupPosition.latitude,
+                confirmedPickupPosition.longitude,
+              );
+      }
+
       return pushCategories(
         context,
         SelectRide(
@@ -208,6 +233,7 @@ extension _HomeRouteFlow on _HomeState {
           bookingMode: BookingMode.now,
           preferredCategoryId: preferredCategoryId,
           offerSaveAddress: offerSave ? resolvedDestination : null,
+          onAddStop: _HomeState._stopsSupported ? askAddStop : null,
           onScheduled: (context, id) {
             _scheduledInFlow = true;
             return RideScheduledPage.open(
@@ -221,6 +247,12 @@ extension _HomeRouteFlow on _HomeState {
         waitForClose: true,
       );
     });
+    if (!addStopAsked || !mounted || !_homeIsCurrent) return;
+    await _showRouteAddressPicker(
+      initialField: 'destination',
+      pickupPoint: addStopPickup,
+      openWithNewStop: true,
+    );
   });
 
   Future<T?> _withParkedHomeMap<T>(Future<T?> Function() action) async {
@@ -442,6 +474,7 @@ extension _HomeRouteFlow on _HomeState {
   Future<Map<String, dynamic>?> _confirmRouteSelection(
     RoutePickerSelection selection, {
     bool scheduled = false,
+    DateTime? keepScheduledAt,
   }) async {
     // Book now always confirms pickup; GPS only prefills. The confirm step
     // is Set pickup, opened after Book on the categories screen.
@@ -488,7 +521,10 @@ extension _HomeRouteFlow on _HomeState {
           ..showSnackBar(SnackBar(content: Text(context.l10n.resErrZoneOff)));
         return null;
       }
-      scheduledAt = await ScheduleDateTimeSelector.choose(
+      // Job 7 idea 2: back from "+" on the categories screen, the time the
+      // rider already chose stays.
+      scheduledAt = keepScheduledAt;
+      scheduledAt ??= await ScheduleDateTimeSelector.choose(
         context,
         timeZone: window.timeZone,
         horizonDays: window.horizonDays,
@@ -526,6 +562,8 @@ extension _HomeRouteFlow on _HomeState {
     String? initialRideId,
     GeoPoint? pickupPoint,
     bool fromBar = false,
+    bool openWithNewStop = false,
+    DateTime? keepScheduledAt,
   }) async {
     // Either the capture the caller started at tap time, or a fresh one for
     // entry points that open the picker directly.
@@ -548,6 +586,7 @@ extension _HomeRouteFlow on _HomeState {
         stopPoints: _HomeState._stopsSupported ? _routeStopPoints : const [],
         stopsSupported: _HomeState._stopsSupported,
         initialField: initialField,
+        openWithNewStop: openWithNewStop && _HomeState._stopsSupported,
         capture: routeCapture,
         here: here,
         homeAddress: _placeOrNull(_homeAddress),
@@ -573,8 +612,11 @@ extension _HomeRouteFlow on _HomeState {
             ),
           );
         },
-        onFinish: (selection) =>
-            _confirmRouteSelection(selection, scheduled: scheduled),
+        onFinish: (selection) => _confirmRouteSelection(
+          selection,
+          scheduled: scheduled,
+          keepScheduledAt: keepScheduledAt,
+        ),
       );
       draft = await Navigator.of(context).push<Map<String, dynamic>>(
         fromBar
@@ -695,6 +737,8 @@ extension _HomeRouteFlow on _HomeState {
       final rideBefore = AppScope.instance.ride.rideId;
       final statusBefore = AppScope.instance.ride.status;
       var scheduledHere = false;
+      // Job 7 idea 2: the "+" in the categories bar.
+      var addStopAsked = false;
       // Saved-places design step 7 (owner 2026-11-18): a saved place picked
       // here, now or Senare, opens with its fixed category like the pop-up.
       final fixedCategory = initialRideId == null && stops.isEmpty
@@ -724,6 +768,9 @@ extension _HomeRouteFlow on _HomeState {
             // NAV-11: a Home card asked for this category.
             initialRideId: initialRideId,
             preferredCategoryId: fixedCategory,
+            onAddStop: _HomeState._stopsSupported
+                ? () => addStopAsked = true
+                : null,
             onScheduled: (context, id) {
               scheduledHere = true;
               _scheduledInFlow = true;
@@ -761,6 +808,10 @@ extension _HomeRouteFlow on _HomeState {
         pickupPoint: pickupIsFallback
             ? null
             : GeoPoint(pickupPosition.latitude, pickupPosition.longitude),
+        // Job 7 idea 2: the same loop, opened on a new empty stop; a booked
+        // time stays.
+        openWithNewStop: addStopAsked,
+        keepScheduledAt: addStopAsked ? scheduledAt : null,
       );
     }
   }
