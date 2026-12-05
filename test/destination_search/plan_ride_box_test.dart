@@ -60,6 +60,7 @@ void main() {
     List<String> stops = const [],
     String pickup = 'Sergels torg 1',
     double scale = 1,
+    List<bool>? mapCalls,
   }) async {
     final finished = <RoutePickerSelection>[];
     // A fresh page each call, so a second pump starts from its own args.
@@ -89,7 +90,15 @@ void main() {
           workAddress: null,
           recent: const ['Odenplan 9', 'Odengatan 1'],
           onSetFavourite: (_) async => null,
-          onPickOnMap: ({required pickup, required address}) async => null,
+          onPickOnMap: ({required pickup, required address}) async {
+            mapCalls?.add(pickup);
+            return mapCalls == null
+                ? null
+                : const RoutePickerMapPick(
+                    address: 'Mapgatan 1',
+                    point: GeoPoint(59.3, 18.0),
+                  );
+          },
           onFinish: (s) async {
             finished.add(s);
             return null;
@@ -197,7 +206,7 @@ void main() {
         expect(inside(box, rectOf(tester, pin)), isTrue);
         expect(
           inside(
-            rectOf(tester, _key('route-picker-row-destination')),
+            rectOf(tester, _key('route-picker-row-${c.field}')),
             rectOf(tester, pin),
           ),
           isTrue,
@@ -320,6 +329,57 @@ void main() {
           expect(h2, greaterThan(h1));
         });
       }
+
+      // Fable/owner 2026-12-05: the pin sits on the row of the field it
+      // acts on; with a locked pickup it stays on the drop-off row.
+      testWidgets('the pin moves with the active row', (tester) async {
+        await pump(tester, c, stops: const ['Hötorget 1']);
+        Rect pinRow(String name) =>
+            rectOf(tester, _key('route-picker-row-$name'));
+        bool pinIn(String name) =>
+            inside(pinRow(name), rectOf(tester, _key('route-picker-map-pin')));
+        expect(_key('route-picker-map-pin'), findsOneWidget);
+        expect(pinIn(c.field!), isTrue);
+        if (c.locked) {
+          await tester.tap(_key('route-picker-field-stop-0'));
+          await tester.pumpAndSettle();
+          expect(pinIn('destination'), isTrue);
+          return;
+        }
+        final other = c.field == 'pickup' ? 'destination' : 'pickup';
+        await tester.tap(_key('route-picker-field-$other'));
+        await tester.pumpAndSettle();
+        expect(_key('route-picker-map-pin'), findsOneWidget);
+        expect(pinIn(other), isTrue);
+      });
+
+      testWidgets('the pin never changes the other field', (tester) async {
+        for (final field in ['pickup', 'destination']) {
+          if (c.locked && field == 'pickup') continue;
+          final calls = <bool>[];
+          await pump(tester, c, mapCalls: calls);
+          if (c.field != field) {
+            await tester.tap(_key('route-picker-field-$field'));
+            await tester.pumpAndSettle();
+          }
+          final otherKey = _key(
+            field == 'pickup'
+                ? 'route-picker-field-destination'
+                : 'route-picker-field-pickup',
+          );
+          final before = tester.widget<TextField>(otherKey).controller!.text;
+          await tester.tap(_key('route-picker-map-pin'));
+          await tester.pumpAndSettle();
+          expect(calls, [field == 'pickup'], reason: field);
+          if (tester.any(otherKey)) {
+            expect(
+              tester.widget<TextField>(otherKey).controller!.text,
+              before,
+              reason: field,
+            );
+          }
+        }
+      });
 
       testWidgets('outline against white is at least 3:1', (tester) async {
         await pump(tester, c);
