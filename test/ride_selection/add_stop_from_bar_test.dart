@@ -177,6 +177,23 @@ void main() {
       expect(find.byType(SelectRide), findsNothing);
     });
 
+    testWidgets('Fable 2: "+" does nothing while a booking is in flight: '
+        'tap Book, then "+": the screen stays, nothing asked', (tester) async {
+      var asked = 0;
+      await pump(tester, onAddStop: () => asked++);
+      final plusAt = tester.getCenter(find.byKey(_plus));
+      await tester.tap(find.byKey(const ValueKey('select-ride-book')));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(_plus, skipOffstage: false), findsNothing);
+      await tester.tapAt(plusAt);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(asked, 0);
+      expect(find.byType(SelectRide, skipOffstage: false), findsOneWidget);
+    });
+
     testWidgets('the rest of the bar works as today: back closes, nothing '
         'asked', (tester) async {
       var asked = 0;
@@ -217,6 +234,24 @@ void main() {
       final h = tester.getSize(find.byKey(_bar)).height;
       expect(h, greaterThan(mockupTopBarHeight));
       expect(selectRideTopObstruction(h), greaterThan(76));
+      // Fable small: a long notice keeps its bottom padding inside the
+      // grey field (8 of the field and 6 of its own).
+      final notice = find.byKey(const ValueKey('select-ride-stops-left-out'));
+      final field = find.ancestor(
+        of: notice,
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is Container &&
+              w.decoration is BoxDecoration &&
+              (w.decoration! as BoxDecoration).color ==
+                  const Color(0xFFF1F1EF),
+        ),
+      );
+      expect(field, findsOneWidget);
+      expect(
+        tester.getRect(field).bottom - tester.getRect(notice).bottom,
+        greaterThanOrEqualTo(14),
+      );
       // ignore: avoid_print
       print('bar with via + notice: $h -> ${selectRideTopObstruction(h)}');
     });
