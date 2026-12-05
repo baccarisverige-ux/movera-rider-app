@@ -19,6 +19,7 @@ import 'package:movera_rider/features/payments/presentation/pay_with_page.dart';
 import 'package:movera_rider/features/wallet/domain/rider_debt.dart';
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
 import 'package:movera_rider/features/promotions/presentation/promotion_details_sheet.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -55,6 +56,8 @@ import 'package:movera_rider/features/reservations/domain/reservation_errors.dar
 import 'package:movera_rider/features/reservations/application/scheduled_ride_checkout.dart';
 import 'package:movera_rider/features/ride_selection/domain/booking_mode.dart';
 import 'package:movera_rider/features/ride_selection/application/nearby_cars_controller.dart';
+import 'package:movera_rider/features/ride_selection/application/live_eta_poller.dart';
+import 'package:movera_rider/features/ride_selection/domain/live_pickup_eta.dart';
 import 'package:movera_rider/features/ride_selection/domain/nearby_car.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_fit_scheduler.dart';
@@ -132,6 +135,7 @@ class SelectRide extends StatefulWidget {
     this.pickupIsFallback = false,
     this.geocoding,
     this.nearbyCars,
+    this.pickupEta,
     this.activeTrips,
     this.preferredCategoryId,
     this.offerSaveAddress,
@@ -227,6 +231,9 @@ class SelectRide extends StatefulWidget {
   /// Free cars around the pickup (§13); default `GET /rider/nearby-vehicles`.
   final NearbyCarsSource? nearbyCars;
 
+  /// v0.18.204: the live pickup ETA; default `GET /rider/pickup-eta`.
+  final PickupEtaSource? pickupEta;
+
   /// The rider's live trip; defaults to `GET /rider/trips/active`.
   final ActiveTripRepository? activeTrips;
 
@@ -235,7 +242,7 @@ class SelectRide extends StatefulWidget {
 }
 
 class _SelectRideState extends State<SelectRide>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   static const Color _ink = Color(0xFF1D252C);
   static const Color _muted = Color(0xFF5C656C);
   static const Color _line = Color(0xFFE7EBEE);
@@ -271,6 +278,29 @@ class _SelectRideState extends State<SelectRide>
         NearbyCarsController.apiSource(AppScope.instance.api),
   );
   Timer? _glideTicker;
+
+  /// v0.18.204 (contract.json#livePickupEta.app): feeds the time line only.
+  late final LiveEtaPoller _liveEta = LiveEtaPoller(
+    source: widget.pickupEta ?? LiveEtaPoller.apiSource(AppScope.instance.api),
+    quoteMinutes: (id) => _selection.authoritativeQuotes[id]?.pickupMinutes,
+  );
+
+  void _onAnyPointer(PointerEvent event) {
+    if (event is PointerDownEvent) _liveEta.touch();
+  }
+
+  void _onLiveEta() {
+    if (!mounted) return;
+    setState(() {});
+    _syncLivePulse();
+  }
+
+  /// One animation drives every live dot (tiles repaint, never rebuild).
+  late final AnimationController _livePulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+    value: 1,
+  );
   ({BitmapDescriptor right, BitmapDescriptor left})? _carIcons;
   bool _appInForeground = true;
   late final bool _ownsSelection = widget.selection == null;
@@ -379,6 +409,9 @@ class _SelectRideState extends State<SelectRide>
     _syncSheetOverlay();
     WidgetsBinding.instance.addObserver(this);
     _nearby.addListener(_onNearbyCars);
+    _liveEta.addListener(_onLiveEta);
+    // Any touch keeps the live ETA asking (a global route: same tree).
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onAnyPointer);
     unawaited(_loadCarIcons());
     if (widget.initialRideId != null) {
       final ride = _selection.rideByIdOrNull(widget.initialRideId!);
@@ -644,6 +677,10 @@ class _SelectRideState extends State<SelectRide>
     _glideTicker?.cancel();
     _nearby.removeListener(_onNearbyCars);
     _nearby.dispose();
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onAnyPointer);
+    _liveEta.removeListener(_onLiveEta);
+    _liveEta.dispose();
+    _livePulse.dispose();
     _carTick.dispose();
     _expiryRequote?.cancel();
     _busyRequote?.cancel();
@@ -677,6 +714,7 @@ class _SelectRideState extends State<SelectRide>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _appInForeground = state == AppLifecycleState.resumed;
     _syncNearbyWatch();
+    _syncLiveEta();
     // A busy retry that fell due while the app was away runs now.
     if (_appInForeground &&
         _busyRequote == null &&
@@ -1324,7 +1362,9 @@ class _SelectRideState extends State<SelectRide>
                                 ),
                               );
                               WidgetsBinding.instance.addPostFrameCallback((_) {
-                                if (mounted) unawaited(_fitRoute(force: true));
+                                if (mounted) {
+                                  unawaited(_fitRoute(force: true));
+                                }
                               });
                             },
                           ),
