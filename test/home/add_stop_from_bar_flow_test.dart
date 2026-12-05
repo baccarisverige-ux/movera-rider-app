@@ -259,7 +259,9 @@ void main() {
     await pumpHome(tester);
     await tester.tap(find.byKey(const ValueKey('home-places')));
     await _settle(tester);
-    await tester.tap(find.byKey(const ValueKey('places-popup-place-home-Home')));
+    await tester.tap(
+      find.byKey(const ValueKey('places-popup-place-home-Home')),
+    );
     await _waitFor(tester, find.byType(SelectRide), tries: 200);
     expect(find.byType(SelectRide), findsOneWidget);
     await _settle(tester);
