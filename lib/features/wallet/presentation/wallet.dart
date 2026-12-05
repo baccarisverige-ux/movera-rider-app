@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/home/presentation/widgets/rider_tab_scope.dart';
 import 'package:movera_rider/app/config/demo_features.dart';
 import 'package:movera_rider/features/payments/presentation/card_brand_label.dart';
 import 'package:flutter/foundation.dart';
@@ -117,7 +118,16 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
               child: Row(
                 children: [
                   IconButton(
-                    onPressed: () => Navigator.pop(context),
+                    // On Home's tab layer the arrow goes Home; from the
+                    // menu (no scope) it pops the page as before.
+                    onPressed: () {
+                      final scope = RiderTabScope.maybeOf(context);
+                      if (scope != null) {
+                        scope.goHome();
+                      } else {
+                        Navigator.pop(context);
+                      }
+                    },
                     icon: const Icon(Icons.arrow_back_rounded),
                     tooltip: context.l10n.back,
                   ),
