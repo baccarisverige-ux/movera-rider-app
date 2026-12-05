@@ -90,17 +90,8 @@ extension _HomeMapControls on _HomeState {
       _promotionExtra +
       HomeSheetScroll.barRise(MediaQuery.paddingOf(context).bottom);
 
-  bool get _isSheetAtMiddle => _sheetCtl.isAtMiddle;
-
-  void _cancelSheetIdleTimer() => _sheetCtl.cancelIdleTimer();
-
-  void _scheduleSheetIdleClose() {
-    _sheetCtl.scheduleIdleClose(
-      accessibleNavigation:
-          MediaQuery.maybeOf(context)?.accessibleNavigation ?? false,
-      isMounted: () => mounted,
-    );
-  }
+  /// Home sheet v3e step 1: stop 3, halfway from the middle stop to full.
+  double get _sheetMid2Pixels => (_sheetMidPixels + _sheetFullPixels) / 2;
 
   /// Owner round 1: the web map ignores pointers while the sheet covers it.
   /// Told once the sheet settles, not on every drag offset (each call

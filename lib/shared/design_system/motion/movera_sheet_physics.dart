@@ -326,3 +326,67 @@ class MoveraSnapGrid implements SheetSnapGrid {
     return (SheetOffset.absolute(s.first), SheetOffset.absolute(s.last));
   }
 }
+
+/// Home sheet v3e (owner-approved 2026-12-04, step 1 motion): one stop per
+/// gesture. A release goes to the next stop up, the next stop down, or back
+/// to the stop the drag began at, never further, whatever the speed or how
+/// far the finger went.
+///
+/// [origin] is the stop the gesture began at (Home records it on
+/// SheetDragStartNotification; a finger that catches a gliding sheet keeps
+/// the stop that glide started from). A fling of at least [minFlingSpeed]
+/// px/s goes to the nearest of those stops in its direction; a slow release
+/// goes to the nearest of them.
+///
+/// [MoveraSnapGrid] (search and trip sheets) is unchanged.
+class MoveraOneStopSnapGrid implements SheetSnapGrid {
+  const MoveraOneStopSnapGrid({
+    required this.snaps,
+    required this.origin,
+    this.minFlingSpeed = 500,
+  });
+
+  final List<double> snaps;
+
+  /// The stop the current gesture began at; null: the stop nearest to the
+  /// release.
+  final double? Function() origin;
+  final double minFlingSpeed;
+
+  List<double> get _sorted => [...snaps]..sort();
+
+  @override
+  SheetOffset getSnapOffset(
+    ViewportLayout layout,
+    double offset,
+    double velocity,
+  ) => SheetOffset.absolute(targetFor(offset, velocity));
+
+  /// The stop a release at [offset] with [velocity] (px/s, positive grows
+  /// the sheet) lands on.
+  double targetFor(double offset, double velocity) {
+    final s = _sorted;
+    double nearest(List<double> list, double y) =>
+        list.reduce((a, b) => (a - y).abs() <= (b - y).abs() ? a : b);
+    final start = origin() ?? offset;
+    final i = s.indexOf(nearest(s, start));
+    final reach = <double>[
+      s[math.max(0, i - 1)],
+      s[i],
+      s[math.min(s.length - 1, i + 1)],
+    ];
+    if (velocity >= minFlingSpeed) {
+      return reach.firstWhere((v) => v > offset + 0.5, orElse: () => reach[2]);
+    }
+    if (velocity <= -minFlingSpeed) {
+      return reach.lastWhere((v) => v < offset - 0.5, orElse: () => reach[0]);
+    }
+    return nearest(reach, offset);
+  }
+
+  @override
+  (SheetOffset, SheetOffset) getBoundaries(ViewportLayout layout) {
+    final s = _sorted;
+    return (SheetOffset.absolute(s.first), SheetOffset.absolute(s.last));
+  }
+}

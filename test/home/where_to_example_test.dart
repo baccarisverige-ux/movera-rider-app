@@ -111,7 +111,8 @@ void main() {
     required bool open,
   }) async {
     await pumpHome(tester);
-    if (drag != 0) {
+    // Home sheet v3e step 1: one stop per drag; "UP" is three drags.
+    for (var i = 0; i < (drag <= -400 ? 3 : (drag != 0 ? 1 : 0)); i++) {
       await tester.drag(find.byType(WhereToCard), Offset(0, drag));
       await frames(tester, 10);
     }
@@ -210,8 +211,11 @@ void main() {
     tester,
   ) async {
     await pumpHome(tester);
-    await tester.drag(find.byType(WhereToCard), const Offset(0, -400));
-    await frames(tester, 10);
+    // Home sheet v3e step 1: one stop per drag, three to full.
+    for (var i = 0; i < 3; i++) {
+      await tester.drag(find.byType(WhereToCard), const Offset(0, -400));
+      await frames(tester, 10);
+    }
     expect(homeSheetOpen(tester), isTrue);
     final before = sheetTop(tester);
     await tester.tap(find.text('Where to?'));
@@ -270,13 +274,23 @@ void main() {
       'returns to the bar, no search screen', (tester) async {
     await pumpHome(tester);
     expect(homeSheetOpen(tester), isFalse);
-    await tester.drag(find.byType(WhereToCard), const Offset(0, -400));
-    await frames(tester, 10);
+    // Home sheet v3e step 1: one stop per drag, three to full.
+    for (var i = 0; i < 3; i++) {
+      await tester.drag(find.byType(WhereToCard), const Offset(0, -400));
+      await frames(tester, 10);
+    }
     expect(homeSheetOpen(tester), isTrue, reason: 'drag up expands');
     expect(find.byType(RoutePickerPage), findsNothing);
+    // One stop per drag: the first drag down already closes "open"
+    // (above stop 3); two more reach the bar.
     await tester.drag(find.byType(WhereToCard), const Offset(0, 600));
     await frames(tester, 10);
     expect(homeSheetOpen(tester), isFalse, reason: 'drag down collapses');
+    for (var i = 0; i < 2; i++) {
+      await tester.drag(find.byType(WhereToCard), const Offset(0, 600));
+      await frames(tester, 10);
+    }
+    expect(homeSheetOpen(tester), isFalse);
     expect(find.byType(RoutePickerPage), findsNothing);
     await tearDownHome(tester);
   });
