@@ -607,12 +607,27 @@ class RideSelectionController {
     _quoteGeneration += 1;
     final cancels = _cancelQuoteTimeouts.toList(growable: false);
     _cancelQuoteTimeouts.clear();
+    _quotingIds.clear();
     for (final cancel in cancels) {
       cancel();
     }
   }
 
   bool get hasPendingQuoteRequests => _cancelQuoteTimeouts.isNotEmpty;
+
+  /// Rider job 7 idea 1 (Fable option b): the rides the current list round
+  /// is pricing now, for the tile's shimmer only. Read-only for the
+  /// screen; no price, selection or booking reads it.
+  final Set<String> _quotingIds = <String>{};
+  int _quotingGeneration = -1;
+
+  /// Whether [id] is being priced by the current list round: true from
+  /// the round's start until its quote lands, fails or times out, and
+  /// false once the round ends, is cancelled or superseded, or on dispose.
+  bool isQuoting(String id) =>
+      !_disposed &&
+      _quotingGeneration == _quoteGeneration &&
+      _quotingIds.contains(id);
 
   void dispose() {
     if (_disposed) return;
@@ -631,6 +646,10 @@ class RideSelectionController {
     List<RouteStop> stops = const <RouteStop>[],
     int parallelism = PerformanceBudgets.quoteParallelism,
     Duration timeout = PerformanceBudgets.quoteTimeout,
+    // Job 7 idea 1, step 1c: called after each batch of quotes lands (not
+    // after a superseded one), so the list can show each answer as it
+    // comes instead of all at the round's end.
+    void Function()? onProgress,
   }) async {
     usedFallback = false;
     notServed = false;
@@ -655,7 +674,42 @@ class RideSelectionController {
     _busyRetryAfter = null;
     _failedRound = false;
     _failedQuoteIds.clear();
+    _quotingGeneration = generation;
+    _quotingIds
+      ..clear()
+      ..addAll(offered);
+    try {
+      await _loadRound(
+        catalog: catalog,
+        width: width,
+        generation: generation,
+        pickup: pickup,
+        destination: destination,
+        distanceMeters: distanceMeters,
+        pickupPoint: pickupPoint,
+        destinationPoint: destinationPoint,
+        stops: stops,
+        timeout: timeout,
+        onProgress: onProgress,
+      );
+    } finally {
+      if (_quotingGeneration == generation) _quotingIds.clear();
+    }
+  }
 
+  Future<void> _loadRound({
+    required List<RideCatalogItem> catalog,
+    required int width,
+    required int generation,
+    required String pickup,
+    required String destination,
+    required int distanceMeters,
+    GeoPoint? pickupPoint,
+    GeoPoint? destinationPoint,
+    required List<RouteStop> stops,
+    required Duration timeout,
+    void Function()? onProgress,
+  }) async {
     for (var start = 0; start < catalog.length; start += width) {
       if (generation != _quoteGeneration) return;
       final end = (start + width).clamp(0, catalog.length).toInt();
@@ -675,6 +729,7 @@ class RideSelectionController {
           ),
         ),
       );
+      if (generation == _quoteGeneration && !_disposed) onProgress?.call();
     }
     if (generation != _quoteGeneration) return;
     busyRetry.record(busy: _busyRound, retryAfter: _busyRetryAfter);
@@ -737,6 +792,8 @@ class RideSelectionController {
       _quotePickups.remove(rideId);
       _quotePricedAsBooked.remove(rideId);
       unavailableQuoteIds.add(rideId);
+    } finally {
+      if (_quotingGeneration == generation) _quotingIds.remove(rideId);
     }
   }
 

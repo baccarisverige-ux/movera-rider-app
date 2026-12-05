@@ -142,6 +142,8 @@ void main() {
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
+      // Job 7 idea 1: the price rolls in (420 ms) before it reads as text.
+      await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('412,00 kr'), findsWidgets);
       expect(find.text('259,00 kr'), findsNothing);
       final firstRound = quotes.calls;

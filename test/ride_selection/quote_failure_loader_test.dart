@@ -19,6 +19,7 @@ import 'package:movera_rider/features/ride_selection/application/ride_catalog_co
 import 'package:movera_rider/features/ride_selection/application/ride_selection_controller.dart';
 import 'package:movera_rider/features/ride_selection/data/ride_catalog_cache.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
+import 'package:movera_rider/shared/widgets/price_shimmer.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Follow-up to #641 (owner 2026-11-18, option A "Empty price + Try
@@ -103,10 +104,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
-    // Pending: the tiles show their loader.
+    // Pending: the tiles show their loader (job 7 idea 1: the shimmer
+    // pill took the '…' loader's place while a price is on its way).
     expect(quotes.calls, greaterThan(0));
     expect(find.byKey(const ValueKey('select-ride-list')), findsOneWidget);
-    expect(find.text('…'), findsWidgets);
+    expect(find.byType(PriceShimmer), findsWidgets);
 
     // The server refuses (400): no loader is left, "Try again" shows.
     quotes.gate.complete();
@@ -114,6 +116,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.text('…'), findsNothing);
+    expect(find.byType(PriceShimmer), findsNothing);
     final retry = find.byKey(const ValueKey('select-ride-quotes-retry'));
     expect(retry, findsOneWidget);
 

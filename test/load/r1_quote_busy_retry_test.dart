@@ -334,6 +334,8 @@ void main() {
     // retry round is due about 2 s after the first one.
     final quotes = _BusyQuotes(priced: 'economy');
     await open(tester, quotes);
+    // Job 7 idea 1: the price rolls in (420 ms) before it reads as text.
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('412,00 kr'), findsWidgets);
     // Book at once: Set pickup opens; the retry falls due under it.
     await tester.tap(find.byKey(const ValueKey('select-ride-book')));

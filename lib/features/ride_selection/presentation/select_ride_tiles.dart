@@ -502,11 +502,24 @@ extension _SelectRideTiles on _SelectRideState {
                             ],
                             _fitPrice(
                               context,
-                              Text(
-                                // No quote yet for a pickup outside the
-                                // list's currency: no price, not a wrong one.
-                                // A failed price: no loader (follow-up #641).
-                                _hasPrice(ride)
+                              // Job 7 idea 1: a shimmer until the server
+                              // prices the ride, then its digits roll in.
+                              RidePriceRoll(
+                                serverText: switch (_selection
+                                    .authoritativePriceFor(ride.id)) {
+                                  final double server => _kr(server),
+                                  null => null,
+                                },
+                                quoting: _selection.isQuoting(ride.id),
+                                stillQuoting: () =>
+                                    _selection.isQuoting(ride.id),
+                                failed: _selection.quoteFailed(ride.id),
+                                widthText: _kr(price > 0 ? price : 999),
+                                // Today's end state with no server price: no
+                                // quote yet for a pickup outside the list's
+                                // currency: no price, not a wrong one. A
+                                // failed price: no loader (follow-up #641).
+                                fallbackText: _hasPrice(ride)
                                     ? _kr(price)
                                     : _selection.quoteFailed(ride.id)
                                     ? ''
