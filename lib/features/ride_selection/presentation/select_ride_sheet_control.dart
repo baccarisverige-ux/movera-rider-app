@@ -100,6 +100,7 @@ extension _SelectRideSheetControl on _SelectRideState {
     if (media == null || !_sheetController.isAttached) return;
     _fitSlideTarget = target;
     _snapStartedAtLift = true;
+    _slideFitStarted = true;
     unawaited(_fitRoute());
     final minSheet = _minSheet(media);
     final pixels = minSheet + (_maxSheet(media) - minSheet) * target;
@@ -163,16 +164,37 @@ extension _SelectRideSheetControl on _SelectRideState {
     final v = _sheetSlide.value;
     final nearest = _nearestStop(v, media);
     if ((nearest - v).abs() > 0.02) return false;
-    final guessed = _guessedStop;
-    _guessedStop = null;
-    if (nearest == _settledStop && guessed == null) return false;
+    if (nearest == _settledStop &&
+        _guessedStop == null &&
+        _fitSlideTarget == null) {
+      return false;
+    }
     if (nearest != _settledStop) HapticFeedback.selectionClick();
-    _settledStop = nearest;
-    // The framing of the stop it rests on, at the sheet's speed; the same
-    // framing as the one flown at the lift is skipped.
-    _fitSlideTarget = nearest;
-    unawaited(_fitRoute());
+    _restedOn(nearest);
     return false;
+  }
+
+  /// The sheet rests on [stop]: the framing of that stop at the sheet's
+  /// speed (the same framing as the one flown at the lift is skipped), then
+  /// later fits (a road line that loads) get the normal flight again.
+  void _restedOn(double stop) {
+    _sheetRest?.cancel();
+    _sheetRest = null;
+    _guessedStop = null;
+    _settledStop = stop;
+    if (_fitSlideTarget == null) return;
+    _fitSlideTarget = stop;
+    _slideFitStarted = true;
+    unawaited(_fitRoute());
+    // A fit queued behind the running flight still needs the stop; once
+    // nothing flies, later fits (a road line) get the normal flight.
+    unawaited(
+      _fits.whenIdle().then((_) {
+        if (_fitSlideTarget == stop && !_sheetFingerDown) {
+          _fitSlideTarget = null;
+        }
+      }),
+    );
   }
 
   double _nearestStop(double v, MediaQueryData media) {
@@ -185,10 +207,12 @@ extension _SelectRideSheetControl on _SelectRideState {
   void _onSheetPointerDown() {
     _sheetFingerDown = true;
     _snapStartedAtLift = false;
+    final slideFit = _slideFitStarted;
+    _slideFitStarted = false;
     _liftExtent = null;
     _guessedStop = null;
     final map = AppScope.instance.maps.controller;
-    if (_fitSlideTarget == null || map == null || !selectRideMayMoveMap()) {
+    if (!slideFit || map == null || !selectRideMayMoveMap()) {
       return;
     }
     final view = mapViewOf(map);
@@ -212,6 +236,7 @@ extension _SelectRideSheetControl on _SelectRideState {
       if (media == null) return;
       _fitSlideTarget = _nearestStop(_sheetSlide.value, media);
       unawaited(_fitRoute());
+      _fitSlideTarget = null;
     });
   }
 
@@ -220,21 +245,19 @@ extension _SelectRideSheetControl on _SelectRideState {
   /// stop in that direction, at the sheet's speed. A snap the screen made
   /// itself ([_snapSheetTo]) already chose its stop.
   bool _onSheetExtent(DraggableScrollableNotification n, MediaQueryData media) {
-    if (_guessedStop != null && !_sheetFingerDown) {
+    if ((_guessedStop != null || _fitSlideTarget != null) &&
+        !_sheetFingerDown) {
       // A move the list's own snap did not finish (another snap took the
       // sheet elsewhere ends without a ScrollEnd): the rest is the first
       // frame without a move.
       _sheetRest?.cancel();
       _sheetRest = Timer(const Duration(milliseconds: 50), () {
         _sheetRest = null;
-        if (!mounted || _guessedStop == null || _sheetFingerDown) return;
+        if (!mounted || _sheetFingerDown) return;
         final v = _sheetSlide.value;
         final nearest = _nearestStop(v, media);
         if ((nearest - v).abs() > 0.02) return;
-        _guessedStop = null;
-        _settledStop = nearest;
-        _fitSlideTarget = nearest;
-        unawaited(_fitRoute());
+        _restedOn(nearest);
       });
     }
     final lift = _liftExtent;
@@ -250,6 +273,7 @@ extension _SelectRideSheetControl on _SelectRideState {
         : stops.lastWhere((s) => s < current - 0.01, orElse: () => 0);
     _guessedStop = target;
     _fitSlideTarget = target;
+    _slideFitStarted = true;
     unawaited(_fitRoute());
     return false;
   }

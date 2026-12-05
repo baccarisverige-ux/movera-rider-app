@@ -339,6 +339,10 @@ class _SelectRideState extends State<SelectRide>
   /// The screen snapped the sheet itself at this lift (header, handle).
   bool _snapStartedAtLift = false;
 
+  /// A camera move that goes with the sheet was started since the last
+  /// finger down (a finger then stops it).
+  bool _slideFitStarted = false;
+
   /// Fires when the sheet has not moved for a frame after a guessed lift.
   Timer? _sheetRest;
 

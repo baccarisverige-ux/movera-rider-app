@@ -629,7 +629,7 @@ void main() {
   // Fable step 1, landing on the trip screen: at each trip sheet stop
   // (waiting_for_driver_changes.dart: low 118 + bottom, mid
   // max(494 + bottom, 0.602 H), full min(0.868 H, H - top - 72)) the
-  // fit (waitingCameraFit, clearance min(stop, 0.75 H)) puts the driver
+  // fit (waitingSheetFit: the full stop framed as the middle) puts the driver
   // and the pickup / destination pin inside the map between the top
   // buttons (top + 8 + 48) and the sheet.
   for (final screen in const [Size(390, 844), Size(402, 874)]) {
