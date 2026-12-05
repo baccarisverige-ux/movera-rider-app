@@ -47,7 +47,9 @@ void main() {
     expect(lens, findsOneWidget);
     final opacity = tester
         .widget<AnimatedOpacity>(
-          find.ancestor(of: lens, matching: find.byType(AnimatedOpacity)),
+          // The lens's own fade (the nearest; the bar has one too since
+          // step 9, for the keyboard).
+          find.ancestor(of: lens, matching: find.byType(AnimatedOpacity)).first,
         )
         .opacity;
     expect(opacity, 1, reason: 'the lens is painted');
