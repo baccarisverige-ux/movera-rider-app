@@ -8,10 +8,19 @@ import 'package:movera_rider/shared/widgets/rolling_digits.dart';
 /// change on a re-quote only the changed digits roll (a crossfade with
 /// reduce motion). Screen readers read the row's label, not the pill.
 class EtaPill extends StatelessWidget {
-  const EtaPill({super.key, required this.text, required this.style});
+  const EtaPill({
+    super.key,
+    required this.text,
+    required this.style,
+    this.live = false,
+  });
 
   /// "5 min", already localized.
   final String text;
+
+  /// A live ETA from the server (its dot will pulse). Always false for now:
+  /// the quote's pickupEtaSeconds is an estimate, so the dot is still.
+  final bool live;
 
   /// The time line's style; the pill takes its size, in dark green w600.
   final TextStyle style;
