@@ -41,6 +41,11 @@ const _dataFiles = {
 };
 
 const _allowed = <String, Set<String>>{
+  // v0.18.202 step 4d (contract.json#driverNoticeGroups.clientHeader): the
+  // X-Movera-Client header value, sent to the server, never shown.
+  'never shown; X-Movera-Client header value (v0.18.202)': {
+    'MoveraRider/ ( {os == null ? :',
+  },
   // v0.18.196 (contract.json#sentry.allow): never shown to users; Sentry
   // allowlist (fixed safe error texts and OS / browser names).
   'never shown to users; Sentry allowlist (v0.18.196)': {
