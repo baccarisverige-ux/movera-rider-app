@@ -157,14 +157,22 @@ void main() {
     await tearDownHome(tester);
   });
 
-  testWidgets('tap Home on Home: stays Home, nothing pushed', (tester) async {
+  testWidgets('tap Home on Home: stays Home, nothing pushed, the sheet goes '
+      'to its low stop', (tester) async {
     await pumpHome(tester);
+    double sheetTop() =>
+        tester.getRect(find.byKey(const ValueKey('home-sheet-surface'))).top;
+    final low = sheetTop();
+    await tester.tap(find.bySemanticsLabel('Toggle home panel').first);
+    await frames(tester, 15);
+    expect(sheetTop(), lessThan(low - 50), reason: 'sheet at the middle stop');
     await tester.tap(topBarText('Home'));
     await tester.pump();
     expect(homeTab(tester), HomeTabs.home);
     await frames(tester, 12);
     expect(homeTab(tester), HomeTabs.home);
     expect(find.byType(HomeTabPage), findsNothing);
+    expect(sheetTop(), closeTo(low, 1), reason: 'back at the low stop');
     await tearDownHome(tester);
   });
 }
