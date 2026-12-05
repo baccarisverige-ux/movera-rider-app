@@ -646,6 +646,10 @@ class RideSelectionController {
     List<RouteStop> stops = const <RouteStop>[],
     int parallelism = PerformanceBudgets.quoteParallelism,
     Duration timeout = PerformanceBudgets.quoteTimeout,
+    // Job 7 idea 1, step 1c: called after each batch of quotes lands (not
+    // after a superseded one), so the list can show each answer as it
+    // comes instead of all at the round's end.
+    void Function()? onProgress,
   }) async {
     usedFallback = false;
     notServed = false;
@@ -686,6 +690,7 @@ class RideSelectionController {
         destinationPoint: destinationPoint,
         stops: stops,
         timeout: timeout,
+        onProgress: onProgress,
       );
     } finally {
       if (_quotingGeneration == generation) _quotingIds.clear();
@@ -703,6 +708,7 @@ class RideSelectionController {
     GeoPoint? destinationPoint,
     required List<RouteStop> stops,
     required Duration timeout,
+    void Function()? onProgress,
   }) async {
     for (var start = 0; start < catalog.length; start += width) {
       if (generation != _quoteGeneration) return;
@@ -723,6 +729,7 @@ class RideSelectionController {
           ),
         ),
       );
+      if (generation == _quoteGeneration && !_disposed) onProgress?.call();
     }
     if (generation != _quoteGeneration) return;
     busyRetry.record(busy: _busyRound, retryAfter: _busyRetryAfter);

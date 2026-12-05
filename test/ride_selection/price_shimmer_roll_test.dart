@@ -9,7 +9,10 @@ import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/features/booking/application/booking_controller.dart';
+import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
+import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 import 'package:movera_rider/features/ride_selection/application/ride_selection_controller.dart';
@@ -27,6 +30,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// shimmer, a quick one does not; a failure ends as today.
 class _Quotes implements QuoteRepository {
   Duration delay = const Duration(milliseconds: 300);
+
+  /// Per-ride waits (else [delay]).
+  final Map<String, Duration> delays = {};
   int economyMinor = 28700;
   bool refuse = false;
   int calls = 0;
@@ -45,7 +51,7 @@ class _Quotes implements QuoteRepository {
     calls++;
     final minor = rideType == 'economy' ? economyMinor : 99900;
     final refused = refuse;
-    await Future<void>.delayed(delay);
+    await Future<void>.delayed(delays[rideType] ?? delay);
     if (refused) {
       throw const ApiError(
         code: 'invalid_request',
@@ -61,6 +67,46 @@ class _Quotes implements QuoteRepository {
       expiresAt: DateTime.now().add(const Duration(minutes: 10)),
       signedPayload: 'mock-api',
     );
+  }
+}
+
+/// Stops at the booking request and keeps what it carried.
+class _CaptureBooking extends BookingController {
+  double? price;
+  String? quoteId;
+  int? quoteTotalMinor;
+  int submits = 0;
+
+  @override
+  Future<String> submitFinding({
+    required String pickupAddress,
+    required String destinationAddress,
+    required double pickupLat,
+    required double pickupLng,
+    required double destinationLat,
+    required double destinationLng,
+    required String rideType,
+    required double price,
+    required String paymentMethod,
+    String? quoteId,
+    String? quoteSignedPayload,
+    DateTime? quoteExpiresAt,
+    int? quoteTotalMinor,
+    String quoteCurrency = 'SEK',
+    String? rideTypeLabel,
+    String? paymentMethodLabel,
+    RideNotes notes = RideNotes.empty,
+    List<RouteStop> stops = const <RouteStop>[],
+    bool useWalletFirst = false,
+    int walletAmountMinor = 0,
+    String? agreedQuoteId,
+    bool priceAccepted = false,
+  }) async {
+    submits++;
+    this.price = price;
+    this.quoteId = quoteId;
+    this.quoteTotalMinor = quoteTotalMinor;
+    throw StateError('stop here');
   }
 }
 
@@ -81,12 +127,18 @@ void main() {
   Finder inTile(Finder f) => find.descendant(of: tile, matching: f);
   Finder shimmer() => inTile(find.byType(PriceShimmer));
 
-  Future<void> open(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(390, 844);
+  Future<void> open(
+    WidgetTester tester, {
+    Size size = const Size(390, 844),
+    void Function(_Quotes quotes)? before,
+    BookingController? booking,
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     quotes = _Quotes();
+    before?.call(quotes);
     selection = RideSelectionController(
       store: RideSelectionRepository(),
       quotes: quotes,
@@ -102,6 +154,7 @@ void main() {
           pickupPosition: const LatLng(59.295, 18.006),
           destinationPosition: const LatLng(59.3157, 18.034),
           selection: selection,
+          booking: booking,
         ),
       ),
     );
@@ -121,12 +174,15 @@ void main() {
   /// A new round while the held price stays valid (as a catalog change
   /// starts one); the screen's rebuilds are the element's.
   Future<void> requote(WidgetTester tester) async {
+    final screen = tester.element(find.byType(SelectRide));
     final round = selection.loadQuotes(
       generation: selection.beginQuotes(),
       pickup: 'Västberga',
       destination: 'Hornstull, Stockholm',
+      onProgress: () {
+        if (screen.mounted) screen.markNeedsBuild();
+      },
     );
-    final screen = tester.element(find.byType(SelectRide));
     // As _loadQuotes: one rebuild as the round starts, one as it ends.
     screen.markNeedsBuild();
     unawaited(
@@ -307,6 +363,174 @@ void main() {
     // A few rebuilds per tile (round start, fade, fade end, the screen's
     // own), not one per frame (about 60 in this second).
     expect(RidePriceRoll.debugBuilds - before, lessThanOrEqualTo(tiles * 8));
+    await close(tester);
+  });
+
+  // Step 1c: each answered batch (3 rides at a time) shows at once.
+  const batches = [
+    ['economy', 'comfort', 'premium'],
+    ['priority', 'xl', 'electric'],
+    ['pet', 'van', 'wheelchair'],
+    ['business', 'airport', 'child_seat'],
+    ['women', 'delivery'],
+  ];
+
+  Finder tileOf(String id) => find.byKey(ValueKey('select-ride-tile-$id'));
+  bool shimmering(String id) => find
+      .descendant(of: tileOf(id), matching: find.byType(PriceShimmer))
+      .evaluate()
+      .isNotEmpty;
+  bool rolling(String id) => find
+      .descendant(of: tileOf(id), matching: find.byType(RollingDigits))
+      .evaluate()
+      .isNotEmpty;
+
+  testWidgets('1c: rides answering at 100, 400 and 900 ms each roll on '
+      'their own answer', (tester) async {
+    // Batches run one after the other: waits of 100, 300 and 500 ms
+    // answer the first ride of each at 100, 400 and 900 ms.
+    final waits = [100, 300, 500, 0, 0];
+    await open(
+      tester,
+      size: const Size(390, 2400),
+      before: (q) {
+        for (var b = 0; b < batches.length; b++) {
+          for (final id in batches[b]) {
+            q.delays[id] = Duration(milliseconds: waits[b]);
+          }
+        }
+      },
+    );
+    // The sheet fully open, so the third batch's tile is built.
+    await tester.pump(const Duration(milliseconds: 20));
+    await tester.drag(
+      find.byKey(const ValueKey('select-ride-sheet-handle')),
+      const Offset(0, -2000),
+    );
+    // Wait for the round to start (the stops are looked up first).
+    final start = <String, int>{};
+    final rolled = <String, int>{};
+    const watch = ['economy', 'priority', 'pet'];
+    var t = 0;
+    var started = -1;
+    while (t < 3000) {
+      await tester.pump(const Duration(milliseconds: 10));
+      t += 10;
+      if (started < 0 && selection.isQuoting('economy')) started = t;
+      for (final id in watch) {
+        if (tileOf(id).evaluate().isEmpty) continue;
+        start.putIfAbsent(id, () => t);
+        if (selection.authoritativePriceFor(id) != null) {
+          start['answered-$id'] ??= t;
+        }
+        if (rolling(id) && !shimmering(id)) rolled.putIfAbsent(id, () => t);
+      }
+    }
+    expect(started, greaterThanOrEqualTo(0));
+    for (final id in watch) {
+      final answered = start['answered-$id'];
+      expect(answered, isNotNull, reason: "$id answered; tiles: $start");
+      expect(rolled[id], isNotNull, reason: id);
+      // Within one frame of its own answer.
+      expect(rolled[id]! - answered!, lessThanOrEqualTo(20), reason: id);
+    }
+    expect(rolled['economy']! < rolled['priority']!, isTrue);
+    expect(rolled['priority']! < rolled['pet']!, isTrue);
+    await close(tester);
+  });
+
+  testWidgets('1c: a re-quote with a fast and a slow ride: the fast one '
+      'never shimmers, the slow one fades and rolls on its own answer', (
+    tester,
+  ) async {
+    await open(tester, size: const Size(390, 2400));
+    await frames(tester, 3000);
+    quotes.economyMinor = 31100;
+    for (var b = 0; b < batches.length; b++) {
+      for (final id in batches[b]) {
+        quotes.delays[id] = Duration(milliseconds: b == 0 ? 50 : 600);
+      }
+    }
+    await requote(tester);
+    var priorityFaded = -1;
+    var priorityRolled = -1;
+    var answered = -1;
+    for (var t = 10; t <= 2000; t += 10) {
+      await tester.pump(const Duration(milliseconds: 10));
+      expect(shimmering('economy'), isFalse, reason: 'at $t ms');
+      if (priorityFaded < 0 && shimmering('priority')) priorityFaded = t;
+      if (answered < 0 && !selection.isQuoting('priority')) answered = t;
+      if (priorityFaded >= 0 &&
+          priorityRolled < 0 &&
+          !shimmering('priority') &&
+          rolling('priority')) {
+        priorityRolled = t;
+      }
+    }
+    expect(priorityFaded, inInclusiveRange(150, 170));
+    expect(answered, greaterThan(priorityFaded));
+    expect(priorityRolled - answered, lessThanOrEqualTo(20));
+    await frames(tester, 600);
+    expect(inTile(find.text(kr(31100))), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('1c: a tile rebuilds at most once per answered batch', (
+    tester,
+  ) async {
+    await open(tester);
+    await frames(tester, 3000);
+    quotes.delay = const Duration(milliseconds: 200);
+    final before = RidePriceRoll.debugBuilds;
+    await requote(tester);
+    await frames(tester, 1500);
+    // Every price on the screen, built or kept offstage.
+    final tiles = tester
+        .widgetList(find.byType(RidePriceRoll, skipOffstage: false))
+        .length;
+    // Per price: the round start, one per answered batch (5), the round's
+    // end, the fade to shimmer and its end, and one spare: never one per
+    // frame (~94 frames here).
+    expect(
+      RidePriceRoll.debugBuilds - before,
+      lessThanOrEqualTo(tiles * (1 + batches.length + 1 + 2 + 1)),
+    );
+    await close(tester);
+  });
+
+  testWidgets('a real tap on Book while the tile shimmers on a re-quote '
+      'books the held quote, as on main', (tester) async {
+    final booking = _CaptureBooking();
+    await open(tester, booking: booking);
+    await frames(tester, 3000);
+    final heldId = selection.quoteIds['economy'];
+    expect(heldId, isNotNull);
+    quotes
+      ..delay = const Duration(seconds: 5)
+      ..economyMinor = 31100;
+    await requote(tester);
+    await frames(tester, 300);
+    expect(shimmer(), findsOneWidget);
+    // Set pickup prices the pin itself; it answers at once.
+    quotes.delay = const Duration(milliseconds: 50);
+    await tester.tap(find.byKey(const ValueKey('select-ride-book')));
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(SetPickupPage), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    // The same request main sends for this tap (checked on main
+    // fa7c8e45: q_economy_3, 287, 28700): the held quote.
+    expect(booking.submits, 1);
+    expect(booking.quoteId, heldId);
+    expect(booking.price, 287);
+    expect(booking.quoteTotalMinor, 28700);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(seconds: 2));
+    }
     await close(tester);
   });
 }

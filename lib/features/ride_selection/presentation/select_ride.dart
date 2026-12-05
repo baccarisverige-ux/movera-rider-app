@@ -579,6 +579,11 @@ class _SelectRideState extends State<SelectRide>
       ),
       pickupPoint: _geoPoint(_pickupPosition),
       destinationPoint: _geoPoint(widget.destinationPosition),
+      // Step 1c: each answered batch shows at once. The controller calls
+      // this only while this round is the current one.
+      onProgress: () {
+        if (mounted) setState(() {});
+      },
     );
     // Rider job 7 idea 1: one rebuild as the round starts, so the tiles
     // see which rides are being priced (isQuoting) and show the shimmer.

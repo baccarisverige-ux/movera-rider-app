@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:movera_rider/core/performance/performance_budgets.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
 import 'package:movera_rider/shared/widgets/price_shimmer.dart';
 import 'package:movera_rider/shared/widgets/rolling_digits.dart';
@@ -15,8 +16,10 @@ import 'package:movera_rider/shared/widgets/rolling_digits.dart';
 /// * A server price while a new round prices the ride: the old price stays
 ///   for [fadeDelay]; a round that takes longer fades it into the shimmer.
 /// * No server price and nothing on its way (failed, retry waiting, no
-///   server): [fallbackText], today's end state, by a crossfade. A shimmer
-///   never stays: before the first round ends it holds at most [firstCap].
+///   server): [fallbackText], today's end state, by a crossfade.
+/// * Otherwise the shimmer stays until a server price or a failure; a
+///   shimmer with no round pricing the ride for [idleCap] (the quote
+///   timeout) gives way to [fallbackText], so it never stays for good.
 class RidePriceRoll extends StatefulWidget {
   const RidePriceRoll({
     super.key,
@@ -52,7 +55,7 @@ class RidePriceRoll extends StatefulWidget {
 
   static const Duration fadeDelay = Duration(milliseconds: 150);
   static const Duration fade = Duration(milliseconds: 180);
-  static const Duration firstCap = Duration(seconds: 5);
+  static const Duration idleCap = PerformanceBudgets.quoteTimeout;
 
   /// Builds so far (tests check a round start costs one rebuild).
   @visibleForTesting
@@ -66,24 +69,36 @@ enum _Show { digits, shimmer, fallback }
 
 class _RidePriceRollState extends State<RidePriceRoll> {
   String? _digits;
-  bool _awaitingFirst = false;
+  bool _capped = false;
   bool _faded = false;
   bool _digitsFadingOut = false;
   Timer? _fadeTimer;
-  Timer? _firstCapTimer;
+  Timer? _idleTimer;
 
   @override
   void initState() {
     super.initState();
     _digits = widget.serverText;
-    if (widget.serverText == null && !widget.failed) {
-      _awaitingFirst = true;
-      _firstCapTimer = Timer(RidePriceRoll.firstCap, () {
-        if (mounted) setState(() => _awaitingFirst = false);
-      });
-    } else if (widget.quoting) {
-      _startFadeTimer();
+    if (widget.serverText != null && widget.quoting) _startFadeTimer();
+    _watchIdle();
+  }
+
+  /// A shimmer waiting with no round pricing the ride ends after
+  /// [RidePriceRoll.idleCap]; a new round starts the wait again.
+  void _watchIdle() {
+    final waiting =
+        widget.serverText == null && !widget.failed && !widget.quoting;
+    if (widget.quoting) _capped = false;
+    if (!waiting) {
+      _idleTimer?.cancel();
+      _idleTimer = null;
+      return;
     }
+    if (_capped || _idleTimer != null) return;
+    _idleTimer = Timer(RidePriceRoll.idleCap, () {
+      _idleTimer = null;
+      if (mounted) setState(() => _capped = true);
+    });
   }
 
   void _startFadeTimer() {
@@ -102,20 +117,17 @@ class _RidePriceRollState extends State<RidePriceRoll> {
   void didUpdateWidget(RidePriceRoll old) {
     super.didUpdateWidget(old);
     final before = _show;
-    if (widget.serverText != null) {
-      _digits = widget.serverText;
-      _awaitingFirst = false;
-    }
-    if ((old.quoting && !widget.quoting) || widget.failed) {
-      _awaitingFirst = false;
-    }
+    if (widget.serverText != null) _digits = widget.serverText;
+    _watchIdle();
     if (!widget.quoting) {
       _fadeTimer?.cancel();
       _faded = false;
     } else if (!old.quoting && widget.serverText != null) {
       _startFadeTimer();
     }
-    if (before == _Show.digits && _show != _Show.digits) {
+    if (_show == _Show.digits) {
+      _digitsFadingOut = false;
+    } else if (before == _Show.digits) {
       _digitsFadingOut = true;
     }
   }
@@ -123,7 +135,7 @@ class _RidePriceRollState extends State<RidePriceRoll> {
   @override
   void dispose() {
     _fadeTimer?.cancel();
-    _firstCapTimer?.cancel();
+    _idleTimer?.cancel();
     super.dispose();
   }
 
@@ -132,8 +144,7 @@ class _RidePriceRollState extends State<RidePriceRoll> {
       return _faded ? _Show.shimmer : _Show.digits;
     }
     if (widget.failed) return _Show.fallback;
-    if (widget.quoting || _awaitingFirst) return _Show.shimmer;
-    return _Show.fallback;
+    return _capped ? _Show.fallback : _Show.shimmer;
   }
 
   /// As a Text widget draws it: the inherited style merged in, so the
@@ -180,7 +191,9 @@ class _RidePriceRollState extends State<RidePriceRoll> {
                 opacity: show == _Show.digits ? 1 : 0,
                 duration: show == _Show.digits ? Duration.zero : fade,
                 onEnd: () {
-                  if (mounted && _digitsFadingOut) {
+                  // Only the fade out ends with a rebuild (the fade in is
+                  // instant and may end inside a build).
+                  if (mounted && _digitsFadingOut && _show != _Show.digits) {
                     setState(() => _digitsFadingOut = false);
                   }
                 },
