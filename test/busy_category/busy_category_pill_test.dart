@@ -5,6 +5,7 @@
 // for later never shows it; an older server (no availability) = as before.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/features/ride_selection/presentation/eta_pill.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/app/di.dart';
@@ -158,10 +159,10 @@ void main() {
       await open(tester, selection);
       expect(find.byKey(const ValueKey('busy-pill-xl')), findsOneWidget);
       expect(find.text('Busy'), findsOneWidget);
-      expect(
-        find.textContaining(RegExp(r'^\d\d:\d\d · \d+ min$')),
-        findsWidgets,
-      );
+      // Job 7 idea 3: the others' time line is the clock and the ETA pill.
+      expect(find.textContaining(RegExp(r'^\d\d:\d\d$')), findsWidgets);
+      expect(find.byType(EtaPill), findsWidgets);
+      expect(find.byKey(const ValueKey('eta-pill-xl')), findsNothing);
       expect(find.byType(SnackBar), findsNothing);
     },
   );

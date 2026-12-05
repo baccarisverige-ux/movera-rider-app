@@ -86,8 +86,10 @@ void main() {
     final selection = RideSelectionController(quotes: _ImmediateQuotes());
     addTearDown(selection.dispose);
     await open(tester, selection);
-    // Owner round 2, like the other ride apps: "07:14 · 8 min".
-    expect(find.textContaining(RegExp(r'^\d\d:\d\d · \d+ min$')), findsWidgets);
+    // Owner round 2, like the other ride apps: "07:14 · 8 min"; job 7
+    // idea 3: the clock, then the "8 min" ETA pill.
+    expect(find.textContaining(RegExp(r'^\d\d:\d\d$')), findsWidgets);
+    expect(find.textContaining(RegExp(r'^\d+ min$')), findsWidgets);
     expect(find.textContaining('Pickup '), findsNothing);
   });
 
