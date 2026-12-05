@@ -254,12 +254,12 @@ void main() {
   testWidgets('Fable 3: the saved-place shortcut: "+" opens Plan your ride '
       'with the right pickup and destination; closing returns', (tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{
-      'movera_recent_addresses': <String>['Stockholm Arlanda Airport'],
+      'movera_home_address': 'Stockholm Arlanda Airport',
     });
     await pumpHome(tester);
     await tester.tap(find.byKey(const ValueKey('home-places')));
     await _settle(tester);
-    await tester.tap(find.byKey(const ValueKey('places-popup-recent-0')));
+    await tester.tap(find.byKey(const ValueKey('places-popup-place-home-Home')));
     await _waitFor(tester, find.byType(SelectRide), tries: 200);
     expect(find.byType(SelectRide), findsOneWidget);
     await _settle(tester);
