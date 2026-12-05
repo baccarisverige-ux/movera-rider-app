@@ -124,6 +124,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// then offstage, without tickers and out of the semantics tree.
   final ValueNotifier<bool> _homeCovered = ValueNotifier(false);
 
+  /// Schedule was opened from Payment or Account (Fable step 8): once its
+  /// page covers Home, the rider is back on Home under it.
+  bool _homeWhenCovered = false;
+
   /// The tab bar widget, reused while nothing it depends on changes, so a
   /// rebuild of Home (e.g. during a sheet drag) never rebuilds the bar.
   Widget? _tabBarCache;
@@ -382,6 +386,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final hidden = !TickerMode.valuesOf(context).enabled;
     final changed = hidden != _homeHidden;
     _homeHidden = hidden;
+    if (hidden && changed && _homeWhenCovered) {
+      // Schedule's page now covers Home: select Home under it (the tab
+      // session ends; the Schedule flow keeps its own park on the map).
+      _homeWhenCovered = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _selectTab(HomeTabs.home);
+      });
+    }
     // Parked while covered: resume once Home is the current route again.
     if (changed || (_mapParked.value && _homeIsCurrent)) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _syncRouteParking());

@@ -118,7 +118,9 @@ class _HomeTabLayerState extends State<HomeTabLayer>
       }
     } else if (tab == HomeTabs.home) {
       _report(false);
-      if (_reduced) {
+      // Under a page (Schedule opened from a tab) Home is selected out of
+      // sight: no fade to play when that page closes.
+      if (_reduced || !TickerMode.valuesOf(context).enabled) {
         _fade.value = 0;
       } else {
         _fade.reverse();

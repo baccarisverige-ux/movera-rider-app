@@ -416,13 +416,24 @@ final Map<String, void Function()> _expect = {
     expect(_layerGapsAfter(up), 0, reason: 'Home shows between tabs');
     expect(_lastPos(), 1);
   },
+  // Step 8: the lens glides Payment -> Schedule once, Schedule's page
+  // opens (one push), and once it covers Home the tab is Home (the lens is
+  // set there out of sight).
   'H_payment_tap_schedule': () {
     final up = _evAt('TAP-UP', 1);
-    expect(
-      _lensPathAfter(up),
-      lessThan(0.05),
-      reason: 'lens moves while Schedule opens (until step 8)',
-    );
+    final push = _evAt('PUSH', 1);
+    final ps = [
+      for (final f in _log)
+        if ((f['t'] as int) >= up && (f['t'] as int) < push)
+          (_hb(f)['pos'] as num).toDouble(),
+    ];
+    var d = 0.0;
+    for (var i = 1; i < ps.length; i++) {
+      d += (ps[i] - ps[i - 1]).abs();
+    }
+    expect(d, lessThan(1.16), reason: 'one move towards Schedule: $ps');
+    expect(_ev('PUSH').length, 2);
+    expect(_lastPos(), 0, reason: 'Home selected under Schedule');
   },
   'I_home_slide_to_payment': () {
     final up = _evAt('SLIDE-UP');

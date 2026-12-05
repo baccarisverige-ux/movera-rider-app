@@ -498,6 +498,79 @@ void main() {
     expect(routes.events, isEmpty);
     await done(tester);
   });
+
+  // Fable step 8 (condition H): Schedule from a tab opens its own page; when
+  // it closes the rider is on Home, the lens resting on Home.
+  testWidgets('Schedule from Payment: lens 1 -> 2 once, one push, no bar; '
+      'closing lands on Home with no lens animation, Payment disposed, map '
+      'parked meanwhile and resumed after', (tester) async {
+    await pumpHome(tester);
+    await tapTab(tester, 'Payment');
+    await frames(tester, 40);
+    await tapTab(tester, 'Schedule');
+    final seen = <double>[lens(tester)];
+    var most = maps();
+    await tester.pump();
+    await frames(tester, 60, (_) {
+      if (find.byType(RoutePickerPage).evaluate().isEmpty) {
+        seen.add(lens(tester));
+      }
+      if (maps() > most) most = maps();
+    });
+    expect(find.byType(RoutePickerPage), findsOneWidget);
+    expect(routes.events.where((e) => e.startsWith('push')), hasLength(1));
+    expect(barFinder.hitTestable(), findsNothing, reason: 'no bar on it');
+    var reversed = 0.0;
+    for (var i = 1; i < seen.length; i++) {
+      if (seen[i] < seen[i - 1]) reversed += seen[i - 1] - seen[i];
+    }
+    expect(reversed, lessThan(0.16), reason: 'once towards Schedule: $seen');
+    expect(mapParked(tester), isTrue, reason: 'parked while Schedule shows');
+
+    await moveraNavigatorKey.currentState!.maybePop();
+    final after = <double>[];
+    final shown = <int>[];
+    await tester.pump();
+    await frames(tester, 60, (_) {
+      after.add(lens(tester));
+      shown.add(tab(tester));
+      if (maps() > most) most = maps();
+    });
+    expect(find.byType(RoutePickerPage), findsNothing);
+    expect(shown.every((t) => t == 0), isTrue, reason: 'tab $shown');
+    expect(after.every((p) => p == 0), isTrue, reason: 'lens $after');
+    expect(
+      find.byType(WalletAndPaymentsScreen, skipOffstage: false),
+      findsNothing,
+      reason: 'Payment disposed',
+    );
+    expect(mapParked(tester), isFalse, reason: 'map resumed on Home');
+    expect(most, lessThanOrEqualTo(1));
+    await done(tester);
+  });
+
+  testWidgets('Schedule from Payment with Book later off: notice, lens and '
+      'tab stay on Payment', (tester) async {
+    Home.debugBookLaterAvailable = false;
+    addTearDown(() => Home.debugBookLaterAvailable = null);
+    await pumpHome(tester);
+    await tapTab(tester, 'Payment');
+    await frames(tester, 40);
+    await tapTab(tester, 'Schedule');
+    await tester.pump();
+    expect(
+      find.text(
+        "Booking for later isn't available yet, so nothing was booked.",
+      ),
+      findsOneWidget,
+    );
+    await frames(tester, 60, (_) {
+      expect(lens(tester), 1);
+      expect(tab(tester), 1);
+    });
+    expect(routes.events, isEmpty);
+    await done(tester);
+  });
 }
 
 class _Routes extends NavigatorObserver {

@@ -6,6 +6,18 @@ part of 'home.dart';
 /// [HomeSheetScroll.barGap]); laid out 62 pt tall (52 item + 2 x 5 hitSlop)
 /// and drawn at 84% from its bottom edge. It never rebuilds with the sheet.
 extension _HomeTabBar on _HomeState {
+  /// Schedule from the bar. From Payment or Account the rider lands on Home
+  /// once Schedule's page covers it (step 8); a flow that never covers Home
+  /// leaves the tab as it was.
+  void _openScheduleFromBar() {
+    _homeWhenCovered = _tab.value != HomeTabs.home;
+    unawaited(
+      _openSchedule().whenComplete(() {
+        if (mounted) _homeWhenCovered = false;
+      }),
+    );
+  }
+
   Widget _tabBar(BuildContext context) {
     final viewportHeight = MediaQuery.sizeOf(context).height;
     final inset = MediaQuery.paddingOf(context).bottom;
@@ -65,7 +77,7 @@ extension _HomeTabBar on _HomeState {
                       LiquidGlassNavEntry(
                         iconAsset: AppAssets.solarCalendar,
                         label: context.l10n.navScheduleTab,
-                        onTap: () => unawaited(_openSchedule()),
+                        onTap: _openScheduleFromBar,
                         selects: false,
                         canOpen: _scheduleCanOpen,
                       ),
