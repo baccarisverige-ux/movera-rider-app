@@ -1,4 +1,5 @@
 import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/contracts/repository_authority.dart';
 import 'package:movera_rider/core/contracts/trip_settlement.dart';
@@ -88,6 +89,8 @@ class ApiRideHistoryRepository
   }
 
   Reservation? _record(Map<String, dynamic> trip) {
+    // v0.18.205 guest booking R6: memory only.
+    GuestNames.instance.readTrip(trip);
     final snapshot = RideProjection.toSnapshot(
       trip,
       categoryLabel: categoryLabel,

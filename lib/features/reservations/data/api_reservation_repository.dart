@@ -7,6 +7,7 @@ import 'package:movera_rider/core/contracts/repository_authority.dart';
 import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:movera_rider/core/contracts/wire_time.dart';
 import 'package:movera_rider/features/reservations/data/reservation_policy_catalog.dart';
+import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_errors.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_policy.dart';
@@ -190,10 +191,13 @@ class ApiReservationRepository
           if (draft.note != null && draft.note!.trim().isNotEmpty)
             'notes': draft.note!.trim(),
           ...priceChangeAskBody(draft.agreedQuoteId, draft.priceAccepted),
+          if (draft.guestName != null) 'guestName': draft.guestName,
         },
       ),
     );
-    return _keep(trip, draft: draft);
+    final kept = _keep(trip, draft: draft);
+    GuestNames.instance.remember(kept.reservationId, draft.guestName);
+    return kept;
   }
 
   @override
@@ -335,6 +339,7 @@ class ApiReservationRepository
   }
 
   Reservation _keep(Map<String, dynamic> trip, {ReservationDraft? draft}) {
+    GuestNames.instance.readTrip(trip);
     final reservation = reservationOfTrip(
       trip,
       draft: draft,

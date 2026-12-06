@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -369,6 +370,12 @@ class ReservationController extends ChangeNotifier {
 
   Future<Reservation> _createNow(ReservationDraft draft) async {
     final created = await _store.createReservation(draft);
+    // Guest booking R6/R7: the booked ride keeps its guest in memory; the
+    // draft is forgotten so the next booking starts as Me.
+    if (draft.guestName != null) {
+      GuestNames.instance.remember(created.reservationId, draft.guestName);
+      GuestRiderDraft.instance.clear();
+    }
     notifyListeners();
     return created;
   }

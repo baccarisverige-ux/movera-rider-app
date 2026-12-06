@@ -1,4 +1,5 @@
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
@@ -40,6 +41,8 @@ class ServerReceipt {
 
   static ServerReceipt? tryParse(Map<String, dynamic> json) {
     if (json['tripId'] is! String) return null;
+    // v0.18.205 guest booking R6: memory only.
+    GuestNames.instance.readTrip(json);
     final tip = json['tip'];
     final by = json['endedBy'];
     final method = json['paymentMethod'];

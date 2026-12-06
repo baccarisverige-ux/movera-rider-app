@@ -12,9 +12,13 @@ import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/destination_search/data/place_road_ratio_store.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:movera_rider/shared/widgets/early_input_capture.dart';
+import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _muted = Color(0xFF5C656C);
+// Owner 2026-12-06 (mockup-text-colors-v2): recent rows: name + clock
+// black, address + km dark grey.
+const _black = Color(0xFF000000);
+const _darkGrey = Color(0xFF3F3F3F);
 const _here = GeoPoint(59.3326, 18.0649); // Sergels torg
 const _odenplan = 'Odenplan 1, 113 22 Stockholm';
 const _gamla = 'Gamla stan 3, 111 29 Stockholm';
@@ -113,15 +117,24 @@ void main() {
       inRow('route-picker-recent-0', find.textContaining('113 22')),
     );
     expect(address.style!.fontWeight, FontWeight.w400);
-    expect(address.style!.color, _muted);
+    expect(address.style!.color, _darkGrey);
+    expect(name.style!.color, _black);
     expect(address.maxLines, 1);
   });
 
-  testWidgets('km text: 11 pt floor, muted', (tester) async {
+  testWidgets('km text: 11 pt floor, dark grey', (tester) async {
     await pump(tester);
     final km = textOf(tester, 'route-picker-recent-0', '1.4 km');
     expect(km.style!.fontSize, 11);
-    expect(km.style!.color, _muted);
+    expect(km.style!.color, _darkGrey);
+  });
+
+  testWidgets('recent: the clock is black like the name', (tester) async {
+    await pump(tester);
+    final clock = tester.widget<AppIconAsset>(
+      inRow('route-picker-recent-0', find.byType(AppIconAsset)),
+    );
+    expect(clock.color, _black);
   });
 
   testWidgets('no km: clock only, same height', (tester) async {

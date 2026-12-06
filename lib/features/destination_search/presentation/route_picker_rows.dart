@@ -2,20 +2,29 @@ part of 'route_picker_page.dart';
 
 /// The suggestion list rows.
 extension _RoutePickerRows on _RoutePickerPageState {
-  Widget _highlighted(String text, {FontWeight base = FontWeight.w500}) {
+  /// Owner 2026-12-06 (mockup-text-colors-v2): a recent's name and clock
+  /// are black; its address and km dark grey.
+  static const Color _recentTop = Color(0xFF000000);
+  static const Color _recentBottom = Color(0xFF3F3F3F);
+
+  Widget _highlighted(
+    String text, {
+    FontWeight base = FontWeight.w500,
+    Color colour = _RoutePickerPageState._ink,
+  }) {
     final range = matchRange(text, _query);
     if (range == null) {
       return Text(
         text,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: _t(16, weight: base),
+        style: _t(16, weight: base, color: colour),
       );
     }
     final (start, end) = range;
     return Text.rich(
       TextSpan(
-        style: _t(16, weight: base),
+        style: _t(16, weight: base, color: colour),
         children: [
           TextSpan(text: text.substring(0, start)),
           TextSpan(
@@ -46,6 +55,7 @@ extension _RoutePickerRows on _RoutePickerPageState {
     String? km,
     required VoidCallback onTap,
     bool last = false,
+    Color lowColour = _RoutePickerPageState._muted,
   }) => Semantics(
     button: true,
     excludeSemantics: true,
@@ -53,20 +63,21 @@ extension _RoutePickerRows on _RoutePickerPageState {
     onTap: onTap,
     child: _row(
       key: key,
-      leading: _kmColumn(leading, km),
+      leading: _kmColumn(leading, km, lowColour),
       leadingWidth: 48,
       title: KeyedSubtree(
         key: const ValueKey('route-picker-row-title'),
         child: title,
       ),
       subtitle: address,
+      subtitleColour: lowColour,
       onTap: onTap,
       last: last,
     ),
   );
 
   /// The icon with its km centred under it (nothing under it without km).
-  Widget _kmColumn(Widget icon, String? km) => Column(
+  Widget _kmColumn(Widget icon, String? km, Color colour) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
       KeyedSubtree(key: const ValueKey('route-picker-row-icon'), child: icon),
@@ -78,11 +89,7 @@ extension _RoutePickerRows on _RoutePickerPageState {
             km,
             maxLines: 1,
             softWrap: false,
-            style: _t(
-              12,
-              weight: FontWeight.w400,
-              color: _RoutePickerPageState._muted,
-            ),
+            style: _t(12, weight: FontWeight.w400, color: colour),
           ),
         ),
       ],
@@ -90,13 +97,17 @@ extension _RoutePickerRows on _RoutePickerPageState {
   );
 
   /// A recent's name in bold, or with the typed part marked.
-  Widget _placeTitle(String name, {bool highlight = false}) => highlight
-      ? _highlighted(name, base: FontWeight.w600)
+  Widget _placeTitle(
+    String name, {
+    bool highlight = false,
+    Color colour = _RoutePickerPageState._ink,
+  }) => highlight
+      ? _highlighted(name, base: FontWeight.w600, colour: colour)
       : Text(
           name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: _t(16, weight: FontWeight.w600),
+          style: _t(16, weight: FontWeight.w600, color: colour),
         );
 
   /// A recent row (before typing, or a typed match).
@@ -112,11 +123,12 @@ extension _RoutePickerRows on _RoutePickerPageState {
       leading: const AppIconAsset(
         AppAssets.solarClock,
         size: 24,
-        color: _RoutePickerPageState._muted,
+        color: _recentTop,
       ),
       name: name,
       address: address,
-      title: _placeTitle(name, highlight: typed),
+      title: _placeTitle(name, highlight: typed, colour: _recentTop),
+      lowColour: _recentBottom,
       km: _recentKm(recent),
       onTap: () => _choose(recent),
       last: last,
@@ -161,6 +173,7 @@ extension _RoutePickerRows on _RoutePickerPageState {
     String subtitle = '',
     String? trailing,
     Color iconColor = _RoutePickerPageState._muted,
+    Color subtitleColour = _RoutePickerPageState._muted,
     VoidCallback? onTap,
     bool last = false,
   }) {
@@ -199,7 +212,7 @@ extension _RoutePickerRows on _RoutePickerPageState {
                       style: _t(
                         14,
                         weight: FontWeight.w400,
-                        color: _RoutePickerPageState._muted,
+                        color: subtitleColour,
                       ),
                     ),
                   ],

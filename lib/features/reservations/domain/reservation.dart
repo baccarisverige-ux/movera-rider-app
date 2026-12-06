@@ -168,7 +168,12 @@ class ReservationDraft {
     this.walletFirst = true,
     this.agreedQuoteId,
     this.priceAccepted = false,
+    this.guestName,
   });
+
+  /// v0.18.205 (contract.json#guestBooking): who rides when not the
+  /// account holder, sent as `guestName`; null = the holder.
+  final String? guestName;
 
   /// Fix job 5 (contract v0.18.33, owner Q6): the rider's per-ride wallet
   /// switch, sent as `walletFirst` (starts on).
