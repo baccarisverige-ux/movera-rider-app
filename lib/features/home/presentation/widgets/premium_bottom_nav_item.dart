@@ -17,6 +17,7 @@ class PremiumBottomNavItem extends StatelessWidget {
     this.floatingFraction = 0,
     this.hitSlop = 0,
     this.drawActiveBackground = true,
+    this.tintIcon = true,
   });
 
   static const Color _premiumInk = MoveraTokens.ink;
@@ -35,6 +36,9 @@ class PremiumBottomNavItem extends StatelessWidget {
   /// False when a sliding selection (the liquid glass capsule) is drawn
   /// behind the items instead of each active item's own grey pill.
   final bool drawActiveBackground;
+
+  /// False for an icon drawn in its own colours (the blue Account icon).
+  final bool tintIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -90,7 +94,7 @@ class PremiumBottomNavItem extends StatelessWidget {
                         child: AppIconAsset(
                           iconAsset,
                           size: ResSize.w * 22,
-                          color: color,
+                          color: tintIcon ? color : null,
                         ),
                       ),
                     ),
