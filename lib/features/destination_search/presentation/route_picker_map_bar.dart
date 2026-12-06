@@ -9,8 +9,18 @@ extension _RoutePickerMapBar on _RoutePickerPageState {
   static const Color _barGrey = Color(0xFFE2E4E6);
   static const Color _barInk = Color(0xFF000000);
 
+  /// Height the bar takes from the bottom of the body: 52 plus, with the
+  /// keyboard closed, the bottom safe area (home indicator) its grey runs
+  /// through. Content keeps this much room so it is never under the bar.
+  double _mapBarSpace() => 52 + MediaQuery.paddingOf(context).bottom;
+
+  /// Owner 2026-12-06: the bar is always shown. Closed, it sits at the
+  /// bottom, grey down through the safe area. Open, the Scaffold body ends
+  /// at the keyboard's top edge each frame (Flutter gets the inset per frame
+  /// during the iOS keyboard animation), so the bar rides on the keyboard
+  /// with no tween of its own.
   Widget? _mapBar() {
-    if (MediaQuery.viewInsetsOf(context).bottom <= 0) return null;
+    final safe = MediaQuery.paddingOf(context).bottom;
     final label = context.l10n.chooseOnMapBar;
     return Positioned(
       left: 0,
@@ -26,7 +36,8 @@ extension _RoutePickerMapBar on _RoutePickerPageState {
           behavior: HitTestBehavior.opaque,
           onTap: _pickOnMap,
           child: Container(
-            height: 52,
+            height: 52 + safe,
+            padding: EdgeInsets.only(bottom: safe),
             decoration: const BoxDecoration(color: _barGrey),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
