@@ -125,7 +125,7 @@ extension _RoutePickerRows on _RoutePickerPageState {
 
   /// A typed search result with its own pin.
   Widget _suggestionRow(int i, PlaceSuggestion s) {
-    final km = s.distanceKm(widget.here);
+    final km = _roadKm(s.address, s.point);
     return _placeRow(
       key: ValueKey('route-picker-row-$i'),
       leading: const Icon(
@@ -143,12 +143,17 @@ extension _RoutePickerRows on _RoutePickerPageState {
 
   /// "1.4 km" from [RoutePickerPage.here], or null without both points.
   String? _recentKm(String address) {
-    final km = PlaceSuggestion(
-      title: address,
-      point: widget.recentPoints[address],
-    ).distanceKm(widget.here);
+    final km = _roadKm(address, widget.recentPoints[address]);
     return km == null ? null : formatDistanceKm(km);
   }
+
+  /// Step 5e: the approximate road km (what Choose your ride priced for
+  /// this place, else straight); no network call.
+  double? _roadKm(String address, GeoPoint? point) => approxRoadKm(
+    here: widget.here,
+    place: point,
+    saved: PlaceRoadRatioStore.shared.entryFor(address),
+  );
 
   Widget _row({
     Key? key,

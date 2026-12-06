@@ -13,6 +13,8 @@ import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/core/config/zone_settings.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/destination_search/application/compact_address.dart';
+import 'package:movera_rider/features/destination_search/data/place_road_ratio_store.dart';
+import 'package:movera_rider/features/destination_search/domain/approx_road_km.dart';
 import 'package:movera_rider/features/pickup/application/pickup_address.dart';
 import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
@@ -313,6 +315,12 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     super.initState();
     _pickupPoint = widget.here;
     unawaited(_loadMaxStops());
+    // Step 5e: the road km priced per place (prefs only, no network).
+    unawaited(
+      PlaceRoadRatioStore.shared.load().then((_) {
+        if (mounted) setState(() {});
+      }),
+    );
     if (widget.openWithNewStop &&
         widget.stopsSupported &&
         _stops.length < _maxStops) {
