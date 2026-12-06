@@ -143,8 +143,8 @@ class RoutePickerPage extends StatefulWidget {
   /// Header text; "Change route" while a ride is live.
   final String? pageTitle;
 
-  /// Step 3: the chips row; by default only in the new-booking flow (the
-  /// one caller without its own title).
+  /// Step 3: the chips row; round 2 (owner A): on by default in every
+  /// caller (Plan your ride, Change route, Adjust pickup).
   final bool? showPlaceChips;
 
   /// The driver is already at the pickup: it is shown but cannot change.
@@ -386,7 +386,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     }
   }
 
-  bool get _showChips => widget.showPlaceChips ?? widget.pageTitle == null;
+  bool get _showChips => widget.showPlaceChips ?? true;
 
   void _activate(String field, {int stop = -1}) {
     if (field == 'pickup' && widget.pickupLocked) return;
@@ -1013,11 +1013,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
                 style: _t(12.5, weight: FontWeight.w400, color: _muted),
               ),
             ),
-          if (_showChips && !typing)
-            Padding(
-              padding: const EdgeInsets.only(top: 2, bottom: 2),
-              child: _chipsRow(),
-            ),
+          if (_showChips && !typing) ?_chipsRow(),
         ],
       ),
     );

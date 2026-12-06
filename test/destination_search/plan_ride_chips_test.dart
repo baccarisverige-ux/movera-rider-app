@@ -4,7 +4,8 @@
 // white, same outline, Solar icon, no "+") and opens onSetFavourite; a
 // saved chip is a list pick on the ACTIVE field (Fix 1, Fable 2026-12-06). Other saved
 // places follow, only when they exist. The Set Home / Set Work list rows
-// are gone in every caller.
+// are gone in every caller. Round 2 (owner A): the same chips row on all
+// three screens.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -189,18 +190,21 @@ void main() {
       );
     });
 
-    testWidgets('no chips row in change route or adjust pickup', (
+    // Round 2 (owner 2026-12-06, A "Same chips on all 3"): was "no chips
+    // row in change route or adjust pickup".
+    testWidgets('chips row in change route and adjust pickup too', (
       tester,
     ) async {
       await pump(tester, title: 'Change route', locked: true, home: _home);
-      expect(_key('route-picker-chips'), findsNothing);
-      await pump(tester, title: 'Adjust pickup', field: 'pickup');
-      expect(_key('route-picker-chips'), findsNothing);
+      expect(_key('route-picker-chips'), findsOneWidget);
+      await pump(tester, title: 'Adjust pickup', field: 'pickup', home: _home);
+      expect(_key('route-picker-chips'), findsOneWidget);
     });
 
-    testWidgets('without chips, a saved Home stays a list row', (tester) async {
+    // Round 2: was "without chips, a saved Home stays a list row".
+    testWidgets('a saved Home is a chip, never a list row', (tester) async {
       await pump(tester, title: 'Change route', locked: true, home: _home);
-      expect(_key('route-picker-saved-home'), findsOneWidget);
+      expect(_key('route-picker-saved-home'), findsNothing);
       await pump(tester, home: _home);
       expect(_key('route-picker-saved-home'), findsNothing);
     });
