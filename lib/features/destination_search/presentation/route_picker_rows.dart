@@ -149,11 +149,8 @@ extension _RoutePickerRows on _RoutePickerPageState {
 
   /// Step 5e: the approximate road km (what Choose your ride priced for
   /// this place, else straight); no network call.
-  double? _roadKm(String address, GeoPoint? point) => approxRoadKm(
-    here: widget.here,
-    place: point,
-    saved: PlaceRoadRatioStore.shared.entryFor(address),
-  );
+  double? _roadKm(String address, GeoPoint? point) =>
+      placeRoadKm(here: widget.here, point: point, address: address);
 
   Widget _row({
     Key? key,
