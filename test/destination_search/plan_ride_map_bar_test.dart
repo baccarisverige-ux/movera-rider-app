@@ -52,9 +52,11 @@ void main() {
     return picks;
   }
 
-  testWidgets('keyboard closed: no bar', (t) async {
+  testWidgets('keyboard closed: the bar stays at the bottom', (t) async {
     await pump(t);
-    expect(_key('route-picker-map-bar'), findsNothing);
+    // Owner 2026-12-06: always shown (see map_bar_keyboard_gap_test.dart).
+    expect(_key('route-picker-map-bar'), findsOneWidget);
+    expect(t.getRect(_key('route-picker-map-bar')).bottom, 844);
   });
 
   testWidgets('keyboard open: full-width flat bar on top of it', (t) async {
@@ -62,7 +64,7 @@ void main() {
     final rect = t.getRect(_key('route-picker-map-bar'));
     expect(rect.left, 0);
     expect(rect.width, 390);
-    expect(rect.height, 52);
+    expect(rect.height, 40);
     expect(rect.bottom, 844 - 300);
     final box =
         t

@@ -1029,7 +1029,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
         split,
         ListView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          padding: EdgeInsets.fromLTRB(20, 4, 20, 24 + _mapBarSpace()),
           children: typing ? _whileTyping() : _beforeTyping(),
         ),
       ),
@@ -1046,12 +1046,29 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
       // the keyboard sampled it as grey. See-through only while it moves.
       child: AnimatedBuilder(
         animation: split?.animation ?? kAlwaysCompleteAnimation,
-        builder: (context, child) => Scaffold(
-          backgroundColor: split == null || split.animation.isCompleted
-              ? Colors.white
-              : Colors.transparent,
-          body: child,
-        ),
+        builder: (context, child) {
+          final open = split == null || split.animation.isCompleted;
+          // Owner 2026-12-06 (white gap under the Choose on map bar): the
+          // iOS keyboard has rounded top corners drawn inside its frame, so
+          // what is behind it shows there. While it is open, paint the
+          // full-screen Scaffold background the bar grey (opaque, so the
+          // glass keyboard still samples a light colour) and keep the page
+          // body white. The body ColoredBox is always in the tree so focus
+          // and state never reset when the keyboard toggles.
+          final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+          return Scaffold(
+            backgroundColor: !open
+                ? Colors.transparent
+                : keyboard
+                ? _RoutePickerMapBar._barGrey
+                : Colors.white,
+            body: ColoredBox(
+              key: const ValueKey('route-picker-body-white'),
+              color: open ? Colors.white : Colors.transparent,
+              child: child,
+            ),
+          );
+        },
         child: SafeArea(
           top: split == null,
           bottom: false,
@@ -1072,7 +1089,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
                 Positioned(
                   left: 20,
                   right: 20,
-                  bottom: MediaQuery.paddingOf(context).bottom + 16,
+                  bottom: _mapBarSpace() + 16,
                   child: SizedBox(
                     height: 54,
                     child: FilledButton(
