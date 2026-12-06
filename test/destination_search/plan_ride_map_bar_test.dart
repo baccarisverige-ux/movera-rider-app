@@ -64,7 +64,7 @@ void main() {
     final rect = t.getRect(_key('route-picker-map-bar'));
     expect(rect.left, 0);
     expect(rect.width, 390);
-    expect(rect.height, 52);
+    expect(rect.height, 40);
     expect(rect.bottom, 844 - 300);
     final box =
         t

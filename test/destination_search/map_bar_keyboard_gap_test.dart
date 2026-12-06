@@ -91,7 +91,7 @@ void main() {
     await pump(t, safe: 34);
     final r = t.getRect(bar);
     expect(r.bottom, 844); // grey reaches the bottom edge
-    expect(r.height, 52 + 34);
+    expect(r.height, 52 + 34); // closed: unchanged size
     expect(r.width, 390);
     final c = t.widget<Container>(
       find.descendant(of: bar, matching: find.byType(Container)).first,
@@ -102,6 +102,8 @@ void main() {
       find.descendant(of: bar, matching: find.byIcon(Icons.location_on)),
     );
     expect(pin.bottom, lessThanOrEqualTo(844 - 34));
+    // Closed: content centred in the 52 pt above the safe area.
+    expect(pin.center.dy, closeTo(r.top + 26, 1));
   });
 
   testWidgets('bar rides on the keyboard edge in every frame', (t) async {
@@ -137,5 +139,31 @@ void main() {
       );
       expect(s.position.pixels, s.position.maxScrollExtent);
     }
+  });
+
+  testWidgets('shorter bar, pin and text low near the keyboard edge', (
+    t,
+  ) async {
+    await pump(t, keyboard: 300);
+    final r = t.getRect(bar);
+    expect(r.height, 40);
+    final pin = t.getRect(
+      find.descendant(of: bar, matching: find.byIcon(Icons.location_on)),
+    );
+    expect(pin.bottom, greaterThanOrEqualTo(r.bottom - 8));
+    expect(pin.center.dy, greaterThan(r.center.dy));
+  });
+
+  testWidgets('size changes smoothly with the inset, no jump', (t) async {
+    await pump(t, safe: 34);
+    var last = t.getRect(bar).height;
+    for (var k = 2.0; k <= 300; k += 2) {
+      t.view.viewInsets = FakeViewPadding(bottom: k * 3);
+      await t.pump();
+      final h = t.getRect(bar).height;
+      expect((h - last).abs(), lessThanOrEqualTo(2.5), reason: 'inset $k');
+      last = h;
+    }
+    expect(last, 40);
   });
 }
