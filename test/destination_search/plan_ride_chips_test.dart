@@ -1,11 +1,11 @@
 // Plan your ride track A step 3 (Fable 2026-12-05, mockup v5): a sideways
 // chips row under the box, new booking only. Home and Work always show; an
-// unsaved one is lighter with "+" and opens onSetFavourite; a saved chip
-// fills the drop-off and finishes through _choose -> _finish. Other saved
+// unsaved one looks exactly like a saved one (owner 2026-12-06, option B:
+// white, same outline, Solar icon, no "+") and opens onSetFavourite; a
+// saved chip is a list pick on the ACTIVE field (Fix 1, Fable 2026-12-06). Other saved
 // places follow, only when they exist. The Set Home / Set Work list rows
 // are gone in every caller.
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -18,17 +18,10 @@ import 'package:movera_rider/shared/widgets/early_input_capture.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _ink = Color(0xFF1D252C);
-const _lighter = Color(0xFF5C656C);
 const _home = 'Klockarvägen 37, 151 62 Södertälje';
 const _work = 'Sveavägen 10, 111 57 Stockholm';
 
 Finder _key(String k) => find.byKey(ValueKey(k));
-
-double _lum(Color c) {
-  double ch(double v) =>
-      v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
-  return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b);
-}
 
 class _Run {
   final finished = <RoutePickerSelection>[];
@@ -54,6 +47,7 @@ void main() {
     List<String> stops = const [],
     String pickup = 'Sergels torg 1',
     String destination = '',
+    bool newStop = false,
     String? favouriteResult,
     Completer<Map<String, dynamic>?>? finish,
     double width = 390,
@@ -80,6 +74,7 @@ void main() {
           stopsSupported: true,
           pickupLocked: locked,
           initialField: field,
+          openWithNewStop: newStop,
           capture: EarlyInputCapture(),
           here: const GeoPoint(59.33, 18.06),
           homeAddress: home,
@@ -109,36 +104,64 @@ void main() {
       .style!
       .color!;
 
+  BoxDecoration pill(WidgetTester t, String chip) =>
+      t
+              .widget<Container>(
+                find
+                    .descendant(
+                      of: _key(chip),
+                      matching: find.byType(Container),
+                    )
+                    .first,
+              )
+              .decoration!
+          as BoxDecoration;
+
+  String field(WidgetTester t, String k) =>
+      t.widget<TextField>(_key(k)).controller!.text;
+
   group('presence and order', () {
-    testWidgets('nothing saved: lighter Home and Work only', (tester) async {
-      await pump(tester);
+    testWidgets('nothing saved: Home and Work look like saved chips', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        places: const [
+          SavedPlaceData(title: 'Gym', type: 'gym', address: 'Gymvägen 1'),
+        ],
+      );
       expect(_key('route-picker-chips'), findsOneWidget);
       expect(_key('route-picker-chip-home'), findsOneWidget);
       expect(_key('route-picker-chip-work'), findsOneWidget);
-      expect(_key('route-picker-chip-place-0'), findsNothing);
-      expect(labelColour(tester, 'route-picker-chip-home'), _lighter);
-      expect(labelColour(tester, 'route-picker-chip-work'), _lighter);
+      final saved = pill(tester, 'route-picker-chip-place-0');
       for (final c in ['home', 'work']) {
+        final k = 'route-picker-chip-$c';
+        expect(labelColour(tester, k), _ink);
+        final d = pill(tester, k);
+        expect(d.color, Colors.white);
+        expect(d.border, saved.border);
         expect(
           find.descendant(
-            of: _key('route-picker-chip-$c'),
+            of: _key(k),
             matching: find.byIcon(Icons.add_rounded),
           ),
-          findsOneWidget,
+          findsNothing,
         );
       }
     });
 
-    testWidgets('Home saved, Work not', (tester) async {
+    testWidgets('nothing saved: no place chips', (tester) async {
+      await pump(tester);
+      expect(_key('route-picker-chip-place-0'), findsNothing);
+    });
+
+    testWidgets('Home saved, Work not: same look', (tester) async {
       await pump(tester, home: _home);
       expect(labelColour(tester, 'route-picker-chip-home'), _ink);
-      expect(labelColour(tester, 'route-picker-chip-work'), _lighter);
+      expect(labelColour(tester, 'route-picker-chip-work'), _ink);
       expect(
-        find.descendant(
-          of: _key('route-picker-chip-home'),
-          matching: find.byIcon(Icons.add_rounded),
-        ),
-        findsNothing,
+        pill(tester, 'route-picker-chip-work').border,
+        pill(tester, 'route-picker-chip-home').border,
       );
     });
 
@@ -207,30 +230,74 @@ void main() {
       expect(run.finished.single.pickup, 'Sergels torg 1');
     });
 
-    testWidgets('from the pickup or a stop: pickup and stops unchanged', (
+    testWidgets('(a) new stop open: Home fills the stop, does not finish', (
       tester,
     ) async {
-      for (final from in ['pickup', 'stop']) {
-        final run = await pump(
-          tester,
-          home: _home,
-          field: from == 'pickup' ? 'pickup' : 'destination',
-          stops: const ['Hötorget 1'],
-        );
-        if (from == 'stop') {
-          await tester.tap(_key('route-picker-field-stop-0'));
-          await tester.pumpAndSettle();
-        }
-        await tester.tap(_key('route-picker-chip-home'));
-        await tester.pumpAndSettle();
-        expect(run.finished, hasLength(1), reason: from);
-        expect(run.finished.single.destination, _home);
-        expect(run.finished.single.pickup, 'Sergels torg 1');
-        expect(run.finished.single.stops, ['Hötorget 1']);
-      }
+      final run = await pump(
+        tester,
+        home: _home,
+        destination: 'Odenplan 2',
+        newStop: true,
+      );
+      await tester.tap(_key('route-picker-chip-home'));
+      await tester.pumpAndSettle();
+      expect(run.finished, isEmpty);
+      expect(field(tester, 'route-picker-field-stop-0'), _home);
+      expect(field(tester, 'route-picker-field-destination'), 'Odenplan 2');
     });
 
-    testWidgets('an empty stop row is left out (as _finish does today)', (
+    testWidgets('(b) stop row tapped, then Home: fills the stop only', (
+      tester,
+    ) async {
+      final run = await pump(
+        tester,
+        home: _home,
+        destination: 'Odenplan 2',
+        stops: const ['Hötorget 1'],
+      );
+      await tester.tap(_key('route-picker-field-stop-0'));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('route-picker-chip-home'));
+      await tester.pumpAndSettle();
+      expect(run.finished, isEmpty);
+      expect(field(tester, 'route-picker-field-stop-0'), _home);
+      expect(field(tester, 'route-picker-field-destination'), 'Odenplan 2');
+    });
+
+    testWidgets('(c) pickup active, no drop-off: Home is the pickup', (
+      tester,
+    ) async {
+      final run = await pump(tester, home: _home, field: 'pickup');
+      await tester.tap(_key('route-picker-chip-home'));
+      await tester.pumpAndSettle();
+      expect(run.finished, isEmpty);
+      expect(field(tester, 'route-picker-field-pickup'), _home);
+      expect(field(tester, 'route-picker-field-destination'), '');
+      final dest = tester.widget<TextField>(
+        _key('route-picker-field-destination'),
+      );
+      expect(dest.focusNode!.hasFocus, isTrue);
+    });
+
+    testWidgets('pickup active, drop-off filled: Home is the pickup, finish', (
+      tester,
+    ) async {
+      final run = await pump(
+        tester,
+        home: _home,
+        field: 'pickup',
+        destination: 'Odenplan 2',
+        stops: const ['Hötorget 1'],
+      );
+      await tester.tap(_key('route-picker-chip-home'));
+      await tester.pumpAndSettle();
+      expect(run.finished, hasLength(1));
+      expect(run.finished.single.pickup, _home);
+      expect(run.finished.single.destination, 'Odenplan 2');
+      expect(run.finished.single.stops, ['Hötorget 1']);
+    });
+
+    testWidgets('drop-off active: an empty stop row is left out', (
       tester,
     ) async {
       final run = await pump(tester, home: _home, stops: const ['']);
@@ -296,22 +363,18 @@ void main() {
         expect(run.favourites, [target]);
         expect(labelColour(tester, 'route-picker-chip-$target'), _ink);
         expect(run.finished, isEmpty);
-        expect(
-          tester
-              .widget<TextField>(_key('route-picker-field-destination'))
-              .controller!
-              .text,
-          'Odenplan 2',
-        );
+        expect(field(tester, 'route-picker-field-destination'), 'Odenplan 2');
       });
     }
 
-    testWidgets('cancelled: the chip stays lighter', (tester) async {
+    testWidgets('cancelled: the chip looks the same, nothing booked', (
+      tester,
+    ) async {
       final run = await pump(tester);
       await tester.tap(_key('route-picker-chip-home'));
       await tester.pumpAndSettle();
       expect(run.favourites, ['home']);
-      expect(labelColour(tester, 'route-picker-chip-home'), _lighter);
+      expect(labelColour(tester, 'route-picker-chip-home'), _ink);
       expect(run.finished, isEmpty);
     });
   });
@@ -351,10 +414,33 @@ void main() {
       }
     });
 
-    testWidgets('the lighter label meets 4.5:1 on white', (tester) async {
-      await pump(tester);
-      final c = labelColour(tester, 'route-picker-chip-home');
-      expect(1.05 / (_lum(c) + 0.05), greaterThanOrEqualTo(4.5));
+    testWidgets('each chip is a button with a tap action', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pump(
+        tester,
+        home: _home,
+        places: const [
+          SavedPlaceData(title: 'Mamma', type: 'mamma', address: 'Mor 2'),
+        ],
+      );
+      for (final (k, label) in [
+        ('home', 'Home, ${'Klockarvägen 37'}'),
+        ('work', 'Add Work'),
+        ('place-0', 'Mamma'),
+      ]) {
+        final node = tester.getSemantics(_key('route-picker-chip-$k'));
+        expect(node.label, startsWith(label), reason: k);
+        expect(
+          node,
+          matchesSemantics(
+            isButton: true,
+            hasTapAction: true,
+            label: node.label,
+          ),
+          reason: k,
+        );
+      }
+      handle.dispose();
     });
 
     testWidgets('spoken labels', (tester) async {

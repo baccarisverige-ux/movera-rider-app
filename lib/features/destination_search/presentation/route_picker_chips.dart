@@ -3,13 +3,10 @@ part of 'route_picker_page.dart';
 /// Plan your ride step 3 (Fable 2026-12-05, mockup v5): the chips row
 /// under the box, new booking only. Order: the "For me" slot (track B, no
 /// space yet), Home, Work, then the other saved places. An unsaved Home or
-/// Work is lighter with a "+" and opens onSetFavourite; a saved chip fills
-/// the drop-off and goes on through _choose -> _finish.
+/// Work looks exactly like a saved one (owner 2026-12-06, option B) and
+/// opens onSetFavourite; a saved chip is a list pick on the active field.
 extension _RoutePickerChips on _RoutePickerPageState {
-  /// Lighter chip text: #5C656C is 5.9:1 on white.
-  static const Color _lighterInk = _RoutePickerPageState._muted;
   static const Color _chipLine = Color(0xFFE3E6E8);
-  static const Color _lighterFill = Color(0xFFF3F5F6);
 
   Widget _chipsRow() {
     final chips = <Widget>[
@@ -59,15 +56,15 @@ extension _RoutePickerChips on _RoutePickerPageState {
           : target == 'home'
           ? context.l10n.spAddHome
           : context.l10n.spAddWork,
-      lighter: !saved,
       onTap: saved ? () => _chooseChip(value) : () => _setFavourite(target),
     );
   }
 
-  /// Whichever field was active, a saved place is the drop-off.
+  /// Fix 1 (Fable 2026-12-06): a chip is the same as its list row; it
+  /// fills the ACTIVE field (drop-off: finish; stop: then the drop-off;
+  /// pickup: finish only when a drop-off is there).
   void _chooseChip(String address) {
     if (_finishing) return;
-    if (_active != 'destination') _activate('destination');
     unawaited(_choose(address));
   }
 
@@ -77,14 +74,14 @@ extension _RoutePickerChips on _RoutePickerPageState {
     required String label,
     required String spoken,
     required VoidCallback onTap,
-    bool lighter = false,
   }) {
-    final colour = lighter ? _lighterInk : _RoutePickerPageState._ink;
+    const colour = _RoutePickerPageState._ink;
     return Semantics(
       key: key,
       button: true,
       label: spoken,
       excludeSemantics: true,
+      onTap: onTap,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(22),
@@ -96,17 +93,13 @@ extension _RoutePickerChips on _RoutePickerPageState {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(
-                color: lighter ? _lighterFill : Colors.white,
+                color: Colors.white,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: lighter ? _lighterFill : _chipLine),
+                border: Border.all(color: _chipLine),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (lighter) ...[
-                    Icon(Icons.add_rounded, size: 16, color: colour),
-                    const SizedBox(width: 2),
-                  ],
                   AppIconAsset(icon, size: 16, color: colour),
                   const SizedBox(width: 6),
                   Flexible(
