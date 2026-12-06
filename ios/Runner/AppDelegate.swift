@@ -72,8 +72,11 @@ final class MoveraContactNamePicker: NSObject, CNContactPickerDelegate {
   }
 
   private func pick(_ result: @escaping FlutterResult) {
-    guard pending == nil,
-      let root = UIApplication.shared.connectedScenes
+    // Fable G2: a picker closed by a swipe may never call the cancel
+    // callback; a new pick first answers that old one with nil.
+    pending?(nil)
+    pending = nil
+    guard let root = UIApplication.shared.connectedScenes
         .compactMap({ ($0 as? UIWindowScene)?.keyWindow?.rootViewController }).first
     else { return result(nil) }
     var top = root

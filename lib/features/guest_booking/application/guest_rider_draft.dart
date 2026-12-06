@@ -35,6 +35,28 @@ class GuestRiderDraft extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Fable G1 (b): the zone's `features.guestBooking` as last read (Home
+  /// reads it each time Plan your ride opens); off until read. Off = no
+  /// guestName is sent, whatever the draft holds.
+  bool featureOn = false;
+
+  /// The name for the POST /trips body: the guest only while the zone's
+  /// switch is on at send time; else null (the holder rides).
+  String? get nameToSend => featureOn ? _name : null;
+
+  /// Fable G1 (a): one booking flow from Home (Plan your ride, now or
+  /// later, and Choose your ride). A new booking starts as Me, and leaving
+  /// the flow back to Home (abandoned, or failed and dropped) forgets the
+  /// guest. A booked ride has already read its name by then.
+  Future<T> bookingFlow<T>(Future<T> Function() flow) async {
+    clear();
+    try {
+      return await flow();
+    } finally {
+      clear();
+    }
+  }
+
   /// Back to Me and nothing remembered.
   void clear() {
     final had = _name != null || _offered != null;

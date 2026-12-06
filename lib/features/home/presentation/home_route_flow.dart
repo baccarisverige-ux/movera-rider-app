@@ -629,10 +629,11 @@ extension _HomeRouteFlow on _HomeState {
           return _placeOrNull(target == 'home' ? _homeAddress : _workAddress);
         },
         // Guest booking R2: "For me" in the new booking (now and later).
-        guestBooking: AppScope.instance.riderConfig.current().then(
-          guestBookingOn,
-          onError: (Object _) => false,
-        ),
+        // Fable G1 (b): the same answer gates guestName at send time.
+        guestBooking: AppScope.instance.riderConfig
+            .current()
+            .then(guestBookingOn, onError: (Object _) => false)
+            .then((on) => GuestRiderDraft.instance.featureOn = on),
         onPickOnMap: ({required pickup, required address}) async {
           final result = await _openPickupMapPicker(
             address,
