@@ -28,7 +28,8 @@ extension _HomeRoutes on _HomeState {
     if (_routeFlowOpen) return;
     _routeFlowOpen = true;
     try {
-      await flow();
+      // Fable G1 (a): each flow is a new booking; its guest ends with it.
+      await GuestRiderDraft.instance.bookingFlow(flow);
     } finally {
       _routeFlowOpen = false;
       if (mounted) {

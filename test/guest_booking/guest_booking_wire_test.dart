@@ -33,12 +33,14 @@ void main() {
     RideSnapshotStore.epoch = 0;
     FindingDriverController.active = null;
     GuestRiderDraft.instance.clear();
+    GuestRiderDraft.instance.featureOn = true;
     GuestNames.instance.clearForTest();
     AppScope.instance.ride
       ..rideId = null
       ..status = RideStatus.idle;
   });
   tearDown(() {
+    GuestRiderDraft.instance.featureOn = false;
     AppScope.instance.ride.restoreFromBackend(RideStatus.idle);
     AppScope.instance.ride.rideId = null;
   });

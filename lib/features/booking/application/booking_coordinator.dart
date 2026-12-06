@@ -466,7 +466,7 @@ class BookingCoordinator {
   }) async {
     // v0.18.205 (guest booking R1/R9): read once; a retry resends the
     // first body, so the same name goes under the same key.
-    final guestName = GuestRiderDraft.instance.name;
+    final guestName = GuestRiderDraft.instance.nameToSend;
     final baseIntent = jsonEncode(<String, Object?>{
       'pickupAddress': pickupAddress,
       'destinationAddress': destinationAddress,
@@ -905,7 +905,7 @@ class BookingCoordinator {
     // draft is forgotten, so the next booking starts as Me.
     GuestNames.instance.remember(id, guestName);
     GuestNames.instance.readTrip(_created(json));
-    if (guestName != null) GuestRiderDraft.instance.clear();
+    GuestRiderDraft.instance.clear();
 
     // R-O2: known before a race-losing duplicate is stood down below.
     AppScope.instance.ride.observeProjection(json);

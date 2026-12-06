@@ -21,7 +21,10 @@ object ContactNamePicker {
     fun register(engine: FlutterEngine, activity: Activity) {
         MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             if (call.method != "pick") return@setMethodCallHandler result.notImplemented()
-            if (pending != null) return@setMethodCallHandler result.success(null)
+            // Fable G2: a pick whose result never came back must not block every later pick;
+            // a new pick first answers the old one with null.
+            pending?.success(null)
+            pending = null
             try {
                 pending = result
                 activity.startActivityForResult(

@@ -140,7 +140,7 @@ class ScheduledRideBooking {
         agreedQuoteId: agreedQuoteId,
         priceAccepted: priceAccepted,
         // v0.18.205 guest booking: this booking's guest only.
-        guestName: GuestRiderDraft.instance.name,
+        guestName: GuestRiderDraft.instance.nameToSend,
       ),
     );
   }
