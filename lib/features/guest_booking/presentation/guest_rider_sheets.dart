@@ -3,9 +3,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
-import 'package:movera_rider/features/guest_booking/data/contact_name_picker.dart';
+import 'package:movera_rider/features/guest_booking/application/contact_name_picker.dart';
 import 'package:movera_rider/features/guest_booking/domain/guest_name.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 
@@ -19,10 +20,6 @@ const _error = Color(0xFFB3261E);
 
 TextStyle _t(double size, {FontWeight w = FontWeight.w500, Color c = _ink}) =>
     GoogleFonts.poppins(fontSize: size, fontWeight: w, color: c);
-
-ShapeBorder get _sheetShape => const RoundedRectangleBorder(
-  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-);
 
 Widget _handle() => Center(
   child: Container(
@@ -75,11 +72,8 @@ String? _holderInitial() {
 /// without Done changes nothing.
 Future<void> showWhoIsRidingSheet(BuildContext context) async {
   final draft = GuestRiderDraft.instance;
-  final result = await showModalBottomSheet<_WhoResult>(
+  final result = await MoveraSheet.show<_WhoResult>(
     context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.white,
-    shape: _sheetShape,
     builder: (_) => _WhoIsRidingSheet(
       chosen: draft.name,
       offered: draft.offered,
@@ -237,12 +231,8 @@ class _WhoIsRidingSheetState extends State<_WhoIsRidingSheet> {
 Future<String?> showAddSomeoneSheet(
   BuildContext context, {
   ContactNamePicker contacts = const ContactNamePicker(),
-}) => showModalBottomSheet<String>(
+}) => MoveraSheet.show<String>(
   context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  backgroundColor: Colors.white,
-  shape: _sheetShape,
   builder: (_) => _AddSomeoneSheet(contacts: contacts),
 );
 
@@ -328,9 +318,9 @@ class _AddSomeoneSheetState extends State<_AddSomeoneSheet> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final valid = _valid;
-    return Padding(
-      // Above the keyboard.
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    // MoveraSheet keeps the sheet above the keyboard.
+    return SafeArea(
+      top: false,
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(

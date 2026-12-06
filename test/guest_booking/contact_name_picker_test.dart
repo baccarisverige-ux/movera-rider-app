@@ -3,7 +3,7 @@
 // permission on either platform.
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:movera_rider/features/guest_booking/data/contact_name_picker.dart';
+import 'package:movera_rider/features/guest_booking/application/contact_name_picker.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

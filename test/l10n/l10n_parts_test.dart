@@ -131,18 +131,20 @@ void main() {
     // Owner 2026-12-03 (Movera Race, one game in the card): + the drive_games
     // area (raceName, raceClose and 6 driveGame* texts); - the 7 parkGame*
     // texts of the old Movera Park game (deleted, owner asked).
+    // v0.18.205 guest booking (owner 2026-12-06, mockup v8): + the
+    // guest_booking area (11 texts); #759 round 2: + chooseOnMapBar (search).
     const before = {
       'en': (
-        'a469f7a4edea712151a94b72d00d7b6ec1c039ec8d576b420837ed032af4b825',
-        2678,
+        '92014edd194ac535bd2651e94b31149142475fcf79ce43db1337936eb4beea0d',
+        2702,
       ),
       'fr': (
-        'da9ef824ddf88397df5bfde97abbe69918ed7f59d341aeab6bfb4bc1603e62f6',
-        1996,
+        '104d1fd1b01242b3cb522217a8cd577e9e8b34ef4e64b810c11989b104f8f2cd',
+        2008,
       ),
       'sv': (
-        'd51abc2b576f30b6167ce35e2593f0ca3b9d813b79ea2eeb9b78e171fe67b87d',
-        1996,
+        '2052b745c0fe8e03a7e9150bce17219c1af9954095c5279de9defb7d344c4129',
+        2008,
       ),
     };
     for (final lang in _langs) {

@@ -13,7 +13,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
-import 'package:movera_rider/features/guest_booking/data/contact_name_picker.dart';
+import 'package:movera_rider/features/guest_booking/application/contact_name_picker.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/early_input_capture.dart';
 import 'package:shared_preferences/shared_preferences.dart';
