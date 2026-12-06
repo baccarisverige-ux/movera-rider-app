@@ -1,4 +1,5 @@
 import 'package:movera_rider/core/contracts/category_ids.dart';
+import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/core/contracts/matched_driver.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/contracts/raise_limit.dart';
@@ -32,6 +33,8 @@ abstract final class RideProjection {
   }) {
     // tripId is canonical; id / rideId are legacy aliases (contract v0.3.0).
     final id = _string(ride['tripId'] ?? ride['id'] ?? ride['rideId']);
+    // v0.18.205 guest booking R6: memory only, never in the snapshot.
+    GuestNames.instance.readTrip(ride);
     final status = RideStatusWire.fromProjection(ride);
     final pickup = _place(ride, 'pickup');
     // rider-r4-1: openapi TripProjection names it `dropoff: Place`;

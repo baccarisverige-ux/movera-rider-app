@@ -2047,6 +2047,55 @@
   "favouriteDriverTitle": "Save as a favourite driver",
   "favouriteDriverHelp": "Your booked rides can go to your favourite drivers first.",
   "favouriteDriverFailed": "Couldn't save. Check your connection and try again.",
+  "guestForMe": "For me",
+  "@guestForMe": {
+    "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): the pill first in the Plan your ride chips row"
+  },
+  "guestForName": "For {name}",
+  "@guestForName": {
+    "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): the pill once a guest rides; {name} = the guest's first name",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "guestWhoIsRiding": "Who is riding?",
+  "@guestWhoIsRiding": {
+    "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): title of the sheet the pill opens"
+  },
+  "guestMe": "Me",
+  "@guestMe": {
+    "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): the account holder in Who is riding?"
+  },
+  "guestAddSomeone": "Add someone",
+  "@guestAddSomeone": {
+    "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): row in Who is riding? and title of its sheet"
+  },
+  "guestChooseContacts": "Choose from contacts",
+  "@guestChooseContacts": {
+    "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): card on top of Add someone; opens the phone's own contact picker"
+  },
+  "guestOptional": "(optional)",
+  "@guestOptional": {
+    "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): after the Last name label"
+  },
+  "guestDriverNote": "The driver sees this name. Calls and messages from the driver still come to you.",
+  "@guestDriverNote": {
+    "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): note under the name fields"
+  },
+  "guestAddRider": "Add rider",
+  "@guestAddRider": {
+    "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): black button of Add someone"
+  },
+  "guestInvalidName": "Letters only, 2 to 40.",
+  "@guestInvalidName": {
+    "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): the one short line under the field for a name the contract refuses (owner to confirm)"
+  },
+  "guestTag": "Guest",
+  "@guestTag": {
+    "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): after the guest's name on the ride screens: 'Ali Omar · Guest'"
+  },
   "termRequestEnded": "REQUEST ENDED",
   "termNoDriverFound": "No driver found",
   "termNoDriverFoundBody": "No driver accepted this request, so the ride did not start. You can search again for the same ride or go back to Home.",
@@ -4293,6 +4342,8 @@
   "@searchStepNoDriverFound": {"description": "v0.18.39 §63 (P17): a booked ride the server ended with no driver at pickup + 15 min; no fee"},
   "dropoffTooClose": "Drop-off is too close to pickup",
   "@dropoffTooClose": {"description": "v0.18.44 §67 (same-address fix, boss answer decisions/driver-g15.md): the server refused the quote with dropoff_too_close (drop-off closer than the zone's minTripMeters, default 300 m); the rider stays on the destination step"},
+  "chooseOnMapBar": "Choose on map",
+  "@chooseOnMapBar": {"description": "#759 round 2 (owner 2026-12-06, mockup-choose-on-map-v6 A): the bar on top of the keyboard on Plan your ride; opens Choose on map for the focused field"},
   "scSearchingTitle": "Looking for your driver",
   "@scSearchingTitle": {
     "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.searchingTitle (owner 2026-11-29 mockup-v1 \"Everything now\")."

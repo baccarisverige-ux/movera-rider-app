@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
@@ -7,6 +8,7 @@ import 'package:movera_rider/core/contracts/category_ids.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/core/maps/quoted_route.dart';
+import 'package:movera_rider/features/destination_search/data/place_road_ratio_store.dart';
 import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
@@ -262,6 +264,8 @@ class ApiQuoteRepository implements QuoteRepository {
           walletDebt: found.walletDebt,
           // v0.18.163 (contract.json#liveTraffic.rider): the trip time.
           tripSeconds: found.tripSeconds,
+          // Plan your ride step 5a: the road distance travels too.
+          tripMeters: found.tripMeters,
           routePolyline: found.routePolyline,
           // route-eta-2026-12-01: the server's pickup time travels too.
           pickupEtaSeconds: found.pickupEtaSeconds,
@@ -365,7 +369,41 @@ class ApiQuoteRepository implements QuoteRepository {
     // line) must not keep drawing an older Google line of the same trip.
     // v0.18.169: a line that does not decode is dropped the same way.
     if (!googleLine) QuotedRoutes.forget(waypoints, ticket: ticket);
+    if (keep) _rememberRoad(body, quotes.values);
     return quotes;
+  }
+
+  /// Plan your ride step 5c: a trip with no stops keeps the road metres it
+  /// was priced on, per drop-off address. Write only; Choose your ride
+  /// never reads it.
+  static void _rememberRoad(
+    Map<String, dynamic> body,
+    Iterable<RideQuote> quotes,
+  ) {
+    final stops = body['stops'];
+    if (stops is List && stops.isNotEmpty) return;
+    final road = quotes
+        .map((q) => q.tripMeters ?? 0)
+        .firstWhere((m) => m > 0, orElse: () => 0);
+    final (pickup, dropoff) = (body['pickup'], body['dropoff']);
+    if (road <= 0 || pickup is! Map || dropoff is! Map) return;
+    final address = dropoff['address'];
+    GeoPoint? at(Map place) => place['lat'] is num && place['lng'] is num
+        ? GeoPoint(
+            (place['lat'] as num).toDouble(),
+            (place['lng'] as num).toDouble(),
+          )
+        : null;
+    final (from, to) = (at(pickup), at(dropoff));
+    if (address is! String || from == null || to == null) return;
+    unawaited(
+      PlaceRoadRatioStore.shared.record(
+        address: address,
+        from: from,
+        to: to,
+        roadMeters: road,
+      ),
+    );
   }
 
   /// A contract `Quote` as a [RideQuote] keyed by its canonical category,
@@ -427,6 +465,11 @@ class ApiQuoteRepository implements QuoteRepository {
       // price used (live traffic); absent from an older server.
       tripSeconds: switch (map['tripSeconds']) {
         final num s when s.isFinite && s >= 0 => s.round(),
+        _ => null,
+      },
+      // v0.18.163: the road distance this price used (Plan your ride km).
+      tripMeters: switch (map['tripMeters']) {
+        final num m when m.isFinite && m >= 0 => m.round(),
         _ => null,
       },
       // route-eta-2026-12-01: the nearest available driver's pickup time.

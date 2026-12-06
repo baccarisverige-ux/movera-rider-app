@@ -736,6 +736,17 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'favouriteDriverTitle': l.favouriteDriverTitle,
   'favouriteDriverHelp': l.favouriteDriverHelp,
   'favouriteDriverFailed': l.favouriteDriverFailed,
+  'guestForMe': l.guestForMe,
+  'guestForName': l.guestForName('<name>'),
+  'guestWhoIsRiding': l.guestWhoIsRiding,
+  'guestMe': l.guestMe,
+  'guestAddSomeone': l.guestAddSomeone,
+  'guestChooseContacts': l.guestChooseContacts,
+  'guestOptional': l.guestOptional,
+  'guestDriverNote': l.guestDriverNote,
+  'guestAddRider': l.guestAddRider,
+  'guestInvalidName': l.guestInvalidName,
+  'guestTag': l.guestTag,
   'termRequestEnded': l.termRequestEnded,
   'termNoDriverFound': l.termNoDriverFound,
   'termNoDriverFoundBody': l.termNoDriverFoundBody,
@@ -1791,6 +1802,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'searchStepNoDriverNearby': l.searchStepNoDriverNearby,
   'searchStepNoDriverFound': l.searchStepNoDriverFound,
   'dropoffTooClose': l.dropoffTooClose,
+  'chooseOnMapBar': l.chooseOnMapBar,
   'scSearchingTitle': l.scSearchingTitle,
   'scSearchingSub': l.scSearchingSub,
   'scSearchingEdit': l.scSearchingEdit,
@@ -2136,6 +2148,7 @@ const messagePlaceholders = <String, List<String>>{
   'retryMinutes': [],
   'outstandingInCurrency': ['amount', 'currency'],
   'refundedToWallet': ['amount'],
+  'guestForName': ['name'],
   'termsFreeWait': ['free', 'perMin'],
   'termsNoShow': ['noShowAfter', 'noShowFee'],
   'termsBookedIncludedWaiting': ['minutes'],
@@ -3777,6 +3790,28 @@ class _Exhaustive implements AppLocalizations {
   String get favouriteDriverHelp => '';
   @override
   String get favouriteDriverFailed => '';
+  @override
+  String get guestForMe => '';
+  @override
+  String guestForName(String name) => '';
+  @override
+  String get guestWhoIsRiding => '';
+  @override
+  String get guestMe => '';
+  @override
+  String get guestAddSomeone => '';
+  @override
+  String get guestChooseContacts => '';
+  @override
+  String get guestOptional => '';
+  @override
+  String get guestDriverNote => '';
+  @override
+  String get guestAddRider => '';
+  @override
+  String get guestInvalidName => '';
+  @override
+  String get guestTag => '';
   @override
   String get termRequestEnded => '';
   @override
@@ -5887,6 +5922,8 @@ class _Exhaustive implements AppLocalizations {
   String get searchStepNoDriverFound => '';
   @override
   String get dropoffTooClose => '';
+  @override
+  String get chooseOnMapBar => '';
   @override
   String get scSearchingTitle => '';
   @override

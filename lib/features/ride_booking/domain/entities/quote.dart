@@ -22,6 +22,7 @@ class RideQuote {
     this.pickupAt,
     this.samePointWarning,
     this.tripSeconds,
+    this.tripMeters,
     this.routePolyline,
     this.pickupEtaSeconds,
     this.availability,
@@ -71,6 +72,11 @@ class RideQuote {
   /// traffic), shown instead of the app's own straight-line minutes. Null
   /// from an older server (then the app's estimate).
   final int? tripSeconds;
+
+  /// v0.18.163 (contract.json#liveTraffic.quote): the road distance this
+  /// price used, metres; null from an older server. Plan your ride step 5
+  /// keeps it per place for the approximate km of its rows.
+  final int? tripMeters;
 
   /// v0.18.167 (contract.json#googleRouteLine): the Google encoded polyline
   /// the server priced this quote on; only when its routeSource is google,

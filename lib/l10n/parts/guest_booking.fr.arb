@@ -1,0 +1,13 @@
+{
+  "guestForMe": "Pour moi",
+  "guestForName": "Pour {name}",
+  "guestWhoIsRiding": "Qui voyage ?",
+  "guestMe": "Moi",
+  "guestAddSomeone": "Ajouter quelqu’un",
+  "guestChooseContacts": "Choisir dans les contacts",
+  "guestOptional": "(facultatif)",
+  "guestDriverNote": "Le chauffeur voit ce nom. Les appels et messages du chauffeur vous parviennent toujours.",
+  "guestAddRider": "Ajouter le passager",
+  "guestInvalidName": "Lettres uniquement, de 2 à 40.",
+  "guestTag": "Invité"
+}

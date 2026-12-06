@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
@@ -59,6 +60,8 @@ class ScheduledRideCheckout {
       parentReservationId: parentReservationId,
       timeZone: zone,
       stops: stops,
+      // v0.18.205 guest booking: this booking's guest only.
+      guestName: GuestRiderDraft.instance.name,
     );
   }
 

@@ -1,0 +1,13 @@
+{
+  "guestForMe": "För mig",
+  "guestForName": "För {name}",
+  "guestWhoIsRiding": "Vem åker?",
+  "guestMe": "Jag",
+  "guestAddSomeone": "Lägg till någon",
+  "guestChooseContacts": "Välj från kontakter",
+  "guestOptional": "(valfritt)",
+  "guestDriverNote": "Föraren ser det här namnet. Samtal och meddelanden från föraren kommer fortfarande till dig.",
+  "guestAddRider": "Lägg till resenär",
+  "guestInvalidName": "Bara bokstäver, 2 till 40.",
+  "guestTag": "Gäst"
+}

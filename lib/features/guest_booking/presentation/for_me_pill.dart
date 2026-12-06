@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+import 'package:movera_rider/core/constants/appassets.dart';
+import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
+import 'package:movera_rider/features/guest_booking/presentation/guest_rider_sheets.dart';
+import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
+
+/// Guest booking R2 (owner 2026-12-06, mockup v8): "For me ⌄" first in the
+/// Plan your ride chips row; once a guest rides it turns black, "For Ali ⌄".
+/// Shown only when [on] answers true (the zone's features.guestBooking).
+class ForMePill extends StatefulWidget {
+  const ForMePill({super.key, required this.on, required this.style});
+
+  final Future<bool> on;
+
+  /// The chips' label style (Poppins, the page's scale).
+  final TextStyle style;
+
+  @override
+  State<ForMePill> createState() => _ForMePillState();
+}
+
+class _ForMePillState extends State<ForMePill> {
+  static const _ink = Color(0xFF1D252C);
+  static const _line = Color(0xFFE3E6E8);
+  static const _black = Color(0xFF000000);
+
+  bool _on = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.on.then((on) {
+      if (mounted && on) setState(() => _on = true);
+    }, onError: (Object _) {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_on) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: GuestRiderDraft.instance,
+      builder: (context, _) {
+        final guest = GuestRiderDraft.instance.name;
+        final l10n = context.l10n;
+        final label = guest == null
+            ? l10n.guestForMe
+            : l10n.guestForName(guest.split(' ').first);
+        final fore = guest == null ? _ink : Colors.white;
+        void open() => showWhoIsRidingSheet(context);
+        return Padding(
+          // The gap to Home lives here, so a hidden pill leaves none.
+          padding: const EdgeInsets.only(right: 8),
+          child: Semantics(
+            key: const ValueKey('guest-pill'),
+            button: true,
+            label: '$label, ${l10n.guestWhoIsRiding}',
+            excludeSemantics: true,
+            onTap: open,
+            child: InkWell(
+              onTap: open,
+              borderRadius: BorderRadius.circular(22),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44, maxWidth: 180),
+                child: Center(
+                  widthFactor: 1,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: guest == null ? Colors.white : _black,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: guest == null ? _line : _black),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AppIconAsset(
+                          AppAssets.solarUser,
+                          size: 16,
+                          color: fore,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: widget.style.copyWith(color: fore),
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(Icons.keyboard_arrow_down, size: 16, color: fore),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

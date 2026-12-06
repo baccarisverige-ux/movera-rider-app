@@ -1,4 +1,5 @@
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
+import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_errors.dart';
 import 'package:movera_rider/features/ride_selection/application/ride_selection_controller.dart';
@@ -138,6 +139,8 @@ class ScheduledRideBooking {
         walletFirst: selection.useWalletFirst,
         agreedQuoteId: agreedQuoteId,
         priceAccepted: priceAccepted,
+        // v0.18.205 guest booking: this booking's guest only.
+        guestName: GuestRiderDraft.instance.name,
       ),
     );
   }

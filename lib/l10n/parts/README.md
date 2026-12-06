@@ -13,6 +13,6 @@ result. CI (`python3 tool/l10n_parts.py --check`) and
 
 Areas: app, account, cancel, general, legal, payments, reservations, ride,
 blocked_pairs (fix job 10), wallet_history (BQ-V41), live_location (v0.18.144), searching_screen (2026-11-23), games (2026-11-23), drive_games (2026-12-03), biometric (v0.18.189), ride_check, safety, saved_places, search, status_words (written by
-`tool/gen_status_words.py`), support. Pick the area of the screen the text is
+`tool/gen_status_words.py`), support, guest_booking (v0.18.205). Pick the area of the screen the text is
 on; `general` is for texts shared by many screens. A new area is a new
 `<area>.en.arb`, `<area>.fr.arb` and `<area>.sv.arb` with the same keys.

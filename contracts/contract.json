@@ -1,6 +1,6 @@
 {
   "contract": "movera",
-  "version": "0.18.202",
+  "version": "0.18.205",
   "note": "Canonical cross-app contract for Rider, Driver and Admin. Frontend-only today; a future single backend implements it. Every app ships an identical copy under contracts/ and runs contract tests against it.",
   "wire": {
     "ids": {
@@ -4372,6 +4372,15 @@
         "fr": "Occupé",
         "en": "Busy"
       }
+    },
+    "livePickupEta": {
+      "on": false,
+      "pollAfterSeconds": 12,
+      "staleAfterSeconds": 30,
+      "freshFixSeconds": 45
+    },
+    "guestBooking": {
+      "on": true
     }
   },
   "realtime": {
@@ -4553,7 +4562,7 @@
       "internal",
       "upgrade_required"
     ],
-    "reason": "optional machine-readable detail under a code (snake_case), e.g. invalid_request + invalid_phone, invalid_otp_code, invalid_otp_session; never shown to users as is. v0.15.0: the sign-in reasons are listed in auth.signInErrors. v0.18.5 reasons: invalid_file_content, categories_required, note_required, expiry_too_far, driver_photo_unavailable, legal_country_unknown. v0.18.7 reasons: pickup_move_too_far, pickup_fixed_after_arrival, route_change_not_available. v0.18.8 reasons: pin_required, pin_wrong, pin_locked, pin_not_required, pin_not_now, pin_blocked, pin_trip_over, not_a_no_show. v0.18.24 reason: too_many_requests (429 rate_limited, contract.json#rateLimit). v0.18.30 reasons: invalid_ticket_category, invalid_ticket_body (contract.json#smallFixes.ticketReasons). v0.18.44 reason: dropoff_too_close (400 invalid_request, contract.json#sameAddress). v0.18.49 reason: sign_out_on_trip (409 conflict, contract.json#auth.signOutOnTrip). v0.18.56 reasons: message_too_long, unknown_quick_reply, translate_target_not_allowed (400 invalid_request), translation_off (403 forbidden), coming_soon (503 unavailable) (contract.json#chat, §78). v0.18.64 reason: auto_translate_off (403 forbidden, contract.json#chat.autoTranslate, §85). v0.18.76 reasons: email_needs_code (400 invalid_request), email_not_verified (409 invalid_transition) (contract.json#emailVerified). v0.18.82 reason: fare_is_driver_pay (400 invalid_request, admin adjust / complete sent the old fare field; contract.json#moneyBase.adminFare). v0.18.84 reasons (contract.json#debtModel): rider_debt_above_max (409 conflict, POST /trips pay in car), driver_owes_movera (409 conflict, admin assign of a cash trip to a driver at or over the owes-limit), owed_changed (409 conflict, paid-movera), paid_above_owed and owes_limit_needs_amount (400 invalid_request). v0.18.86 reason: commission_steps_invalid (400 invalid_request, PUT /admin/config/pricing and its publish; details [\"step:<index>\", \"problem:<code>\"], contract.json#commissionSteps.validation). v0.18.93 reasons: driver_away_from_pickup (409, the driver's no-show while the waiting clock is stopped), invalid_auto_arrive_distance (400, contract.json#autoArrive.settings.validation). v0.18.108 reason: not_at_stop (409 invalid_transition, the driver's stop tap or back tap farther than allowed from the stop; contract.json#autoArrive.stops.tap / back).",
+    "reason": "optional machine-readable detail under a code (snake_case), e.g. invalid_request + invalid_phone, invalid_otp_code, invalid_otp_session; never shown to users as is. v0.15.0: the sign-in reasons are listed in auth.signInErrors. v0.18.5 reasons: invalid_file_content, categories_required, note_required, expiry_too_far, driver_photo_unavailable, legal_country_unknown. v0.18.7 reasons: pickup_move_too_far, pickup_fixed_after_arrival, route_change_not_available. v0.18.8 reasons: pin_required, pin_wrong, pin_locked, pin_not_required, pin_not_now, pin_blocked, pin_trip_over, not_a_no_show. v0.18.24 reason: too_many_requests (429 rate_limited, contract.json#rateLimit). v0.18.30 reasons: invalid_ticket_category, invalid_ticket_body (contract.json#smallFixes.ticketReasons). v0.18.44 reason: dropoff_too_close (400 invalid_request, contract.json#sameAddress). v0.18.49 reason: sign_out_on_trip (409 conflict, contract.json#auth.signOutOnTrip). v0.18.56 reasons: message_too_long, unknown_quick_reply, translate_target_not_allowed (400 invalid_request), translation_off (403 forbidden), coming_soon (503 unavailable) (contract.json#chat, §78). v0.18.64 reason: auto_translate_off (403 forbidden, contract.json#chat.autoTranslate, §85). v0.18.76 reasons: email_needs_code (400 invalid_request), email_not_verified (409 invalid_transition) (contract.json#emailVerified). v0.18.82 reason: fare_is_driver_pay (400 invalid_request, admin adjust / complete sent the old fare field; contract.json#moneyBase.adminFare). v0.18.84 reasons (contract.json#debtModel): rider_debt_above_max (409 conflict, POST /trips pay in car), driver_owes_movera (409 conflict, admin assign of a cash trip to a driver at or over the owes-limit), owed_changed (409 conflict, paid-movera), paid_above_owed and owes_limit_needs_amount (400 invalid_request). v0.18.86 reason: commission_steps_invalid (400 invalid_request, PUT /admin/config/pricing and its publish; details [\"step:<index>\", \"problem:<code>\"], contract.json#commissionSteps.validation). v0.18.93 reasons: driver_away_from_pickup (409, the driver's no-show while the waiting clock is stopped), invalid_auto_arrive_distance (400, contract.json#autoArrive.settings.validation). v0.18.108 reason: not_at_stop (409 invalid_transition, the driver's stop tap or back tap farther than allowed from the stop; contract.json#autoArrive.stops.tap / back). v0.18.205 reason: invalid_guest_name (400 invalid_request, contract.json#guestBooking).",
     "upgradeRequired": "v0.18.154 (P16c minimum app version; owner 2026-11-21 20:30 \"Yes, build it now (Recommended)\", Rules plan/NUMBERS.md P16c; Rule 0; X-Api-Version stays 0.5; additive; no migration; follows v0.18.153): upgrade_required is HTTP 426, never retryable; reason app_update_required (contract.json#appUpdate.server)."
   },
   "headers": {
@@ -13538,11 +13547,13 @@
     "note": "v0.18.201 (Sentry test event, release DSN check, handled network errors; owner 2026-12-04 chose all three after Rules plan/sentry-check-2026-12-04.md (Sentry got 0 events; the apps send only crashes and freezes); Rule 0; X-Api-Version stays 0.5; additive, optional; server migration 0154; openapi part 2150; follows v0.18.200). Amends contract.json#sentry: allow.messages gains the fixed test text and the five network-error texts (nothing else is added to the allowlist; the scrub fixtures stay as they are).",
     "test": "Admin › Crashes & errors › Sentry: a \"Send test event\" button per app (rider, driver, admin), shown and usable for the role super only. POST /admin/sentry/{app}/test (no body; 403 forbidden for any other role; 409 conflict reason sentry_switch_off while that app's switch is off) stores a new one-shot test request for that app { testId: 16 lowercase hex, requestedAt, expiresAt = requestedAt + 10 minutes } (a newer request replaces the older one) and writes the audit row sentry_test.request (admin, app, testId). Answer 202 AdminSentryTest.",
     "switch": "GET /telemetry/sentry-switch answers { on, netErrors?, testId? }. netErrors is true only while on AND the app's \"Send network errors\" setting is on; testId is there only while on and the app's newest test request has not expired. Old apps read only on (additive).",
+    "testCap": "v0.18.203 (Fable post-merge review of v0.18.201; owner 2026-12-05): one admin press must not become one event per running app, and callers that cannot send (old builds, builds without a DSN, re-polls, anyone on the internet) must not use it up. Per press and app the server hands the testId to at most 10 DISTINCT callers (testCapPerApp), keyed like the switch rate limit (the caller's address; the server keeps only a hash of it per test). The same caller asking again inside the 10 minutes gets the testId again without using another slot (the app sends a test only once per testId). An 11th distinct caller gets the answer without testId. A caller whose app switch is off (on false) never gets it and never uses a slot. The slots are taken in one atomic update on the server (sentry_settings <app>_test_callers, migration 0159), shared by every server copy. A new press (POST /admin/sentry/{app}/test) stores a new testId and empties that app's slots. The admin view, the 202 answer and the audit row sentry_test.request are unchanged. Old apps need no change (testId was already optional).",
+    "testCapPerApp": 10,
     "appSends": "An app whose Sentry is started and that sees a testId it has not sent before in this run sends exactly ONE Sentry message event, message \"Movera Sentry test\", level info, through the normal beforeSend allowlist (user { id } + tag role as for every event; no admin id, no testId in the event: the admin who asked is in the audit log). It keeps the sent testIds in memory, so the every-minute check never sends the same test twice. The admin panel: the button also sends the panel's own test at once when the panel's Sentry is started (app admin; same message; the panel's next switch check does not send that testId again).",
     "testMessage": "Movera Sentry test",
     "adminShows": "After the button the card shows \"Waiting for the test event…\" and refreshes that app's issue list every 15 s for at most 10 minutes; it shows \"Test event arrived\" (with the time) when an issue titled exactly \"Movera Sentry test\" has lastSeen at or after requestedAt, else after 10 minutes \"No test event yet. The app must be open with Sentry on and its DSN set.\" The server relay keeps the title because it is an allow.messages text.",
     "netErrors": {
-      "setting": "A new admin setting per app \"Send network errors\" (sentry_settings rider_net_errors, driver_net_errors, admin_net_errors; default false = off). AdminSentrySettings.netErrors { rider, driver, admin } and AdminSentrySettingsCommand.netErrors (settings.publish; audited in the same sentry_settings.update row). Shown to every admin, changed only with settings.publish, like the app switches.",
+      "setting": "A new admin setting per app \"Send network errors\" (sentry_settings rider_net_errors, driver_net_errors, admin_net_errors; default false = off). AdminSentrySettings.netErrors { rider, driver, admin } and AdminSentrySettingsCommand.netErrors (settings.publish; audited in the same sentry_settings.update row). Shown to every admin; changed only by the role super since v0.18.203 (see permission).",
       "what": "Handled network errors the app already logs as net.error in the bug log (a call that failed without an answer, or an HTTP 5xx answer). Never HTTP 4xx (expected answers such as 401, 404, 409, 422), never a cancelled call. The app's own crash catcher and bug log are unchanged.",
       "kinds": {
         "timeout": "Network error: timeout",
@@ -13554,7 +13565,8 @@
       "kindRule": "timeout = the call timed out; connection = no connection, host lookup failed, refused, reset or closed; tls = handshake or certificate error; server = HTTP 500-599; other = any other failure without an answer.",
       "event": "One Sentry message event, message = the kind's fixed text (allow.messages), level warning, with ONE breadcrumb category http { method, status_code (when there was an answer), url as the route template of the existing allowlist (no host, query or fragment, ids as :x) } sent just before it. Never the full URL, ids, query parameters, headers, request or response bodies, or the error text.",
       "rateLimit": "Client side, per app run: at most 1 event per kind per 5 minutes and at most 10 network-error events per hour; everything over the limit is dropped (not queued).",
-      "sendsOnly": "Only while Sentry is started for that app AND the switch answered netErrors true; the answer off or netErrors false stops it at once."
+      "sendsOnly": "Only while Sentry is started for that app AND the switch answered netErrors true; the answer off or netErrors false stops it at once.",
+      "permission": "v0.18.203 (owner 2026-12-05): changing \"Send network errors\" is super only. PUT /admin/sentry/settings with a netErrors value that differs from the stored one answers 403 forbidden reason super_only for any other role (settings.publish alone is not enough), and nothing in that request is saved (apps and keepDays in the same body neither); a netErrors value equal to the stored one is accepted (no change). The app switches (apps) and keepDays keep settings.publish. The admin panel shows the switch disabled for any role but super and, under it, the texts.adminSentryNetErrorsHelp text."
     },
     "dsnCheck": "Release workflows (rider and driver ios-testflight.yml, every Android or web release workflow that passes SENTRY_DSN, the admin production build with VITE_SENTRY_DSN) trim the secret (spaces, tabs and line breaks) and FAIL the build unless it matches ^https://[0-9a-f]{32}@o[0-9]+\\.ingest\\.(de\\.)?sentry\\.io/[0-9]+$ ; an empty DSN fails a release build. Non-release builds (pull-request and test builds) may leave it empty; a non-empty one must still match. The DSN is never printed.",
     "texts": {
@@ -13587,6 +13599,11 @@
         "sv": "Skicka nätverksfel",
         "fr": "Envoyer les erreurs réseau",
         "en": "Send network errors"
+      },
+      "adminSentryNetErrorsHelp": {
+        "en": "Each open app may send up to 10 events an hour. During an outage this can use a lot of your Sentry quota. Turn it on to investigate a problem, then turn it off.",
+        "sv": "Varje öppen app kan skicka upp till 10 händelser i timmen. Vid ett avbrott kan det använda mycket av er Sentry-kvot. Slå på det för att undersöka ett problem och stäng sedan av det.",
+        "fr": "Chaque application ouverte peut envoyer jusqu'à 10 événements par heure. Pendant une panne, cela peut consommer une grande partie de votre quota Sentry. Activez-le pour examiner un problème, puis désactivez-le."
       }
     }
   },
@@ -13694,5 +13711,96 @@
       "fixture": "fixtures/client_header.json"
     },
     "importantFrom": "important comes from the table when the notice is written. Exception (Fable 2026-12-05): support_reply rows written before the v0.18.202 deploy stay important false (the backfill never marks them); only support_reply notices written after it are important."
+  },
+  "livePickupEta": {
+    "since": "0.18.204",
+    "note": "v0.18.204 (live pickup ETA on Choose your ride; reviewer plan step 1, Rule 0; X-Api-Version stays `0.5`; additive, optional; no migration; openapi part 2180; follows v0.18.203): while the rider looks at Choose your ride the app asks GET /rider/pickup-eta every pollAfterSeconds and the green pill shows a pulsing dot when the number was measured from real cars just now. A light poll, not a stream (streams are capped at 3 per session). One answer carries every category of the zone, seconds only.",
+    "path": "GET /rider/pickup-eta",
+    "sources": [
+      "live",
+      "estimate"
+    ],
+    "live": "source live: etaSeconds was worked out at measuredAt (the server time of that computation) from the current positions of the free online drivers of that category, with the same estimator and the same driver rule as Quote.pickupEtaSeconds (pickupEtaSecondsFor: active, online, approved for the category and the zone, not on a trip, a fix measured in the last 300 s; nearest by straight distance x road factor at dispatch.score.pickupKmh, at least 60 s), so for the same pickup, category and moment the number equals the quote's. The entry is live only when the fix of the driver it used was measured no more than freshFixSeconds (setting, default 45; fixes arrive every 10 s) before measuredAt; an older fix gives the same etaSeconds with source estimate. etaSeconds null with source live = measured just now and no free car of the category. measuredAt is required.",
+    "estimate": "source estimate: anything that is not a live measurement (the zone switch off, the nearest driver's fix older than freshFixSeconds, a fallback). measuredAt is optional; etaSeconds may be null (no figure).",
+    "stale": "The app shows the pulsing dot only when source is live AND serverTime - measuredAt < staleAfterSeconds, both read from the same answer (the server's clock, never the phone's), and the answer arrived less than staleAfterSeconds ago by the app's own monotonic clock. Otherwise the dot is static and the number stays (the static pill). The app never pulses on old data.",
+    "estimator": "The server runs the existing quote estimator (src/trips/upgrade.ts pickupEtaSecondsFor) without pricing: one indexed database read per zone and cell for all categories, then straight-line distance in memory.",
+    "cost": "It makes no Google call and no paid routing call per poll or per driver: the figure is the dispatch straight-line estimate (Google is kept for road lines and the quote route). One database read per cell per cacheSeconds.",
+    "cache": "Each server copy keeps the candidate free drivers (position, fix time, categories; never sent) of a 0.005-degree cell and its 8 neighbours, for all categories in one indexed read, for cacheSeconds (10); the ETA is then worked out per request from the exact pickup point, in memory. measuredAt is the request time; the driver positions used are at most cacheSeconds older than the fix age the freshFixSeconds check sees (that check uses the fix time, not the cache time). A driver who goes offline disappears from answers within cacheSeconds.",
+    "rateLimit": "At most perSessionPerMinute calls per signed-in session per minute on each server copy; over it 429 rate_limited with Retry-After (seconds until the window ends). The app waits Retry-After before asking again and keeps the static pill meanwhile.",
+    "pollFloorSeconds": 5,
+    "cacheSeconds": 10,
+    "perSessionPerMinute": 20,
+    "maxOnScreenMinutes": 5,
+    "app": "The rider app polls only while Choose your ride is on screen and in the foreground: it stops when the screen is left, covered by another screen or sheet, or the app goes to the background, and after maxOnScreenMinutes on the screen without a touch (it starts again on the next touch). It waits pollAfterSeconds from the last answer (never under pollFloorSeconds).",
+    "setting": "DispatchDocument.livePickupEta { on, pollAfterSeconds, staleAfterSeconds, freshFixSeconds } per zone (country standard for zones without their own; a missing or out-of-range value reads as its default). on false (default): the rider app does not call the endpoint at all (RiderAppConfig.features.livePickupEta is false) and shows the static pill; a call made anyway answers every category with source estimate and etaSeconds null, without reading drivers. staleAfterSeconds must be greater than pollAfterSeconds (400 invalid_document otherwise).",
+    "settingRanges": {
+      "pollAfterSeconds": {
+        "min": 5,
+        "max": 60,
+        "default": 12
+      },
+      "staleAfterSeconds": {
+        "min": 10,
+        "max": 120,
+        "default": 30
+      },
+      "freshFixSeconds": {
+        "min": 15,
+        "max": 120,
+        "default": 45
+      }
+    },
+    "arriveBy": "Arrive-by on the tile keeps the one formula (routeEtaEverywhere.arriveBy): with a live answer measuredAt + etaSeconds + Quote.tripSeconds, shown aged by the answer age; otherwise now + Quote.pickupEtaSeconds + tripSeconds as before.",
+    "privacy": "The answer has no driver id and no coordinates (no driver, vehicle or position of any kind): per category only categoryId, etaSeconds, source and measuredAt.",
+    "fallback": "The quote schema is unchanged: Quote.pickupEtaSeconds stays the figure shown when the endpoint is off, refused, failing, absent (older server: 404) or its entry has etaSeconds null with source estimate.",
+    "server": "Extract the estimator so it runs without pricing, the cell cache, the per-session limit, the endpoint and the zone setting (step 2).",
+    "admin": "Dispatch › zone settings: Live pickup ETA (on/off, poll seconds, stale seconds) on the DispatchDocument, beside liveTraffic.",
+    "rider": "A small poller tied to Choose your ride; the pill reads it; the pulse only on fresh live data; fallback to the quote ETA.",
+    "driver": "Not affected: an online driver app already sends its position every 10 s (LiveLocationReporter.defaultEvery) from a 5 s GPS stream in the foreground and with the background location service.",
+    "freshFix": "Step 1 review point 2 (Fable 2026-12-05): a reading built on a minutes-old position is not live. With freshFixSeconds 45, cacheSeconds 10 and pollAfterSeconds 12 a live reading is at most about 25 s old when shown (measuredAt is the computation time), inside the 30 s staleAfterSeconds default.",
+    "riderConfig": "Step 1 review point 1 (Fable 2026-12-05): GET /rider/config always serves RiderAppConfig.features.livePickupEta = the zone's live DispatchDocument.livePickupEta.on (its own dispatch document, else its country standard's, else false), as features.pin is served from the driver document. The rider document's own value is ignored on read. The app calls GET /rider/pickup-eta only while it is true; a dispatch publish reaches the app at its next config read.",
+    "outsideZone": "A pickup in no open zone: 403 forbidden, reason service_not_available (the same answer as POST /quotes). lat or lng missing or out of range: 400. Signed out: 401. A zone with no published pricing: 503 unavailable, reason pricing_not_published (as POST /quotes). The categories are the zone pricing document's enabled ones, in catalogue order (as POST /quotes)."
+  },
+  "guestBooking": {
+    "since": "0.18.205",
+    "note": "v0.18.205 (guest booking, \"book for someone else\"; Track B step 1; Rule 0; X-Api-Version stays `0.5`; additive, optional; server migration needed (trips.guest_name); openapi part 2190; follows v0.18.204): the rider types a guest's name inline on Plan your ride for that one booking; the rider app never remembers it. The booking, payment, rating and receipt stay with the account holder; the guest name is shown beside them.",
+    "field": "guestName",
+    "requests": "Optional guestName on CreateTripRequest, the one body of POST /trips for a ride now (kind now) and a booked ride (kind scheduled + scheduledAt). Absent or null = a ride for the account holder.",
+    "nameRules": {
+      "minLength": 2,
+      "maxLength": 40,
+      "minLetters": 2,
+      "form": "NFC",
+      "apostrophes": [
+        "’",
+        "‘",
+        "ʼ"
+      ],
+      "rule": "Normalise to NFC; turn each typographic apostrophe (apostrophes) into a plain '; trim spaces and collapse repeated spaces to one; then 2-40 characters (code points), only letters of any script (Unicode L*), combining marks (M*), spaces, hyphens and plain apostrophes, at least 2 letters. No digits, other symbols, emoji, '@', URLs or line breaks. Cases: fixtures/guest_booking.json."
+    },
+    "error": {
+      "status": 400,
+      "code": "invalid_request",
+      "reason": "invalid_guest_name"
+    },
+    "stored": "The server stores the validated, normalised value. An invalid name is 400 invalid_request reason invalid_guest_name and is never silently changed into something else; an empty string is invalid (send null or leave it out).",
+    "price": "guestName is not part of the price: QuoteRequest and Quote do not take it and it does not affect a quote's validity or quote_mismatch.",
+    "immutable": "Set at booking and never changed: kept through route changes, upgrades, re-dispatch, admin reassign and a booked ride turning into a trip. No endpoint edits it.",
+    "idempotency": "Idempotency-Key: the same key with the same name (after normalisation) is the same booking; the same key with a different name (or one with and one without) is a changed body: 409 conflict, the existing rule.",
+    "flag": "RiderAppConfig.features.guestBooking = the zone's DispatchDocument.guestBooking.on (else configDefaults.guestBooking.on = true, owner 2026-12-05). The flag only decides whether the rider app shows the Guest pill on Plan your ride. The server accepts a valid guestName whether the flag is on or off and must never refuse one because of the flag.",
+    "driver": "Driver: the existing rider-name fields (TripProjection.rider.firstName, DriverReservation.riderFirstName) are unchanged and stay the account holder's first name: the person calls and chat reach; the chat header shows it. When guestName is set, the driver's trip cards show guestName big with a grey \"Guest of <account holder first name>\" under it.",
+    "offer": "The Offer carries no name before acceptance today (only riderRating / riderTrips), so the Offer gets no guestName either: no name before acceptance. guestName appears from accept on, exactly where the rider's first name does (TripProjection in the driver view, DriverReservation scope accepted).",
+    "reservationGate": "DriverReservation.guestName follows riderFirstName exactly: present only in GET /driver/reservations?scope=accepted (and only to the driver who holds the ride), never in scope=open or any untaken list, never to a driver who was offered the ride and did not get it, and no longer to a driver who was replaced. Cases: fixtures/guest_booking.json#driverReservation.",
+    "calls": "Calls and chat go to the account holder as today; no call label, no extra line.",
+    "pin": "The pickup PIN is unchanged (no guest-specific handling).",
+    "history": "Trip history and detail show guestName: rider GET /rider/trips, /rider/trips/active, GET /trips/{tripId}; driver GET /driver/trips (DriverTripHistoryItem) and the driver view of the trip; admin GET /admin/trips and /admin/trips/{tripId}.",
+    "receipt": "Receipt.guestName (GET /trips/{tripId}/receipt, the driver and admin receipt reads, and the receipt e-mail) shows the guest name beside the account holder.",
+    "privacy": "The guest name is third-party personal data. It appears only on the trip and its receipt. Never in analytics, logs, crash reports, or notification text beyond where the rider name already appears (pushes keep the account holder's wording).",
+    "deletion": "Account erasure clears guest_name (sets it to null) on every trip of the erased rider. The account holder's own first name kept on past trips (TripProjection.rider, from rider_summary) is not cleared by erasure today and stays as before; only the riders row is emptied.",
+    "admin": "Admin: the per-zone switch DispatchDocument.guestBooking.on (default true) in the dispatch settings; trip list and detail show guestName.",
+    "search": "GET /admin/trips?q= matches the trip id, the rider's phone (as before), and now also the account holder's first name and guestName: partial, case-insensitive and accent-insensitive (NFD, combining marks removed). With q, each row carries searchMatch: trip_id | phone | holder_name | guest_name (the first that matched, in that order); without q, no searchMatch key. No ride export includes rider names, so none includes guestName.",
+    "adminChatsRatings": "Admin chat list (GET /admin/chats): riderFirstName stays the account holder; AdminChatRow.guestRide true marks a guest ride (the name is not in the list). Admin ratings (GET /admin/ratings): the rating stays with the account holder; AdminRating.guestName is the guest when the rated trip was a guest ride.",
+    "rider": "Rider app: a Guest pill on Plan your ride while features.guestBooking is true; the name field validates with nameRules before sending; trip cards, history and receipt show it.",
+    "server": "Server: validate and normalise (nameRules), store on the trip, return it in every read listed, keep it through every change, clear it with the account."
   }
 }

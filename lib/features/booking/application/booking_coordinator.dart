@@ -18,6 +18,7 @@ import 'package:movera_rider/core/api/mutation_attempt.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/booking/application/booking_attempt.dart';
+import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/features/fare/domain/fare_rules.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/data/pending_cancel_store.dart';
@@ -166,6 +167,7 @@ class BookingCoordinator {
     bool walletFirst = false,
     String? agreedQuoteId,
     bool priceAccepted = false,
+    String? guestName,
   }) {
     final route = ApiQuoteRepository.routeOf(quoteId);
     final note = notes.selected.join(', ');
@@ -210,6 +212,9 @@ class BookingCoordinator {
       // the server asks again (409 price_changed_ask) on any rise above it.
       if (agreedQuoteId != null) 'agreedQuoteId': agreedQuoteId,
       if (agreedQuoteId != null && priceAccepted) 'priceAccepted': true,
+      // v0.18.205 (contract.json#guestBooking): who rides, when not the
+      // account holder; absent = the holder.
+      if (guestName != null) 'guestName': guestName,
     };
   }
 
@@ -459,6 +464,9 @@ class BookingCoordinator {
     String? agreedQuoteId,
     bool priceAccepted = false,
   }) async {
+    // v0.18.205 (guest booking R1/R9): read once; a retry resends the
+    // first body, so the same name goes under the same key.
+    final guestName = GuestRiderDraft.instance.name;
     final baseIntent = jsonEncode(<String, Object?>{
       'pickupAddress': pickupAddress,
       'destinationAddress': destinationAddress,
@@ -493,6 +501,8 @@ class BookingCoordinator {
       'useWalletFirst': useWalletFirst,
       // v0.18.174: a resend that accepts a higher price is another body.
       'priceAccepted': priceAccepted,
+      // v0.18.205: another guest is another body (the server answers 409).
+      'guestName': guestName,
     });
     // rider-u80: the last attempt was sent and never answered (it may have
     // created the ride) and this one would get a new key: a moved pin, or
@@ -570,6 +580,7 @@ class BookingCoordinator {
           walletAmountMinor: walletMinor,
           agreedQuoteId: agreedQuoteId,
           priceAccepted: priceAccepted,
+          guestName: guestName,
           attempt: attempt,
           isReplay: isReplay,
           onSending: () => attempt.replay ??= () => send(isReplay: true),
@@ -805,6 +816,7 @@ class BookingCoordinator {
     // rider saw, and whether they accepted a higher price in the popup.
     String? agreedQuoteId,
     bool priceAccepted = false,
+    String? guestName,
     required BookingAttempt attempt,
     bool isReplay = false,
     void Function()? onSending,
@@ -843,6 +855,7 @@ class BookingCoordinator {
               walletFirst: useWalletFirst,
               agreedQuoteId: agreedQuoteId,
               priceAccepted: priceAccepted,
+              guestName: guestName,
             ),
             idempotencyKey: key,
             client: _client,
@@ -875,6 +888,7 @@ class BookingCoordinator {
               // booking intent the server applies, not presentation state.
               'useWalletFirst': useWalletFirst,
               'walletAmountMinor': walletAmountMinor,
+              if (guestName != null) 'guestName': guestName,
             },
             idempotencyKey: key,
           );
@@ -887,6 +901,11 @@ class BookingCoordinator {
       throw StateError('The server did not open a search (${created.name})');
     }
     Analytics.bookingSubmitted(rideId: id);
+    // Guest booking R6/R7: the trip keeps its guest (memory only); the
+    // draft is forgotten, so the next booking starts as Me.
+    GuestNames.instance.remember(id, guestName);
+    GuestNames.instance.readTrip(_created(json));
+    if (guestName != null) GuestRiderDraft.instance.clear();
 
     // R-O2: known before a race-losing duplicate is stood down below.
     AppScope.instance.ride.observeProjection(json);

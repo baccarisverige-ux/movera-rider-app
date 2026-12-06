@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/features/guest_booking/presentation/guest_name_line.dart';
+import 'package:movera_rider/app/di.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
@@ -29,7 +31,11 @@ class RideDetailsSheet extends StatelessWidget {
     this.onEditPickup,
     this.onEditDestination,
     this.onAddStop,
+    this.rideId,
   });
+
+  /// Guest booking R6: the ride, for its guest line; null = this session's.
+  final String? rideId;
 
   final String pickupAddress;
   final String destinationAddress;
@@ -147,6 +153,10 @@ class RideDetailsSheet extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+            GuestNameLine(
+              tripId: rideId ?? AppScope.instance.ride.rideId,
+              padding: const EdgeInsets.only(bottom: 12),
             ),
             _RouteRow(
               key: const ValueKey('ride-details-pickup'),

@@ -1,3 +1,5 @@
+import Contacts
+import ContactsUI
 import Flutter
 import UIKit
 import GoogleMaps
@@ -37,6 +39,11 @@ import GoogleMaps
         }
       }
     }
+    // v0.18.205 guest booking R5 (owner 2026-12-06, Option 1): the system
+    // contact picker; no contacts permission, no Info.plist text.
+    if let registrar = self.registrar(forPlugin: "MoveraContactNamePicker") {
+      MoveraContactNamePicker.register(registrar.messenger())
+    }
     let launched = super.application(application, didFinishLaunchingWithOptions: launchOptions)
     // Owner 2026-12-04 (light keyboard): the iOS 26 keyboard is rounded glass
     // that shows what is behind it. The native window and Flutter's root view
@@ -45,6 +52,47 @@ import GoogleMaps
     window?.backgroundColor = .white
     window?.rootViewController?.view.backgroundColor = .white
     return launched
+  }
+}
+
+// v0.18.205 guest booking R5: CNContactPickerViewController runs out of
+// process and hands back only the contact the rider picks, so no contacts
+// permission (and no NSContactsUsageDescription) is needed. Only givenName and
+// familyName are read; nothing is stored or logged.
+final class MoveraContactNamePicker: NSObject, CNContactPickerDelegate {
+  static let shared = MoveraContactNamePicker()
+  private var pending: FlutterResult?
+
+  static func register(_ messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "movera/contact_name_picker", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "pick" else { return result(FlutterMethodNotImplemented) }
+      shared.pick(result)
+    }
+  }
+
+  private func pick(_ result: @escaping FlutterResult) {
+    guard pending == nil,
+      let root = UIApplication.shared.connectedScenes
+        .compactMap({ ($0 as? UIWindowScene)?.keyWindow?.rootViewController }).first
+    else { return result(nil) }
+    var top = root
+    while let shown = top.presentedViewController { top = shown }
+    pending = result
+    let picker = CNContactPickerViewController()
+    picker.delegate = self
+    picker.displayedPropertyKeys = [CNContactGivenNameKey, CNContactFamilyNameKey]
+    top.present(picker, animated: true)
+  }
+
+  func contactPicker(_ picker: CNContactPickerViewController, didSelect contact: CNContact) {
+    pending?(["givenName": contact.givenName, "familyName": contact.familyName])
+    pending = nil
+  }
+
+  func contactPickerDidCancel(_ picker: CNContactPickerViewController) {
+    pending?(nil)
+    pending = nil
   }
 }
 

@@ -1,0 +1,51 @@
+{
+  "guestForMe": "For me",
+  "@guestForMe": {
+    "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): the pill first in the Plan your ride chips row"
+  },
+  "guestForName": "For {name}",
+  "@guestForName": {
+    "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): the pill once a guest rides; {name} = the guest's first name",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "guestWhoIsRiding": "Who is riding?",
+  "@guestWhoIsRiding": {
+    "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): title of the sheet the pill opens"
+  },
+  "guestMe": "Me",
+  "@guestMe": {
+    "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): the account holder in Who is riding?"
+  },
+  "guestAddSomeone": "Add someone",
+  "@guestAddSomeone": {
+    "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): row in Who is riding? and title of its sheet"
+  },
+  "guestChooseContacts": "Choose from contacts",
+  "@guestChooseContacts": {
+    "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): card on top of Add someone; opens the phone's own contact picker"
+  },
+  "guestOptional": "(optional)",
+  "@guestOptional": {
+    "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): after the Last name label"
+  },
+  "guestDriverNote": "The driver sees this name. Calls and messages from the driver still come to you.",
+  "@guestDriverNote": {
+    "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): note under the name fields"
+  },
+  "guestAddRider": "Add rider",
+  "@guestAddRider": {
+    "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): black button of Add someone"
+  },
+  "guestInvalidName": "Letters only, 2 to 40.",
+  "@guestInvalidName": {
+    "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): the one short line under the field for a name the contract refuses (owner to confirm)"
+  },
+  "guestTag": "Guest",
+  "@guestTag": {
+    "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): after the guest's name on the ride screens: 'Ali Omar · Guest'"
+  }
+}
