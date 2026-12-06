@@ -628,6 +628,11 @@ extension _HomeRouteFlow on _HomeState {
           await _showAddressPicker(target: target);
           return _placeOrNull(target == 'home' ? _homeAddress : _workAddress);
         },
+        // Guest booking R2: "For me" in the new booking (now and later).
+        guestBooking: AppScope.instance.riderConfig.current().then(
+          guestBookingOn,
+          onError: (Object _) => false,
+        ),
         onPickOnMap: ({required pickup, required address}) async {
           final result = await _openPickupMapPicker(
             address,
@@ -667,6 +672,9 @@ extension _HomeRouteFlow on _HomeState {
       // to Choose your ride with the route it had.
       if (onClosedUnchanged != null && _homeIsCurrent) {
         await onClosedUnchanged();
+      } else if (onClosedUnchanged == null) {
+        // Guest booking R7: the booking was left, so is its guest.
+        GuestRiderDraft.instance.clear();
       }
       return;
     }

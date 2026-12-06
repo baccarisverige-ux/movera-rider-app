@@ -31,10 +31,16 @@ extension _RoutePickerChips on _RoutePickerPageState {
         ),
   ];
 
+  /// Guest booking R2: "For me" first (it carries its own gap).
+  Widget? _forMePill() {
+    final on = widget.guestBooking;
+    return on == null ? null : ForMePill(on: on, style: _t(16));
+  }
+
   /// The chips row, or null when it has no chip (no row, no gap).
   Widget? _chipsRow({Widget? first}) {
-    final chips = [?first, ..._chipList()];
-    if (chips.isEmpty) return null;
+    final chips = _chipList();
+    if (chips.isEmpty && first == null) return null;
     // (b) Full width and start-aligned: inside the page's centred Column
     // a shrink-wrapped row was centred under the box.
     return Padding(
@@ -48,6 +54,7 @@ extension _RoutePickerChips on _RoutePickerPageState {
           padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
           child: Row(
             children: [
+              ?first,
               for (var i = 0; i < chips.length; i++) ...[
                 if (i > 0) const SizedBox(width: 8),
                 chips[i],

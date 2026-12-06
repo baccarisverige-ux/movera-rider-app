@@ -14,6 +14,7 @@ import 'package:movera_rider/core/config/zone_settings.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/destination_search/application/compact_address.dart';
 import 'package:movera_rider/features/destination_search/application/place_road_km.dart';
+import 'package:movera_rider/features/guest_booking/presentation/for_me_pill.dart';
 import 'package:movera_rider/features/pickup/application/pickup_address.dart';
 import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
@@ -28,6 +29,7 @@ import 'package:movera_rider/features/home/presentation/widgets/where_to_card.da
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 
 part 'route_picker_chips.dart';
+part 'route_picker_map_bar.dart';
 part 'route_picker_fields.dart';
 part 'route_picker_rows.dart';
 
@@ -103,6 +105,7 @@ class RoutePickerPage extends StatefulWidget {
     required this.recent,
     this.recentPoints = const {},
     this.onSetFavourite,
+    this.guestBooking,
     required this.onPickOnMap,
     required this.onFinish,
   });
@@ -166,6 +169,10 @@ class RoutePickerPage extends StatefulWidget {
   /// rider-u40: null where no address can be set (Change route in a
   /// live ride): an unset Home or Work row is then not offered at all.
   final Future<String?> Function(String target)? onSetFavourite;
+
+  /// Guest booking R2: the zone's features.guestBooking; null (Change
+  /// route, Adjust pickup) = never the "For me" pill.
+  final Future<bool>? guestBooking;
 
   /// Opens "Choose on map" for the pickup or the destination.
   final Future<RoutePickerMapPick?> Function({
@@ -1013,7 +1020,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
                 style: _t(12.5, weight: FontWeight.w400, color: _muted),
               ),
             ),
-          if (_showChips && !typing) ?_chipsRow(),
+          if (_showChips && !typing) ?_chipsRow(first: _forMePill()),
         ],
       ),
     );
@@ -1088,6 +1095,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
                     ),
                   ),
                 ),
+              ?_mapBar(),
               if (_finishing)
                 const Positioned.fill(
                   child: ColoredBox(

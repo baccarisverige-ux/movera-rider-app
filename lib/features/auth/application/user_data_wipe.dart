@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'dart:convert';
 
 import 'package:movera_rider/app/di.dart';
@@ -191,6 +192,9 @@ abstract final class UserDataWipe {
       (await PreferencesStore.load()).remove(riderFingerprintKey);
 
   static void resetInMemory() {
+    // v0.18.205 guest booking R7: guest names live in memory only.
+    GuestRiderDraft.instance.clear();
+    GuestNames.instance.clearAll();
     final scope = AppScope.instance;
     final finding = FindingDriverController.active;
     if (finding != null) {

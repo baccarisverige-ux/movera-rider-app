@@ -3,6 +3,7 @@ package com.movera.rider
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -17,6 +18,15 @@ class MainActivity : FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
         // Fable review 2026-12-02 (A1, A3): the Face ID token behind a per-use Keystore key.
         BiometricVault.register(flutterEngine, this)
+        // v0.18.205 guest booking R5: the system contact picker, no contacts permission.
+        ContactNamePicker.register(flutterEngine, this)
+    }
+
+    @Deprecated("The picker uses startActivityForResult")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (ContactNamePicker.onResult(this, requestCode, resultCode, data)) return
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
