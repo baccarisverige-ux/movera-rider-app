@@ -143,7 +143,9 @@ void main() {
         expect(field.decoration!.hintStyle!.fontSize, closeTo(13.2, 0.01));
       });
 
-      testWidgets('list sizes: title 12.8, subtitle 11.2, km 11.2, '
+      // Step 4 (Fable 2026-12-06): the km moved under the icon at 11 pt
+      // (_t(12), floor 11); it was 11.2 on the right.
+      testWidgets('list sizes: title 12.8, subtitle 11.2, km 11, '
           'Recent 11', (tester) async {
         await pump(tester, c);
         expect(
@@ -157,7 +159,7 @@ void main() {
         expect(sizeOf(tester, find.text('Recent')), closeTo(11, .01));
         final km = find.textContaining(RegExp(r'km$'));
         if (km.evaluate().isNotEmpty) {
-          expect(sizeOf(tester, km.first), closeTo(11.2, .01));
+          expect(sizeOf(tester, km.first), closeTo(11, .01));
         }
       });
 

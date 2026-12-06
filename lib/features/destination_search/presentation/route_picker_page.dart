@@ -753,38 +753,16 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
         ),
       );
       for (var i = 0; i < recent.length; i++) {
-        final (title, subtitle) = _split(compactAddress(recent[i]));
         rows.add(
-          _row(
-            leading: const AppIconAsset(
-              AppAssets.solarClock,
-              size: 24,
-              color: _muted,
-            ),
-            title: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: _t(16),
-            ),
-            subtitle: subtitle,
-            trailing: _recentKm(recent[i]),
-            onTap: () => _choose(recent[i]),
+          _recentRow(
+            recent[i],
+            key: ValueKey('route-picker-recent-$i'),
             last: i == recent.length - 1,
           ),
         );
       }
     }
     return rows;
-  }
-
-  /// "1.4 km" from [RoutePickerPage.here], or null without both points.
-  String? _recentKm(String address) {
-    final km = PlaceSuggestion(
-      title: address,
-      point: widget.recentPoints[address],
-    ).distanceKm(widget.here);
-    return km == null ? null : formatDistanceKm(km);
   }
 
   static bool _isFallbackLabel(String address) =>
@@ -810,32 +788,10 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     final recentMatches = _recentMatches();
     final shown = _showAll ? _results : _results.take(4).toList();
     final rows = <Widget>[
-      for (final address in recentMatches)
-        () {
-          final (title, subtitle) = _split(compactAddress(address));
-          return _row(
-            leading: const AppIconAsset(
-              AppAssets.solarClock,
-              size: 24,
-              color: _muted,
-            ),
-            title: _highlighted(title),
-            subtitle: subtitle,
-            onTap: () => _choose(address),
-          );
-        }(),
+      for (final address in recentMatches) _recentRow(address, typed: true),
       for (final (i, s) in shown.indexed)
         if (!recentMatches.any((r) => _sameAsRecent(s, r)))
-          _row(
-            key: ValueKey('route-picker-row-$i'),
-            icon: Icons.location_on_outlined,
-            title: _highlighted(s.title),
-            subtitle: s.subtitle,
-            trailing: s.distanceKm(widget.here) == null
-                ? null
-                : formatDistanceKm(s.distanceKm(widget.here)!),
-            onTap: () => _choose(s.address, point: s.point),
-          ),
+          _suggestionRow(i, s),
     ];
     if (_results.length > shown.length) {
       rows.add(
