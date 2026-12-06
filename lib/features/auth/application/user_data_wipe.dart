@@ -13,6 +13,7 @@ import 'package:movera_rider/core/web/web_search_interrupted.dart';
 import 'package:movera_rider/features/auth/application/fresh_install_reset.dart';
 import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/features/auth/application/pending_rider_name.dart';
+import 'package:movera_rider/features/destination_search/data/place_road_ratio_store.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/data/pending_cancel_store.dart';
 import 'package:movera_rider/features/messages/data/messages_repository.dart';
@@ -49,7 +50,9 @@ import 'package:movera_rider/features/driver_arriving/application/driver_photo.d
 ///   `movera_rider_session_started_at` (since when, rider-r5-44).
 /// - `movera_home_address`, `movera_work_address`, `movera_saved_places`,
 ///   `movera_recent_addresses`, `movera_recent_points_v1`,
-///   `movera_previous_pickups_v1`.
+///   `movera_previous_pickups_v1`, `movera_place_road_ratio_v1` (Plan
+///   your ride step 5: the road km Choose your ride priced per place; its
+///   memory copy is cleared too).
 /// - `movera_saved_cards`, `movera_default_payment`, `movera_payment_methods`,
 ///   `movera_payment_business`, `movera_wallet_first`,
 ///   `movera_wallet_balance`, `movera_wallet_charged_rides` and the legacy
@@ -90,6 +93,10 @@ abstract final class UserDataWipe {
     'movera_app_language',
     FreshInstallReset.markerKey,
   };
+
+  /// Per-user stores named here on purpose (they are removed anyway as
+  /// `movera_` keys); Plan your ride step 5d.
+  static const riderStoreKeys = <String>{PlaceRoadRatioStore.prefsKey};
 
   static const _flushBudget = Duration(seconds: 5);
 
@@ -157,10 +164,11 @@ abstract final class UserDataWipe {
   }
 
   static bool _riderKey(String key) =>
+      riderStoreKeys.contains(key) ||
       key.startsWith('movera_') &&
-      !deviceKeys.contains(key) &&
-      key != riderFingerprintKey &&
-      key != nameOwedKey;
+          !deviceKeys.contains(key) &&
+          key != riderFingerprintKey &&
+          key != nameOwedKey;
 
   /// Every per-user key except [riderFingerprintKey]. A key that cannot be
   /// removed does not stop the others; the store is then read again, so a
@@ -220,6 +228,8 @@ abstract final class UserDataWipe {
     QuotedRoutes.clear();
     // v0.18.171 (contract.json#googleRoadLines.rider): nor a leg's road line.
     LegRouteHub.clear();
+    // Plan your ride step 5d: nor the road km priced for its places.
+    PlaceRoadRatioStore.shared.clearMemory();
     // v0.18.169 (contract.json#riderTripRouteLine): nor a quote batch or
     // the places a quote was priced for.
     final quotes = scope.quotes;

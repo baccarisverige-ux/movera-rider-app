@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 
@@ -12,6 +13,8 @@ import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/core/config/zone_settings.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/destination_search/application/compact_address.dart';
+import 'package:movera_rider/features/destination_search/data/place_road_ratio_store.dart';
+import 'package:movera_rider/features/destination_search/domain/approx_road_km.dart';
 import 'package:movera_rider/features/pickup/application/pickup_address.dart';
 import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
@@ -24,6 +27,10 @@ import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_layout.dart';
 import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
+
+part 'route_picker_chips.dart';
+part 'route_picker_fields.dart';
+part 'route_picker_rows.dart';
 
 /// What the rider picked on [RoutePickerPage].
 /// Thrown by the page's `onFinish` when the route could not be prepared
@@ -89,6 +96,7 @@ class RoutePickerPage extends StatefulWidget {
     required this.workAddress,
     this.savedPlaces = const [],
     this.pageTitle,
+    this.showPlaceChips,
     this.pickupLocked = false,
     this.driverOnTheWay = true,
     this.openWithNewStop = false,
@@ -136,6 +144,10 @@ class RoutePickerPage extends StatefulWidget {
   /// Header text; "Change route" while a ride is live.
   final String? pageTitle;
 
+  /// Step 3: the chips row; by default only in the new-booking flow (the
+  /// one caller without its own title).
+  final bool? showPlaceChips;
+
   /// The driver is already at the pickup: it is shown but cannot change.
   final bool pickupLocked;
 
@@ -176,7 +188,6 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
   static const Color _ink = Color(0xFF1D252C);
   static const Color _muted = Color(0xFF5C656C);
   static const Color _line = Color(0xFFEEF1F2);
-  static const Color _box = Color(0xFFF3F5F6);
   static const Color _accent = Color(0xFF2D5878);
   static const Color _pickupGreen = Color(0xFF079A60);
   static const Color _destinationBlue = Color(0xFF1769E8);
@@ -304,6 +315,12 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     super.initState();
     _pickupPoint = widget.here;
     unawaited(_loadMaxStops());
+    // Step 5e: the road km priced per place (prefs only, no network).
+    unawaited(
+      PlaceRoadRatioStore.shared.load().then((_) {
+        if (mounted) setState(() {});
+      }),
+    );
     if (widget.openWithNewStop &&
         widget.stopsSupported &&
         _stops.length < _maxStops) {
@@ -369,6 +386,8 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
       _activate('destination');
     }
   }
+
+  bool get _showChips => widget.showPlaceChips ?? widget.pageTitle == null;
 
   void _activate(String field, {int stop = -1}) {
     if (field == 'pickup' && widget.pickupLocked) return;
@@ -628,359 +647,24 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     double size, {
     FontWeight weight = FontWeight.w500,
     Color color = _ink,
+  }) => _tAt(
+    math.max(size * _textScale, _textFloor),
+    weight: weight,
+    color: color,
+  );
+
+  /// A size that does not follow the screen scale (header title, button).
+  TextStyle _tAt(
+    double size, {
+    FontWeight weight = FontWeight.w500,
+    Color color = _ink,
   }) => GoogleFonts.poppins(fontSize: size, fontWeight: weight, color: color);
 
-  // ---------------------------------------------------------------- fields
-
-  Widget _field({
-    required String field,
-    required TextEditingController controller,
-    required FocusNode focus,
-    required String hint,
-    required Widget leading,
-    int stop = -1,
-  }) {
-    final active = _active == field && (field != 'stop' || _activeStop == stop);
-    final locked = field == 'pickup' && widget.pickupLocked;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
-      height: 56,
-      padding: const EdgeInsets.only(left: 14, right: 8),
-      decoration: BoxDecoration(
-        color: active ? Colors.white : Colors.transparent,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: active ? _accent : Colors.transparent,
-          width: 1.6,
-        ),
-        boxShadow: active
-            ? [
-                BoxShadow(
-                  color: _accent.withValues(alpha: 0.10),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : null,
-      ),
-      child: Row(
-        children: [
-          SizedBox(width: 26, child: Center(child: leading)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: TextField(
-              keyboardAppearance: MoveraKeyboard.appearance,
-              autocorrect: MoveraKeyboard.autocorrect,
-              enableSuggestions: MoveraKeyboard.enableSuggestions,
-              key: ValueKey(
-                field == 'stop'
-                    ? 'route-picker-field-stop-$stop'
-                    : 'route-picker-field-$field',
-              ),
-              controller: controller,
-              focusNode: focus,
-              autofocus: active,
-              readOnly: locked,
-              enabled: !locked,
-              onTap: () {
-                if (!active) _activate(field, stop: stop);
-              },
-              onChanged: active ? _onTyped : null,
-              // Owner 2026-12-04 target keyboard: capital first letter,
-              // "done" return key (still chooses the first row).
-              textCapitalization: MoveraKeyboard.addressCapitalization,
-              textInputAction: MoveraKeyboard.addressAction,
-              onSubmitted: (_) => _chooseFirstRow(),
-              style: _t(16.5, color: locked ? _muted : _ink),
-              cursorColor: _accent,
-              decoration: InputDecoration(
-                hintText: hint,
-                hintStyle: _t(
-                  16.5,
-                  weight: FontWeight.w400,
-                  color: const Color(0xFF9AA2A8),
-                ),
-                border: InputBorder.none,
-                // UI-4: not dense, so the field is at least 48 px tall (it
-                // was 33); same padding, and the text stays centred.
-                contentPadding: const EdgeInsets.symmetric(vertical: 4),
-              ),
-              textAlignVertical: TextAlignVertical.center,
-            ),
-          ),
-          if (active && controller.text.isNotEmpty)
-            // UI-4: a 44 x 44 target (was 34 x 22); the circle stays put.
-            MoveraHitArea(
-              label: context.l10n.clear,
-              onTap: _clear,
-              alignment: Alignment.centerRight,
-              child: Container(
-                width: 22,
-                height: 22,
-                margin: const EdgeInsets.only(right: 4),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFC9CED2),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.close_rounded,
-                  size: 14,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          if (locked)
-            _lockNote(
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Icon(
-                  Icons.lock_outline_rounded,
-                  key: const ValueKey('route-picker-pickup-locked'),
-                  size: 18,
-                  color: _muted,
-                ),
-              ),
-            )
-          else if (stop >= 0)
-            IconButton(
-              onPressed: () => _removeStop(stop),
-              icon: const Icon(Icons.close_rounded),
-              color: _muted,
-              iconSize: 18,
-              tooltip: context.l10n.removeStop,
-            )
-          else if (active)
-            // UI-4: a 44 x 44 target (was 42 x 38); the badge stays put.
-            MoveraHitArea(
-              label: field == 'pickup'
-                  ? context.l10n.setPickupOnMap
-                  : context.l10n.chooseDestinationOnMap,
-              onTap: _pickOnMap,
-              alignment: Alignment.centerRight,
-              child: PremiumRouteLocationBadge(
-                color: field == 'pickup' ? _pickupGreen : _destinationBlue,
-                size: 38,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _fields() {
-    final rows = <Widget>[
-      _field(
-        field: 'pickup',
-        controller: _pickup,
-        focus: _pickupFocus,
-        // GPS without a street name still works as the pickup point.
-        hint: _knownPickup != null
-            ? context.l10n.pickup
-            : widget.here != null
-            ? context.l10n.yourCurrentLocation
-            : context.l10n.findingYourAddress,
-        leading: Container(
-          width: 22,
-          height: 22,
-          decoration: const BoxDecoration(
-            color: Color(0xFFDCEFE6),
-            shape: BoxShape.circle,
-          ),
-          child: Center(
-            child: Container(
-              width: 11,
-              height: 11,
-              decoration: const BoxDecoration(
-                color: _pickupGreen,
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-        ),
-      ),
-      for (var i = 0; i < _stops.length; i++)
-        _field(
-          field: 'stop',
-          controller: _stops[i],
-          focus: _stopFocus[i],
-          stop: i,
-          hint: context.l10n.stopNumber('${i + 1}'),
-          leading: Container(
-            width: 14,
-            height: 14,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: _ink, width: 2),
-            ),
-          ),
-        ),
-      _field(
-        field: 'destination',
-        controller: _destination,
-        focus: _destinationFocus,
-        hint: context.l10n.whereTo,
-        leading: const Icon(Icons.search_rounded, color: _ink, size: 24),
-      ),
-    ];
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Container(
-            decoration: BoxDecoration(
-              color: _box,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Stack(
-              children: [
-                Column(children: rows),
-                // Q1: with stops, the one swap sits between the last stop
-                // and the destination.
-                if (_stops.isNotEmpty)
-                  Positioned(
-                    left: 5,
-                    top: 56.0 * (_stops.length + 1) - 22,
-                    child: _stopSwap(),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Column(
-          children: [
-            SizedBox(
-              height: 56,
-              child: IconButton(
-                tooltip: context.l10n.addStop,
-                onPressed: widget.stopsSupported && _stops.length < _maxStops
-                    ? _addStop
-                    : null,
-                icon: const Icon(Icons.add_rounded, size: 26),
-                color: _ink,
-              ),
-            ),
-            if (_stops.isEmpty)
-              SizedBox(
-                height: 56,
-                child: IconButton(
-                  tooltip: context.l10n.swapPickupDestination,
-                  onPressed: widget.pickupLocked ? null : _swap,
-                  icon: const Icon(Icons.swap_vert_rounded, size: 26),
-                  color: _ink,
-                ),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _stopSwap() {
-    return MoveraHitArea(
-      key: const ValueKey('route-picker-swap-stop'),
-      label: context.l10n.swapStopDestination,
-      onTap: _swap,
-      child: Container(
-        width: 24,
-        height: 24,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-          border: Border.all(color: _line, width: 1.2),
-        ),
-        child: const Icon(Icons.swap_vert_rounded, size: 16, color: _muted),
-      ),
-    );
-  }
-
-  // ------------------------------------------------------------------ list
-
-  Widget _highlighted(String text, {FontWeight base = FontWeight.w500}) {
-    final range = matchRange(text, _query);
-    if (range == null) {
-      return Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: _t(16, weight: base),
-      );
-    }
-    final (start, end) = range;
-    return Text.rich(
-      TextSpan(
-        style: _t(16, weight: base),
-        children: [
-          TextSpan(text: text.substring(0, start)),
-          TextSpan(
-            text: text.substring(start, end),
-            style: _t(16, weight: FontWeight.w700, color: _accent),
-          ),
-          TextSpan(text: text.substring(end)),
-        ],
-      ),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    );
-  }
-
-  Widget _row({
-    Key? key,
-    IconData? icon,
-    Widget? leading,
-    required Widget title,
-    String subtitle = '',
-    String? trailing,
-    Color iconColor = _muted,
-    VoidCallback? onTap,
-    bool last = false,
-  }) {
-    return InkWell(
-      key: key,
-      onTap: onTap,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 70),
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(
-          border: last ? null : const Border(bottom: BorderSide(color: _line)),
-        ),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 30,
-              child: leading ?? Icon(icon, color: iconColor, size: 24),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  title,
-                  if (subtitle.isNotEmpty) ...[
-                    const SizedBox(height: 1),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _t(14, weight: FontWeight.w400, color: _muted),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            if (trailing != null) ...[
-              const SizedBox(width: 10),
-              Text(
-                trailing,
-                style: _t(14, weight: FontWeight.w400, color: _muted),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
+  /// Plan your ride step 2 (Fable 2026-12-05): every text on this screen
+  /// is 0.8 x its old size, never under 11 pt; the rider's system text
+  /// size still multiplies on top.
+  static const double _textScale = 0.8;
+  static const double _textFloor = 11;
 
   /// rider-u91: a place the rider named ('Mamma', type 'mamma') shows that
   /// name; a known type keeps its translated label, and a place with no
@@ -1016,36 +700,30 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
         ),
       );
     }
+    // Step 3: in new booking Home, Work and the saved places are chips
+    // (mockup v5), so they are not repeated here. The Set Home / Set Work
+    // rows are gone in every caller; the others keep saved ones as rows.
     for (final (target, label, value) in [
       ('home', context.l10n.placeHome, _home),
       ('work', context.l10n.placeWork, _work),
     ]) {
-      final set = value != null && value.trim().isNotEmpty;
-      if (!set && widget.onSetFavourite == null) continue;
+      if (_showChips || value == null || value.trim().isEmpty) continue;
       rows.add(
         _row(
-          // Same Solar linear icons as the Home sheet chips.
+          key: ValueKey('route-picker-saved-$target'),
           leading: AppIconAsset(
             target == 'home' ? AppAssets.solarHome : AppAssets.solarCase,
             size: 24,
             color: _ink,
           ),
-          title: Text(
-            set ? label : context.l10n.routeSetFavourite(label),
-            style: _t(
-              16,
-              weight: set ? FontWeight.w500 : FontWeight.w600,
-              color: set ? _ink : _accent,
-            ),
-          ),
-          subtitle: set
-              ? compactAddress(value)
-              : context.l10n.routeAddFavouriteAddress(label.toLowerCase()),
-          onTap: set ? () => _choose(value) : () => _setFavourite(target),
+          title: Text(label, style: _t(16)),
+          subtitle: compactAddress(value),
+          onTap: () => _choose(value),
         ),
       );
     }
-    for (final place in widget.savedPlaces) {
+    for (final place
+        in _showChips ? const <SavedPlaceData>[] : widget.savedPlaces) {
       final address = place.address.trim();
       if (address.isEmpty) continue;
       rows.add(
@@ -1083,38 +761,16 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
         ),
       );
       for (var i = 0; i < recent.length; i++) {
-        final (title, subtitle) = _split(compactAddress(recent[i]));
         rows.add(
-          _row(
-            leading: const AppIconAsset(
-              AppAssets.solarClock,
-              size: 24,
-              color: _muted,
-            ),
-            title: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: _t(16),
-            ),
-            subtitle: subtitle,
-            trailing: _recentKm(recent[i]),
-            onTap: () => _choose(recent[i]),
+          _recentRow(
+            recent[i],
+            key: ValueKey('route-picker-recent-$i'),
             last: i == recent.length - 1,
           ),
         );
       }
     }
     return rows;
-  }
-
-  /// "1.4 km" from [RoutePickerPage.here], or null without both points.
-  String? _recentKm(String address) {
-    final km = PlaceSuggestion(
-      title: address,
-      point: widget.recentPoints[address],
-    ).distanceKm(widget.here);
-    return km == null ? null : formatDistanceKm(km);
   }
 
   static bool _isFallbackLabel(String address) =>
@@ -1140,32 +796,10 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     final recentMatches = _recentMatches();
     final shown = _showAll ? _results : _results.take(4).toList();
     final rows = <Widget>[
-      for (final address in recentMatches)
-        () {
-          final (title, subtitle) = _split(compactAddress(address));
-          return _row(
-            leading: const AppIconAsset(
-              AppAssets.solarClock,
-              size: 24,
-              color: _muted,
-            ),
-            title: _highlighted(title),
-            subtitle: subtitle,
-            onTap: () => _choose(address),
-          );
-        }(),
+      for (final address in recentMatches) _recentRow(address, typed: true),
       for (final (i, s) in shown.indexed)
         if (!recentMatches.any((r) => _sameAsRecent(s, r)))
-          _row(
-            key: ValueKey('route-picker-row-$i'),
-            icon: Icons.location_on_outlined,
-            title: _highlighted(s.title),
-            subtitle: s.subtitle,
-            trailing: s.distanceKm(widget.here) == null
-                ? null
-                : formatDistanceKm(s.distanceKm(widget.here)!),
-            onTap: () => _choose(s.address, point: s.point),
-          ),
+          _suggestionRow(i, s),
     ];
     if (_results.length > shown.length) {
       rows.add(
@@ -1344,16 +978,17 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
                 children: [
                   const SizedBox(width: 4),
                   IconButton(
+                    constraints: _tapTarget,
                     tooltip: context.l10n.close,
                     onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.close_rounded, size: 26),
+                    icon: const Icon(Icons.close_rounded, size: 20),
                     color: _ink,
                   ),
                   Expanded(
                     child: Center(
                       child: Text(
                         widget.pageTitle ?? context.l10n.planYourRide,
-                        style: _t(18, weight: FontWeight.w700),
+                        style: _tAt(14.3, weight: FontWeight.w700),
                       ),
                     ),
                   ),
@@ -1376,11 +1011,13 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
                     ? context.l10n.g7TooManyStops('$_maxStops')
                     : context.l10n.g7MaxStopsShown('$_maxStops'),
                 key: const ValueKey('route-picker-max-stops'),
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  color: Color(0xFF5C656C),
-                ),
+                style: _t(12.5, weight: FontWeight.w400, color: _muted),
               ),
+            ),
+          if (_showChips && !typing)
+            Padding(
+              padding: const EdgeInsets.only(top: 2, bottom: 2),
+              child: _chipsRow(),
             ),
         ],
       ),
@@ -1447,7 +1084,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
                       ),
                       child: Text(
                         widget.finishLabel ?? context.l10n.seePrices,
-                        style: _t(
+                        style: _tAt(
                           16,
                           weight: FontWeight.w600,
                           color: Colors.white,
