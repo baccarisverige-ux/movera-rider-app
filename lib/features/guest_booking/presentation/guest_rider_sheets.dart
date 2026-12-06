@@ -7,6 +7,7 @@ import 'package:movera_rider/features/guest_booking/data/contact_name_picker.dar
 import 'package:movera_rider/features/guest_booking/domain/guest_name.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 
 const _black = Color(0xFF000000);
 const _ink = Color(0xFF1D252C);
@@ -256,6 +257,7 @@ class _AddSomeoneSheet extends StatefulWidget {
 class _AddSomeoneSheetState extends State<_AddSomeoneSheet> {
   final _first = TextEditingController();
   final _last = TextEditingController();
+  final _lastFocus = FocusNode();
 
   @override
   void initState() {
@@ -270,6 +272,7 @@ class _AddSomeoneSheetState extends State<_AddSomeoneSheet> {
   void dispose() {
     _first.dispose();
     _last.dispose();
+    _lastFocus.dispose();
     super.dispose();
   }
 
@@ -393,13 +396,15 @@ class _AddSomeoneSheetState extends State<_AddSomeoneSheet> {
               ),
             _label(l10n.firstName),
             TextField(
+              keyboardAppearance: MoveraKeyboard.appearance,
+              autocorrect: MoveraKeyboard.autocorrect,
+              enableSuggestions: MoveraKeyboard.enableSuggestions,
+              textInputAction: MoveraKeyboard.action,
+              onSubmitted: (_) => _lastFocus.requestFocus(),
               key: const ValueKey('guest-first'),
               controller: _first,
               autofocus: true,
               textCapitalization: TextCapitalization.words,
-              textInputAction: TextInputAction.next,
-              autocorrect: false,
-              enableSuggestions: false,
               style: _t(16, w: FontWeight.w400),
               cursorColor: _black,
               decoration: _decoration(l10n.firstName),
@@ -415,12 +420,14 @@ class _AddSomeoneSheetState extends State<_AddSomeoneSheet> {
               ),
             _label(l10n.lastName, after: l10n.guestOptional),
             TextField(
+              keyboardAppearance: MoveraKeyboard.appearance,
+              autocorrect: MoveraKeyboard.autocorrect,
+              enableSuggestions: MoveraKeyboard.enableSuggestions,
+              textInputAction: MoveraKeyboard.action,
+              focusNode: _lastFocus,
               key: const ValueKey('guest-last'),
               controller: _last,
               textCapitalization: TextCapitalization.words,
-              textInputAction: TextInputAction.done,
-              autocorrect: false,
-              enableSuggestions: false,
               style: _t(16, w: FontWeight.w400),
               cursorColor: _black,
               decoration: _decoration(l10n.lastName),

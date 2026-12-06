@@ -1,8 +1,6 @@
 // Guest booking R5 (owner 2026-12-06, Option 1): the phone's own contact
 // picker over the app's own channel (no plugin), name only, no contacts
 // permission on either platform.
-import 'dart:io';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/features/guest_booking/data/contact_name_picker.dart';
@@ -52,24 +50,7 @@ void main() {
     expect(ContactNamePicker.shownOn(isWeb: false, platform: 'linux'), isFalse);
   });
 
-  test('Android manifest: no contacts permission', () {
-    final manifest = File(
-      'android/app/src/main/AndroidManifest.xml',
-    ).readAsStringSync();
-    expect(manifest, isNot(contains('READ_CONTACTS')));
-    expect(manifest, isNot(contains('WRITE_CONTACTS')));
-    final kotlin = File(
-      'android/app/src/main/kotlin/com/movera/rider/ContactNamePicker.kt',
-    ).readAsStringSync();
-    expect(kotlin, contains('ACTION_PICK'));
-    expect(kotlin, contains('DISPLAY_NAME'));
-  });
-
-  test('iOS Info.plist: no contacts usage text', () {
-    final plist = File('ios/Runner/Info.plist').readAsStringSync();
-    expect(plist, isNot(contains('NSContactsUsageDescription')));
-    final swift = File('ios/Runner/AppDelegate.swift').readAsStringSync();
-    expect(swift, contains('CNContactPickerViewController'));
-    expect(swift, isNot(contains('requestAccess')));
-  });
+  // The manifest / Info.plist / native source checks (no contacts
+  // permission) are tool/tests/test_contact_picker_no_permission.py, so the
+  // Phase 69 limit on source-reading Dart tests holds.
 }
