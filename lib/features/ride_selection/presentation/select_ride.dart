@@ -19,6 +19,9 @@ import 'package:movera_rider/features/payments/presentation/pay_with_page.dart';
 import 'package:movera_rider/features/wallet/domain/rider_debt.dart';
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
 import 'package:movera_rider/features/promotions/presentation/promotion_details_sheet.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -55,6 +58,8 @@ import 'package:movera_rider/features/reservations/domain/reservation_errors.dar
 import 'package:movera_rider/features/reservations/application/scheduled_ride_checkout.dart';
 import 'package:movera_rider/features/ride_selection/domain/booking_mode.dart';
 import 'package:movera_rider/features/ride_selection/application/nearby_cars_controller.dart';
+import 'package:movera_rider/features/ride_selection/application/live_eta_poller.dart';
+import 'package:movera_rider/features/ride_selection/domain/live_pickup_eta.dart';
 import 'package:movera_rider/features/ride_selection/domain/nearby_car.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_fit_scheduler.dart';
@@ -104,6 +109,7 @@ part 'select_ride_reveal.dart';
 part 'select_ride_sheet_control.dart';
 part 'select_ride_tiles.dart';
 part 'select_ride_zone_check.dart';
+part 'select_ride_top_bar.dart';
 
 class SelectRide extends StatefulWidget {
   const SelectRide({
@@ -132,9 +138,11 @@ class SelectRide extends StatefulWidget {
     this.pickupIsFallback = false,
     this.geocoding,
     this.nearbyCars,
+    this.pickupEta,
     this.activeTrips,
     this.preferredCategoryId,
     this.offerSaveAddress,
+    this.onAddStop,
   });
 
   static bool canPlanReturn(Reservation origin) =>
@@ -227,18 +235,30 @@ class SelectRide extends StatefulWidget {
   /// Free cars around the pickup (§13); default `GET /rider/nearby-vehicles`.
   final NearbyCarsSource? nearbyCars;
 
+  /// v0.18.204: the live pickup ETA; default `GET /rider/pickup-eta`.
+  final PickupEtaSource? pickupEta;
+
   /// The rider's live trip; defaults to `GET /rider/trips/active`.
   final ActiveTripRepository? activeTrips;
+
+  /// Job 7 idea 2 (owner 2026-12-01): the "+" in the top bar. Set by the
+  /// flow that opened this screen; the screen closes and that flow reopens
+  /// Plan your ride with a new empty stop. Null (the upgrade screen while
+  /// finding a driver, or stops unsupported): no "+".
+  final VoidCallback? onAddStop;
 
   @override
   State<SelectRide> createState() => _SelectRideState();
 }
 
 class _SelectRideState extends State<SelectRide>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   static const Color _ink = Color(0xFF1D252C);
   static const Color _muted = Color(0xFF5C656C);
   static const Color _line = Color(0xFFE7EBEE);
+
+  /// Job 7 idea 2: the top bar's address field and "+" (mockup grey).
+  static const Color _fieldGrey = Color(0xFFF1F1EF);
   static const Color _accent = Color(0xFF2D5878);
   static const Color _accentSoft = Color(0xFFEAF2F8);
 
@@ -271,6 +291,29 @@ class _SelectRideState extends State<SelectRide>
         NearbyCarsController.apiSource(AppScope.instance.api),
   );
   Timer? _glideTicker;
+
+  /// v0.18.204 (contract.json#livePickupEta.app): feeds the time line only.
+  late final LiveEtaPoller _liveEta = LiveEtaPoller(
+    source: widget.pickupEta ?? LiveEtaPoller.apiSource(AppScope.instance.api),
+    quoteMinutes: (id) => _selection.authoritativeQuotes[id]?.pickupMinutes,
+  );
+
+  void _onAnyPointer(PointerEvent event) {
+    if (event is PointerDownEvent) _liveEta.touch();
+  }
+
+  void _onLiveEta() {
+    if (!mounted) return;
+    setState(() {});
+    _syncLivePulse();
+  }
+
+  /// One animation drives every live dot (tiles repaint, never rebuild).
+  late final AnimationController _livePulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+    value: 1,
+  );
   ({BitmapDescriptor right, BitmapDescriptor left})? _carIcons;
   bool _appInForeground = true;
   late final bool _ownsSelection = widget.selection == null;
@@ -379,6 +422,9 @@ class _SelectRideState extends State<SelectRide>
     _syncSheetOverlay();
     WidgetsBinding.instance.addObserver(this);
     _nearby.addListener(_onNearbyCars);
+    _liveEta.addListener(_onLiveEta);
+    // Any touch keeps the live ETA asking (a global route: same tree).
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onAnyPointer);
     unawaited(_loadCarIcons());
     if (widget.initialRideId != null) {
       final ride = _selection.rideByIdOrNull(widget.initialRideId!);
@@ -545,8 +591,12 @@ class _SelectRideState extends State<SelectRide>
     unawaited(_fitRoute());
   }
 
-  /// Height of the back-and-address bar over the map, under the status bar.
-  static const double _searchBarObstruction = 76;
+  /// The top bar's measured height; null until its first layout
+  /// (job 7 idea 2, select_ride_top_bar.dart).
+  double? _searchBarHeight;
+
+  /// The "+" was tapped: one hand-back, one Plan your ride.
+  bool _addStopAsked = false;
 
   Future<void> _mountMapWhenRouteSettles() async {
     final navigationBarrierWatch = Stopwatch()..start();
@@ -644,6 +694,10 @@ class _SelectRideState extends State<SelectRide>
     _glideTicker?.cancel();
     _nearby.removeListener(_onNearbyCars);
     _nearby.dispose();
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onAnyPointer);
+    _liveEta.removeListener(_onLiveEta);
+    _liveEta.dispose();
+    _livePulse.dispose();
     _carTick.dispose();
     _expiryRequote?.cancel();
     _busyRequote?.cancel();
@@ -677,6 +731,7 @@ class _SelectRideState extends State<SelectRide>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _appInForeground = state == AppLifecycleState.resumed;
     _syncNearbyWatch();
+    _syncLiveEta();
     // A busy retry that fell due while the app was away runs now.
     if (_appInForeground &&
         _busyRequote == null &&
@@ -1324,7 +1379,9 @@ class _SelectRideState extends State<SelectRide>
                                 ),
                               );
                               WidgetsBinding.instance.addPostFrameCallback((_) {
-                                if (mounted) unawaited(_fitRoute(force: true));
+                                if (mounted) {
+                                  unawaited(_fitRoute(force: true));
+                                }
                               });
                             },
                           ),
@@ -1340,29 +1397,7 @@ class _SelectRideState extends State<SelectRide>
                 bottom: minSheet + 12,
                 child: const ApproximateRouteBadge(),
               ),
-            // Owner round 2: the address bar slides up out of the way when
-            // the sheet is fully up, and comes back as it goes down.
-            AnimatedBuilder(
-              animation: _sheetSlide,
-              builder: (context, child) {
-                final hide = ((_sheetSlide.value - 0.8) / 0.2).clamp(0.0, 1.0);
-                return Positioned(
-                  top: media.padding.top + 8 - hide * (media.padding.top + 90),
-                  left: 16,
-                  right: 16,
-                  child: IgnorePointer(
-                    ignoring: hide > 0.5,
-                    child: Opacity(opacity: 1 - hide, child: child),
-                  ),
-                );
-              },
-              child: categoriesSplitHeader(
-                split,
-                media,
-                PointerInterceptor(child: _searchBar()),
-                barHeight: _searchBarObstruction,
-              ),
-            ),
+            _topBarLayer(media, split),
             Positioned.fill(
               child: categoriesSplitSheet(
                 split,

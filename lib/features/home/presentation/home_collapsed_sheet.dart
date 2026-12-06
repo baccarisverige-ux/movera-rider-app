@@ -5,6 +5,8 @@ extension _HomeCollapsedSheet on _HomeState {
     double sheetProgress,
     double detailProgress,
     double sheetHeight, {
+    required double toFull,
+    required String handleLabel,
     required Widget toggleHandle,
     required Widget whereToCard,
     required Widget Function(double reveal) savedPlacesContent,
@@ -21,18 +23,41 @@ extension _HomeCollapsedSheet on _HomeState {
     final placesReveal = Curves.easeOutCubic.transform(
       ((sheetProgress - 0.25) / 0.75).clamp(0.0, 1.0),
     );
+    // v3e (approved mockup): the detail is fully shown from the high stop.
     final detailReveal = Curves.easeOutCubic.transform(
-      ((detailProgress - 0.15) / 0.85).clamp(0.0, 1.0),
+      ((detailProgress - 0.1) / 0.4).clamp(0.0, 1.0),
     );
     final ticketVisible = 1 - Curves.easeOutCubic.transform(detailProgress);
     // UI-4: the toggle handle's target is 12 px taller than the 32 px it
     // used to be; half comes out of the padding above, half out of the gap.
     final handleLift = math.min(6.0, ResSize.h * 11);
-    // Owner round 4: square corners, raised over the map by an upward
-    // shadow (HomeSheetEdge), like the sign-in card over its scene.
+    // Home sheet v3e step 2 (owner-approved 2026-12-04): at the low stop
+    // the sheet's top edge sits [HomeSheetGap.collapsed] pt above the first
+    // row (Where to?, or the promotion row above it), with the grab line
+    // centred in that space. From the low to the middle stop the space grows
+    // back to the round 4 spacing, so the middle stop and up are unchanged.
+    final roomy =
+        ResSize.h * 11 -
+        handleLift +
+        44 +
+        math.max(0.0, ResSize.h * 12 + handleLift - 12);
+    final gapBelowFull =
+        HomeSheetGap.collapsed +
+        (roomy - HomeSheetGap.collapsed) * sheetProgress.clamp(0.0, 1.0);
+    // v3e step 3: from stop 3 to full the space eases to the top capsule's
+    // bottom + 18, so "Where to?" sits clearly below it on the full page.
+    // The capsule's bottom comes from the constants that place it.
+    final capsuleBottom =
+        ResSize.h * PremiumTopActions.topDesign +
+        PremiumTopActions.visibleHeight;
+    final gap =
+        gapBelowFull +
+        (capsuleBottom + HomeSheetGap.belowCapsule - gapBelowFull) * toFull;
+    // v3e: 22 pt top corners and a soft shadow, easing to a plain page
+    // between the high stop and full (HomeSheetEdge).
     return Container(
       key: const ValueKey('home-sheet-surface'),
-      decoration: HomeSheetEdge.decoration,
+      decoration: HomeSheetEdge.decorationFor(toFull),
       child: HorizontalSwipe(
         // Step 6: the sheet swipe selects Payment through the tab state,
         // not while Where to? or a route flow is open (as before).
@@ -73,80 +98,122 @@ extension _HomeCollapsedSheet on _HomeState {
                       ],
                     ).createShader(rect);
                   },
-                  child: HomeSheetScroll(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        HomeSheetLayout.sideMargin,
-                        ResSize.h * 11 - handleLift,
-                        HomeSheetLayout.sideMargin,
-                        ResSize.h * 7,
+                  // v3e step 4: a plain column (no scroll view), so a drag
+                  // on the content moves the sheet one stop like any other
+                  // drag. Only when the page cannot fit even at its smallest
+                  // sizes (large text) and the sheet rests at full does it
+                  // scroll (HomeSheetScroll, the sheet's primary controller).
+                  child: _sheetContentHost(
+                    KeyedSubtree(
+                      key: _sheetContentKey,
+                      child: HomeSheetFit(
+                        shrink: _fitShrink,
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            HomeSheetLayout.sideMargin,
+                            gap,
+                            HomeSheetLayout.sideMargin,
+                            ResSize.h * 7,
+                          ),
+                          child: Column(
+                            children: [
+                              if (promotion != null)
+                                IgnorePointer(
+                                  ignoring: ticketVisible < 0.6,
+                                  child: Align(
+                                    alignment: Alignment.topCenter,
+                                    heightFactor: ticketVisible,
+                                    child: Opacity(
+                                      opacity: ticketVisible,
+                                      child: Transform.translate(
+                                        offset: Offset(
+                                          0,
+                                          -10 * (1 - ticketVisible),
+                                        ),
+                                        child: Padding(
+                                          padding: EdgeInsets.only(
+                                            bottom: ResSize.h * 10,
+                                          ),
+                                          // Owner round 1: the "simple row" here;
+                                          // the ride list keeps the ticket.
+                                          child: PromotionTicket(
+                                            promotion: promotion,
+                                            flat: true,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              whereToCard,
+                              IgnorePointer(
+                                ignoring: sheetProgress < 0.92,
+                                child: Align(
+                                  alignment: Alignment.topCenter,
+                                  heightFactor: sheetProgress,
+                                  child: KeyedSubtree(
+                                    key: _fitSavedKey,
+                                    child: savedPlacesContent(placesReveal),
+                                  ),
+                                ),
+                              ),
+                              IgnorePointer(
+                                ignoring: detailProgress < 0.92,
+                                child: Align(
+                                  alignment: Alignment.topCenter,
+                                  heightFactor: detailProgress,
+                                  child: Opacity(
+                                    opacity: detailReveal,
+                                    child: Transform.translate(
+                                      offset: Offset(
+                                        0,
+                                        12 * (1 - detailReveal),
+                                      ),
+                                      child: Padding(
+                                        key: _fitDetailKey,
+                                        padding: EdgeInsets.only(
+                                          top: HomeSheetLayout.sectionGap,
+                                        ),
+                                        child: detailContent,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      child: Column(
-                        children: [
-                          toggleHandle,
-                          SizedBox(
-                            height: math.max(
-                              0.0,
-                              ResSize.h * 12 + handleLift - 12,
-                            ),
+                    ),
+                  ),
+                ),
+              ),
+              // v3e step 2: the grab line, centred in the gap above the
+              // first row. Its 48 x 44 target may reach into the card's top
+              // edge, but inside the card the card's own tap wins.
+              Positioned(
+                top: gap / 2 - 22,
+                left: 0,
+                right: 0,
+                child: Center(
+                  // v3e step 3: it fades out toward full; at full it is not
+                  // painted or tappable, but a screen reader can still
+                  // lower the sheet with it.
+                  child: Semantics(
+                    container: true,
+                    button: true,
+                    label: handleLabel,
+                    onTap: _sheetHandleAction,
+                    child: ExcludeSemantics(
+                      child: IgnorePointer(
+                        ignoring: toFull >= 1,
+                        child: Opacity(
+                          opacity: (1 - toFull).clamp(0.0, 1.0),
+                          child: _HitAbove(
+                            cut: gap - (gap / 2 - 22),
+                            child: toggleHandle,
                           ),
-                          if (promotion != null)
-                            IgnorePointer(
-                              ignoring: ticketVisible < 0.6,
-                              child: Align(
-                                alignment: Alignment.topCenter,
-                                heightFactor: ticketVisible,
-                                child: Opacity(
-                                  opacity: ticketVisible,
-                                  child: Transform.translate(
-                                    offset: Offset(
-                                      0,
-                                      -10 * (1 - ticketVisible),
-                                    ),
-                                    child: Padding(
-                                      padding: EdgeInsets.only(
-                                        bottom: ResSize.h * 10,
-                                      ),
-                                      // Owner round 1: the "simple row" here;
-                                      // the ride list keeps the ticket.
-                                      child: PromotionTicket(
-                                        promotion: promotion,
-                                        flat: true,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          whereToCard,
-                          IgnorePointer(
-                            ignoring: sheetProgress < 0.92,
-                            child: Align(
-                              alignment: Alignment.topCenter,
-                              heightFactor: sheetProgress,
-                              child: savedPlacesContent(placesReveal),
-                            ),
-                          ),
-                          IgnorePointer(
-                            ignoring: detailProgress < 0.92,
-                            child: Align(
-                              alignment: Alignment.topCenter,
-                              heightFactor: detailProgress,
-                              child: Opacity(
-                                opacity: detailReveal,
-                                child: Transform.translate(
-                                  offset: Offset(0, 12 * (1 - detailReveal)),
-                                  child: Padding(
-                                    padding: EdgeInsets.only(
-                                      top: HomeSheetLayout.sectionGap,
-                                    ),
-                                    child: detailContent,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -157,6 +224,132 @@ extension _HomeCollapsedSheet on _HomeState {
         ),
       ),
     );
+  }
+}
+
+extension _HomeSheetFitting on _HomeState {
+  /// v3e step 4: the content without a scroll view, or (large text that
+  /// cannot fit, resting at full) inside HomeSheetScroll.
+  Widget _sheetContentHost(Widget content) {
+    if (_sheetScrolls) return HomeSheetScroll(child: content);
+    return OverflowBox(
+      alignment: Alignment.topCenter,
+      minHeight: 0,
+      maxHeight: double.infinity,
+      child: content,
+    );
+  }
+
+  /// v3e step 4: fits the full page between the capsule (+ 18) and the
+  /// content end above the tab bar. Measured after a frame: the fixed parts
+  /// keep their size, the picture and the journey cards take what is left
+  /// (HomeSheetFit), banners show only when they fit at normal text size.
+  void _scheduleSheetFit() {
+    if (_fitScheduled) return;
+    _fitScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _fitScheduled = false;
+      if (!mounted) return;
+      _fitSheetContent();
+    });
+  }
+
+  void _fitSheetContent() {
+    double heightOf(GlobalKey key) {
+      final box = key.currentContext?.findRenderObject();
+      return box is RenderBox && box.hasSize ? box.size.height : 0;
+    }
+
+    final card = heightOf(_whereToCardKey);
+    if (card == 0) return;
+    final media = MediaQuery.of(context);
+    final inset = media.padding.bottom;
+    final capsuleBottom =
+        ResSize.h * PremiumTopActions.topDesign +
+        PremiumTopActions.visibleHeight;
+    final avail =
+        media.size.height -
+        HomeSheetScroll.contentEndFromBottom(inset) -
+        ResSize.h * HomeSheetScroll.fade -
+        (capsuleBottom + HomeSheetGap.belowCapsule);
+    final bannerRow = AppScope.instance.content.banners.isEmpty
+        ? 0.0
+        : ContentBanners.height + 14;
+    // The content at its largest sizes, without the banner row. The
+    // promotion row has faded out at full and takes no height there, so it
+    // is not counted (Fable, final read).
+    final measured = card + heightOf(_fitSavedKey) + heightOf(_fitDetailKey);
+    final base =
+        measured +
+        _fitShrink * HomeSheetFit.room -
+        (_hideBanners ? 0 : bannerRow);
+    final room = HomeSheetFit.room;
+    final normalText = media.textScaler.scale(10) <= 10.01;
+    final hideBanners =
+        normalText && bannerRow > 0 && base + bannerRow - room > avail;
+    final needed = base + (hideBanners ? 0 : bannerRow);
+    final shrink = ((needed - avail) / room).clamp(0.0, 1.0);
+    final overflows = needed - room > avail + 0.5;
+    if (hideBanners != _hideBanners) {
+      AppLog.info(
+        hideBanners
+            ? 'home.sheet_fit.banners_hidden'
+            : 'home.sheet_fit.banners_shown',
+        extra: {
+          'screen': '${media.size.width.round()}x${media.size.height.round()}',
+          'neededPt': needed.round(),
+          'availablePt': avail.round(),
+        },
+      );
+    }
+    if ((shrink - _fitShrink).abs() < 0.005 &&
+        hideBanners == _hideBanners &&
+        overflows == _contentOverflows) {
+      return;
+    }
+    // ignore: invalid_use_of_protected_member
+    setState(() {
+      _fitShrink = shrink;
+      _hideBanners = hideBanners;
+      _contentOverflows = overflows;
+    });
+  }
+}
+
+/// The Home sheet's gap above its first row at the low stop.
+abstract final class HomeSheetGap {
+  /// Sheet top edge to the first row (the approved v3e mockup), in pt.
+  static const double collapsed = 23;
+
+  /// At full: the top capsule's bottom to "Where to?", in pt.
+  static const double belowCapsule = 18;
+}
+
+/// Takes hits only above [cut] (local px): below it the row under the
+/// grab line keeps its own taps.
+class _HitAbove extends SingleChildRenderObjectWidget {
+  const _HitAbove({required this.cut, super.child});
+
+  final double cut;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderHitAbove(cut);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderHitAbove renderObject) {
+    renderObject.cut = cut;
+  }
+}
+
+class _RenderHitAbove extends RenderProxyBox {
+  _RenderHitAbove(this.cut);
+
+  double cut;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (position.dy > cut) return false;
+    return super.hitTest(result, position: position);
   }
 }
 

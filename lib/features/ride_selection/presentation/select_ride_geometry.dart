@@ -112,3 +112,9 @@ double _greatCircleKm(GeoPoint from, GeoPoint to) {
 /// "23:48"
 String clockTime(DateTime time) =>
     '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+
+/// Job 7 idea 2: the top of the map the Choose your ride bar covers, under
+/// the status bar: 8 above the bar, the bar, and 18 for its shadow. Until
+/// the bar is measured (first frame) 76, the old constant (a 50 bar).
+double selectRideTopObstruction(double? barHeight) =>
+    barHeight == null ? 76 : 8 + barHeight + 18;

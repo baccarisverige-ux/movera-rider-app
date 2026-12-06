@@ -161,8 +161,12 @@ extension _SelectRideTiles on _SelectRideState {
     );
   }
 
+  /// Job 7 idea 2 (owner mockup 2026-12-04, 2-topbar-after-1): the white
+  /// bar holds the back arrow, a grey rounded field with a magnifier and the
+  /// short destination (and its stops), and a round grey "+".
   Widget _searchBar() {
     return Material(
+      key: const ValueKey('select-ride-top-bar'),
       color: Colors.white.withValues(alpha: 0.96),
       borderRadius: BorderRadius.circular(22),
       elevation: 0,
@@ -191,40 +195,25 @@ extension _SelectRideTiles on _SelectRideState {
               tooltip: context.l10n.back,
             ),
             Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _compactAddress(widget.destinationAddress),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: _text(15, weight: FontWeight.w500),
-                  ),
-                  // UI-08: the stops the price includes.
-                  if (viaStopsLine(_locatedStops.map((s) => s.address))
-                      case final via?)
-                    Text(
-                      via,
-                      key: const ValueKey('select-ride-via-stops'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _text(12, color: _SelectRideState._muted),
+              child: Container(
+                margin: const EdgeInsets.symmetric(vertical: 5),
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                constraints: const BoxConstraints(minHeight: 38),
+                decoration: BoxDecoration(
+                  color: _SelectRideState._fieldGrey,
+                  borderRadius: BorderRadius.circular(19),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.search_rounded,
+                      size: 18,
+                      color: _SelectRideState._muted,
                     ),
-                  if (_stopsNotice case final notice?)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2, bottom: 6),
-                      child: Text(
-                        notice,
-                        key: const ValueKey('select-ride-stops-left-out'),
-                        style: _text(
-                          12,
-                          weight: FontWeight.w500,
-                          color: const Color(0xFFB42318),
-                        ),
-                      ),
-                    ),
-                ],
+                    const SizedBox(width: 8),
+                    Expanded(child: _searchBarTexts()),
+                  ],
+                ),
               ),
             ),
             if (_stopsRetry)
@@ -239,14 +228,87 @@ extension _SelectRideTiles on _SelectRideState {
                     color: _SelectRideState._ink,
                   ),
                 ),
-              )
-            else
+              ),
+            if (_canAddStop)
+              _addStopButton()
+            else if (!_stopsRetry)
               const SizedBox(width: 8),
           ],
         ),
       ),
     );
   }
+
+  /// The destination, the stops the price includes and the stops notice.
+  Widget _searchBarTexts() => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        _compactAddress(widget.destinationAddress),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: _text(15, weight: FontWeight.w500),
+      ),
+      // UI-08: the stops the price includes.
+      if (viaStopsLine(_locatedStops.map((s) => s.address)) case final via?)
+        Text(
+          via,
+          key: const ValueKey('select-ride-via-stops'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: _text(12, color: _SelectRideState._muted),
+        ),
+      if (_stopsNotice case final notice?)
+        Padding(
+          // Fable review: a long notice never touches the field's edge.
+          padding: const EdgeInsets.only(top: 2, bottom: 6),
+          child: Text(
+            notice,
+            key: const ValueKey('select-ride-stops-left-out'),
+            style: _text(
+              12,
+              weight: FontWeight.w500,
+              color: const Color(0xFFB42318),
+            ),
+          ),
+        ),
+    ],
+  );
+
+  /// The round grey "+" (38 drawn, 44x44 to tap), spoken "Add stop".
+  Widget _addStopButton() => Padding(
+    padding: const EdgeInsets.only(left: 2, right: 3),
+    child: Semantics(
+      button: true,
+      label: context.l10n.addStop,
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: const ValueKey('select-ride-add-stop'),
+        behavior: HitTestBehavior.opaque,
+        onTap: _askAddStop,
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Center(
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: const BoxDecoration(
+                color: _SelectRideState._fieldGrey,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.add_rounded,
+                size: 24,
+                color: _SelectRideState._ink,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 
   /// "Choose your ride", left-aligned on one line.
   Widget _titleText() => Align(
@@ -870,10 +932,18 @@ extension _SelectRideTiles on _SelectRideState {
     // price read (priceFor) already drops a spent quote earlier in this
     // build; this does not lean on that order.
     final fresh = _selection.quoteIsFresh(ride.id);
-    final pickup = _scheduledPickup == null && fresh
-        ? _pickupMinutes(ride)
+    // v0.18.204 (contract.json#livePickupEta; Fable live ETA step 4): a live
+    // reading replaces the quote's minute (no flip-flop rule in the poller);
+    // live with no free car: today's text, no pill. Never on a booked ride.
+    final liveView = _scheduledPickup == null && fresh
+        ? _liveEta.viewFor(ride.id)
         : null;
-    final arrival = pickup == null ? null : _arrivalFor(ride);
+    final pickup = _scheduledPickup == null && fresh
+        ? (liveView != null ? liveView.minutes : _pickupMinutes(ride))
+        : null;
+    final arrival = pickup == null
+        ? null
+        : _arrivalFor(ride, pickupMinutes: pickup);
     if (pickup == null || arrival == null) {
       return Text(
         _timesFor(ride),
@@ -892,8 +962,9 @@ extension _SelectRideTiles on _SelectRideState {
             key: ValueKey('eta-pill-${ride.id}'),
             text: l10n.durMin('$pickup'),
             style: style,
-            // No live ETA from the server yet (owner 2026-12-05).
-            live: false,
+            // v0.18.204: live and younger than staleAfterSeconds pulses.
+            live: liveView?.live ?? false,
+            pulse: _livePulse,
           );
           final pillWidth = EtaPill.widthOf(
             context,

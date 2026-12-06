@@ -10,13 +10,15 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:flutter/services.dart'
+    show HapticFeedback, SystemUiOverlayStyle;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/home/application/home_presence.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
+import 'package:movera_rider/features/scheduled_rides/application/stockholm_schedule.dart';
 import 'package:movera_rider/features/scheduled_rides/presentation/select_date_time.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
@@ -57,6 +59,7 @@ import 'package:movera_rider/features/home/presentation/widgets/home_location_no
 import 'package:movera_rider/features/home/presentation/widgets/home_tab_page.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_edge.dart';
+import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_layout.dart';
 import 'package:movera_rider/shared/widgets/horizontal_swipe.dart';
 import 'package:movera_rider/features/home/presentation/widgets/advance_booking_card.dart';
@@ -74,6 +77,7 @@ import 'package:movera_rider/features/promotions/presentation/promotion_ticket.d
 import 'package:movera_rider/features/home/presentation/widgets/premium_route_location_badge.dart';
 import 'package:movera_rider/shared/widgets/movera_map_markers.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
+import 'package:movera_rider/shared/design_system/motion/movera_sheet_physics.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/widgets/custom_text_widget.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
@@ -107,6 +111,11 @@ class Home extends StatefulWidget {
   @visibleForTesting
   static bool? debugBookLaterAvailable;
 
+  /// Tests only: the full stop's height in px (proves stop 3 does not
+  /// depend on it).
+  @visibleForTesting
+  static double? debugFullSheetPixels;
+
   @override
   State<Home> createState() => _HomeState();
 }
@@ -133,11 +142,27 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   Widget? _tabBarCache;
   Object? _tabBarCacheKey;
   final SheetController _homeSheetController = SheetController();
+
+  /// Home sheet v3e (Fable on step 1: a one-stop move lands within 300 ms):
+  /// the search sheet's quick critically damped snap. Home keeps hard stops
+  /// (no rubber edge: the reduce-motion path) and its own stop haptic
+  /// (_trackSettledSnap), as the approved v3e mockup.
+  late final MoveraSnapSheetPhysics _homeSheetPhysics = MoveraSnapSheetPhysics(
+    haptics: false,
+    // Not about the rider's motion setting: the reduce-motion path is the
+    // one without the rubber edge, which Home needs (no white room under
+    // its sheet). Do not change to the real setting.
+    reduceMotion: () => true,
+  );
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   late final HomeSheetController _sheetCtl = HomeSheetController(
     controller: _homeSheetController,
     minPixels: () => _sheetMinPixels,
     midPixels: () => _sheetMidPixels,
+    mid2Pixels: () => _sheetMid2Pixels,
+    fullPixels: () => _sheetFullPixels,
+    // A programmatic move during a held glide wins (Fable, final read).
+    beforeMove: () => _glideCaught = false,
   );
   late final HomeLocationController _locationCtl = HomeLocationController(
     location: AppScope.instance.location,
@@ -185,7 +210,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   // Leave space for the floating navigation bar below it at the collapsed snap.
   // Owner 2026-12-03: 8 more so the whole card clears the content fade
   // above the floating pill on small phones too.
-  static const double _sheetMinHeight = 222;
+  // Home sheet v3e step 2 (owner-approved 2026-12-04): the collapsed sheet
+  // is 31.4 design px shorter with the tight 23 pt gap (sheet top 659.6 at 402 x 874).
+  static const double _sheetMinHeight = 190.6;
   static const double _sheetMaxHeight = 294;
 
   bool _destinationSheetOpen = false;
@@ -383,6 +410,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _homeRoute = ModalRoute.of(context);
+    // A route over Home ends a held glide (Fable, final read).
+    if (_homeRoute?.isCurrent == false) _endHold();
     final hidden = !TickerMode.valuesOf(context).enabled;
     final changed = hidden != _homeHidden;
     _homeHidden = hidden;
@@ -461,6 +490,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.detached) {
+      _endHold();
       _locationCtl.pauseLiveUpdates();
       _presence.stop();
       return;
@@ -738,10 +768,65 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   RiderPromotion? _promotion;
   Timer? _settleTimer;
 
-  /// Set once the sheet settles fully open; a swipe down from there goes all
-  /// the way to the low snap instead of stopping at the middle.
-  bool _skipMiddleSnap = false;
   double? _lastSettledSnap;
+
+  /// The full stop's height (the viewport less the top inset), set each
+  /// build.
+  double _sheetFullPixels = 0;
+
+  /// v3e step 4: how far the page's picture and journey cards shrink to
+  /// fit at full (0 largest, 1 smallest), whether the banner row is left out
+  /// so nothing scrolls at normal text size, and whether the page cannot
+  /// fit at all (large text).
+  double _fitShrink = 0;
+  bool _hideBanners = false;
+  bool _contentOverflows = false;
+  bool _fitScheduled = false;
+
+  /// True while the sheet rests at full (set when it settles).
+  bool _restingAtFull = false;
+
+  /// The content scrolls only when it cannot fit and the sheet rests at
+  /// full; below full it never scrolls.
+  bool get _sheetScrolls => _contentOverflows && _restingAtFull;
+  final GlobalKey _sheetContentKey = GlobalKey();
+  final GlobalKey _fitSavedKey = GlobalKey();
+  final GlobalKey _fitDetailKey = GlobalKey();
+
+  /// Home sheet v3e step 1: the stop the current gesture began at. Set on
+  /// SheetDragStartNotification when the sheet rests on a stop; a finger
+  /// that catches a gliding sheet keeps the stop that glide started from.
+  /// Cleared once the sheet rests on a stop again.
+  double? _gestureOrigin;
+
+  /// v3e step 4: a finger is on the sheet. A pause on a stop mid-drag is
+  /// not a rest: the gesture keeps its origin and nothing swaps under the
+  /// finger.
+  bool _sheetFingerDown = false;
+
+  bool _onHomeSheetNotification(SheetNotification n) {
+    if (n is SheetDragEndNotification || n is SheetDragCancelNotification) {
+      _sheetFingerDown = false;
+      // A release right on a stop moves nothing: read the rest anyway.
+      _scheduleSettleCheck();
+    }
+    if (n is SheetDragStartNotification) {
+      _sheetFingerDown = true;
+      if (_glideCaught) _dragDuringHold = true;
+      final offset = _homeSheetController.metrics?.offset;
+      if (offset != null) {
+        for (final stop in _sheetCtl.stops) {
+          if ((offset - stop).abs() <= 1.5) {
+            _gestureOrigin = stop;
+            break;
+          }
+        }
+        _gestureOrigin ??= offset;
+      }
+    }
+    return false;
+  }
+
   bool _hadFirstSeat = false;
 
   void _onPromotionChanged() {
@@ -784,14 +869,21 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     });
   }
 
-  /// Light haptic at each stop, and remember whether the sheet came down from
-  /// the top (then the middle stop is skipped).
+  /// Light haptic at each of the four stops (home sheet v3e step 1).
   void _trackSettledSnap(double offset) {
-    final metrics = _homeSheetController.metrics;
-    if (metrics == null) return;
-    final full = metrics.maxOffset;
-    for (final snap in <double>[_sheetMinPixels, _sheetMidPixels, full]) {
+    if (_homeSheetController.metrics == null) return;
+    final stops = _sheetCtl.stops;
+    for (final snap in stops) {
       if ((offset - snap).abs() > 1.5) continue;
+      final atFull = snap == stops.last;
+      if (!_sheetFingerDown) {
+        if (atFull != _restingAtFull) {
+          setState(() => _restingAtFull = atFull);
+        }
+        // At rest: the gesture is over, so a programmatic move (animateTo
+        // ends with a release at zero speed) snaps from where it lands.
+        _gestureOrigin = null;
+      }
       final last = _lastSettledSnap;
       if (last != null && (last - snap).abs() < 1.5) return;
       _lastSettledSnap = snap;
@@ -802,27 +894,102 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           _promotion != AppScope.instance.promotion.active) {
         _onPromotionChanged();
       }
-      final skip = snap == full;
-      if (skip != _skipMiddleSnap && (skip || snap == _sheetMinPixels)) {
-        setState(() => _skipMiddleSnap = skip);
-      }
       return;
+    }
+    if (!_sheetFingerDown && _restingAtFull) {
+      setState(() => _restingAtFull = false);
     }
     final last = _lastSettledSnap;
     if (last != null && (offset - last).abs() > 6) _lastSettledSnap = null;
   }
 
-  void _syncHomeSheetState() {
-    if (!mounted || !_homeSheetController.hasClient) return;
+  /// The sheet's snap grid: four stops, one stop per gesture.
+  MoveraOneStopSnapGrid get _homeSnapGrid => MoveraOneStopSnapGrid(
+    snaps: _sheetCtl.stops,
+    origin: () => _gestureOrigin,
+    minFlingSpeed: 520,
+  );
+
+  /// v3e step 4: the content has no scroll view, so a finger landing on a
+  /// gliding sheet would not stop it (smooth_sheets holds only through a
+  /// scrollable). Home holds it here: the sheet stops under the finger; a
+  /// drag then takes over, and a release without a drag snaps by the
+  /// one-stop rule from the stop the glide started at.
+  bool _glideCaught = false;
+  double? _heldAt;
+  bool _dragDuringHold = false;
+
+  int? _holdPointer;
+
+  void _catchGlide(int pointer) {
+    // One finger holds; another finger meanwhile (a tap on the bar) does
+    // not catch again or release it.
+    if (_glideCaught || !_homeSheetController.hasClient) return;
     final offset = _homeSheetController.metrics?.offset;
     if (offset == null) return;
+    final resting = _sheetCtl.stops.any((s) => (offset - s).abs() <= 1.5);
+    if (resting) return;
+    _glideCaught = true;
+    _holdPointer = pointer;
+    _heldAt = offset;
+    _dragDuringHold = false;
+    unawaited(
+      // smooth_sheets ignores an animateTo to the offset it already has,
+      // so the hold aims a thousandth of a pixel away over a long time:
+      // the sheet stays put until a drag or the release replaces it.
+      _homeSheetController.animateTo(
+        SheetOffset.absolute(offset + 0.001),
+        duration: const Duration(days: 1),
+        curve: Curves.linear,
+      ),
+    );
+  }
 
-    if (_isSheetAtMiddle) {
-      _scheduleSheetIdleClose();
-    } else {
-      _cancelSheetIdleTimer();
-    }
+  void _releaseCaught(int pointer) {
+    if (!_glideCaught || pointer != _holdPointer) return;
+    _glideCaught = false;
+    // A drag during this touch snaps by its own release, whichever of the
+    // pointer-up and the sheet's drag-end comes first (Fable, final read).
+    if (_dragDuringHold || !_homeSheetController.hasClient) return;
+    final heldAt = _heldAt;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _dragDuringHold || !_homeSheetController.hasClient) {
+        return;
+      }
+      final offset = _homeSheetController.metrics?.offset;
+      if (offset == null) return;
+      // Something else moved the sheet meanwhile (a programmatic move): it
+      // wins.
+      if (heldAt == null || (offset - heldAt).abs() > 0.01) return;
+      unawaited(
+        _sheetCtl.animateTo(
+          SheetOffset.absolute(_homeSnapGrid.targetFor(offset, 0)),
+          duration: MoveraDurations.normal,
+        ),
+      );
+    });
+  }
 
+  /// Safety exit for the hold (Fable, final read): Home covered by a route,
+  /// a tab selected, or the app in the background ends it, so a missed
+  /// pointer-up never leaves the sheet frozen between stops.
+  void _endHold() {
+    if (!_glideCaught) return;
+    _glideCaught = false;
+    if (!_homeSheetController.hasClient) return;
+    final offset = _homeSheetController.metrics?.offset;
+    if (offset == null) return;
+    // At once, not after a frame: in the background no frame comes.
+    unawaited(
+      _sheetCtl.animateTo(
+        SheetOffset.absolute(_homeSnapGrid.targetFor(offset, 0)),
+        duration: MoveraDurations.normal,
+      ),
+    );
+  }
+
+  /// Reads where the sheet rests once it has been still for a moment.
+  void _scheduleSettleCheck() {
     _settleTimer?.cancel();
     _settleTimer = Timer(const Duration(milliseconds: 140), () {
       if (!mounted || !_homeSheetController.hasClient) return;
@@ -831,7 +998,17 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       _trackSettledSnap(settled);
       _syncWebOverlay(settled);
     });
+  }
 
+  void _syncHomeSheetState() {
+    if (!mounted || !_homeSheetController.hasClient) return;
+    final offset = _homeSheetController.metrics?.offset;
+    if (offset == null) return;
+
+    _scheduleSettleCheck();
+
+    // Home sheet v3e (Fable on step 1): "open" (the white wash, back
+    // lowers it) is above stop 2, so stop 3 and full are both open.
     final expanded = offset > _sheetMidPixels + ResSize.h * 8;
     if (expanded != _destinationSheetOpen) {
       setState(() => _destinationSheetOpen = expanded);
@@ -854,7 +1031,18 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     _sheetCtl.close();
   }
 
-  void _toggleHomeSheet() => _sheetCtl.toggle(expandedThreshold: ResSize.h * 8);
+  /// The grab line: up one stop; at full nothing (home sheet v3e step 1).
+  void _toggleHomeSheet() => _sheetCtl.toggle();
+
+  /// The grab line's screen-reader action (v3e step 3): up one stop, and at
+  /// full (where the line is not drawn) down one stop, so nobody is stuck.
+  void _sheetHandleAction() {
+    if (_sheetCtl.isAtTop) {
+      _sheetCtl.stepDown();
+    } else {
+      _sheetCtl.toggle();
+    }
+  }
 
   /// Book for later: the same Where to as Book now, then the date and time,
   /// then the categories in scheduled mode (Set pickup comes after Schedule).
@@ -932,8 +1120,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final viewportHeight = MediaQuery.of(context).size.height;
     final mapHeight = _stableMapHeight(MediaQuery.of(context).size);
-    final topInset = MediaQuery.of(context).padding.top + ResSize.h * 8;
-    final fullSheetPixels = viewportHeight - topInset;
+    // Home sheet v3e step 3: full is the whole screen (a plain white page
+    // behind the status bar); stop 3 keeps its own formula.
+    final fullSheetPixels = Home.debugFullSheetPixels ?? viewportHeight;
+    _sheetFullPixels = fullSheetPixels;
 
     return ValueListenableBuilder<int>(
       valueListenable: _tab,
@@ -950,19 +1140,17 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         },
         child: scaffold!,
       ),
-      child: Scaffold(
-        key: _scaffoldKey,
-        backgroundColor: const Color(0xFFEEF1E8),
-        extendBody: true,
-        // Home has no text field of its own; the tab pages (their own
-        // Scaffolds) resize for the keyboard themselves.
-        resizeToAvoidBottomInset: false,
-        body: FocusTraversalGroup(
-          child: Listener(
-            behavior: HitTestBehavior.translucent,
-            onPointerDown: (_) => _cancelSheetIdleTimer(),
-            onPointerUp: (_) => _scheduleSheetIdleClose(),
-            onPointerCancel: (_) => _scheduleSheetIdleClose(),
+      // v3e step 3: dark status bar icons on Home (white page at full).
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark,
+        child: Scaffold(
+          key: _scaffoldKey,
+          backgroundColor: const Color(0xFFEEF1E8),
+          extendBody: true,
+          // Home has no text field of its own; the tab pages (their own
+          // Scaffolds) resize for the keyboard themselves.
+          resizeToAvoidBottomInset: false,
+          body: FocusTraversalGroup(
             child: Stack(
               children: [
                 // Keeps the Stack the screen's size while Home is offstage
@@ -1086,26 +1274,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                 openRoute: _withParkedHomeMap,
                               ),
                             ),
-                            Positioned.fill(
-                              child: Padding(
-                                padding: EdgeInsets.fromLTRB(
-                                  screenHorizPadding,
-                                  ResSize.h * 50,
-                                  screenHorizPadding,
-                                  0,
-                                ),
-                                child: Align(
-                                  alignment: Alignment.topRight,
-                                  child: Builder(
-                                    builder: (drawerContext) =>
-                                        PremiumTopActions(
-                                          onMenuTap: _openMenu,
-                                          onPlacesTap: _openPlaces,
-                                        ),
-                                  ),
-                                ),
-                              ),
-                            ),
                           ],
                         ),
                       ),
@@ -1118,9 +1286,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                             // Building them once per real rebuild, instead of inside
                             // the AnimatedBuilder's per-frame builder below, avoids
                             // reconstructing this subtree on every drag tick.
+                            // v3e step 2: its own node (it sits on the sheet's
+                            // Stack now, not in the scroll view).
+                            // v3e step 3: its semantics (the way down for a
+                            // screen reader at full) are set where it is
+                            // placed, _premiumCollapsedSheet.
                             final premiumToggleHandle = Semantics(
-                              button: true,
-                              label: context.l10n.homeTogglePanel,
                               child: Tooltip(
                                 message: context.l10n.homeTogglePanel,
                                 child: InkWell(
@@ -1176,9 +1347,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                             final premiumDetailContent = Column(
                               children: [
                                 // v0.10.0: the admin's rider banners (Content).
-                                ContentBanners(
-                                  controller: AppScope.instance.content,
-                                ),
+                                // v3e step 4: left out when they would make
+                                // the full page scroll at normal text size.
+                                if (!_hideBanners)
+                                  ContentBanners(
+                                    controller: AppScope.instance.content,
+                                  ),
                                 AdvanceBookingCard(
                                   onOpenSchedule: _openSchedule,
                                 ),
@@ -1193,65 +1367,97 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                 ),
                               ],
                             );
-                            return Sheet(
-                              controller: _homeSheetController,
-                              initialOffset: SheetOffset.absolute(
-                                _sheetMinPixels,
-                              ),
-                              physics: MoveraSheetMotion.physics,
-                              snapGrid: SheetSnapGrid(
-                                snaps: [
-                                  SheetOffset.absolute(_sheetMinPixels),
-                                  if (!_skipMiddleSnap)
-                                    SheetOffset.absolute(_sheetMidPixels),
-                                  const SheetOffset(1),
-                                ],
-                                minFlingSpeed: 520,
-                              ),
-                              scrollConfiguration:
-                                  const SheetScrollConfiguration(),
-                              child: PointerInterceptor(
-                                child: SizedBox(
-                                  height: fullSheetPixels,
-                                  width: double.infinity,
-                                  child: AnimatedBuilder(
-                                    animation: _homeSheetController,
-                                    builder: (context, child) {
-                                      final sheetHeight =
-                                          _homeSheetController.hasClient
-                                          ? (_homeSheetController
-                                                    .metrics
-                                                    ?.offset ??
-                                                _sheetMinPixels)
-                                          : _sheetMinPixels;
-                                      final sheetProgress =
-                                          ((sheetHeight - _sheetMinPixels) /
-                                                  (_sheetMidPixels -
-                                                      _sheetMinPixels))
-                                              .clamp(0.0, 1.0);
-                                      final rawDetailProgress =
-                                          ((sheetHeight - _sheetMidPixels) /
-                                                  (fullSheetPixels -
-                                                      _sheetMidPixels))
-                                              .clamp(0.0, 1.0);
-                                      final detailProgress = Curves.easeInCubic
-                                          .transform(rawDetailProgress);
-                                      return _premiumCollapsedSheet(
-                                        sheetProgress,
-                                        detailProgress,
-                                        sheetHeight,
-                                        toggleHandle: premiumToggleHandle,
-                                        whereToCard: premiumWhereToCard,
-                                        savedPlacesContent:
-                                            premiumSavedPlacesContent,
-                                        detailContent: premiumDetailContent,
-                                      );
-                                    },
+                            return NotificationListener<SheetNotification>(
+                              onNotification: _onHomeSheetNotification,
+                              child: Sheet(
+                                controller: _homeSheetController,
+                                initialOffset: SheetOffset.absolute(
+                                  _sheetMinPixels,
+                                ),
+                                physics: _homeSheetPhysics,
+                                // Home sheet v3e step 1: four stops, one
+                                // stop per gesture.
+                                snapGrid: _homeSnapGrid,
+                                scrollConfiguration:
+                                    const SheetScrollConfiguration(),
+                                child: Listener(
+                                  behavior: HitTestBehavior.translucent,
+                                  onPointerDown: (e) => _catchGlide(e.pointer),
+                                  onPointerUp: (e) => _releaseCaught(e.pointer),
+                                  onPointerCancel: (e) =>
+                                      _releaseCaught(e.pointer),
+                                  child: PointerInterceptor(
+                                    child: SizedBox(
+                                      height: fullSheetPixels,
+                                      width: double.infinity,
+                                      child: AnimatedBuilder(
+                                        animation: _homeSheetController,
+                                        builder: (context, child) {
+                                          final sheetHeight =
+                                              _homeSheetController.hasClient
+                                              ? (_homeSheetController
+                                                        .metrics
+                                                        ?.offset ??
+                                                    _sheetMinPixels)
+                                              : _sheetMinPixels;
+                                          final sheetProgress =
+                                              ((sheetHeight - _sheetMinPixels) /
+                                                      (_sheetMidPixels -
+                                                          _sheetMinPixels))
+                                                  .clamp(0.0, 1.0);
+                                          final rawDetailProgress =
+                                              ((sheetHeight - _sheetMidPixels) /
+                                                      (fullSheetPixels -
+                                                          _sheetMidPixels))
+                                                  .clamp(0.0, 1.0);
+                                          // v3e step 4 (approved mockup): the
+                                          // detail is fully shown from stop 3
+                                          // (halfway up), so no ease-in here.
+                                          final detailProgress =
+                                              rawDetailProgress;
+                                          // v3e: 0 at stop 3, 1 at full.
+                                          final toFull =
+                                              ((sheetHeight -
+                                                          _sheetMid2Pixels) /
+                                                      (fullSheetPixels -
+                                                          _sheetMid2Pixels))
+                                                  .clamp(0.0, 1.0);
+                                          _scheduleSheetFit();
+                                          return _premiumCollapsedSheet(
+                                            sheetProgress,
+                                            detailProgress,
+                                            sheetHeight,
+                                            toFull: toFull,
+                                            handleLabel:
+                                                context.l10n.homeTogglePanel,
+                                            toggleHandle: premiumToggleHandle,
+                                            whereToCard: premiumWhereToCard,
+                                            savedPlacesContent:
+                                                premiumSavedPlacesContent,
+                                            detailContent: premiumDetailContent,
+                                          );
+                                        },
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
                             );
                           },
+                        ),
+                      ),
+                      // Home sheet v3e step 3: the menu + places capsule
+                      // floats above the sheet (it stays over the white page
+                      // at full), still inside Home's group that goes
+                      // offstage under a tab. Same position as before.
+                      Positioned(
+                        top: ResSize.h * PremiumTopActions.topDesign,
+                        right: screenHorizPadding,
+                        child: PointerInterceptor(
+                          child: PremiumTopActions(
+                            onMenuTap: _openMenu,
+                            onPlacesTap: _openPlaces,
+                          ),
                         ),
                       ),
                     ],

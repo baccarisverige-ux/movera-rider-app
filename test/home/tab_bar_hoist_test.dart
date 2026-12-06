@@ -92,10 +92,16 @@ void main() {
     await frames(tester, 15);
   }
 
+  // Home sheet v3e step 1: one stop per drag, three drags to full.
   Future<void> toFull(WidgetTester tester) async {
-    final from = tester.getCenter(find.byKey(const ValueKey('home-where-to')));
-    await tester.dragFrom(from, const Offset(0, -900));
-    await frames(tester, 15);
+    for (var i = 0; i < 3; i++) {
+      final r = tester.getRect(sheetFinder);
+      await tester.dragFrom(
+        Offset(r.left + 30, r.top + 40),
+        const Offset(0, -900),
+      );
+      await frames(tester, 15);
+    }
   }
 
   for (final (size, top, bottom, want) in phones) {
@@ -120,8 +126,13 @@ void main() {
       }
       expect(sheetTop(tester), lessThan(low - 100), reason: 'sheet rose');
       expectRect(tester.getRect(barFinder), want, 'full');
-      await toMiddle(tester);
-      expectRect(tester.getRect(barFinder), want, 'after toggle');
+      // Home sheet v3e step 3: the grab line is not tappable at full; Home
+      // on the bar lowers the sheet instead.
+      await tester.tap(
+        find.descendant(of: barFinder, matching: find.text('Home')),
+      );
+      await frames(tester, 15);
+      expectRect(tester.getRect(barFinder), want, 'after Home');
       await done(tester);
     });
   }

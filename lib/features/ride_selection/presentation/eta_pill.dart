@@ -13,13 +13,19 @@ class EtaPill extends StatelessWidget {
     required this.text,
     required this.style,
     this.live = false,
+    this.pulse,
   });
+
+  /// v0.18.204 (Fable live ETA step 4): the screen's one pulse animation; the
+  /// dot fades with it only while [live] (a FadeTransition repaints the dot,
+  /// the tile never rebuilds). Null or not live: a still dot.
+  final Animation<double>? pulse;
 
   /// "5 min", already localized.
   final String text;
 
-  /// A live ETA from the server (its dot will pulse). Always false for now:
-  /// the quote's pickupEtaSeconds is an estimate, so the dot is still.
+  /// A live ETA from the server, younger than its staleAfterSeconds (the dot
+  /// pulses with [pulse]). The quote's pickupEtaSeconds is never live.
   final bool live;
 
   /// The time line's style; the pill takes its size, in dark green w600.
@@ -54,6 +60,15 @@ class EtaPill extends StatelessWidget {
     return 6 + _padding * 2 + dot + _gap + width;
   }
 
+  static const Widget _dot = SizedBox(
+    key: ValueKey('eta-pill-dot'),
+    width: dot,
+    height: dot,
+    child: DecoratedBox(
+      decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
@@ -66,17 +81,14 @@ class EtaPill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(
-              key: ValueKey('eta-pill-dot'),
-              width: dot,
-              height: dot,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: dotColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
+            if (live && pulse != null)
+              FadeTransition(
+                key: const ValueKey('eta-pill-pulse'),
+                opacity: pulse!.drive(Tween<double>(begin: 0.25, end: 1)),
+                child: _dot,
+              )
+            else
+              _dot,
             const SizedBox(width: _gap),
             RollingDigits(
               rollIn: false,

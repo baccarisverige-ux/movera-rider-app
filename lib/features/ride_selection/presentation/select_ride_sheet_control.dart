@@ -312,7 +312,7 @@ extension _SelectRideSheetControl on _SelectRideState {
   /// ride is picked up at its chosen time, so only the trip counts.
   /// route-eta-2026-12-01 (Fable review): only from the server's numbers;
   /// null when one of them is missing (nothing is shown then).
-  String? _arrivalFor(_RideOption ride) {
+  String? _arrivalFor(_RideOption ride, {int? pickupMinutes}) {
     final trip = _serverTripMinutes(ride.id);
     if (trip == null) return null;
     final scheduled = _scheduledPickup;
@@ -327,7 +327,9 @@ extension _SelectRideSheetControl on _SelectRideState {
         ),
       );
     }
-    final pickup = _pickupMinutes(ride);
+    // v0.18.204: with a live pickup ETA, the shown minute's reading, so the
+    // clock and the minutes change in the same frame.
+    final pickup = pickupMinutes ?? _pickupMinutes(ride);
     if (pickup == null) return null;
     return clockTime(DateTime.now().add(Duration(minutes: pickup + trip)));
   }
@@ -517,8 +519,7 @@ extension _SelectRideSheetControl on _SelectRideState {
       bottomObstruction: sheetHeight - minSheet,
       // Owner round 4: the search bar at the top and the road's own
       // points, so neither the line nor a time bubble is cut.
-      topObstruction:
-          media.padding.top + _SelectRideState._searchBarObstruction,
+      topObstruction: media.padding.top + _searchBarObstruction,
       route: [
         for (final p in _roadRoutePoints ?? const <LatLng>[])
           GeoPoint(p.latitude, p.longitude),
@@ -536,6 +537,7 @@ extension _SelectRideSheetControl on _SelectRideState {
         media.size.width.round(),
         media.size.height.round(),
         media.padding.top.round(),
+        _searchBarObstruction.round(),
         ((sheetHeight - minSheet) / 10).round(),
       ].join('|'),
       // The map may be gone or not laid out yet; the scheduler keeps the

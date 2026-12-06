@@ -17,8 +17,13 @@ import '../fixtures/map_landing.dart';
 const double insetTop = 62;
 const double insetBottom = 34;
 
-/// Address bar under the status bar (select_ride.dart _searchBarObstruction).
-const double searchBar = 76;
+/// Address bar under the status bar (select_ride.dart _searchBarObstruction),
+/// from the measured bar: the mockup's height (job 7 idea 2) gives 76.
+final double searchBar = selectRideTopObstruction(mockupTopBarHeight);
+
+/// Job 7 idea 2: the bar with a "via" line and the stops notice under the
+/// destination (two extra 12 pt lines in the grey field).
+const double tallTopBarHeight = mockupTopBarHeight + 36;
 
 /// Sheet stops, mirrored from select_ride_sheet_control.dart (no promotion):
 /// low = 22 + 42 + 1 + 78 + 12 + (134 + 34) = 323; mid = low + 2*78 + 4;
@@ -87,19 +92,24 @@ final routes = <_Route>[
   _Route r,
   Size screen,
   Map<String, double> s,
-  double sheet,
-) => selectRideCameraFit(
+  double sheet, {
+  double? top,
+}) => selectRideCameraFit(
   pickup: r.pickup,
   destination: r.destination,
   mapWidth: screen.width,
   mapHeight: screen.height - s['low']!,
   bottomObstruction:
       selectRideFramingSheet(sheet: sheet, middle: s['middle']!) - s['low']!,
-  topObstruction: insetTop + searchBar,
+  topObstruction: top ?? insetTop + searchBar,
   route: r.road,
 );
 
 void main() {
+  test('the mockup bar keeps the old 76 obstruction', () {
+    expect(searchBar, 76);
+  });
+
   for (final screen in const [Size(390, 844), Size(402, 874)]) {
     final s = stops(screen);
     final mapHeight = screen.height - s['low']!;
@@ -185,5 +195,28 @@ void main() {
       expect(bad, isEmpty, reason: '$bad');
       expect((landed[0].dx - landed[1].dx).abs(), greaterThan(100));
     });
+
+    // Job 7 idea 2: a via line and the stops notice make the bar taller;
+    // the camera's top follows it.
+    final tallTop = insetTop + selectRideTopObstruction(tallTopBarHeight);
+    for (final stop in ['low', 'middle']) {
+      for (final r in routes) {
+        test('$name $stop ${r.name}: under a bar with via line and notice', () {
+          final bad = landingProblems(
+            fit: _fitAt(r, screen, s, s[stop]!, top: tallTop),
+            map: Size(screen.width, mapHeight),
+            free: Rect.fromLTRB(
+              0,
+              tallTop,
+              screen.width,
+              screen.height - s[stop]!,
+            ),
+            pins: [r.pickup, r.destination],
+            road: r.road,
+          );
+          expect(bad, isEmpty, reason: '$bad');
+        });
+      }
+    }
   }
 }

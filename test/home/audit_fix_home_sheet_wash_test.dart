@@ -41,14 +41,17 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(find.byKey(const ValueKey('home-sheet-open-wash')), findsNothing);
-      await tester.timedDrag(
-        find.bySemanticsLabel('Toggle home panel').first,
-        const Offset(0, -700),
-        const Duration(milliseconds: 300),
-        warnIfMissed: false,
-      );
-      for (var i = 0; i < 15; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
+      // Home sheet v3e: one stop per drag; stop 3 is open (two drags).
+      for (var d = 0; d < 2; d++) {
+        await tester.timedDrag(
+          find.bySemanticsLabel('Toggle home panel').first,
+          const Offset(0, -700),
+          const Duration(milliseconds: 300),
+          warnIfMissed: false,
+        );
+        for (var i = 0; i < 15; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
       }
       expect(
         find.byKey(const ValueKey('home-sheet-open-wash')),
