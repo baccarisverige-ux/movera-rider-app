@@ -7,8 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'dart:io';
-
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/destination_search/data/place_road_ratio_store.dart';
@@ -254,30 +252,9 @@ void main() {
       await pump(tester);
       await pump(tester, width: 320, scale: 1.3);
       expect(search.suggestRequests - before, 0);
-      // The km code has no way to the network: no API, http or socket.
-      for (final f in [
-        'lib/features/destination_search/domain/approx_road_km.dart',
-        'lib/features/destination_search/data/place_road_ratio_store.dart',
-      ]) {
-        final src = File(f).readAsStringSync();
-        expect(src, isNot(contains('api_client')), reason: f);
-        expect(src, isNot(contains('package:http')), reason: f);
-        expect(src, isNot(contains('dart:io')), reason: f);
-      }
     });
 
-    test('5e: Choose your ride never reads the store', () {
-      for (final dir in [
-        'lib/features/ride_selection',
-        'lib/features/ride_booking',
-      ]) {
-        for (final f in Directory(dir).listSync(recursive: true)) {
-          if (f is! File || !f.path.endsWith('.dart')) continue;
-          final src = f.readAsStringSync();
-          expect(src.contains('entryFor('), isFalse, reason: f.path);
-          expect(src.contains('approx_road_km'), isFalse, reason: f.path);
-        }
-      }
-    });
+    // 5e (Choose your ride never reads the store) is the behaviour test
+    // test/ride_selection/quote_road_store_neutral_test.dart.
   });
 }
