@@ -24,6 +24,10 @@ class AppAssets {
   static const String solarWallet = 'assets/icons/solar_wallet.svg';
   static const String solarCalendar = 'assets/icons/solar_calendar.svg';
   static const String solarUser = 'assets/icons/solar_user.svg';
+
+  /// Owner 2026-12-06: the tab bar's Account icon, a filled blue person in a
+  /// light blue circle like WhatsApp "You" (the one blue exception).
+  static const String navAccountBlue = 'assets/icons/nav_account_blue.svg';
   static const String solarFamily = 'assets/icons/solar_family.svg';
   static const String solarGym = 'assets/icons/solar_gym.svg';
   static const String solarMall = 'assets/icons/solar_mall.svg';

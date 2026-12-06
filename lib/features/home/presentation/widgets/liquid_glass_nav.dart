@@ -2,12 +2,15 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_bottom_nav_item.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
+import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
+import 'package:movera_rider/shared/widgets/responsive_size.dart';
 
 /// One entry of [LiquidGlassNavRow].
 class LiquidGlassNavEntry {
@@ -17,9 +20,14 @@ class LiquidGlassNavEntry {
     required this.onTap,
     this.selects = true,
     this.canOpen,
+    this.tintIcon = true,
   });
 
   final String iconAsset;
+
+  /// False for an icon drawn in its own colours (the blue Account icon,
+  /// owner 2026-12-06).
+  final bool tintIcon;
   final String label;
   final VoidCallback onTap;
 
@@ -84,10 +92,14 @@ class LiquidGlassNavRow extends StatefulWidget {
   /// 2026-12-03, measured from the iOS tab bar: about 3%).
   static const double pressScale = 1.03;
 
-  /// How much the icon and label under the lens are magnified: at rest (as
-  /// before) and while touched or moving (owner 2026-12-03).
-  static const double magnifyRest = 1.14;
-  static const double magnify = 1.25;
+  /// How much the icon and label under the lens are magnified, drawn bold
+  /// and dark inside the water lens (owner 2026-12-06 mockup v6: about
+  /// 1.2x); the small icon underneath is hidden so nothing shows twice.
+  static const double magnifyRest = 1.2;
+  static const double magnify = 1.22;
+
+  /// Ink of the magnified icon and label inside the lens.
+  static const Color lensInk = Color(0xFF12201C);
 
   /// Lens sizes in pt (owner 2026-12-03 mockup). Floating bar (sheet down):
   /// 84x56 at rest, 97x74 while touched or moving (about 1.4 tabs wide, a
@@ -116,17 +128,17 @@ class LiquidGlassNavRow extends StatefulWidget {
 @visibleForTesting
 class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
     with TickerProviderStateMixin {
-  /// Release / tap spring: stiffness 400, damping ratio 0.85 (spec 350 /
-  /// 0.78, tuned so every real release, including a flick across the whole
-  /// bar at 2500-4000 px/s, settles within 300 ms; longer trips scale the
-  /// stiffness). Small (under 1%) overshoot, exactly centred at rest.
+  /// Release / tap spring: stiffness 450, damping ratio 0.97 (owner
+  /// 2026-12-06 "no shake": a smooth glide with a soft stop and no visible
+  /// overshoot or wobble; every release still settles within 300 ms; longer
+  /// trips scale the stiffness). Was 400 / 0.85.
   @visibleForTesting
-  static const double snapRatio = 0.85;
+  static const double snapRatio = 0.97;
   @visibleForTesting
   static final SpringDescription snapSpring =
       SpringDescription.withDampingRatio(
         mass: 1,
-        stiffness: 400,
+        stiffness: 450,
         ratio: snapRatio,
       );
 
@@ -561,6 +573,59 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
     _springTo(_target.round());
   }
 
+  /// How visible the small tab [i] is: hidden under the lens (its magnified
+  /// copy shows instead), fading in towards the lens edge (mockup v6).
+  double _baseOpacity(int i, double centre, double lensWidth, double lift) {
+    final d = ((i + 0.5) * _slotWidth - centre).abs() / (lensWidth / 2);
+    final covered = ((d - 0.55) / 0.45).clamp(0.0, 1.0);
+    return ui.lerpDouble(1, covered, lift.clamp(0.0, 1.0))!;
+  }
+
+  /// The whole tab row, magnified about the lens centre and shifted so the
+  /// tab under the lens shows in it, bold and dark. [scaleX]/[scaleY] undo
+  /// the lens's own stretch so the icons never distort.
+  Widget _magnifiedRow({
+    required Size lensSize,
+    required double centre,
+    required double scale,
+    required double scaleX,
+    required double scaleY,
+  }) {
+    final rowWidth = _slotWidth * widget.entries.length;
+    final rowHeight = widget.itemHeight + widget.hitSlop * 2;
+    final rowCentreY = widget.hitSlop + widget.itemHeight / 2;
+    final matrix = Matrix4.identity()
+      ..translateByDouble(lensSize.width / 2, lensSize.height / 2, 0, 1)
+      ..scaleByDouble(scale / scaleX, scale / scaleY, 1, 1)
+      ..translateByDouble(-centre, -rowCentreY, 0, 1);
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: OverflowBox(
+          alignment: Alignment.topLeft,
+          minWidth: rowWidth,
+          maxWidth: rowWidth,
+          minHeight: rowHeight,
+          maxHeight: rowHeight,
+          child: Transform(
+            key: const ValueKey('liquid-glass-magnified'),
+            transform: matrix,
+            child: Row(
+              children: [
+                for (final entry in widget.entries)
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: widget.hitSlop),
+                      child: _LensItem(entry: entry, height: widget.itemHeight),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final count = widget.entries.length;
@@ -628,6 +693,11 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
           floating,
         )!;
         final centre = (pos + 0.5) * _slotWidth;
+        final magnifyNow = ui.lerpDouble(
+          LiquidGlassNavRow.magnifyRest,
+          LiquidGlassNavRow.magnify,
+          touch,
+        )!;
 
         return Listener(
           onPointerDown: _pointerDown,
@@ -674,9 +744,39 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
                         ),
                       ),
                     ),
-                    // Owner 2026-12-04 (TestFlight): the glass is painted
-                    // UNDER the tabs, so the selected icon and label stay on
-                    // top of its near-opaque fill.
+                    Row(
+                      children: [
+                        for (var i = 0; i < count; i++)
+                          Expanded(
+                            // Owner 2026-12-06: under the water lens only
+                            // the magnified copy shows (no double text);
+                            // the small tab fades out as the lens covers it.
+                            child: Opacity(
+                              key: ValueKey('liquid-glass-base-$i'),
+                              alwaysIncludeSemantics: true,
+                              opacity: _baseOpacity(
+                                i,
+                                centre,
+                                lensWidth * (1 + stretch),
+                                lift,
+                              ),
+                              child: PremiumBottomNavItem(
+                                iconAsset: widget.entries[i].iconAsset,
+                                tintIcon: widget.entries[i].tintIcon,
+                                label: widget.entries[i].label,
+                                active: (pos - i).abs() < 0.5,
+                                floatingFraction: widget.floatingFraction,
+                                hitSlop: widget.hitSlop,
+                                drawActiveBackground: false,
+                                onTap: () => _select(i),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    // Owner 2026-12-06 (water lens): the nearly clear lens is
+                    // painted OVER the tabs and shows the tab under it
+                    // magnified; it takes no taps (the tabs below do).
                     Positioned(
                       left: centre - lensWidth / 2,
                       width: lensWidth,
@@ -696,42 +796,18 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
                               // Owner 2026-11-02: the same glass with the
                               // sheet open as with it down.
                               strength: kGlassAlways ? 0 : 1 - floating,
+                              content: _magnifiedRow(
+                                lensSize: Size(lensWidth, lensHeight),
+                                centre: centre,
+                                scale: magnifyNow,
+                                scaleX: (1 + stretch) * (0.92 + 0.08 * lift),
+                                scaleY:
+                                    (1 - stretch * 0.5) * (0.92 + 0.08 * lift),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    Row(
-                      children: [
-                        for (var i = 0; i < count; i++)
-                          Expanded(
-                            child: Transform.scale(
-                              // Taps keep each tab's own slot: the magnified
-                              // icon must not steal its neighbour's edge.
-                              transformHitTests: false,
-                              // The lens magnifies what it passes over.
-                              scale:
-                                  1 +
-                                  (ui.lerpDouble(
-                                            LiquidGlassNavRow.magnifyRest,
-                                            LiquidGlassNavRow.magnify,
-                                            touch,
-                                          )! -
-                                          1) *
-                                      lift *
-                                      math.max(0, 1 - (pos - i).abs()),
-                              child: PremiumBottomNavItem(
-                                iconAsset: widget.entries[i].iconAsset,
-                                label: widget.entries[i].label,
-                                active: (pos - i).abs() < 0.5,
-                                floatingFraction: widget.floatingFraction,
-                                hitSlop: widget.hitSlop,
-                                drawActiveBackground: false,
-                                onTap: () => _select(i),
-                              ),
-                            ),
-                          ),
-                      ],
                     ),
                   ],
                 ),
@@ -756,89 +832,185 @@ const double kGlassFrost = 0.9;
 const bool kGlassAlways = true;
 
 class _GlassLens extends StatelessWidget {
-  const _GlassLens({super.key, required this.strength, this.radius = 28});
+  const _GlassLens({
+    super.key,
+    required this.strength,
+    this.radius = 28,
+    this.content,
+  });
 
   final double strength;
 
   /// Corner radius: half the lens height, so the lens is fully round.
   final double radius;
 
+  /// What the lens shows inside it: the tab under it, magnified.
+  final Widget? content;
+
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(this.radius);
-    final shadowAlpha = ui.lerpDouble(0.16, 0.26, strength)!;
     final tint = ui.lerpDouble(0.0, 0.12, strength)!;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: [
+    return CustomPaint(
+      key: const ValueKey('liquid-glass-shadow'),
+      // Owner 2026-12-06 (water, mockup v6): a light shadow only, painted
+      // OUTSIDE the lens so the clear water does not turn grey. Before:
+      // black 0.16 blur 16 y 6 + black 0.10 blur 3 y 1.
+      painter: _OuterShadow(
+        radius: this.radius,
+        rim: false,
+        shadows: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: shadowAlpha),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ), // Owner 2026-12-03: a small contact shadow.
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.10),
-            blurRadius: 3,
-            offset: const Offset(0, 1),
+            color: Colors.black.withValues(
+              alpha: ui.lerpDouble(0.07, 0.14, strength)!,
+            ),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: ClipRRect(
         borderRadius: radius,
-        // No blur: Home keeps the map free of backdrop filters; the glass
-        // reads from its gradient, rim and shadow alone.
+        // No backdrop blur: Home keeps the map free of backdrop filters.
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: radius,
+            // Owner 2026-12-06: nearly clear, like water (was a near-opaque
+            // soft-grey frosted fill: 0xFFEEEFF1 / 0xFFE6E7EA / 0xFFE3E4E8).
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              // Owner 2026-12-04 ("inside the glass looks too dark", option C
-              // "soft grey", about RGB 230,231,234): an even, near-opaque
-              // soft-grey fill; rim, shadow, sizes and motion are unchanged.
-              // Before: white 0.70, 0xFFE8ECEF 0.45, 0xFFD9DFE4 0.55 (each
-              // x kGlassFrost).
               colors: [
-                const Color(0xFFEEEFF1).withValues(alpha: kGlassFrost),
+                Colors.white.withValues(alpha: (0.06 + tint) * kGlassFrost),
+                Colors.white.withValues(alpha: (0.06 + tint) * kGlassFrost),
                 const Color(
-                  0xFFE6E7EA,
-                ).withValues(alpha: (0.98 + tint) * kGlassFrost),
-                const Color(
-                  0xFFE3E4E8,
-                ).withValues(alpha: (0.98 + tint) * kGlassFrost),
+                  0xFF788CA0,
+                ).withValues(alpha: (0.05 + tint) * kGlassFrost),
               ],
+              stops: const [0, 0.7, 1],
             ),
           ),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.9),
-                width: 1,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ?content,
+              // Soft, thin inner light edge (the water's meniscus), which
+              // also stands in for the refraction at the lens edge.
+              CustomPaint(
+                key: const ValueKey('liquid-glass-inner-light'),
+                painter: _InnerLight(radius: this.radius),
               ),
-            ),
-            child: CustomPaint(
-              painter: _RainbowRim(radius: this.radius),
-              // Owner 2026-12-03: a soft highlight along the top.
-              child: DecoratedBox(
-                key: const ValueKey('liquid-glass-highlight'),
+              DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: radius,
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.center,
-                    colors: [
-                      Colors.white.withValues(alpha: 0.45),
-                      Colors.white.withValues(alpha: 0),
-                    ],
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.9),
+                    width: 1,
                   ),
                 ),
-                child: const SizedBox.expand(),
+                child: CustomPaint(
+                  painter: _RainbowRim(radius: this.radius),
+                  // A faint highlight along the top.
+                  child: DecoratedBox(
+                    key: const ValueKey('liquid-glass-highlight'),
+                    decoration: BoxDecoration(
+                      borderRadius: radius,
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.center,
+                        colors: [
+                          Colors.white.withValues(alpha: 0.2),
+                          Colors.white.withValues(alpha: 0),
+                        ],
+                      ),
+                    ),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A soft white glow just inside the lens edge (mockup v6: inset 10 px,
+/// white 0.55), fading towards the middle so the centre stays clear.
+class _InnerLight extends CustomPainter {
+  const _InnerLight({required this.radius});
+
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = RRect.fromRectAndRadius(
+      (Offset.zero & size).deflate(1),
+      Radius.circular(math.max(0, radius - 1)),
+    );
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4
+        ..color = Colors.white.withValues(alpha: 0.55)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_InnerLight oldDelegate) => oldDelegate.radius != radius;
+}
+
+/// One tab as drawn magnified inside the lens: the same layout as
+/// [PremiumBottomNavItem], bold and dark ([LiquidGlassNavRow.lensInk]). Its
+/// label is a [RichText], so finders for the tab's [Text] see only the tab.
+class _LensItem extends StatelessWidget {
+  const _LensItem({required this.entry, required this.height});
+
+  final LiquidGlassNavEntry entry;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: height,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Flexible(
+            child: SizedBox(
+              height: ResSize.h * 30,
+              width: ResSize.w * 30,
+              child: Center(
+                child: AppIconAsset(
+                  entry.iconAsset,
+                  size: ResSize.w * 22,
+                  color: entry.tintIcon ? LiquidGlassNavRow.lensInk : null,
+                ),
               ),
             ),
           ),
-        ),
+          const SizedBox(height: 2),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: ResSize.w * 2),
+            child: RichText(
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              textScaler: MediaQuery.textScalerOf(context),
+              text: TextSpan(
+                text: entry.label,
+                style: DefaultTextStyle.of(context).style.copyWith(
+                  color: LiquidGlassNavRow.lensInk,
+                  fontSize: ResSize.setSp(9.5),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -966,10 +1138,17 @@ class FrostedTabBarSurface extends StatelessWidget {
 }
 
 class _OuterShadow extends CustomPainter {
-  const _OuterShadow({required this.radius, required this.shadows});
+  const _OuterShadow({
+    required this.radius,
+    required this.shadows,
+    this.rim = true,
+  });
 
   final double radius;
   final List<BoxShadow> shadows;
+
+  /// Whether the light outer rim is drawn too (the bar; not the lens).
+  final bool rim;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -987,6 +1166,7 @@ class _OuterShadow extends CustomPainter {
       canvas.drawRRect(pill.shift(shadow.offset), shadow.toPaint());
     }
     canvas.restore();
+    if (!rim) return;
     // Light outer rim.
     canvas.drawRRect(
       pill.deflate(0.3),
@@ -999,5 +1179,7 @@ class _OuterShadow extends CustomPainter {
 
   @override
   bool shouldRepaint(_OuterShadow oldDelegate) =>
-      oldDelegate.radius != radius || oldDelegate.shadows != shadows;
+      oldDelegate.radius != radius ||
+      oldDelegate.rim != rim ||
+      !listEquals(oldDelegate.shadows, shadows);
 }

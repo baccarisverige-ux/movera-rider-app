@@ -170,28 +170,31 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('icon under the lens: x1.14 at rest, x1.25 while touched', (
+  testWidgets('tab under the lens: magnified copy, small tab hidden', (
     tester,
   ) async {
     await _pump(tester, taps: []);
     double scale() => tester
-        .widget<Transform>(
-          find
-              .ancestor(
-                of: find.byType(PremiumBottomNavItem).first,
-                matching: find.byType(Transform),
-              )
-              .first,
-        )
+        .widget<Transform>(find.byKey(const ValueKey('liquid-glass-magnified')))
         .transform
         .getMaxScaleOnAxis();
-    expect(scale(), closeTo(1.14, 0.001));
+    double base(int i) => tester
+        .widget<Opacity>(find.byKey(ValueKey('liquid-glass-base-$i')))
+        .opacity;
+    expect(scale(), closeTo(1.2, 0.02));
+    expect(base(0), 0, reason: 'no double text under the lens');
+    expect(base(1), 1);
+    expect(base(3), 1);
+    expect(
+      find.descendant(of: _lens, matching: find.byType(RichText)),
+      findsWidgets,
+    );
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('Home')),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 120));
-    expect(scale(), closeTo(1.25, 0.001));
+    expect(scale(), closeTo(1.22, 0.02));
     await gesture.up();
     await tester.pumpAndSettle();
   });
@@ -364,9 +367,9 @@ void main() {
     expect(taps, ['Payment']);
   });
 
-  // Owner 2026-12-04: the inside of the glass is lighter; the rim, the
-  // rainbow edge, the shadow and the sizes stay as they were.
-  testWidgets('glass fill is soft grey (option C), rim and shadow unchanged', (
+  // Owner 2026-12-06: the lens is water: nearly clear fill and a light
+  // shadow; the rim, the rainbow edge and the sizes stay as they were.
+  testWidgets('glass fill is nearly clear water, rim and sizes unchanged', (
     tester,
   ) async {
     await _pump(tester, taps: []);
@@ -378,22 +381,21 @@ void main() {
         .toList();
     final gradient =
         boxes.firstWhere((d) => d.gradient != null).gradient! as LinearGradient;
-    expect(gradient.colors, [
-      const Color(0xFFEEEFF1).withValues(alpha: 0.9),
-      const Color(0xFFE6E7EA).withValues(alpha: 0.98 * 0.9),
-      const Color(0xFFE3E4E8).withValues(alpha: 0.98 * 0.9),
-    ]);
-    // Lighter than before at every stop (more white, more opaque).
-    expect(gradient.colors[0].a, greaterThan(0.70 * 0.9));
-    expect(gradient.colors[1].a, greaterThan(0.45 * 0.9));
-    expect(gradient.colors[2].a, greaterThan(0.55 * 0.9));
+    for (final c in gradient.colors) {
+      expect(c.a, lessThan(0.1), reason: 'nearly clear');
+    }
     final lens = tester.getSize(_lens);
     expect(lens.width, closeTo(84, 0.5), reason: 'size unchanged');
     expect(lens.height, closeTo(56, 0.5), reason: 'size unchanged');
-    final shadow = boxes.firstWhere((d) => d.boxShadow != null).boxShadow!;
-    expect(shadow.first.color, Colors.black.withValues(alpha: 0.16));
-    expect(shadow.first.blurRadius, 16);
-    expect(shadow.first.offset, const Offset(0, 6));
+    expect(
+      find.descendant(
+        of: _lens,
+        matching: find.byKey(const ValueKey('liquid-glass-shadow')),
+      ),
+      findsOneWidget,
+      reason: 'light shadow outside the lens only',
+    );
+    expect(boxes.where((d) => d.boxShadow != null), isEmpty);
     final rim = boxes.firstWhere((d) => d.border != null).border! as Border;
     expect(rim.top.color, Colors.white.withValues(alpha: 0.9));
     expect(rim.top.width, 1);
@@ -424,7 +426,8 @@ void main() {
           (w) => w is CustomPaint && w.painter != null,
         ),
       ),
-      findsOneWidget,
+      findsAtLeastNWidgets(2),
+      reason: 'inner light edge and rainbow rim',
     );
   });
 
@@ -731,12 +734,14 @@ void main() {
 
   // Owner 2026-12-04 (TestFlight): with the soft-grey fill the selected
   // icon and label were washed out because the lens was painted over them.
-  testWidgets('the selected icon and label are painted above the glass', (
+  // Owner 2026-12-06 (water lens): the nearly clear lens paints OVER the
+  // tabs and shows the selected tab magnified, dark #12201C, inside it.
+  testWidgets('the selected icon and label show magnified in the glass', (
     tester,
   ) async {
     await _pump(tester, taps: []);
     final stack = tester.widget<Stack>(
-      find.ancestor(of: _lens, matching: find.byType(Stack)).first,
+      find.ancestor(of: _lens, matching: find.byType(Stack)).last,
     );
     bool holds(Widget child, Finder f) {
       final inside = find.descendant(of: find.byWidget(child), matching: f);
@@ -747,11 +752,21 @@ void main() {
     final lensAt = indexOf(_lens);
     final tabsAt = indexOf(find.text('Home'));
     expect(lensAt, isNonNegative);
-    expect(tabsAt, greaterThan(lensAt), reason: 'tabs paint over the lens');
-    // The selected label keeps a readable contrast on the soft grey fill.
-    final label = tester.widget<Text>(find.text('Home'));
-    final inherited = DefaultTextStyle.of(tester.element(find.text('Home')));
-    final colour = label.style?.color ?? inherited.style.color!;
+    expect(lensAt, greaterThan(tabsAt), reason: 'lens paints over the tabs');
+    // The magnified label keeps a readable contrast inside the clear lens.
+    final colour = LiquidGlassNavRow.lensInk;
+    expect(
+      find.descendant(
+        of: _lens,
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is RichText &&
+              w.text.toPlainText() == 'Home' &&
+              w.text.style?.color == colour,
+        ),
+      ),
+      findsOneWidget,
+    );
     double channel(double v) {
       if (v <= 0.03928) return v / 12.92;
       return math.pow((v + 0.055) / 1.055, 2.4).toDouble();
@@ -764,7 +779,7 @@ void main() {
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     }
 
-    final fill = lum(const Color.fromARGB(255, 230, 231, 234));
+    final fill = lum(const Color.fromARGB(255, 244, 245, 246));
     final text = lum(colour);
     final light = math.max(fill, text) + 0.05;
     final dark = math.min(fill, text) + 0.05;

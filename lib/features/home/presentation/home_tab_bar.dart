@@ -98,7 +98,8 @@ extension _HomeTabBar on _HomeState {
                               canOpen: _scheduleCanOpen,
                             ),
                             LiquidGlassNavEntry(
-                              iconAsset: AppAssets.solarUser,
+                              iconAsset: AppAssets.navAccountBlue,
+                              tintIcon: false,
                               label: context.l10n.navAccount,
                               onTap: () => _selectTab(HomeTabs.account),
                             ),
