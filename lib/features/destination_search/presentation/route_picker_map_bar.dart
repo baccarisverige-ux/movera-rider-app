@@ -1,11 +1,12 @@
 part of 'route_picker_page.dart';
 
-/// #759 round 2 (owner 2026-12-06, mockup-choose-on-map-v6 A): while the
-/// keyboard is open, a flat white "Choose on map" bar sits right on top of
-/// it, full width; a 1 px grey line on top, no shadow. It opens the same
-/// Choose on map as the pin, for the field that has focus.
+/// #759 round 2 (owner 2026-12-06, mockup-choose-on-map-v6 A + update):
+/// while the keyboard is open, a flat "Choose on map" bar sits right on top
+/// of it, full width, in the iPhone keyboard's grey (measured on the
+/// owner's phone), no line and no shadow, so the two read as one piece. It
+/// opens the same Choose on map as the pin, for the field that has focus.
 extension _RoutePickerMapBar on _RoutePickerPageState {
-  static const Color _barLine = Color(0xFFE5E7EB);
+  static const Color _barGrey = Color(0xFFE2E4E6);
   static const Color _barInk = Color(0xFF000000);
 
   Widget? _mapBar() {
@@ -26,10 +27,7 @@ extension _RoutePickerMapBar on _RoutePickerPageState {
           onTap: _pickOnMap,
           child: Container(
             height: 52,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(top: BorderSide(color: _barLine)),
-            ),
+            decoration: const BoxDecoration(color: _barGrey),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [

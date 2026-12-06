@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movera_rider/features/guest_booking/presentation/guest_name_line.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/realtime/call_events.dart';
@@ -184,6 +185,11 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
                     trip.total,
                   ),
                   8.height,
+                  // Guest booking R6: the guest's name, nothing else new.
+                  GuestNameLine(
+                    tripId: rideId,
+                    padding: const EdgeInsets.only(bottom: 8),
+                  ),
                   if (hasRoute) ...[
                     _detailRow(
                       context.l10n.paymentMethod,

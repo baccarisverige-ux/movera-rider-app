@@ -1,7 +1,7 @@
-// #759 round 2 (owner 2026-12-06, mockup-choose-on-map-v6 A): a flat white
-// "Choose on map" bar right on top of the keyboard, only while it is open;
-// 1 px #E5E7EB line on top, no shadow; it opens the existing Choose on map
-// for the field that has focus.
+// #759 round 2 (owner 2026-12-06, mockup-choose-on-map-v6 A + update): a
+// flat "Choose on map" bar right on top of the keyboard, only while it is
+// open; the iPhone keyboard grey #E2E4E6, no line, no shadow, so it joins
+// the keyboard; it opens the existing Choose on map for the focused field.
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -76,10 +76,10 @@ void main() {
                 )
                 .decoration!
             as BoxDecoration;
-    expect(box.color, Colors.white);
+    // Owner update: the iPhone keyboard grey, no line, no shadow.
+    expect(box.color, const Color(0xFFE2E4E6));
     expect(box.boxShadow, isNull);
-    expect((box.border! as Border).top.color, const Color(0xFFE5E7EB));
-    expect((box.border! as Border).top.width, 1);
+    expect(box.border, isNull);
     final text = t.widget<Text>(find.text('Choose on map'));
     expect(text.style!.color, const Color(0xFF000000));
     expect(text.style!.fontWeight, FontWeight.w500);

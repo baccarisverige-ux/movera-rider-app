@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movera_rider/features/guest_booking/presentation/guest_name_line.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/home_history_observer.dart';
@@ -279,6 +280,11 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                     color: kReservationMuted,
                     height: 1.4,
                   ),
+                ),
+                // Guest booking R6: the guest's name, nothing else new.
+                GuestNameLine(
+                  tripId: ride.reservationId,
+                  padding: const EdgeInsets.only(top: 4),
                 ),
                 const SizedBox(height: 18),
                 ReservationHeroArt(asset: ride.categoryImage, height: 100),
