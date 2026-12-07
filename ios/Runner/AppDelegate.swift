@@ -46,6 +46,11 @@ import GoogleMaps
     if let registrar = self.registrar(forPlugin: "MoveraContactNamePicker") {
       MoveraContactNamePicker.register(registrar.messenger())
     }
+    // Owner 2026-12-07 (prototype): Apple's system Liquid Glass tab bar on
+    // iOS 26+ as a platform view; Dart keeps its own bar on older iOS.
+    if let registrar = self.registrar(forPlugin: "MoveraGlassTabBar") {
+      MoveraGlassTabBarFactory.register(registrar)
+    }
     let launched = super.application(application, didFinishLaunchingWithOptions: launchOptions)
     // Owner 2026-12-04 (light keyboard): the iOS 26 keyboard is rounded glass
     // that shows what is behind it. The native window and Flutter's root view
@@ -199,5 +204,104 @@ enum MoveraCrashCatcher {
     }
     let body = ["model": model, "os": "iOS \(UIDevice.current.systemVersion)"]
     if let data = try? JSONSerialization.data(withJSONObject: body) { try? data.write(to: url, options: .atomic) }
+  }
+}
+
+// Owner 2026-12-07 (PROTOTYPE): the real UITabBar (system Liquid Glass on
+// iOS 26+) inside a Flutter platform view. Dart: lib/features/home/
+// presentation/widgets/native_glass_tab_bar.dart. Channel "movera/glass_tab_bar"
+// answers isSupported; each view has "movera/glass_tab_bar_<id>": Dart sends
+// "select" (index), the view sends "tap" (index). The bar never changes the
+// selection itself: Dart owns it (Schedule opens a flow and does not select).
+final class MoveraGlassTabBarFactory: NSObject, FlutterPlatformViewFactory {
+  private let messenger: FlutterBinaryMessenger
+
+  init(messenger: FlutterBinaryMessenger) {
+    self.messenger = messenger
+    super.init()
+  }
+
+  static func register(_ registrar: FlutterPluginRegistrar) {
+    let support = FlutterMethodChannel(name: "movera/glass_tab_bar", binaryMessenger: registrar.messenger())
+    support.setMethodCallHandler { call, result in
+      guard call.method == "isSupported" else { return result(FlutterMethodNotImplemented) }
+      if #available(iOS 26.0, *) { result(true) } else { result(false) }
+    }
+    registrar.register(MoveraGlassTabBarFactory(messenger: registrar.messenger()), withId: "movera/glass_tab_bar")
+  }
+
+  func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol {
+    FlutterStandardMessageCodec.sharedInstance()
+  }
+
+  func create(withFrame frame: CGRect, viewIdentifier viewId: Int64, arguments args: Any?) -> FlutterPlatformView {
+    MoveraGlassTabBarView(frame: frame, viewId: viewId, args: args as? [String: Any] ?? [:], messenger: messenger)
+  }
+}
+
+final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelegate {
+  private let container: UIView
+  private let bar = UITabBar()
+  private let channel: FlutterMethodChannel
+
+  init(frame: CGRect, viewId: Int64, args: [String: Any], messenger: FlutterBinaryMessenger) {
+    container = UIView(frame: frame)
+    container.backgroundColor = .clear
+    channel = FlutterMethodChannel(name: "movera/glass_tab_bar_\(viewId)", binaryMessenger: messenger)
+    super.init()
+
+    let labels = args["labels"] as? [String] ?? []
+    let icons = args["icons"] as? [FlutterStandardTypedData] ?? []
+    let template = args["template"] as? [Bool] ?? []
+    var items: [UITabBarItem] = []
+    for (i, label) in labels.enumerated() {
+      var image: UIImage?
+      if i < icons.count, let img = UIImage(data: icons[i].data, scale: 3) {
+        let tinted = i < template.count ? template[i] : true
+        image = img.withRenderingMode(tinted ? .alwaysTemplate : .alwaysOriginal)
+      }
+      let item = UITabBarItem(title: label, image: image, tag: i)
+      item.accessibilityLabel = label
+      items.append(item)
+    }
+    bar.items = items
+    let selected = args["selected"] as? Int ?? 0
+    if selected >= 0 && selected < items.count { bar.selectedItem = items[selected] }
+    if let ink = args["selectedInk"] as? Int { bar.tintColor = Self.color(ink) }
+    if let ink = args["unselectedInk"] as? Int { bar.unselectedItemTintColor = Self.color(ink) }
+    // Default UITabBarAppearance keeps the system material: on iOS 26 this
+    // is Liquid Glass, so no background is set here.
+    bar.delegate = self
+    bar.translatesAutoresizingMaskIntoConstraints = false
+    container.addSubview(bar)
+    NSLayoutConstraint.activate([
+      bar.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+      bar.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+      bar.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+    ])
+
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self else { return result(nil) }
+      if call.method == "select", let i = call.arguments as? Int,
+         let items = self.bar.items, i >= 0, i < items.count {
+        self.bar.selectedItem = items[i]
+        result(nil)
+      } else {
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  func view() -> UIView { container }
+
+  func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
+    channel.invokeMethod("tap", arguments: item.tag)
+  }
+
+  private static func color(_ argb: Int) -> UIColor {
+    let v = UInt32(truncatingIfNeeded: argb)
+    return UIColor(
+      red: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255,
+      blue: CGFloat(v & 0xFF) / 255, alpha: CGFloat((v >> 24) & 0xFF) / 255)
   }
 }

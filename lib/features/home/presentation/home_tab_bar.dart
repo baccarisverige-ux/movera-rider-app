@@ -38,6 +38,33 @@ extension _HomeTabBar on _HomeState {
     );
     if (_tabBarCache != null && _tabBarCacheKey == key) return _tabBarCache!;
     _tabBarCacheKey = key;
+    // Owner 2026-12-07 (prototype): Android gets the water glass bar.
+    final water = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    final entries = <LiquidGlassNavEntry>[
+      LiquidGlassNavEntry(
+        iconAsset: AppAssets.solarHome,
+        label: context.l10n.navHome,
+        onTap: () => _selectTab(HomeTabs.home),
+      ),
+      LiquidGlassNavEntry(
+        iconAsset: AppAssets.solarWallet,
+        label: context.l10n.navPayment,
+        onTap: () => _selectTab(HomeTabs.payment),
+      ),
+      LiquidGlassNavEntry(
+        iconAsset: AppAssets.solarCalendar,
+        label: context.l10n.navScheduleTab,
+        onTap: _openScheduleFromBar,
+        selects: false,
+        canOpen: _scheduleCanOpen,
+      ),
+      LiquidGlassNavEntry(
+        iconAsset: AppAssets.navAccountBlue,
+        tintIcon: false,
+        label: context.l10n.navAccount,
+        onTap: () => _selectTab(HomeTabs.account),
+      ),
+    ];
     return _tabBarCache = Positioned(
       left: ResSize.w * 30,
       right: ResSize.w * 30,
@@ -59,51 +86,46 @@ extension _HomeTabBar on _HomeState {
                   passThrough: tab == HomeTabs.home,
                   child: child,
                 ),
-                child: Transform.scale(
-                  scale: 0.84,
-                  alignment: Alignment.bottomCenter,
-                  // Owner 2026-12-03: a frosted, slightly transparent 3D
-                  // pill at every sheet position. Its own layer so the blur
-                  // and the lens repaint without the sheet.
-                  child: RepaintBoundary(
-                    child: FrostedTabBarSurface(
-                      key: const ValueKey('home-tab-bar-surface'),
-                      radius: 32,
-                      // UI-4: the vertical padding is passed to the items as
-                      // hitSlop, so the targets reach the bar's edges.
-                      padding: EdgeInsets.symmetric(horizontal: ResSize.w * 4),
-                      child: ValueListenableBuilder<int>(
-                        valueListenable: _tab,
-                        builder: (context, tab, _) => LiquidGlassNavRow(
-                          selectedIndex: tab,
-                          floatingFraction: 1,
-                          hitSlop: ResSize.h * 5,
-                          itemHeight: ResSize.h * 52,
-                          entries: [
-                            LiquidGlassNavEntry(
-                              iconAsset: AppAssets.solarHome,
-                              label: context.l10n.navHome,
-                              onTap: () => _selectTab(HomeTabs.home),
-                            ),
-                            LiquidGlassNavEntry(
-                              iconAsset: AppAssets.solarWallet,
-                              label: context.l10n.navPayment,
-                              onTap: () => _selectTab(HomeTabs.payment),
-                            ),
-                            LiquidGlassNavEntry(
-                              iconAsset: AppAssets.solarCalendar,
-                              label: context.l10n.navScheduleTab,
-                              onTap: _openScheduleFromBar,
-                              selects: false,
-                              canOpen: _scheduleCanOpen,
-                            ),
-                            LiquidGlassNavEntry(
-                              iconAsset: AppAssets.navAccountBlue,
-                              tintIcon: false,
-                              label: context.l10n.navAccount,
-                              onTap: () => _selectTab(HomeTabs.account),
-                            ),
-                          ],
+                child: AdaptiveGlassTabBar(
+                  // Owner 2026-12-07 (prototype): iOS 26+ shows Apple's
+                  // system Liquid Glass bar; older iOS keeps this bar.
+                  native: (context) => SizedBox(
+                    height: ResSize.h * 62,
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: _tab,
+                      builder: (context, tab, _) => NativeGlassTabBar(
+                        key: const ValueKey('home-tab-bar-surface'),
+                        selectedIndex: tab,
+                        entries: entries,
+                      ),
+                    ),
+                  ),
+                  fallback: Transform.scale(
+                    scale: 0.84,
+                    alignment: Alignment.bottomCenter,
+                    // Owner 2026-12-03: a frosted, slightly transparent 3D
+                    // pill at every sheet position. Its own layer so the blur
+                    // and the lens repaint without the sheet.
+                    child: RepaintBoundary(
+                      child: FrostedTabBarSurface(
+                        key: const ValueKey('home-tab-bar-surface'),
+                        radius: 32,
+                        // UI-4: the vertical padding is passed to the items as
+                        // hitSlop, so the targets reach the bar's edges.
+                        padding: EdgeInsets.symmetric(
+                          horizontal: ResSize.w * 4,
+                        ),
+                        waterGlass: water,
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: _tab,
+                          builder: (context, tab, _) => LiquidGlassNavRow(
+                            selectedIndex: tab,
+                            floatingFraction: 1,
+                            hitSlop: ResSize.h * 5,
+                            itemHeight: ResSize.h * 52,
+                            entries: entries,
+                            waterGlass: water,
+                          ),
                         ),
                       ),
                     ),
