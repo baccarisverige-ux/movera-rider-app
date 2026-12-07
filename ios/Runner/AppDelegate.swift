@@ -239,6 +239,16 @@ final class MoveraGlassTabBarFactory: NSObject, FlutterPlatformViewFactory {
   }
 }
 
+/// Calls back after its own layout, so the capsule inside it is measured
+/// once Apple has placed it (it can settle after the bar's frame).
+final class MoveraTabBar: UITabBar {
+  var onLayout: (() -> Void)?
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    onLayout?()
+  }
+}
+
 final class MoveraLayoutView: UIView {
   var onLayout: (() -> Void)?
   weak var touchView: UIView?
@@ -260,10 +270,9 @@ final class MoveraLayoutView: UIView {
 
 final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelegate {
   private let container: UIView
-  private let bar = UITabBar()
+  private let bar = MoveraTabBar()
   private let channel: FlutterMethodChannel
 
-  private var reported: CGSize = .zero
   /// Same as NativeGlassTabBar.margin in Dart.
   static let margin: CGFloat = 12
 
@@ -316,6 +325,7 @@ final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelega
 
     (container as? MoveraLayoutView)?.onLayout = { [weak self] in self?.reportSize() }
     (container as? MoveraLayoutView)?.touchView = bar
+    bar.onLayout = { [weak self] in self?.reportSize() }
 
     channel.setMethodCallHandler { [weak self] call, result in
       guard let self else { return result(nil) }
@@ -337,23 +347,70 @@ final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelega
 
   /// The bar's REAL frame after layout (Fable C: not sizeThatFits, which
   /// can add the safe area). Logs Apple's capsule against the frame (D).
+  /// Apple's visible capsule (the glass platter) inside the bar, found by
+  /// class name for logging/measuring only (no private API is called).
+  private func platter(in v: UIView) -> UIView? {
+    for sub in v.subviews {
+      if String(describing: type(of: sub)).contains("Platter") { return sub }
+      if let found = platter(in: sub) { return found }
+    }
+    return nil
+  }
+
+  /// The bar's REAL frame after layout (not sizeThatFits) plus the capsule
+  /// inside it: Apple's bar may keep room under the capsule (83 = 49 + a
+  /// 34 pt inset), so Dart lines up the CAPSULE with the old bottom line.
   private func barSize() -> [String: Double]? {
     let size = bar.frame.size
     guard size.width > 0, size.height > 0 else { return nil }
-    return ["width": Double(size.width), "height": Double(size.height)]
+    var out: [String: Double] = ["width": Double(size.width), "height": Double(size.height)]
+    if let p = platter(in: bar) {
+      let r = p.convert(p.bounds, to: bar)
+      if r.height > 0, r.width > 0 {
+        out["capsuleTop"] = Double(r.minY)
+        out["capsuleHeight"] = Double(r.height)
+        out["capsuleWidth"] = Double(r.width)
+      }
+    }
+    return out
   }
 
+  private var reportedSize: [String: Double] = [:]
+
   private func reportSize() {
-    let size = bar.frame.size
-    guard size.width > 0, size.height > 0, size != reported else { return }
-    reported = size
-    let fits = bar.sizeThatFits(CGSize(width: size.width, height: CGFloat.greatestFiniteMagnitude))
-    let parts = bar.subviews.map { "\(type(of: $0)) \(NSCoder.string(for: $0.frame))" }.joined(separator: "; ")
-    NSLog("APPLEBAR bar.frame=%@ intrinsic=%@ sizeThatFits=%@ view=%@ safeArea=%@ subviews: %@",
-          NSCoder.string(for: bar.frame), NSCoder.string(for: bar.intrinsicContentSize),
+    let frame = bar.frame
+    guard frame.width > 0, frame.height > 0, let size = barSize(), size != reportedSize else { return }
+    reportedSize = size
+    let fits = bar.sizeThatFits(CGSize(width: frame.width, height: CGFloat.greatestFiniteMagnitude))
+    let p = platter(in: bar)
+    let inWindow = p.map { NSCoder.string(for: $0.convert($0.bounds, to: nil)) } ?? "none"
+    let window = container.window.map { NSCoder.string(for: $0.bounds) } ?? "none"
+    // Every bar subview two levels deep, in window coordinates.
+    var tree: [String] = []
+    for a in bar.subviews {
+      tree.append("\(type(of: a)) \(NSCoder.string(for: a.convert(a.bounds, to: nil)))")
+      for b in a.subviews {
+        tree.append("  \(type(of: b)) \(NSCoder.string(for: b.convert(b.bounds, to: nil)))")
+      }
+    }
+    if let p, let w = container.window {
+      let g = p.convert(p.bounds, to: nil)
+      NSLog("APPLEBAR glass left=%.2f top=%.2f width=%.2f height=%.2f bottomGap=%.2f (window %.0fx%.0f)",
+            g.minX, g.minY, g.width, g.height, w.bounds.height - g.maxY, w.bounds.width, w.bounds.height)
+    } else {
+      NSLog("APPLEBAR glass view NOT found: the whole bar frame is used")
+    }
+    NSLog("APPLEBAR tree bar(window)=%@ container(window)=%@ | %@",
+          NSCoder.string(for: bar.convert(bar.bounds, to: nil)),
+          NSCoder.string(for: container.convert(container.bounds, to: nil)),
+          tree.joined(separator: " | "))
+    NSLog("APPLEBAR bar.frame=%@ intrinsic=%@ sizeThatFits=%@ view=%@ safeArea=%@ capsule(bar)=%@ capsule(window)=%@ window=%@",
+          NSCoder.string(for: frame), NSCoder.string(for: bar.intrinsicContentSize),
           NSCoder.string(for: fits), NSCoder.string(for: container.bounds),
-          NSCoder.string(for: container.safeAreaInsets), parts)
-    if let s = barSize() { channel.invokeMethod("measured", arguments: s) }
+          NSCoder.string(for: container.safeAreaInsets),
+          p.map { NSCoder.string(for: $0.convert($0.bounds, to: bar)) } ?? "none",
+          inWindow, window)
+    channel.invokeMethod("measured", arguments: size)
   }
 
   func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {

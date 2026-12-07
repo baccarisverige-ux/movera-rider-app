@@ -34,6 +34,24 @@ class HomeSheetScroll extends StatelessWidget {
   /// pt while the system bar shows, else null (today's bar).
   static final ValueNotifier<double?> reportedBarHeight = ValueNotifier(null);
 
+  /// The room Apple's bar keeps under its visible capsule (pt); the bar
+  /// is moved down by it so the capsule sits on the old bottom line.
+  static final ValueNotifier<double> reportedBarBottomInset = ValueNotifier(0);
+
+  /// Where the tab bar's frame bottom sits above the screen bottom: the
+  /// old bottom line, lowered by the empty room under Apple's glass, but
+  /// never below the screen edge.
+  static double barFrameBottom(double inset) {
+    final want = barGap(inset) - reportedBarBottomInset.value;
+    if (want < 0) {
+      debugPrint(
+        'APPLEBAR glass raised by ${-want} pt (frame would leave the screen)',
+      );
+      return 0;
+    }
+    return want;
+  }
+
   /// The visible bar height now, in design units (times ResSize.h).
   static double get barVisibleNow {
     final r = reportedBarHeight.value;

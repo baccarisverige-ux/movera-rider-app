@@ -36,6 +36,7 @@ extension _HomeTabBar on _HomeState {
       keyboard,
       reduced,
       HomeSheetScroll.reportedBarHeight.value,
+      HomeSheetScroll.reportedBarBottomInset.value,
     );
     if (_tabBarCache != null && _tabBarCacheKey == key) return _tabBarCache!;
     _tabBarCacheKey = key;
@@ -97,7 +98,10 @@ extension _HomeTabBar on _HomeState {
       right: ResSize.w * 30,
       // The bottom line (APPLEBAR): the same as top = viewport - gap - 62
       // for today's bar; the system bar's slot grows upward to its height.
-      bottom: HomeSheetScroll.barGap(inset),
+      // The visible glass on the old line: Apple's frame hangs lower by
+      // its empty part, but never off the screen (then the glass sits
+      // higher; logged).
+      bottom: HomeSheetScroll.barFrameBottom(inset),
       child: AnimatedOpacity(
         opacity: keyboard ? 0 : 1,
         duration: reduced ? Duration.zero : HomeTabLayer.fade,
@@ -128,8 +132,9 @@ extension _HomeTabBar on _HomeState {
                         fallbackHeight: ResSize.h * 62,
                         // One bar-height source: the sheet stops and the
                         // tab pages' bottom room follow Apple's bar.
-                        onMeasured: (h) {
+                        onMeasured: (h, under) {
                           HomeSheetScroll.reportedBarHeight.value = h;
+                          HomeSheetScroll.reportedBarBottomInset.value = under;
                           // ignore: invalid_use_of_protected_member
                           if (mounted) setState(() {});
                         },

@@ -38,7 +38,12 @@ class NativeGlassTabBar extends StatefulWidget {
   /// Called when Apple's bar reports its real height (pt), and with null
   /// when today's bar is back. [HomeSheetScroll.reportedBarHeight] is the
   /// one source the sheet and the tab pages read.
-  final ValueChanged<double?>? onMeasured;
+  ///
+  /// [bottomInset] is the room Apple's bar keeps under its visible capsule
+  /// (the simulator shows an 83 pt bar with a 62 pt capsule at its top);
+  /// the parent moves the bar down by it so the CAPSULE sits on the old
+  /// bottom line. [visibleHeight] is the capsule's height.
+  final void Function(double? visibleHeight, double bottomInset)? onMeasured;
 
   /// Clear space around Apple's bar inside the view (above and at the
   /// sides) so its bubble is not cut. Transparent; takes no touches.
@@ -131,6 +136,11 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
   /// the native view ("measured"). Until then a generous first guess.
   double? _barHeight;
 
+  /// The visible glass inside Apple's bar (from UIKit): its top and the
+  /// empty room under it. Without a glass rect, the whole frame.
+  double _glassTop = 0;
+  double _glassUnder = 0;
+
   @override
   void initState() {
     super.initState();
@@ -143,7 +153,7 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
     _timeout?.cancel();
     if (!mounted || _failed) return;
     NativeGlassTabBar._failedThisSession = true;
-    widget.onMeasured?.call(null);
+    widget.onMeasured?.call(null, 0);
     setState(() => _failed = true);
   }
 
@@ -221,18 +231,30 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
   /// The bar's real frame after layout, from UIKit.
   void _apply(Object? size) {
     if (size is! Map) return;
-    final h = (size['height'] as num?)?.toDouble() ?? 0;
+    double? n(String k) => (size[k] as num?)?.toDouble();
+    final h = n('height') ?? 0;
     // Shown only once the real size is known (until then today's bar); a
     // report after the timeout is too late.
     if (!mounted || _failed || h <= 0) return;
     _timeout?.cancel();
-    if (h != _barHeight || !_shown) {
+    final top = n('capsuleTop');
+    final capH = n('capsuleHeight');
+    final hasCapsule = top != null && capH != null && capH > 0;
+    final visible = hasCapsule ? capH : h;
+    final under = hasCapsule ? (h - top - capH).clamp(0.0, h) : 0.0;
+    final glassTop = hasCapsule ? top.clamp(0.0, h) : 0.0;
+    if (h != _barHeight ||
+        !_shown ||
+        glassTop != _glassTop ||
+        under != _glassUnder) {
       setState(() {
         _barHeight = h;
+        _glassTop = glassTop;
+        _glassUnder = under;
         _shown = true;
       });
-      widget.onMeasured?.call(h);
     }
+    widget.onMeasured?.call(visible, under);
   }
 
   Future<void> _select(int i) async {
@@ -292,6 +314,8 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
             child: _BarOnlyHit(
               key: const ValueKey('native-glass-frame'),
               margin: m,
+              glassTop: _glassTop,
+              glassUnder: _glassUnder,
               // Until the bar is measured it is not seen (no ghost under
               // today's half-transparent bar; kept barely composited so
               // UIKit lays it out and can measure it), takes no taps and
@@ -332,27 +356,46 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
 /// Hit-tests only the bar inside the view: the clear [margin] above and at
 /// the sides lets touches through to what lies below (the sheet, the map).
 class _BarOnlyHit extends SingleChildRenderObjectWidget {
-  const _BarOnlyHit({super.key, required this.margin, super.child});
+  const _BarOnlyHit({
+    super.key,
+    required this.margin,
+    required this.glassTop,
+    required this.glassUnder,
+    super.child,
+  });
 
   final double margin;
+  final double glassTop;
+  final double glassUnder;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderBarOnlyHit(margin);
+      _RenderBarOnlyHit(margin, glassTop, glassUnder);
 
   @override
-  void updateRenderObject(BuildContext context, _RenderBarOnlyHit r) =>
-      r.margin = margin;
+  void updateRenderObject(BuildContext context, _RenderBarOnlyHit r) => r
+    ..margin = margin
+    ..glassTop = glassTop
+    ..glassUnder = glassUnder;
 }
 
+/// Takes touches only on the visible glass (not the bubble room, not the
+/// empty part of Apple's frame under the glass).
 class _RenderBarOnlyHit extends RenderProxyBox {
-  _RenderBarOnlyHit(this.margin);
+  _RenderBarOnlyHit(this.margin, this.glassTop, this.glassUnder);
 
   double margin;
+  double glassTop;
+  double glassUnder;
 
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
-    final bar = Rect.fromLTRB(margin, margin, size.width - margin, size.height);
+    final bar = Rect.fromLTRB(
+      margin,
+      margin + glassTop,
+      size.width - margin,
+      size.height - glassUnder,
+    );
     if (!bar.contains(position)) return false;
     return super.hitTest(result, position: position);
   }
@@ -365,24 +408,7 @@ class AdaptiveGlassTabBar extends StatefulWidget {
     super.key,
     required this.native,
     required this.fallback,
-    this.onMeasured,
-    this.fallbackHeight = 62,
   });
-
-  /// Today's bar's laid-out height (its slot). While the system bar is not
-  /// shown the widget is at least this tall; once shown it is exactly the
-  /// view's height (Apple's bar + [margin]), so no part of the view sits
-  /// outside the widget (every touch on it reaches it).
-  final double fallbackHeight;
-
-  /// Called when Apple's bar reports its real height (pt), and with null
-  /// when today's bar is back. [HomeSheetScroll.reportedBarHeight] is the
-  /// one source the sheet and the tab pages read.
-  final ValueChanged<double?>? onMeasured;
-
-  /// Clear space around Apple's bar inside the view (above and at the
-  /// sides) so its bubble is not cut. Transparent; takes no touches.
-  static const double margin = 12;
 
   final WidgetBuilder native;
   final Widget fallback;

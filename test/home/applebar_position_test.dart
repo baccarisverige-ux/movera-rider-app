@@ -43,6 +43,7 @@ void main() {
           );
     }
     HomeSheetScroll.reportedBarHeight.value = null;
+    HomeSheetScroll.reportedBarBottomInset.value = 0;
     NativeGlassTabBar.debugSupported = null;
     NativeGlassTabBar.debugResetFailure();
   });
@@ -85,13 +86,17 @@ void main() {
   const appleHeight = 62.0;
 
   /// UIKit's size report, as the native view sends it (any view id).
-  Future<void> nativeMeasured(WidgetTester t, double h) async {
+  Future<void> nativeMeasured(
+    WidgetTester t,
+    double h, {
+    Map<String, double> glass = const {},
+  }) async {
     const codec = StandardMethodCodec();
     for (var id = 0; id < 200; id++) {
       await t.binding.defaultBinaryMessenger.handlePlatformMessage(
         'movera/glass_tab_bar_$id',
         codec.encodeMethodCall(
-          MethodCall('measured', {'width': 280.0, 'height': h}),
+          MethodCall('measured', {'width': 280.0, 'height': h, ...glass}),
         ),
         (_) {},
       );
@@ -606,4 +611,53 @@ void main() {
     await t.pump(const Duration(seconds: 3));
     debugDefaultTargetPlatformOverride = null;
   });
+
+  for (final (size, inset) in phones) {
+    testWidgets('glass rect reported: the GLASS bottom is on the old line at '
+        '$size, the frame hangs lower; touch and sheet height = the glass', (
+      t,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      t.view.physicalSize = size;
+      t.view.devicePixelRatio = 1;
+      t.view.padding = FakeViewPadding(bottom: inset);
+      t.view.viewPadding = FakeViewPadding(bottom: inset);
+      addTearDown(t.view.reset);
+      NativeGlassTabBar.debugSupported = true;
+      fakeViews(t, _Native.created);
+      try {
+        await t.pumpWidget(
+          MoveraScreenUtilInit(
+            builder: (_, __) => MaterialApp(
+              navigatorKey: moveraNavigatorKey,
+              home: const Home(),
+            ),
+          ),
+        );
+        await settleIcons(t);
+        final oldGap = HomeSheetScroll.barGap(inset);
+        await nativeMeasured(
+          t,
+          83,
+          glass: const {'capsuleTop': 0, 'capsuleHeight': 62},
+        );
+        await settle(t);
+        final box = t.getRect(find.byKey(const ValueKey('native-glass-frame')));
+        final glassBottom = box.bottom - 21;
+        expect(size.height - glassBottom, closeTo(oldGap, 0.01));
+        expect(box.height, 83 + NativeGlassTabBar.margin);
+        expect(HomeSheetScroll.reportedBarHeight.value, 62);
+        expect(HomeSheetScroll.reportedBarBottomInset.value, 21);
+        final view = t.renderObject(find.byType(UiKitView));
+        bool hits(Offset p) =>
+            t.hitTestOnBinding(p).path.any((e) => e.target == view);
+        expect(hits(Offset(box.center.dx, glassBottom - 2)), isTrue);
+        expect(hits(Offset(box.center.dx, glassBottom + 5)), isFalse);
+      } finally {
+        await t.pumpWidget(const SizedBox.shrink());
+        await t.pump(const Duration(seconds: 3));
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+  }
 }
