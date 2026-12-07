@@ -91,7 +91,7 @@ jobs:
             xcrun simctl bootstatus "$udid" -b
             xcrun simctl status_bar "$udid" override --time 9:41 || true
             # No location dialog over the app: grant and fix the location
-            # before the app starts (again once it is installed, below).
+            # before the app starts (only before it runs).
             xcrun simctl privacy "$udid" grant location com.movera.rider || true
             xcrun simctl privacy "$udid" grant location-always com.movera.rider || true
             xcrun simctl location "$udid" set 59.20,17.63 || true
@@ -101,12 +101,9 @@ jobs:
             ( flutter test integration_test/applebar/applebar_shots_test.dart -d "$udid" --dart-define=MOVERA_APP_VERSION="$(bash tool/app_version.sh)" > "$log" 2>&1; echo "EXIT $?" >> "$log" ) &
             fp=$!
             seen=""
-            granted=""
+            # (No grant while the app runs: iOS ends an app whose privacy
+            # settings change, which stopped run 47934303354.)
             while kill -0 $fp 2>/dev/null; do
-              if [ -z "$granted" ] && xcrun simctl get_app_container "$udid" com.movera.rider >/dev/null 2>&1; then
-                xcrun simctl privacy "$udid" grant location com.movera.rider || true
-                granted=1
-              fi
               for s in $(grep -o 'APPLEBAR_SHOT [a-z-]*' "$log" 2>/dev/null | awk '{print $2}'); do
                 case " $seen " in *" $s "*) ;; *)
                   # Our app in front (the test app is com.movera.rider).
