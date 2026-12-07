@@ -146,7 +146,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   Object? _tabBarCacheKey;
   final SheetController _homeSheetController = SheetController();
 
-  /// Home sheet, 2 stops (owner 2026-12-06, "Upgrade only the quality of
+  /// Home sheet, 3 rests (owner 2026-12-07, "Upgrade only the quality of
   /// movement"): 1:1 from the first pixel, the reference video's critically
   /// damped spring (k 827 / d 57.5), a small rubber edge (18 px, covered by
   /// a 24 px white pad) unless the rider asked for reduced motion, and
@@ -260,8 +260,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final screen = MediaQuery.sizeOf(context).height;
     if (screen <= 0) return 1;
     final sheet = _homeSheetController.hasClient
-        ? (_homeSheetController.metrics?.offset ?? _sheetMidPixels)
-        : _sheetMidPixels;
+        ? (_homeSheetController.metrics?.offset ?? _sheetMinPixels)
+        : _sheetMinPixels;
     return ((screen - sheet) / screen).clamp(0.0, 1.0);
   }
 
@@ -923,7 +923,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           if (_tab.value != HomeTabs.home) {
             _selectTab(HomeTabs.home);
           } else if (_destinationSheetOpen) {
-            _closeDestinationSheet();
+            // 3 rests: back at full goes to the 312 stop, there to low.
+            if (_sheetCtl.isAtTop) {
+              _sheetCtl.stepDown();
+            } else {
+              _closeDestinationSheet();
+            }
           }
         },
         child: scaffold!,
@@ -1002,49 +1007,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               ),
                             ),
                             if (_showRecenterButton && _currentLatLng != null)
-                              AnimatedBuilder(
-                                // 2 stops (Fable correction 5): the button
-                                // rides the sheet's edge from the middle
-                                // stop to p 0.3 and fades out by p 0.5.
-                                animation: _homeSheetController,
-                                builder: (context, button) {
-                                  final edge = math.max(
-                                    _homeSheetController.hasClient
-                                        ? (_homeSheetController
-                                                  .metrics
-                                                  ?.offset ??
-                                              _sheetMidPixels)
-                                        : _sheetMidPixels,
-                                    _sheetMidPixels,
-                                  );
-                                  final p = HomeSheetMotion.progress(
-                                    edge,
-                                    _sheetMidPixels,
-                                    _sheetFullPixels,
-                                  );
-                                  final shown = (1 - (p - 0.3) / 0.2).clamp(
-                                    0.0,
-                                    1.0,
-                                  );
-                                  final rideTo = math.min(
-                                    edge,
-                                    _sheetMidPixels +
-                                        0.3 *
-                                            (_sheetFullPixels -
-                                                _sheetMidPixels),
-                                  );
-                                  return Positioned(
-                                    right: ResSize.w * 18,
-                                    bottom: rideTo + ResSize.h * 14,
-                                    child: IgnorePointer(
-                                      ignoring: shown < 0.5,
-                                      child: Opacity(
-                                        opacity: shown,
-                                        child: button,
-                                      ),
-                                    ),
-                                  );
-                                },
+                              Positioned(
+                                right: ResSize.w * 18,
+                                bottom: _sheetMinPixels + ResSize.h * 14,
                                 child: PointerInterceptor(
                                   child: Tooltip(
                                     message: context.l10n.homeRecenterMap,
@@ -1076,8 +1041,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               ),
                             HomeLocationNotice(
                               location: _locationCtl,
-                              // 2 stops: above the middle stop.
-                              bottom: _sheetMidPixels,
+                              bottom: _sheetMinPixels,
                               onRetry: _detectCurrentAddress,
                               onPrecise: _turnOnPreciseLocation,
                             ),
@@ -1200,13 +1164,13 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               onNotification: _onHomeSheetNotification,
                               child: Sheet(
                                 controller: _homeSheetController,
-                                // 2 stops: launch at the middle stop.
+                                // Launch at the low stop, as before.
                                 initialOffset: SheetOffset.absolute(
-                                  _sheetMidPixels,
+                                  _sheetMinPixels,
                                 ),
                                 physics: _homeSheetPhysics,
-                                // 2 stops (owner 2026-12-06): middle and
-                                // full, HomeSheetMotion.releaseTarget.
+                                // 3 rests (owner 2026-12-07): low, the
+                                // 312 stop and full, one rest per gesture.
                                 snapGrid: _homeSnapGrid,
                                 scrollConfiguration:
                                     const SheetScrollConfiguration(),
@@ -1236,14 +1200,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                                             ?.offset ??
                                                         _sheetMinPixels)
                                                   : _sheetMinPixels;
-                                              // 2 stops: the low-to-middle link
-                                              // stays 1 below the middle stop
-                                              // (the rubber edge changes nothing).
                                               final sheetProgress =
-                                                  ((math.max(
-                                                                sheetHeight,
-                                                                _sheetMidPixels,
-                                                              ) -
+                                                  ((sheetHeight -
                                                               _sheetMinPixels) /
                                                           (_sheetMidPixels -
                                                               _sheetMinPixels))
@@ -1286,7 +1244,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                             },
                                           ),
                                         ),
-                                        // 2 stops: white room under the
+                                        // Rubber edge: white room under the
                                         // page for the rubber edge at full
                                         // (painted below the sheet's box).
                                         Positioned(

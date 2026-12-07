@@ -11,7 +11,7 @@ extension _HomeSheetMechanics on _HomeState {
     }
     if (n is SheetDragStartNotification) {
       _sheetFingerDown = true;
-      // 2 stops (no dead zone): the drag recogniser starts only after the
+      // No dead zone: the drag recogniser starts only after the
       // touch slop and drops that distance; give it back to the sheet once,
       // so the finger keeps its grab point.
       final down = _pointerDownY;
@@ -46,18 +46,17 @@ extension _HomeSheetMechanics on _HomeState {
         : null;
     // Owner round 1: resting, not passing. A sheet that left its last stop
     // (a drag, a fling) has no settled snap; it gets the promotion when it
-    // settles at its lower stop again (_trackSettledSnap). Before the very
-    // first seat the sheet rests at its initial offset. 2 stops: the lower
-    // stop is the middle one (was low).
+    // settles low again (_trackSettledSnap). Before the very first seat the
+    // sheet rests at its initial low offset.
     final restingLow =
         offset != null &&
         (previousLow != null
             ? offset <= previousLow + 1.5
-            : !_hadFirstSeat && (offset - _sheetMidPixels).abs() <= 1.5);
+            : !_hadFirstSeat && (offset - _sheetMinPixels).abs() <= 1.5);
     final wasLow =
         !_destinationSheetOpen &&
         restingLow &&
-        offset < _sheetMidPixels + ResSize.h * 20;
+        offset < _sheetMidPixels - ResSize.h * 20;
     if (!wasLow && _homeSheetController.hasClient) return;
     final firstSeat = _lastSettledSnap == null;
     // ignore: invalid_use_of_protected_member
@@ -68,7 +67,7 @@ extension _HomeSheetMechanics on _HomeState {
       if (_destinationSheetOpen) return;
       unawaited(
         _animateHomeSheetTo(
-          SheetOffset.absolute(_sheetMidPixels),
+          SheetOffset.absolute(_sheetMinPixels),
           // Right after launch the sheet simply opens at the right height.
           duration: firstSeat
               ? const Duration(milliseconds: 1)
@@ -78,7 +77,7 @@ extension _HomeSheetMechanics on _HomeState {
     });
   }
 
-  /// Light haptic when the sheet settles on one of its two stops.
+  /// Light haptic when the sheet settles on one of its three stops.
   void _trackSettledSnap(double offset) {
     if (_homeSheetController.metrics == null) return;
     final stops = _sheetCtl.stops;
@@ -100,7 +99,7 @@ extension _HomeSheetMechanics on _HomeState {
       // Not on the very first seat at launch: only a sheet the rider moved.
       if (last != null || _hadFirstSeat) HapticFeedback.selectionClick();
       _hadFirstSeat = true;
-      if (snap == _sheetMidPixels &&
+      if (snap == _sheetMinPixels &&
           _promotion != AppScope.instance.promotion.active) {
         _onPromotionChanged();
       }
@@ -114,14 +113,14 @@ extension _HomeSheetMechanics on _HomeState {
     if (last != null && (offset - last).abs() > 6) _lastSettledSnap = null;
   }
 
-  /// The sheet's snap grid: 2 stops, middle and full (owner 2026-12-06);
-  /// the release rule is [HomeSheetMotion.releaseTarget].
-  HomeTwoStopSnapGrid get _homeSnapGrid => HomeTwoStopSnapGrid(
-    middle: () => _sheetMidPixels,
-    full: () => _sheetFullPixels,
+  /// The sheet's snap grid: 3 stops, low, middle and full (owner
+  /// 2026-12-07, "Keep exactly these 3"); [HomeSheetMotion.releaseTarget].
+  HomeThreeStopSnapGrid get _homeSnapGrid => HomeThreeStopSnapGrid(
+    stops: () => _sheetCtl.stops,
+    origin: () => _gestureOrigin,
   );
 
-  /// Unused since the 2 stops (kept under Rule 21): the four-stop,
+  /// Unused since the 3 stops (kept under Rule 21): the four-stop,
   /// one-stop-per-gesture grid.
   // ignore: unused_element
   MoveraOneStopSnapGrid get _legacyOneStopGrid => MoveraOneStopSnapGrid(
@@ -214,13 +213,10 @@ extension _HomeSheetMechanics on _HomeState {
 
     _scheduleSettleCheck();
 
-    // 2 stops (Fable correction 4): "open" (the white wash, back lowers
-    // it) is past half way from the middle stop to full.
-    final expanded = HomeSheetMotion.isOpen(
-      offset,
-      _sheetMidPixels,
-      _sheetFullPixels,
-    );
+    // Home sheet v3e (Fable on step 1): "open" (the white wash, back
+    // lowers it) is above the old stop 2, so the middle stop and full are
+    // both open (unchanged by the 3 stops).
+    final expanded = offset > _sheetMidPixels + ResSize.h * 8;
     if (expanded != _destinationSheetOpen) {
       // ignore: invalid_use_of_protected_member
       setState(() => _destinationSheetOpen = expanded);

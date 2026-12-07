@@ -1,13 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:flutter/animation.dart';
+import 'package:movera_rider/shared/design_system/motion/movera_sheet_physics.dart';
 import 'package:smooth_sheets/smooth_sheets.dart';
 
-/// Home sheet, 2 stops (owner 2026-12-06, "Yes, 2 stops"; Fable plan with
-/// the correction "stops = MIDDLE + FULL"): the sheet rests only at today's
-/// middle stop and at full. Only the quality of movement changes.
+/// Home sheet, 3 rests (owner 2026-12-07, "Keep exactly these 3"): low
+/// (_sheetMinPixels), the high stop (_sheetMid2Pixels, top about 312 pt)
+/// and full. Only the quality of movement changes.
 abstract final class HomeSheetMotion {
-  /// A release at least this fast (px/s) goes in its own direction.
+  /// A release at least this fast (px/s) goes on to the next rest that way.
   static const double flingSpeed = 500;
 
   /// Measured from the owner's reference video (S0 README): T = 0.32 s,
@@ -21,47 +22,37 @@ abstract final class HomeSheetMotion {
   /// How long a programmatic move takes (the spring is within 0.1 % then).
   static const Duration duration = Duration(milliseconds: 340);
 
-  /// p: 0 at the middle stop, 1 at full (not clamped).
-  static double progress(double offset, double middle, double full) {
-    final span = full - middle;
-    if (span <= 0) return offset >= full ? 1 : 0;
-    return (offset - middle) / span;
-  }
-
-  /// Where a released sheet goes (pure). [velocity] is px/s, positive grows
-  /// the sheet. A fling of at least [flingSpeed] goes in its direction
-  /// (middle <-> full in one fling, a hard fling down from full stops at
-  /// middle); a slower release goes to full from p >= 0.5, else middle.
+  /// Where a released sheet goes (pure): one rest per gesture from the rest
+  /// it started at ([origin]); a fling of at least [flingSpeed] goes to the
+  /// next rest in its direction, a slower release to the nearest of the
+  /// start rest and its neighbours. A hard fling from low stops at the
+  /// middle rest, a hard fling down from full too. [velocity] is px/s,
+  /// positive grows the sheet.
   static double releaseTarget(
     double offset,
     double velocity, {
-    required double middle,
-    required double full,
-  }) {
-    if (velocity >= flingSpeed) return full;
-    if (velocity <= -flingSpeed) return middle;
-    return progress(offset, middle, full) >= 0.5 ? full : middle;
-  }
-
-  /// Whether the sheet counts as open (the white wash, back lowers it):
-  /// past half way to full.
-  static bool isOpen(double offset, double middle, double full) =>
-      progress(offset, middle, full) > 0.5;
+    required List<double> rests,
+    double? origin,
+  }) => MoveraOneStopSnapGrid(
+    snaps: rests,
+    origin: () => origin,
+    minFlingSpeed: flingSpeed,
+  ).targetFor(offset, velocity);
 }
 
-/// The 2-stop grid for the Home sheet: [HomeSheetMotion.releaseTarget].
-class HomeTwoStopSnapGrid implements SheetSnapGrid {
-  const HomeTwoStopSnapGrid({required this.middle, required this.full});
+/// The 3-rest grid for the Home sheet: [HomeSheetMotion.releaseTarget].
+class HomeThreeStopSnapGrid implements SheetSnapGrid {
+  const HomeThreeStopSnapGrid({required this.stops, required this.origin});
 
-  final double Function() middle;
-  final double Function() full;
+  final List<double> Function() stops;
+  final double? Function() origin;
 
   double targetFor(double offset, double velocity) =>
       HomeSheetMotion.releaseTarget(
         offset,
         velocity,
-        middle: middle(),
-        full: full(),
+        rests: stops(),
+        origin: origin(),
       );
 
   @override
@@ -73,9 +64,11 @@ class HomeTwoStopSnapGrid implements SheetSnapGrid {
 
   @override
   (SheetOffset, SheetOffset) getBoundaries(ViewportLayout layout) {
-    final lo = math.min(middle(), full());
-    final hi = math.max(middle(), full());
-    return (SheetOffset.absolute(lo), SheetOffset.absolute(hi));
+    final s = stops();
+    return (
+      SheetOffset.absolute(s.reduce(math.min)),
+      SheetOffset.absolute(s.reduce(math.max)),
+    );
   }
 }
 

@@ -152,10 +152,20 @@ void main() {
     testWidgets('$size: full is one plain white screen from y = 0; the '
         'capsule stays; Where to? 18 pt below it', (tester) async {
       await pumpHome(tester, size, top, bottom);
-      // 2 stops (owner 2026-12-06): launch rests at the middle stop.
-      expectRect(tester.getRect(capsuleFinder), capsule, 'middle');
-      expectCardClear(tester, capsule, top, 'middle');
-      // Middle -> full, every frame of the drag and the glide.
+      final tops = <double>[sheetTop(tester)];
+      expectRect(tester.getRect(capsuleFinder), capsule, 'stop 1');
+      expectCardClear(tester, capsule, top, 'stop 1');
+      // 3 rests (owner 2026-12-07): low, the 312 stop (old stop 3), full.
+      for (var s = 1; s < 2; s++) {
+        await up(tester);
+        tops.add(sheetTop(tester));
+        expectRect(tester.getRect(capsuleFinder), capsule, 'stop ${s + 1}');
+        expectCardClear(tester, capsule, top, 'stop ${s + 1}');
+      }
+      // The 312 stop's exact place is pinned against main in
+      // home_sheet_design_unchanged_test.dart.
+      expect(tops[1], lessThan(tops[0]));
+      // Stop 3 -> full, every frame of the drag and the glide.
       final r = tester.getRect(sheetFinder);
       final g = await tester.startGesture(Offset(r.left + 30, r.top + 40));
       final radii = <double>[radius(tester)];
@@ -269,7 +279,9 @@ void main() {
   }
 
   Future<void> toFull(WidgetTester tester) async {
-    await up(tester);
+    for (var s = 0; s < 2; s++) {
+      await up(tester);
+    }
     expect(sheetTop(tester), closeTo(0, 0.01));
   }
 
@@ -301,33 +313,44 @@ void main() {
     await done(tester);
   });
 
-  testWidgets('down from full: a fling lands on the middle stop; back and '
-      'Home go to the middle stop', (tester) async {
-    await pumpHome(tester, p402, 62, 34);
-    final low = sheetTop(tester);
-    await up(tester);
-    await tester.flingFrom(const Offset(100, 400), const Offset(0, 80), 2000);
-    await frames(tester, 15);
-    expect(sheetTop(tester), closeTo(low, 0.5));
-    await up(tester);
-    await tester.binding.handlePopRoute();
-    await frames(tester, 15);
-    expect(appPops, 0);
-    expect(sheetTop(tester), closeTo(low, 0.5));
-    await toFull(tester);
-    await tester.tap(
-      find.descendant(of: barFinder, matching: find.text('Home')),
-    );
-    await frames(tester, 15);
-    expect(sheetTop(tester), closeTo(low, 0.5));
-    await done(tester);
-  });
+  testWidgets(
+    'down from full: a drag lands on stop 3; back goes one rest down, '
+    'Home goes to stop 1',
+    (tester) async {
+      await pumpHome(tester, p402, 62, 34);
+      final low = sheetTop(tester);
+      await up(tester);
+      final stop3 = sheetTop(tester);
+      await up(tester);
+      await tester.flingFrom(const Offset(100, 400), const Offset(0, 80), 2000);
+      await frames(tester, 15);
+      expect(sheetTop(tester), closeTo(stop3, 0.5));
+      await up(tester);
+      // Back: full -> the 312 stop -> low (3 rests).
+      await tester.binding.handlePopRoute();
+      await frames(tester, 15);
+      expect(appPops, 0);
+      expect(sheetTop(tester), closeTo(stop3, 0.5));
+      await tester.binding.handlePopRoute();
+      await frames(tester, 15);
+      expect(appPops, 0);
+      expect(sheetTop(tester), closeTo(low, 0.5));
+      await toFull(tester);
+      await tester.tap(
+        find.descendant(of: barFinder, matching: find.text('Home')),
+      );
+      await frames(tester, 15);
+      expect(sheetTop(tester), closeTo(low, 0.5));
+      await done(tester);
+    },
+  );
 
   testWidgets('a screen reader can still lower the sheet at full', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
     await pumpHome(tester, p402, 62, 34);
+    await up(tester);
     final stop3 = sheetTop(tester);
     await up(tester);
     final node = tester.getSemantics(
@@ -366,8 +389,9 @@ void main() {
     await done(tester);
   });
 
-  testWidgets('middle <-> full lands within 340 ms', (tester) async {
+  testWidgets('stop 3 <-> full lands within 300 ms', (tester) async {
     await pumpHome(tester, p402, 62, 34);
+    await up(tester);
     final stop3 = sheetTop(tester);
     final times = <int>[];
     for (final (dir, target) in [(-1.0, 0.0), (1.0, stop3)]) {
@@ -386,8 +410,8 @@ void main() {
       await frames(tester, 10);
     }
     // ignore: avoid_print
-    print('LANDING middle->full ${times[0]} ms, full->middle ${times[1]} ms');
-    expect(times.every((t) => t <= 340), isTrue, reason: '$times');
+    print('LANDING stop3->full ${times[0]} ms, full->stop3 ${times[1]} ms');
+    expect(times.every((t) => t <= 300), isTrue, reason: '$times');
     await done(tester);
   });
 

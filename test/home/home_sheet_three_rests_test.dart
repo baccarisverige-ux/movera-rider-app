@@ -12,47 +12,43 @@ import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Home sheet, 2 stops (owner 2026-12-06, Fable plan + correction "stops =
-/// MIDDLE + FULL"): the sheet rests only at today's middle stop and at
-/// full; one fling goes middle <-> full; 1:1 from the first pixel; a small
-/// rubber edge; a haptic when it settles; reduce motion respected.
+/// Home sheet, 3 rests (owner 2026-12-07 "Keep exactly these 3", Fable
+/// plan): low (_sheetMinPixels), the 312 stop (_sheetMid2Pixels) and full
+/// (_sheetFullPixels); one rest per gesture; 1:1 from the first pixel; a
+/// small rubber edge; one haptic per landing; reduce motion respected.
 void main() {
   group('release rule (pure)', () {
-    const mid = 300.0, full = 874.0;
-    double t(double offset, double v) =>
-        HomeSheetMotion.releaseTarget(offset, v, middle: mid, full: full);
+    // Sheet offsets (px of sheet shown) at 402 x 874: low, the 312 stop,
+    // full.
+    const low = 214.4, mid2 = 564.5, full = 874.0;
+    const rests = [low, mid2, full];
+    double t(double offset, double v, double origin) =>
+        HomeSheetMotion.releaseTarget(offset, v, rests: rests, origin: origin);
 
-    test('a slow release goes to full from half way, else middle', () {
-      expect(t(mid, 0), mid);
-      expect(t(mid + 286, 0), mid); // p 0.498
-      expect(t(mid + 287, 0), full); // p 0.5
-      expect(t(full, 0), full);
-      expect(t(full - 100, 499), full);
-      expect(t(mid + 100, -499), mid);
-    });
+    // (start rest, release offset, velocity) -> rest.
+    final table = <(double, double, double, double, String)>[
+      (low, low + 5, 500, mid2, 'fling up from low -> 312'),
+      (low, low + 5, 6000, mid2, 'hard fling from low stops at 312, not full'),
+      (low, low + 400, 6000, mid2, 'hard fling past 312 from low: still 312'),
+      (mid2, mid2 + 5, 500, full, 'fling up from 312 -> full'),
+      (mid2, mid2 - 5, -500, low, 'fling down from 312 -> low'),
+      (full, full - 5, -500, mid2, 'fling down from full -> 312'),
+      (full, full - 5, -6000, mid2, 'hard fling from full stops at 312'),
+      (full, full - 500, -6000, mid2, 'hard fling past 312 from full: 312'),
+      (low, low + 60, 0, low, 'small slow drag snaps back'),
+      (low, low + 250, 0, mid2, 'slow drag nearer 312 -> 312'),
+      (mid2, mid2 + 60, 499, mid2, 'just under 500 px/s: nearest'),
+      (full, full - 60, 0, full, 'small slow drag down at full snaps back'),
+      (low, low - 18, 0, low, 'rubber edge below low -> low'),
+      (full, full + 18, 0, full, 'rubber edge above full -> full'),
+    ];
+    for (final (origin, offset, v, want, name) in table) {
+      test(name, () => expect(t(offset, v, origin), want));
+    }
 
-    test('a fling of 500 px/s or more goes in its direction', () {
-      expect(t(mid + 5, 500), full);
-      expect(t(mid + 5, 6000), full);
-      expect(t(full - 5, -500), mid);
-      expect(t(full - 5, -6000), mid);
-      // Against the position: the fling wins.
-      expect(t(full - 50, -800), mid);
-      expect(t(mid + 50, 800), full);
-    });
-
-    test('outside the stops (rubber edge): back to the nearer stop', () {
-      expect(t(mid - 18, 0), mid);
-      expect(t(full + 18, 0), full);
-      expect(t(mid - 18, -3000), mid);
-      expect(t(full + 18, 3000), full);
-    });
-
-    test('open is past half way', () {
-      expect(HomeSheetMotion.isOpen(mid, mid, full), isFalse);
-      expect(HomeSheetMotion.isOpen(mid + 287, mid, full), isFalse);
-      expect(HomeSheetMotion.isOpen(mid + 288, mid, full), isTrue);
-      expect(HomeSheetMotion.isOpen(full, mid, full), isTrue);
+    test('the rests are 3: low, the 312 stop, full', () {
+      expect(rests, hasLength(3));
+      expect(HomeSheetMotion.flingSpeed, 500);
     });
 
     test('the spring is the measured one and critically damped', () {
@@ -155,54 +151,34 @@ void main() {
     return Offset(r.left + 30, r.top + 40);
   }
 
-  // Today's middle stop top at 402 x 874, insets 62/34 (the v3e spec), and
-  // full at y = 0.
-  const middle = 548.3;
+  // Rest tops at 402 x 874, insets 62/34 (measured on main).
+  const low = 659.6;
+  const mid2 = 309.5;
   const full = 0.0;
 
-  /// A slow drag by [dy] in 10 steps, held still, then released.
-  Future<void> slowDrag(WidgetTester tester, double dy) async {
-    final g = await tester.startGesture(grab(tester));
-    for (var k = 1; k <= 10; k++) {
-      await g.moveBy(Offset(0, dy / 10));
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-    await tester.pump(const Duration(milliseconds: 300));
-    await g.up();
+  Future<void> fling(WidgetTester tester, double dy, double speed) async {
+    await tester.flingFrom(grab(tester), Offset(0, dy), speed);
     await frames(tester, 15);
   }
 
-  testWidgets('launch rests at the middle stop', (tester) async {
+  testWidgets('launch rests at low, as on main', (tester) async {
     await pumpHome(tester);
-    expect(sheetTop(tester), closeTo(middle, 1));
-    await done(tester);
-  });
-
-  testWidgets('a slow drag past half way goes to full; under half back to '
-      'middle', (tester) async {
-    await pumpHome(tester);
-    await slowDrag(tester, -(middle - full) * 0.4);
-    expect(sheetTop(tester), closeTo(middle, 1), reason: 'under half');
-    await slowDrag(tester, -(middle - full) * 0.6);
-    expect(sheetTop(tester), closeTo(full, 1), reason: 'past half');
-    await slowDrag(tester, (middle - full) * 0.4);
-    expect(sheetTop(tester), closeTo(full, 1), reason: 'small drag down');
-    await slowDrag(tester, (middle - full) * 0.6);
-    expect(sheetTop(tester), closeTo(middle, 1), reason: 'past half down');
+    expect(sheetTop(tester), closeTo(low, 1));
     await done(tester);
   });
 
   for (final speed in [600.0, 2000.0, 6000.0]) {
-    testWidgets('one fling at $speed px/s goes middle -> full -> middle', (
-      tester,
-    ) async {
+    testWidgets('one fling at $speed px/s moves one rest: low -> 312 -> '
+        'full -> 312 -> low', (tester) async {
       await pumpHome(tester);
-      await tester.flingFrom(grab(tester), const Offset(0, -80), speed);
-      await frames(tester, 15);
+      await fling(tester, -80, speed);
+      expect(sheetTop(tester), closeTo(mid2, 1), reason: 'not full');
+      await fling(tester, -80, speed);
       expect(sheetTop(tester), closeTo(full, 1));
-      await tester.flingFrom(grab(tester), const Offset(0, 80), speed);
-      await frames(tester, 15);
-      expect(sheetTop(tester), closeTo(middle, 1), reason: 'never below');
+      await fling(tester, 80, speed);
+      expect(sheetTop(tester), closeTo(mid2, 1), reason: 'not low');
+      await fling(tester, 80, speed);
+      expect(sheetTop(tester), closeTo(low, 1));
       await done(tester);
     });
   }
@@ -216,29 +192,10 @@ void main() {
       await g.moveBy(const Offset(0, -5));
       await tester.pump(const Duration(milliseconds: 16));
     }
-    // The finger moved 40: so did the sheet (the touch slop is given back).
-    expect(middle - sheetTop(tester), closeTo(40, 1.5));
+    expect(low - sheetTop(tester), closeTo(40, 1.5));
     await g.up();
     await frames(tester, 15);
-    expect(sheetTop(tester), closeTo(middle, 1));
-    await done(tester);
-  });
-
-  testWidgets('rubber edge: below middle at most 18 px, then back', (
-    tester,
-  ) async {
-    await pumpHome(tester);
-    final g = await tester.startGesture(grab(tester));
-    for (var k = 1; k <= 10; k++) {
-      await g.moveBy(const Offset(0, 20));
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-    final pulled = sheetTop(tester) - middle;
-    expect(pulled, greaterThan(4));
-    expect(pulled, lessThan(18.5));
-    await g.up();
-    await frames(tester, 15);
-    expect(sheetTop(tester), closeTo(middle, 1));
+    expect(sheetTop(tester), closeTo(low, 1));
     await done(tester);
   });
 
@@ -246,8 +203,8 @@ void main() {
     tester,
   ) async {
     await pumpHome(tester);
-    await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
-    await frames(tester, 15);
+    await fling(tester, -80, 2000);
+    await fling(tester, -80, 2000);
     final g = await tester.startGesture(const Offset(200, 400));
     for (var k = 1; k <= 10; k++) {
       await g.moveBy(const Offset(0, -20));
@@ -255,7 +212,6 @@ void main() {
     }
     expect(sheetTop(tester), lessThan(-4));
     expect(sheetTop(tester), greaterThanOrEqualTo(-18));
-    // The white page still reaches the screen bottom.
     final surface = tester.getRect(sheetFinder);
     expect(surface.bottom + 24, greaterThanOrEqualTo(874));
     await g.up();
@@ -264,14 +220,19 @@ void main() {
     await done(tester);
   });
 
-  testWidgets('reduce motion: no rubber edge', (tester) async {
+  testWidgets('reduce motion: no rubber edge at full', (tester) async {
     await pumpHome(tester, reduce: true);
-    final g = await tester.startGesture(grab(tester));
+    await tester.tap(find.byTooltip('Toggle home panel'));
+    await frames(tester, 15);
+    await tester.tap(find.byTooltip('Toggle home panel'));
+    await frames(tester, 15);
+    expect(sheetTop(tester), closeTo(full, 1));
+    final g = await tester.startGesture(const Offset(200, 400));
     for (var k = 1; k <= 10; k++) {
-      await g.moveBy(const Offset(0, 20));
+      await g.moveBy(const Offset(0, -20));
       await tester.pump(const Duration(milliseconds: 16));
     }
-    expect(sheetTop(tester), closeTo(middle, 0.5));
+    expect(sheetTop(tester), closeTo(full, 0.5));
     await g.up();
     await frames(tester, 15);
     await done(tester);
@@ -280,11 +241,9 @@ void main() {
   testWidgets('one haptic per landing, none at launch', (tester) async {
     await pumpHome(tester);
     expect(haptics, 0);
-    await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
-    await frames(tester, 15);
+    await fling(tester, -80, 2000);
     expect(haptics, 1);
-    await tester.flingFrom(grab(tester), const Offset(0, 80), 2000);
-    await frames(tester, 15);
+    await fling(tester, -80, 2000);
     expect(haptics, 2);
     await done(tester);
   });
@@ -293,7 +252,7 @@ void main() {
     await pumpHome(tester);
     await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
     var ms = 0;
-    while ((sheetTop(tester) - full).abs() > 1 && ms < 1000) {
+    while ((sheetTop(tester) - mid2).abs() > 1 && ms < 1000) {
       await tester.pump(const Duration(milliseconds: 10));
       ms += 10;
     }
@@ -302,27 +261,26 @@ void main() {
     await done(tester);
   });
 
-  testWidgets('back at full and Home on the bar go to middle; back at '
-      'middle changes nothing', (tester) async {
+  testWidgets('back: full -> 312 -> low', (tester) async {
     await pumpHome(tester);
-    await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
-    await frames(tester, 15);
+    await fling(tester, -80, 2000);
+    await fling(tester, -80, 2000);
+    expect(sheetTop(tester), closeTo(full, 1));
     await tester.binding.handlePopRoute();
     await frames(tester, 15);
-    expect(sheetTop(tester), closeTo(middle, 1), reason: 'back');
-    await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
+    expect(sheetTop(tester), closeTo(mid2, 1));
+    await tester.binding.handlePopRoute();
     await frames(tester, 15);
-    await tester.tap(homeTab);
-    await frames(tester, 15);
-    expect(sheetTop(tester), closeTo(middle, 1), reason: 'Home tab');
+    expect(sheetTop(tester), closeTo(low, 1));
     await done(tester);
   });
 
-  testWidgets('the grab line goes to full', (tester) async {
+  testWidgets('Home on the bar goes to low, as on main', (tester) async {
     await pumpHome(tester);
-    await tester.tap(find.byTooltip('Toggle home panel'));
+    await fling(tester, -80, 2000);
+    await tester.tap(homeTab);
     await frames(tester, 15);
-    expect(sheetTop(tester), closeTo(full, 1));
+    expect(sheetTop(tester), closeTo(low, 1));
     await done(tester);
   });
 }

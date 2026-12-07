@@ -180,9 +180,8 @@ void main() {
   // padding is the sheet at stop 1, the rider's point at first camera lands
   // in the visible map between the top capsule and the sheet, and the
   // recenter button and the location notice sit just above the sheet.
-  testWidgets('2 stops: at the middle stop the map padding is as before '
-      '(the old low sheet), the first camera point is in the visible map, '
-      'the recenter button rides the sheet', (tester) async {
+  testWidgets('v3e: at stop 1 the map padding is the sheet and the first '
+      'camera point is in the visible map', (tester) async {
     gps.failFirst = 0;
     await pumpHome(tester);
     await frames(tester, 20);
@@ -191,9 +190,7 @@ void main() {
         .top;
     final screen = tester.view.physicalSize.height;
     final layer = tester.widget<HomeMapLayer>(find.byType(HomeMapLayer));
-    // Map/camera padding as today (Fable correction 5): the old low
-    // sheet, under the middle stop.
-    expect(layer.padding.bottom, lessThan(screen - sheetTop - 50));
+    expect(layer.padding.bottom, closeTo(screen - sheetTop, 0.5));
     final map = tester.getRect(find.byType(HomeMapLayer));
     // The camera target sits in the middle of the padded map.
     final pointY = map.top + (map.height - layer.padding.bottom) / 2;

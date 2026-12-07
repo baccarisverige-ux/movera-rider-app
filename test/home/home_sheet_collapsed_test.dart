@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -96,7 +95,6 @@ void main() {
 
   Rect sheet(WidgetTester tester) => tester.getRect(sheetFinder);
 
-  // ignore: unused_element
   Future<void> up(WidgetTester tester) async {
     final r = sheet(tester);
     await tester.flingFrom(
@@ -125,8 +123,9 @@ void main() {
     for (final promotion in [false, true]) {
       final name = '$size${promotion ? ' with a promotion' : ''}';
 
-      testWidgets('$name: grab line centred, middle stop height (2 stops: '
-          'launch rests at the middle stop)', (tester) async {
+      testWidgets('$name: 23 pt gap, grab line centred, low stop height', (
+        tester,
+      ) async {
         await pumpHome(
           tester,
           size: size,
@@ -136,15 +135,7 @@ void main() {
         );
         final s = sheet(tester);
         final first = firstRowTop(tester, promotion);
-        // The middle stop's gap (home_collapsed_sheet.dart `roomy`), as
-        // before the 2 stops; the 23 pt gap was the low stop's.
-        final lift = math.min(6.0, ResSize.h * 11);
-        final roomy =
-            ResSize.h * 11 -
-            lift +
-            44 +
-            math.max(0.0, ResSize.h * 12 + lift - 12);
-        expect(first - s.top, closeTo(roomy, 1), reason: 'gap');
+        expect(first - s.top, closeTo(23, 1), reason: 'gap');
         final line = tester.getRect(
           find.descendant(of: handle, matching: find.byType(Container)).last,
         );
@@ -157,14 +148,14 @@ void main() {
         final target = tester.getSize(handle.first);
         expect(target.width, greaterThanOrEqualTo(44));
         expect(target.height, greaterThanOrEqualTo(44));
-        // Middle stop: h * 294 + the bar's rise (+ the promotion row).
+        // Low stop: h * 190.6 + the bar's rise (+ the promotion row).
         final promo = promotion ? PromotionTicket.height + ResSize.h * 10 : 0.0;
         final want =
             size.height -
-            (ResSize.h * 294 + HomeSheetScroll.barRise(bottom) + promo);
-        expect(s.top, closeTo(want, 0.5), reason: 'middle stop');
+            (ResSize.h * 190.6 + HomeSheetScroll.barRise(bottom) + promo);
+        expect(s.top, closeTo(want, 0.5), reason: 'low stop');
         if (size == const Size(402, 874) && !promotion) {
-          expect(s.top, closeTo(548.3, 0.1));
+          expect(s.top, closeTo(659.6, 0.1));
         }
         await done(tester);
       });
@@ -173,7 +164,7 @@ void main() {
 
   for (final dy in [-7.0, 7.0]) {
     testWidgets('a tap ${dy < 0 ? 'just above' : 'just below'} the line '
-        'goes to full; inside the card the card wins', (tester) async {
+        'moves up one stop; inside the card the card wins', (tester) async {
       await pumpHome(tester);
       final low = sheet(tester).top;
       final line = tester.getRect(
@@ -181,11 +172,9 @@ void main() {
       );
       await tester.tapAt(line.center + Offset(0, dy));
       await frames(tester, 15);
-      expect(sheet(tester).top, closeTo(0, 1));
+      // 3 rests: up one rest from low is the 312 stop.
+      expect(sheet(tester).top, closeTo(309.5, 1));
       expect(sheet(tester).top, lessThan(low));
-      // Back down to check the card at the middle stop.
-      await tester.binding.handlePopRoute();
-      await frames(tester, 15);
       // Inside the card, just under its top edge, within the target's reach.
       final card = tester.getRect(cardFinder);
       final hits = tester
@@ -203,10 +192,11 @@ void main() {
     });
   }
 
-  testWidgets('22 pt top corners and the approved shadow at the middle '
-      'stop; plain at full; easing on the way', (tester) async {
+  testWidgets('22 pt top corners and the approved shadow at stops 1-3; '
+      'plain at full; easing between stop 3 and full', (tester) async {
     await pumpHome(tester);
-    for (var stop = 0; stop < 1; stop++) {
+    for (var stop = 0; stop < 2; stop++) {
+      if (stop > 0) await up(tester);
       final d = surface(tester);
       expect(
         d.borderRadius,
@@ -216,10 +206,10 @@ void main() {
       expect(d.boxShadow, shadows, reason: 'stop ${stop + 1}');
       expect(d.color, Colors.white);
     }
-    // Between the old stop 3 and full, held under the finger.
+    // Halfway between stop 3 and full, held under the finger.
     final r = sheet(tester);
     final g = await tester.startGesture(Offset(r.left + 30, r.top + 40));
-    for (var k = 0; k < 24; k++) {
+    for (var k = 0; k < 12; k++) {
       await g.moveBy(const Offset(0, -12));
       await tester.pump(const Duration(milliseconds: 16));
     }
@@ -228,7 +218,7 @@ void main() {
     expect(radius, inExclusiveRange(0, 22));
     expect(mid.boxShadow!.first.color.a, lessThan(shadows.first.color.a));
     await tester.pump(const Duration(milliseconds: 300));
-    for (var k = 0; k < 18; k++) {
+    for (var k = 0; k < 30; k++) {
       await g.moveBy(const Offset(0, -12));
       await tester.pump(const Duration(milliseconds: 16));
     }

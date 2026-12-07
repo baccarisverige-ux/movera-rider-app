@@ -239,9 +239,7 @@ async function dismissMapsDialog() {
 // tree: switching it on would add its own per-frame DOM work to the
 // measurement).
 const UI = {
-  // Home sheet 2 stops (2026-12-06): Home rests at the middle stop, the
-  // Where to? bar is at 595-654 (was 670-728 at the old low stop).
-  whereTo: [190, 633],
+  whereTo: [190, 708],
   destinationField: [200, 145],
   firstSuggestion: [200, 220],
 };

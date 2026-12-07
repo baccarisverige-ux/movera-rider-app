@@ -132,11 +132,18 @@ void main() {
           for (var i = 0; i < 10; i++) {
             await tester.pump(const Duration(milliseconds: 100));
           }
-          // 2 stops (owner 2026-12-06): "Home expanded" keeps the state it
-          // had before, the middle stop, where Home now rests; full is
-          // checked by the tests below the loop.
           if (entry.key == 'Home expanded') {
-            expect(find.bySemanticsLabel('Toggle home panel'), findsWidgets);
+            final handle = find.bySemanticsLabel('Toggle home panel');
+            expect(handle, findsWidgets);
+            await tester.timedDrag(
+              handle.first,
+              const Offset(0, -700),
+              const Duration(milliseconds: 300),
+              warnIfMissed: false,
+            );
+            for (var i = 0; i < 15; i++) {
+              await tester.pump(const Duration(milliseconds: 100));
+            }
           }
           await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
           await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
@@ -172,14 +179,19 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    final r = tester.getRect(find.byKey(const ValueKey('home-sheet-surface')));
-    await tester.flingFrom(
-      Offset(r.left + 30, r.top + 40),
-      const Offset(0, -80),
-      2000,
-    );
-    for (var i = 0; i < 15; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
+    // 3 rests: low -> the 312 stop -> full, one rest per fling.
+    for (var n = 0; n < 2; n++) {
+      final r = tester.getRect(
+        find.byKey(const ValueKey('home-sheet-surface')),
+      );
+      await tester.flingFrom(
+        Offset(r.left + 30, r.top + 40),
+        const Offset(0, -80),
+        2000,
+      );
+      for (var i = 0; i < 15; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
     }
     expect(
       tester.getRect(find.byKey(const ValueKey('home-sheet-surface'))).top,
@@ -209,7 +221,7 @@ void main() {
   });
 
   // Same on main (992df805) at its old full stop: identical rects, same
-  // 1.87:1 ratio; not caused by the 2 stops. Turns red once fixed.
+  // 1.87:1 ratio; not caused by the 3 rests. Turns red once fixed.
   testWidgets('KNOWN DEFECT HOME-FULL-320-CONTRAST: full Home at 320x568 '
       'fails text contrast (est. CO2 label about half size)', (tester) async {
     final semantics = tester.ensureSemantics();
@@ -253,10 +265,8 @@ void main() {
       }
       // Owner 2026-12-04: the 3rd tab reads one word, "Schedule".
       for (final label in ['Home', 'Payment', 'Schedule']) {
-        // 2 stops: Home rests at the middle stop, where the saved "Home"
-        // place shows too; the tab bar is drawn last.
         final node = tester.getSemantics(
-          find.bySemanticsLabel(RegExp('^$label\n')).last,
+          find.bySemanticsLabel(RegExp('^$label\n')).first,
         );
         expect(_globalRect(node).height, greaterThanOrEqualTo(48));
       }

@@ -41,14 +41,16 @@ class HomeSheetController {
   /// jumps (1 ms) instead of springing.
   final bool Function()? reduceMotion;
 
-  /// The sheet's two stops (owner 2026-12-06, "Yes, 2 stops"): today's
-  /// middle and full. Nothing rests below the middle stop.
+  /// The sheet's three rests (owner 2026-12-07, "Keep exactly these 3"):
+  /// low, the high stop (top about 312 pt) and full. The old middle stop
+  /// (_midPixels) is no longer a rest; it stays a number for the links.
   List<double> get stops => [
-    _midPixels(),
-    if (_fullPixels != null) _fullPixels() else _midPixels(),
+    _minPixels(),
+    if (_mid2Pixels != null) _mid2Pixels() else _midPixels(),
+    if (_fullPixels != null) _fullPixels(),
   ];
 
-  /// Unused since the 2 stops (kept under Rule 21): the old four stops,
+  /// Unused since the 3 rests (kept under Rule 21): the old four stops,
   /// low, middle, high and full.
   List<double> get legacyStops => [
     _minPixels(),
@@ -63,9 +65,6 @@ class HomeSheetController {
     if (offset == null) return false;
     return (offset - _midPixels()).abs() <= 1.5;
   }
-
-  /// Unused since the 2 stops (kept under Rule 21): the old low stop.
-  double get legacyLowPixels => _minPixels();
 
   Future<void> animateTo(
     SheetOffset target, {
@@ -84,9 +83,8 @@ class HomeSheetController {
 
   Future<void> open() => animateTo(const SheetOffset(1));
 
-  /// Down to the middle stop (was the low stop before the 2 stops).
   void close() {
-    unawaited(animateTo(SheetOffset.absolute(_midPixels())));
+    unawaited(animateTo(SheetOffset.absolute(_minPixels())));
   }
 
   /// Whether the sheet rests at its top stop.
@@ -99,7 +97,7 @@ class HomeSheetController {
 
   /// Down one stop (v3e step 3: the screen reader's way down from full).
   void stepDown() {
-    final min = _midPixels();
+    final min = _minPixels();
     final offset = _controller.hasClient
         ? (_controller.metrics?.offset ?? min)
         : min;
@@ -113,7 +111,7 @@ class HomeSheetController {
 
   /// The grab line: up one stop. At the top stop it does nothing.
   void toggle() {
-    final min = _midPixels();
+    final min = _minPixels();
     final offset = _controller.hasClient
         ? (_controller.metrics?.offset ?? min)
         : min;
