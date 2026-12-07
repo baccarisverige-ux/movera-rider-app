@@ -371,7 +371,9 @@ jobs:
             }
 
             async function confirmFirstCancelStep() {
-              await tapNamed(page, /^(Cancel request|Cancel ride)$/, 'Standalone Cancel: confirm cancel');
+              // Since the 2026-11-23 redesign the confirmation is one sheet
+            // (reasons + 'Keep ride' + 'Cancel trip'); 'Cancel trip' commits.
+            await tapNamed(page, /^(Cancel request|Cancel ride|Cancel trip)$/, 'Standalone Cancel: confirm cancel');
             }
 
             // First pass: abandon cancellation. The active ride must survive.
@@ -404,7 +406,9 @@ jobs:
             await confirmFirstCancelStep();
             await page.waitForTimeout(1000);
             await page.screenshot({ path: 'qa-critical-cancel-reason.png', fullPage: true });
-            await tapNamed(page, 'Skip', 'Standalone Cancel: reason sheet');
+            // The cancel then lands on the 'Ride cancelled' sheet
+            // (ride_cancelled_sheet.dart): 'To the home screen' / 'Book again'.
+            await tapNamed(page, 'To the home screen', 'Standalone Cancel: cancelled sheet');
 
             await page.waitForFunction(
               () => (window.moveraMapOwner || 'none') === 'home',
