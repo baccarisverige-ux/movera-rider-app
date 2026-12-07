@@ -58,7 +58,8 @@ extension _SelectRideSheetControl on _SelectRideState {
     ),
   );
 
-  double _footerHeight(MediaQueryData media) => 134 + media.padding.bottom;
+  // RIDER-CHOOSE-RIDE-V38: 131 (was 134), the v38 footer's height.
+  double _footerHeight(MediaQueryData media) => 131 + media.padding.bottom;
 
   double _headerHeight() =>
       22 +
@@ -71,7 +72,9 @@ extension _SelectRideSheetControl on _SelectRideState {
   double _minSheet(MediaQueryData media) =>
       (_headerHeight() +
               _SelectRideState._rowHeight +
-              12 +
+              // RIDER-CHOOSE-RIDE-V38: 2 (was 12), the list's top padding,
+              // so the chosen card's bottom sits on the footer's top line.
+              2 +
               _footerHeight(media))
           .clamp(240.0, math.max(240.0, media.size.height * 0.62));
 
@@ -107,8 +110,8 @@ extension _SelectRideSheetControl on _SelectRideState {
     unawaited(
       _sheetController.animateTo(
         _fractionOf(pixels, media),
-        duration: MoveraMotion.of(context, MoveraDurations.large),
-        curve: MoveraCurves.snap,
+        duration: MoveraMotion.of(context, selectRideSnapDuration),
+        curve: selectRideSnapCurve,
       ),
     );
   }
@@ -510,7 +513,7 @@ extension _SelectRideSheetControl on _SelectRideState {
     // curve. The first fit and a road that loads keep the flight.
     final duration = slideTarget == null
         ? null
-        : MoveraMotion.of(context, MoveraDurations.large);
+        : MoveraMotion.of(context, selectRideSnapDuration);
     final fit = selectRideCameraFit(
       pickup: GeoPoint(pickup.latitude, pickup.longitude),
       destination: GeoPoint(destination.latitude, destination.longitude),
@@ -547,7 +550,7 @@ extension _SelectRideSheetControl on _SelectRideState {
         fit.northeast,
         padding: fit.padding,
         duration: duration,
-        curve: duration == null ? null : MoveraCurves.snap,
+        curve: duration == null ? null : selectRideSnapCurve,
       ),
     );
   }

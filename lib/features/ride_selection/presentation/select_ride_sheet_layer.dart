@@ -30,7 +30,7 @@ extension _SelectRideSheetLayer on _SelectRideState {
               snapSizes: [_fractionOf(_midSheet(media), media)],
               snapAnimationDuration: MoveraMotion.of(
                 context,
-                MoveraDurations.large,
+                selectRideSnapDuration,
               ),
               builder: (context, scroll) => Listener(
                 onPointerDown: (_) => _onSheetPointerDown(),

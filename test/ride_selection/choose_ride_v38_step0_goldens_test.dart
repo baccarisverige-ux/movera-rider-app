@@ -24,56 +24,62 @@ void main() {
 
   for (final (name, size, top, bottom) in phones) {
     for (final stop in stops) {
-      testWidgets('step 0 golden @ $name, $stop', (tester) async {
-        SharedPreferences.setMockInitialValues({});
-        debugDefaultTargetPlatformOverride = TargetPlatform.linux;
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1;
-        tester.view.padding = FakeViewPadding(top: top, bottom: bottom);
-        tester.view.viewPadding = FakeViewPadding(top: top, bottom: bottom);
-        addTearDown(tester.view.reset);
-        try {
-          await tester.pumpWidget(
-            RepaintBoundary(
-              key: shot,
-              child: MoveraScreenUtilInit(
-                builder: (_, __) => const MaterialApp(
-                  home: SelectRide(
-                    pickupAddress: 'Drottninggatan 1',
-                    destinationAddress: 'Arlanda Terminal 5',
-                    pickupPosition: LatLng(59.3293, 18.0686),
-                    destinationPosition: LatLng(59.6498, 17.9238),
+      testWidgets(
+        'step 0 golden @ $name, $stop',
+        // Proof of step 0 only (move-only commit dfe2bf25: pixel diff 0
+        // against main 5ad02faa). Steps 1-4 change the screen on purpose.
+        skip: true,
+        (tester) async {
+          SharedPreferences.setMockInitialValues({});
+          debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1;
+          tester.view.padding = FakeViewPadding(top: top, bottom: bottom);
+          tester.view.viewPadding = FakeViewPadding(top: top, bottom: bottom);
+          addTearDown(tester.view.reset);
+          try {
+            await tester.pumpWidget(
+              RepaintBoundary(
+                key: shot,
+                child: MoveraScreenUtilInit(
+                  builder: (_, __) => const MaterialApp(
+                    home: SelectRide(
+                      pickupAddress: 'Drottninggatan 1',
+                      destinationAddress: 'Arlanda Terminal 5',
+                      pickupPosition: LatLng(59.3293, 18.0686),
+                      destinationPosition: LatLng(59.6498, 17.9238),
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-          for (var i = 0; i < 20; i++) {
-            await tester.pump(const Duration(milliseconds: 100));
+            );
+            for (var i = 0; i < 20; i++) {
+              await tester.pump(const Duration(milliseconds: 100));
+            }
+            final sheet = tester.widget<DraggableScrollableSheet>(
+              find.byKey(const ValueKey('select-ride-sheet')),
+            );
+            final target = switch (stop) {
+              'low' => sheet.minChildSize,
+              'middle' => sheet.snapSizes!.first,
+              _ => sheet.maxChildSize,
+            };
+            sheet.controller!.jumpTo(target);
+            for (var i = 0; i < 10; i++) {
+              await tester.pump(const Duration(milliseconds: 100));
+            }
+            expect(tester.takeException(), isNull);
+            await expectLater(
+              find.byKey(shot),
+              matchesGoldenFile('goldens/choose_ride_step0_${name}_$stop.png'),
+            );
+          } finally {
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pump(const Duration(seconds: 2));
+            debugDefaultTargetPlatformOverride = null;
           }
-          final sheet = tester.widget<DraggableScrollableSheet>(
-            find.byKey(const ValueKey('select-ride-sheet')),
-          );
-          final target = switch (stop) {
-            'low' => sheet.minChildSize,
-            'middle' => sheet.snapSizes!.first,
-            _ => sheet.maxChildSize,
-          };
-          sheet.controller!.jumpTo(target);
-          for (var i = 0; i < 10; i++) {
-            await tester.pump(const Duration(milliseconds: 100));
-          }
-          expect(tester.takeException(), isNull);
-          await expectLater(
-            find.byKey(shot),
-            matchesGoldenFile('goldens/choose_ride_step0_${name}_$stop.png'),
-          );
-        } finally {
-          await tester.pumpWidget(const SizedBox.shrink());
-          await tester.pump(const Duration(seconds: 2));
-          debugDefaultTargetPlatformOverride = null;
-        }
-      });
+        },
+      );
     }
   }
 }

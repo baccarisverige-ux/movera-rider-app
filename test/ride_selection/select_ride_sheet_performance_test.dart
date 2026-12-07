@@ -279,9 +279,11 @@ void main() {
     await pumpSelectRide(tester);
     fits.clear();
 
+    // RIDER-CHOOSE-RIDE-V38: down to LOW (FULL keeps MIDDLE's framing and
+    // with the v38 stops this drag up now ends on FULL: no camera command).
     final gesture = await dragSheet(
       tester,
-      step: const Offset(0, -20),
+      step: const Offset(0, 14),
       steps: 14,
     );
     expect(fits, isEmpty, reason: 'the camera stays put under the finger');
