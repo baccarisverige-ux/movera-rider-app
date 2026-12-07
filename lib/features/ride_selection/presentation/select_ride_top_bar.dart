@@ -32,14 +32,29 @@ extension _SelectRideTopBar on _SelectRideState {
   /// A part of the low stop changed size: the stops follow, and a sheet
   /// resting at the low stop stays on it.
   void _onLowStopPart(VoidCallback change) {
-    final atLow = _sheetSlide.value < 0.01;
+    final media0 = _media;
+    final px = _sheetController.isAttached ? _sheetController.pixels : null;
+    final pending = _stopRefitToLow;
+    final atLow = pending ?? _sheetSlide.value < 0.01;
+    // A sheet resting at the middle stays on it too (the stop moved).
+    final atMid =
+        pending == false ||
+        (pending == null &&
+            media0 != null &&
+            px != null &&
+            (px - _midSheet(media0)).abs() < 0.5);
     // ignore: invalid_use_of_protected_member
     setState(change);
-    if (!atLow) return;
+    if (!atLow && !atMid) return;
+    _stopRefitToLow = atLow;
+    if (pending != null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      final toLow = _stopRefitToLow ?? true;
+      _stopRefitToLow = null;
       final media = _media;
       if (!mounted || media == null || !_sheetController.isAttached) return;
-      _sheetController.jumpTo(_fractionOf(_minSheet(media), media));
+      final stop = toLow ? _minSheet(media) : _midSheet(media);
+      _sheetController.jumpTo(_fractionOf(stop, media));
     });
   }
 

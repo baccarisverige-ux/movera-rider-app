@@ -63,7 +63,7 @@ extension _SelectRideSheetControl on _SelectRideState {
   double _footerHeight(MediaQueryData media) =>
       math.max(131 + media.padding.bottom, _footerMeasured ?? 0);
 
-  // Owner v38 (IMG_9651): the handle row (44, Fable B) only; "Try again" (R1) sits in
+  // Owner v38 (IMG_9651): the 22 pt handle row only (its 44 pt touch area overlaps); "Try again" (R1) sits in
   // the handle row at the right, so the sheet never changes height for it
   // or for the promo (Fable C).
   double _headerHeight() => _SelectRideState._handleHeight;

@@ -29,34 +29,18 @@ extension _SelectRideTiles on _SelectRideState {
           onVerticalDragEnd: (details) => _onHeaderDragEnd(details, media),
           child: Column(
             children: [
-              AnimatedBuilder(
-                animation: _sheetSlide,
-                builder: (context, child) => Semantics(
-                  button: true,
-                  label: _sheetSlide.value > 0.98
-                      ? context.l10n.showFewerRides
-                      : context.l10n.showAllRides,
-                  child: child,
-                ),
-                child: GestureDetector(
-                  key: const ValueKey('select-ride-sheet-handle'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _toggleSheet(media),
-                  // Fable B: a 44 pt touch area; the bar is drawn where it
-                  // was (centred in the top 22 pt).
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: _SelectRideState._handleHeight,
-                    child: Align(
-                      alignment: const Alignment(0, -0.5),
-                      child: Container(
-                        width: 38,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: _SelectRideState._line,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
+              // Mockup v3: the handle row is 22 pt; its 44 pt touch area
+              // (Fable B, option a) is the hit area laid over it below.
+              SizedBox(
+                width: double.infinity,
+                height: _SelectRideState._handleHeight,
+                child: Center(
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: _SelectRideState._line,
+                      borderRadius: BorderRadius.circular(8),
                     ),
                   ),
                 ),
@@ -111,7 +95,7 @@ extension _SelectRideTiles on _SelectRideState {
                       right: _v38Inset,
                       top: 2,
                       child: Offstage(
-                        offstage: reveal >= 1,
+                        offstage: reveal >= 0.999,
                         child: IgnorePointer(
                           ignoring: reveal > 0.5,
                           child: child,
@@ -152,6 +136,34 @@ extension _SelectRideTiles on _SelectRideState {
     return Stack(
       children: [
         Positioned.fill(child: body),
+        // Fable B, option (a): the handle's 44 pt touch area, transparent,
+        // over the 22 pt handle row and the first card's top padding; the
+        // card's own tap works below it.
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: _SelectRideState._handleTouch,
+          child: AnimatedBuilder(
+            animation: _sheetSlide,
+            builder: (context, child) => Semantics(
+              button: true,
+              label: _sheetSlide.value > 0.98
+                  ? context.l10n.showFewerRides
+                  : context.l10n.showAllRides,
+              child: child,
+            ),
+            child: GestureDetector(
+              key: const ValueKey('select-ride-sheet-handle'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _toggleSheet(media),
+              onVerticalDragUpdate: (details) =>
+                  _onHeaderDragUpdate(details, media),
+              onVerticalDragEnd: (details) => _onHeaderDragEnd(details, media),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
         // Fable A: when the busy retries ran out (R1), "Try again" sits at
         // the right end of the handle row (44 pt to tap), above the handle
         // area; the sheet keeps its height.

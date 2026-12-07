@@ -52,9 +52,11 @@ void main() {
     });
   }
 
-  testWidgets('MIDDLE is 470 at 402x874 (mockup v38)', (tester) async {
+  testWidgets('MIDDLE is 448 at 402x874 (mockup v3: 22 pt handle row)', (
+    tester,
+  ) async {
     await pumpV38(tester);
-    expect(v38Sheet(tester).snapSizes!.first * 874, closeTo(470, 0.5));
+    expect(v38Sheet(tester).snapSizes!.first * 874, closeTo(448, 0.5));
     await v38Close(tester);
   });
 

@@ -385,6 +385,7 @@ class _SelectRideState extends State<SelectRide>
   /// Fable F / risk: the LOW card's and the footer's measured heights.
   double? _lowCardHeight;
   double? _footerMeasured;
+  bool? _stopRefitToLow; // a stop refit after a size change, pending
 
   /// Rider job 3 (Fable step 2c): a finger is on the sheet. A drag of the
   /// ride list is the sheet's own (DraggableScrollableSheet); its stop is
@@ -683,8 +684,9 @@ class _SelectRideState extends State<SelectRide>
   /// RIDER-CHOOSE-RIDE-V38 (Fable fix 6): the live pulse stays off.
   static const bool _livePulseOn = false;
 
-  /// Fable B: the handle row's height (its 44 pt touch area).
-  static const double _handleHeight = 44;
+  /// Mockup v3: a 22 pt handle row; Fable B (a): its 44 pt touch area
+  /// overlaps the first card's top padding.
+  static const double _handleHeight = 22, _handleTouch = 44;
 
   /// Fable D: how much of the promo band shows above the sheet.
   static const double _promoBandShown = 28;
