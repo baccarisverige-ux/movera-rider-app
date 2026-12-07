@@ -50,4 +50,4 @@ jobs:
         run: flutter pub get --enforce-lockfile
 
       - name: Build (simulator, debug, no codesign)
-        run: flutter build ios --simulator --debug -t lib/main_staging.dart
+        run: flutter build ios --simulator --debug -t lib/main_staging.dart --dart-define=MOVERA_APP_VERSION="$(bash tool/app_version.sh)"
