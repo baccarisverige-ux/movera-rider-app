@@ -250,8 +250,11 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('with a promotion line, "Try again" is still there and '
-      'works; the promotion line stays', (tester) async {
+  // RIDER-CHOOSE-RIDE-V38 (owner 2026-12-07): no promotion line on the
+  // sheet; the promo is a band shown only with a quote discount (none
+  // here). "Try again" sits in the handle row and works.
+  testWidgets('with a promotion, "Try again" is still there and works; '
+      'no band without a quote discount', (tester) async {
     AppScope.instance.promotion.value = const RiderPromotion(
       id: 'promo-1',
       title: 'Welcome',
@@ -263,15 +266,16 @@ void main() {
     await open(tester, quotes);
     expect(
       find.byKey(const ValueKey('select-ride-promotion-line')),
-      findsOneWidget,
+      findsNothing,
     );
     await frames(tester, const Duration(seconds: 100));
     final stopped = quotes.calls;
     expect(retryButton, findsOneWidget);
     expect(
       find.byKey(const ValueKey('select-ride-promotion-line')),
-      findsOneWidget,
+      findsNothing,
     );
+    expect(retryButton.hitTestable(), findsOneWidget);
     await tester.tap(retryButton);
     await tester.pump(const Duration(milliseconds: 300));
     expect(quotes.calls, greaterThan(stopped));

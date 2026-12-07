@@ -58,29 +58,52 @@ extension _SelectRideSheetControl on _SelectRideState {
     ),
   );
 
-  double _footerHeight(MediaQueryData media) => 134 + media.padding.bottom;
+  // RIDER-CHOOSE-RIDE-V38: 131 (was 134), the v38 footer's height.
+  // Fable risk: never less than the footer as measured (large text).
+  double _footerHeight(MediaQueryData media) =>
+      math.max(131 + media.padding.bottom, _footerMeasured ?? 0);
 
-  double _headerHeight() =>
-      22 +
-      (_promotion == null
-          ? _SelectRideState._titleHeight
-          : _SelectRideState._promotionLineHeight) +
-      1;
+  // Owner v38 (IMG_9651): the 22 pt handle row only (its 44 pt touch area overlaps); "Try again" (R1) sits in
+  // the handle row at the right, so the sheet never changes height for it
+  // or for the promo (Fable C).
+  double _headerHeight() => _SelectRideState._handleHeight;
 
   /// Low stop: only the chosen ride above the payment block.
   double _minSheet(MediaQueryData media) =>
       (_headerHeight() +
-              _SelectRideState._rowHeight +
+              // RIDER-CHOOSE-RIDE-V38 (owner mockup compare-low-card-nobadge):
+              // the list's top padding (2), the LOW card and a 12 pt gap
+              // above the footer. Fable F: the card as measured (a debt or
+              // fee line, large text), until then the plain card (the old
+              // row + 2 lines, padding 16/10: 78 + 17).
+              2 +
+              (_lowCardHeight ?? _SelectRideState._rowHeight + 17) +
               12 +
               _footerHeight(media))
-          .clamp(240.0, math.max(240.0, media.size.height * 0.62));
+          // Fable risk (320x568, text 2.0): the LOW card stays whole; the
+          // map keeps a strip above it.
+          .clamp(
+            240.0,
+            math.max(240.0, media.size.height - media.padding.top - 140),
+          );
+
+  Future<void> _mountMapWhenRouteSettles() async {
+    final navigationBarrierWatch = Stopwatch()..start();
+    await waitForCurrentRouteToSettle(context);
+    navigationBarrierWatch.stop();
+    RouteTransitionMetrics.navigationBarrier(navigationBarrierWatch.elapsed);
+    if (!mounted) return;
+    // ignore: invalid_use_of_protected_member
+    setState(() => _mapReady = true);
+  }
 
   double _maxSheet(MediaQueryData media) =>
       math.max(selectRideMaxSheetHeight(media), _minSheet(media) + 120);
 
   /// Middle stop: about three short rows.
   double _midSheet(MediaQueryData media) => math.min(
-    _minSheet(media) + _SelectRideState._rowHeight * 2 + 4,
+    // v38: -4 keeps MIDDLE at 470 (402x874) with the 44 pt handle.
+    _minSheet(media) + _SelectRideState._rowHeight * 2 - 4,
     _maxSheet(media) - 60,
   );
 
@@ -104,11 +127,16 @@ extension _SelectRideSheetControl on _SelectRideState {
     unawaited(_fitRoute());
     final minSheet = _minSheet(media);
     final pixels = minSheet + (_maxSheet(media) - minSheet) * target;
+    // Reduce motion: the sheet is there at once (0 ms).
+    if (MoveraMotion.reduced(context)) {
+      _sheetController.jumpTo(_fractionOf(pixels, media));
+      return;
+    }
     unawaited(
       _sheetController.animateTo(
         _fractionOf(pixels, media),
-        duration: MoveraMotion.of(context, MoveraDurations.large),
-        curve: MoveraCurves.snap,
+        duration: MoveraMotion.of(context, selectRideSnapDuration),
+        curve: selectRideSnapCurve,
       ),
     );
   }
@@ -118,6 +146,8 @@ extension _SelectRideSheetControl on _SelectRideState {
   void _onHeaderDragUpdate(DragUpdateDetails details, MediaQueryData media) {
     if (!_sheetController.isAttached) return;
     _sheetDragging = true;
+    if (!_headerDragging) _headerDragFrom = _sheetSlide.value;
+    _headerDragging = true;
     final pixels = (_sheetController.pixels - details.primaryDelta!).clamp(
       _minSheet(media),
       _maxSheet(media),
@@ -127,14 +157,29 @@ extension _SelectRideSheetControl on _SelectRideState {
 
   void _onHeaderDragEnd(DragEndDetails details, MediaQueryData media) {
     _sheetDragging = false;
+    _headerDragging = false;
     final velocity = details.primaryVelocity ?? 0;
     final current = _sheetSlide.value;
+    final from = _headerDragFrom ?? current;
+    _headerDragFrom = null;
     final stops = <double>[0, _midValue(media), 1];
     double target;
+    // A fling goes to the first stop beyond where the drag started, in the
+    // flick's direction, that is not behind the finger. A stop the finger
+    // passed by less than 48 pt still counts as ahead (320x568: a fling
+    // down from FULL that just crossed MIDDLE skipped to LOW).
+    final range = _maxSheet(media) - _minSheet(media);
+    final slack = range > 0 ? 48 / range : 0.05;
     if (velocity < -480) {
-      target = stops.firstWhere((s) => s > current + 0.01, orElse: () => 1);
+      target = stops.firstWhere(
+        (s) => s > from + 0.01 && s >= current - slack,
+        orElse: () => 1,
+      );
     } else if (velocity > 480) {
-      target = stops.lastWhere((s) => s < current - 0.01, orElse: () => 0);
+      target = stops.lastWhere(
+        (s) => s < from - 0.01 && s <= current + slack,
+        orElse: () => 0,
+      );
     } else {
       target = stops.reduce(
         (a, b) => (a - current).abs() <= (b - current).abs() ? a : b,
@@ -156,7 +201,9 @@ extension _SelectRideSheetControl on _SelectRideState {
       _sheetDragging = true;
     }
     if (n is! ScrollEndNotification) return false;
-    if (_sheetDragging) {
+    // A header drag moves the sheet by hand (jumpTo ends a scroll on every
+    // tick): it is still a finger on the sheet until it lifts.
+    if (_sheetDragging && !_headerDragging) {
       _sheetDragging = false;
       _syncSheetOverlay();
     }
@@ -169,7 +216,12 @@ extension _SelectRideSheetControl on _SelectRideState {
         _fitSlideTarget == null) {
       return false;
     }
-    if (nearest != _settledStop) HapticFeedback.selectionClick();
+    if (nearest != _settledStop) {
+      HapticFeedback.selectionClick();
+      // V38: a drag that ends right on a stop (pushed onto LOW) has no snap
+      // left to aim the camera: frame the stop it rests on.
+      _fitSlideTarget ??= nearest;
+    }
     _restedOn(nearest);
     return false;
   }
@@ -364,6 +416,8 @@ extension _SelectRideSheetControl on _SelectRideState {
 
   /// The small grey "Upptagen" / "Busy" pill (V1 mockup): no fade, no tap of
   /// its own (the row's tap selects as always), no popup.
+  // Kept (Rule 21): v38 shows a turning circle instead (BUSY-SPINNER B).
+  // ignore: unused_element
   Widget _busyPill(_RideOption ride) {
     final label =
         _zoneConfig?.busyLabel.textIn(
@@ -510,13 +564,14 @@ extension _SelectRideSheetControl on _SelectRideState {
     // curve. The first fit and a road that loads keep the flight.
     final duration = slideTarget == null
         ? null
-        : MoveraMotion.of(context, MoveraDurations.large);
+        : MoveraMotion.of(context, selectRideSnapDuration);
     final fit = selectRideCameraFit(
       pickup: GeoPoint(pickup.latitude, pickup.longitude),
       destination: GeoPoint(destination.latitude, destination.longitude),
       mapWidth: media.size.width,
       mapHeight: media.size.height - minSheet,
-      bottomObstruction: sheetHeight - minSheet,
+      // Fable D: the promo band above the sheet covers the map too.
+      bottomObstruction: sheetHeight - minSheet + _promoBandRise,
       // Owner round 4: the search bar at the top and the road's own
       // points, so neither the line nor a time bubble is cut.
       topObstruction: media.padding.top + _searchBarObstruction,
@@ -539,6 +594,7 @@ extension _SelectRideSheetControl on _SelectRideState {
         media.padding.top.round(),
         _searchBarObstruction.round(),
         ((sheetHeight - minSheet) / 10).round(),
+        _promoBandRise.round(),
       ].join('|'),
       // The map may be gone or not laid out yet; the scheduler keeps the
       // camera where it is and flies again on the next request.
@@ -547,7 +603,7 @@ extension _SelectRideSheetControl on _SelectRideState {
         fit.northeast,
         padding: fit.padding,
         duration: duration,
-        curve: duration == null ? null : MoveraCurves.snap,
+        curve: duration == null ? null : selectRideSnapCurve,
       ),
     );
   }

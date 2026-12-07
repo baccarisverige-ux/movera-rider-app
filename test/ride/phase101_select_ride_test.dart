@@ -133,7 +133,8 @@ void main() {
       );
       final maxSheet = selectRideMaxSheetHeight(media);
       expect(844 - 47 - maxSheet, selectRideFullTopGap);
-      expect(selectRideFullTopGap, inInclusiveRange(32, 80));
+      // RIDER-CHOOSE-RIDE-V38 (owner mockup v38): 108 (was 52).
+      expect(selectRideFullTopGap, 108);
     });
 
     test('large text still gets the full height it needs', () {

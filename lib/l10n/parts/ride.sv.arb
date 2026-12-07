@@ -256,5 +256,7 @@
   "checkingYourAreaRetry": "Försök igen",
   "waitingPausedDriverAway": "Väntetiden är pausad: din förare är inte vid upphämtningen.",
   "stopWaitingPausedDriverAway": "Väntetiden är pausad: din förare är inte vid stoppet.",
+  "rideSeatsSpoken": "{count, plural, =1{1 plats} other{{count} platser}}",
+  "rideTimeFinding": "Söker tid",
   "busyCategoryPill": "Upptagen"
 }

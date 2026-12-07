@@ -260,12 +260,13 @@ void main() {
   double selectTop(WidgetTester t) =>
       t.getTopLeft(find.byKey(const ValueKey('select-ride-sheet-handle'))).dy;
 
-  // The sheet's snap (MoveraDurations.large) and its stops on this 390 x 844
-  // screen with no insets (select_ride_sheet_control.dart, no promotion):
-  // low = 22 + 42 + 1 + 78 + 12 + 134 = 289, middle = low + 2 * 78 + 4.
-  const snap = Duration(milliseconds: 360);
-  const lowSheet = 289.0;
-  const midSheet = lowSheet + 160;
+  // RIDER-CHOOSE-RIDE-V38: the sheet's snap (selectRideSnapDuration, 300 ms,
+  // its own curve) and its stops on this 390 x 844 screen with no insets
+  // (select_ride_sheet_control.dart): low = 22 (handle row) + 2 + 95 (the LOW
+  // card) + 12 + 131 (footer) = 262, middle = low + 2 * 78 - 4.
+  const snap = selectRideSnapDuration;
+  const lowSheet = 262.0;
+  const midSheet = lowSheet + 152;
   const screenH = 844.0;
   const pickupLL = GeoPoint(59.3326, 18.0649);
   const destLL = GeoPoint(59.3429, 18.0496);
@@ -329,8 +330,8 @@ void main() {
     if (first.duration != want) {
       bad.add('duration ${first.duration}, want the snap $want');
     }
-    if (first.curve != MoveraCurves.snap) {
-      bad.add('curve ${first.curve}, want MoveraCurves.snap');
+    if (first.curve != selectRideSnapCurve) {
+      bad.add('curve ${first.curve}, want selectRideSnapCurve');
     }
     final fit = fitFor(screenH - restTop);
     if (first.sw == null ||
@@ -348,9 +349,11 @@ void main() {
   /// on. Returns (held commands, release frame).
   Future<(int, int)> headerDrag(WidgetTester t, double dir, String tag) async {
     double top() => selectTop(t);
-    final start =
-        t.getCenter(find.byKey(const ValueKey('select-ride-sheet-handle'))) +
-        const Offset(0, 32);
+    // RIDER-CHOOSE-RIDE-V38: no title any more; the header is the 44 pt
+    // handle row.
+    final start = t.getCenter(
+      find.byKey(const ValueKey('select-ride-sheet-handle')),
+    );
     final g = await t.startGesture(start);
     final w = _Win();
     for (var i = 0; i < 6; i++) {
@@ -542,7 +545,11 @@ void main() {
     _hookCamera();
     double top() => selectTop(t);
     final startTop = top();
-    expect(startTop, lessThan(100), reason: 'the sheet is full');
+    expect(
+      startTop,
+      lessThan(120),
+      reason: 'the sheet is full (v38: top 108 on 390x844)',
+    );
     final (held, _) = await listDrag(t, -120, tag: 'list full-scroll');
     await _watch(t, top, 'list full-scroll release', frames: 60);
     expect((top() - startTop).abs(), lessThan(1), reason: 'sheet moved');
@@ -584,7 +591,7 @@ void main() {
       final last = after.last;
       final want = fitFor(midSheet);
       if (last.duration != snap) bad.add('correction ${last.duration}');
-      if (last.curve != MoveraCurves.snap) bad.add('curve ${last.curve}');
+      if (last.curve != selectRideSnapCurve) bad.add('curve ${last.curve}');
       if (last.sw == null ||
           (last.sw!.latitude - want.southwest.latitude).abs() > 1e-7) {
         bad.add('correction does not frame the middle stop');
@@ -879,7 +886,10 @@ void main() {
     if (f.frame - release > 1) {
       bad.add('first command ${(f.frame - release) * 16} ms after release');
     }
-    if (f.duration != snap) bad.add('duration ${f.duration}');
+    // The trip sheet keeps its 360 ms snap (only Choose your ride changed).
+    if (f.duration != const Duration(milliseconds: 360)) {
+      bad.add('duration ${f.duration}');
+    }
     if (f.curve != MoveraCurves.snap) bad.add('curve ${f.curve}');
     final want = tripFit(restSheet);
     if (f.sw == null ||

@@ -10,7 +10,6 @@ import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/core/config/rider_zones_controller.dart';
-import 'package:movera_rider/features/ride_selection/presentation/eta_pill.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_price_roll.dart';
 import 'package:movera_rider/features/ride_selection/presentation/checking_area_view.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
@@ -82,7 +81,6 @@ import 'package:movera_rider/features/ride_selection/presentation/categories_spl
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/shared/widgets/parkable_map.dart';
 import 'package:movera_rider/shared/styles/route_style.dart';
-import 'package:movera_rider/shared/design_system/tokens.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/api/api_error.dart';
@@ -100,16 +98,25 @@ export 'package:movera_rider/features/ride_selection/domain/booking_mode.dart';
 part 'select_ride_booking_helpers.dart';
 part 'select_ride_book_now.dart';
 part 'select_ride_book_scheduled.dart';
+part 'select_ride_booking_flow.dart';
 part 'select_ride_footer.dart';
+part 'select_ride_header.dart';
 part 'select_ride_list.dart';
+part 'select_ride_loaders.dart';
+part 'select_ride_map_layer.dart';
 part 'select_ride_options.dart';
+part 'select_ride_pickers.dart';
 part 'select_ride_preferred.dart';
 part 'select_ride_quotes.dart';
 part 'select_ride_reveal.dart';
 part 'select_ride_sheet_control.dart';
+part 'select_ride_sheet_layer.dart';
+part 'select_ride_stops.dart';
+part 'select_ride_tile_lines.dart';
 part 'select_ride_tiles.dart';
 part 'select_ride_zone_check.dart';
 part 'select_ride_top_bar.dart';
+part 'select_ride_v38_style.dart';
 
 class SelectRide extends StatefulWidget {
   const SelectRide({
@@ -265,6 +272,8 @@ class _SelectRideState extends State<SelectRide>
   static const Color _cta = Color(0xFF11181D);
 
   /// Owner round 2: the chosen ride's strong outline.
+  // Kept (Rule 21): v38 draws the chosen outline in _v38Green.
+  // ignore: unused_field
   static const Color _selectedOutline = Color(0xFF0F1B2D);
 
   /// The small badge drawn over the category picture, by the catalog's
@@ -369,6 +378,15 @@ class _SelectRideState extends State<SelectRide>
   /// True while a finger moves the sheet (web overlay waits for settle).
   bool _sheetDragging = false;
 
+  /// A drag on the fixed header, and where it started (0 low, 1 full).
+  bool _headerDragging = false;
+  double? _headerDragFrom;
+
+  /// Fable F / risk: the LOW card's and the footer's measured heights.
+  double? _lowCardHeight;
+  double? _footerMeasured;
+  bool? _stopRefitToLow; // a stop refit after a size change, pending
+
   /// Rider job 3 (Fable step 2c): a finger is on the sheet. A drag of the
   /// ride list is the sheet's own (DraggableScrollableSheet); its stop is
   /// guessed from the first move after the finger lifts.
@@ -391,6 +409,10 @@ class _SelectRideState extends State<SelectRide>
   /// Fires when the sheet has not moved for a frame after a guessed lift.
   Timer? _sheetRest;
 
+  void _onPromotionChanged() {
+    if (mounted) setState(() {});
+  }
+
   /// The rider's promotion (admin panel), shown on top of the list.
   RiderPromotion? get _promotion => AppScope.instance.promotion.active;
 
@@ -400,6 +422,8 @@ class _SelectRideState extends State<SelectRide>
   @override
   void initState() {
     super.initState();
+    // Fable D: a promotion that arrives late shows its band at once.
+    AppScope.instance.promotion.addListener(_onPromotionChanged);
     _pickupAddress = widget.pickupAddress;
     _pickupPosition = widget.pickupPosition;
     unawaited(_refreshRoadRoute());
@@ -467,58 +491,6 @@ class _SelectRideState extends State<SelectRide>
   /// The pickup zone's config: its payment methods (Q7) and time zone (Q9).
   RiderAppConfig? _zoneConfig;
 
-  Future<void> _loadZoneConfig() async {
-    try {
-      final config = await AppScope.instance.riderConfig.forTrip(
-        currency: _selection.currency,
-        pickupLat: _pickupPosition.latitude,
-        pickupLng: _pickupPosition.longitude,
-      );
-      if (!mounted || config == null) return;
-      setState(() {
-        _zoneConfig = config;
-        _selection.setZonePaymentMethods(config.paymentMethods);
-        _selection.setPaymentOptions(config.paymentOptions);
-      });
-    } catch (error) {
-      AppLog.warning(
-        'select_ride.zone_config_failed',
-        extra: {'error': '$error'},
-      );
-    }
-  }
-
-  Future<void> _loadRoutePins() async {
-    final pins = await Future.wait([
-      RouteEndpointMarker.createIcon(pickup: true),
-      RouteEndpointMarker.createIcon(pickup: false),
-    ]);
-    if (!mounted) return;
-    setState(() {
-      _pickupPin = pins[0];
-      _destinationPin = pins[1];
-    });
-  }
-
-  /// Saved cards first (they are payment methods too), then the remembered
-  /// default when nothing was handed in.
-  Future<void> _loadSavedCards(String? paymentName) async {
-    try {
-      await _selection.loadSavedCards();
-      if (paymentName != null) {
-        _selection.selectPaymentNamed(paymentName);
-      } else {
-        await _selection.restoreDefaultPayment();
-      }
-    } catch (error) {
-      AppLog.warning(
-        'select_ride.payment_load_failed',
-        extra: {'error': '$error'},
-      );
-    }
-    if (mounted) setState(() {});
-  }
-
   /// Ids of the catalog the sheet currently shows; a server answer with a
   /// different set (a category added in the admin panel) needs quotes for
   /// the new ids too.
@@ -567,30 +539,6 @@ class _SelectRideState extends State<SelectRide>
     }
   }
 
-  /// uat-r1/A14: the straight first paint is replaced by the road through
-  /// every stop (also late); a failure keeps what is drawn.
-  Future<void> _refreshRoadRoute() async {
-    final from = _pickupPosition;
-    final stops = _locatedStops;
-    final route = await roadTripLine(
-      from: from,
-      stops: stops,
-      to: widget.destinationPosition,
-    );
-    if (!mounted || route == null) return;
-    // The pickup or the stops changed meanwhile: the newer request draws.
-    if (from != _pickupPosition || !identical(stops, _locatedStops)) return;
-    setState(() {
-      _roadRoutePoints = route.points;
-      _roadApproximate = route.approximate;
-    });
-    // Owner N6: a road that answers after the rider pinched or panned the
-    // map leaves their camera alone (it snapped back to the overview).
-    if (AppScope.instance.maps.movedByHand) return;
-    // The road may reach past the straight line: frame it.
-    unawaited(_fitRoute());
-  }
-
   /// The top bar's measured height; null until its first layout
   /// (job 7 idea 2, select_ride_top_bar.dart).
   double? _searchBarHeight;
@@ -598,63 +546,10 @@ class _SelectRideState extends State<SelectRide>
   /// The "+" was tapped: one hand-back, one Plan your ride.
   bool _addStopAsked = false;
 
-  Future<void> _mountMapWhenRouteSettles() async {
-    final navigationBarrierWatch = Stopwatch()..start();
-    await waitForCurrentRouteToSettle(context);
-    navigationBarrierWatch.stop();
-    RouteTransitionMetrics.navigationBarrier(navigationBarrierWatch.elapsed);
-    if (!mounted) return;
-    setState(() => _mapReady = true);
-  }
-
   /// R3: never send "Current location" as the pickup name; use a dropped pin.
   String get _quotePickupLabel => isUnusablePickupLabel(_pickupAddress)
       ? droppedPinPickupAddress(_pickupPosition)
       : _pickupAddress;
-
-  Future<void> _loadQuotes() async {
-    final generation = _selection.beginQuotes();
-    // Quotes include the stops (audit finding B7, contract §3), so the price
-    // shown is the price of the route booked.
-    final stops = await _routeStops();
-    if (!mounted) return;
-    final round = _selection.loadQuotes(
-      stops: stops,
-      generation: generation,
-      pickup: _quotePickupLabel,
-      destination: widget.destinationAddress,
-      distanceMeters: tripStraightMeters(
-        _pickupPosition,
-        stops,
-        widget.destinationPosition,
-      ),
-      pickupPoint: _geoPoint(_pickupPosition),
-      destinationPoint: _geoPoint(widget.destinationPosition),
-      // Step 1c: each answered batch shows at once. The controller calls
-      // this only while this round is the current one.
-      onProgress: () {
-        if (mounted) setState(() {});
-      },
-    );
-    // Rider job 7 idea 1: one rebuild as the round starts, so the tiles
-    // see which rides are being priced (isQuoting) and show the shimmer.
-    setState(() {});
-    await round;
-    if (!mounted) return;
-    unawaited(_refreshRoadRoute()); // v0.18.167: the quote's Google route
-    // v0.18.44 §67: a drop-off too close to the pickup is not a ride; the
-    // rider is told and goes back to the destination step (a plain Back:
-    // Home reopens the address screen on the destination with this route).
-    if (_selection.dropoffTooClose) {
-      MoveraToast.show(context, context.l10n.dropoffTooClose);
-      Navigator.of(context).maybePop();
-      return;
-    }
-    setState(() {});
-    _scheduleExpiryRequote();
-    _scheduleBusyRequote();
-    _openPreferredOnce();
-  }
 
   /// rider-u185: prices the rides again when their quotes run out, so the
   /// list never sits on a fare that is no longer offered.
@@ -689,6 +584,7 @@ class _SelectRideState extends State<SelectRide>
 
   @override
   void dispose() {
+    AppScope.instance.promotion.removeListener(_onPromotionChanged);
     _zones.removeListener(_onZonesChanged);
     WidgetsBinding.instance.removeObserver(this);
     _glideTicker?.cancel();
@@ -715,18 +611,6 @@ class _SelectRideState extends State<SelectRide>
     super.dispose();
   }
 
-  Future<void> _loadCarIcons() async {
-    try {
-      final icons = await NearbyCarMarker.icons();
-      if (mounted) setState(() => _carIcons = icons);
-    } catch (error) {
-      AppLog.warning(
-        'select_ride.car_icons_failed',
-        extra: {'error': '$error'},
-      );
-    }
-  }
-
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _appInForeground = state == AppLifecycleState.resumed;
@@ -745,35 +629,6 @@ class _SelectRideState extends State<SelectRide>
 
   /// Ticks the map (only the map) to redraw the nearby cars.
   final ValueNotifier<int> _carTick = ValueNotifier<int>(0);
-
-  /// A new answer: redraw, and keep redrawing while the cars glide. A
-  /// finger moving the sheet gets every frame: the cars wait and catch up
-  /// when it lets go (each redraw re-applies every car marker in the
-  /// browser, which is DOM work on top of the drag's own frame).
-  void _onNearbyCars() {
-    if (!mounted) return;
-    if (!_sheetDragging && !_mapParked) _carTick.value++;
-    _glideTicker?.cancel();
-    _glideTicker = Timer.periodic(const Duration(milliseconds: 80), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      if (_mapParked) {
-        // G25: a parked (hidden) map gets no car redraws.
-        timer.cancel();
-        if (identical(_glideTicker, timer)) _glideTicker = null;
-        return;
-      }
-      if (_sheetDragging) return;
-      final still = !_nearby.gliding();
-      _carTick.value++;
-      if (still) {
-        timer.cancel();
-        if (identical(_glideTicker, timer)) _glideTicker = null;
-      }
-    });
-  }
 
   void _syncSheetOverlay() {
     if (_sheetDragging) return;
@@ -821,12 +676,32 @@ class _SelectRideState extends State<SelectRide>
 
   /// The sheet's fixed top: the handle (22), the promotion line or the
   /// title, and the line under them.
+  // Kept (Rule 21): the v38 sheet has no title.
+  // ignore: unused_field
   static const double _titleHeight = 42;
   static const double _promotionLineHeight = 44;
+
+  /// RIDER-CHOOSE-RIDE-V38 (Fable fix 6): the live pulse stays off.
+  static const bool _livePulseOn = false;
+
+  /// Mockup v3: a 22 pt handle row; Fable B (a): its 44 pt touch area
+  /// overlaps the first card's top padding.
+  static const double _handleHeight = 22, _handleTouch = 44;
+
+  /// Fable D: how much of the promo band shows above the sheet.
+  static const double _promoBandShown = 28;
 
   /// Mirrors the sheet's position onto [_sheetSlide] (0 = low stop, 1 = full),
   /// which the list, the filters, the map framing and the web overlay follow.
   void _syncSheetSlide() {
+    // A stop resized during build (LOW card, debt line): follow after it.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncSheetSlide();
+      });
+      return;
+    }
     final media = _media;
     if (media == null || !_sheetController.isAttached) return;
     final minSheet = _minSheet(media);
@@ -843,393 +718,15 @@ class _SelectRideState extends State<SelectRide>
   /// instead of after it.
   double? _fitSlideTarget;
 
-  /// G25: the map kept under the next stage (native) is this screen's again.
-  void _onKeptMapResumed() {
-    final controller = _mapController;
-    if (controller == null || _mapParked) return;
-    AppScope.instance.maps.attach(controller, owner: MapOwners.selectRide);
-    _carTick.value++;
-    _syncNearbyWatch();
-    unawaited(_fitRoute(force: true));
-  }
-
-  Future<void> _withParkedMap(Future<void> Function() action) async {
-    if (!_mapParked) {
-      setState(() => _mapParked = true);
-      AppScope.instance.maps.detach(owner: MapOwners.selectRide);
-      // G25 step A: on native the map stays mounted (frozen) under the next
-      // stage and is attached again on the way back; the web disposes it.
-      if (!ParkableMap.keepsMapWhileParked) _mapController = null;
-      // Park the current platform map for one frame before mounting the
-      // next ride stage. This prevents overlapping map work without a
-      // visible arbitrary 90 ms pause.
-      await WidgetsBinding.instance.endOfFrame;
-      if (!mounted) return;
-    }
-    try {
-      await action();
-    } finally {
-      final routeIsCurrent =
-          mounted && (ModalRoute.of(context)?.isCurrent ?? false);
-      if (routeIsCurrent) setState(() => _mapParked = false);
-    }
-  }
-
-  Future<void> _chooseLater({DateTime? initial}) async {
-    await _withParkedMap(() async {
-      if (!mounted) return;
-      final when = await ScheduleDateTimeSelector.choose(
-        context,
-        initial: initial,
-        tripMinutes: _tripMinutes(),
-        timeZone: _pickupSchedule.timeZone,
-        horizonDays: _pickupSchedule.horizonDays,
-        freeChangeBeforeMin:
-            _zoneConfig?.freeChangeBeforeMin ??
-            RiderAppConfig.defaultFreeChangeBeforeMin,
-      );
-      if (when == null || !mounted) return;
-      // Only the time here; the pickup is set once, on Set pickup after
-      // Schedule.
-      setState(() => _selection.scheduleFor(when));
-      if (!_bookingInFlight) _requoteForBookingMode();
-    });
-  }
-
-  /// R1: mode or time changed: the server prices the list for that mode.
-  void _requoteForBookingMode() {
-    if (!_selection.takeBookingModeRequote()) return;
-    unawaited(_loadQuotes());
-  }
-
-  Future<void> _showBookingPicker() async {
-    if (_bookingInFlight) return;
-    if (widget.lockBookingMode) {
-      await _chooseLater();
-      return;
-    }
-    var chooseLaterAfterClose = false;
-    await MoveraSheet.show<void>(
-      context: context,
-      builder: (sheetContext) {
-        return SafeArea(
-          top: false,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 38,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: _line,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    context.l10n.whenDoYouWantToRide,
-                    style: _text(20, weight: FontWeight.w600),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _sheetChoice(
-                  icon: Icons.bolt_rounded,
-                  title: context.l10n.bookNow,
-                  subtitle: context.l10n.bookNowBody,
-                  selected: _selection.bookingMode == BookingMode.now,
-                  onTap: () {
-                    setState(() => _selection.setBookingMode(BookingMode.now));
-                    _requoteForBookingMode();
-                    Navigator.pop(sheetContext);
-                  },
-                ),
-                _sheetChoice(
-                  icon: Icons.calendar_month_rounded,
-                  title: context.l10n.bookForLater,
-                  subtitle: context.l10n.bookForLaterBody,
-                  selected: _selection.bookingMode == BookingMode.scheduled,
-                  onTap: () {
-                    chooseLaterAfterClose = true;
-                    Navigator.pop(sheetContext);
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-    if (chooseLaterAfterClose && mounted) {
-      await _chooseLater();
-    }
-  }
-
-  Future<void> _showPaymentPicker() async {
-    final current = _selection.selectedPaymentItem();
-    final ride = _selectedRideOrNull;
-    final brand = await PayWithPage.open(
-      context,
-      methods: [
-        for (final item in _selection.payments())
-          PayWithMethod(
-            brand: item.brand,
-            name: item.name,
-            detail: item.detail,
-          ),
-        // v0.18.10 (owner G8 item 2): on in admin, not taken yet.
-        for (final item in _selection.comingSoonPayments())
-          PayWithMethod(
-            brand: item.brand,
-            name: item.name,
-            detail: item.detail,
-            comingSoon: true,
-          ),
-      ],
-      selectedBrand: current?.brand,
-      walletBalance: _selection.walletBalance,
-      walletCurrency: _selection.walletCurrency,
-      walletCoversFare:
-          ride == null || _selection.walletCovers(_priceFor(ride)),
-      promotion: _promotion,
-      brandMark: _brandMark,
-      useWalletFirst: _selection.useWalletFirst,
-      onWalletFirstChanged: (value) {
-        if (!mounted) return;
-        setState(() => _selection.useWalletFirst = value);
-      },
-      // J10 (v0.18.84 debtModel.walletSwitch): on and locked while owing.
-      walletOwed: _selection.walletOwed,
-    );
-    if (brand == null || !mounted) return;
-    final index = _selection.payments().indexWhere((p) => p.brand == brand);
-    if (index < 0) return;
-    setState(() => _selection.selectPayment(index));
-  }
-
-  /// v0.18.10 `finish.paymentMethods.booking`: the server refused the
-  /// trip's payment method. A box says why (`texts[reason]`), cash is
-  /// chosen when it is taken, and the payment choice opens.
-  Future<void> _paymentMethodRefused(String reason) async {
-    final l10n = context.l10n;
-    final text = switch (reason) {
-      'payment_method_off' => l10n.paymentMethodOff,
-      'payment_method_coming_soon' => l10n.paymentMethodComingSoon,
-      _ => l10n.paymentMethodNotAvailable,
-    };
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        key: const ValueKey('payment-method-refused'),
-        semanticLabel: text,
-        content: Text(text),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.gotIt),
-          ),
-        ],
-      ),
-    );
-    if (!mounted) return;
-    setState(() => _selection.selectPaymentByBrand('cash'));
-    await _showPaymentPicker();
-  }
-
-  /// J10 (contract v0.18.84 `debtModel.maxRiderDebt`): a cash booking
-  /// refused with `rider_debt_above_max`. Nothing was booked; the box says
-  /// what is owed (the server's amount), then the payment choice opens.
-  Future<void> _riderDebtAboveMax(String text) async {
-    final l10n = context.l10n;
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        key: const ValueKey('rider-debt-above-max'),
-        semanticLabel: text,
-        content: Text(text),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.gotIt),
-          ),
-        ],
-      ),
-    );
-    if (!mounted) return;
-    await _showPaymentPicker();
-  }
-
-  Future<void> _loadWalletBalance() async {
-    try {
-      // Q8: the balance of this trip's currency (one wallet per currency).
-      final wallet = AppScope.instance.walletController.forCurrency(
-        _selection.currency,
-      );
-      final balance = await wallet.loadBalance();
-      if (!mounted) return;
-      // Fix job 5 (owner Q6 "Switch per ride, starts ON"): every ride starts
-      // with the wallet on; the rider's switch is for this ride only.
-      setState(() {
-        _selection.walletCurrency = wallet.currency;
-        _selection.setWalletBalance(balance);
-      });
-    } catch (error) {
-      AppLog.warning(
-        'select_ride.wallet_load_failed',
-        extra: {'error': '$error'},
-      );
-    }
-  }
-
-  void _releaseBookingLock() {
-    _bookingInFlight = false;
-    _preferredHidden = false;
-    if (!mounted) return;
-    setState(() {});
-    if (_selection.takeBookingModeRequote()) _catalogRequoteDeferred = true;
-    if (_catalogRequoteDeferred) {
-      _catalogRequoteDeferred = false;
-      unawaited(_loadQuotes());
-      return;
-    }
-    // fastDispatch.clients (R1): a busy retry that fell due while the
-    // booking held the screen runs now.
-    if (_busyRequote == null &&
-        _selection.busyRetry.nextWait != null &&
-        _appInForeground) {
-      unawaited(_loadQuotes());
-      return;
-    }
-    if (_expiryRequote == null) _scheduleExpiryRequote(requoteSpent: true);
-  }
-
-  void _onRoutePop(bool didPop, Object? _) {
-    if (!didPop) return;
-    _releaseRouteWork();
-  }
-
-  void _book() {
-    if (_bookingInFlight) return;
-
-    final selected = _selectedRideOrNull;
-    if (selected == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(context.l10n.noRideCategory)));
-      return;
-    }
-    if (!_selection.quoteIsAvailable(selected.id)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.priceUnavailableRefreshing)),
-      );
-      unawaited(_loadQuotes());
-      return;
-    }
-    if (_walletCannotPay(_priceFor(selected))) return;
-
-    _bookingInFlight = true;
-    setState(() {});
-    if (_selection.bookingMode == BookingMode.scheduled) {
-      _bookScheduled();
-      return;
-    }
-    _bookNow();
-  }
-
   Future<List<RouteStop>>? _stopsLookup;
 
   /// The stops that made it into the quote, for the map and the header.
   List<RouteStop> _locatedStops = const [];
 
-  /// The stops the rider typed on Plan your ride, with their map points;
-  /// an address that cannot be found is left out rather than blocking the
-  /// booking — and the rider is told (UI-04), never silently.
-  Future<List<RouteStop>> _locateStops() async {
-    final located = <RouteStop>[];
-    final notFound = <String>[];
-    final failed = <String>[];
-    for (var i = 0; i < widget.stops.length; i++) {
-      final clean = widget.stops[i].trim();
-      if (clean.isEmpty) continue;
-      final point = i < widget.stopPoints.length ? widget.stopPoints[i] : null;
-      if (point != null) {
-        located.add(
-          RouteStop(
-            address: clean,
-            latitude: point.latitude,
-            longitude: point.longitude,
-          ),
-        );
-        continue;
-      }
-      try {
-        final found = await (widget.geocoding ?? AppScope.instance.geocoding)
-            .forward(clean);
-        if (found == null) {
-          notFound.add(clean);
-          continue;
-        }
-        located.add(
-          RouteStop(
-            address: clean,
-            latitude: found.point.latitude,
-            longitude: found.point.longitude,
-          ),
-        );
-      } catch (_) {
-        // Left out of this price; the rider can try the lookup again.
-        failed.add(clean);
-      }
-    }
-    if (mounted) {
-      setState(() {
-        _locatedStops = List.unmodifiable(located);
-        // A14: the line goes through the stops, by road once it answers.
-        if (located.isNotEmpty) _roadRoutePoints = null;
-        _stopsNotice = _stopsLeftOutNotice(notFound: notFound, failed: failed);
-        _stopsRetry = failed.isNotEmpty;
-      });
-      if (located.isNotEmpty) unawaited(_refreshRoadRoute());
-    }
-    return located;
-  }
-
   /// UI-04: which stops the price leaves out, said where the stops are
   /// shown (under the destination), so it never covers Book.
   String? _stopsNotice;
   bool _stopsRetry = false;
-
-  static String? _stopsLeftOutNotice({
-    required List<String> notFound,
-    required List<String> failed,
-  }) {
-    String quoted(List<String> stops) =>
-        stops.map((stop) => '“${shortenPlace(stop)}”').join(', ');
-    if (failed.isNotEmpty) {
-      return L10n.current.stopLookupFailed(quoted(failed));
-    }
-    if (notFound.isNotEmpty) {
-      return L10n.current.stopNotFound(quoted(notFound));
-    }
-    return null;
-  }
-
-  void _retryStops() {
-    setState(() {
-      _stopsNotice = null;
-      _stopsRetry = false;
-    });
-    // Look the stops up again and price the new route.
-    _stopsLookup = null;
-    unawaited(_loadQuotes());
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -1263,133 +760,7 @@ class _SelectRideState extends State<SelectRide>
         backgroundColor: const Color(0xFFF6F5F1),
         body: Stack(
           children: [
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: minSheet,
-              child: RepaintBoundary(
-                child: mapMounted
-                    // The nearby cars redraw only the map while they glide.
-                    ? ParkableMap(
-                        parked: _mapParked,
-                        placeholder: const SelectRideRouteCanvas(),
-                        onResumed: _onKeptMapResumed,
-                        child: ValueListenableBuilder<int>(
-                          valueListenable: _carTick,
-                          builder: (context, _, __) => CustomGoogleMap(
-                            key: const ValueKey('select-ride-map'),
-                            // Owner, live test 2026-10-26 (N6): the booking and trip maps stay
-                            // flat; the route is read from above, never along a tilted horizon.
-                            tiltWithZoom: false,
-                            initialPosition: CameraPosition(
-                              target: _pickupPosition,
-                              zoom: 13.2,
-                            ),
-                            markers: {
-                              // Owner round 2: the free cars around, under
-                              // the route's pins.
-                              ..._nearbyCarMarkers(),
-                              if ((_pickupTimePin ?? _pickupPin) != null)
-                                Marker(
-                                  markerId: const MarkerId('pickup'),
-                                  position: _pickupPosition,
-                                  icon: (_pickupTimePin ?? _pickupPin)!,
-                                  anchor: _pickupTimePin != null
-                                      ? RouteTimeMarker.anchor
-                                      : const Offset(0.5, 0.5),
-                                  zIndexInt: 2,
-                                ),
-                              if ((_destinationTimePin ?? _destinationPin) !=
-                                  null)
-                                Marker(
-                                  markerId: const MarkerId('destination'),
-                                  position: widget.destinationPosition,
-                                  icon:
-                                      (_destinationTimePin ?? _destinationPin)!,
-                                  anchor: _destinationTimePin != null
-                                      ? RouteTimeMarker.anchor
-                                      : const Offset(0.5, 0.5),
-                                  zIndexInt: 2,
-                                ),
-                              // UI-08: the stops are on the map while booking.
-                              ...routeStopMarkers(_locatedStops),
-                            },
-                            polylines: styledRoute(
-                              _roadRoutePoints != null
-                                  ? resolvedRoutePolyline(
-                                      id: 'route',
-                                      points: _roadRoutePoints!,
-                                      color: RiderRouteStyle.color,
-                                    )
-                                  // route-eta-2026-12-01 (owner: never a
-                                  // straight line): no road line yet = no line.
-                                  : resolvedRoutePolyline(
-                                      id: 'route',
-                                      points: const <LatLng>[],
-                                      color: RiderRouteStyle.color,
-                                    ),
-                            ),
-                            myLocationEnabled: false,
-                            myLocationButtonEnabled: false,
-                            zoomControlsEnabled: false,
-                            mapToolbarEnabled: false,
-                            compassEnabled: false,
-                            buildingsEnabled: false,
-                            indoorViewEnabled: false,
-                            tiltGesturesEnabled: false,
-                            rotateGesturesEnabled: false,
-                            onMapCreated: (controller) {
-                              final nextMapReadyWatch = _nextMapReadyWatch;
-                              if (nextMapReadyWatch != null) {
-                                nextMapReadyWatch.stop();
-                                RouteTransitionMetrics.nextMapReady(
-                                  nextMapReadyWatch.elapsed,
-                                );
-                                _nextMapReadyWatch = null;
-                              }
-                              _mapController = controller;
-                              AppScope.instance.maps.attach(
-                                controller,
-                                owner: MapOwners.selectRide,
-                              );
-                              AppScope.instance.map.drawRoute(
-                                'select',
-                                GeoPoint(
-                                  _pickupPosition.latitude,
-                                  _pickupPosition.longitude,
-                                ),
-                                GeoPoint(
-                                  widget.destinationPosition.latitude,
-                                  widget.destinationPosition.longitude,
-                                ),
-                              );
-                              AppScope.instance.map.upsertMarker(
-                                'pickup',
-                                GeoPoint(
-                                  _pickupPosition.latitude,
-                                  _pickupPosition.longitude,
-                                ),
-                              );
-                              AppScope.instance.map.upsertMarker(
-                                'destination',
-                                GeoPoint(
-                                  widget.destinationPosition.latitude,
-                                  widget.destinationPosition.longitude,
-                                ),
-                              );
-                              WidgetsBinding.instance.addPostFrameCallback((_) {
-                                if (mounted) {
-                                  unawaited(_fitRoute(force: true));
-                                }
-                              });
-                            },
-                          ),
-                        ),
-                      )
-                    : const SelectRideRouteCanvas(),
-              ),
-            ),
+            _mapLayer(minSheet, mapMounted),
             // Owner N2/A14: a leg without road (direct line): say so.
             if (showLiveMap && _roadRoutePoints != null && _roadApproximate)
               Positioned(
@@ -1398,71 +769,7 @@ class _SelectRideState extends State<SelectRide>
                 child: const ApproximateRouteBadge(),
               ),
             _topBarLayer(media, split),
-            Positioned.fill(
-              child: categoriesSplitSheet(
-                split,
-                media,
-                const ValueKey('categories-split-sheet'),
-                NotificationListener<DraggableScrollableNotification>(
-                  onNotification: (n) => _onSheetExtent(n, media),
-                  child: DraggableScrollableSheet(
-                    key: const ValueKey('select-ride-sheet'),
-                    controller: _sheetController,
-                    initialChildSize: _fractionOf(_midSheet(media), media),
-                    minChildSize: _fractionOf(minSheet, media),
-                    maxChildSize: _fractionOf(_maxSheet(media), media),
-                    snap: true,
-                    snapSizes: [_fractionOf(_midSheet(media), media)],
-                    snapAnimationDuration: MoveraMotion.of(
-                      context,
-                      MoveraDurations.large,
-                    ),
-                    builder: (context, scroll) => Listener(
-                      onPointerDown: (_) => _onSheetPointerDown(),
-                      onPointerUp: (_) => _onSheetPointerUp(),
-                      onPointerCancel: (_) => _onSheetPointerUp(),
-                      child: PointerInterceptor(
-                        child: Material(
-                          color: Colors.white,
-                          elevation: 18,
-                          shadowColor: const Color(
-                            0xFF162C36,
-                          ).withValues(alpha: 0.16),
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(28),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: NotificationListener<ScrollNotification>(
-                            onNotification: (n) => _onSheetScroll(n, media),
-                            child: _sheetBody(media, scroll),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            // The payment block and Book button stay put while the sheet moves.
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              // Owner round 3: the payment block moves the sheet too.
-              child: PointerInterceptor(
-                child: categoriesSplitSheet(
-                  split,
-                  media,
-                  const ValueKey('categories-split-footer'),
-                  GestureDetector(
-                    key: const ValueKey('select-ride-footer-drag'),
-                    onVerticalDragUpdate: (d) => _onHeaderDragUpdate(d, media),
-                    onVerticalDragEnd: (d) => _onHeaderDragEnd(d, media),
-                    child: _footer(media.padding.bottom),
-                  ),
-                ),
-              ),
-            ),
+            ..._sheetLayers(media, minSheet, split),
             if (widget.offerSaveAddress != null) _saveSheetLayer(),
           ],
         ),

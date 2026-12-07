@@ -217,20 +217,25 @@ void main() {
     tester,
   ) async {
     await pumpSelectRide(tester);
-    // The first ride's description, clipped to nothing until the sheet is
+    // Owner v38 (mockup-middle-like-low-3stops): the description shows at
+    // every stop; the first badge is clipped to nothing until the sheet is
     // fully up.
-    double descriptionHeight() => tester
+    final badge = find.byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith('select-ride-tag-'),
+    );
+    double badgeHeight() => tester
         .getSize(
-          find
-              .ancestor(
-                of: find.text('Affordable and convenient rides').first,
-                matching: find.byType(ClipRect),
-              )
-              .first,
+          find.ancestor(of: badge.first, matching: find.byType(ClipRect)).first,
         )
         .height;
-    // Middle stop: no description, the chosen ride's low row is off.
-    expect(descriptionHeight(), 0);
+    expect(
+      tester.getSize(find.text('Affordable and convenient rides').first).height,
+      greaterThan(10),
+    );
+    // Middle stop: no badge, the chosen ride's low row is off.
+    expect(badgeHeight(), 0);
     expect(
       find.byKey(const ValueKey('select-ride-low-row-drag')),
       findsNothing,
@@ -242,8 +247,8 @@ void main() {
     );
     await gesture.up();
     await settle(tester);
-    // Full: the descriptions are in.
-    expect(descriptionHeight(), greaterThan(10));
+    // Full: the badges are in.
+    expect(badgeHeight(), greaterThan(10));
 
     final down = await dragSheet(tester, step: const Offset(0, 40), steps: 14);
     await down.up();
@@ -279,9 +284,11 @@ void main() {
     await pumpSelectRide(tester);
     fits.clear();
 
+    // RIDER-CHOOSE-RIDE-V38: down to LOW (FULL keeps MIDDLE's framing and
+    // with the v38 stops this drag up now ends on FULL: no camera command).
     final gesture = await dragSheet(
       tester,
-      step: const Offset(0, -20),
+      step: const Offset(0, 14),
       steps: 14,
     );
     expect(fits, isEmpty, reason: 'the camera stays put under the finger');
@@ -314,8 +321,45 @@ void main() {
     );
 
     await gesture.up();
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(milliseconds: 100));
+    // RIDER-CHOOSE-RIDE-V38: the cars wait until the sheet rests. After
+    // the lift the sheet still snaps (300 ms) and the ticks stay paused
+    // while it moves, so the first tick lands after the snap: 2 pumps
+    // (200 ms) end inside the snap; 5 (500 ms) cover the snap and a tick.
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(
+      identical(tester.widget<CustomGoogleMap>(map), mapBefore),
+      isFalse,
+      reason: 'the cars catch up once the finger lets go',
+    );
+    await settle(tester);
+  });
+
+  // RIDER-CHOOSE-RIDE-V38 (Fable 10): the cars stop ticking from the moment
+  // a finger touches the sheet, before it moves (no drag slop needed).
+  testWidgets('a finger resting on the sheet pauses the car ticks', (
+    tester,
+  ) async {
+    final cars = _MovingCar();
+    await pumpSelectRide(tester, cars: cars);
+    final map = find.byKey(const ValueKey('select-ride-map'));
+    final mapBefore = tester.widget<CustomGoogleMap>(map);
+    final handle = find.byKey(const ValueKey('select-ride-sheet-handle'));
+    final gesture = await tester.startGesture(tester.getCenter(handle));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(cars.answers, greaterThanOrEqualTo(2));
+    expect(
+      identical(tester.widget<CustomGoogleMap>(map), mapBefore),
+      isTrue,
+      reason: 'no car tick while the finger only rests on the sheet',
+    );
+    await gesture.up();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(
       identical(tester.widget<CustomGoogleMap>(map), mapBefore),
       isFalse,
@@ -325,9 +369,11 @@ void main() {
   });
 
   // Fable final read (v0.18.204 live pickup ETA): the drag stays cheap with
-  // a live answer and the pulse running; the pulse repaints the dots only.
+  // a live answer. RIDER-CHOOSE-RIDE-V38 (Fable fix 1 + 6): the rows show
+  // plain grey "N min" and the pulse never starts; a drag tick rebuilds no
+  // row.
   testWidgets(
-    'with a live answer and the pulse running, a drag tick and a pulse frame rebuild no row',
+    'with a live answer (v38: no pulse), a drag tick rebuilds no row',
     (tester) async {
       final saved = AppScope.instance.riderConfig;
       addTearDown(() {
@@ -347,29 +393,23 @@ void main() {
         eta: true,
         live: _LiveAll(() => tester.binding.clock.now().toUtc()),
       );
-      final pulse = find.byKey(const ValueKey('eta-pill-pulse'));
-      expect(pulse, findsWidgets);
-      final controller =
-          (tester.widget<FadeTransition>(pulse.first).opacity as dynamic).parent
-              as AnimationController;
-      expect(controller.isAnimating, isTrue);
+      expect(find.byKey(const ValueKey('eta-pill-pulse')), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w.key is ValueKey<String> &&
+              (w.key! as ValueKey<String>).value.startsWith(
+                'select-ride-minutes-',
+              ),
+        ),
+        findsWidgets,
+      );
       final map = find.byKey(const ValueKey('select-ride-map'));
       final list = find.byKey(const ValueKey('select-ride-list'));
       final mapBefore = tester.widget<CustomGoogleMap>(map);
       final listBefore = tester.widget<ListView>(list);
       final rowBefore = tester.widget<RidePicture>(
         find.byType(RidePicture).first,
-      );
-      // Pulse frames alone: nothing above the dot is rebuilt.
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      expect(
-        identical(
-          tester.widget<RidePicture>(find.byType(RidePicture).first),
-          rowBefore,
-        ),
-        isTrue,
       );
       final topBefore = sheetTop(tester);
       final gesture = await dragSheet(tester, step: const Offset(0, -20));
@@ -383,7 +423,6 @@ void main() {
         ),
         isTrue,
       );
-      expect(controller.isAnimating, isTrue);
       await gesture.up();
       await settle(tester);
       await tester.pumpWidget(const SizedBox());

@@ -44,3 +44,4 @@ ios/Flutter/GoogleSignIn.xcconfig
 
 # Python bytecode
 __pycache__/
+test/**/failures/
