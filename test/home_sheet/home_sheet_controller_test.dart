@@ -58,8 +58,27 @@ void main() {
     controller.dispose();
   });
 
-  for (final (from, to) in [(100.0, 300.0), (300.0, 500.0), (500.0, 700.0)]) {
-    test('the grab line moves up one stop: $from -> $to', () {
+  // 2 stops (owner 2026-12-06): middle and full; the grab line goes to
+  // full from anywhere below it.
+  test('the two stops are the middle stop and full', () {
+    expect(at(_FakeSheet(300)).stops, [300.0, 700.0]);
+    expect(at(_FakeSheet(300)).legacyStops, [100.0, 300.0, 500.0, 700.0]);
+  });
+
+  test('close goes to the middle stop', () {
+    final sheet = _FakeSheet(700);
+    at(sheet).close();
+    expect(sheet.moves, [SheetOffset.absolute(300)]);
+  });
+
+  test('down from full goes to the middle stop', () {
+    final sheet = _FakeSheet(700);
+    at(sheet).stepDown();
+    expect(sheet.moves, [SheetOffset.absolute(300)]);
+  });
+
+  for (final (from, to) in [(100.0, 300.0), (300.0, 700.0), (500.0, 700.0)]) {
+    test('the grab line goes up to the next stop: $from -> $to', () {
       final sheet = _FakeSheet(from);
       at(sheet).toggle();
       expect(sheet.moves, [SheetOffset.absolute(to)]);

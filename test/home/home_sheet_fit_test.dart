@@ -126,8 +126,9 @@ void main() {
   }
 
   Future<List<double>> stopsOf(WidgetTester tester) async {
+    // 2 stops (owner 2026-12-06): the middle stop and full.
     final tops = <double>[sheetTop(tester)];
-    for (var s = 0; s < 3; s++) {
+    for (var s = 0; s < 1; s++) {
       await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
       await frames(tester, 15);
       tops.add(sheetTop(tester));
@@ -313,7 +314,8 @@ void main() {
 
     for (final down in [false, true]) {
       testWidgets('$p: catch a gliding sheet, drag, flick '
-          '${down ? 'down' : 'up'}: the next stop that way', (tester) async {
+          '${down ? 'down a little' : 'up past half way'}: the half-way '
+          'rule', (tester) async {
         await pumpHome(tester, platform: platform);
         final want = await stopsOf(tester);
         await tester.tap(
@@ -323,13 +325,13 @@ void main() {
           ),
         );
         await frames(tester, 15);
-        // Low -> stop 2 glide, caught on the way.
+        // Middle -> full glide, caught on the way.
         await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
         await tester.pump(const Duration(milliseconds: 40));
         final g = await tester.startGesture(grab(tester));
         await tester.pump(const Duration(milliseconds: 50));
-        for (var k = 0; k < 6; k++) {
-          await g.moveBy(Offset(0, down ? 8 : -8));
+        for (var k = 0; k < (down ? 6 : 12); k++) {
+          await g.moveBy(Offset(0, down ? 8 : -30));
           await tester.pump(const Duration(milliseconds: 8));
         }
         await g.up();
@@ -352,7 +354,7 @@ void main() {
       return g;
     }
 
-    const stops402 = [659.6, 548.3, 309.5, 0.0];
+    const stops402 = [548.3, 0.0];
     double sheetTopAny(WidgetTester tester) => tester
         .getRect(
           find.byKey(const ValueKey('home-sheet-surface'), skipOffstage: false),
@@ -427,17 +429,16 @@ void main() {
       expect(sheetTop(tester), closeTo(stops402[0], 1));
       await g.up();
       await frames(tester, 15);
-      expect(sheetTop(tester), closeTo(stops402[0], 1), reason: 'still low');
+      expect(sheetTop(tester), closeTo(stops402[0], 1), reason: 'still middle');
       await done(tester);
     });
 
     // Confirm (Fable): the fit does not jump. The sizes are fitted to full,
-    // so they are the same on every frame from stop 3 to full.
-    testWidgets('$p: no size jump from stop 3 to full, frame by frame', (
-      tester,
-    ) async {
+    // so they are the same on every frame from the middle stop to full.
+    testWidgets('$p: no size jump from the middle stop to full, frame by '
+        'frame', (tester) async {
       await pumpHome(tester, platform: platform);
-      for (var s = 0; s < 2; s++) {
+      for (var s = 0; s < 0; s++) {
         await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
         await frames(tester, 15);
       }
@@ -464,7 +465,7 @@ void main() {
         textScale: 2,
         banner: true,
       );
-      for (var s = 0; s < 2; s++) {
+      for (var s = 0; s < 0; s++) {
         await tester.flingFrom(grab(tester), const Offset(0, -900), 3000);
         await frames(tester, 15);
       }
@@ -520,10 +521,10 @@ void main() {
       await done(tester);
     });
 
-    testWidgets('$p 402x874: at stops 1-3 nothing is cut mid-element at '
+    testWidgets('$p 402x874: at both stops nothing is cut mid-element at '
         'the content edge', (tester) async {
       await pumpHome(tester, platform: platform);
-      for (var s = 0; s < 3; s++) {
+      for (var s = 0; s < 2; s++) {
         final end = fadeStart(tester) + HomeSheetScroll.fade * ResSize.h;
         for (final f in [
           cardFinder,
@@ -551,7 +552,9 @@ void main() {
     for (final dy in [400.0, 900.0, 1600.0]) {
       for (final fling in [true, false]) {
         testWidgets('$p: a ${fling ? 'flick' : 'still release'} of $dy from '
-            'the content moves one stop each time', (tester) async {
+            'the content goes to full; down lands on the middle stop', (
+          tester,
+        ) async {
           await pumpHome(tester, platform: platform);
           final tops = <double>[sheetTop(tester)];
           final want = await stopsOf(tester);
@@ -562,7 +565,7 @@ void main() {
             ),
           );
           await frames(tester, 15);
-          for (var s = 0; s < 3; s++) {
+          for (var s = 0; s < 1; s++) {
             final from = s == 0
                 ? tester.getCenter(cardFinder)
                 : tester.getCenter(cardFinder);
@@ -585,14 +588,14 @@ void main() {
               reason: '$tops',
             );
           }
-          // From full, a drag down on the content lands on stop 3.
+          // From full, a drag down on the content lands on the middle stop.
           await tester.flingFrom(
             tester.getCenter(find.byType(AdvanceBookingCard)),
             Offset(0, dy),
             3000,
           );
           await frames(tester, 15);
-          expect(sheetTop(tester), closeTo(want[2], 0.5));
+          expect(sheetTop(tester), closeTo(want[0], 0.5));
           await done(tester);
         });
       }
@@ -620,7 +623,7 @@ void main() {
     });
 
     testWidgets('$p 375x667 text x2: only at full the content scrolls; '
-        'drags keep the one-stop rule', (tester) async {
+        'a drag down at the top lowers it to the middle stop', (tester) async {
       await pumpHome(
         tester,
         platform: platform,
@@ -629,17 +632,8 @@ void main() {
         bottom: 0,
         textScale: 2,
       );
-      final low = sheetTop(tester);
-      final tops = <double>[low];
-      for (var s = 0; s < 2; s++) {
-        expect(verticalScrollables(tester), isEmpty, reason: 'below full');
-        await tester.flingFrom(grab(tester), const Offset(0, -900), 3000);
-        await frames(tester, 15);
-        tops.add(sheetTop(tester));
-        expect(tops.last, lessThan(tops[tops.length - 2]), reason: '$tops');
-      }
       final stop3 = sheetTop(tester);
-      expect(verticalScrollables(tester), isEmpty, reason: 'stop 3');
+      expect(verticalScrollables(tester), isEmpty, reason: 'middle');
       await tester.flingFrom(grab(tester), const Offset(0, -900), 3000);
       await frames(tester, 15);
       expect(sheetTop(tester), closeTo(0, 0.5));
@@ -662,7 +656,7 @@ void main() {
       await frames(tester, 10);
       expect(sheetTop(tester), closeTo(0, 0.5));
       expect(scroll.pixels, lessThan(before));
-      // Back to the top, then a drag down lowers the sheet one stop.
+      // Back to the top, then a drag down lowers the sheet to the middle.
       scroll.jumpTo(0);
       await frames(tester, 2);
       await tester.flingFrom(

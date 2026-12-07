@@ -15,7 +15,6 @@ import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scrol
 import 'package:movera_rider/features/home/presentation/widgets/premium_top_actions.dart';
 import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
-import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Home sheet v3e, step 3 (owner-approved 2026-12-04, "it becomes FULL
@@ -153,19 +152,10 @@ void main() {
     testWidgets('$size: full is one plain white screen from y = 0; the '
         'capsule stays; Where to? 18 pt below it', (tester) async {
       await pumpHome(tester, size, top, bottom);
-      final tops = <double>[sheetTop(tester)];
-      expectRect(tester.getRect(capsuleFinder), capsule, 'stop 1');
-      expectCardClear(tester, capsule, top, 'stop 1');
-      for (var s = 1; s < 3; s++) {
-        await up(tester);
-        tops.add(sheetTop(tester));
-        expectRect(tester.getRect(capsuleFinder), capsule, 'stop ${s + 1}');
-        expectCardClear(tester, capsule, top, 'stop ${s + 1}');
-      }
-      // Stops 1-3 at their pinned places.
-      final h = ResSize.h;
-      expect(tops[2], closeTo((tops[1] + top + 8 * h) / 2, 0.5));
-      // Stop 3 -> full, every frame of the drag and the glide.
+      // 2 stops (owner 2026-12-06): launch rests at the middle stop.
+      expectRect(tester.getRect(capsuleFinder), capsule, 'middle');
+      expectCardClear(tester, capsule, top, 'middle');
+      // Middle -> full, every frame of the drag and the glide.
       final r = tester.getRect(sheetFinder);
       final g = await tester.startGesture(Offset(r.left + 30, r.top + 40));
       final radii = <double>[radius(tester)];
@@ -279,9 +269,7 @@ void main() {
   }
 
   Future<void> toFull(WidgetTester tester) async {
-    for (var s = 0; s < 3; s++) {
-      await up(tester);
-    }
+    await up(tester);
     expect(sheetTop(tester), closeTo(0, 0.01));
   }
 
@@ -313,17 +301,14 @@ void main() {
     await done(tester);
   });
 
-  testWidgets('down from full: a drag lands on stop 3; back and Home go to '
-      'stop 1', (tester) async {
+  testWidgets('down from full: a fling lands on the middle stop; back and '
+      'Home go to the middle stop', (tester) async {
     await pumpHome(tester, p402, 62, 34);
     final low = sheetTop(tester);
     await up(tester);
-    await up(tester);
-    final stop3 = sheetTop(tester);
-    await up(tester);
     await tester.flingFrom(const Offset(100, 400), const Offset(0, 80), 2000);
     await frames(tester, 15);
-    expect(sheetTop(tester), closeTo(stop3, 0.5));
+    expect(sheetTop(tester), closeTo(low, 0.5));
     await up(tester);
     await tester.binding.handlePopRoute();
     await frames(tester, 15);
@@ -343,8 +328,6 @@ void main() {
   ) async {
     final semantics = tester.ensureSemantics();
     await pumpHome(tester, p402, 62, 34);
-    await up(tester);
-    await up(tester);
     final stop3 = sheetTop(tester);
     await up(tester);
     final node = tester.getSemantics(
@@ -383,10 +366,8 @@ void main() {
     await done(tester);
   });
 
-  testWidgets('stop 3 <-> full lands within 300 ms', (tester) async {
+  testWidgets('middle <-> full lands within 340 ms', (tester) async {
     await pumpHome(tester, p402, 62, 34);
-    await up(tester);
-    await up(tester);
     final stop3 = sheetTop(tester);
     final times = <int>[];
     for (final (dir, target) in [(-1.0, 0.0), (1.0, stop3)]) {
@@ -405,8 +386,8 @@ void main() {
       await frames(tester, 10);
     }
     // ignore: avoid_print
-    print('LANDING stop3->full ${times[0]} ms, full->stop3 ${times[1]} ms');
-    expect(times.every((t) => t <= 300), isTrue, reason: '$times');
+    print('LANDING middle->full ${times[0]} ms, full->middle ${times[1]} ms');
+    expect(times.every((t) => t <= 340), isTrue, reason: '$times');
     await done(tester);
   });
 

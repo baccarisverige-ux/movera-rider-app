@@ -106,7 +106,8 @@ extension _HomeMapControls on _HomeState {
   /// sheet itself never lets a pointer through to the map meanwhile.
   void _syncWebOverlay(double offset) {
     if (_mapParked.value) return;
-    final covering = offset > _sheetMinPixels + 12;
+    // 2 stops: the sheet rests at the middle stop at least.
+    final covering = offset > _sheetMidPixels + 12;
     if (covering == _webOverlayCovering) return;
     _webOverlayCovering = covering;
     setWebOverlayOpen(covering);
@@ -114,19 +115,20 @@ extension _HomeMapControls on _HomeState {
 
   Future<void> _animateHomeSheetTo(
     SheetOffset target, {
-    Duration duration = MoveraDurations.large,
-    Curve curve = MoveraCurves.open,
+    Duration duration = HomeSheetMotion.duration,
+    Curve curve = const HomeSpringCurve(),
   }) => _sheetCtl.animateTo(target, duration: duration, curve: curve);
 
   /// Selects a bottom tab (owner 2026-12-04, one still bar; Fable step 5).
   /// No route is pushed: Home's tab layer shows Payment or Account under
-  /// the one bar. The tab already shown: Home moves the sheet to its low
+  /// the one bar. The tab already shown: Home moves the sheet to its middle
   /// stop, the others do nothing. While a tab shows, Home's map is parked
   /// (one session from leaving Home to coming back).
   void _selectTab(int tab) {
     if (tab == _tab.value) {
       if (tab == HomeTabs.home) {
-        _animateHomeSheetTo(SheetOffset.absolute(_sheetMinPixels));
+        // 2 stops: the lower stop is the middle one (was low).
+        _animateHomeSheetTo(SheetOffset.absolute(_sheetMidPixels));
       }
       return;
     }

@@ -11,6 +11,16 @@ extension _HomeSheetMechanics on _HomeState {
     }
     if (n is SheetDragStartNotification) {
       _sheetFingerDown = true;
+      // 2 stops (no dead zone): the drag recogniser starts only after the
+      // touch slop and drops that distance; give it back to the sheet once,
+      // so the finger keeps its grab point.
+      final down = _pointerDownY;
+      // Not while the content scrolls (large text at full): there the
+      // scroll view drives the drag and owns the slop.
+      if (down != null && !_glideCaught && !_sheetScrolls) {
+        final lost = down - n.dragDetails.globalPosition.dy;
+        if (lost.abs() <= 48) _homeSheetPhysics.carryOnce(lost);
+      }
       if (_glideCaught) _dragDuringHold = true;
       final offset = _homeSheetController.metrics?.offset;
       if (offset != null) {
@@ -36,17 +46,18 @@ extension _HomeSheetMechanics on _HomeState {
         : null;
     // Owner round 1: resting, not passing. A sheet that left its last stop
     // (a drag, a fling) has no settled snap; it gets the promotion when it
-    // settles low again (_trackSettledSnap). Before the very first seat the
-    // sheet rests at its initial low offset.
+    // settles at its lower stop again (_trackSettledSnap). Before the very
+    // first seat the sheet rests at its initial offset. 2 stops: the lower
+    // stop is the middle one (was low).
     final restingLow =
         offset != null &&
         (previousLow != null
             ? offset <= previousLow + 1.5
-            : !_hadFirstSeat && (offset - _sheetMinPixels).abs() <= 1.5);
+            : !_hadFirstSeat && (offset - _sheetMidPixels).abs() <= 1.5);
     final wasLow =
         !_destinationSheetOpen &&
         restingLow &&
-        offset < _sheetMidPixels - ResSize.h * 20;
+        offset < _sheetMidPixels + ResSize.h * 20;
     if (!wasLow && _homeSheetController.hasClient) return;
     final firstSeat = _lastSettledSnap == null;
     // ignore: invalid_use_of_protected_member
@@ -57,17 +68,17 @@ extension _HomeSheetMechanics on _HomeState {
       if (_destinationSheetOpen) return;
       unawaited(
         _animateHomeSheetTo(
-          SheetOffset.absolute(_sheetMinPixels),
+          SheetOffset.absolute(_sheetMidPixels),
           // Right after launch the sheet simply opens at the right height.
           duration: firstSeat
               ? const Duration(milliseconds: 1)
-              : MoveraDurations.normal,
+              : HomeSheetMotion.duration,
         ),
       );
     });
   }
 
-  /// Light haptic at each of the four stops (home sheet v3e step 1).
+  /// Light haptic when the sheet settles on one of its two stops.
   void _trackSettledSnap(double offset) {
     if (_homeSheetController.metrics == null) return;
     final stops = _sheetCtl.stops;
@@ -76,7 +87,6 @@ extension _HomeSheetMechanics on _HomeState {
       final atFull = snap == stops.last;
       if (!_sheetFingerDown) {
         if (atFull != _restingAtFull) {
-          // ignore: invalid_use_of_protected_member
           // ignore: invalid_use_of_protected_member
           setState(() => _restingAtFull = atFull);
         }
@@ -90,7 +100,7 @@ extension _HomeSheetMechanics on _HomeState {
       // Not on the very first seat at launch: only a sheet the rider moved.
       if (last != null || _hadFirstSeat) HapticFeedback.selectionClick();
       _hadFirstSeat = true;
-      if (snap == _sheetMinPixels &&
+      if (snap == _sheetMidPixels &&
           _promotion != AppScope.instance.promotion.active) {
         _onPromotionChanged();
       }
@@ -98,16 +108,24 @@ extension _HomeSheetMechanics on _HomeState {
     }
     if (!_sheetFingerDown && _restingAtFull) {
       // ignore: invalid_use_of_protected_member
-      // ignore: invalid_use_of_protected_member
       setState(() => _restingAtFull = false);
     }
     final last = _lastSettledSnap;
     if (last != null && (offset - last).abs() > 6) _lastSettledSnap = null;
   }
 
-  /// The sheet's snap grid: four stops, one stop per gesture.
-  MoveraOneStopSnapGrid get _homeSnapGrid => MoveraOneStopSnapGrid(
-    snaps: _sheetCtl.stops,
+  /// The sheet's snap grid: 2 stops, middle and full (owner 2026-12-06);
+  /// the release rule is [HomeSheetMotion.releaseTarget].
+  HomeTwoStopSnapGrid get _homeSnapGrid => HomeTwoStopSnapGrid(
+    middle: () => _sheetMidPixels,
+    full: () => _sheetFullPixels,
+  );
+
+  /// Unused since the 2 stops (kept under Rule 21): the four-stop,
+  /// one-stop-per-gesture grid.
+  // ignore: unused_element
+  MoveraOneStopSnapGrid get _legacyOneStopGrid => MoveraOneStopSnapGrid(
+    snaps: _sheetCtl.legacyStops,
     origin: () => _gestureOrigin,
     minFlingSpeed: 520,
   );
@@ -155,7 +173,6 @@ extension _HomeSheetMechanics on _HomeState {
       unawaited(
         _sheetCtl.animateTo(
           SheetOffset.absolute(_homeSnapGrid.targetFor(offset, 0)),
-          duration: MoveraDurations.normal,
         ),
       );
     });
@@ -174,7 +191,6 @@ extension _HomeSheetMechanics on _HomeState {
     unawaited(
       _sheetCtl.animateTo(
         SheetOffset.absolute(_homeSnapGrid.targetFor(offset, 0)),
-        duration: MoveraDurations.normal,
       ),
     );
   }
@@ -198,11 +214,14 @@ extension _HomeSheetMechanics on _HomeState {
 
     _scheduleSettleCheck();
 
-    // Home sheet v3e (Fable on step 1): "open" (the white wash, back
-    // lowers it) is above stop 2, so stop 3 and full are both open.
-    final expanded = offset > _sheetMidPixels + ResSize.h * 8;
+    // 2 stops (Fable correction 4): "open" (the white wash, back lowers
+    // it) is past half way from the middle stop to full.
+    final expanded = HomeSheetMotion.isOpen(
+      offset,
+      _sheetMidPixels,
+      _sheetFullPixels,
+    );
     if (expanded != _destinationSheetOpen) {
-      // ignore: invalid_use_of_protected_member
       // ignore: invalid_use_of_protected_member
       setState(() => _destinationSheetOpen = expanded);
     }

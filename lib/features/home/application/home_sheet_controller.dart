@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
+import 'package:movera_rider/features/home/application/home_sheet_release.dart';
 import 'package:smooth_sheets/smooth_sheets.dart';
 
 /// Owns Home sheet motion.
@@ -20,6 +20,7 @@ class HomeSheetController {
     double Function()? mid2Pixels,
     double Function()? fullPixels,
     this.beforeMove,
+    this.reduceMotion,
   }) : _controller = controller,
        _minPixels = minPixels,
        _midPixels = midPixels,
@@ -36,8 +37,20 @@ class HomeSheetController {
   /// the move wins).
   final VoidCallback? beforeMove;
 
-  /// The sheet's stops, low to full.
+  /// True while the rider asked for reduced motion: a programmatic move
+  /// jumps (1 ms) instead of springing.
+  final bool Function()? reduceMotion;
+
+  /// The sheet's two stops (owner 2026-12-06, "Yes, 2 stops"): today's
+  /// middle and full. Nothing rests below the middle stop.
   List<double> get stops => [
+    _midPixels(),
+    if (_fullPixels != null) _fullPixels() else _midPixels(),
+  ];
+
+  /// Unused since the 2 stops (kept under Rule 21): the old four stops,
+  /// low, middle, high and full.
+  List<double> get legacyStops => [
     _minPixels(),
     _midPixels(),
     if (_mid2Pixels != null) _mid2Pixels(),
@@ -51,20 +64,29 @@ class HomeSheetController {
     return (offset - _midPixels()).abs() <= 1.5;
   }
 
+  /// Unused since the 2 stops (kept under Rule 21): the old low stop.
+  double get legacyLowPixels => _minPixels();
+
   Future<void> animateTo(
     SheetOffset target, {
-    Duration duration = MoveraDurations.large,
-    Curve curve = MoveraCurves.open,
+    Duration duration = HomeSheetMotion.duration,
+    Curve curve = const HomeSpringCurve(),
   }) async {
     if (!_controller.hasClient) return;
     beforeMove?.call();
-    await _controller.animateTo(target, duration: duration, curve: curve);
+    final reduced = reduceMotion?.call() ?? false;
+    await _controller.animateTo(
+      target,
+      duration: reduced ? const Duration(milliseconds: 1) : duration,
+      curve: reduced ? Curves.linear : curve,
+    );
   }
 
   Future<void> open() => animateTo(const SheetOffset(1));
 
+  /// Down to the middle stop (was the low stop before the 2 stops).
   void close() {
-    unawaited(animateTo(SheetOffset.absolute(_minPixels())));
+    unawaited(animateTo(SheetOffset.absolute(_midPixels())));
   }
 
   /// Whether the sheet rests at its top stop.
@@ -77,18 +99,13 @@ class HomeSheetController {
 
   /// Down one stop (v3e step 3: the screen reader's way down from full).
   void stepDown() {
-    final min = _minPixels();
+    final min = _midPixels();
     final offset = _controller.hasClient
         ? (_controller.metrics?.offset ?? min)
         : min;
     for (final stop in stops.reversed) {
       if (stop < offset - 1.5) {
-        unawaited(
-          animateTo(
-            SheetOffset.absolute(stop),
-            duration: MoveraDurations.large,
-          ),
-        );
+        unawaited(animateTo(SheetOffset.absolute(stop)));
         return;
       }
     }
@@ -96,18 +113,13 @@ class HomeSheetController {
 
   /// The grab line: up one stop. At the top stop it does nothing.
   void toggle() {
-    final min = _minPixels();
+    final min = _midPixels();
     final offset = _controller.hasClient
         ? (_controller.metrics?.offset ?? min)
         : min;
     for (final stop in stops) {
       if (stop > offset + 1.5) {
-        unawaited(
-          animateTo(
-            SheetOffset.absolute(stop),
-            duration: MoveraDurations.large,
-          ),
-        );
+        unawaited(animateTo(SheetOffset.absolute(stop)));
         return;
       }
     }

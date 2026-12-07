@@ -241,13 +241,13 @@ void main() {
   ) async {
     await pumpHome(tester);
     final low = sheetTop(tester);
-    // A short drag up from the bar settles on the middle snap (v3e step
-    // 2: the low stop is lower, so the drag is 100, was 60).
+    // 2 stops (owner 2026-12-06): Home rests at the middle snap; a short
+    // drag up from the bar settles back on it.
     await tester.drag(find.byType(WhereToCard), const Offset(0, -100));
     await frames(tester, 10);
     final middle = sheetTop(tester);
     expect(homeSheetOpen(tester), isFalse, reason: 'not fully open');
-    expect(middle, lessThan(low - 2), reason: 'not collapsed');
+    expect(middle, closeTo(low, 1), reason: 'the middle snap');
     await tester.tap(find.text('Where to?'));
     await frames(tester, 8);
     expect(find.byType(RoutePickerPage), findsOneWidget);
@@ -276,18 +276,12 @@ void main() {
       'returns to the bar, no search screen', (tester) async {
     await pumpHome(tester);
     expect(homeSheetOpen(tester), isFalse);
-    // Home sheet v3e step 1: one stop per drag, three to full.
-    for (var i = 0; i < 3; i++) {
-      await tester.drag(find.byType(WhereToCard), const Offset(0, -400));
-      await frames(tester, 10);
-    }
+    // 2 stops (owner 2026-12-06): one drag up reaches full.
+    await tester.drag(find.byType(WhereToCard), const Offset(0, -400));
+    await frames(tester, 10);
     expect(homeSheetOpen(tester), isTrue, reason: 'drag up expands');
     expect(find.byType(RoutePickerPage), findsNothing);
-    // One stop per drag. Fable on step 1: stop 3 is still "open" (above
-    // stop 2); the second drag down closes it, the third reaches the bar.
-    await tester.drag(find.byType(WhereToCard), const Offset(0, 600));
-    await frames(tester, 10);
-    expect(homeSheetOpen(tester), isTrue, reason: 'stop 3 is open');
+    // One drag down closes it to the middle stop; another keeps it there.
     await tester.drag(find.byType(WhereToCard), const Offset(0, 600));
     await frames(tester, 10);
     expect(homeSheetOpen(tester), isFalse, reason: 'drag down collapses');
