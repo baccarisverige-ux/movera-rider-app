@@ -262,55 +262,18 @@ extension _SelectRideTileLines on _SelectRideState {
       );
     }
     final l10n = context.l10n;
+    // RIDER-CHOOSE-RIDE-V38 (owner: "Time color is bad put time first"):
+    // plain grey "N min" as the mockup; the same minutes (live pickup ETA
+    // when there is one), no clock and no green pill on the row.
     return Semantics(
       label: '${l10n.arriveBy(arrival)}, ${l10n.etaPickupInMin('$pickup')}',
       excludeSemantics: true,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final pill = EtaPill(
-            key: ValueKey('eta-pill-${ride.id}'),
-            text: l10n.durMin('$pickup'),
-            style: style,
-            // v0.18.204: live and younger than staleAfterSeconds pulses.
-            live: liveView?.live ?? false,
-            pulse: _livePulse,
-          );
-          final pillWidth = EtaPill.widthOf(
-            context,
-            l10n.durMin('$pickup'),
-            style,
-          );
-          // The pill keeps its size while it fits; the clock gives way
-          // first (it truncates, then goes). Only a row too narrow for the
-          // pill alone scales the pill down; the row never widens.
-          if (pillWidth > constraints.maxWidth) {
-            return Align(
-              alignment: Alignment.centerLeft,
-              widthFactor: 1,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: pill,
-              ),
-            );
-          }
-          return Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Text(
-                  arrival,
-                  maxLines: 1,
-                  overflow: TextOverflow.clip,
-                  softWrap: false,
-                  style: style,
-                ),
-              ),
-              const SizedBox(width: 6),
-              pill,
-            ],
-          );
-        },
+      child: Text(
+        l10n.durMin('$pickup'),
+        key: ValueKey('select-ride-minutes-${ride.id}'),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: style,
       ),
     );
   }

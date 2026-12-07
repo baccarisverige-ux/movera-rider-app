@@ -13,6 +13,7 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/features/promotions/domain/rider_promotion.dart';
 import 'package:movera_rider/features/ride_booking/data/catalog_quote_repository.dart';
+import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
 import 'package:movera_rider/features/ride_selection/application/ride_catalog_controller.dart';
 import 'package:movera_rider/features/ride_selection/application/ride_selection_controller.dart';
 import 'package:movera_rider/features/ride_selection/data/ride_catalog_cache.dart';
@@ -58,6 +59,7 @@ Future<RideSelectionController> pumpV38(
   bool promotion = false,
   bool reduceMotion = false,
   bool settle = true,
+  QuoteRepository? quotes,
 }) async {
   debugDefaultTargetPlatformOverride = TargetPlatform.linux;
   tester.view.physicalSize = size;
@@ -72,7 +74,7 @@ Future<RideSelectionController> pumpV38(
       api: v38CatalogApi(ids),
       cache: MemoryRideCatalogCache(),
     ),
-    quotes: CatalogQuoteRepository(),
+    quotes: quotes ?? CatalogQuoteRepository(),
     flags: FeatureFlags(),
   );
   addTearDown(selection.dispose);

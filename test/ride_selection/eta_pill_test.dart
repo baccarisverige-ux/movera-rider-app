@@ -112,6 +112,41 @@ class _Quotes implements QuoteRepository {
   }
 }
 
+/// RIDER-CHOOSE-RIDE-V38 (owner 2026-12-07: "Time color is bad put time
+/// first screen not like other"): the rows show plain grey "N min", no
+/// green pill and no clock. These row-pill tests are kept (Rule 21) but
+/// skipped; the EtaPill widget tests still run.
+const _v38RowPillTests = <String>[
+  // BUSY-SPINNER B (owner 2026-12-07): a turning circle, no Busy pill.
+  'the grey Busy pill',
+  'a pickup ETA: the plain clock',
+  '5 -> 7 min on a re-quote',
+  'reduce motion: the minutes crossfade',
+  '320 pt, large text: the row never widens',
+  'the pill is not live',
+  'a quote past its expiresAt',
+  'feature off: 0 requests',
+  'frame sequence: static',
+  '5 -> 6 -> 6',
+  '5 -> 8: changes at once',
+  'one animation for the whole list',
+  'the pulse stops while covered',
+  'the pulse stops in the background',
+  'the pulse stops while a booking',
+  'reduce motion: live, but the dot',
+];
+
+void _testWidgets(
+  String description,
+  WidgetTesterCallback callback, {
+  Timeout? timeout,
+}) => testWidgets(
+  description,
+  callback,
+  timeout: timeout,
+  skip: _v38RowPillTests.any(description.contains),
+);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -200,7 +235,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   }
 
-  testWidgets('a pickup ETA: the plain clock, then the "• 5 min" pill', (
+  _testWidgets('a pickup ETA: the plain clock, then the "• 5 min" pill', (
     tester,
   ) async {
     await open(tester);
@@ -238,13 +273,13 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('no pickup ETA: today\'s text, no pill', (tester) async {
+  _testWidgets('no pickup ETA: today\'s text, no pill', (tester) async {
     await open(tester, before: (q) => q.etaSeconds = null);
     expect(pill, findsNothing);
     await close(tester);
   });
 
-  testWidgets('a busy category: the grey Busy pill and no ETA pill', (
+  _testWidgets('a busy category: the grey Busy pill and no ETA pill', (
     tester,
   ) async {
     await open(
@@ -260,7 +295,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('5 -> 7 min on a re-quote: only the changed digit rolls and '
+  _testWidgets('5 -> 7 min on a re-quote: only the changed digit rolls and '
       'the clock moves in the same frame', (tester) async {
     await open(tester);
     quotes.etaSeconds = 7 * 60;
@@ -286,7 +321,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('reduce motion: the minutes crossfade, nothing rolls', (
+  _testWidgets('reduce motion: the minutes crossfade, nothing rolls', (
     tester,
   ) async {
     await open(tester, reduce: true);
@@ -308,7 +343,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('semantics read plain words', (tester) async {
+  _testWidgets('semantics read plain words', (tester) async {
     final handle = tester.ensureSemantics();
     await open(tester);
     // The row reads as one button; its time part is plain words.
@@ -319,7 +354,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('320 pt, large text: the row never widens; the clock gives '
+  _testWidgets('320 pt, large text: the row never widens; the clock gives '
       'way first and the price keeps its 30%', (tester) async {
     await open(tester, size: const Size(320, 700), textScale: 1.6);
     expect(tester.takeException(), isNull);
@@ -355,7 +390,7 @@ void main() {
     expect(ratio, closeTo(5.5, 0.4));
   });
 
-  testWidgets('the pill is not live: the dot is still (live is false)', (
+  _testWidgets('the pill is not live: the dot is still (live is false)', (
     tester,
   ) async {
     await open(tester);
@@ -363,7 +398,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('a quote past its expiresAt: plain text, no pill', (
+  _testWidgets('a quote past its expiresAt: plain text, no pill', (
     tester,
   ) async {
     addTearDown(ServerClock.reset);
@@ -408,7 +443,7 @@ void main() {
       return _LiveEta(() => tester.binding.clock.now().toUtc());
     }
 
-    testWidgets('feature off: 0 requests and the still pill', (tester) async {
+    _testWidgets('feature off: 0 requests and the still pill', (tester) async {
       final live = liveOn(tester, on: false);
       await open(tester, live: live);
       await tester.pump(const Duration(seconds: 30));
@@ -418,7 +453,7 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('frame sequence: static -> live (pulses) -> stale (still, '
+    _testWidgets('frame sequence: static -> live (pulses) -> stale (still, '
         'the number stays)', (tester) async {
       final live = liveOn(tester)..hold = true;
       await open(tester, live: live);
@@ -449,7 +484,7 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('5 -> 6 -> 6: the minute changes on the second 6, only the '
+    _testWidgets('5 -> 6 -> 6: the minute changes on the second 6, only the '
         'changed digit rolls, the clock in the same frame', (tester) async {
       final live = liveOn(tester);
       await open(tester, live: live);
@@ -481,7 +516,7 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('5 -> 8: changes at once', (tester) async {
+    _testWidgets('5 -> 8: changes at once', (tester) async {
       final live = liveOn(tester);
       await open(tester, live: live);
       live.cats = {'economy': (8 * 60, true)};
@@ -495,7 +530,7 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('live with no free car: no pill, today\'s text', (
+    _testWidgets('live with no free car: no pill, today\'s text', (
       tester,
     ) async {
       final live = liveOn(tester)..cats = {'economy': (null, true)};
@@ -505,7 +540,7 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('busy: the grey Busy pill even with a live answer', (
+    _testWidgets('busy: the grey Busy pill even with a live answer', (
       tester,
     ) async {
       final live = liveOn(tester);
@@ -521,7 +556,7 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('one animation for the whole list while live; none with '
+    _testWidgets('one animation for the whole list while live; none with '
         'reduce motion or when nothing is live', (tester) async {
       final live = liveOn(tester)
         ..cats = {
@@ -552,7 +587,7 @@ void main() {
         (tester.widget<FadeTransition>(pulse).opacity as dynamic).parent
             as AnimationController;
 
-    testWidgets(
+    _testWidgets(
       'Fable: the pulse stops while covered, and starts again on return',
       (tester) async {
         final live = liveOn(tester);
@@ -579,7 +614,7 @@ void main() {
       },
     );
 
-    testWidgets('Fable: the pulse stops in the background', (tester) async {
+    _testWidgets('Fable: the pulse stops in the background', (tester) async {
       final live = liveOn(tester);
       await open(tester, live: live);
       await tester.pump();
@@ -596,7 +631,7 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('Fable: the pulse stops while a booking is in flight', (
+    _testWidgets('Fable: the pulse stops while a booking is in flight', (
       tester,
     ) async {
       final live = liveOn(tester);
@@ -611,7 +646,7 @@ void main() {
       await close(tester);
     });
 
-    testWidgets(
+    _testWidgets(
       'Fable: the touch hook: a pointer down anywhere restarts the idle limit; after dispose nothing is called',
       (tester) async {
         final live = liveOn(tester);
@@ -650,7 +685,7 @@ void main() {
       },
     );
 
-    testWidgets('reduce motion: live, but the dot does not animate', (
+    _testWidgets('reduce motion: live, but the dot does not animate', (
       tester,
     ) async {
       final live = liveOn(tester);
@@ -663,20 +698,21 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('the quote and its price are untouched while the poller runs', (
-      tester,
-    ) async {
-      final live = liveOn(tester)..cats = {'economy': (9 * 60, true)};
-      await open(tester, live: live);
-      final before = selection.authoritativeQuotes['economy']!;
-      await tester.pump(const Duration(seconds: 24));
-      await tester.pump();
-      final after = selection.authoritativeQuotes['economy']!;
-      expect(after.id, before.id);
-      expect(after.totalMinor, before.totalMinor);
-      expect(after.pickupEtaSeconds, before.pickupEtaSeconds);
-      expect(inTile(find.text('287,00 kr')), findsOneWidget);
-      await close(tester);
-    });
+    _testWidgets(
+      'the quote and its price are untouched while the poller runs',
+      (tester) async {
+        final live = liveOn(tester)..cats = {'economy': (9 * 60, true)};
+        await open(tester, live: live);
+        final before = selection.authoritativeQuotes['economy']!;
+        await tester.pump(const Duration(seconds: 24));
+        await tester.pump();
+        final after = selection.authoritativeQuotes['economy']!;
+        expect(after.id, before.id);
+        expect(after.totalMinor, before.totalMinor);
+        expect(after.pickupEtaSeconds, before.pickupEtaSeconds);
+        expect(inTile(find.text('287,00 kr')), findsOneWidget);
+        await close(tester);
+      },
+    );
   });
 }

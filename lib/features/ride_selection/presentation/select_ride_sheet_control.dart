@@ -72,9 +72,11 @@ extension _SelectRideSheetControl on _SelectRideState {
   double _minSheet(MediaQueryData media) =>
       (_headerHeight() +
               _SelectRideState._rowHeight +
-              // RIDER-CHOOSE-RIDE-V38: 2 (was 12), the list's top padding,
-              // so the chosen card's bottom sits on the footer's top line.
-              2 +
+              // RIDER-CHOOSE-RIDE-V38 (owner mockup compare-low-card-nobadge):
+              // the list's top padding (2), the LOW card's 2 more lines over
+              // the old row (padding 16/10: 95 - 78 = 17) and a 12 pt gap
+              // above the footer: 31 (was 12).
+              31 +
               _footerHeight(media))
           .clamp(240.0, math.max(240.0, media.size.height * 0.62));
 
@@ -83,7 +85,8 @@ extension _SelectRideSheetControl on _SelectRideState {
 
   /// Middle stop: about three short rows.
   double _midSheet(MediaQueryData media) => math.min(
-    _minSheet(media) + _SelectRideState._rowHeight * 2 + 4,
+    // v38: -25 (was 4) keeps MIDDLE at 470 with the taller LOW.
+    _minSheet(media) + _SelectRideState._rowHeight * 2 - 25,
     _maxSheet(media) - 60,
   );
 
@@ -367,6 +370,8 @@ extension _SelectRideSheetControl on _SelectRideState {
 
   /// The small grey "Upptagen" / "Busy" pill (V1 mockup): no fade, no tap of
   /// its own (the row's tap selects as always), no popup.
+  // Kept (Rule 21): v38 shows a turning circle instead (BUSY-SPINNER B).
+  // ignore: unused_element
   Widget _busyPill(_RideOption ride) {
     final label =
         _zoneConfig?.busyLabel.textIn(

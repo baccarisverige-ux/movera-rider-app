@@ -150,9 +150,12 @@ extension _SelectRideTiles on _SelectRideState {
                       onVerticalDragEnd: (d) => _onHeaderDragEnd(d, media),
                       child: ColoredBox(
                         color: Colors.white,
+                        // Owner v38: at LOW the chosen card as at FULL,
+                        // without its badge row.
                         child: _rideTile(
                           selectedRide,
-                          detail: const AlwaysStoppedAnimation<double>(0),
+                          detail: const AlwaysStoppedAnimation<double>(1),
+                          lowCard: true,
                         ),
                       ),
                     ),
@@ -311,6 +314,7 @@ extension _SelectRideTiles on _SelectRideState {
     _RideOption ride, {
     required Animation<double> detail,
     bool divider = false,
+    bool lowCard = false,
   }) {
     final selected = ride.id == _selection.selectedRideId;
     final price = _priceFor(ride);
@@ -356,6 +360,7 @@ extension _SelectRideTiles on _SelectRideState {
                     Expanded(
                       child: _rideTexts(
                         detail,
+                        lowCard,
                         ride,
                         selected,
                         price,
@@ -387,6 +392,7 @@ extension _SelectRideTiles on _SelectRideState {
   /// price), the wallet / fee / debt lines, the sub-line and the tag.
   Widget _rideTexts(
     Animation<double> detail,
+    bool lowCard,
     _RideOption ride,
     bool selected,
     double price,
@@ -502,7 +508,8 @@ extension _SelectRideTiles on _SelectRideState {
                   height: 20 / 14,
                 ),
               ),
-              if (ride.badge != null) ...[
+              // Owner v38: no badge row on the LOW card.
+              if (ride.badge != null && !lowCard) ...[
                 const SizedBox(height: 7),
                 _tagPill(ride),
               ],
@@ -513,15 +520,22 @@ extension _SelectRideTiles on _SelectRideState {
     );
   }
 
-  /// v38: "N min • (blue person) 4". The minutes keep the pickup-time pill
-  /// and the live ETA (job 7 idea 3); a busy ride shows its Busy pill.
+  /// v38: "N min • (blue person) 4" in grey, the live pickup ETA's
+  /// minutes. Owner BUSY-SPINNER (2026-12-07, "B: turning circle"): a ride
+  /// booked now with no time (busy, or no ETA yet) shows a small turning
+  /// circle in place of the number, then "min".
   Widget _metaLine(_RideOption ride) {
-    final busy = _busyFor(ride);
-    final hasTime = busy || _timesFor(ride).isNotEmpty;
+    final noTime =
+        _scheduledPickup == null &&
+        (_busyFor(ride) || _pickupMinutes(ride) == null);
+    final hasTime = noTime || _timesFor(ride).isNotEmpty;
     return Row(
       key: ValueKey('select-ride-meta-${ride.id}'),
       children: [
-        if (hasTime) Flexible(child: busy ? _busyPill(ride) : _timeLine(ride)),
+        if (noTime)
+          _noTimeMinutes(ride)
+        else if (hasTime)
+          Flexible(child: _timeLine(ride)),
         if (hasTime)
           Padding(
             key: ValueKey('select-ride-meta-dot-${ride.id}'),
@@ -548,6 +562,40 @@ extension _SelectRideTiles on _SelectRideState {
             14,
             weight: FontWeight.w400,
             color: _v38Number,
+            height: 20 / 14,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The turning circle + "min" of a ride with no time (BUSY-SPINNER B).
+  Widget _noTimeMinutes(_RideOption ride) {
+    final minText = context.l10n.durMin('').trim();
+    return Row(
+      key: ValueKey('select-ride-no-time-${ride.id}'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: SizedBox(
+            width: 9,
+            height: 9,
+            child: CircularProgressIndicator(
+              key: ValueKey('select-ride-no-time-spinner-${ride.id}'),
+              strokeWidth: 1.6,
+              color: _v38Grey,
+              backgroundColor: const Color(0xFFC7C7CC),
+            ),
+          ),
+        ),
+        const SizedBox(width: 3),
+        Text(
+          minText,
+          style: _text(
+            14,
+            weight: FontWeight.w400,
+            color: _v38Grey,
             height: 20 / 14,
           ),
         ),

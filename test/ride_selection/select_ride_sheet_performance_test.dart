@@ -328,7 +328,11 @@ void main() {
 
   // Fable final read (v0.18.204 live pickup ETA): the drag stays cheap with
   // a live answer and the pulse running; the pulse repaints the dots only.
+  // RIDER-CHOOSE-RIDE-V38: the rows have no pulsing pill any more
+  // (owner: plain grey "N min"); kept, skipped (Rule 21).
   testWidgets(
+    skip: true,
+
     'with a live answer and the pulse running, a drag tick and a pulse frame rebuild no row',
     (tester) async {
       final saved = AppScope.instance.riderConfig;

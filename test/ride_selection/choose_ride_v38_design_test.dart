@@ -5,6 +5,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
+import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
+import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,6 +25,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+  v38OwnerLowAndSpinner();
 
   test('snap: 300 ms, cubic-bezier(.22,.61,.36,1), never past 1', () {
     expect(selectRideSnapDuration, const Duration(milliseconds: 300));
@@ -41,7 +46,8 @@ void main() {
       expect(v38Sheet(tester).maxChildSize * size.height, closeTo(full, 0.5));
       await v38JumpTo(tester, 'low');
       final fit = v38LowFit(tester);
-      expect(fit.cardBottom, closeTo(fit.footerTop, 0.5));
+      // Owner: the LOW card fully shown, 12 pt above the footer line.
+      expect(fit.cardBottom + 12, closeTo(fit.footerTop, 0.5));
       await v38Close(tester);
     });
   }
@@ -137,5 +143,73 @@ void main() {
       RidePicture.v38AssetFor('new_kind', 'nope'),
       '$dir/car_economy.webp',
     );
+  });
+}
+
+class _NoEtaQuotes implements QuoteRepository {
+  @override
+  Future<RideQuote> quote({
+    required String rideType,
+    required int distanceMeters,
+    int? durationSeconds,
+    String? pickup,
+    String? destination,
+    GeoPoint? pickupPoint,
+    GeoPoint? destinationPoint,
+    List<RouteStop> stops = const <RouteStop>[],
+  }) async => RideQuote(
+    id: 'q-$rideType',
+    rideType: rideType,
+    totalMinor: 25900,
+    currency: 'SEK',
+    expiresAt: DateTime.now().add(const Duration(minutes: 5)),
+    signedPayload: 'sig',
+  );
+}
+
+void v38OwnerLowAndSpinner() {
+  testWidgets('LOW card: the description shows, the badge row only at LOW '
+      'is hidden', (tester) async {
+    await pumpV38(tester);
+    final low = find.byKey(const ValueKey('select-ride-low-row-drag'));
+    await v38JumpTo(tester, 'full');
+    expect(
+      find.byKey(const ValueKey('select-ride-tag-economy')),
+      findsOneWidget,
+    );
+    await v38JumpTo(tester, 'low');
+    expect(
+      find.descendant(
+        of: low,
+        matching: find.byKey(const ValueKey('select-ride-note-economy')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: low,
+        matching: find.byKey(const ValueKey('select-ride-tag-economy')),
+      ),
+      findsNothing,
+    );
+    await v38Close(tester);
+  });
+
+  testWidgets('no ETA: a turning circle in place of the number, then "min"', (
+    tester,
+  ) async {
+    await pumpV38(tester, quotes: _NoEtaQuotes());
+    final spinner = find.byKey(
+      const ValueKey('select-ride-no-time-spinner-comfort'),
+    );
+    expect(spinner, findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('select-ride-no-time-comfort')),
+        matching: find.text('min'),
+      ),
+      findsOneWidget,
+    );
+    await v38Close(tester);
   });
 }
