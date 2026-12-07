@@ -65,19 +65,75 @@ void main() {
     );
   }
 
-  Future<List<Rect>> barAtStops(WidgetTester t, Finder bar) async {
-    final rects = <Rect>[];
-    for (var stop = 0; stop < 3; stop++) {
-      rects.add(t.getRect(bar));
+  Future<void> settle(WidgetTester t) async {
+    for (var i = 0; i < 15; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  /// A tap on the system bar, as UIKit would send it (any view id).
+  Future<void> nativeTap(WidgetTester t, int index) async {
+    const codec = StandardMethodCodec();
+    for (var id = 0; id < 200; id++) {
+      await t.binding.defaultBinaryMessenger.handlePlatformMessage(
+        'movera/glass_tab_bar_$id',
+        codec.encodeMethodCall(MethodCall('tap', index)),
+        (_) {},
+      );
+    }
+  }
+
+  /// The bar's frame in every case (owner "and all sheet in all
+  /// positions"): Home with the sheet down, middle, full; while the sheet
+  /// is dragged; on Payment and Account. (Schedule opens its own page
+  /// with no bar, by design.)
+  Future<Map<String, Rect>> barEverywhere(
+    WidgetTester t,
+    Finder bar,
+    bool native,
+  ) async {
+    final rects = <String, Rect>{};
+    const stops = ['down', 'middle', 'full'];
+    for (final stop in stops) {
+      rects['home $stop'] = t.getRect(bar);
+      if (stop == 'full') break;
       await t.tap(find.bySemanticsLabel('Toggle home panel').first);
-      for (var i = 0; i < 15; i++) {
-        await t.pump(const Duration(milliseconds: 100));
+      await settle(t);
+    }
+    // Back down, then drag the sheet and measure mid-drag.
+    await t.tap(find.bySemanticsLabel('Toggle home panel').first);
+    await settle(t);
+    final where = t.getCenter(find.byKey(const ValueKey('home-where-to')));
+    final g = await t.startGesture(where);
+    for (var i = 0; i < 6; i++) {
+      await g.moveBy(const Offset(0, -20));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    rects['home dragging'] = t.getRect(bar);
+    await g.up();
+    await settle(t);
+    for (final (i, label) in [(1, 'Payment'), (3, 'Account')]) {
+      if (native) {
+        await nativeTap(t, i);
+      } else {
+        await t.tap(find.text(label).last);
       }
+      await settle(t);
+      if (native) {
+        expect(
+          t
+              .widget<NativeGlassTabBar>(find.byType(NativeGlassTabBar))
+              .selectedIndex,
+          i,
+          reason: 'the fake native tap reached $label',
+        );
+      }
+      rects[label] = t.getRect(bar);
     }
     return rects;
   }
 
-  Future<List<Rect>> measure(
+  Future<Map<String, Rect>> measure(
     WidgetTester t,
     Size size,
     double inset,
@@ -113,7 +169,7 @@ void main() {
       final bar = mode == _Native.created
           ? find.byKey(const ValueKey('native-glass-frame'))
           : find.byKey(const ValueKey('home-tab-bar-surface'));
-      return await barAtStops(t, bar);
+      return await barEverywhere(t, bar, mode == _Native.created);
     } finally {
       await t.pumpWidget(const SizedBox.shrink());
       await t.pump(const Duration(seconds: 3));
@@ -127,16 +183,16 @@ void main() {
     (Size(375, 667), 0),
   ];
   for (final (size, inset) in phones) {
-    testWidgets('native frame = today\'s bar at $size inset $inset, 3 stops', (
-      t,
-    ) async {
+    testWidgets('native frame = today\'s bar at $size inset $inset, every '
+        'sheet position and tab', (t) async {
       final old = await measure(t, size, inset, _Native.off);
       final glass = await measure(t, size, inset, _Native.created);
-      for (var i = 0; i < 3; i++) {
-        final o = old[i], n = glass[i];
+      expect(glass.keys, old.keys);
+      for (final i in old.keys) {
+        final o = old[i]!, n = glass[i]!;
         // ignore: avoid_print
         print(
-          'APPLEBAR $size inset $inset stop $i: old bottomGap '
+          'APPLEBAR $size inset $inset $i: old bottomGap '
           '${(size.height - o.bottom).toStringAsFixed(2)} h '
           '${o.height.toStringAsFixed(2)} left ${o.left.toStringAsFixed(2)} '
           'right ${(size.width - o.right).toStringAsFixed(2)} | new bottomGap '
@@ -148,7 +204,8 @@ void main() {
         expect(n.right, closeTo(o.right, 0.01));
         expect(n.top, closeTo(o.top, 0.01));
         expect(n.bottom, closeTo(o.bottom, 0.01));
-        expect(n, old[0], reason: 'the bar never moves with the sheet');
+        expect(n, glass['home down'], reason: 'the bar never moves');
+        expect(o, old['home down'], reason: 'the old bar never moves');
       }
     });
   }
