@@ -239,13 +239,36 @@ final class MoveraGlassTabBarFactory: NSObject, FlutterPlatformViewFactory {
   }
 }
 
+final class MoveraLayoutView: UIView {
+  var onLayout: (() -> Void)?
+  weak var touchView: UIView?
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    onLayout?()
+  }
+  // Text size or other trait changes: measure again.
+  override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+    super.traitCollectionDidChange(previous)
+    setNeedsLayout()
+  }
+  // Only the bar takes touches; the clear space around it does not.
+  override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+    guard let bar = touchView, bar.frame.contains(point) else { return nil }
+    return super.hitTest(point, with: event)
+  }
+}
+
 final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelegate {
   private let container: UIView
   private let bar = UITabBar()
   private let channel: FlutterMethodChannel
 
+  private var reported: CGSize = .zero
+  /// Same as NativeGlassTabBar.margin in Dart.
+  static let margin: CGFloat = 12
+
   init(frame: CGRect, viewId: Int64, args: [String: Any], messenger: FlutterBinaryMessenger) {
-    container = UIView(frame: frame)
+    container = MoveraLayoutView(frame: frame)
     container.backgroundColor = .clear
     channel = FlutterMethodChannel(name: "movera/glass_tab_bar_\(viewId)", binaryMessenger: messenger)
     super.init()
@@ -273,26 +296,26 @@ final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelega
     // is Liquid Glass, so no background is set here. APPLEBAR step 1: no
     // shadow (the hairline above the bar and any layer shadow); the glass
     // material itself is left as Apple draws it.
-    // A copy of the system's own appearance, so the material is not
-    // replaced; only the shadow is cleared.
-    let look = bar.standardAppearance.copy()
-    look.shadowColor = .clear
-    look.shadowImage = nil
-    bar.standardAppearance = look
-    bar.scrollEdgeAppearance = look
+    // Fable: setting standardAppearance may switch the glass off, so only
+    // the layer shadows are cleared; Apple's own glass is left as drawn.
     bar.layer.shadowOpacity = 0
     container.layer.shadowOpacity = 0
     bar.delegate = self
     bar.translatesAutoresizingMaskIntoConstraints = false
     container.addSubview(bar)
     NSLayoutConstraint.activate([
-      bar.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-      bar.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+      // Dart's view = the bar + 12 pt clear space above and at the sides
+      // (bubble room); the bar is pinned to the bottom centre.
+      bar.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: Self.margin),
+      bar.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -Self.margin),
       bar.bottomAnchor.constraint(equalTo: container.bottomAnchor),
-      // APPLEBAR step 1: Dart sizes the view to today's drawn bar (same
-      // bottom gap, height, side gaps); the bar fills it exactly.
-      bar.topAnchor.constraint(equalTo: container.topAnchor),
+      // Phone result on aec44d85: a forced height crushed Apple's layout.
+      // Only the bottom and sides are tied; the height is Apple's own and
+      // is reported to Dart ("measured"), which sizes the view to it.
     ])
+
+    (container as? MoveraLayoutView)?.onLayout = { [weak self] in self?.reportSize() }
+    (container as? MoveraLayoutView)?.touchView = bar
 
     channel.setMethodCallHandler { [weak self] call, result in
       guard let self else { return result(nil) }
@@ -307,6 +330,18 @@ final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelega
   }
 
   func view() -> UIView { container }
+
+  /// Apple's real bar size for this width (no forced height).
+  private func reportSize() {
+    let w = container.bounds.width - 2 * Self.margin
+    guard w > 0 else { return }
+    let size = bar.sizeThatFits(CGSize(width: w, height: CGFloat.greatestFiniteMagnitude))
+    guard size != reported else { return }
+    reported = size
+    NSLog("APPLEBAR UITabBar sizeThatFits w=%.1f h=%.1f (view %.1fx%.1f)",
+          size.width, size.height, w, container.bounds.height)
+    channel.invokeMethod("measured", arguments: ["width": Double(size.width), "height": Double(size.height)])
+  }
 
   func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
     channel.invokeMethod("tap", arguments: item.tag)

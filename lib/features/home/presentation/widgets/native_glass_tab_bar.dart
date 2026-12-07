@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
@@ -24,7 +25,17 @@ class NativeGlassTabBar extends StatefulWidget {
     required this.entries,
     required this.selectedIndex,
     required this.fallback,
+    this.onMeasured,
   });
+
+  /// Called when Apple's bar reports its real height (pt), and with null
+  /// when today's bar is back. [HomeSheetScroll.reportedBarHeight] is the
+  /// one source the sheet and the tab pages read.
+  final ValueChanged<double?>? onMeasured;
+
+  /// Clear space around Apple's bar inside the view (above and at the
+  /// sides) so its bubble is not cut. Transparent; takes no touches.
+  static const double margin = 12;
 
   final List<LiquidGlassNavEntry> entries;
   final int selectedIndex;
@@ -49,6 +60,12 @@ class NativeGlassTabBar extends StatefulWidget {
   /// Dart gives the native view exactly that drawn frame: same bottom gap,
   /// height and side gaps as today's bar.
   static const double drawnFraction = 0.84;
+
+  /// Phone result on aec44d85: pinning Apple's bar to our 52 pt crushed
+  /// its layout (labels on the icons, cut bubble). The view now only
+  /// shares the old bar's BOTTOM line and side width; its height is
+  /// Apple's own, starting from this guess until UIKit reports it.
+  static const double firstHeight = 62;
 
   /// Outline colours as today ([PremiumBottomNavItem]): selected ink,
   /// others subtle grey. The Account icon keeps its own blue.
@@ -98,6 +115,10 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
   bool _failed = NativeGlassTabBar._failedThisSession;
   bool _shown = false;
 
+  /// Apple's own bar height, as UIKit measures it (sizeThatFits), sent by
+  /// the native view ("measured"). Until then a generous first guess.
+  double? _barHeight;
+
   @override
   void initState() {
     super.initState();
@@ -110,6 +131,7 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
     _timeout?.cancel();
     if (!mounted || _failed) return;
     NativeGlassTabBar._failedThisSession = true;
+    widget.onMeasured?.call(null);
     setState(() => _failed = true);
   }
 
@@ -152,10 +174,24 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
 
   void _created(int id) {
     if (_failed) return; // Too late: the Flutter bar stays.
-    _timeout?.cancel();
-    if (mounted) setState(() => _shown = true);
     _channel = MethodChannel('movera/glass_tab_bar_$id')
       ..setMethodCallHandler((call) async {
+        if (call.method == 'measured') {
+          final h = ((call.arguments as Map)['height'] as num).toDouble();
+          debugPrint('APPLEBAR native bar sizeThatFits ${call.arguments}');
+          // Shown only once the real size is known (until then today's
+          // bar); a report after the timeout is too late.
+          if (!mounted || _failed || h <= 0) return;
+          _timeout?.cancel();
+          if (h != _barHeight || !_shown) {
+            setState(() {
+              _barHeight = h;
+              _shown = true;
+            });
+            widget.onMeasured?.call(h);
+          }
+          return;
+        }
         if (call.method != 'tap') return;
         final i = call.arguments as int;
         final e = widget.entries[i];
@@ -210,26 +246,68 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
         },
       ),
     );
+    const m = NativeGlassTabBar.margin;
     return Stack(
       fit: StackFit.expand,
+      clipBehavior: Clip.none,
       children: [
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: FractionallySizedBox(
-            key: const ValueKey('native-glass-frame'),
-            widthFactor: NativeGlassTabBar.drawnFraction,
-            heightFactor: NativeGlassTabBar.drawnFraction,
-            // Until the view exists only today's bar takes taps and is read
-            // out (no double bar for VoiceOver).
-            child: IgnorePointer(
-              ignoring: !_shown,
-              child: ExcludeSemantics(excluding: !_shown, child: view),
-            ),
-          ),
+        LayoutBuilder(
+          builder: (context, c) {
+            // The bar: the old drawn width (same side gaps), Apple's own
+            // height growing upward from the old bottom line.
+            final barW = c.maxWidth * NativeGlassTabBar.drawnFraction;
+            final barH = _barHeight ?? NativeGlassTabBar.firstHeight;
+            return OverflowBox(
+              alignment: Alignment.bottomCenter,
+              minWidth: barW + 2 * m,
+              maxWidth: barW + 2 * m,
+              minHeight: barH + m,
+              maxHeight: barH + m,
+              child: _BarOnlyHit(
+                key: const ValueKey('native-glass-frame'),
+                margin: m,
+                // Until the bar is measured only today's bar takes taps and
+                // is read out (no double bar for VoiceOver).
+                child: IgnorePointer(
+                  ignoring: !_shown,
+                  child: ExcludeSemantics(excluding: !_shown, child: view),
+                ),
+              ),
+            );
+          },
         ),
         if (!_shown) widget.fallback,
       ],
     );
+  }
+}
+
+/// Hit-tests only the bar inside the view: the clear [margin] above and at
+/// the sides lets touches through to what lies below (the sheet, the map).
+class _BarOnlyHit extends SingleChildRenderObjectWidget {
+  const _BarOnlyHit({super.key, required this.margin, super.child});
+
+  final double margin;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderBarOnlyHit(margin);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderBarOnlyHit r) =>
+      r.margin = margin;
+}
+
+class _RenderBarOnlyHit extends RenderProxyBox {
+  _RenderBarOnlyHit(this.margin);
+
+  double margin;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    final bar = Rect.fromLTRB(margin, margin, size.width - margin, size.height);
+    if (!bar.contains(position)) return false;
+    return super.hitTest(result, position: position);
   }
 }
 
@@ -240,7 +318,17 @@ class AdaptiveGlassTabBar extends StatefulWidget {
     super.key,
     required this.native,
     required this.fallback,
+    this.onMeasured,
   });
+
+  /// Called when Apple's bar reports its real height (pt), and with null
+  /// when today's bar is back. [HomeSheetScroll.reportedBarHeight] is the
+  /// one source the sheet and the tab pages read.
+  final ValueChanged<double?>? onMeasured;
+
+  /// Clear space around Apple's bar inside the view (above and at the
+  /// sides) so its bubble is not cut. Transparent; takes no touches.
+  static const double margin = 12;
 
   final WidgetBuilder native;
   final Widget fallback;

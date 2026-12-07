@@ -22,10 +22,23 @@ class HomeSheetScroll extends StatelessWidget {
 
   /// How much higher than on main the pill sits on this phone; the collapsed
   /// sheet grows by the same amount so the "Where to?" card stays clear.
-  static double barRise(double inset) => barGap(inset) - ResSize.h * 31;
+  /// APPLEBAR (owner "Apple bar, own size"): plus how much taller Apple's
+  /// bar is than today's, so the sheet sits above it.
+  static double barRise(double inset) =>
+      barGap(inset) - ResSize.h * 31 + ResSize.h * (barVisibleNow - barVisible);
 
   /// The pill's visible height (62 pt laid out, drawn at 84%).
   static const double barVisible = 62 * 0.84;
+
+  /// The one bar-height source (APPLEBAR): Apple's measured bar height in
+  /// pt while the system bar shows, else null (today's bar).
+  static final ValueNotifier<double?> reportedBarHeight = ValueNotifier(null);
+
+  /// The visible bar height now, in design units (times ResSize.h).
+  static double get barVisibleNow {
+    final r = reportedBarHeight.value;
+    return r == null ? barVisible : r / ResSize.h;
+  }
 
   /// The soft fade at the bottom of the sheet's content.
   static const double fade = 16;
@@ -33,7 +46,7 @@ class HomeSheetScroll extends StatelessWidget {
   /// Where the sheet's content ends, measured up from the screen bottom:
   /// 2 pt above the pill's visible top.
   static double contentEndFromBottom(double inset) =>
-      barGap(inset) + ResSize.h * (barVisible + 2);
+      barGap(inset) + ResSize.h * (barVisibleNow + 2);
 
   static double navClearance(double inset) =>
       contentEndFromBottom(inset) + ResSize.h * fade - inset;

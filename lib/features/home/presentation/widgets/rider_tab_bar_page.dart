@@ -27,7 +27,7 @@ class RiderTabBarPage extends StatelessWidget {
     final inset = media.padding.bottom;
     final keyboard = media.viewInsets.bottom > 0;
     final barGap = inset + h * 8 > h * 31 ? inset + h * 8 : h * 31;
-    final contentEnd = barGap + h * (HomeSheetScroll.barVisible + 2);
+    final contentEnd = barGap + h * (HomeSheetScroll.barVisibleNow + 2);
     final fade = h * HomeSheetScroll.fade;
     // The page keeps its full height (so its own open/close slide is the
     // same as without the bar), is told the bar is its bottom edge, and is

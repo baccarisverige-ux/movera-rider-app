@@ -35,6 +35,7 @@ extension _HomeTabBar on _HomeState {
       MediaQuery.textScalerOf(context),
       keyboard,
       reduced,
+      HomeSheetScroll.reportedBarHeight.value,
     );
     if (_tabBarCache != null && _tabBarCacheKey == key) return _tabBarCache!;
     _tabBarCacheKey = key;
@@ -123,6 +124,13 @@ extension _HomeTabBar on _HomeState {
                         selectedIndex: tab,
                         entries: entries,
                         fallback: todayBar,
+                        // One bar-height source: the sheet stops and the
+                        // tab pages' bottom room follow Apple's bar.
+                        onMeasured: (h) {
+                          HomeSheetScroll.reportedBarHeight.value = h;
+                          // ignore: invalid_use_of_protected_member
+                          if (mounted) setState(() {});
+                        },
                       ),
                     ),
                   ),

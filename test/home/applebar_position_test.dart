@@ -10,9 +10,11 @@ import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
 import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
 import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
+import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// APPLEBAR step 1 (owner "adjust the position"): the system glass bar's
@@ -33,6 +35,7 @@ void main() {
     NativeGlassTabBar.debugResetFailure();
   });
   tearDown(() {
+    HomeSheetScroll.reportedBarHeight.value = null;
     NativeGlassTabBar.debugSupported = null;
     NativeGlassTabBar.debugResetFailure();
   });
@@ -71,6 +74,36 @@ void main() {
     }
   }
 
+  /// Apple's bar height used for the fake report (pt).
+  const appleHeight = 62.0;
+
+  /// UIKit's size report, as the native view sends it (any view id).
+  Future<void> nativeMeasured(WidgetTester t, double h) async {
+    const codec = StandardMethodCodec();
+    for (var id = 0; id < 200; id++) {
+      await t.binding.defaultBinaryMessenger.handlePlatformMessage(
+        'movera/glass_tab_bar_$id',
+        codec.encodeMethodCall(
+          MethodCall('measured', {'width': 280.0, 'height': h}),
+        ),
+        (_) {},
+      );
+    }
+    await t.pump();
+  }
+
+  /// The visible bar inside the view (the view adds clear space above and
+  /// at the sides).
+  Rect barIn(Rect box) => Rect.fromLTRB(
+    box.left + NativeGlassTabBar.margin,
+    box.top + NativeGlassTabBar.margin,
+    box.right - NativeGlassTabBar.margin,
+    box.bottom,
+  );
+
+  Rect frameOf(WidgetTester t, Finder bar, bool native) =>
+      native ? barIn(t.getRect(bar)) : t.getRect(bar);
+
   /// A tap on the system bar, as UIKit would send it (any view id).
   Future<void> nativeTap(WidgetTester t, int index) async {
     const codec = StandardMethodCodec();
@@ -95,7 +128,7 @@ void main() {
     final rects = <String, Rect>{};
     const stops = ['down', 'middle', 'full'];
     for (final stop in stops) {
-      rects['home $stop'] = t.getRect(bar);
+      rects['home $stop'] = frameOf(t, bar, native);
       if (stop == 'full') break;
       await t.tap(find.bySemanticsLabel('Toggle home panel').first);
       await settle(t);
@@ -109,7 +142,7 @@ void main() {
       await g.moveBy(const Offset(0, -20));
       await t.pump(const Duration(milliseconds: 16));
     }
-    rects['home dragging'] = t.getRect(bar);
+    rects['home dragging'] = frameOf(t, bar, native);
     await g.up();
     await settle(t);
     for (final (i, label) in [(1, 'Payment'), (3, 'Account')]) {
@@ -128,7 +161,7 @@ void main() {
           reason: 'the fake native tap reached $label',
         );
       }
-      rects[label] = t.getRect(bar);
+      rects[label] = frameOf(t, bar, native);
     }
     return rects;
   }
@@ -160,6 +193,14 @@ void main() {
         await t.pump(const Duration(milliseconds: 100));
       }
       if (mode == _Native.created) {
+        // Until UIKit reports the size, today's bar stays.
+        expect(
+          find.byKey(const ValueKey('home-tab-bar-surface')),
+          findsOneWidget,
+        );
+        await nativeMeasured(t, appleHeight);
+        await settle(t);
+        expect(HomeSheetScroll.reportedBarHeight.value, appleHeight);
         expect(find.byType(UiKitView), findsOneWidget);
         expect(
           find.byKey(const ValueKey('home-tab-bar-surface')),
@@ -183,8 +224,9 @@ void main() {
     (Size(375, 667), 0),
   ];
   for (final (size, inset) in phones) {
-    testWidgets('native frame = today\'s bar at $size inset $inset, every '
-        'sheet position and tab', (t) async {
+    testWidgets('Apple bar: bottom line, centre and side gaps = today\'s '
+        'bar at $size inset $inset, every sheet position and tab; height is '
+        'Apple\'s own', (t) async {
       final old = await measure(t, size, inset, _Native.off);
       final glass = await measure(t, size, inset, _Native.created);
       expect(glass.keys, old.keys);
@@ -202,7 +244,9 @@ void main() {
         );
         expect(n.left, closeTo(o.left, 0.01));
         expect(n.right, closeTo(o.right, 0.01));
-        expect(n.top, closeTo(o.top, 0.01));
+        expect(n.center.dx, closeTo(o.center.dx, 0.01));
+        // Height is Apple's own (the reported one), growing upward.
+        expect(n.height, closeTo(appleHeight, 0.01));
         expect(n.bottom, closeTo(o.bottom, 0.01));
         expect(n, glass['home down'], reason: 'the bar never moves');
         expect(o, old['home down'], reason: 'the old bar never moves');
@@ -269,7 +313,7 @@ void main() {
     fakeViews(t, _Native.created);
     await t.pumpWidget(bar(0));
     await settleIcons(t);
-    await t.pump();
+    await nativeMeasured(t, appleHeight);
     expect(find.byType(UiKitView), findsOneWidget);
     expect(find.byKey(const ValueKey('today-bar')), findsNothing);
     final id = t.widget<UiKitView>(find.byType(UiKitView));
@@ -370,6 +414,7 @@ void main() {
     }
     await t.pumpWidget(bar(0));
     await settleIcons(t);
+    await nativeMeasured(t, appleHeight);
     expect(find.byType(UiKitView), findsOneWidget);
     expect(find.byKey(const ValueKey('today-bar')), findsNothing);
     await t.pumpWidget(bar(1)); // "select" in flight
@@ -377,10 +422,94 @@ void main() {
     await t.pump(const Duration(milliseconds: 300)); // ... then it throws
     await t.pumpWidget(bar(0)); // Home built again
     await settleIcons(t);
+    await nativeMeasured(t, appleHeight);
     expect(find.byType(UiKitView), findsOneWidget);
     expect(find.byKey(const ValueKey('today-bar')), findsNothing);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 3));
     debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('report arrives -> the box follows (bar + 12 pt clear space '
+      'above and at the sides), bottom line and centre stay', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    fakeViews(t, _Native.created);
+    await t.pumpWidget(bar(0));
+    await settleIcons(t);
+    final frame = find.byKey(const ValueKey('native-glass-frame'));
+    final before = t.getRect(frame);
+    await nativeMeasured(t, 83);
+    final after = t.getRect(frame);
+    expect(after.height, 83 + NativeGlassTabBar.margin);
+    expect(
+      after.width,
+      closeTo(340 * 0.84 + 2 * NativeGlassTabBar.margin, 1e-6),
+    );
+    expect(after.bottom, before.bottom);
+    expect(after.center.dx, before.center.dx);
+    expect(find.byKey(const ValueKey('today-bar')), findsNothing);
+    // A later report (text size, rotation) moves the box again.
+    await nativeMeasured(t, 70);
+    expect(t.getRect(frame).height, 70 + NativeGlassTabBar.margin);
+    expect(t.getRect(frame).bottom, before.bottom);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 3));
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('view created but no size report -> today\'s bar after the '
+      'timer', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    fakeViews(t, _Native.created);
+    await t.pumpWidget(bar(0));
+    await settleIcons(t);
+    expect(find.byType(UiKitView), findsOneWidget);
+    expect(find.byKey(const ValueKey('today-bar')), findsOneWidget);
+    await t.pump(NativeGlassTabBar.createTimeout);
+    await t.pump();
+    expect(find.byType(UiKitView), findsNothing);
+    expect(find.byKey(const ValueKey('today-bar')), findsOneWidget);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('the clear margin takes no touches; the bar does', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    fakeViews(t, _Native.created);
+    await t.pumpWidget(bar(0));
+    await settleIcons(t);
+    await nativeMeasured(t, appleHeight);
+    final box = t.getRect(find.byKey(const ValueKey('native-glass-frame')));
+    final view = t.renderObject(find.byType(UiKitView));
+    bool hits(Offset p) =>
+        t.hitTestOnBinding(p).path.any((e) => e.target == view);
+    const m = NativeGlassTabBar.margin;
+    expect(hits(barIn(box).center), isTrue);
+    expect(hits(Offset(box.center.dx, box.top + m / 2)), isFalse);
+    expect(hits(Offset(box.left + m / 2, box.bottom - 5)), isFalse);
+    expect(hits(Offset(box.right - m / 2, box.bottom - 5)), isFalse);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 3));
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('one bar-height source: the reported height moves the sheet\'s '
+      'content end and low/middle rise by the same amount', (t) async {
+    t.view.physicalSize = const Size(402, 874);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MoveraScreenUtilInit(builder: (_, __) => const SizedBox()),
+    );
+    final end0 = HomeSheetScroll.contentEndFromBottom(34);
+    final rise0 = HomeSheetScroll.barRise(34);
+    final old = HomeSheetScroll.barVisible * ResSize.h;
+    HomeSheetScroll.reportedBarHeight.value = 62;
+    expect(
+      HomeSheetScroll.contentEndFromBottom(34) - end0,
+      closeTo(62 - old, 1e-9),
+    );
+    expect(HomeSheetScroll.barRise(34) - rise0, closeTo(62 - old, 1e-9));
+    HomeSheetScroll.reportedBarHeight.value = null;
+    expect(HomeSheetScroll.contentEndFromBottom(34), end0);
   });
 }
