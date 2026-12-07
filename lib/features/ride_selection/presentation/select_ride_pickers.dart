@@ -1,0 +1,199 @@
+// ignore_for_file: invalid_use_of_protected_member
+
+part of 'select_ride.dart';
+
+// Choose your ride: the time and payment pickers and their refusal boxes.
+// Moved out of select_ride.dart with no change (RULE 25, RIDER-CHOOSE-RIDE-V38 step 0).
+
+extension _SelectRidePickers on _SelectRideState {
+  Future<void> _chooseLater({DateTime? initial}) async {
+    await _withParkedMap(() async {
+      if (!mounted) return;
+      final when = await ScheduleDateTimeSelector.choose(
+        context,
+        initial: initial,
+        tripMinutes: _tripMinutes(),
+        timeZone: _pickupSchedule.timeZone,
+        horizonDays: _pickupSchedule.horizonDays,
+        freeChangeBeforeMin:
+            _zoneConfig?.freeChangeBeforeMin ??
+            RiderAppConfig.defaultFreeChangeBeforeMin,
+      );
+      if (when == null || !mounted) return;
+      // Only the time here; the pickup is set once, on Set pickup after
+      // Schedule.
+      setState(() => _selection.scheduleFor(when));
+      if (!_bookingInFlight) _requoteForBookingMode();
+    });
+  }
+
+  /// R1: mode or time changed: the server prices the list for that mode.
+  void _requoteForBookingMode() {
+    if (!_selection.takeBookingModeRequote()) return;
+    unawaited(_loadQuotes());
+  }
+
+  Future<void> _showBookingPicker() async {
+    if (_bookingInFlight) return;
+    if (widget.lockBookingMode) {
+      await _chooseLater();
+      return;
+    }
+    var chooseLaterAfterClose = false;
+    await MoveraSheet.show<void>(
+      context: context,
+      builder: (sheetContext) {
+        return SafeArea(
+          top: false,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: _SelectRideState._line,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    context.l10n.whenDoYouWantToRide,
+                    style: _text(20, weight: FontWeight.w600),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _sheetChoice(
+                  icon: Icons.bolt_rounded,
+                  title: context.l10n.bookNow,
+                  subtitle: context.l10n.bookNowBody,
+                  selected: _selection.bookingMode == BookingMode.now,
+                  onTap: () {
+                    setState(() => _selection.setBookingMode(BookingMode.now));
+                    _requoteForBookingMode();
+                    Navigator.pop(sheetContext);
+                  },
+                ),
+                _sheetChoice(
+                  icon: Icons.calendar_month_rounded,
+                  title: context.l10n.bookForLater,
+                  subtitle: context.l10n.bookForLaterBody,
+                  selected: _selection.bookingMode == BookingMode.scheduled,
+                  onTap: () {
+                    chooseLaterAfterClose = true;
+                    Navigator.pop(sheetContext);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (chooseLaterAfterClose && mounted) {
+      await _chooseLater();
+    }
+  }
+
+  Future<void> _showPaymentPicker() async {
+    final current = _selection.selectedPaymentItem();
+    final ride = _selectedRideOrNull;
+    final brand = await PayWithPage.open(
+      context,
+      methods: [
+        for (final item in _selection.payments())
+          PayWithMethod(
+            brand: item.brand,
+            name: item.name,
+            detail: item.detail,
+          ),
+        // v0.18.10 (owner G8 item 2): on in admin, not taken yet.
+        for (final item in _selection.comingSoonPayments())
+          PayWithMethod(
+            brand: item.brand,
+            name: item.name,
+            detail: item.detail,
+            comingSoon: true,
+          ),
+      ],
+      selectedBrand: current?.brand,
+      walletBalance: _selection.walletBalance,
+      walletCurrency: _selection.walletCurrency,
+      walletCoversFare:
+          ride == null || _selection.walletCovers(_priceFor(ride)),
+      promotion: _promotion,
+      brandMark: _brandMark,
+      useWalletFirst: _selection.useWalletFirst,
+      onWalletFirstChanged: (value) {
+        if (!mounted) return;
+        setState(() => _selection.useWalletFirst = value);
+      },
+      // J10 (v0.18.84 debtModel.walletSwitch): on and locked while owing.
+      walletOwed: _selection.walletOwed,
+    );
+    if (brand == null || !mounted) return;
+    final index = _selection.payments().indexWhere((p) => p.brand == brand);
+    if (index < 0) return;
+    setState(() => _selection.selectPayment(index));
+  }
+
+  /// v0.18.10 `finish.paymentMethods.booking`: the server refused the
+  /// trip's payment method. A box says why (`texts[reason]`), cash is
+  /// chosen when it is taken, and the payment choice opens.
+  Future<void> _paymentMethodRefused(String reason) async {
+    final l10n = context.l10n;
+    final text = switch (reason) {
+      'payment_method_off' => l10n.paymentMethodOff,
+      'payment_method_coming_soon' => l10n.paymentMethodComingSoon,
+      _ => l10n.paymentMethodNotAvailable,
+    };
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const ValueKey('payment-method-refused'),
+        semanticLabel: text,
+        content: Text(text),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.gotIt),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _selection.selectPaymentByBrand('cash'));
+    await _showPaymentPicker();
+  }
+
+  /// J10 (contract v0.18.84 `debtModel.maxRiderDebt`): a cash booking
+  /// refused with `rider_debt_above_max`. Nothing was booked; the box says
+  /// what is owed (the server's amount), then the payment choice opens.
+  Future<void> _riderDebtAboveMax(String text) async {
+    final l10n = context.l10n;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const ValueKey('rider-debt-above-max'),
+        semanticLabel: text,
+        content: Text(text),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.gotIt),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    await _showPaymentPicker();
+  }
+}
