@@ -26,7 +26,14 @@ class NativeGlassTabBar extends StatefulWidget {
     required this.selectedIndex,
     required this.fallback,
     this.onMeasured,
+    this.fallbackHeight = 62,
   });
+
+  /// Today's bar's laid-out height (its slot). While the system bar is not
+  /// shown the widget is at least this tall; once shown it is exactly the
+  /// view's height (Apple's bar + [margin]), so no part of the view sits
+  /// outside the widget (every touch on it reaches it).
+  final double fallbackHeight;
 
   /// Called when Apple's bar reports its real height (pt), and with null
   /// when today's bar is back. [HomeSheetScroll.reportedBarHeight] is the
@@ -66,6 +73,11 @@ class NativeGlassTabBar extends StatefulWidget {
   /// shares the old bar's BOTTOM line and side width; its height is
   /// Apple's own, starting from this guess until UIKit reports it.
   static const double firstHeight = 62;
+
+  /// The not-yet-shown native view: invisible to the eye, but still
+  /// composited (opacity 0 would skip it, and UIKit would never lay it
+  /// out to measure it).
+  static const double hiddenOpacity = 0.02;
 
   /// Outline colours as today ([PremiumBottomNavItem]): selected ink,
   /// others subtle grey. The Account icon keeps its own blue.
@@ -177,19 +189,7 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
     _channel = MethodChannel('movera/glass_tab_bar_$id')
       ..setMethodCallHandler((call) async {
         if (call.method == 'measured') {
-          final h = ((call.arguments as Map)['height'] as num).toDouble();
-          debugPrint('APPLEBAR native bar sizeThatFits ${call.arguments}');
-          // Shown only once the real size is known (until then today's
-          // bar); a report after the timeout is too late.
-          if (!mounted || _failed || h <= 0) return;
-          _timeout?.cancel();
-          if (h != _barHeight || !_shown) {
-            setState(() {
-              _barHeight = h;
-              _shown = true;
-            });
-            widget.onMeasured?.call(h);
-          }
+          _apply(call.arguments);
           return;
         }
         if (call.method != 'tap') return;
@@ -203,6 +203,36 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
         }
         e.onTap();
       });
+    unawaited(_ask());
+  }
+
+  /// Asks the view for its bar size right after it is created (a push
+  /// sent before Dart listened would be lost); later changes are pushed.
+  Future<void> _ask() async {
+    try {
+      _apply(await _channel?.invokeMethod<Object?>('measure'));
+    } on PlatformException {
+      if (mounted && _channel != null) _fail();
+    } on MissingPluginException {
+      // An older native side: wait for its push or the timer.
+    }
+  }
+
+  /// The bar's real frame after layout, from UIKit.
+  void _apply(Object? size) {
+    if (size is! Map) return;
+    final h = (size['height'] as num?)?.toDouble() ?? 0;
+    // Shown only once the real size is known (until then today's bar); a
+    // report after the timeout is too late.
+    if (!mounted || _failed || h <= 0) return;
+    _timeout?.cancel();
+    if (h != _barHeight || !_shown) {
+      setState(() {
+        _barHeight = h;
+        _shown = true;
+      });
+      widget.onMeasured?.call(h);
+    }
   }
 
   Future<void> _select(int i) async {
@@ -247,37 +277,54 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
       ),
     );
     const m = NativeGlassTabBar.margin;
-    return Stack(
-      fit: StackFit.expand,
-      clipBehavior: Clip.none,
-      children: [
-        LayoutBuilder(
-          builder: (context, c) {
-            // The bar: the old drawn width (same side gaps), Apple's own
-            // height growing upward from the old bottom line.
-            final barW = c.maxWidth * NativeGlassTabBar.drawnFraction;
-            final barH = _barHeight ?? NativeGlassTabBar.firstHeight;
-            return OverflowBox(
-              alignment: Alignment.bottomCenter,
-              minWidth: barW + 2 * m,
-              maxWidth: barW + 2 * m,
-              minHeight: barH + m,
-              maxHeight: barH + m,
-              child: _BarOnlyHit(
-                key: const ValueKey('native-glass-frame'),
-                margin: m,
-                // Until the bar is measured only today's bar takes taps and
-                // is read out (no double bar for VoiceOver).
+    final barH = _barHeight ?? NativeGlassTabBar.firstHeight;
+    final viewH = barH + m;
+    return LayoutBuilder(
+      builder: (context, c) {
+        // The bar: the old drawn width (same side gaps), Apple's own height
+        // growing upward from the old bottom line.
+        final barW = c.maxWidth * NativeGlassTabBar.drawnFraction;
+        final native = Align(
+          alignment: Alignment.bottomCenter,
+          child: SizedBox(
+            width: barW + 2 * m,
+            height: viewH,
+            child: _BarOnlyHit(
+              key: const ValueKey('native-glass-frame'),
+              margin: m,
+              // Until the bar is measured it is not seen (no ghost under
+              // today's half-transparent bar; kept barely composited so
+              // UIKit lays it out and can measure it), takes no taps and
+              // is not read out.
+              child: Opacity(
+                opacity: _shown ? 1 : NativeGlassTabBar.hiddenOpacity,
                 child: IgnorePointer(
                   ignoring: !_shown,
                   child: ExcludeSemantics(excluding: !_shown, child: view),
                 ),
               ),
-            );
-          },
-        ),
-        if (!_shown) widget.fallback,
-      ],
+            ),
+          ),
+        );
+        // One stable tree (the view is never re-parented, so never made
+        // twice): once shown, the widget is exactly the view's height.
+        return SizedBox(
+          height: _shown || viewH > widget.fallbackHeight
+              ? viewH
+              : widget.fallbackHeight,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              native,
+              if (!_shown)
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: widget.fallback,
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -319,7 +366,14 @@ class AdaptiveGlassTabBar extends StatefulWidget {
     required this.native,
     required this.fallback,
     this.onMeasured,
+    this.fallbackHeight = 62,
   });
+
+  /// Today's bar's laid-out height (its slot). While the system bar is not
+  /// shown the widget is at least this tall; once shown it is exactly the
+  /// view's height (Apple's bar + [margin]), so no part of the view sits
+  /// outside the widget (every touch on it reaches it).
+  final double fallbackHeight;
 
   /// Called when Apple's bar reports its real height (pt), and with null
   /// when today's bar is back. [HomeSheetScroll.reportedBarHeight] is the

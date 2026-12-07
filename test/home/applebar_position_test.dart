@@ -35,6 +35,13 @@ void main() {
     NativeGlassTabBar.debugResetFailure();
   });
   tearDown(() {
+    for (var id = 0; id < 200; id++) {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            MethodChannel('movera/glass_tab_bar_$id'),
+            null,
+          );
+    }
     HomeSheetScroll.reportedBarHeight.value = null;
     NativeGlassTabBar.debugSupported = null;
     NativeGlassTabBar.debugResetFailure();
@@ -269,7 +276,6 @@ void main() {
       alignment: Alignment.bottomCenter,
       child: SizedBox(
         width: 340,
-        height: 62,
         child: NativeGlassTabBar(
           selectedIndex: sel,
           entries: entries(),
@@ -511,5 +517,93 @@ void main() {
     expect(HomeSheetScroll.barRise(34) - rise0, closeTo(62 - old, 1e-9));
     HomeSheetScroll.reportedBarHeight.value = null;
     expect(HomeSheetScroll.contentEndFromBottom(34), end0);
+  });
+
+  for (final h in [49.0, 64.0, 83.0]) {
+    testWidgets('measured $h: the widget is the view\'s size; a tap 2 pt '
+        'under the bar top reaches the view', (t) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      fakeViews(t, _Native.created);
+      await t.pumpWidget(bar(0));
+      await settleIcons(t);
+      await nativeMeasured(t, h);
+      final box = t.getRect(find.byKey(const ValueKey('native-glass-frame')));
+      final slot = t.getRect(find.byType(NativeGlassTabBar));
+      expect(slot.height, h + NativeGlassTabBar.margin);
+      expect(slot.top, box.top);
+      final view = t.renderObject(find.byType(UiKitView));
+      final top = barIn(box).top;
+      expect(
+        t
+            .hitTestOnBinding(Offset(box.center.dx, top + 2))
+            .path
+            .any((e) => e.target == view),
+        isTrue,
+      );
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 3));
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
+
+  testWidgets('Dart asks for the size right after creation ("measure"); the '
+      'answer shows the bar without any push', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    fakeViews(t, _Native.created);
+    final asked = <int>[];
+    addTearDown(() {
+      for (var id = 0; id < 200; id++) {
+        t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          MethodChannel('movera/glass_tab_bar_$id'),
+          null,
+        );
+      }
+    });
+    for (var id = 0; id < 200; id++) {
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        MethodChannel('movera/glass_tab_bar_$id'),
+        (call) async {
+          if (call.method != 'measure') return null;
+          asked.add(id);
+          return {'width': 285.6, 'height': 64.0};
+        },
+      );
+    }
+    await t.pumpWidget(bar(0));
+    await settleIcons(t);
+    await t.pump();
+    expect(asked, hasLength(1));
+    expect(find.byKey(const ValueKey('today-bar')), findsNothing);
+    expect(
+      t.getRect(find.byKey(const ValueKey('native-glass-frame'))).height,
+      64 + NativeGlassTabBar.margin,
+    );
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 3));
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('before the size arrives the native bar is not seen (no '
+      'ghost under today\'s bar)', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    fakeViews(t, _Native.created);
+    await t.pumpWidget(bar(0));
+    await settleIcons(t);
+    final op = t.widget<Opacity>(
+      find
+          .ancestor(of: find.byType(UiKitView), matching: find.byType(Opacity))
+          .first,
+    );
+    expect(op.opacity, NativeGlassTabBar.hiddenOpacity);
+    await nativeMeasured(t, 64);
+    final shown = t.widget<Opacity>(
+      find
+          .ancestor(of: find.byType(UiKitView), matching: find.byType(Opacity))
+          .first,
+    );
+    expect(shown.opacity, 1);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 3));
+    debugDefaultTargetPlatformOverride = null;
   });
 }

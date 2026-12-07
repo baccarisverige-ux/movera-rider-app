@@ -319,7 +319,11 @@ final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelega
 
     channel.setMethodCallHandler { [weak self] call, result in
       guard let self else { return result(nil) }
-      if call.method == "select", let i = call.arguments as? Int,
+      if call.method == "measure" {
+        // Dart asks right after creation (a push before it listened is lost).
+        self.container.layoutIfNeeded()
+        result(self.barSize())
+      } else if call.method == "select", let i = call.arguments as? Int,
          let items = self.bar.items, i >= 0, i < items.count {
         self.bar.selectedItem = items[i]
         result(nil)
@@ -331,16 +335,25 @@ final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelega
 
   func view() -> UIView { container }
 
-  /// Apple's real bar size for this width (no forced height).
+  /// The bar's REAL frame after layout (Fable C: not sizeThatFits, which
+  /// can add the safe area). Logs Apple's capsule against the frame (D).
+  private func barSize() -> [String: Double]? {
+    let size = bar.frame.size
+    guard size.width > 0, size.height > 0 else { return nil }
+    return ["width": Double(size.width), "height": Double(size.height)]
+  }
+
   private func reportSize() {
-    let w = container.bounds.width - 2 * Self.margin
-    guard w > 0 else { return }
-    let size = bar.sizeThatFits(CGSize(width: w, height: CGFloat.greatestFiniteMagnitude))
-    guard size != reported else { return }
+    let size = bar.frame.size
+    guard size.width > 0, size.height > 0, size != reported else { return }
     reported = size
-    NSLog("APPLEBAR UITabBar sizeThatFits w=%.1f h=%.1f (view %.1fx%.1f)",
-          size.width, size.height, w, container.bounds.height)
-    channel.invokeMethod("measured", arguments: ["width": Double(size.width), "height": Double(size.height)])
+    let fits = bar.sizeThatFits(CGSize(width: size.width, height: CGFloat.greatestFiniteMagnitude))
+    let parts = bar.subviews.map { "\(type(of: $0)) \(NSCoder.string(for: $0.frame))" }.joined(separator: "; ")
+    NSLog("APPLEBAR bar.frame=%@ intrinsic=%@ sizeThatFits=%@ view=%@ safeArea=%@ subviews: %@",
+          NSCoder.string(for: bar.frame), NSCoder.string(for: bar.intrinsicContentSize),
+          NSCoder.string(for: fits), NSCoder.string(for: container.bounds),
+          NSCoder.string(for: container.safeAreaInsets), parts)
+    if let s = barSize() { channel.invokeMethod("measured", arguments: s) }
   }
 
   func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {

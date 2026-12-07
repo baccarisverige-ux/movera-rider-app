@@ -95,7 +95,9 @@ extension _HomeTabBar on _HomeState {
     return _tabBarCache = Positioned(
       left: ResSize.w * 30,
       right: ResSize.w * 30,
-      top: viewportHeight - HomeSheetScroll.barGap(inset) - ResSize.h * 62,
+      // The bottom line (APPLEBAR): the same as top = viewport - gap - 62
+      // for today's bar; the system bar's slot grows upward to its height.
+      bottom: HomeSheetScroll.barGap(inset),
       child: AnimatedOpacity(
         opacity: keyboard ? 0 : 1,
         duration: reduced ? Duration.zero : HomeTabLayer.fade,
@@ -117,13 +119,13 @@ extension _HomeTabBar on _HomeState {
                   // Owner 2026-12-07 (prototype): iOS 26+ shows Apple's
                   // system Liquid Glass bar; older iOS keeps this bar.
                   native: (context) => SizedBox(
-                    height: ResSize.h * 62,
                     child: ValueListenableBuilder<int>(
                       valueListenable: _tab,
                       builder: (context, tab, _) => NativeGlassTabBar(
                         selectedIndex: tab,
                         entries: entries,
                         fallback: todayBar,
+                        fallbackHeight: ResSize.h * 62,
                         // One bar-height source: the sheet stops and the
                         // tab pages' bottom room follow Apple's bar.
                         onMeasured: (h) {
