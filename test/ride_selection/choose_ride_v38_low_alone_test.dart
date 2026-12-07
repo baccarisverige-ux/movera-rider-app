@@ -36,7 +36,7 @@ void main() {
       final fade = tester.widget<FadeTransition>(
         find.ancestor(of: list, matching: find.byType(FadeTransition)).first,
       );
-      expect(fade.opacity.value, 0);
+      expect(fade.opacity.value, closeTo(0, 1e-9));
       // The chosen card is fully inside the sheet, above the footer.
       final fit = v38LowFit(tester);
       final sheetTop = tester

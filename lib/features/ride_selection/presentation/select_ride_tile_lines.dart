@@ -225,11 +225,30 @@ extension _SelectRideTileLines on _SelectRideState {
     );
   }
 
-  /// The line under the ride name. Job 7 idea 3 (owner 2026-12-05): with a
-  /// pickup ETA for a ride now, the plain arrival clock and then the green
-  /// "• 5 min" pill (EtaPill); otherwise today's text. The clock gives way
-  /// first on a narrow row; screen readers hear plain words.
-  Widget _timeLine(_RideOption ride) {
+  /// RIDER-CHOOSE-RIDE-V38 (Fable fix 2): the one place that decides what
+  /// a row's time shows; the text and the turning circle both read it.
+  /// Scheduled: the pickup time. Busy, a spent quote, live with no free
+  /// car or no minutes at all: none (the circle). Otherwise the live
+  /// reading's minutes when there is one, else the quote's.
+  _RowTime _rowTimeFor(_RideOption ride) {
+    if (_scheduledPickup != null) return _RowTime.scheduled(_timesFor(ride));
+    if (_busyFor(ride)) return const _RowTime.none(busy: true);
+    // A spent quote's ETA is never shown (Fable 2026-12-05).
+    if (!_selection.quoteIsFresh(ride.id)) {
+      return const _RowTime.none(busy: false);
+    }
+    // v0.18.204 (contract.json#livePickupEta): a live reading replaces the
+    // quote's minute; live with no free car: none.
+    final liveView = _liveEta.viewFor(ride.id);
+    final pickup = liveView != null ? liveView.minutes : _pickupMinutes(ride);
+    if (pickup == null) return const _RowTime.none(busy: false);
+    return _RowTime.minutes(pickup, _arrivalFor(ride, pickupMinutes: pickup));
+  }
+
+  /// The line under the ride name: plain grey "N min" (owner v38: "Time
+  /// color is bad put time first"), or the scheduled pickup time. The
+  /// clock is not on the row; screen readers hear plain words.
+  Widget _timeLine(_RideOption ride, _RowTime time) {
     // RIDER-CHOOSE-RIDE-V38 step 2: the meta line's 14 pt grey.
     final style = _text(
       14,
@@ -237,36 +256,21 @@ extension _SelectRideTileLines on _SelectRideState {
       weight: FontWeight.w400,
       height: 20 / 14,
     );
-    // A spent quote's ETA is never a pill (Fable 2026-12-05). The tile's
-    // price read (priceFor) already drops a spent quote earlier in this
-    // build; this does not lean on that order.
-    final fresh = _selection.quoteIsFresh(ride.id);
-    // v0.18.204 (contract.json#livePickupEta; Fable live ETA step 4): a live
-    // reading replaces the quote's minute (no flip-flop rule in the poller);
-    // live with no free car: today's text, no pill. Never on a booked ride.
-    final liveView = _scheduledPickup == null && fresh
-        ? _liveEta.viewFor(ride.id)
-        : null;
-    final pickup = _scheduledPickup == null && fresh
-        ? (liveView != null ? liveView.minutes : _pickupMinutes(ride))
-        : null;
-    final arrival = pickup == null
-        ? null
-        : _arrivalFor(ride, pickupMinutes: pickup);
-    if (pickup == null || arrival == null) {
+    final pickup = time.minutes;
+    if (pickup == null) {
       return Text(
-        _timesFor(ride),
+        time.scheduled ?? '',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: style,
       );
     }
     final l10n = context.l10n;
-    // RIDER-CHOOSE-RIDE-V38 (owner: "Time color is bad put time first"):
-    // plain grey "N min" as the mockup; the same minutes (live pickup ETA
-    // when there is one), no clock and no green pill on the row.
+    final arrival = time.arrival;
     return Semantics(
-      label: '${l10n.arriveBy(arrival)}, ${l10n.etaPickupInMin('$pickup')}',
+      label: arrival == null
+          ? l10n.etaPickupInMin('$pickup')
+          : '${l10n.arriveBy(arrival)}, ${l10n.etaPickupInMin('$pickup')}',
       excludeSemantics: true,
       child: Text(
         l10n.durMin('$pickup'),
@@ -277,4 +281,35 @@ extension _SelectRideTileLines on _SelectRideState {
       ),
     );
   }
+}
+
+/// What a row's time shows ([_SelectRideTileLines._rowTimeFor]).
+@immutable
+class _RowTime {
+  const _RowTime.minutes(int this.minutes, this.arrival)
+    : scheduled = null,
+      busy = false;
+  const _RowTime.none({required this.busy})
+    : minutes = null,
+      arrival = null,
+      scheduled = null;
+  const _RowTime.scheduled(String this.scheduled)
+    : minutes = null,
+      arrival = null,
+      busy = false;
+
+  /// "N min" (a ride now).
+  final int? minutes;
+
+  /// The arrival clock for screen readers, when the trip time is known.
+  final String? arrival;
+
+  /// The scheduled ride's time text.
+  final String? scheduled;
+
+  /// No time because the category is busy.
+  final bool busy;
+
+  /// The turning circle shows.
+  bool get none => minutes == null && scheduled == null;
 }

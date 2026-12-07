@@ -15,6 +15,34 @@ extension _SelectRideTopBar on _SelectRideState {
     if (_searchBarObstruction != before) unawaited(_fitRoute());
   }
 
+  /// Fable F: the LOW card's measured height; the low stop follows it, so
+  /// its green frame is never cut (a debt or fee line, large text). A sheet
+  /// resting at the low stop moves with it.
+  void _onLowCardHeight(double height) {
+    if (!mounted || height == _lowCardHeight) return;
+    _onLowStopPart(() => _lowCardHeight = height);
+  }
+
+  /// Fable risk: the footer's measured height (large text).
+  void _onFooterHeight(double height) {
+    if (!mounted || height == _footerMeasured) return;
+    _onLowStopPart(() => _footerMeasured = height);
+  }
+
+  /// A part of the low stop changed size: the stops follow, and a sheet
+  /// resting at the low stop stays on it.
+  void _onLowStopPart(VoidCallback change) {
+    final atLow = _sheetSlide.value < 0.01;
+    // ignore: invalid_use_of_protected_member
+    setState(change);
+    if (!atLow) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final media = _media;
+      if (!mounted || media == null || !_sheetController.isAttached) return;
+      _sheetController.jumpTo(_fractionOf(_minSheet(media), media));
+    });
+  }
+
   /// The "+" shows while the route has room for one more stop, and never
   /// while a booking is in flight (Fable review item 2).
   bool get _canAddStop {

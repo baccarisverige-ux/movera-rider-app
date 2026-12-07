@@ -378,6 +378,14 @@ class _SelectRideState extends State<SelectRide>
   /// True while a finger moves the sheet (web overlay waits for settle).
   bool _sheetDragging = false;
 
+  /// A drag on the fixed header, and where it started (0 low, 1 full).
+  bool _headerDragging = false;
+  double? _headerDragFrom;
+
+  /// Fable F / risk: the LOW card's and the footer's measured heights.
+  double? _lowCardHeight;
+  double? _footerMeasured;
+
   /// Rider job 3 (Fable step 2c): a finger is on the sheet. A drag of the
   /// ride list is the sheet's own (DraggableScrollableSheet); its stop is
   /// guessed from the first move after the finger lifts.
@@ -400,6 +408,10 @@ class _SelectRideState extends State<SelectRide>
   /// Fires when the sheet has not moved for a frame after a guessed lift.
   Timer? _sheetRest;
 
+  void _onPromotionChanged() {
+    if (mounted) setState(() {});
+  }
+
   /// The rider's promotion (admin panel), shown on top of the list.
   RiderPromotion? get _promotion => AppScope.instance.promotion.active;
 
@@ -409,6 +421,8 @@ class _SelectRideState extends State<SelectRide>
   @override
   void initState() {
     super.initState();
+    // Fable D: a promotion that arrives late shows its band at once.
+    AppScope.instance.promotion.addListener(_onPromotionChanged);
     _pickupAddress = widget.pickupAddress;
     _pickupPosition = widget.pickupPosition;
     unawaited(_refreshRoadRoute());
@@ -531,15 +545,6 @@ class _SelectRideState extends State<SelectRide>
   /// The "+" was tapped: one hand-back, one Plan your ride.
   bool _addStopAsked = false;
 
-  Future<void> _mountMapWhenRouteSettles() async {
-    final navigationBarrierWatch = Stopwatch()..start();
-    await waitForCurrentRouteToSettle(context);
-    navigationBarrierWatch.stop();
-    RouteTransitionMetrics.navigationBarrier(navigationBarrierWatch.elapsed);
-    if (!mounted) return;
-    setState(() => _mapReady = true);
-  }
-
   /// R3: never send "Current location" as the pickup name; use a dropped pin.
   String get _quotePickupLabel => isUnusablePickupLabel(_pickupAddress)
       ? droppedPinPickupAddress(_pickupPosition)
@@ -578,6 +583,7 @@ class _SelectRideState extends State<SelectRide>
 
   @override
   void dispose() {
+    AppScope.instance.promotion.removeListener(_onPromotionChanged);
     _zones.removeListener(_onZonesChanged);
     WidgetsBinding.instance.removeObserver(this);
     _glideTicker?.cancel();
@@ -669,12 +675,31 @@ class _SelectRideState extends State<SelectRide>
 
   /// The sheet's fixed top: the handle (22), the promotion line or the
   /// title, and the line under them.
+  // Kept (Rule 21): the v38 sheet has no title.
+  // ignore: unused_field
   static const double _titleHeight = 42;
   static const double _promotionLineHeight = 44;
+
+  /// RIDER-CHOOSE-RIDE-V38 (Fable fix 6): the live pulse stays off.
+  static const bool _livePulseOn = false;
+
+  /// Fable B: the handle row's height (its 44 pt touch area).
+  static const double _handleHeight = 44;
+
+  /// Fable D: how much of the promo band shows above the sheet.
+  static const double _promoBandShown = 28;
 
   /// Mirrors the sheet's position onto [_sheetSlide] (0 = low stop, 1 = full),
   /// which the list, the filters, the map framing and the web overlay follow.
   void _syncSheetSlide() {
+    // A stop resized during build (LOW card, debt line): follow after it.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncSheetSlide();
+      });
+      return;
+    }
     final media = _media;
     if (media == null || !_sheetController.isAttached) return;
     final minSheet = _minSheet(media);

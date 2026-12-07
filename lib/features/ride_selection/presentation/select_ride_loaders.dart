@@ -144,7 +144,11 @@ extension _SelectRideLoaders on _SelectRideState {
   /// browser, which is DOM work on top of the drag's own frame).
   void _onNearbyCars() {
     if (!mounted) return;
-    if (!_sheetDragging && !_mapParked) _carTick.value++;
+    // A finger down on the sheet counts from the touch (before the drag's
+    // slop is passed), so no tick lands just before the sheet moves.
+    if (!_sheetDragging && !_sheetFingerDown && !_mapParked) {
+      _carTick.value++;
+    }
     _glideTicker?.cancel();
     _glideTicker = Timer.periodic(const Duration(milliseconds: 80), (timer) {
       if (!mounted) {
@@ -157,7 +161,7 @@ extension _SelectRideLoaders on _SelectRideState {
         if (identical(_glideTicker, timer)) _glideTicker = null;
         return;
       }
-      if (_sheetDragging) return;
+      if (_sheetDragging || _sheetFingerDown) return;
       final still = !_nearby.gliding();
       _carTick.value++;
       if (still) {

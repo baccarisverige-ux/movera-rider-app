@@ -10,7 +10,11 @@ import 'package:http/testing.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
+import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
+import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 import 'package:movera_rider/features/promotions/domain/rider_promotion.dart';
 import 'package:movera_rider/features/ride_booking/data/catalog_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
@@ -152,3 +156,60 @@ Future<void> v38JumpTo(WidgetTester tester, String stop) async {
       .getRect(find.byKey(const ValueKey('select-ride-footer-drag')))
       .top,
 );
+
+/// Test-only demo quotes (never the app's): the catalog's prices with a
+/// [discountMinor] on every ride (the promo band and the crossed price),
+/// and a [debtMinor] wallet debt (the debt line), as a server could send.
+class V38DemoQuotes implements QuoteRepository {
+  V38DemoQuotes({this.discountMinor = 0, this.debtMinor = 0});
+
+  final int discountMinor;
+  final int debtMinor;
+  final CatalogQuoteRepository _inner = CatalogQuoteRepository();
+
+  @override
+  Future<RideQuote> quote({
+    required String rideType,
+    required int distanceMeters,
+    int? durationSeconds,
+    String? pickup,
+    String? destination,
+    GeoPoint? pickupPoint,
+    GeoPoint? destinationPoint,
+    List<RouteStop> stops = const <RouteStop>[],
+  }) async {
+    final q = await _inner.quote(
+      rideType: rideType,
+      distanceMeters: distanceMeters,
+      durationSeconds: durationSeconds,
+      pickup: pickup,
+      destination: destination,
+      pickupPoint: pickupPoint,
+      destinationPoint: destinationPoint,
+      stops: stops,
+    );
+    return RideQuote(
+      id: q.id,
+      rideType: q.rideType,
+      totalMinor: q.totalMinor,
+      currency: q.currency,
+      expiresAt: q.expiresAt,
+      baseMinor: q.baseMinor,
+      distanceMinor: q.distanceMinor,
+      timeMinor: q.timeMinor,
+      bookingFeeMinor: q.bookingFeeMinor,
+      surgeMinor: q.surgeMinor,
+      discountMinor: discountMinor,
+      outstandingFeeMinor: q.outstandingFeeMinor,
+      walletDebt: debtMinor > 0 ? Money(debtMinor, q.currency) : q.walletDebt,
+      signedPayload: q.signedPayload,
+      serverHeld: q.serverHeld,
+      pickupAt: q.pickupAt,
+      tripSeconds: q.tripSeconds,
+      tripMeters: q.tripMeters,
+      routePolyline: q.routePolyline,
+      pickupEtaSeconds: q.pickupEtaSeconds,
+      availability: q.availability,
+    );
+  }
+}

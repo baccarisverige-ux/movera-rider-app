@@ -125,6 +125,11 @@ void main() {
     });
   });
 
+  Finder circle(String id) =>
+      find.byKey(ValueKey('select-ride-no-time-spinner-$id'));
+  Finder spoken(String id) =>
+      find.byKey(ValueKey('select-ride-no-time-label-$id'));
+
   Future<void> open(
     WidgetTester tester,
     RideSelectionController selection,
@@ -150,20 +155,24 @@ void main() {
     }
   }
 
+  // RIDER-CHOOSE-RIDE-V38 (BUSY-SPINNER B, owner 2026-12-07; rewritten from
+  // the Busy pill): a busy category shows a turning circle and "min",
+  // spoken as the Busy text; the others keep plain "N min".
   testWidgets(
-    'a busy category shows the grey Busy pill instead of its time line; '
-    'the others keep "HH:MM · N min"',
+    'a busy category shows the turning circle, spoken "Busy"; the others '
+    'keep "N min"',
     (tester) async {
+      final semantics = tester.ensureSemantics();
       final selection = RideSelectionController(quotes: _Quotes({'xl'}));
       addTearDown(selection.dispose);
       await open(tester, selection);
-      expect(find.byKey(const ValueKey('busy-pill-xl')), findsOneWidget);
-      expect(find.text('Busy'), findsOneWidget);
-      // Job 7 idea 3: the others' time line is the clock and the ETA pill.
-      expect(find.textContaining(RegExp(r'^\d\d:\d\d$')), findsWidgets);
-      expect(find.byType(EtaPill), findsWidgets);
-      expect(find.byKey(const ValueKey('eta-pill-xl')), findsNothing);
+      expect(circle('xl'), findsOneWidget);
+      expect(tester.getSemantics(spoken('xl')).label, contains('Busy'));
+      expect(find.byKey(const ValueKey('busy-pill-xl')), findsNothing);
+      expect(find.textContaining(RegExp(r'^\d+ min$')), findsWidgets);
+      expect(find.byType(EtaPill), findsNothing);
       expect(find.byType(SnackBar), findsNothing);
+      semantics.dispose();
     },
   );
 
@@ -192,7 +201,7 @@ void main() {
     addTearDown(selection.dispose);
     selection.selectRide('economy', 0);
     await open(tester, selection);
-    expect(find.byKey(const ValueKey('busy-pill-economy')), findsOneWidget);
+    expect(circle('economy'), findsWidgets);
     expect(selection.selectedRideId, 'economy');
   });
 
@@ -247,12 +256,15 @@ void main() {
           },
         },
       });
+      final semantics = tester.ensureSemantics();
       final selection = RideSelectionController(quotes: _Quotes({'comfort'}));
       addTearDown(selection.dispose);
       await open(tester, selection);
-      expect(find.byKey(const ValueKey('busy-pill-comfort')), findsOneWidget);
-      expect(find.text('All taken'), findsOneWidget);
-      expect(find.text('Busy'), findsNothing);
+      expect(circle('comfort'), findsOneWidget);
+      final said = tester.getSemantics(spoken('comfort')).label;
+      expect(said, contains('All taken'));
+      expect(said, isNot(contains('Busy')));
+      semantics.dispose();
     });
   });
 
@@ -274,7 +286,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(quotes.calls, greaterThan(first), reason: 're-quoted');
-      expect(find.byKey(const ValueKey('busy-pill-comfort')), findsOneWidget);
+      expect(circle('comfort'), findsWidgets);
       expect(selection.selectedRideId, 'comfort');
       expect(find.byType(SnackBar), findsNothing);
     },

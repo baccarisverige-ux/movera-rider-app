@@ -16,9 +16,9 @@ extension _SelectRideTiles on _SelectRideState {
     // 0 at the middle → 1 at full: descriptions and badges.
     final detail = _sheetSlide.drive(_DetailReveal(mid));
     final selectedRide = _selectedRideOrNull;
-    final promotion = _promotion;
-    final entries = _listEntries;
-    return Column(
+    // Owner v38 (IMG_9651): no "Rides for you" / "Premium" headings.
+    final entries = _listEntries.where((e) => e.ride != null).toList();
+    final body = Column(
       children: [
         // Title, promotion and filters stay put while the rides scroll
         // under them; dragging here still moves the sheet.
@@ -42,10 +42,13 @@ extension _SelectRideTiles on _SelectRideState {
                   key: const ValueKey('select-ride-sheet-handle'),
                   behavior: HitTestBehavior.opaque,
                   onTap: () => _toggleSheet(media),
+                  // Fable B: a 44 pt touch area; the bar is drawn where it
+                  // was (centred in the top 22 pt).
                   child: SizedBox(
                     width: double.infinity,
-                    height: 22,
-                    child: Center(
+                    height: _SelectRideState._handleHeight,
+                    child: Align(
+                      alignment: const Alignment(0, -0.5),
                       child: Container(
                         width: 38,
                         height: 4,
@@ -58,31 +61,13 @@ extension _SelectRideTiles on _SelectRideState {
                   ),
                 ),
               ),
-              // Owner round 2: a teal "promotion applied" line like the
-              // other ride apps; without one, the title.
-              if (promotion != null)
-                _promotionLine(promotion)
-              else
-                SizedBox(
-                  height: _SelectRideState._titleHeight,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 16, 6),
-                    // The title as before; once the busy retries ran
-                    // out, "Try again" beside it (R1).
-                    child: _selection.busyRetry.gaveUp
-                        ? Row(
-                            children: [
-                              Expanded(child: _titleText()),
-                              _busyRetryButton(),
-                            ],
-                          )
-                        : _titleText(),
-                  ),
-                ),
-              const Divider(
-                height: 1,
-                thickness: 1,
-                color: _SelectRideState._line,
+              // The screen's name stays a heading for screen readers only.
+              Semantics(
+                key: const ValueKey('select-ride-screen-heading'),
+                container: true,
+                header: true,
+                label: context.l10n.chooseYourRide,
+                child: const SizedBox(width: double.infinity, height: 0.01),
               ),
             ],
           ),
@@ -103,19 +88,14 @@ extension _SelectRideTiles on _SelectRideState {
                   ),
                   itemCount: entries.length,
                   itemBuilder: (context, index) {
-                    final entry = entries[index];
-                    final ride = entry.ride;
-                    if (ride != null) {
-                      return _rideTile(
-                        ride,
-                        detail: detail,
-                        divider: _dividerAbove(entries, index),
-                      );
-                    }
-                    return _groupHeading(
-                      entry.heading!,
+                    return _rideTile(
+                      entries[index].ride!,
                       detail: detail,
-                      first: index == 0,
+                      divider: _dividerAbove(entries, index),
+                      // Owner v38 ("Same distance between cars except
+                      // first"): every card after the first keeps a badge
+                      // row's room at FULL, badge or not.
+                      badgeSlot: index > 0,
                     );
                   },
                 ),
@@ -150,12 +130,15 @@ extension _SelectRideTiles on _SelectRideState {
                       onVerticalDragEnd: (d) => _onHeaderDragEnd(d, media),
                       child: ColoredBox(
                         color: Colors.white,
-                        // Owner v38: at LOW the chosen card as at FULL,
-                        // without its badge row.
-                        child: _rideTile(
-                          selectedRide,
-                          detail: const AlwaysStoppedAnimation<double>(1),
-                          lowCard: true,
+                        // Owner v38 (mockup-middle-like-low-3stops): at LOW
+                        // the card shows its description, no badge row.
+                        child: _BarHeightProbe(
+                          onHeight: _onLowCardHeight,
+                          child: _rideTile(
+                            selectedRide,
+                            detail: const AlwaysStoppedAnimation<double>(0),
+                            lowCard: true,
+                          ),
                         ),
                       ),
                     ),
@@ -164,6 +147,24 @@ extension _SelectRideTiles on _SelectRideState {
             ],
           ),
         ),
+      ],
+    );
+    return Stack(
+      children: [
+        Positioned.fill(child: body),
+        // Fable A: when the busy retries ran out (R1), "Try again" sits at
+        // the right end of the handle row (44 pt to tap), above the handle
+        // area; the sheet keeps its height.
+        if (_selection.busyRetry.gaveUp)
+          Positioned(
+            top: 0,
+            right: 8,
+            height: 44,
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: SizedBox(height: 44, child: _busyRetryButton()),
+            ),
+          ),
       ],
     );
   }
@@ -184,6 +185,8 @@ extension _SelectRideTiles on _SelectRideState {
   }
 
   /// "30 % promotion applied ⓘ" in teal; tap for the details.
+  // Kept (Rule 21): v38 shows the black promo band instead.
+  // ignore: unused_element
   Widget _promotionLine(RiderPromotion promotion) {
     final line = Semantics(
       button: true,
@@ -245,6 +248,8 @@ extension _SelectRideTiles on _SelectRideState {
   }
 
   /// "Rides for you" / "Premium": shown once the sheet is fully up.
+  // Kept (Rule 21): v38 has no headings on this sheet.
+  // ignore: unused_element
   Widget _groupHeading(
     String text, {
     required Animation<double> detail,
@@ -315,6 +320,7 @@ extension _SelectRideTiles on _SelectRideState {
     required Animation<double> detail,
     bool divider = false,
     bool lowCard = false,
+    bool badgeSlot = false,
   }) {
     final selected = ride.id == _selection.selectedRideId;
     final price = _priceFor(ride);
@@ -361,6 +367,7 @@ extension _SelectRideTiles on _SelectRideState {
                       child: _rideTexts(
                         detail,
                         lowCard,
+                        badgeSlot,
                         ride,
                         selected,
                         price,
@@ -393,6 +400,7 @@ extension _SelectRideTiles on _SelectRideState {
   Widget _rideTexts(
     Animation<double> detail,
     bool lowCard,
+    bool badgeSlot,
     _RideOption ride,
     bool selected,
     double price,
@@ -490,32 +498,37 @@ extension _SelectRideTiles on _SelectRideState {
           _outstandingFeeLine(ride, fee),
         if (_selection.quoteDebtFor(ride.id) case final debt?)
           _quoteDebtLine(ride, debt),
-        // Description and tag come in as the sheet opens fully (as today).
-        _SelectRideState._reveal(
-          detail,
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                ride.note,
-                key: ValueKey('select-ride-note-${ride.id}'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: _text(
-                  14,
-                  color: _v38Grey,
-                  weight: FontWeight.w400,
-                  height: 20 / 14,
-                ),
-              ),
-              // Owner v38: no badge row on the LOW card.
-              if (ride.badge != null && !lowCard) ...[
-                const SizedBox(height: 7),
-                _tagPill(ride),
-              ],
-            ],
+        // Owner v38 (mockup-middle-like-low-3stops): the description at
+        // every stop; only the badge row comes in towards FULL.
+        Text(
+          ride.note,
+          key: ValueKey('select-ride-note-${ride.id}'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: _text(
+            14,
+            color: _v38Grey,
+            weight: FontWeight.w400,
+            height: 20 / 14,
           ),
         ),
+        if (!lowCard && (ride.badge != null || badgeSlot))
+          _SelectRideState._reveal(
+            detail,
+            Padding(
+              padding: const EdgeInsets.only(top: 7),
+              child: ride.badge != null
+                  ? _tagPill(ride)
+                  : Visibility(
+                      key: ValueKey('select-ride-badge-slot-${ride.id}'),
+                      visible: false,
+                      maintainSize: true,
+                      maintainAnimation: true,
+                      maintainState: true,
+                      child: _tagPillBox('\u00A0', star: true),
+                    ),
+            ),
+          ),
       ],
     );
   }
@@ -525,17 +538,23 @@ extension _SelectRideTiles on _SelectRideState {
   /// booked now with no time (busy, or no ETA yet) shows a small turning
   /// circle in place of the number, then "min".
   Widget _metaLine(_RideOption ride) {
-    final noTime =
-        _scheduledPickup == null &&
-        (_busyFor(ride) || _pickupMinutes(ride) == null);
-    final hasTime = noTime || _timesFor(ride).isNotEmpty;
+    final time = _rowTimeFor(ride);
+    final noTime = time.none;
+    final hasTime =
+        noTime || (time.scheduled ?? '').isNotEmpty || time.minutes != null;
     return Row(
       key: ValueKey('select-ride-meta-${ride.id}'),
       children: [
+        // Fable risk (320 pt, text 2.0): the parts shrink, never overflow.
         if (noTime)
-          _noTimeMinutes(ride)
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: _noTimeMinutes(ride, busy: time.busy),
+            ),
+          )
         else if (hasTime)
-          Flexible(child: _timeLine(ride)),
+          Flexible(child: _timeLine(ride, time)),
         if (hasTime)
           Padding(
             key: ValueKey('select-ride-meta-dot-${ride.id}'),
@@ -545,24 +564,40 @@ extension _SelectRideTiles on _SelectRideState {
               style: _text(12, weight: FontWeight.w400, color: _v38Dot),
             ),
           ),
-        Padding(
-          padding: const EdgeInsets.only(right: 4),
-          child: Icon(
-            Icons.person_rounded,
-            key: ValueKey('select-ride-meta-person-${ride.id}'),
-            size: 15,
-            color: _v38Blue,
-          ),
-        ),
-        Text(
-          '${ride.seats}',
-          key: ValueKey('select-ride-meta-seats-${ride.id}'),
-          maxLines: 1,
-          style: _text(
-            14,
-            weight: FontWeight.w400,
-            color: _v38Number,
-            height: 20 / 14,
+        // Fable a11y: spoken "4 seats", not "4".
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Semantics(
+              key: ValueKey('select-ride-meta-seats-label-${ride.id}'),
+              label: context.l10n.rideSeatsSpoken(ride.seats),
+              excludeSemantics: true,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Icon(
+                      Icons.person_rounded,
+                      key: ValueKey('select-ride-meta-person-${ride.id}'),
+                      size: 15,
+                      color: _v38Blue,
+                    ),
+                  ),
+                  Text(
+                    '${ride.seats}',
+                    key: ValueKey('select-ride-meta-seats-${ride.id}'),
+                    maxLines: 1,
+                    style: _text(
+                      14,
+                      weight: FontWeight.w400,
+                      color: _v38Number,
+                      height: 20 / 14,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ],
@@ -570,8 +605,25 @@ extension _SelectRideTiles on _SelectRideState {
   }
 
   /// The turning circle + "min" of a ride with no time (BUSY-SPINNER B).
-  Widget _noTimeMinutes(_RideOption ride) {
+  /// Fable fix 3: screen readers hear the admin Busy text when [busy],
+  /// else "Finding time".
+  Widget _noTimeMinutes(_RideOption ride, {required bool busy}) {
     final minText = context.l10n.durMin('').trim();
+    final label = busy
+        ? (_zoneConfig?.busyLabel.textIn(
+                Localizations.localeOf(context).languageCode,
+              ) ??
+              context.l10n.busyCategoryPill)
+        : context.l10n.rideTimeFinding;
+    return Semantics(
+      key: ValueKey('select-ride-no-time-label-${ride.id}'),
+      label: label,
+      excludeSemantics: true,
+      child: _noTimeRow(ride, minText),
+    );
+  }
+
+  Widget _noTimeRow(_RideOption ride, String minText) {
     return Row(
       key: ValueKey('select-ride-no-time-${ride.id}'),
       mainAxisSize: MainAxisSize.min,
@@ -604,9 +656,15 @@ extension _SelectRideTiles on _SelectRideState {
   }
 
   /// v38: a grey pill (Recommended with a small star, the others plain).
-  Widget _tagPill(_RideOption ride) {
+  Widget _tagPill(_RideOption ride) => _tagPillBox(
+    ride.badge!,
+    star: ride.badgeKey == 'RECOMMENDED',
+    key: ValueKey('select-ride-tag-${ride.id}'),
+  );
+
+  Widget _tagPillBox(String text, {required bool star, Key? key}) {
     return Container(
-      key: ValueKey('select-ride-tag-${ride.id}'),
+      key: key,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: _v38PillFill,
@@ -615,13 +673,13 @@ extension _SelectRideTiles on _SelectRideState {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (ride.badgeKey == 'RECOMMENDED') ...[
+          if (star) ...[
             const Icon(Icons.star_rounded, size: 14, color: _v38PillInk),
             const SizedBox(width: 5),
           ],
           Flexible(
             child: Text(
-              ride.badge!,
+              text,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: _text(11, weight: FontWeight.w600, color: _v38PillInk),

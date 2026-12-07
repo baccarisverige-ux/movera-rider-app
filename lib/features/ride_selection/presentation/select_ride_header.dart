@@ -161,6 +161,8 @@ extension _SelectRideHeader on _SelectRideState {
   );
 
   /// "Choose your ride", left-aligned on one line.
+  // Kept (Rule 21): the v38 sheet has no title.
+  // ignore: unused_element
   Widget _titleText() => Align(
     alignment: Alignment.centerLeft,
     child: Text(

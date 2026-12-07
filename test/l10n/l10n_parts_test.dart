@@ -133,18 +133,19 @@ void main() {
     // texts of the old Movera Park game (deleted, owner asked).
     // v0.18.205 guest booking (owner 2026-12-06, mockup v8): + the
     // guest_booking area (11 texts); #759 round 2: + chooseOnMapBar (search).
+    // RIDER-CHOOSE-RIDE-V38 (Fable): + rideTimeFinding, rideSeatsSpoken.
     const before = {
       'en': (
-        '92014edd194ac535bd2651e94b31149142475fcf79ce43db1337936eb4beea0d',
-        2702,
+        'f4cf9f09a7d4166616dacd9d8418d986264e68f2a21ae8ee22e490e70eaaf72f',
+        2706,
       ),
       'fr': (
-        '104d1fd1b01242b3cb522217a8cd577e9e8b34ef4e64b810c11989b104f8f2cd',
-        2008,
+        '62b1f2bf768411dd67578844de8ee4e4bbb1a3fbdef0bad511688e8aa7b3bde8',
+        2010,
       ),
       'sv': (
-        '2052b745c0fe8e03a7e9150bce17219c1af9954095c5279de9defb7d344c4129',
-        2008,
+        '75928885738ab67a1e8549348e0a201451d27fccd7628bf801a86aeae1f2151e',
+        2010,
       ),
     };
     for (final lang in _langs) {
