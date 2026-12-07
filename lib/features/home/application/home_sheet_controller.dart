@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
+import 'package:movera_rider/features/home/application/home_sheet_release.dart';
 import 'package:smooth_sheets/smooth_sheets.dart';
 
 /// Owns Home sheet motion.
@@ -20,6 +20,7 @@ class HomeSheetController {
     double Function()? mid2Pixels,
     double Function()? fullPixels,
     this.beforeMove,
+    this.reduceMotion,
   }) : _controller = controller,
        _minPixels = minPixels,
        _midPixels = midPixels,
@@ -36,8 +37,22 @@ class HomeSheetController {
   /// the move wins).
   final VoidCallback? beforeMove;
 
-  /// The sheet's stops, low to full.
+  /// True while the rider asked for reduced motion: a programmatic move
+  /// jumps (1 ms) instead of springing.
+  final bool Function()? reduceMotion;
+
+  /// The sheet's three rests (owner 2026-12-07, "Keep exactly these 3"):
+  /// low, the high stop (top about 312 pt) and full. The old middle stop
+  /// (_midPixels) is no longer a rest; it stays a number for the links.
   List<double> get stops => [
+    _minPixels(),
+    if (_mid2Pixels != null) _mid2Pixels() else _midPixels(),
+    if (_fullPixels != null) _fullPixels(),
+  ];
+
+  /// Unused since the 3 rests (kept under Rule 21): the old four stops,
+  /// low, middle, high and full.
+  List<double> get legacyStops => [
     _minPixels(),
     _midPixels(),
     if (_mid2Pixels != null) _mid2Pixels(),
@@ -53,12 +68,17 @@ class HomeSheetController {
 
   Future<void> animateTo(
     SheetOffset target, {
-    Duration duration = MoveraDurations.large,
-    Curve curve = MoveraCurves.open,
+    Duration duration = HomeSheetMotion.duration,
+    Curve curve = const HomeSpringCurve(),
   }) async {
     if (!_controller.hasClient) return;
     beforeMove?.call();
-    await _controller.animateTo(target, duration: duration, curve: curve);
+    final reduced = reduceMotion?.call() ?? false;
+    await _controller.animateTo(
+      target,
+      duration: reduced ? const Duration(milliseconds: 1) : duration,
+      curve: reduced ? Curves.linear : curve,
+    );
   }
 
   Future<void> open() => animateTo(const SheetOffset(1));
@@ -83,12 +103,7 @@ class HomeSheetController {
         : min;
     for (final stop in stops.reversed) {
       if (stop < offset - 1.5) {
-        unawaited(
-          animateTo(
-            SheetOffset.absolute(stop),
-            duration: MoveraDurations.large,
-          ),
-        );
+        unawaited(animateTo(SheetOffset.absolute(stop)));
         return;
       }
     }
@@ -102,12 +117,7 @@ class HomeSheetController {
         : min;
     for (final stop in stops) {
       if (stop > offset + 1.5) {
-        unawaited(
-          animateTo(
-            SheetOffset.absolute(stop),
-            duration: MoveraDurations.large,
-          ),
-        );
+        unawaited(animateTo(SheetOffset.absolute(stop)));
         return;
       }
     }

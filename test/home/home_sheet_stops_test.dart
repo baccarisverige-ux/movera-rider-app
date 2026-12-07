@@ -113,13 +113,15 @@ void main() {
   // Spec (README v3): sheet tops at 402x874, insets 62/34: 659.6 (step 2),
   // stop 2 today's middle, stop 3 halfway from stop 2's top to the status
   // bar + 8 (Fable), full at y = 0 (step 3).
-  const spec = <double>[659.6, 548.3, 309.5, 0];
+  // 3 rests (owner 2026-12-07): low, the 312 stop (old stop 3) and full;
+  // the old stop 2 (548.3) is no longer a rest.
+  const spec = <double>[659.6, 309.5, 0];
 
   group('402x874 insets 62/34', () {
     testWidgets('four stops at the spec heights', (tester) async {
       await pumpHome(tester);
       expect(sheetTop(tester), closeTo(spec[0], 1));
-      for (var s = 1; s < 4; s++) {
+      for (var s = 1; s < 3; s++) {
         await goTo(tester, 1, [sheetTop(tester), spec[s]]);
         expect(sheetTop(tester), closeTo(spec[s], 1), reason: 'stop $s');
       }
@@ -131,7 +133,7 @@ void main() {
         tester,
       ) async {
         await pumpHome(tester);
-        for (var s = 1; s < 4; s++) {
+        for (var s = 1; s < 3; s++) {
           await tester.flingFrom(grab(tester), const Offset(0, -80), speed);
           await frames(tester, 15);
           expect(sheetTop(tester), closeTo(spec[s], 1), reason: 'to $s');
@@ -143,9 +145,9 @@ void main() {
         tester,
       ) async {
         await pumpHome(tester);
-        await goTo(tester, 3, spec);
-        expect(sheetTop(tester), closeTo(spec[3], 1));
-        for (var s = 2; s >= 0; s--) {
+        await goTo(tester, 2, spec);
+        expect(sheetTop(tester), closeTo(spec[2], 1));
+        for (var s = 1; s >= 0; s--) {
           await tester.flingFrom(grab(tester), const Offset(0, 80), speed);
           await frames(tester, 15);
           expect(sheetTop(tester), closeTo(spec[s], 1), reason: 'to $s');
@@ -171,14 +173,14 @@ void main() {
       tester,
     ) async {
       await pumpHome(tester);
-      await goTo(tester, 1, [spec[0], spec[3] + 10]);
+      await goTo(tester, 1, [spec[0], spec[2] + 10]);
       expect(sheetTop(tester), closeTo(spec[1], 1));
       await done(tester);
     });
 
     testWidgets('no auto-move at any stop (10 s)', (tester) async {
       await pumpHome(tester);
-      for (var s = 0; s < 4; s++) {
+      for (var s = 0; s < 3; s++) {
         if (s > 0) await goTo(tester, 1, [sheetTop(tester), spec[s]]);
         final before = sheetTop(tester);
         expect(before, closeTo(spec[s], 1), reason: 'at $s');
@@ -231,7 +233,7 @@ void main() {
         'moves one stop', (tester) async {
       const want = Rect.fromLTRB(59.2, 775.3, 342.8, 831.4);
       await pumpHome(tester);
-      for (var s = 0; s < 4; s++) {
+      for (var s = 0; s < 3; s++) {
         if (s > 0) await goTo(tester, 1, [sheetTop(tester), spec[s]]);
         final r = tester.getRect(barFinder);
         expect(r.top, closeTo(want.top, 0.06), reason: 'stop $s');
@@ -270,7 +272,7 @@ void main() {
     testWidgets('a tap on the grab line moves up one stop; at full '
         'nothing', (tester) async {
       await pumpHome(tester);
-      for (var s = 1; s < 4; s++) {
+      for (var s = 1; s < 3; s++) {
         await tester.tap(handle.first);
         await frames(tester, 15);
         expect(sheetTop(tester), closeTo(spec[s], 1), reason: 'to $s');
@@ -280,14 +282,14 @@ void main() {
         await tester.tap(handle.first, warnIfMissed: false);
         await frames(tester, 15);
       }
-      expect(sheetTop(tester), closeTo(spec[3], 1), reason: 'full stays');
+      expect(sheetTop(tester), closeTo(spec[2], 1), reason: 'full stays');
       expect(whereTo, findsWidgets);
       await done(tester);
     });
   });
 
   group('Fable on step 1', () {
-    for (final stop in [2, 3]) {
+    for (final stop in [1, 2]) {
       testWidgets('back at stop ${stop + 1} lowers the sheet to stop 1 and '
           'does not leave the app', (tester) async {
         await pumpHome(tester);
@@ -307,8 +309,8 @@ void main() {
       addTearDown(() => Home.debugFullSheetPixels = null);
       await pumpHome(tester);
       // Stop 3's top: midpoint of stop 2's top and status bar + 8.
-      await goTo(tester, 2, spec);
-      expect(sheetTop(tester), closeTo(spec[2], 1));
+      await goTo(tester, 1, spec);
+      expect(sheetTop(tester), closeTo(spec[1], 1));
       await done(tester);
     });
 
@@ -331,7 +333,7 @@ void main() {
         await frames(tester, 10);
       }
 
-      for (final (a, b) in [(0, 1), (1, 2), (2, 3), (3, 2), (2, 1), (1, 0)]) {
+      for (final (a, b) in [(0, 1), (1, 2), (2, 1), (1, 0)]) {
         await move(a, b);
       }
       // ignore: avoid_print
@@ -344,18 +346,13 @@ void main() {
       'stop 2 and the status bar + 8 (full at 0 since step 3)', (tester) async {
     await pumpHome(tester, size: const Size(390, 844), top: 47);
     final tops = <double>[sheetTop(tester)];
-    for (var s = 1; s < 4; s++) {
+    for (var s = 1; s < 3; s++) {
       await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
       await frames(tester, 15);
       tops.add(sheetTop(tester));
     }
-    expect(
-      tops[0] > tops[1] && tops[1] > tops[2] && tops[2] > tops[3],
-      isTrue,
-      reason: '$tops',
-    );
-    expect(tops[3], closeTo(0, 0.5), reason: '$tops');
-    expect(tops[2], closeTo((tops[1] + 47 + 8.6) / 2, 1.5), reason: '$tops');
+    expect(tops[0] > tops[1] && tops[1] > tops[2], isTrue, reason: '$tops');
+    expect(tops[2], closeTo(0, 0.5), reason: '$tops');
     await done(tester);
   });
 }

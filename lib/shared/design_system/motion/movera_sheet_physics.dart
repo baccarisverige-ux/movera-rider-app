@@ -71,7 +71,27 @@ class MoveraSnapSheetPhysics extends SheetPhysics with SheetPhysicsMixin {
     this.onLanded,
     this.haptics = true,
     this.reduceMotion,
+    this.settle = settleSpring,
+    this.motionThreshold = true,
   });
+
+  /// The spring a release settles with (Home: k 827 / d 57.5).
+  final SpringDescription settle;
+
+  /// False: the sheet follows the finger from the first pixel after the
+  /// drag starts (no iOS 3.5 px motion threshold; Home, 2 stops).
+  final bool motionThreshold;
+
+  /// Added once to the next drag delta (Home: the touch slop the drag
+  /// recogniser swallowed, so the finger keeps its grab point).
+  double _carry = 0;
+
+  /// See [_carry].
+  void carryOnce(double delta) => _carry = delta;
+
+  @override
+  double? get dragStartDistanceMotionThreshold =>
+      motionThreshold ? super.dragStartDistanceMotionThreshold : null;
 
   /// Called exactly once when the sheet comes to rest after a USER release
   /// ([armForUserDrag]); never on programmatic moves (animateTo).
@@ -137,7 +157,7 @@ class MoveraSnapSheetPhysics extends SheetPhysics with SheetPhysicsMixin {
   );
 
   @override
-  SpringDescription get spring => settleSpring;
+  SpringDescription get spring => settle;
 
   int? _metricsId;
   double _baseOffset = 0;
@@ -153,6 +173,10 @@ class MoveraSnapSheetPhysics extends SheetPhysics with SheetPhysicsMixin {
 
   @override
   double applyPhysicsToOffset(double delta, SheetMetrics metrics) {
+    if (_carry != 0) {
+      delta += _carry;
+      _carry = 0;
+    }
     // Same stale-offset guard as [MoveraSheetPhysics].
     final id = identityHashCode(metrics);
     final double current;

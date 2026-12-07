@@ -114,8 +114,8 @@ extension _HomeMapControls on _HomeState {
 
   Future<void> _animateHomeSheetTo(
     SheetOffset target, {
-    Duration duration = MoveraDurations.large,
-    Curve curve = MoveraCurves.open,
+    Duration duration = HomeSheetMotion.duration,
+    Curve curve = const HomeSpringCurve(),
   }) => _sheetCtl.animateTo(target, duration: duration, curve: curve);
 
   /// Selects a bottom tab (owner 2026-12-04, one still bar; Fable step 5).
