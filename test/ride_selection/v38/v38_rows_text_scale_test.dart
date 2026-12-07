@@ -58,8 +58,14 @@ void main() {
       );
       expect(
         r.top,
-        greaterThanOrEqualTo(t.getRect(find.byKey(kHandle)).bottom - 0.5),
-        reason: 'card under the handle',
+        // Sheet top + the 22 pt visible handle row (not the 44 pt hit area).
+        greaterThanOrEqualTo(568 - v38SheetPixels(t) + v38HandleRow - 0.5),
+        reason: 'card under the 22 pt handle row',
+      );
+      expect(
+        t.getRect(v38HandleBar.first).bottom,
+        lessThanOrEqualTo(r.top + 0.5),
+        reason: 'the grey bar does not overlap the card',
       );
       for (final key in [
         'select-ride-title-economy',

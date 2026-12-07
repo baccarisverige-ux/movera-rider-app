@@ -44,12 +44,19 @@ void main() {
         expect(card, findsOneWidget);
         final r = t.getRect(card);
         final footerTop = t.getRect(find.byKey(kFooter)).top;
-        final handle = t.getRect(find.byKey(kHandle));
+        // The visible handle row is 22 pt; the 44 pt hit area overlaps the
+        // card's top padding on purpose (owner option a).
+        final handleRowBottom = size.height - v38SheetPixels(t) + v38HandleRow;
         expect(r.bottom + 12, closeTo(footerTop, 0.5), reason: '12 pt gap');
         expect(
           r.top,
-          greaterThanOrEqualTo(handle.bottom - 0.5),
-          reason: 'frame top under the sheet top, not cut',
+          greaterThanOrEqualTo(handleRowBottom - 0.5),
+          reason: 'frame top under the 22 pt handle row, not cut',
+        );
+        expect(
+          t.getRect(v38HandleBar.first).bottom,
+          lessThanOrEqualTo(r.top + 0.5),
+          reason: 'the grey bar does not overlap the card',
         );
         expect(r.left, greaterThanOrEqualTo(0));
         expect(r.right, lessThanOrEqualTo(size.width));

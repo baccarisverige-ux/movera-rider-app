@@ -102,6 +102,48 @@ void main() {
     });
   }
 
+  testWidgets('a tap on the first card just below the 44 pt layer chooses '
+      'the ride', (t) async {
+    final semantics = t.ensureSemantics();
+    await pumpV38(t);
+    await v38JumpTo(t, 'middle');
+    final layer = t.getRect(handle);
+    final ids = v38CardIds(t);
+    final first = ids.first;
+    // Choose another ride first, so the tap has to change the choice.
+    await t.tap(v38Tile(ids[1]).first);
+    await v38Frames(t, 3);
+    final card = t.getRect(v38Card(first).first);
+    expect(card.top, lessThan(layer.bottom), reason: 'the layer overlaps it');
+    final px = v38SheetPixels(t);
+    await t.tapAt(Offset(card.center.dx, layer.bottom + 2));
+    await v38Frames(t, 10);
+    expect(
+      t
+          .getSemantics(v38Tile(first).first)
+          .getSemanticsData()
+          .flagsCollection
+          .isSelected
+          .toBoolOrNull(),
+      isTrue,
+      reason: 'the first card is chosen',
+    );
+    expect(v38SheetPixels(t), closeTo(px, 1), reason: 'sheet not toggled');
+    semantics.dispose();
+    await v38Close(t);
+  });
+
+  testWidgets('a tap inside the 44 pt layer (over the card padding) toggles '
+      'the sheet', (t) async {
+    await pumpV38(t);
+    await v38JumpTo(t, 'middle');
+    final layer = t.getRect(handle);
+    await t.tapAt(Offset(layer.center.dx, layer.bottom - 3));
+    await v38Frames(t, 10);
+    expect(v38SheetPixels(t), closeTo(stopPx(t, 'full'), 1));
+    await v38Close(t);
+  });
+
   testWidgets('reduce motion: the snap takes 0 ms', (t) async {
     await pumpV38(t, reduceMotion: true);
     await v38JumpTo(t, 'middle');

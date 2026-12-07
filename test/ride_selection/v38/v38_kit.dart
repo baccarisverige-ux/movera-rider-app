@@ -86,6 +86,17 @@ class V38Quotes implements QuoteRepository {
   }
 }
 
+/// The visible handle row (owner option a): 22 pt. The 44 pt touch area
+/// keyed [kHandle] overlaps the first card's top padding on purpose.
+const double v38HandleRow = 22;
+
+/// The 38x4 grey handle bar.
+final v38HandleBar = find.byWidgetPredicate(
+  (w) =>
+      w is Container &&
+      w.constraints == const BoxConstraints.tightFor(width: 38, height: 4),
+);
+
 const kHandle = ValueKey('select-ride-sheet-handle');
 const kPromo = ValueKey('select-ride-promotion-line');
 const kFooter = ValueKey('select-ride-footer-drag');
