@@ -11,6 +11,7 @@ class _RideOption {
     required this.price,
     required this.seats,
     this.badge,
+    this.badgeKey,
     this.glyph,
     this.glyphKey,
     this.currency = Money.defaultCurrency,
@@ -28,6 +29,10 @@ class _RideOption {
   final String currency;
   final int seats;
   final String? badge;
+
+  /// The catalog's badge key ('RECOMMENDED', ...); v38 step 2 draws a
+  /// star in the Recommended pill.
+  final String? badgeKey;
   final IconData? glyph;
 
   /// The catalog's glyph key ([RidePicture] picks what stands beside the car).

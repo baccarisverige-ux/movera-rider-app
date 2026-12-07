@@ -112,6 +112,31 @@ class _Quotes implements QuoteRepository {
   }
 }
 
+/// RIDER-CHOOSE-RIDE-V38 (owner 2026-12-07: "Time color is bad put time
+/// first screen not like other"): the rows show plain grey "N min", no
+/// green pill and no clock. These row-pill tests are kept (Rule 21) but
+/// skipped; the EtaPill widget tests still run.
+const _v38RowPillTests = <String>[
+  // Skip reason: owner OK 2026-12-07: pill look retired in v38 (the
+  // crossfade of the pill's digits, the still dot, the dot with reduce
+  // motion). Kept in the code (Rule 21). testWidgets takes only a bool
+  // skip, so the reason is written here.
+  'reduce motion: the minutes crossfade',
+  'the pill is not live',
+  'reduce motion: live, but the dot',
+];
+
+void _testWidgets(
+  String description,
+  WidgetTesterCallback callback, {
+  Timeout? timeout,
+}) => testWidgets(
+  description,
+  callback,
+  timeout: timeout,
+  skip: _v38RowPillTests.any(description.contains),
+);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -126,6 +151,13 @@ void main() {
   final tile = find.byKey(const ValueKey('select-ride-tile-economy'));
   Finder inTile(Finder f) => find.descendant(of: tile, matching: f);
   final pill = find.byKey(const ValueKey('eta-pill-economy'));
+  final minutes = find.byKey(const ValueKey('select-ride-minutes-economy'));
+  final noTime = find.byKey(
+    const ValueKey('select-ride-no-time-spinner-economy'),
+  );
+  final noTimeLabel = find.byKey(
+    const ValueKey('select-ride-no-time-label-economy'),
+  );
 
   String clock(int minutes) {
     final at = DateTime.now().add(Duration(minutes: minutes));
@@ -200,53 +232,34 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   }
 
-  testWidgets('a pickup ETA: the plain clock, then the "• 5 min" pill', (
+  // RIDER-CHOOSE-RIDE-V38 (rewritten from the pill test): plain grey
+  // "5 min", no arrival clock and no pill on the row.
+  _testWidgets('a pickup ETA: plain grey "5 min", no clock, no pill', (
     tester,
   ) async {
     await open(tester);
-    expect(pill, findsOneWidget);
-    expect(inTile(find.text(clock(5 + 12))), findsOneWidget);
-    expect(
-      find.descendant(of: pill, matching: find.text('5 min')),
-      findsOneWidget,
-    );
-    // The mockup: #E8F6EE fill, fully rounded; a still #1E9E5A dot.
-    final box = tester.widget<DecoratedBox>(
-      find.descendant(of: pill, matching: find.byType(DecoratedBox)).first,
-    );
-    final decoration = box.decoration as BoxDecoration;
-    expect(decoration.color, const Color(0xFFE8F6EE));
-    final dot = find.byKey(const ValueKey('eta-pill-dot'));
-    expect(find.descendant(of: pill, matching: dot), findsOneWidget);
-    expect(
-      tester.getSize(find.descendant(of: pill, matching: dot)),
-      const Size(6, 6),
-    );
-    final text = tester.widget<Text>(
-      find.descendant(of: pill, matching: find.text('5 min')),
-    );
-    expect(text.style?.color, const Color(0xFF13703F));
-    expect(text.style?.fontWeight, FontWeight.w600);
-    // Still: no frames scheduled by the pill once settled.
-    await tester.pump(const Duration(seconds: 1));
-    expect(
-      find.descendant(of: pill, matching: find.byType(AnimatedBuilder)),
-      findsNothing,
-    );
-    expect(EtaPill.tint, const Color(0xFFE8F6EE));
-    expect(EtaPill.dotColor, const Color(0xFF1E9E5A));
+    expect(pill, findsNothing);
+    expect(inTile(find.text(clock(5 + 12))), findsNothing);
+    final text = tester.widget<Text>(minutes);
+    expect(text.data, '5 min');
+    expect(text.style?.color, const Color(0xFF6C6C70));
+    expect(text.style?.fontWeight, FontWeight.w400);
+    expect(noTime, findsNothing);
     await close(tester);
   });
 
-  testWidgets('no pickup ETA: today\'s text, no pill', (tester) async {
+  _testWidgets('no pickup ETA: today\'s text, no pill', (tester) async {
     await open(tester, before: (q) => q.etaSeconds = null);
     expect(pill, findsNothing);
     await close(tester);
   });
 
-  testWidgets('a busy category: the grey Busy pill and no ETA pill', (
+  // RIDER-CHOOSE-RIDE-V38 (rewritten): BUSY-SPINNER B, a turning circle
+  // and "min", spoken as the Busy text; no Busy pill.
+  _testWidgets('a busy category: the turning circle, spoken "Busy"', (
     tester,
   ) async {
+    final handle = tester.ensureSemantics();
     await open(
       tester,
       before: (q) {
@@ -255,38 +268,28 @@ void main() {
           ..etaSeconds = null;
       },
     );
-    expect(find.byKey(const ValueKey('busy-pill-economy')), findsOneWidget);
-    expect(pill, findsNothing);
+    expect(find.byKey(const ValueKey('busy-pill-economy')), findsNothing);
+    expect(noTime, findsOneWidget);
+    expect(minutes, findsNothing);
+    expect(tester.getSemantics(noTimeLabel).label, contains('\nBusy\n'));
+    handle.dispose();
     await close(tester);
   });
 
-  testWidgets('5 -> 7 min on a re-quote: only the changed digit rolls and '
-      'the clock moves in the same frame', (tester) async {
+  // RIDER-CHOOSE-RIDE-V38 (rewritten): a re-quote moves the plain minutes.
+  _testWidgets('5 -> 7 min on a re-quote: the row reads "7 min"', (
+    tester,
+  ) async {
     await open(tester);
+    expect(tester.widget<Text>(minutes).data, '5 min');
     quotes.etaSeconds = 7 * 60;
     await requote(tester);
-    // The first frame that shows the new minutes also shows the new clock.
-    final slots = tester
-        .widgetList<RollingDigitSlot>(
-          find.descendant(of: pill, matching: find.byType(RollingDigitSlot)),
-        )
-        .toList();
-    expect(slots, isNotEmpty);
-    expect(
-      slots.where((s) => s.moving).map((s) => '${s.from}${s.to}').toList(),
-      ['57'],
-    );
-    expect(inTile(find.text(clock(7 + 12))), findsOneWidget);
-    expect(inTile(find.text(clock(5 + 12))), findsNothing);
     await tester.pump(const Duration(milliseconds: 500));
-    expect(
-      find.descendant(of: pill, matching: find.text('7 min')),
-      findsOneWidget,
-    );
+    expect(tester.widget<Text>(minutes).data, '7 min');
     await close(tester);
   });
 
-  testWidgets('reduce motion: the minutes crossfade, nothing rolls', (
+  _testWidgets('reduce motion: the minutes crossfade, nothing rolls', (
     tester,
   ) async {
     await open(tester, reduce: true);
@@ -308,7 +311,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('semantics read plain words', (tester) async {
+  _testWidgets('semantics read plain words', (tester) async {
     final handle = tester.ensureSemantics();
     await open(tester);
     // The row reads as one button; its time part is plain words.
@@ -319,13 +322,14 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('320 pt, large text: the row never widens; the clock gives '
-      'way first and the price keeps its 30%', (tester) async {
+  // RIDER-CHOOSE-RIDE-V38 (rewritten): at 320 pt and large text the row
+  // never widens; the minutes stay whole and the price keeps its 30%.
+  _testWidgets('320 pt, large text: the row never widens; "5 min" stays '
+      'whole and the price keeps its 30%', (tester) async {
     await open(tester, size: const Size(320, 700), textScale: 1.6);
     expect(tester.takeException(), isNull);
-    expect(pill, findsOneWidget);
     final row = tester.getRect(tile);
-    expect(tester.getRect(pill).right, lessThanOrEqualTo(row.right));
+    expect(tester.getRect(minutes).right, lessThanOrEqualTo(row.right));
     final price = find
         .ancestor(
           of: inTile(find.text('287,00 kr')),
@@ -333,11 +337,7 @@ void main() {
         )
         .first;
     expect(tester.getSize(price).width, lessThanOrEqualTo(320 * 0.3 + 0.01));
-    // The pill keeps its words whole; the clock is what gives.
-    expect(
-      find.descendant(of: pill, matching: find.text('5 min')),
-      findsOneWidget,
-    );
+    expect(tester.widget<Text>(minutes).data, '5 min');
     await close(tester);
   });
 
@@ -355,7 +355,7 @@ void main() {
     expect(ratio, closeTo(5.5, 0.4));
   });
 
-  testWidgets('the pill is not live: the dot is still (live is false)', (
+  _testWidgets('the pill is not live: the dot is still (live is false)', (
     tester,
   ) async {
     await open(tester);
@@ -363,17 +363,15 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('a quote past its expiresAt: plain text, no pill', (
+  // RIDER-CHOOSE-RIDE-V38 (rewritten): a spent quote's minutes are never
+  // shown; the row turns to the circle (one rule: _rowTimeFor).
+  _testWidgets('a quote past its expiresAt: no minutes, the circle', (
     tester,
   ) async {
     addTearDown(ServerClock.reset);
     await open(tester);
-    expect(pill, findsOneWidget);
-    // The next quote never answers in time.
+    expect(minutes, findsOneWidget);
     quotes.answerDelay = const Duration(minutes: 5);
-    // The quote runs out (the server clock moves 11 minutes on; the test
-    // clock does not move DateTime.now), and the screen builds again as
-    // its expiry timer makes it do.
     final server = DateTime.utc(2026, 12, 5, 12);
     ServerClock.observeDateHeader(
       HttpDate.format(server),
@@ -381,7 +379,8 @@ void main() {
     );
     tester.element(find.byType(SelectRide)).markNeedsBuild();
     await tester.pump();
-    expect(pill, findsNothing);
+    expect(minutes, findsNothing);
+    expect(noTime, findsOneWidget);
     await close(tester);
   });
 
@@ -408,106 +407,106 @@ void main() {
       return _LiveEta(() => tester.binding.clock.now().toUtc());
     }
 
-    testWidgets('feature off: 0 requests and the still pill', (tester) async {
+    // RIDER-CHOOSE-RIDE-V38 (rewritten): feature off, nothing is asked and
+    // the row keeps the quote's minutes.
+    _testWidgets('feature off: 0 requests, the quote\'s "5 min"', (
+      tester,
+    ) async {
       final live = liveOn(tester, on: false);
       await open(tester, live: live);
       await tester.pump(const Duration(seconds: 30));
       expect(live.calls, 0);
-      expect(pill, findsOneWidget);
+      expect(tester.widget<Text>(minutes).data, '5 min');
       expect(pulse, findsNothing);
       await close(tester);
     });
 
-    testWidgets('frame sequence: static -> live (pulses) -> stale (still, '
-        'the number stays)', (tester) async {
+    // RIDER-CHOOSE-RIDE-V38 (rewritten without the pulse frames): static,
+    // live, then stale: the number stays and nothing pulses.
+    _testWidgets('static -> live -> stale: the number stays, nothing pulses', (
+      tester,
+    ) async {
       final live = liveOn(tester)..hold = true;
       await open(tester, live: live);
-      // Frame 1, static: the quote's 5 min, a still dot.
       expect(live.calls, 1);
-      expect(
-        find.descendant(of: pill, matching: find.text('5 min')),
-        findsOneWidget,
-      );
-      expect(pulse, findsNothing);
-      // Frame 2, live: the answer lands; the dot pulses.
+      expect(tester.widget<Text>(minutes).data, '5 min');
       live.release();
       await tester.pump();
       await tester.pump();
-      expect(live.calls, 1);
-      expect(pulse, findsOneWidget);
-      expect(tester.widget<EtaPill>(pill).live, isTrue);
-      // Frame 3, stale: no answer for 30 s; at that moment the pulse stops.
-      live.hold = true;
-      await tester.pump(const Duration(seconds: 29));
-      expect(pulse, findsOneWidget);
-      await tester.pump(const Duration(seconds: 2));
       expect(pulse, findsNothing);
-      expect(
-        find.descendant(of: pill, matching: find.text('5 min')),
-        findsOneWidget,
-      );
+      live.hold = true;
+      await tester.pump(const Duration(seconds: 31));
+      expect(tester.widget<Text>(minutes).data, '5 min');
+      expect(pulse, findsNothing);
       await close(tester);
     });
 
-    testWidgets('5 -> 6 -> 6: the minute changes on the second 6, only the '
-        'changed digit rolls, the clock in the same frame', (tester) async {
+    // RIDER-CHOOSE-RIDE-V38 (rewritten): the display rule on the plain
+    // minutes.
+    _testWidgets('5 -> 6 -> 6: the minute changes on the second 6', (
+      tester,
+    ) async {
       final live = liveOn(tester);
       await open(tester, live: live);
       await tester.pump();
-      expect(
-        find.descendant(of: pill, matching: find.text('5 min')),
-        findsOneWidget,
-      );
+      expect(tester.widget<Text>(minutes).data, '5 min');
       live.cats = {'economy': (6 * 60, true)};
       await tester.pump(const Duration(seconds: 12));
       await tester.pump();
-      expect(
-        find.descendant(of: pill, matching: find.text('5 min')),
-        findsOneWidget,
-      );
-      expect(inTile(find.text(clock(5 + 12))), findsOneWidget);
+      expect(tester.widget<Text>(minutes).data, '5 min');
       await tester.pump(const Duration(seconds: 12));
       await tester.pump();
-      final slots = tester
-          .widgetList<RollingDigitSlot>(
-            find.descendant(of: pill, matching: find.byType(RollingDigitSlot)),
-          )
-          .toList();
-      expect(
-        slots.where((s) => s.moving).map((s) => '${s.from}${s.to}').toList(),
-        ['56'],
-      );
-      expect(inTile(find.text(clock(6 + 12))), findsOneWidget);
+      expect(tester.widget<Text>(minutes).data, '6 min');
       await close(tester);
     });
 
-    testWidgets('5 -> 8: changes at once', (tester) async {
+    // RIDER-CHOOSE-RIDE-V38 (rewritten).
+    _testWidgets('5 -> 8: changes at once', (tester) async {
       final live = liveOn(tester);
       await open(tester, live: live);
       live.cats = {'economy': (8 * 60, true)};
       await tester.pump(const Duration(seconds: 12));
       await tester.pump(const Duration(milliseconds: 600));
-      expect(
-        find.descendant(of: pill, matching: find.text('8 min')),
-        findsOneWidget,
-      );
-      expect(inTile(find.text(clock(8 + 12))), findsOneWidget);
+      expect(tester.widget<Text>(minutes).data, '8 min');
       await close(tester);
     });
 
-    testWidgets('live with no free car: no pill, today\'s text', (
+    // RIDER-CHOOSE-RIDE-V38 (rewritten): live with no free car while the
+    // quote has minutes: the circle, spoken "Finding time".
+    _testWidgets('live with no free car (the quote has 5 min): the circle', (
       tester,
     ) async {
+      final handle = tester.ensureSemantics();
       final live = liveOn(tester)..cats = {'economy': (null, true)};
       await open(tester, live: live);
       await tester.pump();
-      expect(pill, findsNothing);
+      expect(minutes, findsNothing);
+      expect(noTime, findsOneWidget);
+      expect(
+        tester.getSemantics(noTimeLabel).label,
+        contains('\nFinding time\n'),
+      );
+      handle.dispose();
       await close(tester);
     });
 
-    testWidgets('busy: the grey Busy pill even with a live answer', (
+    // Fable fix 2: live minutes while the quote has none: the minutes.
+    _testWidgets('live 6 min while the quote has none: "6 min"', (
       tester,
     ) async {
+      final live = liveOn(tester)..cats = {'economy': (6 * 60, true)};
+      await open(tester, live: live, before: (q) => q.etaSeconds = null);
+      await tester.pump();
+      expect(tester.widget<Text>(minutes).data, '6 min');
+      expect(noTime, findsNothing);
+      await close(tester);
+    });
+
+    // RIDER-CHOOSE-RIDE-V38 (rewritten): busy wins over a live answer.
+    _testWidgets('busy: the circle, spoken "Busy", even with a live answer', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
       final live = liveOn(tester);
       await open(
         tester,
@@ -516,50 +515,37 @@ void main() {
           ..availability = QuoteAvailability.busy
           ..etaSeconds = null,
       );
-      expect(find.byKey(const ValueKey('busy-pill-economy')), findsOneWidget);
-      expect(pill, findsNothing);
+      await tester.pump();
+      expect(find.byKey(const ValueKey('busy-pill-economy')), findsNothing);
+      expect(noTime, findsOneWidget);
+      expect(tester.getSemantics(noTimeLabel).label, contains('\nBusy\n'));
+      handle.dispose();
       await close(tester);
     });
 
-    testWidgets('one animation for the whole list while live; none with '
-        'reduce motion or when nothing is live', (tester) async {
+    // RIDER-CHOOSE-RIDE-V38 (rewritten, Fable fix 6): live on several rides,
+    // the one pulse ticker is never started.
+    _testWidgets('live on every row: the pulse ticker is not started', (
+      tester,
+    ) async {
       final live = liveOn(tester)
-        ..cats = {
-          'economy': (5 * 60, true),
-          'comfort': (7 * 60, true),
-          'premium': (9 * 60, false),
-        };
+        ..cats = {'economy': (5 * 60, true), 'comfort': (7 * 60, true)};
       await open(tester, live: live);
       await tester.pump();
-      final fades = tester.widgetList<FadeTransition>(pulse).toList();
-      expect(fades.length, greaterThanOrEqualTo(2));
-      final parents = fades
-          .map((f) => (f.opacity as dynamic).parent as Animation<double>)
-          .toSet();
-      expect(parents, hasLength(1), reason: 'one controller drives every dot');
-      final controller = parents.single as AnimationController;
-      expect(controller.isAnimating, isTrue);
-      // Nothing live: the controller stops.
-      live.cats = {'economy': (5 * 60, false)};
-      await tester.pump(const Duration(seconds: 12));
-      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
       expect(pulse, findsNothing);
-      expect(controller.isAnimating, isFalse);
+      expect(tester.binding.hasScheduledFrame, isFalse);
       await close(tester);
     });
 
-    AnimationController pulseOf(WidgetTester tester) =>
-        (tester.widget<FadeTransition>(pulse).opacity as dynamic).parent
-            as AnimationController;
-
-    testWidgets(
-      'Fable: the pulse stops while covered, and starts again on return',
+    // RIDER-CHOOSE-RIDE-V38 (rewritten from the pulse test): the poller
+    // stops asking while covered and asks again on return.
+    _testWidgets(
+      'Fable: the poller stops while covered, and asks again on return',
       (tester) async {
         final live = liveOn(tester);
         await open(tester, live: live);
         await tester.pump();
-        final controller = pulseOf(tester);
-        expect(controller.isAnimating, isTrue);
         final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
         unawaited(
           nav.push(
@@ -570,48 +556,53 @@ void main() {
         );
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
-        expect(controller.isAnimating, isFalse, reason: 'covered');
+        final covered = live.calls;
+        await tester.pump(const Duration(seconds: 60));
+        expect(live.calls, covered, reason: 'covered');
         nav.pop();
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
-        expect(controller.isAnimating, isTrue, reason: 'back');
+        await tester.pump(const Duration(seconds: 13));
+        expect(live.calls, greaterThan(covered), reason: 'back');
         await close(tester);
       },
     );
 
-    testWidgets('Fable: the pulse stops in the background', (tester) async {
+    // RIDER-CHOOSE-RIDE-V38 (rewritten): the poller stops in the background.
+    _testWidgets('Fable: the poller stops in the background', (tester) async {
       final live = liveOn(tester);
       await open(tester, live: live);
       await tester.pump();
-      final controller = pulseOf(tester);
-      expect(controller.isAnimating, isTrue);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump();
       await tester.pump();
-      expect(controller.isAnimating, isFalse);
+      final paused = live.calls;
+      await tester.pump(const Duration(seconds: 60));
+      expect(live.calls, paused);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
-      await tester.pump();
-      expect(controller.isAnimating, isTrue);
+      await tester.pump(const Duration(seconds: 13));
+      expect(live.calls, greaterThan(paused));
       await close(tester);
     });
 
-    testWidgets('Fable: the pulse stops while a booking is in flight', (
+    // RIDER-CHOOSE-RIDE-V38 (rewritten): the poller stops during booking.
+    _testWidgets('Fable: the poller stops while a booking is in flight', (
       tester,
     ) async {
       final live = liveOn(tester);
       await open(tester, live: live);
       await tester.pump();
-      final controller = pulseOf(tester);
-      expect(controller.isAnimating, isTrue);
       await tester.tap(find.byKey(const ValueKey('select-ride-book')));
       await tester.pump();
       await tester.pump();
-      expect(controller.isAnimating, isFalse);
+      final booking = live.calls;
+      await tester.pump(const Duration(seconds: 30));
+      expect(live.calls, booking);
       await close(tester);
     });
 
-    testWidgets(
+    _testWidgets(
       'Fable: the touch hook: a pointer down anywhere restarts the idle limit; after dispose nothing is called',
       (tester) async {
         final live = liveOn(tester);
@@ -650,7 +641,7 @@ void main() {
       },
     );
 
-    testWidgets('reduce motion: live, but the dot does not animate', (
+    _testWidgets('reduce motion: live, but the dot does not animate', (
       tester,
     ) async {
       final live = liveOn(tester);
@@ -663,20 +654,21 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('the quote and its price are untouched while the poller runs', (
-      tester,
-    ) async {
-      final live = liveOn(tester)..cats = {'economy': (9 * 60, true)};
-      await open(tester, live: live);
-      final before = selection.authoritativeQuotes['economy']!;
-      await tester.pump(const Duration(seconds: 24));
-      await tester.pump();
-      final after = selection.authoritativeQuotes['economy']!;
-      expect(after.id, before.id);
-      expect(after.totalMinor, before.totalMinor);
-      expect(after.pickupEtaSeconds, before.pickupEtaSeconds);
-      expect(inTile(find.text('287,00 kr')), findsOneWidget);
-      await close(tester);
-    });
+    _testWidgets(
+      'the quote and its price are untouched while the poller runs',
+      (tester) async {
+        final live = liveOn(tester)..cats = {'economy': (9 * 60, true)};
+        await open(tester, live: live);
+        final before = selection.authoritativeQuotes['economy']!;
+        await tester.pump(const Duration(seconds: 24));
+        await tester.pump();
+        final after = selection.authoritativeQuotes['economy']!;
+        expect(after.id, before.id);
+        expect(after.totalMinor, before.totalMinor);
+        expect(after.pickupEtaSeconds, before.pickupEtaSeconds);
+        expect(inTile(find.text('287,00 kr')), findsOneWidget);
+        await close(tester);
+      },
+    );
   });
 }

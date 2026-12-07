@@ -16,6 +16,7 @@ extension _SelectRideList on _SelectRideState {
         currency: ride.currency,
         seats: ride.seats,
         badge: ride.badge == null ? null : rideBadgeFor(ride.badge!),
+        badgeKey: ride.badge,
         glyph: _SelectRideState._glyphIcon(ride.glyph),
         glyphKey: ride.glyph,
       );

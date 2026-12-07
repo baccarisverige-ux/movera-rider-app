@@ -1415,6 +1415,8 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'checkingYourAreaRetry': l.checkingYourAreaRetry,
   'waitingPausedDriverAway': l.waitingPausedDriverAway,
   'stopWaitingPausedDriverAway': l.stopWaitingPausedDriverAway,
+  'rideSeatsSpoken': l.rideSeatsSpoken(37),
+  'rideTimeFinding': l.rideTimeFinding,
   'busyCategoryPill': l.busyCategoryPill,
   'rcYes': l.rcYes,
   'rcNo': l.rcNo,
@@ -2034,6 +2036,7 @@ Map<String, String> allMessagesWithOne(AppLocalizations l) => {
   'driverTripCount': l.driverTripCount(1),
   'driverTripsCompleted': l.driverTripsCompleted(1),
   'tripSharingStarted': l.tripSharingStarted(1),
+  'rideSeatsSpoken': l.rideSeatsSpoken(1),
   'safetyContactsCount': l.safetyContactsCount(1),
   'homeRideCount': l.homeRideCount(1),
 };
@@ -2251,6 +2254,7 @@ const messagePlaceholders = <String, List<String>>{
   'g7StopFree': ['min', 'perMin'],
   'g7MaxStopsShown': ['max'],
   'pickupSpotApproximate': ['name'],
+  'rideSeatsSpoken': [],
   'rcReasonFromPlace': ['place'],
   'rcHeaderCapsWith': ['heading'],
   'rcRecordingClock': ['clock'],
@@ -2320,6 +2324,7 @@ const messageCounts = <String, List<String>>{
   'driverTripCount': ['count'],
   'driverTripsCompleted': ['count'],
   'tripSharingStarted': ['count'],
+  'rideSeatsSpoken': ['count'],
   'safetyContactsCount': ['count'],
   'homeRideCount': ['count'],
 };
@@ -5148,6 +5153,10 @@ class _Exhaustive implements AppLocalizations {
   String get waitingPausedDriverAway => '';
   @override
   String get stopWaitingPausedDriverAway => '';
+  @override
+  String rideSeatsSpoken(int count) => '';
+  @override
+  String get rideTimeFinding => '';
   @override
   String get busyCategoryPill => '';
   @override

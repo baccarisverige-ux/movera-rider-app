@@ -15,7 +15,11 @@ class RidePicture extends StatelessWidget {
     required this.rideId,
     this.glyph,
     this.glyphIcon,
+    this.imageKey,
   });
+
+  /// The catalog's image key (v38: a second way to the picture).
+  final String? imageKey;
 
   final String rideId;
 
@@ -29,6 +33,38 @@ class RidePicture extends StatelessWidget {
   static const van = 'assets/images/rides/van_white.webp';
   static const charger = 'assets/images/rides/charger.svg';
   static const babySeat = 'assets/images/rides/baby_seat.svg';
+
+  /// RIDER-CHOOSE-RIDE-V38: the owner's car pictures, by category id, then
+  /// by the catalog's image key; anything else gets the neutral car.
+  static const v38Dir = 'assets/images/rides/v38';
+  static const v38Neutral = '$v38Dir/car_economy.webp';
+  static const v38ById = <String, String>{
+    'economy': v38Neutral,
+    'movera': v38Neutral,
+    'priority': v38Neutral,
+    'pet': v38Neutral,
+    'kids': v38Neutral,
+    'child_seat': v38Neutral,
+    'comfort': '$v38Dir/car_comfort.webp',
+    'premium': '$v38Dir/car_premium.webp',
+    'business': '$v38Dir/car_premium.webp',
+    'premium_electric': '$v38Dir/car_premium.webp',
+    'electric': '$v38Dir/car_electric.webp',
+    'xl': '$v38Dir/car_xl.webp',
+    'van': '$v38Dir/car_xl.webp',
+    'women_for_women': '$v38Dir/car_women.webp',
+    'women': '$v38Dir/car_women.webp',
+    'wheelchair': '$v38Dir/car_wheelchair.webp',
+    'courier': '$v38Dir/car_courier.webp',
+    'delivery': '$v38Dir/car_courier.webp',
+    'transport': '$v38Dir/car_transport.webp',
+  };
+
+  static String v38AssetFor(String rideId, [String? imageKey]) =>
+      v38ById[rideId] ?? v38ById[imageKey] ?? v38Neutral;
+
+  /// v38: the car (and its badge) drawn at 0.84.
+  static const double v38Scale = 0.84;
 
   static const double width = 90;
   static const double height = 46;
@@ -48,9 +84,11 @@ class RidePicture extends StatelessWidget {
   static RideExtra extraFor(String rideId, String? glyph) {
     switch (rideId) {
       case 'priority':
+      case 'premium_electric':
         return RideExtra.priority;
       case 'electric':
-        return RideExtra.charger;
+        // v38: the electric car picture has its charger.
+        return RideExtra.none;
       case 'pet':
         return RideExtra.paw;
       case 'kids':
@@ -76,55 +114,62 @@ class RidePicture extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final asVan = isVan(rideId, glyph);
-    final carWidth = asVan ? 70.0 : (isLong(rideId) ? 67.0 : 60.0);
-    final carHeight = asVan ? 34.0 : 27.5;
+    final asset = v38AssetFor(rideId, imageKey);
+    const carWidth = 68.0;
+    const carHeight = 34.0;
     final extra = extraFor(rideId, glyph);
+    // v38: decoded at the drawn size only.
+    final cacheWidth = (carWidth * MediaQuery.devicePixelRatioOf(context))
+        .round();
     return SizedBox(
       width: width,
       height: height,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // A soft shadow on the ground under the car.
-          Positioned(
-            right: carWidth * 0.08,
-            bottom: 3,
-            child: IgnorePointer(
-              child: CustomPaint(
-                size: Size(carWidth * 0.84, 6),
-                painter: _GroundShadow(),
-              ),
-            ),
-          ),
-          Positioned(
-            right: 0,
-            bottom: 5,
-            width: carWidth,
-            height: carHeight,
-            child: Image.asset(
-              asVan ? van : car,
-              key: ValueKey('ride-picture-${asVan ? 'van' : 'car'}'),
-              excludeFromSemantics: true,
-              fit: BoxFit.fill,
-              filterQuality: FilterQuality.high,
-              errorBuilder: (_, __, ___) => const Icon(
-                Icons.directions_car_filled_rounded,
-                color: Color(0xFF9AA4AA),
-                size: 30,
-              ),
-            ),
-          ),
-          if (extra != RideExtra.none)
+      child: Transform.scale(
+        scale: v38Scale,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // A soft shadow on the ground under the car.
             Positioned(
-              left: 0,
-              bottom: 4,
-              child: KeyedSubtree(
-                key: ValueKey('ride-extra-${extra.name}'),
-                child: _extra(extra),
+              right: carWidth * 0.08,
+              bottom: 3,
+              child: IgnorePointer(
+                child: CustomPaint(
+                  size: Size(carWidth * 0.84, 6),
+                  painter: _GroundShadow(),
+                ),
               ),
             ),
-        ],
+            Positioned(
+              right: 0,
+              bottom: 5,
+              width: carWidth,
+              height: carHeight,
+              child: Image.asset(
+                asset,
+                key: ValueKey('ride-picture-$asset'),
+                cacheWidth: cacheWidth,
+                excludeFromSemantics: true,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+                errorBuilder: (_, __, ___) => const Icon(
+                  Icons.directions_car_filled_rounded,
+                  color: Color(0xFF9AA4AA),
+                  size: 30,
+                ),
+              ),
+            ),
+            if (extra != RideExtra.none)
+              Positioned(
+                left: 0,
+                bottom: 4,
+                child: KeyedSubtree(
+                  key: ValueKey('ride-extra-${extra.name}'),
+                  child: _extra(extra),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -133,7 +178,8 @@ class RidePicture extends StatelessWidget {
     const ink = Color(0xFF1D252C);
     switch (extra) {
       case RideExtra.priority:
-        return const Icon(Icons.speed_rounded, size: 19, color: ink);
+        // v38: a lightning badge.
+        return const Icon(Icons.bolt_rounded, size: 22, color: ink);
       case RideExtra.paw:
         return const Icon(
           Icons.pets_rounded,

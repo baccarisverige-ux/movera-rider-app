@@ -1,0 +1,220 @@
+// RIDER-CHOOSE-RIDE-V38: shared set-up for the v38 tests (not a test).
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/app/screen_scale.dart';
+import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/core/feature_flags/feature_flags.dart';
+import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
+import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
+import 'package:movera_rider/features/promotions/domain/rider_promotion.dart';
+import 'package:movera_rider/features/ride_booking/data/catalog_quote_repository.dart';
+import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
+import 'package:movera_rider/features/ride_selection/application/ride_catalog_controller.dart';
+import 'package:movera_rider/features/ride_selection/application/ride_selection_controller.dart';
+import 'package:movera_rider/features/ride_selection/data/ride_catalog_cache.dart';
+import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
+import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/widgets/navigation_transition.dart';
+
+const v38Promotion = RiderPromotion(
+  id: 'p-10',
+  title: '10% promo',
+  percentOff: 10,
+  ridesLeft: 3,
+  ridesTotal: 3,
+);
+
+/// The catalog the server sends: [ids] only (null: the built-in list).
+ApiClient v38CatalogApi(List<String>? ids) => ApiClient(
+  client: MockClient((request) async {
+    if (ids == null || !request.url.path.endsWith('/ride-types')) {
+      return http.Response(jsonEncode({'code': 'X'}), 500);
+    }
+    return http.Response(
+      jsonEncode({
+        'rideTypes': [
+          for (final id in ids) {'id': id, 'name': 'Ride $id', 'price': 259},
+        ],
+      }),
+      200,
+    );
+  }),
+);
+
+final v38Shot = GlobalKey();
+
+/// Pumps Choose your ride the way the phone shows it.
+Future<RideSelectionController> pumpV38(
+  WidgetTester tester, {
+  Size size = const Size(402, 874),
+  double top = 62,
+  double bottom = 34,
+  double textScale = 1,
+  String language = 'en',
+  List<String>? ids,
+  bool promotion = false,
+  bool reduceMotion = false,
+  bool settle = true,
+  QuoteRepository? quotes,
+  Animation<double>? split,
+}) async {
+  debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  tester.view.padding = FakeViewPadding(top: top, bottom: bottom);
+  tester.view.viewPadding = FakeViewPadding(top: top, bottom: bottom);
+  addTearDown(tester.view.reset);
+  L10n.use(language);
+  addTearDown(() => L10n.use('en'));
+  final selection = RideSelectionController(
+    catalog: RideCatalogController(
+      api: v38CatalogApi(ids),
+      cache: MemoryRideCatalogCache(),
+    ),
+    quotes: quotes ?? CatalogQuoteRepository(),
+    flags: FeatureFlags(),
+  );
+  addTearDown(selection.dispose);
+  AppScope.instance.promotion.value = promotion ? v38Promotion : null;
+  final page = SelectRide(
+    pickupAddress: 'Genetaleden 9',
+    destinationAddress: 'Alby centrum',
+    pickupPosition: const LatLng(59.2390, 17.8440),
+    destinationPosition: const LatLng(59.2390, 17.8540),
+    selection: selection,
+  );
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: v38Shot,
+      child: MoveraScreenUtilInit(
+        builder: (_, __) => MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(textScale),
+              disableAnimations: reduceMotion,
+            ),
+            child: child!,
+          ),
+          home: split == null
+              ? page
+              : CategoriesSplit(animation: split, child: page),
+        ),
+      ),
+    ),
+  );
+  if (settle) await v38Frames(tester, 20);
+  // The demo promotion may come back from the mock API: keep the asked one.
+  AppScope.instance.promotion.value = promotion ? v38Promotion : null;
+  if (settle) await v38Frames(tester, 10);
+  return selection;
+}
+
+Future<void> v38Frames(WidgetTester tester, int n) async {
+  for (var i = 0; i < n; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+Future<void> v38Close(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pump(const Duration(seconds: 10));
+  AppScope.instance.promotion.value = null;
+  debugDefaultTargetPlatformOverride = null;
+}
+
+DraggableScrollableSheet v38Sheet(WidgetTester tester) =>
+    tester.widget<DraggableScrollableSheet>(
+      find.byKey(const ValueKey('select-ride-sheet')),
+    );
+
+/// The sheet's height in px.
+double v38SheetPixels(WidgetTester tester) =>
+    v38Sheet(tester).controller!.pixels;
+
+/// Moves the sheet to a stop by its controller (no animation).
+Future<void> v38JumpTo(WidgetTester tester, String stop) async {
+  final sheet = v38Sheet(tester);
+  final target = switch (stop) {
+    'low' => sheet.minChildSize,
+    'middle' => sheet.snapSizes!.first,
+    _ => sheet.maxChildSize,
+  };
+  sheet.controller!.jumpTo(target);
+  await v38Frames(tester, 10);
+}
+
+/// The chosen card at the low stop and the footer's top line.
+({double cardBottom, double footerTop}) v38LowFit(WidgetTester tester) => (
+  cardBottom: tester
+      .getRect(find.byKey(const ValueKey('select-ride-low-row-drag')))
+      .bottom,
+  footerTop: tester
+      .getRect(find.byKey(const ValueKey('select-ride-footer-drag')))
+      .top,
+);
+
+/// Test-only demo quotes (never the app's): the catalog's prices with a
+/// [discountMinor] on every ride (the promo band and the crossed price),
+/// and a [debtMinor] wallet debt (the debt line), as a server could send.
+class V38DemoQuotes implements QuoteRepository {
+  V38DemoQuotes({this.discountMinor = 0, this.debtMinor = 0});
+
+  final int discountMinor;
+  final int debtMinor;
+  final CatalogQuoteRepository _inner = CatalogQuoteRepository();
+
+  @override
+  Future<RideQuote> quote({
+    required String rideType,
+    required int distanceMeters,
+    int? durationSeconds,
+    String? pickup,
+    String? destination,
+    GeoPoint? pickupPoint,
+    GeoPoint? destinationPoint,
+    List<RouteStop> stops = const <RouteStop>[],
+  }) async {
+    final q = await _inner.quote(
+      rideType: rideType,
+      distanceMeters: distanceMeters,
+      durationSeconds: durationSeconds,
+      pickup: pickup,
+      destination: destination,
+      pickupPoint: pickupPoint,
+      destinationPoint: destinationPoint,
+      stops: stops,
+    );
+    return RideQuote(
+      id: q.id,
+      rideType: q.rideType,
+      totalMinor: q.totalMinor,
+      currency: q.currency,
+      expiresAt: q.expiresAt,
+      baseMinor: q.baseMinor,
+      distanceMinor: q.distanceMinor,
+      timeMinor: q.timeMinor,
+      bookingFeeMinor: q.bookingFeeMinor,
+      surgeMinor: q.surgeMinor,
+      discountMinor: discountMinor,
+      outstandingFeeMinor: q.outstandingFeeMinor,
+      walletDebt: debtMinor > 0 ? Money(debtMinor, q.currency) : q.walletDebt,
+      signedPayload: q.signedPayload,
+      serverHeld: q.serverHeld,
+      pickupAt: q.pickupAt,
+      tripSeconds: q.tripSeconds,
+      tripMeters: q.tripMeters,
+      routePolyline: q.routePolyline,
+      pickupEtaSeconds: q.pickupEtaSeconds,
+      availability: q.availability,
+    );
+  }
+}

@@ -256,5 +256,7 @@
   "checkingYourAreaRetry": "Réessayer",
   "waitingPausedDriverAway": "Temps d’attente en pause : votre chauffeur n’est plus au point de prise en charge.",
   "stopWaitingPausedDriverAway": "Temps d’attente en pause : votre chauffeur n’est plus à l’arrêt.",
+  "rideSeatsSpoken": "{count, plural, =1{1 place} other{{count} places}}",
+  "rideTimeFinding": "Calcul du temps d'attente",
   "busyCategoryPill": "Occupé"
 }

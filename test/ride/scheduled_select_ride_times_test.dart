@@ -86,9 +86,10 @@ void main() {
     final selection = RideSelectionController(quotes: _ImmediateQuotes());
     addTearDown(selection.dispose);
     await open(tester, selection);
-    // Owner round 2, like the other ride apps: "07:14 · 8 min"; job 7
-    // idea 3: the clock, then the "8 min" ETA pill.
-    expect(find.textContaining(RegExp(r'^\d\d:\d\d$')), findsWidgets);
+    // RIDER-CHOOSE-RIDE-V38 (owner 2026-12-07: "Time color is bad put time
+    // first"): the row shows plain "8 min" and no clock (the arrival clock
+    // is on the map pin).
+    expect(find.textContaining(RegExp(r'^\d\d:\d\d$')), findsNothing);
     expect(find.textContaining(RegExp(r'^\d+ min$')), findsWidgets);
     expect(find.textContaining('Pickup '), findsNothing);
   });

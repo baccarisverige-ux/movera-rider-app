@@ -66,7 +66,7 @@ void _check(WidgetTester tester, String lang) {
   final row = find.byKey(const ValueKey('select-ride-payment'));
   expect(row, findsOneWidget);
 
-  // The new picture: the S2 asset, 50 x 50, no tile behind it.
+  // RIDER-CHOOSE-RIDE-V38: the owner's icon, 36 x 36, no tile behind it.
   final picture = find.descendant(
     of: row,
     matching: find.byKey(const ValueKey('select-ride-pay-in-car-picture')),
@@ -75,9 +75,9 @@ void _check(WidgetTester tester, String lang) {
   final image = tester.widget<Image>(picture);
   expect(
     (image.image as AssetImage).assetName,
-    'assets/images/pay_in_car_s2.png',
+    'assets/images/pay_in_car_v38.png',
   );
-  expect(tester.getSize(picture), const Size(50, 50));
+  expect(tester.getSize(picture), const Size(36, 36));
   expect(
     find.descendant(
       of: row,

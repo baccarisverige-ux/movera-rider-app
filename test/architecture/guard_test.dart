@@ -49,6 +49,15 @@ void main() {
     'lib/features/ride_selection/presentation/select_ride_book_now.dart',
     'lib/features/ride_selection/presentation/select_ride_book_scheduled.dart',
     'lib/features/ride_selection/presentation/select_ride_footer.dart',
+    // RIDER-CHOOSE-RIDE-V38 step 0 (move-only split, RULE 25).
+    'lib/features/ride_selection/presentation/select_ride_loaders.dart',
+    'lib/features/ride_selection/presentation/select_ride_pickers.dart',
+    'lib/features/ride_selection/presentation/select_ride_booking_flow.dart',
+    'lib/features/ride_selection/presentation/select_ride_stops.dart',
+    'lib/features/ride_selection/presentation/select_ride_map_layer.dart',
+    'lib/features/ride_selection/presentation/select_ride_sheet_layer.dart',
+    'lib/features/ride_selection/presentation/select_ride_header.dart',
+    'lib/features/ride_selection/presentation/select_ride_tile_lines.dart',
   ];
 
   test('presentation does not import raw http or shared_preferences', () {

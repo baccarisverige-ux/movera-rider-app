@@ -127,7 +127,7 @@ void main() {
       expect(find.text('Faster'), findsNothing);
       expect(find.text('Cheaper'), findsNothing);
 
-      // Fully up: both headings, above their groups.
+      // Fully up: the order (owner v38: no headings).
       await tester.tap(find.byKey(const ValueKey('select-ride-sheet-handle')));
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 100));
@@ -135,27 +135,16 @@ void main() {
       final order = listedOrder(tester, names);
       expect(order, hasLength(names.length));
       expect(order, expected);
-      final list = find.byKey(const ValueKey('select-ride-list'));
-      final forYou = find.byKey(
-        const ValueKey('select-ride-heading-Rides for you'),
+      // Owner v38 (2026-12-07, the sheet top as IMG_9651): no group
+      // headings on this sheet; the order above is kept.
+      expect(
+        find.byKey(const ValueKey('select-ride-heading-Rides for you')),
+        findsNothing,
       );
-      final premiumHeading = find.byKey(
-        const ValueKey('select-ride-heading-Premium'),
+      expect(
+        find.byKey(const ValueKey('select-ride-heading-Premium')),
+        findsNothing,
       );
-      expect(forYou, findsOneWidget);
-      expect(premiumHeading, findsOneWidget);
-      final firstPremium = expected.firstWhere(
-        (name) =>
-            premium.contains(catalog.firstWhere((r) => r.name == name).id),
-      );
-      final firstPremiumY = tester
-          .getTopLeft(
-            find.descendant(of: list, matching: find.text(firstPremium)).last,
-          )
-          .dy;
-      final headingY = tester.getTopLeft(premiumHeading.first).dy;
-      expect(headingY, lessThan(firstPremiumY));
-      expect(tester.getTopLeft(forYou).dy, lessThan(headingY));
     },
   );
 

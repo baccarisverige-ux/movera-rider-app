@@ -149,8 +149,12 @@ void main() {
       ..authoritativeUpdatedAt = null;
   });
 
-  bool chooseVisible() =>
-      find.text('Choose your ride').hitTestable().evaluate().isNotEmpty;
+  // Owner v38: no visible title; the sheet's handle area shows instead.
+  bool chooseVisible() => find
+      .byKey(const ValueKey('select-ride-sheet-handle'))
+      .hitTestable()
+      .evaluate()
+      .isNotEmpty;
   bool on<T>() => find.byType(T).evaluate().isNotEmpty;
 
   /// Select ride, then Set pickup, then a tap on Confirm and search.
