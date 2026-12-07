@@ -34,7 +34,13 @@ class NativeGlassTabBar extends StatefulWidget {
   /// or its channel throws (Fable point 1: never an empty space).
   final Widget fallback;
 
-  /// How long the native view may take to appear.
+  /// How long the native view may take to appear, counted from the first
+  /// build of the UiKitView (not from initState, so drawing the icons does
+  /// not count). A UIKit platform view is normally created within a frame
+  /// or two (well under 100 ms); 2 s is ~20x that margin for a cold start
+  /// on an old phone, yet short enough that a broken view is replaced by
+  /// today's bar before the rider looks for it (today's bar shows during
+  /// the wait anyway, so the wait is never an empty hole).
   static const Duration createTimeout = Duration(seconds: 2);
 
   /// APPLEBAR step 1 (owner "adjust the position"): today's bar is laid out
@@ -95,14 +101,15 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
   @override
   void initState() {
     super.initState();
-    _timeout = Timer(NativeGlassTabBar.createTimeout, _fail);
     _buildParams().catchError((Object _) => _fail());
   }
 
+  /// A failure counts only while this bar is on screen (an answer that
+  /// arrives after Home is disposed, e.g. on log out, is not a failure).
   void _fail() {
     _timeout?.cancel();
-    NativeGlassTabBar._failedThisSession = true;
     if (!mounted || _failed) return;
+    NativeGlassTabBar._failedThisSession = true;
     setState(() => _failed = true);
   }
 
@@ -110,6 +117,7 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
   void dispose() {
     _timeout?.cancel();
     _channel?.setMethodCallHandler(null);
+    _channel = null;
     super.dispose();
   }
 
@@ -165,9 +173,9 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
     try {
       await _channel?.invokeMethod<void>('select', i);
     } on PlatformException {
-      _fail();
+      if (mounted && _channel != null) _fail();
     } on MissingPluginException {
-      _fail();
+      if (mounted && _channel != null) _fail();
     }
   }
 
@@ -186,6 +194,8 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
     // While the icons are drawn and the view is created, today's bar shows
     // (never an empty hole).
     if (p == null) return widget.fallback;
+    // The UiKitView is built from now on: the create timer starts here.
+    _timeout ??= Timer(NativeGlassTabBar.createTimeout, _fail);
     final view = Semantics(
       container: true,
       explicitChildNodes: true,
@@ -209,7 +219,12 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
             key: const ValueKey('native-glass-frame'),
             widthFactor: NativeGlassTabBar.drawnFraction,
             heightFactor: NativeGlassTabBar.drawnFraction,
-            child: view,
+            // Until the view exists only today's bar takes taps and is read
+            // out (no double bar for VoiceOver).
+            child: IgnorePointer(
+              ignoring: !_shown,
+              child: ExcludeSemantics(excluding: !_shown, child: view),
+            ),
           ),
         ),
         if (!_shown) widget.fallback,

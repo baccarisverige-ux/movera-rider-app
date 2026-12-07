@@ -315,4 +315,72 @@ void main() {
     expect(find.byType(UiKitView), findsNothing);
     debugDefaultTargetPlatformOverride = null;
   });
+
+  testWidgets('while the view is made, the hidden native bar takes no taps '
+      'and is not read out', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    fakeViews(t, _Native.never);
+    await t.pumpWidget(bar(0));
+    await settleIcons(t);
+    final view = find.byType(UiKitView);
+    expect(view, findsOneWidget);
+    expect(find.byKey(const ValueKey('today-bar')), findsOneWidget);
+    expect(
+      t
+          .widget<IgnorePointer>(
+            find.ancestor(of: view, matching: find.byType(IgnorePointer)).first,
+          )
+          .ignoring,
+      isTrue,
+    );
+    expect(
+      t
+          .widget<ExcludeSemantics>(
+            find
+                .ancestor(of: view, matching: find.byType(ExcludeSemantics))
+                .first,
+          )
+          .excluding,
+      isTrue,
+    );
+    // Today's bar itself is not blocked.
+    final today = find.byKey(const ValueKey('today-bar'));
+    for (final w in t.widgetList<IgnorePointer>(
+      find.ancestor(of: today, matching: find.byType(IgnorePointer)),
+    )) {
+      expect(w.ignoring, isFalse);
+    }
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 3));
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('a channel error after the bar is disposed (log out) does not '
+      'count: built again -> still the native bar', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    fakeViews(t, _Native.created);
+    for (var i = 0; i < 200; i++) {
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        MethodChannel('movera/glass_tab_bar_$i'),
+        (_) async {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+          throw MissingPluginException('view gone');
+        },
+      );
+    }
+    await t.pumpWidget(bar(0));
+    await settleIcons(t);
+    expect(find.byType(UiKitView), findsOneWidget);
+    expect(find.byKey(const ValueKey('today-bar')), findsNothing);
+    await t.pumpWidget(bar(1)); // "select" in flight
+    await t.pumpWidget(const SizedBox()); // Home disposed
+    await t.pump(const Duration(milliseconds: 300)); // ... then it throws
+    await t.pumpWidget(bar(0)); // Home built again
+    await settleIcons(t);
+    expect(find.byType(UiKitView), findsOneWidget);
+    expect(find.byKey(const ValueKey('today-bar')), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 3));
+    debugDefaultTargetPlatformOverride = null;
+  });
 }
