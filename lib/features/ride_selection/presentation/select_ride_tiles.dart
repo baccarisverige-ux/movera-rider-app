@@ -96,9 +96,9 @@ extension _SelectRideTiles on _SelectRideState {
                   key: const ValueKey('select-ride-list'),
                   controller: scroll,
                   padding: EdgeInsets.fromLTRB(
-                    14,
+                    _v38Inset,
                     2,
-                    14,
+                    _v38Inset,
                     _footerHeight(media) + 8,
                   ),
                   itemCount: entries.length,
@@ -106,7 +106,11 @@ extension _SelectRideTiles on _SelectRideState {
                     final entry = entries[index];
                     final ride = entry.ride;
                     if (ride != null) {
-                      return _rideTile(ride, detail: detail);
+                      return _rideTile(
+                        ride,
+                        detail: detail,
+                        divider: _dividerAbove(entries, index),
+                      );
                     }
                     return _groupHeading(
                       entry.heading!,
@@ -123,8 +127,8 @@ extension _SelectRideTiles on _SelectRideState {
                   builder: (context, child) {
                     final reveal = listReveal.value;
                     return Positioned(
-                      left: 14,
-                      right: 14,
+                      left: _v38Inset,
+                      right: _v38Inset,
                       top: 2,
                       child: Offstage(
                         offstage: reveal >= 1,
@@ -159,6 +163,21 @@ extension _SelectRideTiles on _SelectRideState {
         ),
       ],
     );
+  }
+
+  /// v38: a line above a plain row whose row above is a plain ride too.
+  bool _dividerAbove(
+    List<({String? heading, _RideOption? ride})> entries,
+    int index,
+  ) {
+    if (index == 0) return false;
+    final ride = entries[index].ride;
+    final above = entries[index - 1].ride;
+    final chosen = _selection.selectedRideId;
+    return ride != null &&
+        above != null &&
+        ride.id != chosen &&
+        above.id != chosen;
   }
 
   /// "30 % promotion applied ⓘ" in teal; tap for the details.
@@ -284,7 +303,15 @@ extension _SelectRideTiles on _SelectRideState {
     return Money(quote.discountMinor, quote.currency).major;
   }
 
-  Widget _rideTile(_RideOption ride, {required Animation<double> detail}) {
+  /// RIDER-CHOOSE-RIDE-V38 step 2: one ride row. The chosen ride is a card
+  /// (2 px green outline, radius 12, 16 pt from the screen edge, no
+  /// shadow); the others are plain rows with a 1 px line from the text
+  /// column ([divider]).
+  Widget _rideTile(
+    _RideOption ride, {
+    required Animation<double> detail,
+    bool divider = false,
+  }) {
     final selected = ride.id == _selection.selectedRideId;
     final price = _priceFor(ride);
     final discount = _discountFor(ride);
@@ -292,234 +319,267 @@ extension _SelectRideTiles on _SelectRideState {
     return Semantics(
       button: true,
       selected: selected,
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 4),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            key: ValueKey('select-ride-tile-${ride.id}'),
-            onTap: () => _selectRide(ride.id),
-            borderRadius: BorderRadius.circular(20),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              constraints: const BoxConstraints(
-                minHeight: _SelectRideState._rowHeight - 4,
-              ),
-              padding: const EdgeInsets.fromLTRB(8, 10, 14, 10),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: selected
-                      ? _SelectRideState._selectedOutline
-                      : Colors.transparent,
-                  width: 2,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: ValueKey('select-ride-tile-${ride.id}'),
+          onTap: () => _selectRide(ride.id),
+          borderRadius: BorderRadius.circular(_v38Radius),
+          child: Stack(
+            children: [
+              AnimatedContainer(
+                key: ValueKey('select-ride-card-${ride.id}'),
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                constraints: const BoxConstraints(minHeight: 48),
+                padding: selected ? _v38ChosenPadding : _v38RowPadding,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(_v38Radius),
+                  border: Border.all(
+                    color: selected ? _v38Green : Colors.transparent,
+                    width: _v38Border,
+                  ),
                 ),
-                boxShadow: selected
-                    ? [
-                        BoxShadow(
-                          color: const Color(
-                            0xFF162C36,
-                          ).withValues(alpha: 0.06),
-                          blurRadius: 16,
-                          offset: const Offset(0, 6),
-                        ),
-                      ]
-                    : null,
-              ),
-              child: Row(
-                children: [
-                  // Owner round 2: the white car like the other ride
-                  // apps, with what tells the type apart beside it.
-                  RidePicture(
-                    rideId: ride.id,
-                    glyph: ride.glyphKey,
-                    glyphIcon: ride.glyph,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    flex: 5,
-                                    child: Text(
-                                      rideNameFor(ride.name),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: _text(16, weight: FontWeight.w600),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 7),
-                                  const Icon(
-                                    Icons.person_rounded,
-                                    size: 14,
-                                    color: _SelectRideState._ink,
-                                  ),
-                                  Flexible(
-                                    child: Text(
-                                      '${ride.seats}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.clip,
-                                      style: _text(
-                                        13,
-                                        color: _SelectRideState._ink,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            if (discount > 0) ...[
-                              const Padding(
-                                padding: EdgeInsets.only(top: 3),
-                                child: Icon(
-                                  Icons.local_offer_rounded,
-                                  size: 14,
-                                  color: _SelectRideState._teal,
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                            ],
-                            _fitPrice(
-                              context,
-                              // Job 7 idea 1: a shimmer until the server
-                              // prices the ride, then its digits roll in.
-                              RidePriceRoll(
-                                serverText: switch (_selection
-                                    .authoritativePriceFor(ride.id)) {
-                                  final double server => _kr(server),
-                                  null => null,
-                                },
-                                quoting: _selection.isQuoting(ride.id),
-                                stillQuoting: () =>
-                                    _selection.isQuoting(ride.id),
-                                failed: _selection.quoteFailed(ride.id),
-                                widthText: _kr(price > 0 ? price : 999),
-                                // Today's end state with no server price: no
-                                // quote yet for a pickup outside the list's
-                                // currency: no price, not a wrong one. A
-                                // failed price: no loader (follow-up #641).
-                                fallbackText: _hasPrice(ride)
-                                    ? _kr(price)
-                                    : _selection.quoteFailed(ride.id)
-                                    ? ''
-                                    : '…',
-                                style: _text(16, weight: FontWeight.w600),
-                              ),
-                            ),
-                          ],
-                        ),
-                        Row(
-                          children: [
-                            // v0.18.200 (contract.json#busyCategory, owner
-                            // "V1 grey Busy pill"): the pill replaces the time
-                            // line; the row stays selectable and bookable.
-                            if (_busyFor(ride))
-                              Expanded(
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: _busyPill(ride),
-                                ),
-                              )
-                            else
-                              Expanded(child: _timeLine(ride)),
-                            if (discount > 0)
-                              _fitPrice(
-                                context,
-                                Text(
-                                  _kr(price + discount),
-                                  // UI-6: was 0xFF8A9399 (3.13:1 on white).
-                                  style:
-                                      _text(
-                                        12,
-                                        color: MoveraTokens.subtleOnFill,
-                                      ).copyWith(
-                                        decoration: TextDecoration.lineThrough,
-                                      ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        // rider-80: no split worked out from a list price
-                        // the tile itself does not show ('…').
-                        if (selected &&
-                            _hasPrice(ride) &&
-                            _selection
-                                .walletSplitFor(
-                                  _selection.moneyOf(price).amountMinor,
-                                )
-                                .usesWallet)
-                          _walletLine(price),
-                        if (selected && _walletOtherCurrency)
-                          _walletCurrencyNote(),
-                        if (_outstandingFeeOf(ride) case final fee?)
-                          _outstandingFeeLine(ride, fee),
-                        if (_selection.quoteDebtFor(ride.id) case final debt?)
-                          _quoteDebtLine(ride, debt),
-                        // Description and badge come in as the sheet opens
-                        // fully.
-                        _SelectRideState._reveal(
-                          detail,
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const SizedBox(height: 2),
-                              Text(
-                                ride.note,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: _text(
-                                  12.5,
-                                  color: _SelectRideState._muted,
-                                  weight: FontWeight.w400,
-                                ),
-                              ),
-                              if (ride.badge != null) ...[
-                                const SizedBox(height: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: selected
-                                        ? _SelectRideState._accent
-                                        : _SelectRideState._accentSoft,
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    ride.badge!,
-                                    style: _text(
-                                      9.5,
-                                      weight: FontWeight.w700,
-                                      color: selected
-                                          ? Colors.white
-                                          : _SelectRideState._accent,
-                                      letterSpacing: 0.4,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Owner round 2: the white car like the other ride
+                    // apps, with what tells the type apart beside it.
+                    RidePicture(
+                      rideId: ride.id,
+                      glyph: ride.glyphKey,
+                      glyphIcon: ride.glyph,
+                      imageKey: ride.image,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: _v38PictureGap),
+                    Expanded(
+                      child: _rideTexts(
+                        detail,
+                        ride,
+                        selected,
+                        price,
+                        discount,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+              if (divider)
+                Positioned(
+                  top: 0,
+                  left: _v38TextLeft,
+                  right: 10,
+                  child: Container(
+                    key: ValueKey('select-ride-divider-${ride.id}'),
+                    height: 1,
+                    color: _v38Divider,
+                  ),
+                ),
+            ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// The text column of a row: title + price, the meta line (+ the old
+  /// price), the wallet / fee / debt lines, the sub-line and the tag.
+  Widget _rideTexts(
+    Animation<double> detail,
+    _RideOption ride,
+    bool selected,
+    double price,
+    double discount,
+  ) {
+    final titleStyle = _text(
+      18,
+      weight: FontWeight.w600,
+      height: 23 / 18,
+      letterSpacing: -0.2,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(
+                rideNameFor(ride.name),
+                key: ValueKey('select-ride-title-${ride.id}'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: titleStyle,
+              ),
+            ),
+            const SizedBox(width: 6),
+            if (discount > 0) ...[
+              const Padding(
+                padding: EdgeInsets.only(top: 5),
+                child: Icon(
+                  Icons.local_offer_rounded,
+                  size: 12,
+                  color: _v38Green,
+                ),
+              ),
+              const SizedBox(width: 4),
+            ],
+            _fitPrice(
+              context,
+              // Job 7 idea 1: a shimmer until the server prices the ride,
+              // then its digits roll in.
+              RidePriceRoll(
+                key: ValueKey('select-ride-price-${ride.id}'),
+                serverText: switch (_selection.authoritativePriceFor(ride.id)) {
+                  final double server => _kr(server),
+                  null => null,
+                },
+                quoting: _selection.isQuoting(ride.id),
+                stillQuoting: () => _selection.isQuoting(ride.id),
+                failed: _selection.quoteFailed(ride.id),
+                widthText: _kr(price > 0 ? price : 999),
+                // Today's end state with no server price: no quote yet for
+                // a pickup outside the list's currency: no price, not a
+                // wrong one. A failed price: no loader (follow-up #641).
+                fallbackText: _hasPrice(ride)
+                    ? _kr(price)
+                    : _selection.quoteFailed(ride.id)
+                    ? ''
+                    : '…',
+                style: titleStyle,
+              ),
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            Expanded(child: _metaLine(ride)),
+            if (discount > 0)
+              _fitPrice(
+                context,
+                Text(
+                  _kr(price + discount),
+                  key: ValueKey('select-ride-old-price-${ride.id}'),
+                  style: _text(
+                    14,
+                    weight: FontWeight.w400,
+                    color: _v38Grey,
+                    height: 20 / 14,
+                  ).copyWith(decoration: TextDecoration.lineThrough),
+                ),
+              ),
+          ],
+        ),
+        // rider-80: no split worked out from a list price the tile itself
+        // does not show ('…').
+        if (selected &&
+            _hasPrice(ride) &&
+            _selection
+                .walletSplitFor(_selection.moneyOf(price).amountMinor)
+                .usesWallet)
+          _walletLine(price),
+        if (selected && _walletOtherCurrency) _walletCurrencyNote(),
+        if (_outstandingFeeOf(ride) case final fee?)
+          _outstandingFeeLine(ride, fee),
+        if (_selection.quoteDebtFor(ride.id) case final debt?)
+          _quoteDebtLine(ride, debt),
+        // Description and tag come in as the sheet opens fully (as today).
+        _SelectRideState._reveal(
+          detail,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                ride.note,
+                key: ValueKey('select-ride-note-${ride.id}'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _text(
+                  14,
+                  color: _v38Grey,
+                  weight: FontWeight.w400,
+                  height: 20 / 14,
+                ),
+              ),
+              if (ride.badge != null) ...[
+                const SizedBox(height: 7),
+                _tagPill(ride),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// v38: "N min • (blue person) 4". The minutes keep the pickup-time pill
+  /// and the live ETA (job 7 idea 3); a busy ride shows its Busy pill.
+  Widget _metaLine(_RideOption ride) {
+    final busy = _busyFor(ride);
+    final hasTime = busy || _timesFor(ride).isNotEmpty;
+    return Row(
+      key: ValueKey('select-ride-meta-${ride.id}'),
+      children: [
+        if (hasTime) Flexible(child: busy ? _busyPill(ride) : _timeLine(ride)),
+        if (hasTime)
+          Padding(
+            key: ValueKey('select-ride-meta-dot-${ride.id}'),
+            padding: const EdgeInsets.symmetric(horizontal: 5),
+            child: Text(
+              '•',
+              style: _text(12, weight: FontWeight.w400, color: _v38Dot),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.only(right: 4),
+          child: Icon(
+            Icons.person_rounded,
+            key: ValueKey('select-ride-meta-person-${ride.id}'),
+            size: 15,
+            color: _v38Blue,
+          ),
+        ),
+        Text(
+          '${ride.seats}',
+          key: ValueKey('select-ride-meta-seats-${ride.id}'),
+          maxLines: 1,
+          style: _text(
+            14,
+            weight: FontWeight.w400,
+            color: _v38Number,
+            height: 20 / 14,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// v38: a grey pill (Recommended with a small star, the others plain).
+  Widget _tagPill(_RideOption ride) {
+    return Container(
+      key: ValueKey('select-ride-tag-${ride.id}'),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: _v38PillFill,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (ride.badgeKey == 'RECOMMENDED') ...[
+            const Icon(Icons.star_rounded, size: 14, color: _v38PillInk),
+            const SizedBox(width: 5),
+          ],
+          Flexible(
+            child: Text(
+              ride.badge!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: _text(11, weight: FontWeight.w600, color: _v38PillInk),
+            ),
+          ),
+        ],
       ),
     );
   }

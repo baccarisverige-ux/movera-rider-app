@@ -150,7 +150,8 @@ extension _SelectRideTileLines on _SelectRideState {
                             paymentNameFor(method.brand, method.name),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: _text(15, weight: FontWeight.w600),
+                            // v38: 16 pt regular.
+                            style: _text(16, weight: FontWeight.w400),
                           ),
                         ),
                       ],
@@ -159,12 +160,11 @@ extension _SelectRideTileLines on _SelectRideState {
                       paymentDetailFor(method.brand, method.detail),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      // v38: 12 pt grey.
                       style: _text(
-                        11.5,
-                        weight: FontWeight.w500,
-                        color: method.brand == 'cash'
-                            ? _SelectRideState._accent
-                            : _SelectRideState._muted,
+                        12,
+                        weight: FontWeight.w400,
+                        color: _v38Grey,
                       ),
                     ),
                   ],
@@ -230,10 +230,12 @@ extension _SelectRideTileLines on _SelectRideState {
   /// "• 5 min" pill (EtaPill); otherwise today's text. The clock gives way
   /// first on a narrow row; screen readers hear plain words.
   Widget _timeLine(_RideOption ride) {
+    // RIDER-CHOOSE-RIDE-V38 step 2: the meta line's 14 pt grey.
     final style = _text(
-      13.5,
-      color: _SelectRideState._ink,
+      14,
+      color: _v38Grey,
       weight: FontWeight.w400,
+      height: 20 / 14,
     );
     // A spent quote's ETA is never a pill (Fable 2026-12-05). The tile's
     // price read (priceFor) already drops a spent quote earlier in this
@@ -284,6 +286,7 @@ extension _SelectRideTileLines on _SelectRideState {
           if (pillWidth > constraints.maxWidth) {
             return Align(
               alignment: Alignment.centerLeft,
+              widthFactor: 1,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
@@ -292,6 +295,7 @@ extension _SelectRideTileLines on _SelectRideState {
             );
           }
           return Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Flexible(
                 child: Text(

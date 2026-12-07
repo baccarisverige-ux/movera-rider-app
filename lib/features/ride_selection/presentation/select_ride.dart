@@ -82,7 +82,6 @@ import 'package:movera_rider/features/ride_selection/presentation/categories_spl
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/shared/widgets/parkable_map.dart';
 import 'package:movera_rider/shared/styles/route_style.dart';
-import 'package:movera_rider/shared/design_system/tokens.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/api/api_error.dart';
@@ -118,6 +117,7 @@ part 'select_ride_tile_lines.dart';
 part 'select_ride_tiles.dart';
 part 'select_ride_zone_check.dart';
 part 'select_ride_top_bar.dart';
+part 'select_ride_v38_style.dart';
 
 class SelectRide extends StatefulWidget {
   const SelectRide({
@@ -273,6 +273,8 @@ class _SelectRideState extends State<SelectRide>
   static const Color _cta = Color(0xFF11181D);
 
   /// Owner round 2: the chosen ride's strong outline.
+  // Kept (Rule 21): v38 draws the chosen outline in _v38Green.
+  // ignore: unused_field
   static const Color _selectedOutline = Color(0xFF0F1B2D);
 
   /// The small badge drawn over the category picture, by the catalog's

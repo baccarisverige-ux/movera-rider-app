@@ -1,0 +1,141 @@
+// RIDER-CHOOSE-RIDE-V38: v38 sizes and design (Rules/plan/
+// RIDER-CHOOSE-RIDE-V38-PLAN.md section 1), with today's sheet logic.
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
+import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'choose_ride_v38_harness.dart';
+
+double _lum(Color c) {
+  double ch(double v) =>
+      v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+  return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+
+  test('snap: 300 ms, cubic-bezier(.22,.61,.36,1), never past 1', () {
+    expect(selectRideSnapDuration, const Duration(milliseconds: 300));
+    expect(selectRideSnapCurve, const Cubic(0.22, 0.61, 0.36, 1.0));
+    for (var t = 0.0; t <= 1.0; t += 0.01) {
+      expect(selectRideSnapCurve.transform(t), lessThanOrEqualTo(1.0));
+    }
+  });
+
+  for (final (name, size, top, bottom, full) in const [
+    ('402x874', Size(402, 874), 62.0, 34.0, 704.0),
+    ('320x568', Size(320, 568), 0.0, 0.0, 460.0),
+  ]) {
+    testWidgets('stops @ $name: LOW card bottom = footer top, FULL $full', (
+      tester,
+    ) async {
+      await pumpV38(tester, size: size, top: top, bottom: bottom);
+      expect(v38Sheet(tester).maxChildSize * size.height, closeTo(full, 0.5));
+      await v38JumpTo(tester, 'low');
+      final fit = v38LowFit(tester);
+      expect(fit.cardBottom, closeTo(fit.footerTop, 0.5));
+      await v38Close(tester);
+    });
+  }
+
+  testWidgets('MIDDLE is 470 at 402x874 (mockup v38)', (tester) async {
+    await pumpV38(tester);
+    expect(v38Sheet(tester).snapSizes!.first * 874, closeTo(470, 0.5));
+    await v38Close(tester);
+  });
+
+  testWidgets('chosen card: inset 16, radius 12, 2 px #3b8f5f, no shadow; '
+      'texts and meta line as v38', (tester) async {
+    await pumpV38(tester);
+    final card = find.byKey(const ValueKey('select-ride-card-economy')).first;
+    final rect = tester.getRect(card);
+    expect(rect.left, 16);
+    expect(rect.right, 402 - 16);
+    final box =
+        tester.widget<AnimatedContainer>(card).decoration! as BoxDecoration;
+    expect(box.borderRadius, BorderRadius.circular(12));
+    expect((box.border! as Border).top.color, const Color(0xFF3B8F5F));
+    expect((box.border! as Border).top.width, 2);
+    expect(box.boxShadow, isNull);
+    final title = tester.widget<Text>(
+      find.byKey(const ValueKey('select-ride-title-economy')).first,
+    );
+    expect(title.style!.fontSize, 18);
+    expect(title.style!.fontWeight, FontWeight.w600);
+    final note = tester.widget<Text>(
+      find.byKey(const ValueKey('select-ride-note-economy')).first,
+    );
+    expect(note.style!.fontSize, 14);
+    expect(note.style!.color, const Color(0xFF6C6C70));
+    // Meta line: time, "•", blue person, seats, in this order.
+    final meta = find.byKey(const ValueKey('select-ride-meta-comfort'));
+    double x(String k) => tester
+        .getRect(find.descendant(of: meta, matching: find.byKey(ValueKey(k))))
+        .left;
+    expect(
+      x('select-ride-meta-person-comfort'),
+      lessThan(x('select-ride-meta-seats-comfort')),
+    );
+    final person = tester.widget<Icon>(
+      find.byKey(const ValueKey('select-ride-meta-person-comfort')),
+    );
+    expect(person.color, const Color(0xFF1A4FD6));
+    expect(person.size, 15);
+    // Tap target and the chosen card's semantics.
+    expect(tester.getSize(card).height, greaterThanOrEqualTo(44));
+    expect(
+      tester
+          .getSemantics(
+            find.byKey(const ValueKey('select-ride-tile-economy')).first,
+          )
+          .getSemanticsData()
+          .flagsCollection
+          .isSelected
+          .toBoolOrNull(),
+      isTrue,
+    );
+    await v38Close(tester);
+  });
+
+  testWidgets('a divider starts at the text column', (tester) async {
+    await pumpV38(tester);
+    await v38JumpTo(tester, 'full');
+    final line = find.byKey(const ValueKey('select-ride-divider-xl'));
+    expect(line, findsOneWidget);
+    final title = find.byKey(const ValueKey('select-ride-title-xl'));
+    expect(tester.getRect(line).left, tester.getRect(title).left);
+    await v38Close(tester);
+  });
+
+  test('grey #6c6c70 on white is >= 4.5:1', () {
+    final ratio = (1.05) / (_lum(const Color(0xFF6C6C70)) + 0.05);
+    expect(ratio, greaterThanOrEqualTo(4.5));
+  });
+
+  test('pictures: by id, then image key, else the neutral car', () {
+    const dir = 'assets/images/rides/v38';
+    expect(RidePicture.v38AssetFor('comfort'), '$dir/car_comfort.webp');
+    expect(
+      RidePicture.v38AssetFor('premium_electric'),
+      '$dir/car_premium.webp',
+    );
+    expect(RidePicture.extraFor('premium_electric', null), RideExtra.priority);
+    expect(RidePicture.v38AssetFor('women_for_women'), '$dir/car_women.webp');
+    expect(RidePicture.v38AssetFor('wheelchair'), '$dir/car_wheelchair.webp');
+    expect(RidePicture.v38AssetFor('courier'), '$dir/car_courier.webp');
+    expect(RidePicture.v38AssetFor('transport'), '$dir/car_transport.webp');
+    expect(RidePicture.v38AssetFor('new_kind', 'xl'), '$dir/car_xl.webp');
+    expect(
+      RidePicture.v38AssetFor('new_kind', 'nope'),
+      '$dir/car_economy.webp',
+    );
+  });
+}

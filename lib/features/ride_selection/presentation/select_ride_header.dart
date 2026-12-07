@@ -91,7 +91,14 @@ extension _SelectRideHeader on _SelectRideState {
         _compactAddress(widget.destinationAddress),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: _text(15, weight: FontWeight.w500),
+        // v38: the route bar 16 pt semibold.
+        style: _text(
+          16,
+          weight: FontWeight.w600,
+          letterSpacing: -0.2,
+          // The bar keeps its measured height (76 obstruction).
+          height: 1.4,
+        ),
       ),
       // UI-08: the stops the price includes.
       if (viaStopsLine(_locatedStops.map((s) => s.address)) case final via?)
