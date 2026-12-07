@@ -30,7 +30,10 @@ class NativeGlassTabBar extends StatefulWidget {
 
   /// Outline colours as today ([PremiumBottomNavItem]): selected ink,
   /// others subtle grey. The Account icon keeps its own blue.
-  static const Color selectedInk = MoveraTokens.ink;
+  /// Owner-approved C5 v2 (2026-12-07): blue only on the tab under the
+  /// bubble (selected = systemBlue #007AFF); every other tab, Account
+  /// included, in today's grey. So every icon goes as a template icon.
+  static const Color selectedInk = Color(0xFF007AFF);
   static const Color unselectedInk = MoveraTokens.subtle;
 
   static const MethodChannel _support = MethodChannel('movera/glass_tab_bar');
@@ -93,7 +96,8 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
       _params = {
         'labels': [for (final e in widget.entries) e.label],
         'icons': icons,
-        'template': [for (final e in widget.entries) e.tintIcon],
+        // C5 v2: all template (Account too), tinted by UIKit.
+        'template': [for (final _ in widget.entries) true],
         'selected': widget.selectedIndex,
         'selectedInk': NativeGlassTabBar.selectedInk.toARGB32(),
         'unselectedInk': NativeGlassTabBar.unselectedInk.toARGB32(),

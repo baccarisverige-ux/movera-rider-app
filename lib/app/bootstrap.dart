@@ -6,6 +6,7 @@ import 'package:movera_rider/core/config/emergency_numbers.dart';
 import 'package:movera_rider/core/config/live_data_only.dart';
 import 'package:movera_rider/core/preview/preview_mode.dart';
 import 'package:movera_rider/features/messages/data/chat_read_marks.dart';
+import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
@@ -148,6 +149,9 @@ Future<void> _bootSteps() async {
   // Before the first map builds: an iOS build without a Maps key must show
   // the no-map fallback instead of crashing inside the Maps SDK.
   await NativeMapsConfig.load();
+  // APPLEBAR: know "iOS 26 system bar?" before Home first lays out its
+  // sheet, so the sheet ends above Apple's bar from the first frame.
+  await NativeGlassTabBar.warmUp();
   await SystemChrome.setPreferredOrientations(const [
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
