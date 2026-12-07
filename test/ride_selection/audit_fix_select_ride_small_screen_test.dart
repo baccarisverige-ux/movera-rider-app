@@ -49,7 +49,8 @@ void main() {
         }
         expect(tester.takeException(), isNull);
         expect(find.byType(ErrorWidget), findsNothing);
-        expect(find.text('Choose your ride'), findsOneWidget);
+        // Owner v38: no visible title; the sheet and its list are there.
+        expect(find.byKey(const ValueKey('select-ride-list')), findsOneWidget);
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(const Duration(seconds: 2));

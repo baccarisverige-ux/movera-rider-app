@@ -1,0 +1,195 @@
+// ignore_for_file: invalid_use_of_protected_member
+
+part of 'select_ride.dart';
+
+// Choose your ride: the loads (zone config, pins, cards, road, quotes, cars, wallet).
+// Moved out of select_ride.dart with no change (RULE 25, RIDER-CHOOSE-RIDE-V38 step 0).
+
+extension _SelectRideLoaders on _SelectRideState {
+  Future<void> _loadZoneConfig() async {
+    try {
+      final config = await AppScope.instance.riderConfig.forTrip(
+        currency: _selection.currency,
+        pickupLat: _pickupPosition.latitude,
+        pickupLng: _pickupPosition.longitude,
+      );
+      if (!mounted || config == null) return;
+      setState(() {
+        _zoneConfig = config;
+        _selection.setZonePaymentMethods(config.paymentMethods);
+        _selection.setPaymentOptions(config.paymentOptions);
+      });
+    } catch (error) {
+      AppLog.warning(
+        'select_ride.zone_config_failed',
+        extra: {'error': '$error'},
+      );
+    }
+  }
+
+  Future<void> _loadRoutePins() async {
+    final pins = await Future.wait([
+      RouteEndpointMarker.createIcon(pickup: true),
+      RouteEndpointMarker.createIcon(pickup: false),
+    ]);
+    if (!mounted) return;
+    setState(() {
+      _pickupPin = pins[0];
+      _destinationPin = pins[1];
+    });
+  }
+
+  /// Saved cards first (they are payment methods too), then the remembered
+  /// default when nothing was handed in.
+  Future<void> _loadSavedCards(String? paymentName) async {
+    try {
+      await _selection.loadSavedCards();
+      if (paymentName != null) {
+        _selection.selectPaymentNamed(paymentName);
+      } else {
+        await _selection.restoreDefaultPayment();
+      }
+    } catch (error) {
+      AppLog.warning(
+        'select_ride.payment_load_failed',
+        extra: {'error': '$error'},
+      );
+    }
+    if (mounted) setState(() {});
+  }
+
+  /// uat-r1/A14: the straight first paint is replaced by the road through
+  /// every stop (also late); a failure keeps what is drawn.
+  Future<void> _refreshRoadRoute() async {
+    final from = _pickupPosition;
+    final stops = _locatedStops;
+    final route = await roadTripLine(
+      from: from,
+      stops: stops,
+      to: widget.destinationPosition,
+    );
+    if (!mounted || route == null) return;
+    // The pickup or the stops changed meanwhile: the newer request draws.
+    if (from != _pickupPosition || !identical(stops, _locatedStops)) return;
+    setState(() {
+      _roadRoutePoints = route.points;
+      _roadApproximate = route.approximate;
+    });
+    // Owner N6: a road that answers after the rider pinched or panned the
+    // map leaves their camera alone (it snapped back to the overview).
+    if (AppScope.instance.maps.movedByHand) return;
+    // The road may reach past the straight line: frame it.
+    unawaited(_fitRoute());
+  }
+
+  Future<void> _loadQuotes() async {
+    final generation = _selection.beginQuotes();
+    // Quotes include the stops (audit finding B7, contract §3), so the price
+    // shown is the price of the route booked.
+    final stops = await _routeStops();
+    if (!mounted) return;
+    final round = _selection.loadQuotes(
+      stops: stops,
+      generation: generation,
+      pickup: _quotePickupLabel,
+      destination: widget.destinationAddress,
+      distanceMeters: tripStraightMeters(
+        _pickupPosition,
+        stops,
+        widget.destinationPosition,
+      ),
+      pickupPoint: _SelectRideState._geoPoint(_pickupPosition),
+      destinationPoint: _SelectRideState._geoPoint(widget.destinationPosition),
+      // Step 1c: each answered batch shows at once. The controller calls
+      // this only while this round is the current one.
+      onProgress: () {
+        if (mounted) setState(() {});
+      },
+    );
+    // Rider job 7 idea 1: one rebuild as the round starts, so the tiles
+    // see which rides are being priced (isQuoting) and show the shimmer.
+    setState(() {});
+    await round;
+    if (!mounted) return;
+    unawaited(_refreshRoadRoute()); // v0.18.167: the quote's Google route
+    // v0.18.44 §67: a drop-off too close to the pickup is not a ride; the
+    // rider is told and goes back to the destination step (a plain Back:
+    // Home reopens the address screen on the destination with this route).
+    if (_selection.dropoffTooClose) {
+      MoveraToast.show(context, context.l10n.dropoffTooClose);
+      Navigator.of(context).maybePop();
+      return;
+    }
+    setState(() {});
+    _scheduleExpiryRequote();
+    _scheduleBusyRequote();
+    _openPreferredOnce();
+  }
+
+  Future<void> _loadCarIcons() async {
+    try {
+      final icons = await NearbyCarMarker.icons();
+      if (mounted) setState(() => _carIcons = icons);
+    } catch (error) {
+      AppLog.warning(
+        'select_ride.car_icons_failed',
+        extra: {'error': '$error'},
+      );
+    }
+  }
+
+  /// A new answer: redraw, and keep redrawing while the cars glide. A
+  /// finger moving the sheet gets every frame: the cars wait and catch up
+  /// when it lets go (each redraw re-applies every car marker in the
+  /// browser, which is DOM work on top of the drag's own frame).
+  void _onNearbyCars() {
+    if (!mounted) return;
+    // A finger down on the sheet counts from the touch (before the drag's
+    // slop is passed), so no tick lands just before the sheet moves.
+    if (!_sheetDragging && !_sheetFingerDown && !_mapParked) {
+      _carTick.value++;
+    }
+    _glideTicker?.cancel();
+    _glideTicker = Timer.periodic(const Duration(milliseconds: 80), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_mapParked) {
+        // G25: a parked (hidden) map gets no car redraws.
+        timer.cancel();
+        if (identical(_glideTicker, timer)) _glideTicker = null;
+        return;
+      }
+      if (_sheetDragging || _sheetFingerDown) return;
+      final still = !_nearby.gliding();
+      _carTick.value++;
+      if (still) {
+        timer.cancel();
+        if (identical(_glideTicker, timer)) _glideTicker = null;
+      }
+    });
+  }
+
+  Future<void> _loadWalletBalance() async {
+    try {
+      // Q8: the balance of this trip's currency (one wallet per currency).
+      final wallet = AppScope.instance.walletController.forCurrency(
+        _selection.currency,
+      );
+      final balance = await wallet.loadBalance();
+      if (!mounted) return;
+      // Fix job 5 (owner Q6 "Switch per ride, starts ON"): every ride starts
+      // with the wallet on; the rider's switch is for this ride only.
+      setState(() {
+        _selection.walletCurrency = wallet.currency;
+        _selection.setWalletBalance(balance);
+      });
+    } catch (error) {
+      AppLog.warning(
+        'select_ride.wallet_load_failed',
+        extra: {'error': '$error'},
+      );
+    }
+  }
+}

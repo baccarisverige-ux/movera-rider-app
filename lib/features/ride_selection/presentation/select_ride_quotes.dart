@@ -276,7 +276,10 @@ extension _SelectRideQuotes on _SelectRideState {
         visible ??
         (!_bookingInFlight && _appInForeground && (route?.isCurrent ?? true));
     final reduce = MoveraMotion.reduced(context);
-    final run = shown && !reduce && _liveEta.anyLive;
+    // RIDER-CHOOSE-RIDE-V38 (Fable fix 6): the row has no pill, so the
+    // pulse never starts; its code is kept (Rule 21).
+    final run =
+        _SelectRideState._livePulseOn && shown && !reduce && _liveEta.anyLive;
     if (run && !_livePulse.isAnimating) {
       _livePulse.repeat(reverse: true);
     } else if (!run && _livePulse.isAnimating) {

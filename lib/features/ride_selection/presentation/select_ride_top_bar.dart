@@ -15,6 +15,49 @@ extension _SelectRideTopBar on _SelectRideState {
     if (_searchBarObstruction != before) unawaited(_fitRoute());
   }
 
+  /// Fable F: the LOW card's measured height; the low stop follows it, so
+  /// its green frame is never cut (a debt or fee line, large text). A sheet
+  /// resting at the low stop moves with it.
+  void _onLowCardHeight(double height) {
+    if (!mounted || height == _lowCardHeight) return;
+    _onLowStopPart(() => _lowCardHeight = height);
+  }
+
+  /// Fable risk: the footer's measured height (large text).
+  void _onFooterHeight(double height) {
+    if (!mounted || height == _footerMeasured) return;
+    _onLowStopPart(() => _footerMeasured = height);
+  }
+
+  /// A part of the low stop changed size: the stops follow, and a sheet
+  /// resting at the low stop stays on it.
+  void _onLowStopPart(VoidCallback change) {
+    final media0 = _media;
+    final px = _sheetController.isAttached ? _sheetController.pixels : null;
+    final pending = _stopRefitToLow;
+    final atLow = pending ?? _sheetSlide.value < 0.01;
+    // A sheet resting at the middle stays on it too (the stop moved).
+    final atMid =
+        pending == false ||
+        (pending == null &&
+            media0 != null &&
+            px != null &&
+            (px - _midSheet(media0)).abs() < 0.5);
+    // ignore: invalid_use_of_protected_member
+    setState(change);
+    if (!atLow && !atMid) return;
+    _stopRefitToLow = atLow;
+    if (pending != null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final toLow = _stopRefitToLow ?? true;
+      _stopRefitToLow = null;
+      final media = _media;
+      if (!mounted || media == null || !_sheetController.isAttached) return;
+      final stop = toLow ? _minSheet(media) : _midSheet(media);
+      _sheetController.jumpTo(_fractionOf(stop, media));
+    });
+  }
+
   /// The "+" shows while the route has room for one more stop, and never
   /// while a booking is in flight (Fable review item 2).
   bool get _canAddStop {

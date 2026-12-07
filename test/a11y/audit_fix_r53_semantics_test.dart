@@ -380,9 +380,9 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(find.text('Faster'), findsNothing);
-      final heading = find.byKey(
-        const ValueKey('select-ride-heading-Rides for you'),
-      );
+      // Owner v38: no visible headings; the screen's name is a heading
+      // for screen readers.
+      final heading = find.byKey(const ValueKey('select-ride-screen-heading'));
       expect(heading, findsOneWidget);
       expect(nodeOf(heading), isSemantics(isHeader: true));
 

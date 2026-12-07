@@ -288,7 +288,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(durations, isNotEmpty, reason: 'the snap moved the camera');
-    expect(durations.last, const Duration(milliseconds: 360));
+    // RIDER-CHOOSE-RIDE-V38: the v38 snap is 300 ms.
+    expect(durations.last, const Duration(milliseconds: 300));
     durations.clear();
 
     // The road answers after the rest.

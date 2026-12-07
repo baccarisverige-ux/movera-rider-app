@@ -78,10 +78,12 @@ extension _SelectRideFooter on _SelectRideState {
                                 ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
+                          // v38: 19 pt semibold.
                           style: _text(
-                            16,
+                            19,
                             weight: FontWeight.w600,
                             color: Colors.white,
+                            letterSpacing: -0.2,
                           ),
                         ),
                       ),
@@ -132,15 +134,16 @@ extension _SelectRideFooter on _SelectRideState {
       width: 42,
       height: 38,
       child: OverflowBox(
-        minWidth: 50,
-        maxWidth: 50,
-        minHeight: 50,
-        maxHeight: 50,
+        minWidth: 36,
+        maxWidth: 36,
+        minHeight: 36,
+        maxHeight: 36,
+        // RIDER-CHOOSE-RIDE-V38: the owner's icon at 36 pt.
         child: Image(
           key: ValueKey('select-ride-pay-in-car-picture'),
-          image: AssetImage(AppAssets.payInCarS2),
-          width: 50,
-          height: 50,
+          image: AssetImage(AppAssets.payInCarV38),
+          width: 36,
+          height: 36,
           fit: BoxFit.contain,
           excludeFromSemantics: true,
         ),

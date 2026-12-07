@@ -653,6 +653,10 @@
   "@waitingPausedDriverAway": {"description": "Contract v0.18.93 (contract.json#autoArrive.texts.riderPaused, job C9): line under the waiting clock while the server stopped it (waiting.away: the driver is away from the pickup)."},
   "stopWaitingPausedDriverAway": "Waiting time paused: your driver is away from the stop.",
   "@stopWaitingPausedDriverAway": {"description": "Contract v0.18.108 (contract.json#autoArrive.stops.texts.riderStopPaused, job C9b): line in the in-trip panel while the server stopped the wait at the open middle stop (stops[i].away: the driver is away from the stop)."},
+  "rideSeatsSpoken": "{count, plural, =1{1 seat} other{{count} seats}}",
+  "@rideSeatsSpoken": {"description": "RIDER-CHOOSE-RIDE-V38 (Fable a11y): what a screen reader says for the person icon and number on a Choose your ride row.", "placeholders": {"count": {"type": "int"}}},
+  "rideTimeFinding": "Finding time",
+  "@rideTimeFinding": {"description": "RIDER-CHOOSE-RIDE-V38 (Fable fix 3): what a screen reader says for the turning circle on a Choose your ride row with no pickup time (not busy)."},
   "busyCategoryPill": "Busy",
   "@busyCategoryPill": {"description": "v0.18.200 (contract.json#busyCategory): default text of the grey pill on Choose your ride for a category with no free driver; the admin busyLabel text wins."}
 }

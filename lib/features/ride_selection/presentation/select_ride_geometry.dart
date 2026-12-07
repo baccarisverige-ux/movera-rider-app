@@ -5,7 +5,8 @@ import 'package:movera_rider/core/maps/fit_in_rect.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 
 /// The strip of map above the fully opened sheet, under the status bar.
-const double selectRideFullTopGap = 52;
+// RIDER-CHOOSE-RIDE-V38: 108 (was 52): FULL = H - status bar - 108 (704 at 402x874).
+const double selectRideFullTopGap = 108;
 
 /// The expanded ride sheet's height. D-009 kept a third of the map above it;
 /// owner round 2 asked for it near the top instead, with the address bar
@@ -118,3 +119,8 @@ String clockTime(DateTime time) =>
 /// the bar is measured (first frame) 76, the old constant (a 50 bar).
 double selectRideTopObstruction(double? barHeight) =>
     barHeight == null ? 76 : 8 + barHeight + 18;
+
+/// RIDER-CHOOSE-RIDE-V38: the sheet's snap (mockup v38: 300 ms,
+/// cubic-bezier(.22,.61,.36,1)). Local: the shared Home motion is unchanged.
+const Duration selectRideSnapDuration = Duration(milliseconds: 300);
+const Cubic selectRideSnapCurve = Cubic(0.22, 0.61, 0.36, 1.0);

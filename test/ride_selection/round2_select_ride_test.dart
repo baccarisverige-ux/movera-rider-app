@@ -78,7 +78,8 @@ void main() {
       expect(RidePicture.extraFor('xl', 'van'), RideExtra.none);
       expect(RidePicture.extraFor('premium', null), RideExtra.none);
       expect(RidePicture.extraFor('priority', null), RideExtra.priority);
-      expect(RidePicture.extraFor('electric', 'bolt'), RideExtra.charger);
+      // RIDER-CHOOSE-RIDE-V38: the electric picture carries its charger.
+      expect(RidePicture.extraFor('electric', 'bolt'), RideExtra.none);
       expect(RidePicture.extraFor('pet', 'pets'), RideExtra.paw);
       expect(RidePicture.extraFor('kids', 'child'), RideExtra.babySeat);
       // Types the admin adds later: by their glyph.
@@ -106,18 +107,30 @@ void main() {
           ),
         ),
       );
-      expect(find.byKey(const ValueKey('ride-picture-car')), findsNWidgets(6));
-      expect(find.byKey(const ValueKey('ride-picture-van')), findsOneWidget);
-      expect(find.byKey(const ValueKey('ride-extra-charger')), findsOneWidget);
+      // RIDER-CHOOSE-RIDE-V38: each id its owner picture, at 0.84 with its
+      // badge (economy, kids, priority and pet share the neutral car).
+      const dir = 'assets/images/rides/v38';
+      expect(
+        find.byKey(const ValueKey('ride-picture-$dir/car_economy.webp')),
+        findsNWidgets(4),
+      );
+      for (final name in ['car_xl', 'car_electric', 'car_premium']) {
+        expect(
+          find.byKey(ValueKey('ride-picture-$dir/$name.webp')),
+          findsOneWidget,
+        );
+      }
+      expect(find.byKey(const ValueKey('ride-extra-charger')), findsNothing);
       expect(find.byKey(const ValueKey('ride-extra-babySeat')), findsOneWidget);
       expect(find.byKey(const ValueKey('ride-extra-priority')), findsOneWidget);
       expect(find.byKey(const ValueKey('ride-extra-paw')), findsOneWidget);
-      // Premium's car is longer than Economy's, not taller.
-      final cars = find.byKey(const ValueKey('ride-picture-car'));
-      final economy = tester.getSize(cars.at(0));
-      final premium = tester.getSize(cars.at(5));
-      expect(premium.width, greaterThan(economy.width * 1.1));
-      expect(premium.height, economy.height);
+      final image = tester.widget<Image>(
+        find.byKey(const ValueKey('ride-picture-$dir/car_xl.webp')),
+      );
+      expect(
+        (image.image as ResizeImage).width,
+        (68 * tester.view.devicePixelRatio).round(),
+      );
     });
   });
 
