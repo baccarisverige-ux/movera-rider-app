@@ -172,7 +172,8 @@ void main() {
       );
       await tester.tapAt(line.center + Offset(0, dy));
       await frames(tester, 15);
-      expect(sheet(tester).top, closeTo(548.3, 1));
+      // 3 rests: up one rest from low is the 312 stop.
+      expect(sheet(tester).top, closeTo(309.5, 1));
       expect(sheet(tester).top, lessThan(low));
       // Inside the card, just under its top edge, within the target's reach.
       final card = tester.getRect(cardFinder);
@@ -194,7 +195,7 @@ void main() {
   testWidgets('22 pt top corners and the approved shadow at stops 1-3; '
       'plain at full; easing between stop 3 and full', (tester) async {
     await pumpHome(tester);
-    for (var stop = 0; stop < 3; stop++) {
+    for (var stop = 0; stop < 2; stop++) {
       if (stop > 0) await up(tester);
       final d = surface(tester);
       expect(

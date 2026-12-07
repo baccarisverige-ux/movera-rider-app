@@ -58,7 +58,23 @@ void main() {
     controller.dispose();
   });
 
-  for (final (from, to) in [(100.0, 300.0), (300.0, 500.0), (500.0, 700.0)]) {
+  // 3 rests (owner 2026-12-07): low, mid2 and full; the old middle (300)
+  // is no longer a rest, so the grab line goes on to mid2.
+  test('the rests are low, mid2 and full', () {
+    expect(at(_FakeSheet(100)).stops, [100.0, 500.0, 700.0]);
+    expect(at(_FakeSheet(100)).legacyStops, [100.0, 300.0, 500.0, 700.0]);
+  });
+
+  test('down from full goes to mid2; close goes low', () {
+    final a = _FakeSheet(700);
+    at(a).stepDown();
+    expect(a.moves, [SheetOffset.absolute(500)]);
+    final b = _FakeSheet(700);
+    at(b).close();
+    expect(b.moves, [SheetOffset.absolute(100)]);
+  });
+
+  for (final (from, to) in [(100.0, 500.0), (300.0, 500.0), (500.0, 700.0)]) {
     test('the grab line moves up one stop: $from -> $to', () {
       final sheet = _FakeSheet(from);
       at(sheet).toggle();

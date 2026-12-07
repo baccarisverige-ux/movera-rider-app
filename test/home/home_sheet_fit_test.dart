@@ -127,7 +127,8 @@ void main() {
 
   Future<List<double>> stopsOf(WidgetTester tester) async {
     final tops = <double>[sheetTop(tester)];
-    for (var s = 0; s < 3; s++) {
+    // 3 rests (owner 2026-12-07): low, the 312 stop, full.
+    for (var s = 0; s < 2; s++) {
       await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
       await frames(tester, 15);
       tops.add(sheetTop(tester));
@@ -329,7 +330,9 @@ void main() {
         final g = await tester.startGesture(grab(tester));
         await tester.pump(const Duration(milliseconds: 50));
         for (var k = 0; k < 6; k++) {
-          await g.moveBy(Offset(0, down ? 8 : -8));
+          // 3 rests: the next rest up is farther (the 312 stop), so the drag
+          // up goes past half way to it.
+          await g.moveBy(Offset(0, down ? 8 : -30));
           await tester.pump(const Duration(milliseconds: 8));
         }
         await g.up();
@@ -352,7 +355,7 @@ void main() {
       return g;
     }
 
-    const stops402 = [659.6, 548.3, 309.5, 0.0];
+    const stops402 = [659.6, 309.5, 0.0];
     double sheetTopAny(WidgetTester tester) => tester
         .getRect(
           find.byKey(const ValueKey('home-sheet-surface'), skipOffstage: false),
@@ -437,7 +440,7 @@ void main() {
       tester,
     ) async {
       await pumpHome(tester, platform: platform);
-      for (var s = 0; s < 2; s++) {
+      for (var s = 0; s < 1; s++) {
         await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
         await frames(tester, 15);
       }
@@ -464,7 +467,7 @@ void main() {
         textScale: 2,
         banner: true,
       );
-      for (var s = 0; s < 2; s++) {
+      for (var s = 0; s < 1; s++) {
         await tester.flingFrom(grab(tester), const Offset(0, -900), 3000);
         await frames(tester, 15);
       }
@@ -562,7 +565,7 @@ void main() {
             ),
           );
           await frames(tester, 15);
-          for (var s = 0; s < 3; s++) {
+          for (var s = 0; s < 2; s++) {
             final from = s == 0
                 ? tester.getCenter(cardFinder)
                 : tester.getCenter(cardFinder);
@@ -592,7 +595,7 @@ void main() {
             3000,
           );
           await frames(tester, 15);
-          expect(sheetTop(tester), closeTo(want[2], 0.5));
+          expect(sheetTop(tester), closeTo(want[1], 0.5));
           await done(tester);
         });
       }
@@ -631,7 +634,7 @@ void main() {
       );
       final low = sheetTop(tester);
       final tops = <double>[low];
-      for (var s = 0; s < 2; s++) {
+      for (var s = 0; s < 1; s++) {
         expect(verticalScrollables(tester), isEmpty, reason: 'below full');
         await tester.flingFrom(grab(tester), const Offset(0, -900), 3000);
         await frames(tester, 15);

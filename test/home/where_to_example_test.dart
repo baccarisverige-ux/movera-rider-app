@@ -243,10 +243,12 @@ void main() {
     final low = sheetTop(tester);
     // A short drag up from the bar settles on the middle snap (v3e step
     // 2: the low stop is lower, so the drag is 100, was 60).
-    await tester.drag(find.byType(WhereToCard), const Offset(0, -100));
+    // 3 rests (owner 2026-12-07): the middle rest is the 312 stop.
+    await tester.drag(find.byType(WhereToCard), const Offset(0, -250));
     await frames(tester, 10);
     final middle = sheetTop(tester);
-    expect(homeSheetOpen(tester), isFalse, reason: 'not fully open');
+    // The 312 stop is above main's open line (old middle + 8).
+    expect(homeSheetOpen(tester), isTrue, reason: 'above the open line');
     expect(middle, lessThan(low - 2), reason: 'not collapsed');
     await tester.tap(find.text('Where to?'));
     await frames(tester, 8);

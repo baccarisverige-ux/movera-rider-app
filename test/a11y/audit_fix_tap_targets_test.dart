@@ -158,6 +158,86 @@ void main() {
     }
   }
 
+  Future<void> pumpFullHome(WidgetTester tester, Size size) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MoveraScreenUtilInit(
+        builder: (_, __) => MaterialApp(
+          navigatorKey: moveraNavigatorKey,
+          theme: moveraTheme().copyWith(
+            visualDensity: VisualDensity.standard,
+            materialTapTargetSize: MaterialTapTargetSize.padded,
+          ),
+          home: const Home(),
+        ),
+      ),
+    );
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    // 3 rests: low -> the 312 stop -> full, one rest per fling.
+    for (var n = 0; n < 2; n++) {
+      final r = tester.getRect(
+        find.byKey(const ValueKey('home-sheet-surface')),
+      );
+      await tester.flingFrom(
+        Offset(r.left + 30, r.top + 40),
+        const Offset(0, -80),
+        2000,
+      );
+      for (var i = 0; i < 15; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+    expect(
+      tester.getRect(find.byKey(const ValueKey('home-sheet-surface'))).top,
+      closeTo(0, 0.5),
+    );
+  }
+
+  Future<void> endFullHome(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 2));
+    debugDefaultTargetPlatformOverride = null;
+  }
+
+  testWidgets('Home full @ 390x844: targets, labels and text contrast', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      await pumpFullHome(tester, const Size(390, 844));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(_contrastSkippingMapStub));
+    } finally {
+      semantics.dispose();
+      await endFullHome(tester);
+    }
+  });
+
+  // Same on main (992df805) at its old full stop: identical rects, same
+  // 1.87:1 ratio; not caused by the 3 rests. Turns red once fixed.
+  testWidgets('KNOWN DEFECT HOME-FULL-320-CONTRAST: full Home at 320x568 '
+      'fails text contrast (est. CO2 label about half size)', (tester) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      await pumpFullHome(tester, const Size(320, 568));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      final result = await _contrastSkippingMapStub.evaluate(tester);
+      expect(result.passed, isFalse, reason: 'fixed? remove the known defect');
+      expect(result.reason, contains('est. CO₂ avoided'));
+    } finally {
+      semantics.dispose();
+      await endFullHome(tester);
+    }
+  });
+
   testWidgets('Home top actions and nav reach 48 x 48 on a phone', (
     tester,
   ) async {

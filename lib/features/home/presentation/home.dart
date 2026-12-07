@@ -42,6 +42,7 @@ import 'package:movera_rider/core/web/web_overlay.dart';
 import 'package:movera_rider/features/home/application/home_controller.dart';
 import 'package:movera_rider/features/home/application/home_places_controller.dart';
 import 'package:movera_rider/features/home/application/home_sheet_controller.dart';
+import 'package:movera_rider/features/home/application/home_sheet_release.dart';
 import 'package:movera_rider/features/home/presentation/home_map_style.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_map_layer.dart';
 import 'package:movera_rider/features/pickup/presentation/confirm_pickup_spot.dart';
@@ -95,6 +96,7 @@ part 'home_collapsed_sheet.dart';
 part 'home_location.dart';
 part 'home_location_detect.dart';
 part 'home_map_controls.dart';
+part 'home_sheet_mechanics.dart';
 part 'home_route_flow.dart';
 part 'home_start_camera.dart';
 part 'home_tab_bar.dart';
@@ -145,17 +147,24 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   Object? _tabBarCacheKey;
   final SheetController _homeSheetController = SheetController();
 
-  /// Home sheet v3e (Fable on step 1: a one-stop move lands within 300 ms):
-  /// the search sheet's quick critically damped snap. Home keeps hard stops
-  /// (no rubber edge: the reduce-motion path) and its own stop haptic
-  /// (_trackSettledSnap), as the approved v3e mockup.
+  /// Home sheet, 3 rests (owner 2026-12-07, "Upgrade only the quality of
+  /// movement"): 1:1 from the first pixel, the reference video's critically
+  /// damped spring (k 827 / d 57.5), a small rubber edge (18 px, covered by
+  /// a 24 px white pad) unless the rider asked for reduced motion, and
+  /// Home's own stop haptic (_trackSettledSnap).
   late final MoveraSnapSheetPhysics _homeSheetPhysics = MoveraSnapSheetPhysics(
     haptics: false,
-    // Not about the rider's motion setting: the reduce-motion path is the
-    // one without the rubber edge, which Home needs (no white room under
-    // its sheet). Do not change to the real setting.
-    reduceMotion: () => true,
+    reduceMotion: () => _motionReduced,
+    settle: HomeSheetMotion.spring,
+    motionThreshold: false,
   );
+
+  /// The rider's reduce-motion setting, read each build.
+  bool _motionReduced = false;
+
+  /// Where the last finger went down on the sheet (global y), see
+  /// _onHomeSheetNotification.
+  double? _pointerDownY;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   late final HomeSheetController _sheetCtl = HomeSheetController(
     controller: _homeSheetController,
@@ -165,6 +174,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     fullPixels: () => _sheetFullPixels,
     // A programmatic move during a held glide wins (Fable, final read).
     beforeMove: () => _glideCaught = false,
+    reduceMotion: () => _motionReduced,
   );
   late final HomeLocationController _locationCtl = HomeLocationController(
     location: AppScope.instance.location,
@@ -806,111 +816,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// finger.
   bool _sheetFingerDown = false;
 
-  bool _onHomeSheetNotification(SheetNotification n) {
-    if (n is SheetDragEndNotification || n is SheetDragCancelNotification) {
-      _sheetFingerDown = false;
-      // A release right on a stop moves nothing: read the rest anyway.
-      _scheduleSettleCheck();
-    }
-    if (n is SheetDragStartNotification) {
-      _sheetFingerDown = true;
-      if (_glideCaught) _dragDuringHold = true;
-      final offset = _homeSheetController.metrics?.offset;
-      if (offset != null) {
-        for (final stop in _sheetCtl.stops) {
-          if ((offset - stop).abs() <= 1.5) {
-            _gestureOrigin = stop;
-            break;
-          }
-        }
-        _gestureOrigin ??= offset;
-      }
-    }
-    return false;
-  }
-
   bool _hadFirstSeat = false;
-
-  void _onPromotionChanged() {
-    if (!mounted) return;
-    // Only re-seat a sheet resting at its low stop; never pull back a sheet
-    // the rider (or "Where to?") is opening.
-    final previousLow = _lastSettledSnap;
-    final offset = _homeSheetController.hasClient
-        ? _homeSheetController.metrics?.offset
-        : null;
-    // Owner round 1: resting, not passing. A sheet that left its last stop
-    // (a drag, a fling) has no settled snap; it gets the promotion when it
-    // settles low again (_trackSettledSnap). Before the very first seat the
-    // sheet rests at its initial low offset.
-    final restingLow =
-        offset != null &&
-        (previousLow != null
-            ? offset <= previousLow + 1.5
-            : !_hadFirstSeat && (offset - _sheetMinPixels).abs() <= 1.5);
-    final wasLow =
-        !_destinationSheetOpen &&
-        restingLow &&
-        offset < _sheetMidPixels - ResSize.h * 20;
-    if (!wasLow && _homeSheetController.hasClient) return;
-    final firstSeat = _lastSettledSnap == null;
-    setState(() => _promotion = AppScope.instance.promotion.active);
-    if (!wasLow) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_homeSheetController.hasClient) return;
-      if (_destinationSheetOpen) return;
-      unawaited(
-        _animateHomeSheetTo(
-          SheetOffset.absolute(_sheetMinPixels),
-          // Right after launch the sheet simply opens at the right height.
-          duration: firstSeat
-              ? const Duration(milliseconds: 1)
-              : MoveraDurations.normal,
-        ),
-      );
-    });
-  }
-
-  /// Light haptic at each of the four stops (home sheet v3e step 1).
-  void _trackSettledSnap(double offset) {
-    if (_homeSheetController.metrics == null) return;
-    final stops = _sheetCtl.stops;
-    for (final snap in stops) {
-      if ((offset - snap).abs() > 1.5) continue;
-      final atFull = snap == stops.last;
-      if (!_sheetFingerDown) {
-        if (atFull != _restingAtFull) {
-          setState(() => _restingAtFull = atFull);
-        }
-        // At rest: the gesture is over, so a programmatic move (animateTo
-        // ends with a release at zero speed) snaps from where it lands.
-        _gestureOrigin = null;
-      }
-      final last = _lastSettledSnap;
-      if (last != null && (last - snap).abs() < 1.5) return;
-      _lastSettledSnap = snap;
-      // Not on the very first seat at launch: only a sheet the rider moved.
-      if (last != null || _hadFirstSeat) HapticFeedback.selectionClick();
-      _hadFirstSeat = true;
-      if (snap == _sheetMinPixels &&
-          _promotion != AppScope.instance.promotion.active) {
-        _onPromotionChanged();
-      }
-      return;
-    }
-    if (!_sheetFingerDown && _restingAtFull) {
-      setState(() => _restingAtFull = false);
-    }
-    final last = _lastSettledSnap;
-    if (last != null && (offset - last).abs() > 6) _lastSettledSnap = null;
-  }
-
-  /// The sheet's snap grid: four stops, one stop per gesture.
-  MoveraOneStopSnapGrid get _homeSnapGrid => MoveraOneStopSnapGrid(
-    snaps: _sheetCtl.stops,
-    origin: () => _gestureOrigin,
-    minFlingSpeed: 520,
-  );
 
   /// v3e step 4: the content has no scroll view, so a finger landing on a
   /// gliding sheet would not stop it (smooth_sheets holds only through a
@@ -923,128 +829,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   int? _holdPointer;
 
-  void _catchGlide(int pointer) {
-    // One finger holds; another finger meanwhile (a tap on the bar) does
-    // not catch again or release it.
-    if (_glideCaught || !_homeSheetController.hasClient) return;
-    final offset = _homeSheetController.metrics?.offset;
-    if (offset == null) return;
-    final resting = _sheetCtl.stops.any((s) => (offset - s).abs() <= 1.5);
-    if (resting) return;
-    _glideCaught = true;
-    _holdPointer = pointer;
-    _heldAt = offset;
-    _dragDuringHold = false;
-    unawaited(
-      // smooth_sheets ignores an animateTo to the offset it already has,
-      // so the hold aims a thousandth of a pixel away over a long time:
-      // the sheet stays put until a drag or the release replaces it.
-      _homeSheetController.animateTo(
-        SheetOffset.absolute(offset + 0.001),
-        duration: const Duration(days: 1),
-        curve: Curves.linear,
-      ),
-    );
-  }
-
-  void _releaseCaught(int pointer) {
-    if (!_glideCaught || pointer != _holdPointer) return;
-    _glideCaught = false;
-    // A drag during this touch snaps by its own release, whichever of the
-    // pointer-up and the sheet's drag-end comes first (Fable, final read).
-    if (_dragDuringHold || !_homeSheetController.hasClient) return;
-    final heldAt = _heldAt;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _dragDuringHold || !_homeSheetController.hasClient) {
-        return;
-      }
-      final offset = _homeSheetController.metrics?.offset;
-      if (offset == null) return;
-      // Something else moved the sheet meanwhile (a programmatic move): it
-      // wins.
-      if (heldAt == null || (offset - heldAt).abs() > 0.01) return;
-      unawaited(
-        _sheetCtl.animateTo(
-          SheetOffset.absolute(_homeSnapGrid.targetFor(offset, 0)),
-          duration: MoveraDurations.normal,
-        ),
-      );
-    });
-  }
-
-  /// Safety exit for the hold (Fable, final read): Home covered by a route,
-  /// a tab selected, or the app in the background ends it, so a missed
-  /// pointer-up never leaves the sheet frozen between stops.
-  void _endHold() {
-    if (!_glideCaught) return;
-    _glideCaught = false;
-    if (!_homeSheetController.hasClient) return;
-    final offset = _homeSheetController.metrics?.offset;
-    if (offset == null) return;
-    // At once, not after a frame: in the background no frame comes.
-    unawaited(
-      _sheetCtl.animateTo(
-        SheetOffset.absolute(_homeSnapGrid.targetFor(offset, 0)),
-        duration: MoveraDurations.normal,
-      ),
-    );
-  }
-
-  /// Reads where the sheet rests once it has been still for a moment.
-  void _scheduleSettleCheck() {
-    _settleTimer?.cancel();
-    _settleTimer = Timer(const Duration(milliseconds: 140), () {
-      if (!mounted || !_homeSheetController.hasClient) return;
-      final settled = _homeSheetController.metrics?.offset;
-      if (settled == null) return;
-      _trackSettledSnap(settled);
-      _syncWebOverlay(settled);
-    });
-  }
-
-  void _syncHomeSheetState() {
-    if (!mounted || !_homeSheetController.hasClient) return;
-    final offset = _homeSheetController.metrics?.offset;
-    if (offset == null) return;
-
-    _scheduleSettleCheck();
-
-    // Home sheet v3e (Fable on step 1): "open" (the white wash, back
-    // lowers it) is above stop 2, so stop 3 and full are both open.
-    final expanded = offset > _sheetMidPixels + ResSize.h * 8;
-    if (expanded != _destinationSheetOpen) {
-      setState(() => _destinationSheetOpen = expanded);
-    }
-  }
-
   /// What [setWebOverlayOpen] was last told; null after the map was parked.
   bool? _webOverlayCovering;
-
-  // Unused since Where to? slides from the bar (owner 2026-11-17); kept
-  // under Rule 21 (nothing is deleted without the owner).
-  // ignore: unused_element
-  Future<void> _openDestinationSheet() async {
-    if (!_destinationSheetOpen) setState(() => _destinationSheetOpen = true);
-    await _sheetCtl.open();
-  }
-
-  void _closeDestinationSheet() {
-    if (_destinationSheetOpen) setState(() => _destinationSheetOpen = false);
-    _sheetCtl.close();
-  }
-
-  /// The grab line: up one stop; at full nothing (home sheet v3e step 1).
-  void _toggleHomeSheet() => _sheetCtl.toggle();
-
-  /// The grab line's screen-reader action (v3e step 3): up one stop, and at
-  /// full (where the line is not drawn) down one stop, so nobody is stuck.
-  void _sheetHandleAction() {
-    if (_sheetCtl.isAtTop) {
-      _sheetCtl.stepDown();
-    } else {
-      _sheetCtl.toggle();
-    }
-  }
 
   /// Book for later: the same Where to as Book now, then the date and time,
   /// then the categories in scheduled mode (Set pickup comes after Schedule).
@@ -1126,6 +912,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     // behind the status bar); stop 3 keeps its own formula.
     final fullSheetPixels = Home.debugFullSheetPixels ?? viewportHeight;
     _sheetFullPixels = fullSheetPixels;
+    _motionReduced = MediaQuery.disableAnimationsOf(context);
 
     return ValueListenableBuilder<int>(
       valueListenable: _tab,
@@ -1373,73 +1160,102 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               onNotification: _onHomeSheetNotification,
                               child: Sheet(
                                 controller: _homeSheetController,
+                                // Launch at the low stop, as before.
                                 initialOffset: SheetOffset.absolute(
                                   _sheetMinPixels,
                                 ),
                                 physics: _homeSheetPhysics,
-                                // Home sheet v3e step 1: four stops, one
-                                // stop per gesture.
+                                // 3 rests (owner 2026-12-07): low, the
+                                // 312 stop and full, one rest per gesture.
                                 snapGrid: _homeSnapGrid,
                                 scrollConfiguration:
                                     const SheetScrollConfiguration(),
                                 child: Listener(
                                   behavior: HitTestBehavior.translucent,
-                                  onPointerDown: (e) => _catchGlide(e.pointer),
+                                  onPointerDown: (e) {
+                                    _pointerDownY = e.position.dy;
+                                    _catchGlide(e.pointer);
+                                  },
                                   onPointerUp: (e) => _releaseCaught(e.pointer),
                                   onPointerCancel: (e) =>
                                       _releaseCaught(e.pointer),
                                   child: PointerInterceptor(
-                                    child: SizedBox(
-                                      height: fullSheetPixels,
-                                      width: double.infinity,
-                                      child: AnimatedBuilder(
-                                        animation: _homeSheetController,
-                                        builder: (context, child) {
-                                          final sheetHeight =
-                                              _homeSheetController.hasClient
-                                              ? (_homeSheetController
-                                                        .metrics
-                                                        ?.offset ??
-                                                    _sheetMinPixels)
-                                              : _sheetMinPixels;
-                                          final sheetProgress =
-                                              ((sheetHeight - _sheetMinPixels) /
-                                                      (_sheetMidPixels -
-                                                          _sheetMinPixels))
-                                                  .clamp(0.0, 1.0);
-                                          final rawDetailProgress =
-                                              ((sheetHeight - _sheetMidPixels) /
-                                                      (fullSheetPixels -
-                                                          _sheetMidPixels))
-                                                  .clamp(0.0, 1.0);
-                                          // v3e step 4 (approved mockup): the
-                                          // detail is fully shown from stop 3
-                                          // (halfway up), so no ease-in here.
-                                          final detailProgress =
-                                              rawDetailProgress;
-                                          // v3e: 0 at stop 3, 1 at full.
-                                          final toFull =
-                                              ((sheetHeight -
-                                                          _sheetMid2Pixels) /
-                                                      (fullSheetPixels -
-                                                          _sheetMid2Pixels))
-                                                  .clamp(0.0, 1.0);
-                                          _scheduleSheetFit();
-                                          return _premiumCollapsedSheet(
-                                            sheetProgress,
-                                            detailProgress,
-                                            sheetHeight,
-                                            toFull: toFull,
-                                            handleLabel:
-                                                context.l10n.homeTogglePanel,
-                                            toggleHandle: premiumToggleHandle,
-                                            whereToCard: premiumWhereToCard,
-                                            savedPlacesContent:
-                                                premiumSavedPlacesContent,
-                                            detailContent: premiumDetailContent,
-                                          );
-                                        },
-                                      ),
+                                    child: Stack(
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        SizedBox(
+                                          height: fullSheetPixels,
+                                          width: double.infinity,
+                                          child: AnimatedBuilder(
+                                            animation: _homeSheetController,
+                                            builder: (context, child) {
+                                              final sheetHeight =
+                                                  _homeSheetController.hasClient
+                                                  ? (_homeSheetController
+                                                            .metrics
+                                                            ?.offset ??
+                                                        _sheetMinPixels)
+                                                  : _sheetMinPixels;
+                                              final sheetProgress =
+                                                  ((sheetHeight -
+                                                              _sheetMinPixels) /
+                                                          (_sheetMidPixels -
+                                                              _sheetMinPixels))
+                                                      .clamp(0.0, 1.0);
+                                              final rawDetailProgress =
+                                                  ((sheetHeight -
+                                                              _sheetMidPixels) /
+                                                          (fullSheetPixels -
+                                                              _sheetMidPixels))
+                                                      .clamp(0.0, 1.0);
+                                              // v3e step 4 (approved mockup): the
+                                              // detail is fully shown from stop 3
+                                              // (halfway up), so no ease-in here.
+                                              final detailProgress =
+                                                  rawDetailProgress;
+                                              // v3e: 0 at stop 3, 1 at full.
+                                              final toFull =
+                                                  ((sheetHeight -
+                                                              _sheetMid2Pixels) /
+                                                          (fullSheetPixels -
+                                                              _sheetMid2Pixels))
+                                                      .clamp(0.0, 1.0);
+                                              _scheduleSheetFit();
+                                              return _premiumCollapsedSheet(
+                                                sheetProgress,
+                                                detailProgress,
+                                                sheetHeight,
+                                                toFull: toFull,
+                                                handleLabel: context
+                                                    .l10n
+                                                    .homeTogglePanel,
+                                                toggleHandle:
+                                                    premiumToggleHandle,
+                                                whereToCard: premiumWhereToCard,
+                                                savedPlacesContent:
+                                                    premiumSavedPlacesContent,
+                                                detailContent:
+                                                    premiumDetailContent,
+                                              );
+                                            },
+                                          ),
+                                        ),
+                                        // Rubber edge: white room under the
+                                        // page for the rubber edge at full
+                                        // (painted below the sheet's box).
+                                        Positioned(
+                                          left: 0,
+                                          right: 0,
+                                          top: fullSheetPixels,
+                                          height:
+                                              MoveraSnapSheetPhysics.contentPad,
+                                          child: const IgnorePointer(
+                                            child: ColoredBox(
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),

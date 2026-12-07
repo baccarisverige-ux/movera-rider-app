@@ -15,7 +15,6 @@ import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scrol
 import 'package:movera_rider/features/home/presentation/widgets/premium_top_actions.dart';
 import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
-import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Home sheet v3e, step 3 (owner-approved 2026-12-04, "it becomes FULL
@@ -156,15 +155,16 @@ void main() {
       final tops = <double>[sheetTop(tester)];
       expectRect(tester.getRect(capsuleFinder), capsule, 'stop 1');
       expectCardClear(tester, capsule, top, 'stop 1');
-      for (var s = 1; s < 3; s++) {
+      // 3 rests (owner 2026-12-07): low, the 312 stop (old stop 3), full.
+      for (var s = 1; s < 2; s++) {
         await up(tester);
         tops.add(sheetTop(tester));
         expectRect(tester.getRect(capsuleFinder), capsule, 'stop ${s + 1}');
         expectCardClear(tester, capsule, top, 'stop ${s + 1}');
       }
-      // Stops 1-3 at their pinned places.
-      final h = ResSize.h;
-      expect(tops[2], closeTo((tops[1] + top + 8 * h) / 2, 0.5));
+      // The 312 stop's exact place is pinned against main in
+      // home_sheet_design_unchanged_test.dart.
+      expect(tops[1], lessThan(tops[0]));
       // Stop 3 -> full, every frame of the drag and the glide.
       final r = tester.getRect(sheetFinder);
       final g = await tester.startGesture(Offset(r.left + 30, r.top + 40));
@@ -279,7 +279,7 @@ void main() {
   }
 
   Future<void> toFull(WidgetTester tester) async {
-    for (var s = 0; s < 3; s++) {
+    for (var s = 0; s < 2; s++) {
       await up(tester);
     }
     expect(sheetTop(tester), closeTo(0, 0.01));
@@ -318,7 +318,6 @@ void main() {
     await pumpHome(tester, p402, 62, 34);
     final low = sheetTop(tester);
     await up(tester);
-    await up(tester);
     final stop3 = sheetTop(tester);
     await up(tester);
     await tester.flingFrom(const Offset(100, 400), const Offset(0, 80), 2000);
@@ -343,7 +342,6 @@ void main() {
   ) async {
     final semantics = tester.ensureSemantics();
     await pumpHome(tester, p402, 62, 34);
-    await up(tester);
     await up(tester);
     final stop3 = sheetTop(tester);
     await up(tester);
@@ -385,7 +383,6 @@ void main() {
 
   testWidgets('stop 3 <-> full lands within 300 ms', (tester) async {
     await pumpHome(tester, p402, 62, 34);
-    await up(tester);
     await up(tester);
     final stop3 = sheetTop(tester);
     final times = <int>[];
