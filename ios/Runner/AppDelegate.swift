@@ -13,6 +13,8 @@ import GoogleMaps
     // v0.18.157 (owner 2026-11-24 "Add to admin all kind of crash"): the
     // native crash catcher first, so a crash during start is caught too.
     MoveraCrashCatcher.install()
+    // Owner 2026-12-06 "Hide it": no Apple Writing Tools bar above the keyboard.
+    MoveraWritingTools.hide()
     // GMSApiKey comes from the GOOGLE_MAPS_API_KEY build setting
     // (ios/Flutter/Secrets.xcconfig). Without a key the Maps SDK must not be
     // used, so Dart asks over "movera/maps_config" and shows its no-map
@@ -52,6 +54,34 @@ import GoogleMaps
     window?.backgroundColor = .white
     window?.rootViewController?.view.backgroundColor = .white
     return launched
+  }
+}
+
+// Owner 2026-12-06 ("Hide it"): iOS 18+ shows Apple Intelligence "Writing
+// Tools" (Proofread / Rewrite) above the keyboard when text is selected.
+// UIKit asks the text view for the optional UITextInputTraits property
+// writingToolsBehavior; Flutter's FlutterTextInputView (engine
+// shell/platform/darwin/ios/framework/Source/FlutterTextInputPlugin.h:140)
+// does not implement it, so UIKit uses .default. We add the getter to that
+// class at runtime, returning .none. Safe by design:
+// - only on iOS 18+ (#available), where the property exists;
+// - the class is looked up by name; if a Flutter update renames it, nothing
+//   happens (no crash, the bar just shows again);
+// - class_addMethod never replaces a getter Flutter may add itself later;
+// - FlutterSecureTextInputView (password fields) is a subclass and inherits it.
+enum MoveraWritingTools {
+  static func hide() {
+    guard #available(iOS 18.0, *) else { return }
+    guard let cls = NSClassFromString("FlutterTextInputView") else {
+      NSLog("[movera] FlutterTextInputView not found: Writing Tools stay visible.")
+      return
+    }
+    let none = UIWritingToolsBehavior.none.rawValue
+    let getter: @convention(block) (AnyObject) -> Int = { _ in none }
+    // "q@:" = returns NSInteger (UIWritingToolsBehavior), takes self and _cmd.
+    _ = class_addMethod(
+      cls, NSSelectorFromString("writingToolsBehavior"),
+      imp_implementationWithBlock(getter), "q@:")
   }
 }
 
