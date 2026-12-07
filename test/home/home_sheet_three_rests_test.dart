@@ -261,13 +261,16 @@ void main() {
     await done(tester);
   });
 
-  testWidgets('back: full -> 312 -> low', (tester) async {
+  testWidgets('back lowers the sheet straight to low, as on main: from '
+      'full and from 312', (tester) async {
     await pumpHome(tester);
     await fling(tester, -80, 2000);
     await fling(tester, -80, 2000);
     expect(sheetTop(tester), closeTo(full, 1));
     await tester.binding.handlePopRoute();
     await frames(tester, 15);
+    expect(sheetTop(tester), closeTo(low, 1));
+    await fling(tester, -80, 2000);
     expect(sheetTop(tester), closeTo(mid2, 1));
     await tester.binding.handlePopRoute();
     await frames(tester, 15);

@@ -313,37 +313,29 @@ void main() {
     await done(tester);
   });
 
-  testWidgets(
-    'down from full: a drag lands on stop 3; back goes one rest down, '
-    'Home goes to stop 1',
-    (tester) async {
-      await pumpHome(tester, p402, 62, 34);
-      final low = sheetTop(tester);
-      await up(tester);
-      final stop3 = sheetTop(tester);
-      await up(tester);
-      await tester.flingFrom(const Offset(100, 400), const Offset(0, 80), 2000);
-      await frames(tester, 15);
-      expect(sheetTop(tester), closeTo(stop3, 0.5));
-      await up(tester);
-      // Back: full -> the 312 stop -> low (3 rests).
-      await tester.binding.handlePopRoute();
-      await frames(tester, 15);
-      expect(appPops, 0);
-      expect(sheetTop(tester), closeTo(stop3, 0.5));
-      await tester.binding.handlePopRoute();
-      await frames(tester, 15);
-      expect(appPops, 0);
-      expect(sheetTop(tester), closeTo(low, 0.5));
-      await toFull(tester);
-      await tester.tap(
-        find.descendant(of: barFinder, matching: find.text('Home')),
-      );
-      await frames(tester, 15);
-      expect(sheetTop(tester), closeTo(low, 0.5));
-      await done(tester);
-    },
-  );
+  testWidgets('down from full: a drag lands on stop 3; back and Home go to '
+      'stop 1', (tester) async {
+    await pumpHome(tester, p402, 62, 34);
+    final low = sheetTop(tester);
+    await up(tester);
+    final stop3 = sheetTop(tester);
+    await up(tester);
+    await tester.flingFrom(const Offset(100, 400), const Offset(0, 80), 2000);
+    await frames(tester, 15);
+    expect(sheetTop(tester), closeTo(stop3, 0.5));
+    await up(tester);
+    await tester.binding.handlePopRoute();
+    await frames(tester, 15);
+    expect(appPops, 0);
+    expect(sheetTop(tester), closeTo(low, 0.5));
+    await toFull(tester);
+    await tester.tap(
+      find.descendant(of: barFinder, matching: find.text('Home')),
+    );
+    await frames(tester, 15);
+    expect(sheetTop(tester), closeTo(low, 0.5));
+    await done(tester);
+  });
 
   testWidgets('a screen reader can still lower the sheet at full', (
     tester,

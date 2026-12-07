@@ -290,7 +290,7 @@ void main() {
 
   group('Fable on step 1', () {
     for (final stop in [1, 2]) {
-      testWidgets('back at rest ${stop + 1} lowers the sheet one rest and '
+      testWidgets('back at stop ${stop + 1} lowers the sheet to stop 1 and '
           'does not leave the app', (tester) async {
         await pumpHome(tester);
         await goTo(tester, stop, spec);
@@ -299,8 +299,7 @@ void main() {
         await frames(tester, 20);
         expect(appPops, 0, reason: 'the app stays');
         expect(find.byType(Home), findsOneWidget);
-        // Back: full -> 312 -> low.
-        expect(sheetTop(tester), closeTo(spec[stop - 1], 1));
+        expect(sheetTop(tester), closeTo(spec[0], 1));
         await done(tester);
       });
     }

@@ -923,12 +923,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           if (_tab.value != HomeTabs.home) {
             _selectTab(HomeTabs.home);
           } else if (_destinationSheetOpen) {
-            // 3 rests: back at full goes to the 312 stop, there to low.
-            if (_sheetCtl.isAtTop) {
-              _sheetCtl.stepDown();
-            } else {
-              _closeDestinationSheet();
-            }
+            _closeDestinationSheet();
           }
         },
         child: scaffold!,
