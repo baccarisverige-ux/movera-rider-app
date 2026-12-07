@@ -35,13 +35,73 @@ extension _HomeTabBar on _HomeState {
       MediaQuery.textScalerOf(context),
       keyboard,
       reduced,
+      HomeSheetScroll.reportedBarHeight.value,
+      HomeSheetScroll.reportedBarBottomInset.value,
     );
     if (_tabBarCache != null && _tabBarCacheKey == key) return _tabBarCache!;
     _tabBarCacheKey = key;
+    final entries = <LiquidGlassNavEntry>[
+      LiquidGlassNavEntry(
+        iconAsset: AppAssets.solarHome,
+        label: context.l10n.navHome,
+        onTap: () => _selectTab(HomeTabs.home),
+      ),
+      LiquidGlassNavEntry(
+        iconAsset: AppAssets.solarWallet,
+        label: context.l10n.navPayment,
+        onTap: () => _selectTab(HomeTabs.payment),
+      ),
+      LiquidGlassNavEntry(
+        iconAsset: AppAssets.solarCalendar,
+        label: context.l10n.navScheduleTab,
+        onTap: _openScheduleFromBar,
+        selects: false,
+        canOpen: _scheduleCanOpen,
+      ),
+      LiquidGlassNavEntry(
+        iconAsset: AppAssets.navAccountBlue,
+        tintIcon: false,
+        label: context.l10n.navAccount,
+        onTap: () => _selectTab(HomeTabs.account),
+      ),
+    ];
+    // Today's bar: older iOS, Android, web, and the fallback of the
+    // system bar (APPLEBAR Fable point 1).
+    final Widget todayBar = Transform.scale(
+      scale: 0.84,
+      alignment: Alignment.bottomCenter,
+      // Owner 2026-12-03: a frosted, slightly transparent 3D
+      // pill at every sheet position. Its own layer so the blur
+      // and the lens repaint without the sheet.
+      child: RepaintBoundary(
+        child: FrostedTabBarSurface(
+          key: const ValueKey('home-tab-bar-surface'),
+          radius: 32,
+          // UI-4: the vertical padding is passed to the items as
+          // hitSlop, so the targets reach the bar's edges.
+          padding: EdgeInsets.symmetric(horizontal: ResSize.w * 4),
+          child: ValueListenableBuilder<int>(
+            valueListenable: _tab,
+            builder: (context, tab, _) => LiquidGlassNavRow(
+              selectedIndex: tab,
+              floatingFraction: 1,
+              hitSlop: ResSize.h * 5,
+              itemHeight: ResSize.h * 52,
+              entries: entries,
+            ),
+          ),
+        ),
+      ),
+    );
     return _tabBarCache = Positioned(
       left: ResSize.w * 30,
       right: ResSize.w * 30,
-      top: viewportHeight - HomeSheetScroll.barGap(inset) - ResSize.h * 62,
+      // The bottom line (APPLEBAR): the same as top = viewport - gap - 62
+      // for today's bar; the system bar's slot grows upward to its height.
+      // The visible glass on the old line: Apple's frame hangs lower by
+      // its empty part, but never off the screen (then the glass sits
+      // higher; logged).
+      bottom: HomeSheetScroll.barFrameBottom(inset),
       child: AnimatedOpacity(
         opacity: keyboard ? 0 : 1,
         duration: reduced ? Duration.zero : HomeTabLayer.fade,
@@ -59,55 +119,29 @@ extension _HomeTabBar on _HomeState {
                   passThrough: tab == HomeTabs.home,
                   child: child,
                 ),
-                child: Transform.scale(
-                  scale: 0.84,
-                  alignment: Alignment.bottomCenter,
-                  // Owner 2026-12-03: a frosted, slightly transparent 3D
-                  // pill at every sheet position. Its own layer so the blur
-                  // and the lens repaint without the sheet.
-                  child: RepaintBoundary(
-                    child: FrostedTabBarSurface(
-                      key: const ValueKey('home-tab-bar-surface'),
-                      radius: 32,
-                      // UI-4: the vertical padding is passed to the items as
-                      // hitSlop, so the targets reach the bar's edges.
-                      padding: EdgeInsets.symmetric(horizontal: ResSize.w * 4),
-                      child: ValueListenableBuilder<int>(
-                        valueListenable: _tab,
-                        builder: (context, tab, _) => LiquidGlassNavRow(
-                          selectedIndex: tab,
-                          floatingFraction: 1,
-                          hitSlop: ResSize.h * 5,
-                          itemHeight: ResSize.h * 52,
-                          entries: [
-                            LiquidGlassNavEntry(
-                              iconAsset: AppAssets.solarHome,
-                              label: context.l10n.navHome,
-                              onTap: () => _selectTab(HomeTabs.home),
-                            ),
-                            LiquidGlassNavEntry(
-                              iconAsset: AppAssets.solarWallet,
-                              label: context.l10n.navPayment,
-                              onTap: () => _selectTab(HomeTabs.payment),
-                            ),
-                            LiquidGlassNavEntry(
-                              iconAsset: AppAssets.solarCalendar,
-                              label: context.l10n.navScheduleTab,
-                              onTap: _openScheduleFromBar,
-                              selects: false,
-                              canOpen: _scheduleCanOpen,
-                            ),
-                            LiquidGlassNavEntry(
-                              iconAsset: AppAssets.navAccountBlue,
-                              tintIcon: false,
-                              label: context.l10n.navAccount,
-                              onTap: () => _selectTab(HomeTabs.account),
-                            ),
-                          ],
-                        ),
+                child: AdaptiveGlassTabBar(
+                  // Owner 2026-12-07 (prototype): iOS 26+ shows Apple's
+                  // system Liquid Glass bar; older iOS keeps this bar.
+                  native: (context) => SizedBox(
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: _tab,
+                      builder: (context, tab, _) => NativeGlassTabBar(
+                        selectedIndex: tab,
+                        entries: entries,
+                        fallback: todayBar,
+                        fallbackHeight: ResSize.h * 62,
+                        // One bar-height source: the sheet stops and the
+                        // tab pages' bottom room follow Apple's bar.
+                        onMeasured: (h, under) {
+                          HomeSheetScroll.reportedBarHeight.value = h;
+                          HomeSheetScroll.reportedBarBottomInset.value = under;
+                          // ignore: invalid_use_of_protected_member
+                          if (mounted) setState(() {});
+                        },
                       ),
                     ),
                   ),
+                  fallback: todayBar,
                 ),
               ),
             ),
