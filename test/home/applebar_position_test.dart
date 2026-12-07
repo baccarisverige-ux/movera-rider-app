@@ -240,6 +240,20 @@ void main() {
         'bar at $size inset $inset, every sheet position and tab; height is '
         'Apple\'s own', (t) async {
       final old = await measure(t, size, inset, _Native.off);
+      // Today's bar (Android, older iOS, fallback) pinned to main's
+      // numbers now that it is anchored by its bottom.
+      final main = <double, (double, double, double)>{
+        402.0: (42.61, 56.06, 59.17),
+        390.0: (42.32, 54.13, 57.41),
+        375.0: (26.35, 44.27, 55.20),
+      };
+      final (gap, h, side) = main[size.width]!;
+      for (final o in old.values) {
+        expect(size.height - o.bottom, closeTo(gap, 0.01));
+        expect(o.height, closeTo(h, 0.01));
+        expect(o.left, closeTo(side, 0.01));
+        expect(size.width - o.right, closeTo(side, 0.01));
+      }
       final glass = await measure(t, size, inset, _Native.created);
       expect(glass.keys, old.keys);
       for (final i in old.keys) {

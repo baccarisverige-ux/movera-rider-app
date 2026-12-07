@@ -349,13 +349,22 @@ final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelega
   /// can add the safe area). Logs Apple's capsule against the frame (D).
   /// Apple's visible capsule (the glass platter) inside the bar, found by
   /// class name for logging/measuring only (no private API is called).
+  /// Fable: the first "Platter" found was the 42 pt selection bubble, so
+  /// any candidate narrower than half the bar is rejected.
   private func platter(in v: UIView) -> UIView? {
+    let minWidth = bar.bounds.width / 2
     for sub in v.subviews {
-      if String(describing: type(of: sub)).contains("Platter") { return sub }
+      if String(describing: type(of: sub)).contains("Platter"),
+         sub.convert(sub.bounds, to: bar).width >= minWidth { return sub }
       if let found = platter(in: sub) { return found }
     }
     return nil
   }
+
+  /// The glass is measured once per bar size and text size and kept;
+  /// re-layouts with the same frame (bubble moves) change nothing.
+  private var measuredKey: String = ""
+  private var measured: [String: Double]?
 
   /// The bar's REAL frame after layout (not sizeThatFits) plus the capsule
   /// inside it: Apple's bar may keep room under the capsule (83 = 49 + a
@@ -363,6 +372,8 @@ final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelega
   private func barSize() -> [String: Double]? {
     let size = bar.frame.size
     guard size.width > 0, size.height > 0 else { return nil }
+    let key = "\(size.width)x\(size.height) \(bar.traitCollection.preferredContentSizeCategory.rawValue)"
+    if key == measuredKey, let m = measured { return m }
     var out: [String: Double] = ["width": Double(size.width), "height": Double(size.height)]
     if let p = platter(in: bar) {
       let r = p.convert(p.bounds, to: bar)
@@ -372,6 +383,8 @@ final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelega
         out["capsuleWidth"] = Double(r.width)
       }
     }
+    measuredKey = key
+    measured = out
     return out
   }
 
