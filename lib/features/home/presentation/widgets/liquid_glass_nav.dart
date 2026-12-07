@@ -70,16 +70,9 @@ class LiquidGlassNavRow extends StatefulWidget {
     this.floatingFraction = 0,
     this.hitSlop = 0,
     this.itemHeight = 52,
-    this.waterGlass = false,
   });
 
   final List<LiquidGlassNavEntry> entries;
-
-  /// Owner 2026-12-07 (Android glass bar, prototype): the lens bends what
-  /// is behind it like water (a magnifying backdrop with a stronger bend at
-  /// its rim) and carries a light 3D look inside. Off = today's bar (iOS
-  /// before 26, web). iOS 26+ uses the system bar ([NativeGlassTabBar]).
-  final bool waterGlass;
   final int selectedIndex;
 
   /// 1 = sheet down (floating pill bar), 0 = sheet up (docked bar).
@@ -803,7 +796,6 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
                               // Owner 2026-11-02: the same glass with the
                               // sheet open as with it down.
                               strength: kGlassAlways ? 0 : 1 - floating,
-                              water: widget.waterGlass,
                               content: _magnifiedRow(
                                 lensSize: Size(lensWidth, lensHeight),
                                 centre: centre,
@@ -845,13 +837,9 @@ class _GlassLens extends StatelessWidget {
     required this.strength,
     this.radius = 28,
     this.content,
-    this.water = false,
   });
 
   final double strength;
-
-  /// [LiquidGlassNavRow.waterGlass].
-  final bool water;
 
   /// Corner radius: half the lens height, so the lens is fully round.
   final double radius;
@@ -905,7 +893,6 @@ class _GlassLens extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (water) ..._waterLayers(),
               ?content,
               // Soft, thin inner light edge (the water's meniscus), which
               // also stands in for the refraction at the lens edge.
@@ -947,114 +934,6 @@ class _GlassLens extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Water glass (Android prototype, owner 2026-12-07). Three layers under
-/// the magnified tab: the backdrop magnified 1.12x (the water bulge), a rim
-/// band where it bends harder (1.3x, the edge refraction), and a 3D shade
-/// that sits inside the bubble (light from the top, a soft dark lip at the
-/// bottom). Backdrop filters only here: the lens is small, the map is not.
-List<Widget> _waterLayers() => [
-  const _Bend(scale: 1.12, blur: 0.6),
-  ClipPath(
-    clipper: _RimClip(width: 5),
-    child: const _Bend(scale: 1.3, blur: 1.2),
-  ),
-  const IgnorePointer(
-    child: CustomPaint(
-      key: ValueKey('liquid-glass-water-3d'),
-      painter: _Water3D(),
-    ),
-  ),
-];
-
-/// Magnifies the backdrop about the lens centre.
-class _Bend extends StatelessWidget {
-  const _Bend({required this.scale, required this.blur});
-
-  final double scale;
-  final double blur;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, c) {
-        final cx = c.maxWidth / 2, cy = c.maxHeight / 2;
-        final m = Matrix4.identity()
-          ..translateByDouble(cx, cy, 0, 1)
-          ..scaleByDouble(scale, scale, 1, 1)
-          ..translateByDouble(-cx, -cy, 0, 1);
-        return BackdropFilter(
-          key: const ValueKey('liquid-glass-water-bend'),
-          filter: ui.ImageFilter.compose(
-            outer: ui.ImageFilter.matrix(m.storage),
-            inner: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          ),
-          child: const SizedBox.expand(),
-        );
-      },
-    );
-  }
-}
-
-/// A band [width] wide just inside the rounded edge.
-class _RimClip extends CustomClipper<Path> {
-  _RimClip({required this.width});
-
-  final double width;
-
-  @override
-  Path getClip(Size size) {
-    final r = size.height / 2;
-    final outer = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      Radius.circular(r),
-    );
-    return Path()
-      ..fillType = PathFillType.evenOdd
-      ..addRRect(outer)
-      ..addRRect(outer.deflate(width));
-  }
-
-  @override
-  bool shouldReclip(_RimClip oldClipper) => oldClipper.width != width;
-}
-
-/// The light 3D look inside the bubble: a bright arc along the top, a faint
-/// dark lip along the bottom, both inside the edge.
-class _Water3D extends CustomPainter {
-  const _Water3D();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = size.height / 2;
-    final rr = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(r));
-    canvas.save();
-    canvas.clipRRect(rr);
-    final rect = Offset.zero & size;
-    canvas.drawRRect(
-      rr.deflate(1.5),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2)
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Colors.white.withValues(alpha: 0.95),
-            Colors.white.withValues(alpha: 0.0),
-            const Color(0xFF34404C).withValues(alpha: 0.0),
-            const Color(0xFF34404C).withValues(alpha: 0.16),
-          ],
-          stops: const [0, 0.4, 0.65, 1],
-        ).createShader(rect),
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_Water3D oldDelegate) => false;
 }
 
 /// A soft white glow just inside the lens edge (mockup v6: inset 10 px,
@@ -1182,16 +1061,11 @@ class FrostedTabBarSurface extends StatelessWidget {
     required this.child,
     this.radius = 32,
     this.padding = EdgeInsets.zero,
-    this.waterGlass = false,
   });
 
   final Widget child;
   final double radius;
   final EdgeInsetsGeometry padding;
-
-  /// Android glass (owner 2026-12-07): the pill frosts and shows what is
-  /// behind it (a light backdrop blur, a clearer fill) like the iOS 26 bar.
-  final bool waterGlass;
 
   /// White tint of the pill.
   static const double tint = 0.55;
@@ -1210,16 +1084,6 @@ class FrostedTabBarSurface extends StatelessWidget {
     ),
   ];
 
-  double get _tint => waterGlass ? 0.4 : tint;
-
-  Widget _maybeFrost(Widget fill) => !waterGlass
-      ? fill
-      : BackdropFilter(
-          key: const ValueKey('frosted-tab-bar-water'),
-          filter: ui.ImageFilter.blur(sigmaX: 7, sigmaY: 7),
-          child: fill,
-        );
-
   @override
   Widget build(BuildContext context) {
     final shape = BorderRadius.circular(radius);
@@ -1234,36 +1098,34 @@ class FrostedTabBarSurface extends StatelessWidget {
           Positioned.fill(
             child: ClipRRect(
               borderRadius: shape,
-              child: _maybeFrost(
-                DecoratedBox(
-                  key: const ValueKey('frosted-tab-bar-fill'),
+              child: DecoratedBox(
+                key: const ValueKey('frosted-tab-bar-fill'),
+                decoration: BoxDecoration(
+                  borderRadius: shape,
+                  // 55% white; brighter at the top (inner highlight),
+                  // slightly shaded at the bottom.
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0, 0.3, 0.75, 1],
+                    colors: [
+                      Colors.white.withValues(alpha: 0.85),
+                      Colors.white.withValues(alpha: tint),
+                      Colors.white.withValues(alpha: tint),
+                      const Color(0xFFE9EDF0).withValues(alpha: tint + 0.1),
+                    ],
+                  ),
+                ),
+                child: DecoratedBox(
+                  // White inner rim.
                   decoration: BoxDecoration(
                     borderRadius: shape,
-                    // 55% white; brighter at the top (inner highlight),
-                    // slightly shaded at the bottom.
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      stops: const [0, 0.3, 0.75, 1],
-                      colors: [
-                        Colors.white.withValues(alpha: 0.85),
-                        Colors.white.withValues(alpha: _tint),
-                        Colors.white.withValues(alpha: _tint),
-                        const Color(0xFFE9EDF0).withValues(alpha: _tint + 0.1),
-                      ],
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.8),
+                      width: 1,
                     ),
                   ),
-                  child: DecoratedBox(
-                    // White inner rim.
-                    decoration: BoxDecoration(
-                      borderRadius: shape,
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.8),
-                        width: 1,
-                      ),
-                    ),
-                    child: const SizedBox.expand(),
-                  ),
+                  child: const SizedBox.expand(),
                 ),
               ),
             ),

@@ -38,8 +38,6 @@ extension _HomeTabBar on _HomeState {
     );
     if (_tabBarCache != null && _tabBarCacheKey == key) return _tabBarCache!;
     _tabBarCacheKey = key;
-    // Owner 2026-12-07 (prototype): Android gets the water glass bar.
-    final water = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
     final entries = <LiquidGlassNavEntry>[
       LiquidGlassNavEntry(
         iconAsset: AppAssets.solarHome,
@@ -115,7 +113,6 @@ extension _HomeTabBar on _HomeState {
                         padding: EdgeInsets.symmetric(
                           horizontal: ResSize.w * 4,
                         ),
-                        waterGlass: water,
                         child: ValueListenableBuilder<int>(
                           valueListenable: _tab,
                           builder: (context, tab, _) => LiquidGlassNavRow(
@@ -124,7 +121,6 @@ extension _HomeTabBar on _HomeState {
                             hitSlop: ResSize.h * 5,
                             itemHeight: ResSize.h * 52,
                             entries: entries,
-                            waterGlass: water,
                           ),
                         ),
                       ),
