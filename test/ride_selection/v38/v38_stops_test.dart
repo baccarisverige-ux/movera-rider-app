@@ -1,0 +1,227 @@
+// V38 target: the three stops on three phones, with and without the promo.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/app/di.dart';
+
+import 'v38_kit.dart';
+
+void main() {
+  v38SetUp();
+
+  Future<void> open(
+    WidgetTester t,
+    Size size,
+    double top,
+    double bottom,
+    bool promo,
+  ) async {
+    await pumpV38(
+      t,
+      size: size,
+      top: top,
+      bottom: bottom,
+      promotion: promo,
+      quotes: V38Quotes(discount: promo),
+    );
+  }
+
+  for (final (name, size, top, bottom) in v38Phones) {
+    for (final promo in [false, true]) {
+      final tag = '$name ${promo ? 'with' : 'without'} promo';
+
+      testWidgets('LOW $tag: chosen card fully inside, 12 pt above the '
+          'footer, green frame not cut, no badges, description shown', (
+        t,
+      ) async {
+        await open(t, size, top, bottom, promo);
+        await v38JumpTo(t, 'full');
+        final fullHeight = t.getSize(v38Card('economy').first).height;
+        await v38JumpTo(t, 'low');
+        final card = find.descendant(
+          of: find.byKey(kLow),
+          matching: v38Card('economy'),
+        );
+        expect(card, findsOneWidget);
+        final r = t.getRect(card);
+        final footerTop = t.getRect(find.byKey(kFooter)).top;
+        final handle = t.getRect(find.byKey(kHandle));
+        expect(r.bottom + 12, closeTo(footerTop, 0.5), reason: '12 pt gap');
+        expect(
+          r.top,
+          greaterThanOrEqualTo(handle.bottom - 0.5),
+          reason: 'frame top under the sheet top, not cut',
+        );
+        expect(r.left, greaterThanOrEqualTo(0));
+        expect(r.right, lessThanOrEqualTo(size.width));
+        // The 2 px frame is drawn whole: LOW keeps the card's own height
+        // without badges (never squashed below the FULL height minus the
+        // badge row).
+        expect(r.height, greaterThan(44));
+        expect(r.height, lessThanOrEqualTo(fullHeight + 0.5));
+        expect(v38ShownCount(v38AnyTag), 0, reason: 'no badges at LOW');
+        expect(
+          v38ShownCount(
+            find.descendant(
+              of: find.byKey(kLow),
+              matching: find.byKey(const ValueKey('select-ride-note-economy')),
+            ),
+          ),
+          1,
+          reason: 'description at LOW',
+        );
+        await v38Close(t);
+      });
+
+      testWidgets('MIDDLE $tag: the second card fully visible, no badges, '
+          'descriptions shown', (t) async {
+        await open(t, size, top, bottom, promo);
+        await v38JumpTo(t, 'middle');
+        final ids = v38CardIds(t);
+        expect(ids.length, greaterThanOrEqualTo(2));
+        expect(t.getRect(v38Card(ids[1]).first), v38Inside(v38Viewport(t)));
+        expect(t.getRect(v38Card(ids[0]).first), v38Inside(v38Viewport(t)));
+        expect(v38ShownCount(v38AnyTag), 0, reason: 'no badges at MIDDLE');
+        expect(
+          v38ShownCount(find.byKey(ValueKey('select-ride-note-${ids[1]}'))),
+          greaterThanOrEqualTo(1),
+          reason: 'description at MIDDLE',
+        );
+        // Every card after the first: one minimum height (no badges here).
+        final hs = [
+          for (final id in ids.skip(1)) t.getSize(v38Card(id).first).height,
+        ];
+        for (final h in hs) {
+          expect(h, closeTo(hs.first, 0.5), reason: 'same minimum height');
+        }
+        await v38Close(t);
+      });
+
+      testWidgets('FULL $tag: at the top, badges shown, every card after '
+          'the first has the same minimum height', (t) async {
+        await open(t, size, top, bottom, promo);
+        await v38JumpTo(t, 'full');
+        final sheet = v38Sheet(t);
+        expect(v38SheetPixels(t), closeTo(sheet.maxChildSize * size.height, 1));
+        final handle = t.getRect(find.byKey(kHandle));
+        expect(
+          handle.top,
+          greaterThanOrEqualTo(top - 0.5),
+          reason: 'sheet top under the status bar',
+        );
+        expect(
+          v38ShownCount(find.byKey(const ValueKey('select-ride-tag-economy'))),
+          1,
+          reason: 'badges at FULL',
+        );
+        final ids = v38CardIds(t);
+        final heights = [
+          for (final id in ids.skip(1)) t.getSize(v38Card(id).first).height,
+        ];
+        expect(heights, isNotEmpty);
+        final least = heights.reduce((a, b) => a < b ? a : b);
+        for (final h in heights) {
+          expect(h, greaterThanOrEqualTo(least));
+        }
+        // Cards without a badge are exactly the minimum, never shorter.
+        final noBadge = [
+          for (final id in ids.skip(1))
+            if (find.byKey(ValueKey('select-ride-tag-$id')).evaluate().isEmpty)
+              t.getSize(v38Card(id).first).height,
+        ];
+        for (final h in noBadge) {
+          expect(h, closeTo(least, 0.5), reason: 'same minimum height');
+        }
+        await v38Close(t);
+      });
+    }
+
+    testWidgets('$name: the stops are the same with and without the promo; '
+        'promo band above the sheet; no visible title', (t) async {
+      final stops = <bool, List<double>>{};
+      for (final promo in [false, true]) {
+        await open(t, size, top, bottom, promo);
+        final s = v38Sheet(t);
+        final px = <double>[];
+        for (final stop in ['low', 'middle', 'full']) {
+          await v38JumpTo(t, stop);
+          px.add(v38SheetPixels(t));
+        }
+        stops[promo] = [
+          s.minChildSize,
+          s.snapSizes!.first,
+          s.maxChildSize,
+          ...px,
+        ];
+        expect(
+          find.text('Choose your ride'),
+          findsNothing,
+          reason: 'no visible title',
+        );
+        expect(
+          find.bySemanticsLabel('Choose your ride'),
+          findsWidgets,
+          reason: 'spoken-only heading stays',
+        );
+        if (promo) {
+          await v38JumpTo(t, 'middle');
+          final band = t.getRect(find.byKey(kPromo));
+          final handle = t.getRect(find.byKey(kHandle));
+          expect(
+            band.bottom,
+            lessThanOrEqualTo(handle.top + 0.5),
+            reason: 'the band sits above the sheet',
+          );
+        }
+        await v38Close(t);
+      }
+      for (var i = 0; i < stops[false]!.length; i++) {
+        expect(stops[true]![i], closeTo(stops[false]![i], 0.5));
+      }
+    });
+
+    for (final stop in ['low', 'middle', 'full']) {
+      testWidgets('$name $stop: a promo arriving late moves neither the '
+          'sheet nor the first card', (t) async {
+        final quotes = V38Quotes(discount: true);
+        await pumpV38(t, size: size, top: top, bottom: bottom, quotes: quotes);
+        await v38JumpTo(t, stop);
+        final px = v38SheetPixels(t);
+        final ids = v38CardIds(t);
+        final first = t.getRect(v38Card(ids.first).first);
+        AppScope.instance.promotion.value = v38Promotion;
+        await v38Frames(t, 10);
+        expect(find.byKey(kPromo), findsOneWidget, reason: 'band shows');
+        expect(v38SheetPixels(t), closeTo(px, 0.5));
+        expect(
+          t.getRect(v38Card(ids.first).first).top,
+          closeTo(first.top, 0.5),
+        );
+        await v38Close(t);
+      });
+    }
+  }
+
+  testWidgets('the band shows only when a shown ride has discountMinor > 0', (
+    t,
+  ) async {
+    await pumpV38(t, promotion: true, quotes: V38Quotes());
+    expect(
+      find.byKey(kPromo),
+      findsNothing,
+      reason: 'promotion known but no ride discounted',
+    );
+    await v38Close(t);
+    await pumpV38(t, promotion: true, quotes: V38Quotes(discount: true));
+    expect(find.byKey(kPromo), findsOneWidget);
+    expect(find.textContaining('promotion applied'), findsOneWidget);
+    await v38Close(t);
+  });
+
+  testWidgets('320x568: LOW < MIDDLE < FULL', (t) async {
+    await pumpV38(t, size: const Size(320, 568), top: 20, bottom: 0);
+    final s = v38Sheet(t);
+    expect(s.minChildSize, lessThan(s.snapSizes!.first));
+    expect(s.snapSizes!.first, lessThan(s.maxChildSize));
+    await v38Close(t);
+  });
+}
