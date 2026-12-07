@@ -23,10 +23,26 @@ class NativeGlassTabBar extends StatefulWidget {
     super.key,
     required this.entries,
     required this.selectedIndex,
+    required this.fallback,
   });
 
   final List<LiquidGlassNavEntry> entries;
   final int selectedIndex;
+
+  /// Today's Flutter bar, laid out in the same slot. Shown instead of the
+  /// system bar when the native view is not created within [createTimeout]
+  /// or its channel throws (Fable point 1: never an empty space).
+  final Widget fallback;
+
+  /// How long the native view may take to appear.
+  static const Duration createTimeout = Duration(seconds: 2);
+
+  /// APPLEBAR step 1 (owner "adjust the position"): today's bar is laid out
+  /// in a slot of 62 pt (minus 30 pt each side) and drawn at 84% from its
+  /// bottom centre. A UITabBar gets no safe area inside a platform view, so
+  /// Dart gives the native view exactly that drawn frame: same bottom gap,
+  /// height and side gaps as today's bar.
+  static const double drawnFraction = 0.84;
 
   /// Outline colours as today ([PremiumBottomNavItem]): selected ink,
   /// others subtle grey. The Account icon keeps its own blue.
@@ -36,6 +52,13 @@ class NativeGlassTabBar extends StatefulWidget {
   static const MethodChannel _support = MethodChannel('movera/glass_tab_bar');
 
   static bool? _supported;
+
+  /// Once the native view failed, the Flutter bar stays for the session
+  /// (no late swap, even if the view is created after the timeout).
+  static bool _failedThisSession = false;
+
+  @visibleForTesting
+  static void debugResetFailure() => _failedThisSession = false;
 
   /// True when the system Liquid Glass tab bar can be used (iOS 26 or
   /// later). Read once at start-up by [warmUp]; false until then.
@@ -65,11 +88,29 @@ class NativeGlassTabBar extends StatefulWidget {
 class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
   MethodChannel? _channel;
   Map<String, Object?>? _params;
+  Timer? _timeout;
+  bool _failed = NativeGlassTabBar._failedThisSession;
+  bool _shown = false;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_buildParams());
+    _timeout = Timer(NativeGlassTabBar.createTimeout, _fail);
+    _buildParams().catchError((Object _) => _fail());
+  }
+
+  void _fail() {
+    _timeout?.cancel();
+    NativeGlassTabBar._failedThisSession = true;
+    if (!mounted || _failed) return;
+    setState(() => _failed = true);
+  }
+
+  @override
+  void dispose() {
+    _timeout?.cancel();
+    _channel?.setMethodCallHandler(null);
+    super.dispose();
   }
 
   /// The SVG icons as PNG (3x), so UIKit shows the same icons as today.
@@ -102,6 +143,9 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
   }
 
   void _created(int id) {
+    if (_failed) return; // Too late: the Flutter bar stays.
+    _timeout?.cancel();
+    if (mounted) setState(() => _shown = true);
     _channel = MethodChannel('movera/glass_tab_bar_$id')
       ..setMethodCallHandler((call) async {
         if (call.method != 'tap') return;
@@ -120,8 +164,10 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
   Future<void> _select(int i) async {
     try {
       await _channel?.invokeMethod<void>('select', i);
-    } on Object {
-      // The view is gone; nothing to update.
+    } on PlatformException {
+      _fail();
+    } on MissingPluginException {
+      _fail();
     }
   }
 
@@ -135,9 +181,12 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
 
   @override
   Widget build(BuildContext context) {
+    if (_failed) return widget.fallback;
     final p = _params;
-    if (p == null) return const SizedBox.expand();
-    return Semantics(
+    // While the icons are drawn and the view is created, today's bar shows
+    // (never an empty hole).
+    if (p == null) return widget.fallback;
+    final view = Semantics(
       container: true,
       explicitChildNodes: true,
       child: UiKitView(
@@ -150,6 +199,21 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
           Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
         },
       ),
+    );
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: FractionallySizedBox(
+            key: const ValueKey('native-glass-frame'),
+            widthFactor: NativeGlassTabBar.drawnFraction,
+            heightFactor: NativeGlassTabBar.drawnFraction,
+            child: view,
+          ),
+        ),
+        if (!_shown) widget.fallback,
+      ],
     );
   }
 }

@@ -33,8 +33,11 @@ Future<void> _pump(WidgetTester t) async {
             child: SizedBox(
               width: 340,
               child: AdaptiveGlassTabBar(
-                native: (_) =>
-                    NativeGlassTabBar(selectedIndex: 0, entries: _entries()),
+                native: (_) => NativeGlassTabBar(
+                  selectedIndex: 0,
+                  entries: _entries(),
+                  fallback: const SizedBox(),
+                ),
                 fallback: FrostedTabBarSurface(
                   child: LiquidGlassNavRow(
                     entries: _entries(),

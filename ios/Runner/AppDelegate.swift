@@ -270,7 +270,18 @@ final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelega
     if let ink = args["selectedInk"] as? Int { bar.tintColor = Self.color(ink) }
     if let ink = args["unselectedInk"] as? Int { bar.unselectedItemTintColor = Self.color(ink) }
     // Default UITabBarAppearance keeps the system material: on iOS 26 this
-    // is Liquid Glass, so no background is set here.
+    // is Liquid Glass, so no background is set here. APPLEBAR step 1: no
+    // shadow (the hairline above the bar and any layer shadow); the glass
+    // material itself is left as Apple draws it.
+    // A copy of the system's own appearance, so the material is not
+    // replaced; only the shadow is cleared.
+    let look = bar.standardAppearance.copy()
+    look.shadowColor = .clear
+    look.shadowImage = nil
+    bar.standardAppearance = look
+    bar.scrollEdgeAppearance = look
+    bar.layer.shadowOpacity = 0
+    container.layer.shadowOpacity = 0
     bar.delegate = self
     bar.translatesAutoresizingMaskIntoConstraints = false
     container.addSubview(bar)
@@ -278,6 +289,9 @@ final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelega
       bar.leadingAnchor.constraint(equalTo: container.leadingAnchor),
       bar.trailingAnchor.constraint(equalTo: container.trailingAnchor),
       bar.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+      // APPLEBAR step 1: Dart sizes the view to today's drawn bar (same
+      // bottom gap, height, side gaps); the bar fills it exactly.
+      bar.topAnchor.constraint(equalTo: container.topAnchor),
     ])
 
     channel.setMethodCallHandler { [weak self] call, result in

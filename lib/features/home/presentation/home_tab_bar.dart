@@ -63,6 +63,34 @@ extension _HomeTabBar on _HomeState {
         onTap: () => _selectTab(HomeTabs.account),
       ),
     ];
+    // Today's bar: older iOS, Android, web, and the fallback of the
+    // system bar (APPLEBAR Fable point 1).
+    final Widget todayBar = Transform.scale(
+      scale: 0.84,
+      alignment: Alignment.bottomCenter,
+      // Owner 2026-12-03: a frosted, slightly transparent 3D
+      // pill at every sheet position. Its own layer so the blur
+      // and the lens repaint without the sheet.
+      child: RepaintBoundary(
+        child: FrostedTabBarSurface(
+          key: const ValueKey('home-tab-bar-surface'),
+          radius: 32,
+          // UI-4: the vertical padding is passed to the items as
+          // hitSlop, so the targets reach the bar's edges.
+          padding: EdgeInsets.symmetric(horizontal: ResSize.w * 4),
+          child: ValueListenableBuilder<int>(
+            valueListenable: _tab,
+            builder: (context, tab, _) => LiquidGlassNavRow(
+              selectedIndex: tab,
+              floatingFraction: 1,
+              hitSlop: ResSize.h * 5,
+              itemHeight: ResSize.h * 52,
+              entries: entries,
+            ),
+          ),
+        ),
+      ),
+    );
     return _tabBarCache = Positioned(
       left: ResSize.w * 30,
       right: ResSize.w * 30,
@@ -92,40 +120,13 @@ extension _HomeTabBar on _HomeState {
                     child: ValueListenableBuilder<int>(
                       valueListenable: _tab,
                       builder: (context, tab, _) => NativeGlassTabBar(
-                        key: const ValueKey('home-tab-bar-surface'),
                         selectedIndex: tab,
                         entries: entries,
+                        fallback: todayBar,
                       ),
                     ),
                   ),
-                  fallback: Transform.scale(
-                    scale: 0.84,
-                    alignment: Alignment.bottomCenter,
-                    // Owner 2026-12-03: a frosted, slightly transparent 3D
-                    // pill at every sheet position. Its own layer so the blur
-                    // and the lens repaint without the sheet.
-                    child: RepaintBoundary(
-                      child: FrostedTabBarSurface(
-                        key: const ValueKey('home-tab-bar-surface'),
-                        radius: 32,
-                        // UI-4: the vertical padding is passed to the items as
-                        // hitSlop, so the targets reach the bar's edges.
-                        padding: EdgeInsets.symmetric(
-                          horizontal: ResSize.w * 4,
-                        ),
-                        child: ValueListenableBuilder<int>(
-                          valueListenable: _tab,
-                          builder: (context, tab, _) => LiquidGlassNavRow(
-                            selectedIndex: tab,
-                            floatingFraction: 1,
-                            hitSlop: ResSize.h * 5,
-                            itemHeight: ResSize.h * 52,
-                            entries: entries,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  fallback: todayBar,
                 ),
               ),
             ),
