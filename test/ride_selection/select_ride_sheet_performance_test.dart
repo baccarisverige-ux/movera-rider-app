@@ -308,16 +308,10 @@ void main() {
     expect(cars.answers, greaterThanOrEqualTo(1));
     final mapBefore = tester.widget<CustomGoogleMap>(map);
 
-    // ignore: avoid_print
-    print('DBG0 top=${sheetTop(tester)}');
     final gesture = await dragSheet(
       tester,
       step: const Offset(0, -4),
       steps: 50,
-    );
-    // ignore: avoid_print
-    print(
-      'DBG1 top=${sheetTop(tester)} same=${identical(tester.widget<CustomGoogleMap>(map), mapBefore)}',
     );
     expect(cars.answers, greaterThanOrEqualTo(2));
     expect(
@@ -327,12 +321,44 @@ void main() {
     );
 
     await gesture.up();
-    for (var i = 0; i < 8; i++) {
+    // RIDER-CHOOSE-RIDE-V38: the cars wait until the sheet rests. After
+    // the lift the sheet still snaps (300 ms) and the ticks stay paused
+    // while it moves, so the first tick lands after the snap: 2 pumps
+    // (200 ms) end inside the snap; 5 (500 ms) cover the snap and a tick.
+    for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 100));
-      // ignore: avoid_print
-      print(
-        'DBG2 top=${sheetTop(tester)} same=${identical(tester.widget<CustomGoogleMap>(map), mapBefore)}',
-      );
+    }
+    expect(
+      identical(tester.widget<CustomGoogleMap>(map), mapBefore),
+      isFalse,
+      reason: 'the cars catch up once the finger lets go',
+    );
+    await settle(tester);
+  });
+
+  // RIDER-CHOOSE-RIDE-V38 (Fable 10): the cars stop ticking from the moment
+  // a finger touches the sheet, before it moves (no drag slop needed).
+  testWidgets('a finger resting on the sheet pauses the car ticks', (
+    tester,
+  ) async {
+    final cars = _MovingCar();
+    await pumpSelectRide(tester, cars: cars);
+    final map = find.byKey(const ValueKey('select-ride-map'));
+    final mapBefore = tester.widget<CustomGoogleMap>(map);
+    final handle = find.byKey(const ValueKey('select-ride-sheet-handle'));
+    final gesture = await tester.startGesture(tester.getCenter(handle));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(cars.answers, greaterThanOrEqualTo(2));
+    expect(
+      identical(tester.widget<CustomGoogleMap>(map), mapBefore),
+      isTrue,
+      reason: 'no car tick while the finger only rests on the sheet',
+    );
+    await gesture.up();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
     }
     expect(
       identical(tester.widget<CustomGoogleMap>(map), mapBefore),

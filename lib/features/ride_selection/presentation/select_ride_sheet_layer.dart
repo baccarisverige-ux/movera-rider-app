@@ -13,7 +13,7 @@ extension _SelectRideSheetLayer on _SelectRideState {
     CategoriesSplit? split,
   ) {
     return [
-      _promoBandLayer(media),
+      _promoBandLayer(media, split),
       Positioned.fill(
         child: categoriesSplitSheet(
           split,
@@ -38,34 +38,20 @@ extension _SelectRideSheetLayer on _SelectRideState {
                 onPointerUp: (_) => _onSheetPointerUp(),
                 onPointerCancel: (_) => _onSheetPointerUp(),
                 child: PointerInterceptor(
-                  // V38: no elevation. Material's elevation shadow is drawn
-                  // as a solid grey band whenever shadows are disabled
-                  // (flutter_test, some renderers). A soft gradient above
-                  // the rounded top keeps the sheet's edge on the map.
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      const Positioned(
-                        left: 0,
-                        right: 0,
-                        top: -10,
-                        height: 24,
-                        child: IgnorePointer(child: _SheetEdgeShadow()),
-                      ),
-                      Positioned.fill(
-                        child: Material(
-                          color: Colors.white,
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(28),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: NotificationListener<ScrollNotification>(
-                            onNotification: (n) => _onSheetScroll(n, media),
-                            child: _sheetBody(media, scroll),
-                          ),
-                        ),
-                      ),
-                    ],
+                  child: Material(
+                    elevation: 18,
+                    shadowColor: const Color(
+                      0xFF162C36,
+                    ).withValues(alpha: 0.16),
+                    color: Colors.white,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(28),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: NotificationListener<ScrollNotification>(
+                      onNotification: (n) => _onSheetScroll(n, media),
+                      child: _sheetBody(media, scroll),
+                    ),
                   ),
                 ),
               ),
@@ -108,7 +94,7 @@ extension _SelectRideSheetLayer on _SelectRideState {
   /// sheet's height never changes for it); it follows the sheet through
   /// [_sheetSlide] with a translate, its content built once; a 44 pt tap
   /// area opens the promotion details.
-  Widget _promoBandLayer(MediaQueryData media) {
+  Widget _promoBandLayer(MediaQueryData media, CategoriesSplit? split) {
     final percent = _promoBandPercent;
     // A positioned nothing: a plain child would size the screen's Stack.
     if (percent == null) {
@@ -161,17 +147,37 @@ extension _SelectRideSheetLayer on _SelectRideState {
                   padding: const EdgeInsets.only(top: 44 - shown + 6),
                   child: Align(
                     alignment: Alignment.topCenter,
-                    child: Text(
-                      '\u2713 ${context.l10n.promotionApplied('$percent')} \u2304',
-                      key: const ValueKey('select-ride-promo-band-text'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _text(
-                        13,
-                        weight: FontWeight.w400,
-                        color: const Color(0xFFF4F4F2),
-                        letterSpacing: 0.8,
-                      ),
+                    // Fable 7: icons, as the old promotion line had.
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.check_rounded,
+                          size: 15,
+                          color: Color(0xFFF4F4F2),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            context.l10n.promotionApplied('$percent'),
+                            key: const ValueKey('select-ride-promo-band-text'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _text(
+                              13,
+                              weight: FontWeight.w400,
+                              color: const Color(0xFFF4F4F2),
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 17,
+                          color: Color(0xFFF4F4F2),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -196,7 +202,13 @@ extension _SelectRideSheetLayer on _SelectRideState {
             child: child,
           );
         },
-        child: PointerInterceptor(child: band),
+        // Fable 6: the band rises and falls with the sheet's split move.
+        child: categoriesSplitSheet(
+          split,
+          media,
+          const ValueKey('categories-split-promo'),
+          PointerInterceptor(child: band),
+        ),
       ),
     );
   }
@@ -215,25 +227,4 @@ extension _SelectRideSheetLayer on _SelectRideState {
     );
     return discounted ? _promotion?.percentOff : null;
   }
-}
-
-/// The soft edge of the sheet on the map: a short fade, not a shadow, so it
-/// looks the same on every renderer and never turns into a grey band.
-class _SheetEdgeShadow extends StatelessWidget {
-  const _SheetEdgeShadow();
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [
-          const Color(0xFF162C36).withValues(alpha: 0),
-          const Color(0xFF162C36).withValues(alpha: 0.10),
-        ],
-      ),
-    ),
-  );
 }

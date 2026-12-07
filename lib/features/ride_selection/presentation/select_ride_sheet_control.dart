@@ -164,23 +164,22 @@ extension _SelectRideSheetControl on _SelectRideState {
     _headerDragFrom = null;
     final stops = <double>[0, _midValue(media), 1];
     double target;
-    // A fling moves one stop from where the drag started, or further only
-    // to a stop the finger already reached (320x568: a short fling down
-    // from FULL passed MIDDLE's line and skipped to LOW).
+    // A fling goes to the first stop beyond where the drag started, in the
+    // flick's direction, that is not behind the finger. A stop the finger
+    // passed by less than 48 pt still counts as ahead (320x568: a fling
+    // down from FULL that just crossed MIDDLE skipped to LOW).
+    final range = _maxSheet(media) - _minSheet(media);
+    final slack = range > 0 ? 48 / range : 0.05;
     if (velocity < -480) {
-      final reached = stops.where(
-        (s) => s > from + 0.01 && s <= current + 0.05,
+      target = stops.firstWhere(
+        (s) => s > from + 0.01 && s >= current - slack,
+        orElse: () => 1,
       );
-      target = reached.isNotEmpty
-          ? reached.last
-          : stops.firstWhere((s) => s > from + 0.01, orElse: () => 1);
     } else if (velocity > 480) {
-      final reached = stops.where(
-        (s) => s < from - 0.01 && s >= current - 0.05,
+      target = stops.lastWhere(
+        (s) => s < from - 0.01 && s <= current + slack,
+        orElse: () => 0,
       );
-      target = reached.isNotEmpty
-          ? reached.first
-          : stops.lastWhere((s) => s < from - 0.01, orElse: () => 0);
     } else {
       target = stops.reduce(
         (a, b) => (a - current).abs() <= (b - current).abs() ? a : b,

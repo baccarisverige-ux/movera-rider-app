@@ -23,6 +23,7 @@ import 'package:movera_rider/features/ride_selection/application/ride_selection_
 import 'package:movera_rider/features/ride_selection/data/ride_catalog_cache.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 
 const v38Promotion = RiderPromotion(
   id: 'p-10',
@@ -64,6 +65,7 @@ Future<RideSelectionController> pumpV38(
   bool reduceMotion = false,
   bool settle = true,
   QuoteRepository? quotes,
+  Animation<double>? split,
 }) async {
   debugDefaultTargetPlatformOverride = TargetPlatform.linux;
   tester.view.physicalSize = size;
@@ -83,6 +85,13 @@ Future<RideSelectionController> pumpV38(
   );
   addTearDown(selection.dispose);
   AppScope.instance.promotion.value = promotion ? v38Promotion : null;
+  final page = SelectRide(
+    pickupAddress: 'Genetaleden 9',
+    destinationAddress: 'Alby centrum',
+    pickupPosition: const LatLng(59.2390, 17.8440),
+    destinationPosition: const LatLng(59.2390, 17.8540),
+    selection: selection,
+  );
   await tester.pumpWidget(
     RepaintBoundary(
       key: v38Shot,
@@ -95,13 +104,9 @@ Future<RideSelectionController> pumpV38(
             ),
             child: child!,
           ),
-          home: SelectRide(
-            pickupAddress: 'Genetaleden 9',
-            destinationAddress: 'Alby centrum',
-            pickupPosition: const LatLng(59.2390, 17.8440),
-            destinationPosition: const LatLng(59.2390, 17.8540),
-            selection: selection,
-          ),
+          home: split == null
+              ? page
+              : CategoriesSplit(animation: split, child: page),
         ),
       ),
     ),

@@ -140,7 +140,7 @@ void main() {
         2706,
       ),
       'fr': (
-        '62b1f2bf768411dd67578844de8ee4e4bbb1a3fbdef0bad511688e8aa7b3bde8',
+        '0ed6e757c4b64e56d02863692c852bb9fdd6ae07c1b5574cfa983a130f1c9144',
         2010,
       ),
       'sv': (

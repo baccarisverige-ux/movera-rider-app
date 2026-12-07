@@ -117,9 +117,10 @@ class _Quotes implements QuoteRepository {
 /// green pill and no clock. These row-pill tests are kept (Rule 21) but
 /// skipped; the EtaPill widget tests still run.
 const _v38RowPillTests = <String>[
-  // Retired with the pill (pill look only), kept and skipped until the
-  // owner's OK (Fable fix 1): the crossfade of the pill's digits, the
-  // still dot, and the dot with reduce motion.
+  // Skip reason: owner OK 2026-12-07: pill look retired in v38 (the
+  // crossfade of the pill's digits, the still dot, the dot with reduce
+  // motion). Kept in the code (Rule 21). testWidgets takes only a bool
+  // skip, so the reason is written here.
   'reduce motion: the minutes crossfade',
   'the pill is not live',
   'reduce motion: live, but the dot',

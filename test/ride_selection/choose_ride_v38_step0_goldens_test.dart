@@ -12,7 +12,13 @@ import 'choose_ride_v38_harness.dart';
 /// images stay in goldens/choose_ride_step0_*.png (Rule 21).
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
-  setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+  });
+  // Owner 2026-12-07: the pictures show the sheet's real soft shadow
+  // (flutter_test draws shadows as solid bands unless this is off). Each
+  // test turns it back on before its end (the binding checks it).
+  tearDown(() => debugDisableShadows = true);
 
   const phones = <(String, Size, double, double)>[
     ('402x874', Size(402, 874), 62, 34),
@@ -28,6 +34,7 @@ void main() {
         testWidgets('v38 golden @ $name, $stop${promo ? ', promo' : ''}', (
           tester,
         ) async {
+          debugDisableShadows = false;
           await pumpV38(
             tester,
             size: size,
@@ -37,25 +44,53 @@ void main() {
             quotes: V38DemoQuotes(discountMinor: promo ? 2900 : 0),
           );
           await v38JumpTo(tester, stop);
+          await precacheShownImages(tester);
           expect(tester.takeException(), isNull);
           await expectLater(
             find.byKey(v38Shot),
             matchesGoldenFile('goldens/$file.png'),
           );
           await v38Close(tester);
+          debugDisableShadows = true;
         });
       }
     }
   }
 
   testWidgets('v38 golden @ 402x874, low, a debt line', (tester) async {
+    debugDisableShadows = false;
     await pumpV38(tester, quotes: V38DemoQuotes(debtMinor: 4500));
     await v38JumpTo(tester, 'low');
+    await precacheShownImages(tester);
     expect(tester.takeException(), isNull);
     await expectLater(
       find.byKey(v38Shot),
       matchesGoldenFile('goldens/choose_ride_v38_402x874_low_debt.png'),
     );
     await v38Close(tester);
+    debugDisableShadows = true;
   });
+}
+
+/// Fable 3: the car pictures and the Pay-in-car icon decode outside the
+/// fake clock; load every shown image for real, then draw again.
+Future<void> precacheShownImages(WidgetTester tester) async {
+  final images = <(ImageProvider, BuildContext)>[];
+  for (final e in find.byType(Image).evaluate()) {
+    images.add(((e.widget as Image).image, e));
+  }
+  for (final e in find.byType(DecoratedBox).evaluate()) {
+    final d = (e.widget as DecoratedBox).decoration;
+    if (d is BoxDecoration && d.image != null) images.add((d.image!.image, e));
+  }
+  for (final e in find.byType(Container).evaluate()) {
+    final d = (e.widget as Container).decoration;
+    if (d is BoxDecoration && d.image != null) images.add((d.image!.image, e));
+  }
+  await tester.runAsync(() async {
+    for (final (image, context) in images) {
+      await precacheImage(image, context);
+    }
+  });
+  await v38Frames(tester, 3);
 }
