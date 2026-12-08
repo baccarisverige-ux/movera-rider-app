@@ -32,11 +32,13 @@ extension _RoutePickerFields on _RoutePickerPageState {
         (Theme.of(context).textTheme.titleMedium ?? const TextStyle()).merge(
           style,
         );
-    final line = (TextPainter(
+    final painter = TextPainter(
       text: TextSpan(text: ' ', style: merged),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
-    )..layout()).height;
+    )..layout();
+    final line = painter.height;
+    painter.dispose();
     final pad = math.max(0.0, (_rowHeight - line) / 2);
     // Plan your ride v5 (owner 2026-12-05): the rows sit inside one green
     // box, so a row has no frame of its own; the dot column is narrower,

@@ -1,5 +1,5 @@
 // Rects of main's code at 402x874 (PLANRIDE-DEST-TEXT baseline, taken
-// before the fix; the same numbers as plan_ride_rects_main.json).
+// before the fix).
 
 const Map<String, Map<String, String>> planRideRectsMain = {
   'hint': {
