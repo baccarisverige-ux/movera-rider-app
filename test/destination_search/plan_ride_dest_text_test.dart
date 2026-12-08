@@ -2,7 +2,6 @@
 // The text of every Plan your ride row sits centred on its row: in line
 // with the dot, the clear (x) button and the map pin, within 0.5 pt.
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -12,6 +11,8 @@ import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:movera_rider/shared/widgets/early_input_capture.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fixtures/plan_ride_rects_main.dart';
 
 const sizes = [Size(320, 568), Size(390, 844), Size(402, 874)];
 const scales = [1.0, 1.3, 1.6];
@@ -347,8 +348,6 @@ void main() {
       locked: true,
     ),
   };
-  const baselinePath =
-      'test/destination_search/fixtures/plan_ride_rects_main.json';
   for (final e in scenes.entries) {
     testWidgets('dest-text: rects equal main, ${e.key}', (t) async {
       await e.value(t);
@@ -382,21 +381,12 @@ void main() {
           r.height,
         ].map((v) => v.toStringAsFixed(1)).join(',');
       }
-      final file = File(baselinePath);
-      final all = file.existsSync()
-          ? (jsonDecode(file.readAsStringSync()) as Map<String, dynamic>)
-          : <String, dynamic>{};
       if (const bool.fromEnvironment('WRITE_BASELINE')) {
-        all[e.key] = now;
-        file.createSync(recursive: true);
-        file.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(all));
+        // Prints the numbers to paste into fixtures/plan_ride_rects_main.dart.
+        debugPrint(jsonEncode({e.key: now}));
         return;
       }
-      expect(
-        now,
-        Map<String, String>.from(all[e.key] as Map),
-        reason: '${e.key}: a rect moved',
-      );
+      expect(now, planRideRectsMain[e.key], reason: '${e.key}: a rect moved');
     });
   }
 }
