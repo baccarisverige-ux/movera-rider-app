@@ -130,8 +130,11 @@ void main() {
                   find.byKey(const ValueKey('home-where-to')),
                 );
                 expect(where.bottom, lessThan(barTop - 12));
-                if (top > cap + 0.5) {
-                  // Not capped: the whole card, its bottom at bar top - 12.
+                if (top > cap + 0.5 ||
+                    (card.bottom - (barTop - 12)).abs() <= 0.6) {
+                  // Not capped (fix 1: the picture may have shrunk to reach
+                  // the cap exactly): the whole card, its bottom at bar
+                  // top - 12.
                   expect(card.bottom, closeTo(barTop - 12, 0.6));
                 } else {
                   // Capped: the card is cut at the content end, never under
@@ -164,6 +167,56 @@ void main() {
         });
       }
     }
+  }
+
+  // Fable fix 1: on 375x812 and up the down stop shows the WHOLE Plan
+  // ahead card under the 65 % cap: its picture shrinks first. The bar top
+  // is the glass top the simulator measured (run 48001833150: 402x874 glass
+  // at y 748.39 = 125.61 from the bottom; Face ID phones share the bar).
+  for (final (size, inset, glassTop) in const [
+    (Size(375, 812), 34.0, 125.61),
+    (Size(393, 852), 34.0, 125.61),
+    (Size(402, 874), 34.0, 125.61),
+  ]) {
+    testWidgets('fix 1: whole card at the down stop on $size (picture '
+        'shrinks, never cut)', (t) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      t.view.physicalSize = size;
+      t.view.devicePixelRatio = 1;
+      t.view.padding = FakeViewPadding(bottom: inset);
+      t.view.viewPadding = FakeViewPadding(bottom: inset);
+      addTearDown(t.view.reset);
+      NativeGlassTabBar.barTop.value = glassTop;
+      try {
+        await t.pumpWidget(
+          MoveraScreenUtilInit(
+            builder: (_, __) => MaterialApp(
+              navigatorKey: moveraNavigatorKey,
+              home: const Home(),
+            ),
+          ),
+        );
+        for (var i = 0; i < 12; i++) {
+          await t.pump(const Duration(milliseconds: 100));
+        }
+        final barTop = size.height - glassTop;
+        final top = t
+            .getRect(find.byKey(const ValueKey('home-sheet-surface')))
+            .top;
+        final card = t.getRect(find.byType(AdvanceBookingCard).first);
+        // ignore: avoid_print
+        print(
+          'FIX1 $size: sheet top ${top.toStringAsFixed(1)} card bottom '
+          '${card.bottom.toStringAsFixed(1)} bar top ${barTop.toStringAsFixed(1)}',
+        );
+        expect(top, greaterThanOrEqualTo(size.height * 0.35 - 0.6));
+        expect(card.bottom, closeTo(barTop - 12, 0.6));
+      } finally {
+        await t.pumpWidget(const SizedBox.shrink());
+        await t.pump(const Duration(seconds: 2));
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
   }
 
   for (final measured in const [false, true]) {

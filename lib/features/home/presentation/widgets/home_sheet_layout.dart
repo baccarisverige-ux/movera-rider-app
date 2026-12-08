@@ -20,6 +20,10 @@ abstract final class HomeSheetLayout {
   /// fixed parts leave, between these sizes.
   static const double pictureMaxDesign = 66;
   static const double pictureMinDesign = 58;
+
+  /// Fable fix 1: the smallest the picture gets to keep the whole card at
+  /// the down stop (design pt).
+  static const double pictureDownFloorDesign = 40;
   static const double journeyMaxDesign = 80;
   static const double journeyMinDesign = 72;
 
@@ -32,9 +36,32 @@ abstract final class HomeSheetLayout {
 /// plan-ahead picture and the journey cards. [shrink] runs from 0 (largest)
 /// to 1 (smallest); without a [HomeSheetFit] above them they use 0.
 class HomeSheetFit extends InheritedWidget {
-  const HomeSheetFit({super.key, required this.shrink, required super.child});
+  const HomeSheetFit({
+    super.key,
+    required this.shrink,
+    this.pictureCut = 0,
+    required super.child,
+  });
 
   final double shrink;
+
+  /// Fable fix 1 (APPLEBAR): px taken off the plan-ahead picture so the
+  /// whole card fits at the down stop under its 65 % cap; at most down to
+  /// [HomeSheetLayout.pictureDownFloorDesign].
+  final double pictureCut;
+
+  static double _cutOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<HomeSheetFit>()?.pictureCut ??
+      0;
+
+  /// The most px the down stop may take off the picture.
+  static double maxPictureCut(double shrink) =>
+      _lerp(
+        HomeSheetLayout.pictureMaxDesign,
+        HomeSheetLayout.pictureMinDesign,
+        shrink,
+      ) -
+      ResSize.h * HomeSheetLayout.pictureDownFloorDesign;
 
   static double _of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<HomeSheetFit>()?.shrink ?? 0;
@@ -43,11 +70,13 @@ class HomeSheetFit extends InheritedWidget {
       ResSize.h * (max + (min - max) * t.clamp(0.0, 1.0));
 
   /// The plan-ahead picture's height, in px.
-  static double pictureOf(BuildContext context) => _lerp(
-    HomeSheetLayout.pictureMaxDesign,
-    HomeSheetLayout.pictureMinDesign,
-    _of(context),
-  );
+  static double pictureOf(BuildContext context) =>
+      _lerp(
+        HomeSheetLayout.pictureMaxDesign,
+        HomeSheetLayout.pictureMinDesign,
+        _of(context),
+      ) -
+      _cutOf(context);
 
   /// A journey card's height, in px.
   static double journeyOf(BuildContext context) => _lerp(
@@ -65,5 +94,6 @@ class HomeSheetFit extends InheritedWidget {
           HomeSheetLayout.journeyMinDesign);
 
   @override
-  bool updateShouldNotify(HomeSheetFit oldWidget) => oldWidget.shrink != shrink;
+  bool updateShouldNotify(HomeSheetFit oldWidget) =>
+      oldWidget.shrink != shrink || oldWidget.pictureCut != pictureCut;
 }

@@ -118,6 +118,7 @@ extension _HomeCollapsedSheet on _HomeState {
                       key: _sheetContentKey,
                       child: HomeSheetFit(
                         shrink: _fitShrink,
+                        pictureCut: _downPictureCut,
                         child: Padding(
                           padding: EdgeInsets.fromLTRB(
                             HomeSheetLayout.sideMargin,
@@ -349,6 +350,34 @@ extension _HomeDownStop on _HomeState {
     final bottom = card
         .localToGlobal(Offset(0, card.size.height), ancestor: column)
         .dy;
+    // Fable fix 1: over the 65 % cap, the picture gives up the difference
+    // first (down to its floor); with room again, it grows back. The card
+    // height is linear in the picture, so one step lands on the fit.
+    final over = _downUncappedPixels(bottom) - _downCapPixels;
+    final double cut = (_downPictureCut + over).clamp(
+      0.0,
+      math.max(0.0, HomeSheetFit.maxPictureCut(_fitShrink)),
+    );
+    if ((cut - _downPictureCut).abs() >= 0.5) {
+      final oldLow = _sheetMinPixels;
+      final delta = cut - _downPictureCut;
+      // ignore: invalid_use_of_protected_member
+      setState(() {
+        _downPictureCut = cut;
+        _downContentPx = bottom - delta;
+      });
+      AppLog.info(
+        'home.sheet_down.picture_cut',
+        extra: {
+          'screen':
+              '${MediaQuery.sizeOf(context).width.round()}x'
+              '${MediaQuery.sizeOf(context).height.round()}',
+          'cutPt': cut.toStringAsFixed(1),
+        },
+      );
+      _reseatLowFrom(oldLow);
+      return;
+    }
     final old = _downContentPx;
     if (old != null && (old - bottom).abs() < 0.5) return;
     final oldLow = _sheetMinPixels;

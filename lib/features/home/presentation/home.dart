@@ -797,6 +797,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// so nothing scrolls at normal text size, and whether the page cannot
   /// fit at all (large text).
   double _fitShrink = 0;
+
+  /// Fable fix 1: px taken off the plan-ahead picture so the whole card
+  /// fits at the down stop under the 65 % cap (0 when it fits).
+  double _downPictureCut = 0;
   bool _hideBanners = false;
   bool _contentOverflows = false;
   bool _fitScheduled = false;
