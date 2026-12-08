@@ -25,11 +25,12 @@ Future<void> applebarWait(WidgetTester t, int ms) async {
 Future<void> applebarNativeTap(int index) async {
   const codec = StandardMethodCodec();
   for (var id = 0; id < 50; id++) {
-    await ServicesBinding.instance.defaultBinaryMessenger.handlePlatformMessage(
-      'movera/glass_tab_bar_$id',
-      codec.encodeMethodCall(MethodCall('tap', index)),
-      (_) {},
-    );
+    await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .handlePlatformMessage(
+          'movera/glass_tab_bar_$id',
+          codec.encodeMethodCall(MethodCall('tap', index)),
+          (_) {},
+        );
   }
 }
 
