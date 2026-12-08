@@ -120,6 +120,10 @@ class Home extends StatefulWidget {
   @visibleForTesting
   static double? debugFullSheetPixels;
 
+  /// Tests only: sees (and may replace) each down-stop content measure.
+  @visibleForTesting
+  static double Function(double contentPx)? debugDownMeasure;
+
   @override
   State<Home> createState() => _HomeState();
 }

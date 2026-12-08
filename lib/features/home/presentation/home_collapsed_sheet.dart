@@ -365,9 +365,10 @@ extension _HomeDownStop on _HomeState {
       return;
     }
     _downRetries = 10;
-    final bottom = card
+    final laidOut = card
         .localToGlobal(Offset(0, card.size.height), ancestor: column)
         .dy;
+    final bottom = Home.debugDownMeasure?.call(laidOut) ?? laidOut;
     final saved = _fitSavedKey.currentContext?.findRenderObject();
     final chipsBottom = saved is RenderBox && saved.hasSize
         ? saved.localToGlobal(Offset(0, saved.size.height), ancestor: column).dy
