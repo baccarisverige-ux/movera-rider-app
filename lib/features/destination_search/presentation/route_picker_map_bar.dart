@@ -1,4 +1,5 @@
 part of 'route_picker_page.dart';
+// SPIKE (never merge): bar hidden for A/B/C, white for E.
 
 /// #759 round 2 (owner 2026-12-06, mockup-choose-on-map-v6 A + update):
 /// while the keyboard is open, a flat "Choose on map" bar sits right on top
@@ -43,6 +44,7 @@ extension _RoutePickerMapBar on _RoutePickerPageState {
   /// during the iOS keyboard animation), so the bar rides on the keyboard
   /// with no tween of its own.
   Widget? _mapBar() {
+    if (_spikeNative) return null; // SPIKE (never merge)
     final safe = _mapBarSafe();
     final open = _mapBarOpen();
     final label = context.l10n.chooseOnMapBar;
@@ -67,7 +69,7 @@ extension _RoutePickerMapBar on _RoutePickerPageState {
               open,
             ),
             padding: EdgeInsets.only(bottom: safe + _openInkGap * open),
-            decoration: const BoxDecoration(color: _barGrey),
+            decoration: BoxDecoration(color: _spikeKbVariant == 'E' ? Colors.white : _barGrey), // SPIKE (never merge)
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [

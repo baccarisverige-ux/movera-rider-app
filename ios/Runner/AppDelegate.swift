@@ -1,3 +1,4 @@
+// SPIKE (never merge): keyboard accessory spike (MoveraSpikeKb, DEBUG only).
 import Contacts
 import ContactsUI
 import Flutter
@@ -51,6 +52,13 @@ import GoogleMaps
     if let registrar = self.registrar(forPlugin: "MoveraGlassTabBar") {
       MoveraGlassTabBarFactory.register(registrar)
     }
+    #if DEBUG
+    // SPIKE (never merge)
+    MoveraSpikeKb.install()
+    if let registrar = self.registrar(forPlugin: "MoveraSpikeKb") {
+      MoveraSpikeKb.register(registrar.messenger())
+    }
+    #endif
     let launched = super.application(application, didFinishLaunchingWithOptions: launchOptions)
     // Owner 2026-12-04 (light keyboard): the iOS 26 keyboard is rounded glass
     // that shows what is behind it. The native window and Flutter's root view
@@ -394,3 +402,112 @@ final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelega
       blue: CGFloat(v & 0xFF) / 255, alpha: CGFloat((v >> 24) & 0xFF) / 255)
   }
 }
+
+#if DEBUG
+// SPIKE (never merge): a native inputAccessoryView on FlutterTextInputView,
+// shown only while Plan your ride is open. Variants A/B/C. No crash path:
+// a missing class or method only logs.
+enum MoveraSpikeKb {
+  static var planRide = false
+  static var variant = "A"
+  static var originalIMP: IMP?
+  static var cached: [String: UIView] = [:]
+
+  static func install() {
+    guard let cls = NSClassFromString("FlutterTextInputView") else {
+      NSLog("SPIKE_KB FlutterTextInputView not found: nothing done")
+      return
+    }
+    let sel = #selector(getter: UIResponder.inputAccessoryView)
+    var count: UInt32 = 0
+    var own: Method?
+    if let list = class_copyMethodList(cls, &count) {
+      for i in 0..<Int(count) where method_getName(list[i]) == sel { own = list[i] }
+      free(list)
+    }
+    NSLog("SPIKE_KB FlutterTextInputView own inputAccessoryView method: %@", own == nil ? "NO" : "YES")
+    let block: @convention(block) (AnyObject) -> UIView? = { obj in
+      if planRide { return accessory() }
+      if let imp = originalIMP {
+        typealias Fn = @convention(c) (AnyObject, Selector) -> UIView?
+        return unsafeBitCast(imp, to: Fn.self)(obj, sel)
+      }
+      return nil
+    }
+    let imp = imp_implementationWithBlock(block)
+    if let m = own {
+      originalIMP = method_setImplementation(m, imp)
+      NSLog("SPIKE_KB swapped existing inputAccessoryView")
+    } else {
+      let ok = class_addMethod(cls, sel, imp, "@@:")
+      NSLog("SPIKE_KB class_addMethod inputAccessoryView: %@", ok ? "added" : "failed")
+    }
+  }
+
+  static func register(_ messenger: FlutterBinaryMessenger) {
+    let ch = FlutterMethodChannel(name: "movera/spike_kb", binaryMessenger: messenger)
+    ch.setMethodCallHandler { call, result in
+      guard call.method == "planRide", let a = call.arguments as? [String: Any] else {
+        return result(FlutterMethodNotImplemented)
+      }
+      planRide = a["on"] as? Bool ?? false
+      variant = a["variant"] as? String ?? "A"
+      NSLog("SPIKE_KB planRide=%@ variant=%@", planRide ? "on" : "off", variant)
+      reload()
+      // The field may take focus after this call: reload again shortly.
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { reload() }
+      result(nil)
+    }
+  }
+
+  static func reload() {
+    func find(_ v: UIView) -> UIView? {
+      if v.isFirstResponder { return v }
+      for s in v.subviews { if let f = find(s) { return f } }
+      return nil
+    }
+    for scene in UIApplication.shared.connectedScenes {
+      for w in (scene as? UIWindowScene)?.windows ?? [] {
+        if let fr = find(w) {
+          NSLog("SPIKE_KB reloadInputViews on %@", NSStringFromClass(type(of: fr)))
+          fr.reloadInputViews()
+        }
+      }
+    }
+  }
+
+  static func accessory() -> UIView {
+    if let v = cached[variant] { return v }
+    let frame = CGRect(x: 0, y: 0, width: UIScreen.main.bounds.width, height: 40)
+    let v: UIView
+    switch variant {
+    case "A":
+      v = UIInputView(frame: frame, inputViewStyle: .keyboard)
+    case "C":
+      v = UIView(frame: frame)
+      v.backgroundColor = UIColor(red: 0xDA / 255.0, green: 0xDC / 255.0, blue: 0xE0 / 255.0, alpha: 1)
+    default:
+      v = UIView(frame: frame)
+      v.backgroundColor = .clear
+    }
+    v.autoresizingMask = [.flexibleWidth]
+    let pin = UIImageView(image: UIImage(systemName: "mappin.and.ellipse"))
+    pin.tintColor = .black
+    let label = UILabel()
+    label.text = "Choose on map"
+    label.font = .systemFont(ofSize: 15, weight: .medium)
+    label.textColor = .black
+    let row = UIStackView(arrangedSubviews: [pin, label])
+    row.spacing = 10
+    row.alignment = .center
+    row.translatesAutoresizingMaskIntoConstraints = false
+    v.addSubview(row)
+    NSLayoutConstraint.activate([
+      row.centerXAnchor.constraint(equalTo: v.centerXAnchor),
+      row.centerYAnchor.constraint(equalTo: v.centerYAnchor),
+    ])
+    cached[variant] = v
+    return v
+  }
+}
+#endif

@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
+// SPIKE (never merge): keyboard accessory channel.
+import 'package:flutter/services.dart' show MethodChannel;
 
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
@@ -190,6 +192,12 @@ class RoutePickerPage extends StatefulWidget {
   State<RoutePickerPage> createState() => _RoutePickerPageState();
 }
 
+// SPIKE (never merge): keyboard accessory spike. A/B/C = native accessory,
+// D = today's Flutter bar, E = today's bar painted white.
+const String _spikeKbVariant = String.fromEnvironment('SPIKE_KB', defaultValue: 'D');
+const bool _spikeNative = _spikeKbVariant == 'A' || _spikeKbVariant == 'B' || _spikeKbVariant == 'C';
+const MethodChannel _spikeKb = MethodChannel('movera/spike_kb');
+
 class _RoutePickerPageState extends State<RoutePickerPage> {
   static const Color _ink = Color(0xFF1D252C);
   static const Color _muted = Color(0xFF5C656C);
@@ -319,6 +327,10 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
   @override
   void initState() {
     super.initState();
+    // SPIKE (never merge): native accessory variants A/B/C.
+    if (_spikeNative) {
+      unawaited(_spikeKb.invokeMethod('planRide', {'on': true, 'variant': _spikeKbVariant}).catchError((_) {}));
+    }
     _pickupPoint = widget.here;
     unawaited(_loadMaxStops());
     // Step 5e: the road km priced per place (prefs only, no network).
@@ -369,6 +381,10 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
 
   @override
   void dispose() {
+    // SPIKE (never merge)
+    if (_spikeNative) {
+      unawaited(_spikeKb.invokeMethod('planRide', {'on': false, 'variant': _spikeKbVariant}).catchError((_) {}));
+    }
     widget.capture.onChanged = null;
     widget.pickupUpdates?.removeListener(_onPickupUpdate);
     _suggestDebounce?.cancel();
@@ -1060,7 +1076,8 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
             backgroundColor: !open
                 ? Colors.transparent
                 : keyboard
-                ? _RoutePickerMapBar._barGrey
+                // SPIKE (never merge): E paints white.
+                ? (_spikeKbVariant == 'E' ? Colors.white : _RoutePickerMapBar._barGrey)
                 : Colors.white,
             body: ColoredBox(
               key: const ValueKey('route-picker-body-white'),
