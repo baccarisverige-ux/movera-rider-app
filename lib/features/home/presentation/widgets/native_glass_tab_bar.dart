@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
 import 'package:movera_rider/shared/design_system/tokens.dart';
 
@@ -44,7 +45,16 @@ class NativeGlassTabBar extends StatefulWidget {
   /// From the first UiKitView build. A UIKit platform view is normally made
   /// within a frame or two; 2 s leaves a wide margin for a cold start on an
   /// old phone, and today's bar shows meanwhile, so the wait is never a hole.
+  ///
+  /// Fable A (run 48001833150): it starts only after the frame that first
+  /// puts the view on screen, and it is soft: when it fires, today's bar
+  /// keeps showing, the hidden view stays and a late first measure (a slow
+  /// cold start) still brings the system bar in. Only a channel error, or
+  /// no measure at all within [hardTimeout], drops the bar for the session.
   static const Duration createTimeout = Duration(seconds: 2);
+
+  /// No first measure at all by then: today's bar for the session.
+  static const Duration hardTimeout = Duration(seconds: 20);
 
   /// The not-yet-ready view: invisible to the eye but still composited
   /// (opacity 0 would skip it and UIKit would never lay it out).
@@ -61,8 +71,8 @@ class NativeGlassTabBar extends StatefulWidget {
   /// in review; the rider part (step 4) sets this from the zone document.
   static bool enabled = true;
 
-  /// Once the system bar failed, today's bar stays for the session (no
-  /// late swap).
+  /// Once the system bar failed (a channel error or [hardTimeout]), today's
+  /// bar stays for the session.
   static bool _failedThisSession = false;
 
   /// True while the system bar can be used: iOS 26+, switched on, and it
@@ -137,6 +147,8 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
   MethodChannel? _channel;
   Map<String, Object?>? _params;
   Timer? _timeout;
+  Timer? _hardTimeout;
+  bool _timerArmed = false;
   bool _failed = NativeGlassTabBar._failedThisSession;
   bool _ready = false;
 
@@ -150,6 +162,7 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
   /// answer arriving after Home is disposed, e.g. log out, does not count).
   void _fail() {
     _timeout?.cancel();
+    _hardTimeout?.cancel();
     if (!mounted || _failed) return;
     NativeGlassTabBar._failedThisSession = true;
     NativeGlassTabBar.barTop.value = null;
@@ -164,8 +177,25 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
     if (top == null) return;
     NativeGlassTabBar.barTop.value = top;
     if (_ready) return;
+    final late = !(_timeout?.isActive ?? true);
     _timeout?.cancel();
+    _hardTimeout?.cancel();
+    AppLog.info(
+      'glass_tab_bar.measured',
+      extra: {'barTop': top.toStringAsFixed(2), 'afterSoftTimeout': late},
+    );
     setState(() => _ready = true);
+  }
+
+  /// No measure yet: today's bar keeps showing; the view stays, hidden.
+  void _softTimeout() {
+    if (!mounted || _ready || _failed) return;
+    AppLog.info(
+      'glass_tab_bar.create_timeout',
+      extra: {'channel': _channel != null},
+    );
+    // Ask once more (the view may have been made but missed its push).
+    if (_channel != null) unawaited(_askMeasure());
   }
 
   Future<void> _askMeasure() async {
@@ -181,6 +211,7 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
   @override
   void dispose() {
     _timeout?.cancel();
+    _hardTimeout?.cancel();
     _channel?.setMethodCallHandler(null);
     _channel = null;
     if (_ready) NativeGlassTabBar.barTop.value = null;
@@ -252,7 +283,7 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
   };
 
   void _created(int id) {
-    if (_failed) return; // Too late: today's bar stays.
+    if (_failed) return; // Failed for the session: today's bar stays.
     _channel = MethodChannel('movera/glass_tab_bar_$id')
       ..setMethodCallHandler((call) async {
         if (call.method == 'measured') return _measured(call.arguments);
@@ -316,8 +347,19 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
     final p = _params;
     // While the icons are drawn, today's bar (never an empty hole).
     if (p == null) return _today();
-    // The UiKitView is built from now on: the create timer starts here.
-    _timeout ??= Timer(NativeGlassTabBar.createTimeout, _fail);
+    // The timers start after the frame that first puts the view on screen
+    // (Fable A: not during a cold start's first build).
+    if (!_timerArmed) {
+      _timerArmed = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _ready || _failed) return;
+        _timeout = Timer(NativeGlassTabBar.createTimeout, _softTimeout);
+        _hardTimeout = Timer(NativeGlassTabBar.hardTimeout, () {
+          AppLog.info('glass_tab_bar.hard_timeout');
+          _fail();
+        });
+      });
+    }
     final view = Semantics(
       container: true,
       explicitChildNodes: true,

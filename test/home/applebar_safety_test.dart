@@ -88,7 +88,7 @@ void main() {
 
   Future<void> end(WidgetTester t) async {
     await t.pumpWidget(const SizedBox());
-    await t.pump(const Duration(seconds: 3));
+    await t.pump(NativeGlassTabBar.hardTimeout);
     debugDefaultTargetPlatformOverride = null;
   }
 
@@ -115,8 +115,9 @@ void main() {
     expect(NativeGlassTabBar.barTop.value, isNull);
   });
 
-  testWidgets('created but no measure answer -> today\'s bar after 2 s; '
-      'the bar top stays today\'s', (t) async {
+  testWidgets('created but no measure answer -> today\'s bar; the hidden '
+      'view stays past the soft 2 s, dropped for the session only after the '
+      'hard timeout (Fable A)', (t) async {
     views(t, () async => null);
     for (var i = 0; i < 200; i++) {
       t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -128,9 +129,40 @@ void main() {
     await icons(t);
     expect(todayBar, findsOneWidget);
     await t.pump(NativeGlassTabBar.createTimeout);
+    await t.pump();
+    expect(view, findsOneWidget);
+    expect(todayBar, findsOneWidget);
+    expect(NativeGlassTabBar.inUse, isTrue);
+    await t.pump(NativeGlassTabBar.hardTimeout);
+    await t.pump();
     expect(view, findsNothing);
     expect(todayBar, findsOneWidget);
     expect(NativeGlassTabBar.barTop.value, isNull);
+    expect(NativeGlassTabBar.inUse, isFalse);
+    await end(t);
+  });
+
+  testWidgets('slow cold start: the first measure after the soft timeout '
+      'still brings the system bar in (Fable A)', (t) async {
+    views(t, () async => null);
+    final first = Completer<Object?>();
+    for (var i = 0; i < 200; i++) {
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        MethodChannel('movera/glass_tab_bar_$i'),
+        (call) => call.method == 'measure' ? first.future : Future.value(),
+      );
+    }
+    await t.pumpWidget(bar(0));
+    await icons(t);
+    await t.pump(NativeGlassTabBar.createTimeout);
+    await t.pump(const Duration(seconds: 3));
+    expect(todayBar, findsOneWidget);
+    first.complete(measure);
+    await t.pump();
+    await t.pump();
+    expect(view, findsOneWidget);
+    expect(todayBar, findsNothing);
+    expect(NativeGlassTabBar.barTop.value, 874.0 - 772.0);
     await end(t);
   });
 
@@ -160,13 +192,16 @@ void main() {
     await end(t);
   });
 
-  testWidgets('never created -> today\'s bar after 2 s, for the session', (
-    t,
-  ) async {
+  testWidgets('never created -> today\'s bar; after the hard timeout '
+      'for the session', (t) async {
     views(t, () => Completer<Object?>().future);
     await t.pumpWidget(bar(0));
     await icons(t);
     await t.pump(NativeGlassTabBar.createTimeout);
+    expect(todayBar, findsOneWidget);
+    expect(NativeGlassTabBar.inUse, isTrue);
+    await t.pump(NativeGlassTabBar.hardTimeout);
+    await t.pump();
     expect(view, findsNothing);
     expect(todayBar, findsOneWidget);
     expect(NativeGlassTabBar.inUse, isFalse);
@@ -177,7 +212,10 @@ void main() {
     await end(t);
   });
 
-  testWidgets('created late (after the timer) -> no late swap', (t) async {
+  testWidgets('created late (after the soft timer) -> the system bar comes '
+      'in once measured (Fable A: a slow cold start keeps the bar)', (
+    t,
+  ) async {
     final answer = Completer<Object?>();
     views(t, () => answer.future);
     await t.pumpWidget(bar(0));
@@ -185,8 +223,9 @@ void main() {
     await t.pump(NativeGlassTabBar.createTimeout);
     answer.complete(null);
     await t.pump();
-    expect(view, findsNothing);
-    expect(todayBar, findsOneWidget);
+    await t.pump();
+    expect(view, findsOneWidget);
+    expect(todayBar, findsNothing);
     await end(t);
   });
 
