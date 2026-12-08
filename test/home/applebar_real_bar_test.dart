@@ -8,6 +8,7 @@ import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/widgets/advance_booking_card.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
 import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -108,6 +109,7 @@ void main() {
     });
   }
   hideCardTests();
+  lateMeasureTests();
 }
 
 /// Owner 2026-12-08 "Hide card on small phones" (Fable's conditions): by
@@ -192,5 +194,80 @@ void hideCardTests() {
         debugDefaultTargetPlatformOverride = null;
       }
     });
+  }
+}
+
+/// Fable item 7: the system bar swaps in late (its first measure comes
+/// after Home is seated on today's bar). A sheet resting low re-seats with
+/// no jump bigger than the bar-top difference; a sheet under a finger does
+/// not move.
+void lateMeasureTests() {
+  Future<void> frames(WidgetTester t, int n) async {
+    for (var i = 0; i < n; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  for (final finger in [false, true]) {
+    testWidgets(
+      'late first measure ${finger ? 'with a finger on the sheet: '
+                'it does not move under the finger' : 'at rest: re-seats by no more '
+                'than the bar-top difference'}',
+      (t) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        const size = Size(402, 874);
+        t.view.physicalSize = size;
+        t.view.devicePixelRatio = 1;
+        t.view.padding = const FakeViewPadding(bottom: 34);
+        t.view.viewPadding = const FakeViewPadding(bottom: 34);
+        addTearDown(t.view.reset);
+        try {
+          await t.pumpWidget(
+            MoveraScreenUtilInit(
+              builder: (_, __) => MaterialApp(
+                navigatorKey: moveraNavigatorKey,
+                home: const Home(),
+              ),
+            ),
+          );
+          await frames(t, 12);
+          AppScope.instance.promotion.value = null;
+          await frames(t, 12);
+          final sheet = find.byKey(const ValueKey('home-sheet-surface'));
+          final todayTop = HomeSheetScroll.barTopFromBottom(34);
+          final before = t.getRect(sheet).top;
+          TestGesture? g;
+          if (finger) {
+            g = await t.startGesture(Offset(size.width / 2, before + 8));
+            await t.pump(const Duration(milliseconds: 16));
+          }
+          NativeGlassTabBar.barTop.value = 125.61;
+          final diff = (125.61 - todayTop).abs();
+          var worst = 0.0;
+          for (var i = 0; i < 20; i++) {
+            await t.pump(const Duration(milliseconds: 16));
+            final d = (t.getRect(sheet).top - before).abs();
+            if (d > worst) worst = d;
+            if (finger) expect(d, lessThan(0.5), reason: 'frame $i');
+          }
+          if (finger) {
+            await g!.up();
+            await frames(t, 10);
+          } else {
+            expect(worst, lessThanOrEqualTo(diff + 0.6));
+            expect(worst, greaterThan(0));
+          }
+          // ignore: avoid_print
+          print(
+            'LATE finger=$finger bar-top diff ${diff.toStringAsFixed(2)} '
+            'worst move ${worst.toStringAsFixed(2)}',
+          );
+        } finally {
+          await t.pumpWidget(const SizedBox.shrink());
+          await t.pump(const Duration(seconds: 2));
+          debugDefaultTargetPlatformOverride = null;
+        }
+      },
+    );
   }
 }

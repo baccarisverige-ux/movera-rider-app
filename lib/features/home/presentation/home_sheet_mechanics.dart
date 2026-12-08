@@ -88,11 +88,25 @@ extension _HomeSheetMechanics on _HomeState {
     _reseatLowFrom(oldLow);
   }
 
+  /// A finger left the sheet: a re-seat held back while it was down runs.
+  void _sheetPointerGone() {
+    final from = _reseatDeferredFrom;
+    if (_pointersOnSheet > 0 || from == null) return;
+    _reseatDeferredFrom = null;
+    _reseatLowFrom(from);
+  }
+
   /// Moves a sheet resting at [oldLow] to today's low stop (1 ms).
   void _reseatLowFrom(double oldLow) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_homeSheetController.hasClient) return;
       if (_destinationSheetOpen) return;
+      // Fable item 7: never move a sheet under a finger (a late system bar
+      // measure); the re-seat waits for the finger to lift.
+      if (_sheetFingerDown || _pointersOnSheet > 0) {
+        _reseatDeferredFrom ??= oldLow;
+        return;
+      }
       final offset = _homeSheetController.metrics?.offset;
       if (offset == null || (offset - oldLow).abs() > 1.5) return;
       if ((offset - _sheetMinPixels).abs() <= 0.5) return;

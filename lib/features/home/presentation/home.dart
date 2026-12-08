@@ -849,6 +849,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// finger.
   bool _sheetFingerDown = false;
 
+  /// Fingers on the sheet now (Fable item 7: no re-seat under a finger).
+  int _pointersOnSheet = 0;
+
+  /// The low stop a re-seat held back by a finger started from.
+  double? _reseatDeferredFrom;
+
   bool _hadFirstSeat = false;
 
   /// v3e step 4: the content has no scroll view, so a finger landing on a
@@ -1211,12 +1217,26 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                 child: Listener(
                                   behavior: HitTestBehavior.translucent,
                                   onPointerDown: (e) {
+                                    _pointersOnSheet++;
                                     _pointerDownY = e.position.dy;
                                     _catchGlide(e.pointer);
                                   },
-                                  onPointerUp: (e) => _releaseCaught(e.pointer),
-                                  onPointerCancel: (e) =>
-                                      _releaseCaught(e.pointer),
+                                  onPointerUp: (e) {
+                                    _pointersOnSheet = math.max(
+                                      0,
+                                      _pointersOnSheet - 1,
+                                    );
+                                    _releaseCaught(e.pointer);
+                                    _sheetPointerGone();
+                                  },
+                                  onPointerCancel: (e) {
+                                    _pointersOnSheet = math.max(
+                                      0,
+                                      _pointersOnSheet - 1,
+                                    );
+                                    _releaseCaught(e.pointer);
+                                    _sheetPointerGone();
+                                  },
                                   child: PointerInterceptor(
                                     child: Stack(
                                       clipBehavior: Clip.none,
