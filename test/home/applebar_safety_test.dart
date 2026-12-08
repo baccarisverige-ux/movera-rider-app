@@ -57,6 +57,25 @@ void main() {
     ),
   );
 
+  /// A fake native measure: an 83 pt bar pinned to the bottom of the slot,
+  /// its glass from y 772 (window 874).
+  const measure = <String, Object?>{
+    'windowHeight': 874.0,
+    'barX': 0.0, 'barY': 760.0, 'barW': 340.0, 'barH': 83.0,
+    'glassX': 4.0, 'glassY': 772.0, 'glassW': 332.0, 'glassH': 62.0,
+    'viewX': 0.0, 'viewY': 781.0, 'viewW': 340.0, 'viewH': 62.0,
+    'glassFound': 1.0,
+  };
+
+  void answerMeasure(WidgetTester t) {
+    for (var i = 0; i < 200; i++) {
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        MethodChannel('movera/glass_tab_bar_$i'),
+        (call) async => call.method == 'measure' ? measure : null,
+      );
+    }
+  }
+
   void views(WidgetTester t, Future<Object?> Function() create) {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     NativeGlassTabBar.debugSupported = true;
@@ -64,6 +83,7 @@ void main() {
       SystemChannels.platform_views,
       (call) => call.method == 'create' ? create() : Future.value(),
     );
+    answerMeasure(t);
   }
 
   Future<void> end(WidgetTester t) async {
@@ -89,7 +109,39 @@ void main() {
     expect(view, findsOneWidget);
     expect(todayBar, findsNothing);
     expect(t.getSize(view), const Size(340, 62));
+    // APPLEBAR 1.1: the one bar top = window height - glass top.
+    expect(NativeGlassTabBar.barTop.value, 874.0 - 772.0);
     await end(t);
+    expect(NativeGlassTabBar.barTop.value, isNull);
+  });
+
+  testWidgets('created but no measure answer -> today\'s bar after 2 s; '
+      'the bar top stays today\'s', (t) async {
+    views(t, () async => null);
+    for (var i = 0; i < 200; i++) {
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        MethodChannel('movera/glass_tab_bar_$i'),
+        (_) async => null,
+      );
+    }
+    await t.pumpWidget(bar(0));
+    await icons(t);
+    expect(todayBar, findsOneWidget);
+    await t.pump(NativeGlassTabBar.createTimeout);
+    expect(view, findsNothing);
+    expect(todayBar, findsOneWidget);
+    expect(NativeGlassTabBar.barTop.value, isNull);
+    await end(t);
+  });
+
+  test('measure reader: glass top from the bottom; bad answers -> null', () {
+    expect(NativeGlassTabBar.barTopFrom(measure), 102.0);
+    expect(NativeGlassTabBar.barTopFrom(null), isNull);
+    expect(NativeGlassTabBar.barTopFrom({'windowHeight': 874.0}), isNull);
+    expect(
+      NativeGlassTabBar.barTopFrom({'windowHeight': 874.0, 'glassY': 900.0}),
+      isNull,
+    );
   });
 
   testWidgets('while being made: today\'s bar shows; the hidden view takes '
@@ -142,6 +194,7 @@ void main() {
     views(t, () async => null);
     await t.pumpWidget(bar(0));
     await icons(t);
+    expect(NativeGlassTabBar.barTop.value, isNotNull);
     for (var i = 0; i < 200; i++) {
       t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         MethodChannel('movera/glass_tab_bar_$i'),
@@ -153,6 +206,8 @@ void main() {
     await t.pump();
     expect(todayBar, findsOneWidget);
     expect(view, findsNothing);
+    // The failure gives the bar top back to today's bar.
+    expect(NativeGlassTabBar.barTop.value, isNull);
     await end(t);
   });
 
@@ -162,7 +217,8 @@ void main() {
     for (var i = 0; i < 200; i++) {
       t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         MethodChannel('movera/glass_tab_bar_$i'),
-        (_) async {
+        (call) async {
+          if (call.method == 'measure') return measure;
           await Future<void>.delayed(const Duration(milliseconds: 100));
           throw MissingPluginException('view gone');
         },

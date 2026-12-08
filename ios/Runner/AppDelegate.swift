@@ -239,13 +239,24 @@ final class MoveraGlassTabBarFactory: NSObject, FlutterPlatformViewFactory {
   }
 }
 
+/// APPLEBAR 1.1: a plain container that only reports when UIKit laid it
+/// out (frame or text-size change). Nothing about the layout changes.
+final class MoveraGlassTabBarContainer: UIView {
+  var onLayout: (() -> Void)?
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    onLayout?()
+  }
+}
+
 final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelegate {
-  private let container: UIView
+  private let container: MoveraGlassTabBarContainer
   private let bar = UITabBar()
   private let channel: FlutterMethodChannel
 
   init(frame: CGRect, viewId: Int64, args: [String: Any], messenger: FlutterBinaryMessenger) {
-    container = UIView(frame: frame)
+    container = MoveraGlassTabBarContainer(frame: frame)
     container.backgroundColor = .clear
     channel = FlutterMethodChannel(name: "movera/glass_tab_bar_\(viewId)", binaryMessenger: messenger)
     super.init()
@@ -280,12 +291,17 @@ final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelega
       bar.bottomAnchor.constraint(equalTo: container.bottomAnchor),
     ])
 
+    container.onLayout = { [weak self] in
+      DispatchQueue.main.async { self?.pushMeasure() }
+    }
     channel.setMethodCallHandler { [weak self] call, result in
       guard let self else { return result(nil) }
       if call.method == "select", let i = call.arguments as? Int,
          let items = self.bar.items, i >= 0, i < items.count {
         self.bar.selectedItem = items[i]
         result(nil)
+      } else if call.method == "measure" {
+        result(self.measure())
       } else {
         result(FlutterMethodNotImplemented)
       }
@@ -293,6 +309,51 @@ final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelega
   }
 
   func view() -> UIView { container }
+
+  private var lastMeasure: [String: Double] = [:]
+
+  /// APPLEBAR 1.1 (read-only): the bar frame, the glass rect and the view
+  /// rect in window coordinates, plus the window height. The glass is the
+  /// first "Platter" view at least half as wide as the bar (the 42 pt
+  /// selection bubble is narrower and is rejected); with none found, the
+  /// whole bar frame is used and that is logged. Nothing is changed.
+  private func measure() -> [String: Double]? {
+    guard let window = container.window else { return nil }
+    let barRect = bar.convert(bar.bounds, to: window)
+    let viewRect = container.convert(container.bounds, to: window)
+    var glass: CGRect?
+    func find(_ v: UIView) {
+      if glass != nil { return }
+      let name = NSStringFromClass(type(of: v))
+      if name.contains("Platter"), v.bounds.width >= bar.bounds.width / 2 {
+        glass = v.convert(v.bounds, to: window)
+        return
+      }
+      for sub in v.subviews { find(sub) }
+    }
+    find(bar)
+    if glass == nil { NSLog("[movera] glass tab bar: no glass view found, the whole bar frame is used") }
+    let g = glass ?? barRect
+    let m: [String: Double] = [
+      "windowHeight": Double(window.bounds.height),
+      "barX": Double(barRect.minX), "barY": Double(barRect.minY),
+      "barW": Double(barRect.width), "barH": Double(barRect.height),
+      "glassX": Double(g.minX), "glassY": Double(g.minY),
+      "glassW": Double(g.width), "glassH": Double(g.height),
+      "viewX": Double(viewRect.minX), "viewY": Double(viewRect.minY),
+      "viewW": Double(viewRect.width), "viewH": Double(viewRect.height),
+      "glassFound": glass == nil ? 0 : 1,
+    ]
+    return m
+  }
+
+  /// Pushes a new measure when UIKit lays the bar out differently.
+  private func pushMeasure() {
+    guard let m = measure(), m != lastMeasure else { return }
+    lastMeasure = m
+    NSLog("[movera] glass tab bar measure \(m)")
+    channel.invokeMethod("measured", arguments: m)
+  }
 
   func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
     channel.invokeMethod("tap", arguments: item.tag)

@@ -41,8 +41,9 @@ class NativeGlassTabBar extends StatefulWidget {
   /// (opacity 0 would skip it and UIKit would never lay it out).
   static const double hiddenOpacity = 0.02;
 
-  /// Switch hook (owner question pending: a remote admin switch). False
-  /// gives today's bar everywhere.
+  /// Switch hook: false gives today's bar everywhere. The owner answered
+  /// "Add switch": the admin remote switch (contract #242, server, admin) is
+  /// in review; the rider part (step 4) sets this from the zone document.
   static bool enabled = true;
 
   /// Once the system bar failed, today's bar stays for the session (no
@@ -54,7 +55,28 @@ class NativeGlassTabBar extends StatefulWidget {
   static bool get inUse => supported && enabled && !_failedThisSession;
 
   @visibleForTesting
-  static void debugResetFailure() => _failedThisSession = false;
+  static void debugResetFailure() {
+    _failedThisSession = false;
+    barTop.value = null;
+  }
+
+  /// APPLEBAR 1.1, the one bar top: the system bar's visible (glass) top,
+  /// in logical px measured up from the screen bottom, from the native
+  /// "measure" (window coordinates). Null while today's Flutter bar is the
+  /// one shown (not iOS 26, not ready yet, switched off or failed); then
+  /// [HomeSheetScroll.barTopFromBottom] uses today's bar's own top. The
+  /// sheet, the tab pages and the white box listen to it.
+  static final ValueNotifier<double?> barTop = ValueNotifier<double?>(null);
+
+  /// Reads one native measure (window coordinates) into [barTop]'s value.
+  @visibleForTesting
+  static double? barTopFrom(Object? m) {
+    if (m is! Map) return null;
+    final h = (m['windowHeight'] as num?)?.toDouble();
+    final y = (m['glassY'] as num?)?.toDouble();
+    if (h == null || y == null || h <= 0 || y >= h) return null;
+    return h - y;
+  }
 
   final List<LiquidGlassNavEntry> entries;
   final int selectedIndex;
@@ -115,14 +137,30 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
     _timeout?.cancel();
     if (!mounted || _failed) return;
     NativeGlassTabBar._failedThisSession = true;
+    NativeGlassTabBar.barTop.value = null;
     setState(() => _failed = true);
   }
 
-  /// The view is there: show it (the timer stops).
-  void _markReady() {
-    if (!mounted || _failed || _ready) return;
+  /// The view answered its first measure: show it (the timer stops) and
+  /// tell the sheet where its top is.
+  void _measured(Object? m) {
+    if (!mounted || _failed) return;
+    final top = NativeGlassTabBar.barTopFrom(m);
+    if (top == null) return;
+    NativeGlassTabBar.barTop.value = top;
+    if (_ready) return;
     _timeout?.cancel();
     setState(() => _ready = true);
+  }
+
+  Future<void> _askMeasure() async {
+    try {
+      _measured(await _channel?.invokeMethod<Object?>('measure'));
+    } on PlatformException {
+      if (mounted && _channel != null) _fail();
+    } on MissingPluginException {
+      if (mounted && _channel != null) _fail();
+    }
   }
 
   @override
@@ -130,6 +168,7 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
     _timeout?.cancel();
     _channel?.setMethodCallHandler(null);
     _channel = null;
+    if (_ready) NativeGlassTabBar.barTop.value = null;
     super.dispose();
   }
 
@@ -167,6 +206,7 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
     if (_failed) return; // Too late: today's bar stays.
     _channel = MethodChannel('movera/glass_tab_bar_$id')
       ..setMethodCallHandler((call) async {
+        if (call.method == 'measured') return _measured(call.arguments);
         if (call.method != 'tap') return;
         final i = call.arguments as int;
         final e = widget.entries[i];
@@ -178,7 +218,9 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
         }
         e.onTap();
       });
-    _markReady();
+    // Ready once the first measure is in (an answer now, or the view's own
+    // push after its first layout); none within createTimeout = a failure.
+    unawaited(_askMeasure());
   }
 
   Future<void> _select(int i) async {

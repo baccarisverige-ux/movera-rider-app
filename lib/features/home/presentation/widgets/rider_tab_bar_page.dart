@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
+import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
 
 /// A tab page's frame (Payment, Account) in Home's tab layer: Home's one
@@ -21,13 +22,22 @@ class RiderTabBarPage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<double?>(
+    // APPLEBAR 1.1: the one bar top; the page re-fits when it changes.
+    valueListenable: NativeGlassTabBar.barTop,
+    builder: (context, _, _) => _build(context),
+  );
+
+  Widget _build(BuildContext context) {
     final media = MediaQuery.of(context);
     final h = _scale();
     final inset = media.padding.bottom;
     final keyboard = media.viewInsets.bottom > 0;
     final barGap = inset + h * 8 > h * 31 ? inset + h * 8 : h * 31;
-    final contentEnd = barGap + h * HomeSheetScroll.barRoomNow;
+    final contentEnd =
+        (NativeGlassTabBar.barTop.value ??
+            barGap + h * HomeSheetScroll.barVisible) +
+        HomeSheetScroll.barClear;
     final fade = h * HomeSheetScroll.fade;
     // The page keeps its full height (so its own open/close slide is the
     // same as without the bar), is told the bar is its bottom edge, and is
