@@ -17,6 +17,8 @@ import 'package:movera_rider/features/home/presentation/widgets/home_map_layer.d
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
 import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
+import 'package:movera_rider/features/promotions/presentation/promotion_ticket.dart';
+import 'package:movera_rider/features/saved_places/domain/saved_place.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -193,7 +195,25 @@ void main() {
     await toLow(t);
     expect(t.getRect(whereTo).bottom, closeTo(barTop() - 12, 0.6));
     expect(top(t), lessThan(plainTop - 20), reason: 'taller by the row');
-    expect(find.textContaining('30'), findsWidgets);
+    final ticket = find.byType(PromotionTicket);
+    expect(ticket, findsOneWidget);
+    expect(t.getRect(ticket).bottom, lessThanOrEqualTo(t.getRect(whereTo).top));
+    expect(t.getRect(ticket).top, greaterThan(top(t)), reason: 'in the sheet');
+    expect(ticket.hitTestable(), findsOneWidget, reason: 'tappable at LOW');
+    await done(t);
+    // MIDDLE and FULL: exactly where it is today (relative to the sheet top
+    // and to Where to), read at launch (MIDDLE) before any LOW exists.
+    await pumpHome(t, promo: true);
+    final middleTicket = t.getRect(ticket).top - top(t);
+    final middleWhere = t.getRect(whereTo).top - t.getRect(ticket).bottom;
+    await toLow(t);
+    expect(t.getRect(ticket).top - top(t), closeTo(middleTicket, 0.5));
+    expect(
+      t.getRect(whereTo).top - t.getRect(ticket).bottom,
+      closeTo(middleWhere, 0.5),
+    );
+    await fling(t, -80);
+    expect(t.getRect(ticket).top - top(t), closeTo(middleTicket, 0.5));
     await done(t);
   });
 
@@ -209,7 +229,13 @@ void main() {
       findsNothing,
       reason: 'the card takes no tap',
     );
-    for (final label in ['Work', 'Add', 'Schedule a ride']) {
+    for (final label in [
+      'Home',
+      'Set Home',
+      'Work',
+      'Add',
+      'Schedule a ride',
+    ]) {
       expect(
         find.descendant(of: sheet, matching: find.bySemanticsLabel(label)),
         findsNothing,
@@ -256,6 +282,46 @@ void main() {
     await done(t);
   });
 
+  testWidgets('c/2c. mid-tuck, a tap on the clipped half of Schedule a ride '
+      'does nothing; a tap on its visible half opens the Schedule flow', (
+    t,
+  ) async {
+    await pumpHome(t);
+    final middle = top(t);
+    final button = find.descendant(
+      of: find.byType(AdvanceBookingCard),
+      matching: find.text('Schedule a ride'),
+    );
+    expect(button, findsOneWidget);
+    final b = t.getRect(button);
+    final whereBottom = t.getRect(whereTo).bottom;
+    await toLow(t);
+    final d = top(t) - middle;
+    await fling(t, -80);
+    expect(top(t), closeTo(middle, 0.6));
+    // The row and card stay still on screen while the sheet moves down
+    // (1:1 tuck), so the clip edge reaches the button's middle after
+    // b.center - whereBottom px.
+    final delta = b.center.dy - whereBottom;
+    expect(delta, lessThan(d), reason: 'the clip edge crosses the button');
+    final g = await t.startGesture(grab(t));
+    for (var k = 1; k <= 10; k++) {
+      await g.moveBy(Offset(0, delta / 10));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    final edge = t.getRect(find.byKey(const ValueKey('home-sheet-tuck-clip')));
+    expect(edge.top, closeTo(b.center.dy, 1.5));
+    await t.tapAt(Offset(b.center.dx, b.top + 2));
+    await frames(t, 30);
+    expect(find.byType(RoutePickerPage), findsNothing, reason: 'clipped half');
+    await t.tapAt(Offset(b.center.dx, b.bottom - 2));
+    await frames(t, 60);
+    expect(find.byType(RoutePickerPage), findsOneWidget, reason: 'visible');
+    await g.up();
+    await frames(t, 30);
+    await done(t);
+  });
+
   // d. The one-stop table.
   for (final how in ['drag', 'fling']) {
     testWidgets('d. one stop per gesture by $how: MIDDLE down -> LOW, LOW '
@@ -282,6 +348,25 @@ void main() {
       await done(t);
     });
   }
+
+  testWidgets('d/6. a very fast long flick up from LOW (6000 px/s) ends at '
+      'MIDDLE; a very fast long flick down from FULL ends at MIDDLE', (
+    t,
+  ) async {
+    await pumpHome(t);
+    final middle = top(t);
+    await toLow(t);
+    expect(top(t), greaterThan(middle + 20), reason: 'at LOW');
+    await t.flingFrom(grab(t), const Offset(0, -400), 6000);
+    await frames(t, 60);
+    expect(top(t), closeTo(middle, 0.6), reason: 'LOW up = MIDDLE');
+    await fling(t, -80);
+    expect(top(t), closeTo(0, 0.6), reason: 'at FULL');
+    await t.flingFrom(grab(t), const Offset(0, 600), 6000);
+    await frames(t, 60);
+    expect(top(t), closeTo(middle, 0.6), reason: 'FULL down = MIDDLE');
+    await done(t);
+  });
 
   testWidgets('d. a drag started on the bar moves the sheet MIDDLE -> LOW', (
     t,
@@ -314,17 +399,89 @@ void main() {
   testWidgets('f. a late bar measure at LOW re-seats LOW by the bar-top '
       'difference, never under a finger', (t) async {
     await pumpHome(t);
+    final middle = top(t);
     await toLow(t);
     final before = top(t);
+    expect(before, greaterThan(middle + 20), reason: 'at LOW');
+    final oldBar = HomeSheetScroll.barTopFromBottom(inset);
     final g = await t.startGesture(grab(t));
     await t.pump(const Duration(milliseconds: 16));
     NativeGlassTabBar.barTop.value = HomeSheetScroll.barGap(inset) + 77;
+    final rise = HomeSheetScroll.barTopFromBottom(inset) - oldBar;
+    expect(rise.abs(), greaterThan(1), reason: 'the bar top changed');
     await frames(t, 5);
-    expect(top(t), closeTo(before, 0.5), reason: 'not under the finger');
+    expect(top(t), closeTo(before, 0.6), reason: 'by 0 before the lift');
     await g.up();
     await frames(t, 30);
+    expect(top(t), closeTo(before - rise, 0.6), reason: 'by the difference');
     expect(t.getRect(whereTo).bottom, closeTo(barTop() - 12, 0.6));
-    expect(top(t), greaterThan(t.getRect(sheet).top - 1));
+    await done(t);
+  });
+
+  // PLAN OK 1: data loading at LOW re-seats LOW, never MIDDLE.
+  testWidgets('1. at LOW a promotion arrives and saved places change: the '
+      'sheet re-seats to the new LOW, never MIDDLE', (t) async {
+    await pumpHome(t);
+    final middle = top(t);
+    await toLow(t);
+    expect(top(t), greaterThan(middle + 20), reason: 'at LOW');
+    AppScope.instance.promotion.value = const RiderPromotion(
+      id: 'promo_low_arrives',
+      title: 'Arrives at LOW',
+      percentOff: 30,
+      ridesLeft: 1,
+      ridesTotal: 1,
+    );
+    await frames(t, 30);
+    expect(find.byType(PromotionTicket), findsOneWidget);
+    expect(t.getRect(whereTo).bottom, closeTo(barTop() - 12, 0.6));
+    await t.runAsync(
+      () => AppScope.instance.savedPlaces.save(
+        const PlaceShortcut(
+          title: 'Gym',
+          subtitle: 'Gym street 1',
+          kind: 'gym',
+        ),
+      ),
+    );
+    await frames(t, 30);
+    expect(t.getRect(whereTo).bottom, closeTo(barTop() - 12, 0.6));
+    expect(top(t), greaterThan(middle + 20), reason: 'never MIDDLE');
+    await done(t);
+  });
+
+  // PLAN OK 2a: the MIDDLE measure runs only at tuck = 0.
+  testWidgets('2a. no down-stop measure at LOW or between LOW and MIDDLE; '
+      'MIDDLE after LOW -> MIDDLE = the first MIDDLE', (t) async {
+    await pumpHome(t);
+    final middle = top(t);
+    var away = false;
+    final seen = <double>[];
+    Home.debugDownMeasure = (px) {
+      if (away) seen.add(px);
+      return px;
+    };
+    addTearDown(() => Home.debugDownMeasure = null);
+    final g = await t.startGesture(grab(t));
+    for (var k = 1; k <= 10; k++) {
+      await g.moveBy(const Offset(0, 8));
+      await t.pump(const Duration(milliseconds: 16));
+      away = top(t) > middle + 1.5;
+    }
+    await g.up();
+    await t.pump();
+    await frames(t, 30, ms: 16);
+    // At LOW, and Home rebuilt there (a promotion, a text change...).
+    expect(top(t), greaterThan(middle + 20), reason: 'at LOW');
+    for (var i = 0; i < 5; i++) {
+      // ignore: invalid_use_of_protected_member
+      t.state(find.byType(Home)).setState(() {});
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    expect(seen, isEmpty, reason: 'measures away from MIDDLE: $seen');
+    away = false;
+    await fling(t, -80);
+    expect(top(t), closeTo(middle, 0.6), reason: 'the first MIDDLE');
     await done(t);
   });
 
@@ -338,6 +495,7 @@ void main() {
         .padding
         .bottom;
     final middlePad = pad();
+    final middleTop = top(t);
     final g = await t.startGesture(grab(t));
     for (var k = 1; k <= 10; k++) {
       await g.moveBy(const Offset(0, 6));
@@ -345,17 +503,62 @@ void main() {
       expect(pad(), middlePad, reason: 'no map jump during a drag');
     }
     final notice = find.byType(HomeLocationNotice, skipOffstage: false);
-    if (notice.evaluate().isNotEmpty) {
-      expect(
-        t.widget<HomeLocationNotice>(notice).bottom,
-        closeTo(size.height - top(t), 1),
-        reason: 'the notice follows the live sheet top',
-      );
-    }
+    expect(notice, findsOneWidget, reason: 'the notice is on Home');
+    expect(
+      t.widget<HomeLocationNotice>(notice).bottom,
+      closeTo(size.height - top(t), 1),
+      reason: 'the notice follows the live sheet top',
+    );
+    final recenter = find.byIcon(Icons.near_me_outlined);
+    expect(recenter, findsOneWidget, reason: 'the recenter button shows');
     await g.up();
-    await frames(t, 5);
+    await frames(t, 30);
+    expect(top(t), closeTo(middleTop, 0.6), reason: 'back at MIDDLE');
+    final recenterGap = middleTop - t.getRect(recenter).bottom;
     await toLow(t);
     expect(pad(), closeTo(size.height - top(t), 0.6), reason: 'LOW padding');
+    expect(
+      top(t) - t.getRect(recenter).bottom,
+      closeTo(recenterGap, 0.6),
+      reason: 'recenter above the LOW sheet top',
+    );
+    // From LOW up, held halfway: recenter and notice follow the live top.
+    final low = top(t);
+    final h = await t.startGesture(grab(t));
+    for (var k = 1; k <= 10; k++) {
+      await h.moveBy(Offset(0, -(low - middleTop) / 20));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    expect(
+      top(t) - t.getRect(recenter).bottom,
+      closeTo(recenterGap, 1),
+      reason: 'recenter follows the live top',
+    );
+    expect(
+      t.widget<HomeLocationNotice>(notice).bottom,
+      closeTo(size.height - top(t), 1),
+    );
+    expect(pad(), closeTo(size.height - low, 0.6), reason: 'no map jump');
+    await h.up();
+    await frames(t, 30);
+    expect(pad(), closeTo(middlePad, 0.6), reason: 'MIDDLE padding');
+    // Above MIDDLE: they stop at the MIDDLE position.
+    final up = await t.startGesture(grab(t));
+    for (var k = 1; k <= 10; k++) {
+      await up.moveBy(const Offset(0, -8));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    expect(
+      middleTop - t.getRect(recenter).bottom,
+      closeTo(recenterGap, 1),
+      reason: 'recenter stops at MIDDLE',
+    );
+    expect(
+      t.widget<HomeLocationNotice>(notice).bottom,
+      closeTo(size.height - middleTop, 1),
+    );
+    await up.up();
+    await frames(t, 30);
     await done(t);
   });
 
