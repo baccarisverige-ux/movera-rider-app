@@ -87,6 +87,17 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get --enforce-lockfile
 
+      - name: Maps key for the simulator build
+        # Without GMSApiKey the Maps SDK throws as soon as Home shows the
+        # map (GMSServicesException) and the app quits. The real key when
+        # the repo has it; otherwise a placeholder: the SDK starts, the map
+        # stays grey, the bar and the sheet are still real.
+        env:
+          KEY: ${{ secrets.GOOGLE_MAPS_API_KEY || secrets.MAPS_API_KEY }}
+        run: |
+          echo "GOOGLE_MAPS_API_KEY = ${KEY:-applebar-sim-placeholder}" > ios/Flutter/Secrets.xcconfig
+          [ -n "${KEY:-}" ] && echo "real maps key" || echo "placeholder maps key"
+
       - name: Shots on a big and a small iPhone
         env:
           RT: ${{ steps.rt.outputs.runtime }}
