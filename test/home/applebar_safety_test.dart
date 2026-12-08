@@ -166,6 +166,24 @@ void main() {
     await end(t);
   });
 
+  testWidgets('fix 4: the slot uses 83 pt only before the first measure; '
+      'then the reported bar frame height', (t) async {
+    views(t, () async => null);
+    final tall = Map<String, Object?>.of(measure)..['barH'] = 95.0;
+    for (var i = 0; i < 200; i++) {
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        MethodChannel('movera/glass_tab_bar_$i'),
+        (call) async => call.method == 'measure' ? tall : null,
+      );
+    }
+    expect(NativeGlassTabBar.barFrameHeight, NativeGlassTabBar.uiTabBarHeight);
+    await t.pumpWidget(bar(0));
+    await icons(t);
+    expect(NativeGlassTabBar.barFrameHeight, 95.0);
+    await end(t);
+    expect(NativeGlassTabBar.barFrameHeight, NativeGlassTabBar.uiTabBarHeight);
+  });
+
   test('measure reader: glass top from the bottom; bad answers -> null', () {
     expect(NativeGlassTabBar.barTopFrom(measure), 102.0);
     expect(NativeGlassTabBar.barTopFrom(null), isNull);

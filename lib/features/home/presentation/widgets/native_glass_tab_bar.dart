@@ -66,6 +66,15 @@ class NativeGlassTabBar extends StatefulWidget {
   /// own touches (APPLEBAR 1.2).
   static const double uiTabBarHeight = 83;
 
+  /// Fable fix 4: the bar frame height the view reported ("barH"); null
+  /// before the first measure.
+  static final ValueNotifier<double?> measuredBarHeight =
+      ValueNotifier<double?>(null);
+
+  /// The slot's bar height: [uiTabBarHeight] only before the first
+  /// measure, then the reported frame height.
+  static double get barFrameHeight => measuredBarHeight.value ?? uiTabBarHeight;
+
   /// Switch hook: false gives today's bar everywhere. The owner answered
   /// "Add switch": the admin remote switch (contract #242, server, admin) is
   /// in review; the rider part (step 4) sets this from the zone document.
@@ -83,6 +92,7 @@ class NativeGlassTabBar extends StatefulWidget {
   static void debugResetFailure() {
     _failedThisSession = false;
     barTop.value = null;
+    measuredBarHeight.value = null;
   }
 
   /// APPLEBAR 1.1, the one bar top: the system bar's visible (glass) top,
@@ -182,6 +192,7 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
     if (!mounted || _failed) return;
     NativeGlassTabBar._failedThisSession = true;
     NativeGlassTabBar.barTop.value = null;
+    NativeGlassTabBar.measuredBarHeight.value = null;
     setState(() => _failed = true);
   }
 
@@ -192,6 +203,8 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
     final top = NativeGlassTabBar.barTopFrom(m);
     if (top == null) return;
     NativeGlassTabBar.barTop.value = top;
+    final h = m is Map ? (m['barH'] as num?)?.toDouble() : null;
+    if (h != null && h > 0) NativeGlassTabBar.measuredBarHeight.value = h;
     if (_ready) return;
     final late = !(_timeout?.isActive ?? true);
     _timeout?.cancel();
@@ -230,7 +243,10 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
     _hardTimeout?.cancel();
     _channel?.setMethodCallHandler(null);
     _channel = null;
-    if (_ready) NativeGlassTabBar.barTop.value = null;
+    if (_ready) {
+      NativeGlassTabBar.barTop.value = null;
+      NativeGlassTabBar.measuredBarHeight.value = null;
+    }
     super.dispose();
   }
 

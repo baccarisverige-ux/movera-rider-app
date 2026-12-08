@@ -35,6 +35,7 @@ extension _HomeTabBar on _HomeState {
       MediaQuery.textScalerOf(context),
       keyboard,
       reduced,
+      NativeGlassTabBar.barFrameHeight,
     );
     if (_tabBarCache != null && _tabBarCacheKey == key) return _tabBarCache!;
     _tabBarCacheKey = key;
@@ -101,7 +102,7 @@ extension _HomeTabBar on _HomeState {
     // where they are (bottom-pinned), and today's bar keeps its exact rect
     // (padded down by the same amount).
     final grow = NativeGlassTabBar.inUse
-        ? math.max(0.0, NativeGlassTabBar.uiTabBarHeight - ResSize.h * 62)
+        ? math.max(0.0, NativeGlassTabBar.barFrameHeight - ResSize.h * 62)
         : 0.0;
     final Widget slotTodayBar = Padding(
       padding: EdgeInsets.only(top: grow),

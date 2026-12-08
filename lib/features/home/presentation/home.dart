@@ -374,6 +374,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     _homeSheetController.addListener(_syncHomeSheetState);
     AppScope.instance.promotion.addListener(_onPromotionChanged);
     NativeGlassTabBar.barTop.addListener(_onBarTopChanged);
+    NativeGlassTabBar.measuredBarHeight.addListener(_onBarTopChanged);
     unawaited(AppScope.instance.promotion.refresh());
     _loadMarkers();
     _savedPlacesSubscription = _places.changes.listen((_) async {
@@ -545,6 +546,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     AppScope.instance.promotion.removeListener(_onPromotionChanged);
     NativeGlassTabBar.barTop.removeListener(_onBarTopChanged);
+    NativeGlassTabBar.measuredBarHeight.removeListener(_onBarTopChanged);
     _tab.dispose();
     _homeCovered.dispose();
     final session = _tabSession;
