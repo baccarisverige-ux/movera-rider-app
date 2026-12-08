@@ -5,6 +5,11 @@ part of 'route_picker_page.dart';
 /// of it, full width, in the iPhone keyboard's grey (measured on the
 /// owner's phone), no line and no shadow, so the two read as one piece. It
 /// opens the same Choose on map as the pin, for the field that has focus.
+/// PLANRIDE-CHOOSE-MAP-BAR test seam: null = read the device (iOS 26 or
+/// later); true/false forces the iOS 26 keyboard-shaped bar on or off.
+@visibleForTesting
+bool? debugMapBarIos26Override;
+
 extension _RoutePickerMapBar on _RoutePickerPageState {
   static const Color _barGrey = Color(0xFFE2E4E6);
   static const Color _barInk = Color(0xFF000000);
