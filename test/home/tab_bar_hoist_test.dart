@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/app/deferred_screens.dart';
 import 'package:movera_rider/features/history/presentation/ride_history.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
@@ -54,6 +55,9 @@ void main() {
     double top = 0,
     double bottom = 0,
   }) async {
+    // ACTIVITY-TAB: Rides is a deferred screen; load it now (a deferred
+    // load does not finish inside the fake clock).
+    await tester.runAsync(loadDeferredScreens);
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;

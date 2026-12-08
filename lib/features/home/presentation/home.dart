@@ -921,7 +921,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   Future<void> _openSchedule() async {
     // rider-u124: switched off in this build: say so before the rider
     // picks a destination, a date, a category and a pickup for nothing.
-    if (!AppScope.instance.bookLaterAvailable) {
+    // ACTIVITY-TAB: the same test switch as the old Schedule tab's gate.
+    if (!(Home.debugBookLaterAvailable ??
+        AppScope.instance.bookLaterAvailable)) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(context.l10n.resErrUnavailable)));

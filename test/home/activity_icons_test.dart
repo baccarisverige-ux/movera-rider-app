@@ -128,8 +128,7 @@ void main() {
       if (f is! File || !f.path.endsWith('.dart')) continue;
       if (f.path.endsWith('appassets.dart')) continue;
       final src = f.readAsStringSync();
-      if (src.contains('navAccountBlue') ||
-          src.contains('nav_account_blue')) {
+      if (src.contains('navAccountBlue') || src.contains('nav_account_blue')) {
         users.add(f.path);
       }
     }

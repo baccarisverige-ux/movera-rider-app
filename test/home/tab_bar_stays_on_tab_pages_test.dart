@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/app/deferred_screens.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
@@ -55,6 +56,9 @@ void main() {
   late _Routes routes;
 
   Future<void> pumpHome(WidgetTester tester) async {
+    // ACTIVITY-TAB: Rides is a deferred screen; load it now (a deferred
+    // load does not finish inside the fake clock).
+    await tester.runAsync(loadDeferredScreens);
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -313,10 +317,16 @@ void main() {
     await done(tester);
   });
 
+  // ACTIVITY-TAB (owner 2026-12-08 "Yes, add Activity"): old Payment left
+  // -> 3 and Account right -> 1 now land on Activity (2), one tab at a
+  // time; + Activity left -> 3 and right -> 1 (the Rides inner tabs do not
+  // swipe, so the swipe goes to the neighbour tab).
   for (final (start, dx, want) in [
-    ('Payment', -300.0, 3),
-    ('Account', 300.0, 1),
+    ('Payment', -300.0, 2),
+    ('Account', 300.0, 2),
     ('Payment', 300.0, 0),
+    ('Activity', -300.0, 3),
+    ('Activity', 300.0, 1),
   ]) {
     testWidgets('content swipe ${dx < 0 ? 'left' : 'right'} on $start '
         'selects $want, lens moves once', (tester) async {
