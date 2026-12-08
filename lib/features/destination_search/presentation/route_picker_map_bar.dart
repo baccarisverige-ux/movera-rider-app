@@ -23,18 +23,19 @@ bool? debugMapBarIos26Override;
 
 extension _RoutePickerMapBar on _RoutePickerPageState {
   /// The keyboard body grey #DADCE0: measured on the owner's iPhone,
-  /// picture IMG_9646, iOS TODO(owner: iOS version), 3x. The simulator
-  /// keyboard is about #F2F3F4 and is NOT used for colour (it proves the
-  /// layout only). Re-measure on the first owner screenshot of this bar
-  /// (Fable: at most two rounds, ≤2 per channel). May drift on a later iOS.
+  /// picture IMG_9646, iOS 26.6.1, 3x. Confirmed on the owner's screenshot
+  /// owner-keyboard-up.png (iOS 26.6.1): keyboard 216,218,223 vs layer
+  /// 218,219,223. The simulator proves the layout only, not the colour.
+  /// May drift on a later iOS.
   static const Color _keyboardGrey = Color(0xFFDADCE0);
 
-  /// The bar fill: Apple's keyboard rim white (IMG_9646, iOS TODO, 3x:
+  /// The bar fill: Apple's keyboard rim white (IMG_9646, iOS 26.6.1, 3x:
   /// rim rows FFFFFF, FCFEFF, EFF1F5, for information only; no rim of ours).
   static const Color _barFill = Color(0xFFFFFFFF);
 
-  /// Keyboard sheet top corner radius: ESTIMATE ~27 pt from IMG_9646 (iOS
-  /// TODO, 3x); check it on the first owner screenshot of this bar.
+  /// Keyboard sheet top corner radius: 27 pt, confirmed on the owner's
+  /// screenshot owner-keyboard-up.png (iOS 26.6.1; 81 px at 3x). May drift
+  /// on a later iOS.
   static const double _keyboardRadius = 27;
 
   /// Owner 2026-12-08 ("Yes, thin light line"): hair-thin light edge on the
