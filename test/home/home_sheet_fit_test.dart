@@ -15,7 +15,6 @@ import 'package:movera_rider/features/destination_search/presentation/route_pick
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/widgets/advance_booking_card.dart';
-import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
 import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
 import 'package:movera_rider/features/promotions/domain/rider_promotion.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
@@ -127,8 +126,8 @@ void main() {
 
   Future<List<double>> stopsOf(WidgetTester tester) async {
     final tops = <double>[sheetTop(tester)];
-    // 3 rests (owner 2026-12-07): low, the 312 stop, full.
-    for (var s = 0; s < 2; s++) {
+    // APPLEBAR 1.3 (owner "Only 2 stops"): down, full.
+    for (var s = 0; s < 1; s++) {
       await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
       await frames(tester, 15);
       tops.add(sheetTop(tester));
@@ -143,7 +142,9 @@ void main() {
     final end = clip
         .localToGlobal(Offset(0, clip.clipper!.getClip(clip.size).bottom))
         .dy;
-    return end - HomeSheetScroll.fade * ResSize.h;
+    // APPLEBAR 1.3: the 12 pt white gap above the bar replaces the soft
+    // fade when the page fits, so content may reach the content end.
+    return end;
   }
 
   Iterable<ScrollableState> verticalScrollables(WidgetTester tester) => tester
@@ -330,8 +331,7 @@ void main() {
         final g = await tester.startGesture(grab(tester));
         await tester.pump(const Duration(milliseconds: 50));
         for (var k = 0; k < 6; k++) {
-          // 3 rests: the next rest up is farther (the 312 stop), so the drag
-          // up goes past half way to it.
+          // 2 stops: the drag up goes past half way to full.
           await g.moveBy(Offset(0, down ? 8 : -30));
           await tester.pump(const Duration(milliseconds: 8));
         }
@@ -355,7 +355,9 @@ void main() {
       return g;
     }
 
-    const stops402 = [659.6, 309.5, 0.0];
+    // APPLEBAR 1.3: the down stop comes from the content (this test's
+    // stand-in font differs from the app's), read at launch; full at 0.
+    var stops402 = <double>[0, 0];
     double sheetTopAny(WidgetTester tester) => tester
         .getRect(
           find.byKey(const ValueKey('home-sheet-surface'), skipOffstage: false),
@@ -372,6 +374,7 @@ void main() {
 
     testWidgets('$p: a route over Home ends the hold', (tester) async {
       await pumpHome(tester, platform: platform);
+      stops402 = [sheetTop(tester), 0.0];
       final g = await hold(tester);
       unawaited(
         moveraNavigatorKey.currentState!.push(
@@ -386,6 +389,7 @@ void main() {
 
     testWidgets('$p: a tab ends the hold', (tester) async {
       await pumpHome(tester, platform: platform);
+      stops402 = [sheetTop(tester), 0.0];
       final g = await hold(tester);
       await tester.tap(
         find.descendant(
@@ -401,6 +405,7 @@ void main() {
 
     testWidgets('$p: the background ends the hold', (tester) async {
       await pumpHome(tester, platform: platform);
+      stops402 = [sheetTop(tester), 0.0];
       final g = await hold(tester);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
@@ -419,6 +424,7 @@ void main() {
 
     testWidgets('$p: a programmatic move during a hold wins', (tester) async {
       await pumpHome(tester, platform: platform);
+      stops402 = [sheetTop(tester), 0.0];
       final g = await hold(tester);
       await tester.tap(
         find.descendant(
@@ -467,10 +473,6 @@ void main() {
         textScale: 2,
         banner: true,
       );
-      for (var s = 0; s < 1; s++) {
-        await tester.flingFrom(grab(tester), const Offset(0, -900), 3000);
-        await frames(tester, 15);
-      }
       final imageBefore = tester.state(
         find
             .descendant(
@@ -523,11 +525,11 @@ void main() {
       await done(tester);
     });
 
-    testWidgets('$p 402x874: at stops 1-3 nothing is cut mid-element at '
+    testWidgets('$p 402x874: at both stops nothing is cut mid-element at '
         'the content edge', (tester) async {
       await pumpHome(tester, platform: platform);
-      for (var s = 0; s < 3; s++) {
-        final end = fadeStart(tester) + HomeSheetScroll.fade * ResSize.h;
+      for (var s = 0; s < 2; s++) {
+        final end = fadeStart(tester);
         for (final f in [
           cardFinder,
           find.byType(AdvanceBookingCard),
@@ -565,7 +567,7 @@ void main() {
             ),
           );
           await frames(tester, 15);
-          for (var s = 0; s < 2; s++) {
+          for (var s = 0; s < 1; s++) {
             final from = s == 0
                 ? tester.getCenter(cardFinder)
                 : tester.getCenter(cardFinder);
@@ -588,14 +590,14 @@ void main() {
               reason: '$tops',
             );
           }
-          // From full, a drag down on the content lands on stop 3.
+          // From full, a drag down on the content lands on the down stop.
           await tester.flingFrom(
             tester.getCenter(find.byType(AdvanceBookingCard)),
             Offset(0, dy),
             3000,
           );
           await frames(tester, 15);
-          expect(sheetTop(tester), closeTo(want[1], 0.5));
+          expect(sheetTop(tester), closeTo(want[0], 0.5));
           await done(tester);
         });
       }
@@ -632,17 +634,9 @@ void main() {
         bottom: 0,
         textScale: 2,
       );
-      final low = sheetTop(tester);
-      final tops = <double>[low];
-      for (var s = 0; s < 1; s++) {
-        expect(verticalScrollables(tester), isEmpty, reason: 'below full');
-        await tester.flingFrom(grab(tester), const Offset(0, -900), 3000);
-        await frames(tester, 15);
-        tops.add(sheetTop(tester));
-        expect(tops.last, lessThan(tops[tops.length - 2]), reason: '$tops');
-      }
+      // APPLEBAR 1.3: 2 stops, down and full.
       final stop3 = sheetTop(tester);
-      expect(verticalScrollables(tester), isEmpty, reason: 'stop 3');
+      expect(verticalScrollables(tester), isEmpty, reason: 'down');
       await tester.flingFrom(grab(tester), const Offset(0, -900), 3000);
       await frames(tester, 15);
       expect(sheetTop(tester), closeTo(0, 0.5));

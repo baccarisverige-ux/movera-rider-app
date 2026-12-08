@@ -12,9 +12,10 @@ import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Home sheet, 3 rests (owner 2026-12-07 "Keep exactly these 3", Fable
-/// plan): low (_sheetMinPixels), the 312 stop (_sheetMid2Pixels) and full
-/// (_sheetFullPixels); one rest per gesture; 1:1 from the first pixel; a
+/// Home sheet rests. #766's 3 rests (owner 2026-12-07) stay as a pure rule
+/// (the code is kept, Rule 21); the sheet itself has 2 stops since APPLEBAR
+/// 1.3 (owner 2026-12-08 "Only 2 stops"): down (_sheetMinPixels, from its
+/// content) and full. One rest per gesture; 1:1 from the first pixel; a
 /// small rubber edge; one haptic per landing; reduce motion respected.
 void main() {
   group('release rule (pure)', () {
@@ -46,7 +47,7 @@ void main() {
       test(name, () => expect(t(offset, v, origin), want));
     }
 
-    test('the rests are 3: low, the 312 stop, full', () {
+    test('#766 rule (kept, unused): 3 rests, low, the 312 stop, full', () {
       expect(rests, hasLength(3));
       expect(HomeSheetMotion.flingSpeed, 500);
     });
@@ -76,6 +77,29 @@ void main() {
       // Most of the way by half the time (a quick settle, no slow tail).
       expect(c.transform(0.5), greaterThan(0.85));
     });
+  });
+
+  group('APPLEBAR 1.3: 2 stops (pure)', () {
+    // Sheet offsets at 402 x 874 (today's bar): down, full.
+    const down = 533.3, full = 874.0;
+    const rests = [down, full];
+    double t(double offset, double v, double origin) =>
+        HomeSheetMotion.releaseTarget(offset, v, rests: rests, origin: origin);
+    final table = <(double, double, double, double, String)>[
+      (down, down + 5, 500, full, 'flick up from down -> full'),
+      (down, down + 5, 6000, full, 'hard flick up from down -> full'),
+      (full, full - 5, -500, down, 'flick down from full -> down'),
+      (full, full - 5, -6000, down, 'hard flick down from full -> down'),
+      (down, down + 60, 0, down, 'still release near down -> down'),
+      (down, down + 250, 0, full, 'still release nearer full -> full'),
+      (full, full - 60, 0, full, 'still release near full -> full'),
+      (full, full - 300, 0, down, 'still release nearer down -> down'),
+      (down, down - 18, 0, down, 'rubber edge below down -> down'),
+      (full, full + 18, 0, full, 'rubber edge above full -> full'),
+    ];
+    for (final (origin, offset, v, want, name) in table) {
+      test(name, () => expect(t(offset, v, origin), want));
+    }
   });
 
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -151,9 +175,9 @@ void main() {
     return Offset(r.left + 30, r.top + 40);
   }
 
-  // Rest tops at 402 x 874, insets 62/34 (measured on main).
-  const low = 659.6;
-  const mid2 = 309.5;
+  // Rest tops at 402 x 874, insets 62/34, today's bar (APPLEBAR 1.3: the
+  // down stop from its content; full at 0).
+  const low = 334.9;
   const full = 0.0;
 
   Future<void> fling(WidgetTester tester, double dy, double speed) async {
@@ -161,22 +185,18 @@ void main() {
     await frames(tester, 15);
   }
 
-  testWidgets('launch rests at low, as on main', (tester) async {
+  testWidgets('launch rests at the down stop', (tester) async {
     await pumpHome(tester);
     expect(sheetTop(tester), closeTo(low, 1));
     await done(tester);
   });
 
   for (final speed in [600.0, 2000.0, 6000.0]) {
-    testWidgets('one fling at $speed px/s moves one rest: low -> 312 -> '
-        'full -> 312 -> low', (tester) async {
+    testWidgets('one fling at $speed px/s moves one rest: down -> full -> '
+        'down', (tester) async {
       await pumpHome(tester);
       await fling(tester, -80, speed);
-      expect(sheetTop(tester), closeTo(mid2, 1), reason: 'not full');
-      await fling(tester, -80, speed);
       expect(sheetTop(tester), closeTo(full, 1));
-      await fling(tester, 80, speed);
-      expect(sheetTop(tester), closeTo(mid2, 1), reason: 'not low');
       await fling(tester, 80, speed);
       expect(sheetTop(tester), closeTo(low, 1));
       await done(tester);
@@ -204,7 +224,8 @@ void main() {
   ) async {
     await pumpHome(tester);
     await fling(tester, -80, 2000);
-    await fling(tester, -80, 2000);
+    // Let the spring's tail end, so the finger does not catch a glide.
+    await frames(tester, 20);
     final g = await tester.startGesture(const Offset(200, 400));
     for (var k = 1; k <= 10; k++) {
       await g.moveBy(const Offset(0, -20));
@@ -224,8 +245,6 @@ void main() {
     await pumpHome(tester, reduce: true);
     await tester.tap(find.byTooltip('Toggle home panel'));
     await frames(tester, 15);
-    await tester.tap(find.byTooltip('Toggle home panel'));
-    await frames(tester, 15);
     expect(sheetTop(tester), closeTo(full, 1));
     final g = await tester.startGesture(const Offset(200, 400));
     for (var k = 1; k <= 10; k++) {
@@ -243,7 +262,7 @@ void main() {
     expect(haptics, 0);
     await fling(tester, -80, 2000);
     expect(haptics, 1);
-    await fling(tester, -80, 2000);
+    await fling(tester, 80, 2000);
     expect(haptics, 2);
     await done(tester);
   });
@@ -252,7 +271,7 @@ void main() {
     await pumpHome(tester);
     await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
     var ms = 0;
-    while ((sheetTop(tester) - mid2).abs() > 1 && ms < 1000) {
+    while ((sheetTop(tester) - full).abs() > 1 && ms < 1000) {
       await tester.pump(const Duration(milliseconds: 10));
       ms += 10;
     }
@@ -261,24 +280,17 @@ void main() {
     await done(tester);
   });
 
-  testWidgets('back lowers the sheet straight to low, as on main: from '
-      'full and from 312', (tester) async {
+  testWidgets('back from full lowers the sheet to down', (tester) async {
     await pumpHome(tester);
     await fling(tester, -80, 2000);
-    await fling(tester, -80, 2000);
     expect(sheetTop(tester), closeTo(full, 1));
-    await tester.binding.handlePopRoute();
-    await frames(tester, 15);
-    expect(sheetTop(tester), closeTo(low, 1));
-    await fling(tester, -80, 2000);
-    expect(sheetTop(tester), closeTo(mid2, 1));
     await tester.binding.handlePopRoute();
     await frames(tester, 15);
     expect(sheetTop(tester), closeTo(low, 1));
     await done(tester);
   });
 
-  testWidgets('Home on the bar goes to low, as on main', (tester) async {
+  testWidgets('Home on the bar goes to down', (tester) async {
     await pumpHome(tester);
     await fling(tester, -80, 2000);
     await tester.tap(homeTab);

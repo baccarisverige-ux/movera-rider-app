@@ -76,9 +76,44 @@ extension _HomeMapControls on _HomeState {
   double get _promotionExtra =>
       _promotion == null ? 0 : PromotionTicket.height + ResSize.h * 10;
 
+  /// APPLEBAR 1.3 (owner 2026-12-08, IMG_9670/9671): the down stop shows
+  /// Where to?, Home/Work/Add and the whole Plan ahead card, the card's
+  /// bottom 12 pt above the bar's visible top. Its height comes from the
+  /// laid-out content ([_downContentPx], measured after a frame): the 23 pt
+  /// top gap with the grab line, the content down to the card's bottom, and
+  /// the screen bottom to the content end (bar top + 12). It never rises
+  /// above [_downCapFraction] of the screen; above that the card is cut at
+  /// the content end (never under the bar) and is reached at full.
+  double get _sheetMinPixels {
+    final content = _downContentPx;
+    if (content == null) return _sheetMinPixelsBeforeMeasure;
+    return math.min(_downUncappedPixels(content), _downCapPixels);
+  }
+
+  double _downUncappedPixels(double content) =>
+      HomeSheetGap.collapsed +
+      content +
+      HomeSheetScroll.contentEndFromBottom(
+        MediaQuery.paddingOf(context).bottom,
+      );
+
+  /// The down stop's top limit: 65 % of the screen, so at least 35 % of the
+  /// map (the pin, the start of a route) stays in view (Fable 2026-12-08).
+  static const double _downCapFraction = 0.65;
+
+  double get _downCapPixels =>
+      MediaQuery.sizeOf(context).height * _downCapFraction;
+
+  /// True when the content is taller than the cap allows (the card is cut).
+  bool get _downCapped {
+    final content = _downContentPx;
+    return content != null && _downUncappedPixels(content) > _downCapPixels;
+  }
+
   // Owner 2026-12-03: plus however much higher the floating pill sits on a
   // phone with a bottom inset, so the "Where to?" card stays clear of it.
-  double get _sheetMinPixels =>
+  // APPLEBAR 1.3: only the first frame, before the content is measured.
+  double get _sheetMinPixelsBeforeMeasure =>
       ResSize.h * _HomeState._sheetMinHeight +
       _promotionExtra +
       HomeSheetScroll.barRise(MediaQuery.paddingOf(context).bottom);
@@ -93,6 +128,8 @@ extension _HomeMapControls on _HomeState {
   /// Home sheet v3e (Fable on step 1): stop 3's top is the midpoint between
   /// stop 2's top and the status bar + 8. It never depends on where full is
   /// (step 3 moves full to the very top).
+  /// Not a rest since the 2 stops (APPLEBAR 1.3); kept for #766's
+  /// three-rest code (Rule 21).
   double get _sheetMid2Pixels {
     final screen = MediaQuery.sizeOf(context).height;
     final ceiling = MediaQuery.paddingOf(context).top + ResSize.h * 8;

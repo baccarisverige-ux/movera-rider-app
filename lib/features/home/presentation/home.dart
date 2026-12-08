@@ -66,6 +66,7 @@ import 'package:movera_rider/features/home/presentation/widgets/home_sheet_layou
 import 'package:movera_rider/shared/widgets/horizontal_swipe.dart';
 import 'package:movera_rider/features/home/presentation/widgets/advance_booking_card.dart';
 import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
+import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_top_actions.dart';
 import 'package:movera_rider/features/home/presentation/widgets/places_popup.dart';
 import 'package:movera_rider/features/saved_places/application/quick_save.dart';
@@ -372,6 +373,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     reportHomeBuilt();
     _homeSheetController.addListener(_syncHomeSheetState);
     AppScope.instance.promotion.addListener(_onPromotionChanged);
+    NativeGlassTabBar.barTop.addListener(_onBarTopChanged);
+    NativeGlassTabBar.measuredBarHeight.addListener(_onBarTopChanged);
     unawaited(AppScope.instance.promotion.refresh());
     _loadMarkers();
     _savedPlacesSubscription = _places.changes.listen((_) async {
@@ -542,6 +545,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     AppScope.instance.promotion.removeListener(_onPromotionChanged);
+    NativeGlassTabBar.barTop.removeListener(_onBarTopChanged);
+    NativeGlassTabBar.measuredBarHeight.removeListener(_onBarTopChanged);
     _tab.dispose();
     _homeCovered.dispose();
     final session = _tabSession;
@@ -785,11 +790,31 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// build.
   double _sheetFullPixels = 0;
 
+  /// The low stop as of the last build (APPLEBAR 1.1: a sheet resting there
+  /// is re-seated when the bar top changes).
+  double _lowSeen = 0;
+
   /// v3e step 4: how far the page's picture and journey cards shrink to
   /// fit at full (0 largest, 1 smallest), whether the banner row is left out
   /// so nothing scrolls at normal text size, and whether the page cannot
   /// fit at all (large text).
   double _fitShrink = 0;
+
+  /// Fable fix 1: px taken off the plan-ahead picture so the whole card
+  /// fits at the down stop under the 65 % cap (0 when it fits).
+  double _downPictureCut = 0;
+
+  /// The cut seen on the last frame, applied only when the next frame at
+  /// the down stop asks for the same.
+  double? _downCutPending;
+
+  /// Owner "Hide card on small phones": the down stop ends with Home/Work/
+  /// Add (the card cannot fit whole under the cap).
+  bool _downShort = false;
+  bool? _downShortPending;
+
+  /// Frames left to look again for the down stop while a re-seat lands.
+  int _downRetries = 10;
   bool _hideBanners = false;
   bool _contentOverflows = false;
   bool _fitScheduled = false;
@@ -804,6 +829,15 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   final GlobalKey _fitSavedKey = GlobalKey();
   final GlobalKey _fitDetailKey = GlobalKey();
 
+  /// APPLEBAR 1.3: the content column and the Plan ahead card, to size the
+  /// down stop from the laid-out content.
+  final GlobalKey _fitColumnKey = GlobalKey();
+  final GlobalKey _planAheadKey = GlobalKey();
+
+  /// The content column's top to the Plan ahead card's bottom, in px, as
+  /// laid out at the down stop; null until the first measure.
+  double? _downContentPx;
+
   /// Home sheet v3e step 1: the stop the current gesture began at. Set on
   /// SheetDragStartNotification when the sheet rests on a stop; a finger
   /// that catches a gliding sheet keeps the stop that glide started from.
@@ -814,6 +848,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// not a rest: the gesture keeps its origin and nothing swaps under the
   /// finger.
   bool _sheetFingerDown = false;
+
+  /// Fingers on the sheet now (Fable item 7: no re-seat under a finger).
+  int _pointersOnSheet = 0;
+
+  /// The low stop a re-seat held back by a finger started from.
+  double? _reseatDeferredFrom;
 
   bool _hadFirstSeat = false;
 
@@ -911,6 +951,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     // behind the status bar); stop 3 keeps its own formula.
     final fullSheetPixels = Home.debugFullSheetPixels ?? viewportHeight;
     _sheetFullPixels = fullSheetPixels;
+    _lowSeen = _sheetMinPixels;
+    // APPLEBAR 1.3: Home rebuilt (saved places, promotion, text size...):
+    // the down stop is measured again after this frame.
+    _scheduleSheetFit();
     _motionReduced = MediaQuery.disableAnimationsOf(context);
 
     return ValueListenableBuilder<int>(
@@ -1142,6 +1186,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                     controller: AppScope.instance.content,
                                   ),
                                 AdvanceBookingCard(
+                                  key: _planAheadKey,
                                   onOpenSchedule: _openSchedule,
                                 ),
                                 SizedBox(height: HomeSheetLayout.sectionGap),
@@ -1172,12 +1217,26 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                 child: Listener(
                                   behavior: HitTestBehavior.translucent,
                                   onPointerDown: (e) {
+                                    _pointersOnSheet++;
                                     _pointerDownY = e.position.dy;
                                     _catchGlide(e.pointer);
                                   },
-                                  onPointerUp: (e) => _releaseCaught(e.pointer),
-                                  onPointerCancel: (e) =>
-                                      _releaseCaught(e.pointer),
+                                  onPointerUp: (e) {
+                                    _pointersOnSheet = math.max(
+                                      0,
+                                      _pointersOnSheet - 1,
+                                    );
+                                    _releaseCaught(e.pointer);
+                                    _sheetPointerGone();
+                                  },
+                                  onPointerCancel: (e) {
+                                    _pointersOnSheet = math.max(
+                                      0,
+                                      _pointersOnSheet - 1,
+                                    );
+                                    _releaseCaught(e.pointer);
+                                    _sheetPointerGone();
+                                  },
                                   child: PointerInterceptor(
                                     child: Stack(
                                       clipBehavior: Clip.none,
@@ -1195,29 +1254,22 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                                             ?.offset ??
                                                         _sheetMinPixels)
                                                   : _sheetMinPixels;
-                                              final sheetProgress =
-                                                  ((sheetHeight -
-                                                              _sheetMinPixels) /
-                                                          (_sheetMidPixels -
-                                                              _sheetMinPixels))
-                                                      .clamp(0.0, 1.0);
-                                              final rawDetailProgress =
-                                                  ((sheetHeight -
-                                                              _sheetMidPixels) /
-                                                          (fullSheetPixels -
-                                                              _sheetMidPixels))
-                                                      .clamp(0.0, 1.0);
-                                              // v3e step 4 (approved mockup): the
-                                              // detail is fully shown from stop 3
-                                              // (halfway up), so no ease-in here.
-                                              final detailProgress =
-                                                  rawDetailProgress;
-                                              // v3e: 0 at stop 3, 1 at full.
+                                              // APPLEBAR 1.3 (owner, 2 stops):
+                                              // the chips and the Plan ahead
+                                              // card are fully shown from the
+                                              // down stop (they no longer fade
+                                              // in on the way up).
+                                              const sheetProgress = 1.0;
+                                              const detailProgress = 1.0;
+                                              // 0 at the down stop, 1 at full.
                                               final toFull =
                                                   ((sheetHeight -
-                                                              _sheetMid2Pixels) /
-                                                          (fullSheetPixels -
-                                                              _sheetMid2Pixels))
+                                                              _sheetMinPixels) /
+                                                          math.max(
+                                                            1.0,
+                                                            fullSheetPixels -
+                                                                _sheetMinPixels,
+                                                          ))
                                                       .clamp(0.0, 1.0);
                                               _scheduleSheetFit();
                                               return _premiumCollapsedSheet(
@@ -1278,6 +1330,51 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                         ),
                       ),
                     ],
+                  ),
+                ),
+                // APPLEBAR 1.4 (owner 2026-12-08): solid white from the bar's
+                // visible top line down to the screen bottom, full width, in
+                // the sheet's own white, behind the bar (the 12 pt gap above
+                // it is the sheet's own white too). Only on Home while the
+                // sheet is there: the tab pages cover it on Payment and
+                // Account, and it is not built there or during a route flow
+                // (a bare map). It takes every touch, so the hidden part of
+                // the sheet never reacts; only inside the bar's own slot a
+                // vertical drag still reaches the sheet (condition L: a drag
+                // from the bar moves the sheet; the content there is clipped
+                // above the bar, so only the sheet itself can react).
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: _tab,
+                    builder: (context, tab, _) =>
+                        ValueListenableBuilder<double?>(
+                          valueListenable: NativeGlassTabBar.barTop,
+                          builder: (context, _, _) {
+                            if (tab != HomeTabs.home || _routeFlowOpen) {
+                              return const SizedBox.shrink();
+                            }
+                            final inset = MediaQuery.paddingOf(context).bottom;
+                            final whiteTop =
+                                MediaQuery.sizeOf(context).height -
+                                HomeSheetScroll.barTopFromBottom(inset);
+                            return _WhiteBelowBar(
+                              key: const ValueKey('home-bar-white'),
+                              side: ResSize.w * 30,
+                              barBottom: HomeSheetScroll.barGap(inset),
+                              glass: NativeGlassTabBar.glassRect.value?.shift(
+                                Offset(0, -whiteTop),
+                              ),
+                              child: SizedBox(
+                                width: double.infinity,
+                                height: HomeSheetScroll.barTopFromBottom(inset),
+                                child: const ColoredBox(color: Colors.white),
+                              ),
+                            );
+                          },
+                        ),
                   ),
                 ),
                 HomeTabLayer(

@@ -35,13 +35,87 @@ extension _HomeTabBar on _HomeState {
       MediaQuery.textScalerOf(context),
       keyboard,
       reduced,
+      NativeGlassTabBar.barFrameHeight,
     );
     if (_tabBarCache != null && _tabBarCacheKey == key) return _tabBarCache!;
     _tabBarCacheKey = key;
+    final entries = <LiquidGlassNavEntry>[
+      LiquidGlassNavEntry(
+        iconAsset: AppAssets.solarHome,
+        selectedIconAsset: AppAssets.solarHomeSelected,
+        label: context.l10n.navHome,
+        onTap: () => _selectTab(HomeTabs.home),
+      ),
+      LiquidGlassNavEntry(
+        iconAsset: AppAssets.solarWallet,
+        selectedIconAsset: AppAssets.solarWalletSelected,
+        label: context.l10n.navPayment,
+        onTap: () => _selectTab(HomeTabs.payment),
+      ),
+      LiquidGlassNavEntry(
+        iconAsset: AppAssets.solarCalendar,
+        selectedIconAsset: AppAssets.solarCalendarSelected,
+        label: context.l10n.navScheduleTab,
+        onTap: _openScheduleFromBar,
+        selects: false,
+        canOpen: _scheduleCanOpen,
+      ),
+      LiquidGlassNavEntry(
+        iconAsset: AppAssets.navAccountBlue,
+        tintIcon: false,
+        label: context.l10n.navAccount,
+        onTap: () => _selectTab(HomeTabs.account),
+      ),
+    ];
+    // Today's bar: older iOS, Android, web, and the system bar's fallback.
+    final Widget todayBar = Transform.scale(
+      scale: 0.84,
+      alignment: Alignment.bottomCenter,
+      // Owner 2026-12-03: a frosted, slightly transparent 3D
+      // pill at every sheet position. Its own layer so the blur
+      // and the lens repaint without the sheet.
+      child: RepaintBoundary(
+        child: FrostedTabBarSurface(
+          key: const ValueKey('home-tab-bar-surface'),
+          radius: 32,
+          // UI-4: the vertical padding is passed to the items as
+          // hitSlop, so the targets reach the bar's edges.
+          padding: EdgeInsets.symmetric(horizontal: ResSize.w * 4),
+          child: ValueListenableBuilder<int>(
+            valueListenable: _tab,
+            builder: (context, tab, _) => LiquidGlassNavRow(
+              selectedIndex: tab,
+              floatingFraction: 1,
+              hitSlop: ResSize.h * 5,
+              itemHeight: ResSize.h * 52,
+              entries: entries,
+            ),
+          ),
+        ),
+      ),
+    );
+    // APPLEBAR 1.2 (dead strip, measured on the simulator: UIKit's bar is
+    // 83 pt tall and bottom-pinned in the view, so its glass reached up to
+    // 30.5 pt (375x667) / 16.3 pt (402x874) above the 62-unit slot, where
+    // touches fell to Flutter). The slot grows upward only by that much
+    // when the system bar can show; the bar, its frame and its look stay
+    // where they are (bottom-pinned), and today's bar keeps its exact rect
+    // (padded down by the same amount).
+    final grow = NativeGlassTabBar.inUse
+        ? math.max(0.0, NativeGlassTabBar.barFrameHeight - ResSize.h * 62)
+        : 0.0;
+    final Widget slotTodayBar = Padding(
+      padding: EdgeInsets.only(top: grow),
+      child: todayBar,
+    );
     return _tabBarCache = Positioned(
       left: ResSize.w * 30,
       right: ResSize.w * 30,
-      top: viewportHeight - HomeSheetScroll.barGap(inset) - ResSize.h * 62,
+      top:
+          viewportHeight -
+          HomeSheetScroll.barGap(inset) -
+          ResSize.h * 62 -
+          grow,
       child: AnimatedOpacity(
         opacity: keyboard ? 0 : 1,
         duration: reduced ? Duration.zero : HomeTabLayer.fade,
@@ -59,55 +133,28 @@ extension _HomeTabBar on _HomeState {
                   passThrough: tab == HomeTabs.home,
                   child: child,
                 ),
-                child: Transform.scale(
-                  scale: 0.84,
-                  alignment: Alignment.bottomCenter,
-                  // Owner 2026-12-03: a frosted, slightly transparent 3D
-                  // pill at every sheet position. Its own layer so the blur
-                  // and the lens repaint without the sheet.
-                  child: RepaintBoundary(
-                    child: FrostedTabBarSurface(
-                      key: const ValueKey('home-tab-bar-surface'),
-                      radius: 32,
-                      // UI-4: the vertical padding is passed to the items as
-                      // hitSlop, so the targets reach the bar's edges.
-                      padding: EdgeInsets.symmetric(horizontal: ResSize.w * 4),
-                      child: ValueListenableBuilder<int>(
-                        valueListenable: _tab,
-                        builder: (context, tab, _) => LiquidGlassNavRow(
-                          selectedIndex: tab,
-                          floatingFraction: 1,
-                          hitSlop: ResSize.h * 5,
-                          itemHeight: ResSize.h * 52,
-                          entries: [
-                            LiquidGlassNavEntry(
-                              iconAsset: AppAssets.solarHome,
-                              label: context.l10n.navHome,
-                              onTap: () => _selectTab(HomeTabs.home),
-                            ),
-                            LiquidGlassNavEntry(
-                              iconAsset: AppAssets.solarWallet,
-                              label: context.l10n.navPayment,
-                              onTap: () => _selectTab(HomeTabs.payment),
-                            ),
-                            LiquidGlassNavEntry(
-                              iconAsset: AppAssets.solarCalendar,
-                              label: context.l10n.navScheduleTab,
-                              onTap: _openScheduleFromBar,
-                              selects: false,
-                              canOpen: _scheduleCanOpen,
-                            ),
-                            LiquidGlassNavEntry(
-                              iconAsset: AppAssets.navAccountBlue,
-                              tintIcon: false,
-                              label: context.l10n.navAccount,
-                              onTap: () => _selectTab(HomeTabs.account),
-                            ),
-                          ],
-                        ),
+                child: AdaptiveGlassTabBar(
+                  // Owner 2026-12-07 (prototype): iOS 26+ shows Apple's
+                  // system Liquid Glass bar; older iOS keeps this bar.
+                  native: (context) => SizedBox(
+                    height: ResSize.h * 62 + grow,
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: _tab,
+                      builder: (context, tab, _) => NativeGlassTabBar(
+                        key: const ValueKey('home-tab-bar-surface'),
+                        selectedIndex: tab,
+                        entries: entries,
+                        // Owner 2026-12-08: no C5 v2 pictures (the glass
+                        // paints them as one-colour blobs); today's SVG
+                        // icons as on 4be92469 (nativeIcons kept unused,
+                        // Rule 21).
+                        // APPLEBAR safety: today's bar while the system bar
+                        // is made, and for the session if it fails.
+                        fallback: slotTodayBar,
                       ),
                     ),
                   ),
+                  fallback: slotTodayBar,
                 ),
               ),
             ),
@@ -147,5 +194,63 @@ class _RenderPassThroughBox extends RenderProxyBox {
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
     final hit = super.hitTest(result, position: position);
     return passThrough ? false : hit;
+  }
+}
+
+/// APPLEBAR 1.4: the white below the bar's top line. It takes every touch
+/// (opaque) except inside the bar's slot ([side] from each edge, down to
+/// [barBottom] above the screen bottom), where the bar already passes its
+/// drags to the sheet (condition L).
+class _WhiteBelowBar extends SingleChildRenderObjectWidget {
+  const _WhiteBelowBar({
+    super.key,
+    required this.side,
+    required this.barBottom,
+    this.glass,
+    super.child,
+  });
+
+  final double side;
+  final double barBottom;
+
+  /// Fable fix 5: the measured glass rect in this box's own coordinates;
+  /// when set, the touch hole is no wider than it.
+  final Rect? glass;
+
+  @override
+  _RenderWhiteBelowBar createRenderObject(BuildContext context) =>
+      _RenderWhiteBelowBar(side, barBottom, glass);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderWhiteBelowBar renderObject,
+  ) {
+    renderObject
+      ..side = side
+      ..barBottom = barBottom
+      ..glass = glass;
+  }
+}
+
+class _RenderWhiteBelowBar extends RenderProxyBox {
+  _RenderWhiteBelowBar(this.side, this.barBottom, this.glass);
+
+  double side;
+  double barBottom;
+  Rect? glass;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (!size.contains(position)) return false;
+    final g = glass;
+    final inBar = g != null
+        ? g.contains(position)
+        : position.dx >= side &&
+              position.dx <= size.width - side &&
+              position.dy <= size.height - barBottom;
+    if (inBar) return false;
+    result.add(BoxHitTestEntry(this, position));
+    return true;
   }
 }

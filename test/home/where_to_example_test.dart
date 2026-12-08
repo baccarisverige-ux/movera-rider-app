@@ -52,6 +52,9 @@ void main() {
       ),
     );
     await frames(tester, 8);
+    // The demo promotion row loads after the first frames; the down stop
+    // takes its shape from it (Fable fix 1 / owner hide-card rule).
+    await frames(tester, 20);
   }
 
   Future<void> tearDownHome(WidgetTester tester) async {
@@ -278,18 +281,12 @@ void main() {
       'returns to the bar, no search screen', (tester) async {
     await pumpHome(tester);
     expect(homeSheetOpen(tester), isFalse);
-    // Home sheet v3e step 1: one stop per drag, three to full.
-    for (var i = 0; i < 3; i++) {
-      await tester.drag(find.byType(WhereToCard), const Offset(0, -400));
-      await frames(tester, 10);
-    }
+    // APPLEBAR 1.3: 2 stops, one stop per drag: one drag to full.
+    await tester.drag(find.byType(WhereToCard), const Offset(0, -400));
+    await frames(tester, 10);
     expect(homeSheetOpen(tester), isTrue, reason: 'drag up expands');
     expect(find.byType(RoutePickerPage), findsNothing);
-    // One stop per drag. Fable on step 1: stop 3 is still "open" (above
-    // stop 2); the second drag down closes it, the third reaches the bar.
-    await tester.drag(find.byType(WhereToCard), const Offset(0, 600));
-    await frames(tester, 10);
-    expect(homeSheetOpen(tester), isTrue, reason: 'stop 3 is open');
+    // One drag down closes it to the down stop; another stays there.
     await tester.drag(find.byType(WhereToCard), const Offset(0, 600));
     await frames(tester, 10);
     expect(homeSheetOpen(tester), isFalse, reason: 'drag down collapses');

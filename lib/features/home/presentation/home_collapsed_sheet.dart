@@ -27,23 +27,24 @@ extension _HomeCollapsedSheet on _HomeState {
     final detailReveal = Curves.easeOutCubic.transform(
       ((detailProgress - 0.1) / 0.4).clamp(0.0, 1.0),
     );
-    final ticketVisible = 1 - Curves.easeOutCubic.transform(detailProgress);
+    // APPLEBAR 1.3: the promotion row shows at the down stop and fades out
+    // on the way to full.
+    final ticketVisible = 1 - Curves.easeOutCubic.transform(toFull);
     // UI-4: the toggle handle's target is 12 px taller than the 32 px it
     // used to be; half comes out of the padding above, half out of the gap.
-    final handleLift = math.min(6.0, ResSize.h * 11);
+    //   (handleLift = math.min(6.0, ResSize.h * 11), used below.)
     // Home sheet v3e step 2 (owner-approved 2026-12-04): at the low stop
     // the sheet's top edge sits [HomeSheetGap.collapsed] pt above the first
     // row (Where to?, or the promotion row above it), with the grab line
     // centred in that space. From the low to the middle stop the space grows
     // back to the round 4 spacing, so the middle stop and up are unchanged.
-    final roomy =
-        ResSize.h * 11 -
-        handleLift +
-        44 +
-        math.max(0.0, ResSize.h * 12 + handleLift - 12);
-    final gapBelowFull =
-        HomeSheetGap.collapsed +
-        (roomy - HomeSheetGap.collapsed) * sheetProgress.clamp(0.0, 1.0);
+    // Before APPLEBAR 1.3 the gap grew from the low to the middle stop:
+    //   roomy = ResSize.h * 11 - handleLift + 44
+    //       + math.max(0.0, ResSize.h * 12 + handleLift - 12);
+    //   gapBelowFull = collapsed + (roomy - collapsed) * sheetProgress.
+    // APPLEBAR 1.3: no middle stop any more; the down stop keeps the 23 pt
+    // gap and eases straight to full's.
+    final gapBelowFull = HomeSheetGap.collapsed;
     // v3e step 3: from stop 3 to full the space eases to the top capsule's
     // bottom + 18, so "Where to?" sits clearly below it on the full page.
     // The capsule's bottom comes from the constants that place it.
@@ -81,11 +82,24 @@ extension _HomeCollapsedSheet on _HomeState {
                   blendMode: BlendMode.dstIn,
                   shaderCallback: (rect) {
                     final end = (contentEnd / rect.height).clamp(0.0, 1.0);
+                    // APPLEBAR 1.3: the clear 12 pt white gap above the bar
+                    // separates the content; the soft fade is drawn only
+                    // where content is cut (the 65 % cap at the down stop, or
+                    // a page that scrolls at full).
+                    // Fable (TestFlight 48037822004): never at the short
+                    // stop, where the content end is the pills' own bottom
+                    // (the card below is clipped whole, nothing is cut).
+                    final fadeShare = _downShort && toFull < 1
+                        ? 0.0
+                        : (_downCapped && toFull < 1) || _contentOverflows
+                        ? 1.0
+                        : 0.0;
                     final fade =
-                        (ResSize.h * HomeSheetScroll.fade / rect.height).clamp(
-                          0.0,
-                          end,
-                        );
+                        (ResSize.h *
+                                HomeSheetScroll.fade *
+                                fadeShare /
+                                rect.height)
+                            .clamp(0.0, end);
                     return LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
@@ -108,6 +122,7 @@ extension _HomeCollapsedSheet on _HomeState {
                       key: _sheetContentKey,
                       child: HomeSheetFit(
                         shrink: _fitShrink,
+                        pictureCut: _downPictureCut,
                         child: Padding(
                           padding: EdgeInsets.fromLTRB(
                             HomeSheetLayout.sideMargin,
@@ -116,6 +131,7 @@ extension _HomeCollapsedSheet on _HomeState {
                             ResSize.h * 7,
                           ),
                           child: Column(
+                            key: _fitColumnKey,
                             children: [
                               if (promotion != null)
                                 IgnorePointer(
@@ -153,7 +169,12 @@ extension _HomeCollapsedSheet on _HomeState {
                                   heightFactor: sheetProgress,
                                   child: KeyedSubtree(
                                     key: _fitSavedKey,
-                                    child: savedPlacesContent(placesReveal),
+                                    child: KeyedSubtree(
+                                      key: const ValueKey(
+                                        'home-saved-places-row',
+                                      ),
+                                      child: savedPlacesContent(placesReveal),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -262,6 +283,7 @@ extension _HomeSheetFitting on _HomeState {
 
     final card = heightOf(_whereToCardKey);
     if (card == 0) return;
+    _measureDownStop();
     final media = MediaQuery.of(context);
     final inset = media.padding.bottom;
     final capsuleBottom =
@@ -270,7 +292,8 @@ extension _HomeSheetFitting on _HomeState {
     final avail =
         media.size.height -
         HomeSheetScroll.contentEndFromBottom(inset) -
-        ResSize.h * HomeSheetScroll.fade -
+        // APPLEBAR 1.3: the 12 pt white gap above the bar replaces the soft
+        // fade when the page fits; the fade is drawn only when it does not.
         (capsuleBottom + HomeSheetGap.belowCapsule);
     final bannerRow = AppScope.instance.content.banners.isEmpty
         ? 0.0
@@ -313,6 +336,118 @@ extension _HomeSheetFitting on _HomeState {
       _hideBanners = hideBanners;
       _contentOverflows = overflows;
     });
+    // APPLEBAR 1.3: the content changed size (banners, picture), so the
+    // down stop is measured again on the next frame.
+    _scheduleSheetFit();
+  }
+}
+
+extension _HomeDownStop on _HomeState {
+  /// APPLEBAR 1.3: the content column's top to the Plan ahead card's
+  /// bottom, read while the sheet rests at (or before the first seat, is
+  /// launched at) the down stop, where the promotion row is fully shown and
+  /// nothing is moved by a transform. A change re-seats a sheet resting low.
+  void _measureDownStop() {
+    final column = _fitColumnKey.currentContext?.findRenderObject();
+    final card = _planAheadKey.currentContext?.findRenderObject();
+    if (column is! RenderBox || card is! RenderBox) return;
+    if (!column.hasSize || !card.hasSize || !column.attached) return;
+    final offset = _homeSheetController.hasClient
+        ? _homeSheetController.metrics?.offset
+        : null;
+    if (offset != null && (offset - _sheetMinPixels).abs() > 1.5) {
+      // A re-seat to a new stop is on its way (1 ms): look again for a few
+      // frames, so a pending shape is confirmed once the sheet is there.
+      if (_downRetries > 0) {
+        _downRetries--;
+        _scheduleSheetFit();
+      }
+      return;
+    }
+    _downRetries = 10;
+    final bottom = card
+        .localToGlobal(Offset(0, card.size.height), ancestor: column)
+        .dy;
+    final saved = _fitSavedKey.currentContext?.findRenderObject();
+    final chipsBottom = saved is RenderBox && saved.hasSize
+        ? saved.localToGlobal(Offset(0, saved.size.height), ancestor: column).dy
+        : bottom;
+    // The shape (Fable fix 1 + owner "Hide card on small phones", one rule
+    // by fit): the whole card when it fits under the 65 % cap; else the
+    // picture gives up the difference (down to its floor, on 812 pt screens
+    // and up); else the short stop: Where to? + Home/Work/Add (+ the
+    // promotion row), the card hidden below the content end until full.
+    // The card height is linear in the picture, so one step lands on it.
+    final over = _downUncappedPixels(bottom) - _downCapPixels;
+    final want = _downPictureCut + over;
+    final tallEnough = MediaQuery.sizeOf(context).height >= 812;
+    final maxCut = math.max(0.0, HomeSheetFit.maxPictureCut(_fitShrink));
+    final double cut;
+    final bool short;
+    if (want <= 0.5) {
+      (cut, short) = (0.0, false);
+    } else if (tallEnough && want <= maxCut) {
+      (cut, short) = (want, false);
+    } else {
+      (cut, short) = (0.0, true);
+    }
+    final changes = (cut - _downPictureCut).abs() >= 0.5 || short != _downShort;
+    if (changes) {
+      // Only a shape seen on two frames in a row at the down stop is taken:
+      // a sheet starting to move (a tap on the toggle lays out its content
+      // for the climb in that frame) or places and the promotion loading
+      // never flip it.
+      final pending = _downCutPending;
+      final shortPending = _downShortPending;
+      // The first measure decides at once (before the first seat: no
+      // flicker); later changes need two frames that agree.
+      final first = _downContentPx == null;
+      if (!first &&
+          (pending == null ||
+              (pending - cut).abs() >= 0.5 ||
+              shortPending != short)) {
+        _downCutPending = cut;
+        _downShortPending = short;
+        WidgetsBinding.instance.scheduleFrame();
+        _scheduleSheetFit();
+        return;
+      }
+      _downCutPending = null;
+      _downShortPending = null;
+      // ignore: invalid_use_of_protected_member
+      setState(() {
+        _downPictureCut = cut;
+        _downShort = short;
+      });
+      AppLog.info(
+        'home.sheet_down.shape',
+        extra: {
+          'screen':
+              '${MediaQuery.sizeOf(context).width.round()}x'
+              '${MediaQuery.sizeOf(context).height.round()}',
+          'shape': short
+              ? 'short (card hidden until full)'
+              : cut > 0
+              ? 'whole card, picture -${cut.toStringAsFixed(1)} pt'
+              : 'whole card',
+          'neededPt': _downUncappedPixels(bottom - _downPictureCut).round(),
+          'capPt': _downCapPixels.round(),
+        },
+      );
+      // The next frame measures the new layout and re-seats the stop.
+      _scheduleSheetFit();
+      return;
+    }
+    _downCutPending = null;
+    _downShortPending = null;
+    final end = short ? chipsBottom : bottom;
+    final old = _downContentPx;
+    if (old == null || (old - end).abs() >= 0.5) {
+      final oldLow = _sheetMinPixels;
+      // ignore: invalid_use_of_protected_member
+      setState(() => _downContentPx = end);
+      _reseatLowFrom(oldLow);
+    }
   }
 }
 

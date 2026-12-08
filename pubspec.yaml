@@ -109,6 +109,9 @@ flutter:
   assets:
     - assets/flags/
     - assets/icons/
+    - assets/applebar/
+    - assets/applebar/2.0x/
+    - assets/applebar/3.0x/
     - assets/games/
     - assets/images/
     - assets/images/rides/

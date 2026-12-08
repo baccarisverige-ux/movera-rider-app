@@ -41,6 +41,12 @@ const _dataFiles = {
 };
 
 const _allowed = <String, Set<String>>{
+  // APPLEBAR down-stop shape: an app-logger field, never shown.
+  'never shown; home.sheet_down.shape log value (APPLEBAR)': {
+    'short (card hidden until full)',
+    'whole card, picture - pt',
+    'whole card',
+  },
   // v0.18.202 step 4d (contract.json#driverNoticeGroups.clientHeader): the
   // X-Movera-Client header value, sent to the server, never shown.
   'never shown; X-Movera-Client header value (v0.18.202)': {

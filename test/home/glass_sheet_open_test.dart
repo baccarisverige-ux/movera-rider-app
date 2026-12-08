@@ -122,14 +122,20 @@ void main() {
         }
         expect(kGlassAlways, isTrue);
         final downTop = tester.getRect(surface).top;
-        expect(downTop, greaterThan(400), reason: 'sheet starts down');
+        // APPLEBAR 1.3: the down stop (whole Plan ahead card) never rises
+        // above 65 % of the screen.
+        expect(
+          downTop,
+          greaterThanOrEqualTo(844 * 0.35 - 0.5),
+          reason: 'sheet starts down',
+        );
         await expectGlass(tester, open: false);
         final barDown = tester.getRect(barSurface);
         expect(contentEnd(tester), lessThanOrEqualTo(barDown.top));
 
         // Pull the sheet from its handle to the top: home sheet v3e step 1,
-        // one stop per drag, so three pulls.
-        for (var pull = 0; pull < 3; pull++) {
+        // one stop per drag; 2 stops since APPLEBAR 1.3, so one pull.
+        for (var pull = 0; pull < 1; pull++) {
           final handle =
               tester.getRect(surface).topCenter + const Offset(0, 20);
           await tester.timedDragFrom(

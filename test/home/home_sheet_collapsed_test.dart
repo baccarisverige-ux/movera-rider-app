@@ -10,15 +10,16 @@ import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
+import 'package:movera_rider/features/home/presentation/widgets/advance_booking_card.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
 import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
 import 'package:movera_rider/features/promotions/domain/rider_promotion.dart';
 import 'package:movera_rider/features/promotions/presentation/promotion_ticket.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
-import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Home sheet v3e, step 2 (owner-approved 2026-12-04): the collapsed look.
+/// Home sheet v3e, step 2 (owner-approved 2026-12-04): the collapsed look;
+/// the down stop's height from APPLEBAR 1.3 (owner 2026-12-08).
 /// A 23 pt gap from the sheet's top edge to its first row with the grab
 /// line centred in it, 22 pt top corners and a soft shadow that ease away
 /// between the high stop and full, and the low stop at its final height.
@@ -148,14 +149,25 @@ void main() {
         final target = tester.getSize(handle.first);
         expect(target.width, greaterThanOrEqualTo(44));
         expect(target.height, greaterThanOrEqualTo(44));
-        // Low stop: h * 190.6 + the bar's rise (+ the promotion row).
-        final promo = promotion ? PromotionTicket.height + ResSize.h * 10 : 0.0;
-        final want =
-            size.height -
-            (ResSize.h * 190.6 + HomeSheetScroll.barRise(bottom) + promo);
-        expect(s.top, closeTo(want, 0.5), reason: 'low stop');
+        // APPLEBAR 1.3 down stop: the Plan ahead card ends 12 pt above the
+        // bar top, or the sheet stops at 65 % of the screen (the cap).
+        final card = tester.getRect(find.byType(AdvanceBookingCard).first);
+        final end = size.height - HomeSheetScroll.contentEndFromBottom(bottom);
+        final capTop = size.height * 0.35;
+        expect(s.top, greaterThanOrEqualTo(capTop - 0.5));
+        if ((card.bottom - end).abs() <= 0.6) {
+          // The whole card (its picture may be smaller, Fable fix 1).
+        } else {
+          // Owner "Hide card on small phones" (by fit): the short stop,
+          // Home/Work/Add end 12 pt above the bar, never a half card.
+          final chips = tester.getRect(
+            find.byKey(const ValueKey('home-saved-places-row')),
+          );
+          expect(chips.bottom, closeTo(end, 0.6), reason: 'short stop');
+          expect(card.top, greaterThanOrEqualTo(end - 0.6), reason: 'no card');
+        }
         if (size == const Size(402, 874) && !promotion) {
-          expect(s.top, closeTo(659.6, 0.1));
+          expect(s.top, closeTo(334.9, 0.2));
         }
         await done(tester);
       });
@@ -172,10 +184,13 @@ void main() {
       );
       await tester.tapAt(line.center + Offset(0, dy));
       await frames(tester, 15);
-      // 3 rests: up one rest from low is the 312 stop.
-      expect(sheet(tester).top, closeTo(309.5, 1));
+      // 2 stops (APPLEBAR 1.3): up one stop from down is full.
+      expect(sheet(tester).top, closeTo(0, 1));
       expect(sheet(tester).top, lessThan(low));
-      // Inside the card, just under its top edge, within the target's reach.
+      // Back down; inside the card, just under its top edge, within the
+      // target's reach.
+      await tester.binding.handlePopRoute();
+      await frames(tester, 15);
       final card = tester.getRect(cardFinder);
       final hits = tester
           .hitTestOnBinding(Offset(card.center.dx, card.top + 4))
@@ -192,10 +207,10 @@ void main() {
     });
   }
 
-  testWidgets('22 pt top corners and the approved shadow at stops 1-3; '
-      'plain at full; easing between stop 3 and full', (tester) async {
+  testWidgets('22 pt top corners and the approved shadow at the down stop; '
+      'plain at full; easing between down and full', (tester) async {
     await pumpHome(tester);
-    for (var stop = 0; stop < 2; stop++) {
+    for (var stop = 0; stop < 1; stop++) {
       if (stop > 0) await up(tester);
       final d = surface(tester);
       expect(
@@ -206,7 +221,7 @@ void main() {
       expect(d.boxShadow, shadows, reason: 'stop ${stop + 1}');
       expect(d.color, Colors.white);
     }
-    // Halfway between stop 3 and full, held under the finger.
+    // On the way from down to full, held under the finger.
     final r = sheet(tester);
     final g = await tester.startGesture(Offset(r.left + 30, r.top + 40));
     for (var k = 0; k < 12; k++) {
@@ -218,7 +233,7 @@ void main() {
     expect(radius, inExclusiveRange(0, 22));
     expect(mid.boxShadow!.first.color.a, lessThan(shadows.first.color.a));
     await tester.pump(const Duration(milliseconds: 300));
-    for (var k = 0; k < 30; k++) {
+    for (var k = 0; k < 40; k++) {
       await g.moveBy(const Offset(0, -12));
       await tester.pump(const Duration(milliseconds: 16));
     }
