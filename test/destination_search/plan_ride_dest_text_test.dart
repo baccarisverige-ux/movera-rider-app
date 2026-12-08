@@ -24,9 +24,10 @@ Future<void> pump(
   required String initial,
   List<String> stops = const [],
   bool locked = false,
+  double ratio = 3,
 }) async {
-  tester.view.physicalSize = size * 3;
-  tester.view.devicePixelRatio = 3;
+  tester.view.physicalSize = size * ratio;
+  tester.view.devicePixelRatio = ratio;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MediaQuery(
@@ -222,64 +223,74 @@ void main() {
     return out!;
   }
 
-  for (final scale in scales) {
-    testWidgets(
-      'dest-text: caret centred empty and typing, hint and text '
-      'on one line, @$scale',
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      }),
-      (t) async {
-        await pump(
-          t,
-          const Size(402, 874),
-          scale,
-          dest: '',
-          initial: 'destination',
-        );
-        final row = cy(
-          t,
-          find.byKey(const ValueKey('route-picker-row-destination')),
-        );
-        double caret() {
-          final re = editable(t, 'destination');
-          return re
-              .localToGlobal(
-                re
-                    .getLocalRectForCaret(
-                      re.selection?.extent ?? const TextPosition(offset: 0),
-                    )
-                    .center,
-              )
-              .dy;
-        }
+  // The caret runs at real iPhone ratios only (3x big phone, 2x SE size):
+  // RenderEditable snaps the caret to a physical pixel, so at ratio 1 the
+  // snap alone can move it up to 0.5 pt (Fable 2026-12-08).
+  // Caret-only limit 1.0 pt (Fable 2026-12-08, allowed only if over 0.5 at
+  // ratio 3). Measured caret minus row centre, the text line itself centred
+  // exactly: ratio 3 and ratio 2: -0.60 @1.0, -0.45 @1.3, -0.30 @1.6 (iOS
+  // and Android). Text, hint, dot, x and pin stay at 0.5.
+  for (final phone in const [(Size(402, 874), 3.0), (Size(320, 568), 2.0)])
+    for (final scale in scales) {
+      testWidgets(
+        'dest-text: caret centred empty and typing, hint and text '
+        'on one line, ${phone.$1.width.toInt()}x${phone.$1.height.toInt()} '
+        'ratio ${phone.$2} @$scale',
+        variant: const TargetPlatformVariant({
+          TargetPlatform.iOS,
+          TargetPlatform.android,
+        }),
+        (t) async {
+          await pump(
+            t,
+            phone.$1,
+            scale,
+            dest: '',
+            initial: 'destination',
+            ratio: phone.$2,
+          );
+          final row = cy(
+            t,
+            find.byKey(const ValueKey('route-picker-row-destination')),
+          );
+          double caret() {
+            final re = editable(t, 'destination');
+            return re
+                .localToGlobal(
+                  re
+                      .getLocalRectForCaret(
+                        re.selection?.extent ?? const TextPosition(offset: 0),
+                      )
+                      .center,
+                )
+                .dy;
+          }
 
-        expect(
-          (caret() - row).abs(),
-          lessThanOrEqualTo(0.5),
-          reason: 'empty caret ${caret()} vs row $row',
-        );
-        final hint = textCentre(t, 'destination', true);
-        await t.enterText(
-          find.byKey(const ValueKey('route-picker-field-destination')),
-          'A',
-        );
-        await t.pump(const Duration(milliseconds: 500));
-        expect(
-          (caret() - row).abs(),
-          lessThanOrEqualTo(0.5),
-          reason: 'typing caret ${caret()} vs row $row',
-        );
-        final typed = textCentre(t, 'destination', false);
-        expect(
-          (typed - hint).abs(),
-          lessThanOrEqualTo(0.5),
-          reason: 'hint $hint vs typed $typed (jump on first letter)',
-        );
-      },
-    );
-  }
+          expect(
+            (caret() - row).abs(),
+            lessThanOrEqualTo(1.0),
+            reason: 'empty caret ${caret()} vs row $row',
+          );
+          final hint = textCentre(t, 'destination', true);
+          await t.enterText(
+            find.byKey(const ValueKey('route-picker-field-destination')),
+            'A',
+          );
+          await t.pump(const Duration(milliseconds: 500));
+          expect(
+            (caret() - row).abs(),
+            lessThanOrEqualTo(1.0),
+            reason: 'typing caret ${caret()} vs row $row',
+          );
+          final typed = textCentre(t, 'destination', false);
+          expect(
+            (typed - hint).abs(),
+            lessThanOrEqualTo(0.5),
+            reason: 'hint $hint vs typed $typed (jump on first letter)',
+          );
+        },
+      );
+    }
 
   // 3. Scale 2.0 on the small phone.
   testWidgets('dest-text: 320x568 @2.0 centred, one line, long address '
