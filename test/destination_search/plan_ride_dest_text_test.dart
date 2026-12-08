@@ -30,10 +30,7 @@ Future<void> pump(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MediaQuery(
-      data: MediaQueryData(
-        size: size,
-        textScaler: TextScaler.linear(scale),
-      ),
+      data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
       child: MaterialApp(
         home: RoutePickerPage(
           pickupAddress: 'Klockarvägen 47, 151 62 Södertälje',
@@ -86,7 +83,10 @@ Map<String, double> measure(WidgetTester t, String name, bool empty) {
     matching: find.byKey(const ValueKey('route-picker-map-pin')),
   );
   if (pin.evaluate().isNotEmpty) out['pin'] = cy(t, pin);
-  final x = find.descendant(of: row, matching: find.byIcon(Icons.close_rounded));
+  final x = find.descendant(
+    of: row,
+    matching: find.byIcon(Icons.close_rounded),
+  );
   if (x.evaluate().isNotEmpty) out['x'] = cy(t, x.first);
   return out;
 }
@@ -135,8 +135,12 @@ void main() {
 
       testWidgets('dest-text: stop row hint and text, $tag', (t) async {
         await pump(
-          t, size, scale,
-          dest: '', initial: 'destination', stops: const ['Odengatan 5', ''],
+          t,
+          size,
+          scale,
+          dest: '',
+          initial: 'destination',
+          stops: const ['Odengatan 5', ''],
         );
         expectCentred(measure(t, 'stop-0', false), '$tag stop text');
         expectCentred(measure(t, 'stop-1', true), '$tag stop hint');
@@ -151,26 +155,44 @@ void main() {
   for (final scale in scales) {
     testWidgets('dest-text: field is as tall as its row, taps near the '
         'row edges focus it, @$scale', (t) async {
-      await pump(t, const Size(402, 874), scale, dest: 'Arlanda',
-          initial: 'pickup', stops: const ['Odengatan 5']);
+      await pump(
+        t,
+        const Size(402, 874),
+        scale,
+        dest: 'Arlanda',
+        initial: 'pickup',
+        stops: const ['Odengatan 5'],
+      );
       for (final n in ['pickup', 'stop-0', 'destination']) {
         final row = t.getRect(find.byKey(ValueKey('route-picker-row-$n')));
         final field = t.getRect(find.byKey(ValueKey('route-picker-field-$n')));
-        expect((field.height - row.height).abs(), lessThanOrEqualTo(0.5),
-            reason: '$n field ${field.height} vs row ${row.height}');
+        expect(
+          (field.height - row.height).abs(),
+          lessThanOrEqualTo(0.5),
+          reason: '$n field ${field.height} vs row ${row.height}',
+        );
       }
       for (final n in ['destination', 'stop-0', 'pickup']) {
         for (final top in [true, false]) {
           final row = t.getRect(find.byKey(ValueKey('route-picker-row-$n')));
-          final field = t.getRect(find.byKey(ValueKey('route-picker-field-$n')));
-          await t.tapAt(Offset(field.left + 20,
-              top ? row.top + 3 : row.bottom - 3));
+          final field = t.getRect(
+            find.byKey(ValueKey('route-picker-field-$n')),
+          );
+          await t.tapAt(
+            Offset(field.left + 20, top ? row.top + 3 : row.bottom - 3),
+          );
           await t.pump(const Duration(milliseconds: 500));
-          final edit = t.widget<EditableText>(find.descendant(
+          final edit = t.widget<EditableText>(
+            find.descendant(
               of: find.byKey(ValueKey('route-picker-field-$n')),
-              matching: find.byType(EditableText)));
-          expect(edit.focusNode.hasFocus, isTrue,
-              reason: '$n tap ${top ? 'top' : 'bottom'} @$scale');
+              matching: find.byType(EditableText),
+            ),
+          );
+          expect(
+            edit.focusNode.hasFocus,
+            isTrue,
+            reason: '$n tap ${top ? 'top' : 'bottom'} @$scale',
+          );
         }
       }
     });
@@ -178,45 +200,85 @@ void main() {
 
   // 2. The caret is centred; hint and typed text share one line.
   RenderEditable editable(WidgetTester t, String n) {
-    final el = find.descendant(
-        of: find.byKey(ValueKey('route-picker-field-$n')),
-        matching: find.byType(EditableText)).evaluate().first;
+    final el = find
+        .descendant(
+          of: find.byKey(ValueKey('route-picker-field-$n')),
+          matching: find.byType(EditableText),
+        )
+        .evaluate()
+        .first;
     RenderEditable? out;
     void visit(Element e) {
       if (out != null) return;
       final r = e.renderObject;
-      if (r is RenderEditable) { out = r; return; }
+      if (r is RenderEditable) {
+        out = r;
+        return;
+      }
       e.visitChildren(visit);
     }
-    visit(el as Element);
+
+    visit(el);
     return out!;
   }
 
   for (final scale in scales) {
-    testWidgets('dest-text: caret centred empty and typing, hint and text '
-        'on one line, @$scale', (t) async {
-      await pump(t, const Size(402, 874), scale, dest: '',
-          initial: 'destination');
-      final row = cy(t, find.byKey(const ValueKey('route-picker-row-destination')));
-      double caret() {
-        final re = editable(t, 'destination');
-        return re.localToGlobal(re
-            .getLocalRectForCaret(re.selection?.extent ??
-                const TextPosition(offset: 0))
-            .center).dy;
-      }
-      expect((caret() - row).abs(), lessThanOrEqualTo(0.5),
-          reason: 'empty caret ${caret()} vs row $row');
-      final hint = textCentre(t, 'destination', true);
-      await t.enterText(
-          find.byKey(const ValueKey('route-picker-field-destination')), 'A');
-      await t.pump(const Duration(milliseconds: 500));
-      expect((caret() - row).abs(), lessThanOrEqualTo(0.5),
-          reason: 'typing caret ${caret()} vs row $row');
-      final typed = textCentre(t, 'destination', false);
-      expect((typed - hint).abs(), lessThanOrEqualTo(0.5),
-          reason: 'hint $hint vs typed $typed (jump on first letter)');
-    });
+    testWidgets(
+      'dest-text: caret centred empty and typing, hint and text '
+      'on one line, @$scale',
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      }),
+      (t) async {
+        await pump(
+          t,
+          const Size(402, 874),
+          scale,
+          dest: '',
+          initial: 'destination',
+        );
+        final row = cy(
+          t,
+          find.byKey(const ValueKey('route-picker-row-destination')),
+        );
+        double caret() {
+          final re = editable(t, 'destination');
+          return re
+              .localToGlobal(
+                re
+                    .getLocalRectForCaret(
+                      re.selection?.extent ?? const TextPosition(offset: 0),
+                    )
+                    .center,
+              )
+              .dy;
+        }
+
+        expect(
+          (caret() - row).abs(),
+          lessThanOrEqualTo(0.5),
+          reason: 'empty caret ${caret()} vs row $row',
+        );
+        final hint = textCentre(t, 'destination', true);
+        await t.enterText(
+          find.byKey(const ValueKey('route-picker-field-destination')),
+          'A',
+        );
+        await t.pump(const Duration(milliseconds: 500));
+        expect(
+          (caret() - row).abs(),
+          lessThanOrEqualTo(0.5),
+          reason: 'typing caret ${caret()} vs row $row',
+        );
+        final typed = textCentre(t, 'destination', false);
+        expect(
+          (typed - hint).abs(),
+          lessThanOrEqualTo(0.5),
+          reason: 'hint $hint vs typed $typed (jump on first letter)',
+        );
+      },
+    );
   }
 
   // 3. Scale 2.0 on the small phone.
@@ -227,26 +289,51 @@ void main() {
     expect(t.takeException(), isNull);
     expectCentred(measure(t, 'pickup', false), '@2.0 pickup');
     expectCentred(measure(t, 'destination', false), '@2.0 dest long');
-    final edit = t.widget<EditableText>(find.descendant(
+    final edit = t.widget<EditableText>(
+      find.descendant(
         of: find.byKey(const ValueKey('route-picker-field-destination')),
-        matching: find.byType(EditableText)));
+        matching: find.byType(EditableText),
+      ),
+    );
     expect(edit.maxLines, 1);
-    expect(editable(t, 'destination').size.height,
-        lessThan(t.getRect(find.byKey(
-            const ValueKey('route-picker-row-destination'))).height));
+    expect(
+      editable(t, 'destination').size.height,
+      lessThan(
+        t
+            .getRect(find.byKey(const ValueKey('route-picker-row-destination')))
+            .height,
+      ),
+    );
   });
 
   // 4. Nothing else moves: every route-picker-* rect (except the text
   // fields' inner line) equals main's numbers at 402x874.
   final scenes = <String, Future<void> Function(WidgetTester)>{
-    'hint': (t) => pump(t, const Size(402, 874), 1.0, dest: '',
-        initial: 'destination'),
-    'typed': (t) => pump(t, const Size(402, 874), 1.0, dest: 'Arlanda',
-        initial: 'destination'),
-    'stops': (t) => pump(t, const Size(402, 874), 1.0, dest: '',
-        initial: 'destination', stops: const ['Odengatan 5', '']),
-    'locked': (t) => pump(t, const Size(402, 874), 1.0, dest: 'Arlanda',
-        initial: 'destination', locked: true),
+    'hint': (t) =>
+        pump(t, const Size(402, 874), 1.0, dest: '', initial: 'destination'),
+    'typed': (t) => pump(
+      t,
+      const Size(402, 874),
+      1.0,
+      dest: 'Arlanda',
+      initial: 'destination',
+    ),
+    'stops': (t) => pump(
+      t,
+      const Size(402, 874),
+      1.0,
+      dest: '',
+      initial: 'destination',
+      stops: const ['Odengatan 5', ''],
+    ),
+    'locked': (t) => pump(
+      t,
+      const Size(402, 874),
+      1.0,
+      dest: 'Arlanda',
+      initial: 'destination',
+      locked: true,
+    ),
   };
   const baselinePath =
       'test/destination_search/fixtures/plan_ride_rects_main.json';
@@ -254,20 +341,34 @@ void main() {
     testWidgets('dest-text: rects equal main, ${e.key}', (t) async {
       await e.value(t);
       final now = <String, String>{};
-      for (final el in find.byWidgetPredicate((w) =>
-          w.key is ValueKey<String> &&
-          (w.key! as ValueKey<String>).value.startsWith('route-picker-'))
-          .evaluate()) {
+      for (final el
+          in find
+              .byWidgetPredicate(
+                (w) =>
+                    w.key is ValueKey<String> &&
+                    (w.key! as ValueKey<String>).value.startsWith(
+                      'route-picker-',
+                    ),
+              )
+              .evaluate()) {
         final k = (el.widget.key! as ValueKey<String>).value;
         final r = t.getRect(find.byElementPredicate((x) => x == el));
-        now[k] = [r.left, r.top, r.width, r.height]
-            .map((v) => v.toStringAsFixed(1)).join(',');
+        now[k] = [
+          r.left,
+          r.top,
+          r.width,
+          r.height,
+        ].map((v) => v.toStringAsFixed(1)).join(',');
       }
       for (final el in find.byType(IconButton).evaluate()) {
         final b = el.widget as IconButton;
         final r = t.getRect(find.byElementPredicate((x) => x == el));
-        now['icon-${b.tooltip}'] = [r.left, r.top, r.width, r.height]
-            .map((v) => v.toStringAsFixed(1)).join(',');
+        now['icon-${b.tooltip}'] = [
+          r.left,
+          r.top,
+          r.width,
+          r.height,
+        ].map((v) => v.toStringAsFixed(1)).join(',');
       }
       final file = File(baselinePath);
       final all = file.existsSync()
@@ -276,12 +377,14 @@ void main() {
       if (const bool.fromEnvironment('WRITE_BASELINE')) {
         all[e.key] = now;
         file.createSync(recursive: true);
-        file.writeAsStringSync(
-            const JsonEncoder.withIndent('  ').convert(all));
+        file.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(all));
         return;
       }
-      expect(now, Map<String, String>.from(all[e.key] as Map),
-          reason: '${e.key}: a rect moved');
+      expect(
+        now,
+        Map<String, String>.from(all[e.key] as Map),
+        reason: '${e.key}: a rect moved',
+      );
     });
   }
 }
