@@ -15,6 +15,8 @@ import 'package:movera_rider/features/history/presentation/ride_history.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_tab_page.dart';
 import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
+import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
+import 'package:movera_rider/features/home/presentation/widgets/premium_bottom_nav_item.dart';
 import 'package:movera_rider/features/profile/presentation/account_home.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
@@ -42,6 +44,8 @@ void main() {
     LocationRepository.debugForgetSessionFix();
     CustomGoogleMap.debugMounted.clear();
   });
+
+  _swipeOrder();
 
   final barFinder = find.byKey(const ValueKey('home-tab-bar-surface'));
   late _Routes routes;
@@ -184,6 +188,48 @@ void main() {
     expect(bar(t).selectedIndex, HomeTabs.home);
     expect(routes.events.where((e) => e.startsWith('pop')), isEmpty);
     await done(t);
+  });
+}
+
+// Owner 2026-12-08 "Yes, add Activity": the swipe follows the bar.
+void _swipeOrder() {
+  test('swipe order = the bar: Home, Payment, Activity, Account', () {
+    expect(HomeTabs.swipeOrder, [
+      HomeTabs.home,
+      HomeTabs.payment,
+      HomeTabs.activity,
+      HomeTabs.account,
+    ]);
+    expect(HomeTabs.nextOf(HomeTabs.payment), HomeTabs.activity);
+    expect(HomeTabs.nextOf(HomeTabs.activity), HomeTabs.account);
+    expect(HomeTabs.previousOf(HomeTabs.activity), HomeTabs.payment);
+    expect(HomeTabs.previousOf(HomeTabs.account), HomeTabs.activity);
+  });
+
+  // Owner 2026-12-08 "Blue everywhere": today's bar too.
+  testWidgets('fallback bar: selected icon and label are the tab blue, '
+      'others grey', (t) async {
+    await t.pumpWidget(
+      MaterialApp(
+        home: Row(
+          children: [
+            for (final active in [true, false])
+              Expanded(
+                child: PremiumBottomNavItem(
+                  iconAsset: AppAssets.solarActivity,
+                  label: active ? 'On' : 'Off',
+                  active: active,
+                  onTap: () {},
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    final on = t.widget<Text>(find.text('On'));
+    final off = t.widget<Text>(find.text('Off'));
+    expect(on.style!.color, NativeGlassTabBar.selectedInk);
+    expect(off.style!.color, isNot(NativeGlassTabBar.selectedInk));
   });
 }
 
