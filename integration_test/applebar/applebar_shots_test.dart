@@ -32,7 +32,9 @@ void main() {
     print('APPLEBAR_SUPPORTED ${NativeGlassTabBar.supported}');
     Future<void> shot(String name) async {
       await applebarWait(t, 1500);
-      final media = MediaQuery.of(t.element(find.byType(Home)));
+      final media = MediaQuery.of(
+        t.element(find.byType(Home, skipOffstage: false)),
+      );
       final inset = media.padding.bottom;
       String f(double v) => v.toStringAsFixed(2);
       final sheet = find.byKey(const ValueKey('home-sheet-surface'));

@@ -178,7 +178,9 @@ jobs:
             for f in shots/*-flutter.log; do echo "### $f"; echo '```'; grep -E 'APPLEBAR_(SUPPORTED|NUMBERS)|EXIT' "$f"; echo '```'; done
             for f in shots/*-native.log; do echo "### $f"; echo '```'; grep APPLEBAR "$f" | tail -10; echo '```'; done
           } >> "$GITHUB_STEP_SUMMARY"
-          grep -l 'EXIT [1-9]' shots/*-flutter.log && { echo "::error::A shot test failed (see EXIT)"; fail=1; }
+          # Run 48015433608: a failed test left no EXIT line, so also look
+          # for the test runner's own failure lines.
+          grep -lE 'EXIT [1-9]|tests passed, [1-9][0-9]* failed|Some tests failed' shots/*-flutter.log && { echo "::error::A shot test failed"; fail=1; }
           exit "${fail:-0}"
 
       - name: Screenshots into the log (JPEG, base64)
