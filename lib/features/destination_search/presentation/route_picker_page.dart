@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart'
+    show ValueListenable, defaultTargetPlatform, kIsWeb;
 
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
@@ -1056,17 +1058,24 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
           // body white. The body ColoredBox is always in the tree so focus
           // and state never reset when the keyboard toggles.
           final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
-          return Scaffold(
-            backgroundColor: !open
-                ? Colors.transparent
-                : keyboard
-                ? _RoutePickerMapBar._barGrey
-                : Colors.white,
-            body: ColoredBox(
-              key: const ValueKey('route-picker-body-white'),
-              color: open ? Colors.white : Colors.transparent,
-              child: child,
-            ),
+          // PLANRIDE-CHOOSE-MAP-BAR: the dedicated layer behind the keyboard
+          // (bar bottom to screen bottom), see route_picker_map_bar.dart.
+          return Stack(
+            children: [
+              Scaffold(
+                backgroundColor: !open
+                    ? Colors.transparent
+                    : keyboard
+                    ? _RoutePickerMapBar._barGrey
+                    : Colors.white,
+                body: ColoredBox(
+                  key: const ValueKey('route-picker-body-white'),
+                  color: open ? Colors.white : Colors.transparent,
+                  child: child,
+                ),
+              ),
+              ?_keyboardLayer(open),
+            ],
           );
         },
         child: SafeArea(

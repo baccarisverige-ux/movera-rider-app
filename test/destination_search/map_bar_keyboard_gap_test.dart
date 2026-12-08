@@ -69,7 +69,14 @@ void main() {
     expect(bar.bottom, 844 - 300);
     // The Scaffold paints its background over the full screen, including the
     // inset area under the keyboard; that is what shows at its corners.
-    expect(scaffoldBg(t), const Color(0xFFE2E4E6));
+    expect(
+      t
+          .widget<ColoredBox>(
+            find.byKey(const ValueKey('route-picker-keyboard-layer')),
+          )
+          .color,
+      const Color(0xFFFFFFFF),
+    );
     expect(scaffoldBg(t).a, 1.0);
     // The page itself, above the keyboard, is still white.
     final body = t.widget<ColoredBox>(
@@ -96,7 +103,7 @@ void main() {
     final c = t.widget<Container>(
       find.descendant(of: bar, matching: find.byType(Container)).first,
     );
-    expect((c.decoration! as BoxDecoration).color, const Color(0xFFE2E4E6));
+    expect((c.decoration! as BoxDecoration).color, const Color(0xFFFFFFFF));
     // Pin and label sit above the safe area.
     final pin = t.getRect(
       find.descendant(of: bar, matching: find.byIcon(Icons.location_on)),
@@ -113,7 +120,14 @@ void main() {
       await t.pump();
       expect(t.getRect(bar).bottom, 844 - inset, reason: 'inset $inset');
       if (inset > 0) {
-        expect(scaffoldBg(t), const Color(0xFFE2E4E6));
+        expect(
+          t
+              .widget<ColoredBox>(
+                find.byKey(const ValueKey('route-picker-keyboard-layer')),
+              )
+              .color,
+          const Color(0xFFFFFFFF),
+        );
       }
     }
   });

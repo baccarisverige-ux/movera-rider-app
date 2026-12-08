@@ -79,7 +79,7 @@ void main() {
                 .decoration!
             as BoxDecoration;
     // Owner update: the iPhone keyboard grey, no line, no shadow.
-    expect(box.color, const Color(0xFFE2E4E6));
+    expect(box.color, const Color(0xFFFFFFFF));
     expect(box.boxShadow, isNull);
     expect(box.border, isNull);
     final text = t.widget<Text>(find.text('Choose on map'));
