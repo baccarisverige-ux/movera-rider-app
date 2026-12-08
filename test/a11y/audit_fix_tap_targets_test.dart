@@ -158,10 +158,7 @@ void main() {
               reason: result.reason,
             );
           } else {
-            await expectLater(
-              tester,
-              meetsGuideline(_contrastSkippingMapStub),
-            );
+            await expectLater(tester, meetsGuideline(_contrastSkippingMapStub));
           }
         } finally {
           semantics.dispose();

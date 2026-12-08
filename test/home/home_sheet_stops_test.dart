@@ -130,9 +130,7 @@ void main() {
     });
 
     for (final speed in [600.0, 2000.0, 6000.0]) {
-      testWidgets('flick up at $speed px/s from down: full', (
-        tester,
-      ) async {
+      testWidgets('flick up at $speed px/s from down: full', (tester) async {
         await pumpHome(tester);
         for (var s = 1; s < 2; s++) {
           await tester.flingFrom(grab(tester), const Offset(0, -80), speed);
@@ -157,9 +155,7 @@ void main() {
       });
     }
 
-    testWidgets('slow drag, released still: the nearest stop', (
-      tester,
-    ) async {
+    testWidgets('slow drag, released still: the nearest stop', (tester) async {
       await pumpHome(tester);
       // Down, dragged a little: back to down.
       await goTo(tester, 1, [spec[0], spec[0] - 30]);
@@ -307,9 +303,7 @@ void main() {
       });
     }
 
-    testWidgets('the down stop does not move when full moves', (
-      tester,
-    ) async {
+    testWidgets('the down stop does not move when full moves', (tester) async {
       Home.debugFullSheetPixels = 700;
       addTearDown(() => Home.debugFullSheetPixels = null);
       await pumpHome(tester);

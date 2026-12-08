@@ -61,9 +61,18 @@ void main() {
   /// its glass from y 772 (window 874).
   const measure = <String, Object?>{
     'windowHeight': 874.0,
-    'barX': 0.0, 'barY': 760.0, 'barW': 340.0, 'barH': 83.0,
-    'glassX': 4.0, 'glassY': 772.0, 'glassW': 332.0, 'glassH': 62.0,
-    'viewX': 0.0, 'viewY': 781.0, 'viewW': 340.0, 'viewH': 62.0,
+    'barX': 0.0,
+    'barY': 760.0,
+    'barW': 340.0,
+    'barH': 83.0,
+    'glassX': 4.0,
+    'glassY': 772.0,
+    'glassW': 332.0,
+    'glassH': 62.0,
+    'viewX': 0.0,
+    'viewY': 781.0,
+    'viewW': 340.0,
+    'viewH': 62.0,
     'glassFound': 1.0,
   };
 
@@ -231,9 +240,7 @@ void main() {
   });
 
   testWidgets('created late (after the soft timer) -> the system bar comes '
-      'in once measured (Fable A: a slow cold start keeps the bar)', (
-    t,
-  ) async {
+      'in once measured (Fable A: a slow cold start keeps the bar)', (t) async {
     final answer = Completer<Object?>();
     views(t, () => answer.future);
     await t.pumpWidget(bar(0));
