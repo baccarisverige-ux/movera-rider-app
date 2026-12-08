@@ -145,7 +145,7 @@ jobs:
             done
             kill $lp 2>/dev/null || true
             echo "== $tag ($name) numbers =="
-            grep -E 'APPLEBAR_(SUPPORTED|NUMBERS|DONE)|EXIT' "$log" || tail -50 "$log"
+            grep -E 'APPLEBAR_(SUPPORTED|NUMBERS|DONE)|EXIT' "$log" || true; echo '-- flutter log tail --'; grep -vE '^\s*$' "$log" | tail -40
             echo "== $tag native log =="
             grep -E 'APPLEBAR|glass tab bar' "shots/$tag-native.log" | tail -20 || true
             xcrun simctl shutdown "$udid" || true
