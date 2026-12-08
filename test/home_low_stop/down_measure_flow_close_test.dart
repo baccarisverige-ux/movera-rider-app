@@ -172,6 +172,7 @@ void main() {
     final shapes = <bool>[];
     final tops = <double>[];
     for (var i = 0; i < 30; i++) {
+      // ignore: invalid_use_of_protected_member
       t.state(find.byType(Home)).setState(() {});
       await t.pump(const Duration(milliseconds: 16));
       shapes.add(cardShown(t));
