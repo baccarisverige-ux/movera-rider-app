@@ -9,7 +9,7 @@ name: APPLEBAR simulator shots (no signing, no upload)
 on:
   workflow_dispatch:
   push:
-    branches: [claude/applebar-first-good]
+    branches: [claude/applebar-first-good, claude/home-low-stop-tuck]
     paths:
       - 'ios/**'
       - 'lib/features/home/**'
@@ -151,7 +151,15 @@ jobs:
                   case " $seen " in *" $s "*) ;; *)
                     echo "seen marker $tag $s at $(date -u +%H:%M:%S)"
                     sleep 1
-                    xcrun simctl io "$udid" screenshot "shots/$tag-$s.png" && echo "shot $tag $s ($name) at $(date -u +%H:%M:%S)"
+                    case "$s" in video-*) ;; *) xcrun simctl io "$udid" screenshot "shots/$tag-$s.png" && echo "shot $tag $s ($name) at $(date -u +%H:%M:%S)";; esac
+                    # HOME-LOW-STOP-TUCK: a screen video of the drag.
+                    if [ "$s" = "video-start" ]; then
+                      xcrun simctl io "$udid" recordVideo --codec h264 --force "shots/$tag-drag.mp4" &
+                      rec=$!; sleep 2
+                    fi
+                    if [ "$s" = "video-end" ] && [ -n "${rec:-}" ]; then
+                      kill -INT "$rec" 2>/dev/null || true; wait "$rec" 2>/dev/null || true; rec=""
+                    fi
                     # The test holds this state until the picture is taken.
                     echo ok > "$dir/tmp/applebar_ack_$s"
                     seen="$seen $s";;

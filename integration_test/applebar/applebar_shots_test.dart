@@ -67,6 +67,39 @@ void main() {
     await applebarWait(t, 1500);
     // Fable: the bubble does not stay on Schedule once its flow closes.
     await shot('after-schedule');
+    // HOME-LOW-STOP-TUCK: the LOW stop (map + Where to + bar), the tuck
+    // halfway under a held finger, and a recorded drag LOW <-> MIDDLE.
+    final sheetBox = find.byKey(const ValueKey('home-sheet-surface'));
+    Offset grabAt() {
+      final r = t.getRect(sheetBox.first);
+      return Offset(r.left + 40, r.top + 12);
+    }
+
+    final middleTop = t.getRect(sheetBox.first).top;
+    await t.flingFrom(grabAt(), const Offset(0, 120), 1500);
+    await applebarWait(t, 1500);
+    await shot('home-low');
+    final lowTop = t.getRect(sheetBox.first).top;
+    final held = await t.startGesture(grabAt());
+    final half = (middleTop - lowTop) / 2;
+    for (var k = 1; k <= 20; k++) {
+      await held.moveBy(Offset(0, half / 20));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    await shot('home-mid-drag');
+    await held.up();
+    await applebarWait(t, 1500);
+    await shot('video-start');
+    for (final dy in [-1.0, 1.0, -1.0]) {
+      final g = await t.startGesture(grabAt());
+      for (var k = 1; k <= 40; k++) {
+        await g.moveBy(Offset(0, dy * (middleTop - lowTop).abs() / 40));
+        await applebarWait(t, 25);
+      }
+      await g.up();
+      await applebarWait(t, 1200);
+    }
+    await shot('video-end');
     // Owner: Choose your ride (the V38 categories) is in the next build:
     // the screen with the built-in ride list (no server).
     final selection = RideSelectionController(
