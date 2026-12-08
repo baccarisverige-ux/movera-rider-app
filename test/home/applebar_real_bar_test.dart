@@ -1,5 +1,8 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
@@ -110,6 +113,7 @@ void main() {
   }
   hideCardTests();
   lateMeasureTests();
+  fadeTests();
 }
 
 /// Owner 2026-12-08 "Hide card on small phones" (Fable's conditions): by
@@ -270,4 +274,77 @@ void lateMeasureTests() {
       },
     );
   }
+}
+
+/// Fable (TestFlight 48037822004): at the short stop on 375x667 the fade
+/// must not wash out the bottom edge of the Home/Work/Add pills.
+void fadeTests() {
+  testWidgets('short stop 375x667: the pill bottom border is as opaque as '
+      'its top border (no fade over the pills)', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    const size = Size(375, 667);
+    t.view.physicalSize = size;
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    NativeGlassTabBar.barTop.value = 109.35;
+    final shot = GlobalKey();
+    try {
+      await t.pumpWidget(
+        RepaintBoundary(
+          key: shot,
+          child: MoveraScreenUtilInit(
+            builder: (_, __) => MaterialApp(
+              navigatorKey: moveraNavigatorKey,
+              home: const Home(),
+            ),
+          ),
+        ),
+      );
+      for (var i = 0; i < 24; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      AppScope.instance.promotion.value = null;
+      for (var i = 0; i < 12; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      final pill = t.getRect(find.text('Set Home').first);
+      final row = t.getRect(
+        find.byKey(const ValueKey('home-saved-places-row')),
+      );
+      final boundary =
+          t.renderObject(find.byKey(shot)) as RenderRepaintBoundary;
+      final img = (await t.runAsync(() => boundary.toImage()))!;
+      final data = (await t.runAsync(
+        () => img.toByteData(format: ui.ImageByteFormat.rawStraightRgba),
+      ))!;
+      int luma(int x, int y) {
+        final o = (y * img.width + x) * 4;
+        return data.getUint8(o) + data.getUint8(o + 1) + data.getUint8(o + 2);
+      }
+
+      // Darkest pixel on the pill's left border column, near the top and
+      // near the bottom edge of the row.
+      int darkest(int y0, int y1) {
+        var best = 255 * 3;
+        for (var y = y0; y <= y1; y++) {
+          for (var x = row.left.round(); x < pill.left.round(); x++) {
+            final l = luma(x, y);
+            if (l < best) best = l;
+          }
+        }
+        return best;
+      }
+
+      final top = darkest(row.top.round(), row.top.round() + 3);
+      final bottom = darkest(row.bottom.round() - 4, row.bottom.round() - 1);
+      // ignore: avoid_print
+      print('FADE pill border luma top $top bottom $bottom');
+      expect(bottom, lessThanOrEqualTo(top + 6));
+      img.dispose();
+    } finally {
+      await t.pumpWidget(const SizedBox.shrink());
+      await t.pump(const Duration(seconds: 2));
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
 }

@@ -360,7 +360,8 @@ final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelega
       for sub in v.subviews { find(sub) }
     }
     find(bar)
-    if glass == nil { NSLog("[movera] glass tab bar: no glass view found, the whole bar frame is used") }
+    // No glass view found: the whole bar frame is used ("glassFound": 0;
+    // Dart logs it through the app logger).
     let g = glass ?? barRect
     let m: [String: Double] = [
       "windowHeight": Double(window.bounds.height),
@@ -379,7 +380,6 @@ final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelega
   private func pushMeasure() {
     guard let m = measure(), m != lastMeasure else { return }
     lastMeasure = m
-    NSLog("[movera] glass tab bar measure \(m)")
     channel.invokeMethod("measured", arguments: m)
   }
 

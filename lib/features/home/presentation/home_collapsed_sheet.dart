@@ -86,8 +86,12 @@ extension _HomeCollapsedSheet on _HomeState {
                     // separates the content; the soft fade is drawn only
                     // where content is cut (the 65 % cap at the down stop, or
                     // a page that scrolls at full).
-                    final fadeShare =
-                        (_downCapped && toFull < 1) || _contentOverflows
+                    // Fable (TestFlight 48037822004): never at the short
+                    // stop, where the content end is the pills' own bottom
+                    // (the card below is clipped whole, nothing is cut).
+                    final fadeShare = _downShort && toFull < 1
+                        ? 0.0
+                        : (_downCapped && toFull < 1) || _contentOverflows
                         ? 1.0
                         : 0.0;
                     final fade =

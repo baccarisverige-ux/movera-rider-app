@@ -230,7 +230,11 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
     _hardTimeout?.cancel();
     AppLog.info(
       'glass_tab_bar.measured',
-      extra: {'barTop': top.toStringAsFixed(2), 'afterSoftTimeout': late},
+      extra: {
+        'barTop': top.toStringAsFixed(2),
+        'afterSoftTimeout': late,
+        'glassFound': m is Map && m['glassFound'] == 1.0,
+      },
     );
     setState(() => _ready = true);
   }
