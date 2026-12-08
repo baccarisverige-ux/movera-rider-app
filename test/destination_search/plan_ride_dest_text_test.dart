@@ -230,7 +230,7 @@ void main() {
   // ratio 3). Measured caret minus row centre, the text line itself centred
   // exactly: ratio 3 and ratio 2: -0.60 @1.0, -0.45 @1.3, -0.30 @1.6 (iOS
   // and Android). Text, hint, dot, x and pin stay at 0.5.
-  for (final phone in const [(Size(402, 874), 3.0), (Size(320, 568), 2.0)])
+  for (final phone in const [(Size(402, 874), 3.0), (Size(320, 568), 2.0)]) {
     for (final scale in scales) {
       testWidgets(
         'dest-text: caret centred empty and typing, hint and text '
@@ -291,6 +291,7 @@ void main() {
         },
       );
     }
+  }
 
   // 3. Scale 2.0 on the small phone.
   testWidgets('dest-text: 320x568 @2.0 centred, one line, long address '
