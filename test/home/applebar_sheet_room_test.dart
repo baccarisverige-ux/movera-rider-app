@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -121,9 +124,7 @@ void main() {
               if (stop == 'down') {
                 final top = t.getRect(sheet).top;
                 final cap = size.height * (1 - 0.65);
-                final card = t.getRect(
-                  find.byType(AdvanceBookingCard).first,
-                );
+                final card = t.getRect(find.byType(AdvanceBookingCard).first);
                 final where = t.getRect(
                   find.byKey(const ValueKey('home-where-to')),
                 );
@@ -203,11 +204,7 @@ void main() {
           Offset(size.width - 4, barTop + 10),
           Offset(size.width / 2, size.height - 4),
         ]) {
-          final hits = t
-              .hitTestOnBinding(p)
-              .path
-              .map((e) => e.target)
-              .toList();
+          final hits = t.hitTestOnBinding(p).path.map((e) => e.target).toList();
           expect(hits, contains(t.renderObject(white)), reason: '$p');
           expect(
             hits,
@@ -241,6 +238,101 @@ void main() {
         debugDefaultTargetPlatformOverride = null;
       }
     });
+  }
+
+  // Fable 2026-12-08: today's bar in both places (the direct fallback, and
+  // bottom-aligned in the 62 box while the system bar is made) gives main's
+  // rectangle (home_sheet_design_unchanged_test mainRects) at 3 sizes.
+  for (final (size, top, bottom, want) in const [
+    (
+      Size(402, 874),
+      62.0,
+      34.0,
+      Rect.fromLTRB(
+        59.1744,
+        775.3326108374383,
+        342.82559999999995,
+        831.3891625615763,
+      ),
+    ),
+    (
+      Size(390, 844),
+      47.0,
+      34.0,
+      Rect.fromLTRB(
+        57.408,
+        747.552315270936,
+        332.59200000000004,
+        801.6847290640394,
+      ),
+    ),
+    (
+      Size(320, 568),
+      0.0,
+      0.0,
+      Rect.fromLTRB(47.104000000000006, 497.382, 272.89599999999996, 541.65),
+    ),
+  ]) {
+    for (final inBox in const [false, true]) {
+      testWidgets(
+        'today\'s bar ${inBox ? 'in the 62 box (system bar being '
+                  'made)' : 'direct (fallback)'} at $size = main\'s rectangle',
+        (t) async {
+          debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+          t.view.physicalSize = size;
+          t.view.devicePixelRatio = 1;
+          t.view.padding = FakeViewPadding(top: top, bottom: bottom);
+          t.view.viewPadding = FakeViewPadding(top: top, bottom: bottom);
+          addTearDown(t.view.reset);
+          NativeGlassTabBar.debugSupported = inBox;
+          if (inBox) {
+            // The view is never made: today's bar stays in the box.
+            t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+              SystemChannels.platform_views,
+              (call) => call.method == 'create'
+                  ? Completer<Object?>().future
+                  : Future<Object?>.value(),
+            );
+          }
+          try {
+            await t.pumpWidget(
+              MoveraScreenUtilInit(
+                builder: (_, __) => MaterialApp(
+                  navigatorKey: moveraNavigatorKey,
+                  home: const Home(),
+                ),
+              ),
+            );
+            for (var i = 0; i < 10; i++) {
+              await t.runAsync(
+                () => Future<void>.delayed(const Duration(milliseconds: 30)),
+              );
+              await t.pump(const Duration(milliseconds: 50));
+            }
+            if (inBox) {
+              expect(find.byType(NativeGlassTabBar), findsOneWidget);
+            } else {
+              expect(find.byType(NativeGlassTabBar), findsNothing);
+            }
+            final r = t.getRect(
+              find.byKey(const ValueKey('home-tab-bar-surface')).last,
+            );
+            expect(r.left, closeTo(want.left, 1e-6));
+            expect(r.top, closeTo(want.top, 1e-6));
+            expect(r.right, closeTo(want.right, 1e-6));
+            expect(r.bottom, closeTo(want.bottom, 1e-6));
+          } finally {
+            await t.pumpWidget(const SizedBox.shrink());
+            await t.pump(const Duration(seconds: 3));
+            t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+              SystemChannels.platform_views,
+              null,
+            );
+            debugDefaultTargetPlatformOverride = null;
+          }
+        },
+      );
+    }
   }
 
   testWidgets('C5 v2: every icon is a template (Account too); selected '
