@@ -327,10 +327,8 @@ void main() {
     // accepts it), so the card's hit test is read directly: a point hits
     // the card when the card's render box is on its hit path.
     final cardBox = t.renderObject(find.byType(AdvanceBookingCard));
-    bool hitsCard(Offset p) => t
-        .hitTestOnBinding(p)
-        .path
-        .any((e) => identical(e.target, cardBox));
+    bool hitsCard(Offset p) =>
+        t.hitTestOnBinding(p).path.any((e) => identical(e.target, cardBox));
     expect(
       hitsCard(Offset(b.center.dx, b.top + 2)),
       isFalse,
