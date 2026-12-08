@@ -29,6 +29,7 @@ void main() {
   testWidgets('MAPBAR keyboard measurement', (t) async {
     final grey = ValueNotifier<int>(candidates.first);
     final radius = ValueNotifier<double>(0);
+    final rim = ValueNotifier<bool>(false);
     await t.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -103,11 +104,14 @@ void main() {
     const r = String.fromEnvironment('MAPBAR_RADIUS');
     if (g.isNotEmpty) {
       grey.value = int.parse('FF$g', radix: 16);
-      for (final (name, rad) in [
-        ('a-flat', 0.0),
-        ('b-shape', double.tryParse(r) ?? 0),
+      final rr = double.tryParse(r) ?? 0;
+      for (final (name, rad, withRim) in [
+        ('a-flat', 0.0, false),
+        ('b-shape', rr, false),
+        ('c-rim', rr, true),
       ]) {
         radius.value = rad;
+        rim.value = withRim;
         await applebarWait(t, 1500);
         // ignore: avoid_print
         print('MAPBAR_NUMBERS option-$name grey $g radius $rad');
