@@ -156,17 +156,24 @@ const mainRects = <String, Map<String, Map<String, List<double>>>>{
 };
 
 /// The owner's photos (402 x 874 pt, 2026-12-07): the sheet's top edge
-/// at each rest, measured on the photos (white across the middle columns).
+/// at each of the old rests, measured on the photos (kept as the record).
+// ignore: unreachable_from_main
 const ownerPhotoTops = <String, double>{
   'low': 659.67,
   '312': 309.67,
   'full': 0,
 };
 
-/// Home sheet, 3 rests (owner 2026-12-07: "Keep exactly these 3", "Exact,
-/// no mm difference"): at low, the 312 stop and full, the sheet top and the
-/// main parts' rects are EXACTLY main's (992df805, its stops 1, 3 and 4),
-/// and each rest is pixel-identical to main's golden.
+/// Home sheet. Until APPLEBAR the 3 rests were pinned EXACTLY to main
+/// (owner 2026-12-07 "Exact, no mm difference"; [mainRects] above are kept
+/// as the record). APPLEBAR 1.3 (owner 2026-12-08, "Only 2 stops", "Make
+/// first stop like that" IMG_9670/9671) changes the stops on purpose:
+/// - down: the parts keep main's sizes and sides; the whole Plan ahead card
+///   is shown, ending 12 pt above the bar top (or the sheet stops at 65 %
+///   of the screen); the bar is exactly main's;
+/// - full: the sheet top, the parts' sides and sizes and the bar are main's
+///   (the page may shrink its picture as on main to fit the 12 pt gap);
+/// and each stop is pinned by a new golden (the old goldens are kept).
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() {
@@ -183,7 +190,7 @@ void main() {
     ('390x844', Size(390, 844), 47, 34),
     ('320x568', Size(320, 568), 0, 0),
   ];
-  const rests = ['low', '312', 'full'];
+  const rests = ['down', 'full'];
   final parts = <String, Finder>{
     'sheet': find.byKey(const ValueKey('home-sheet-surface')),
     'where': find.byKey(const ValueKey('home-where-to')),
@@ -196,9 +203,9 @@ void main() {
 
   for (final (name, size, top, bottom) in phones) {
     for (final rest in rests) {
-      testWidgets('design unchanged @ $name, rest $rest: sheet top and the '
-          'Where to?, chips, Plan ahead, journey cards and tab bar rects are '
-          'exactly main\'s; the screen matches main\'s golden', (tester) async {
+      testWidgets('APPLEBAR design @ $name, rest $rest: main\'s parts and '
+          'bar; the down stop shows the whole Plan ahead card 12 pt above '
+          'the bar; the screen matches its golden', (tester) async {
         debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
@@ -226,34 +233,53 @@ void main() {
         // As the owner's photos: no promotion row (the demo API sends one).
         AppScope.instance.promotion.value = null;
         await frames(10);
-        {
-          final n = rest == 'low' ? 0 : (rest == '312' ? 1 : 2);
-          for (var i = 0; i < n; i++) {
-            await tester.tap(find.byTooltip('Toggle home panel').first);
-            await frames(15);
-          }
-          await frames(5);
-          final got = <String, List<double>>{
-            for (final MapEntry(key: k, value: f) in parts.entries)
-              k: () {
-                final r = tester.getRect(f.first);
-                return [r.left, r.top, r.right, r.bottom];
-              }(),
-          };
-          // Exact: no tolerance (owner "Exact, no mm difference").
-          expect(got, mainRects[name]![rest], reason: '$name $rest');
-          if (name == '402x874') {
-            expect(
-              got['sheet']![1],
-              closeTo(ownerPhotoTops[rest]!, 4),
-              reason: 'owner photo, $rest',
-            );
-          }
-          await expectLater(
-            find.byKey(shot),
-            matchesGoldenFile('goldens/home_rest_${name}_$rest.png'),
-          );
+        if (rest == 'full') {
+          await tester.tap(find.byTooltip('Toggle home panel').first);
+          await frames(15);
         }
+        await frames(5);
+        Rect rect(String k) => tester.getRect(parts[k]!.first);
+        final main = mainRects[name]![rest == 'down' ? 'low' : 'full']!;
+        Rect mainRect(String k) =>
+            Rect.fromLTRB(main[k]![0], main[k]![1], main[k]![2], main[k]![3]);
+        // The bar never moves: exactly main's.
+        expect(rect('bar'), mainRect('bar'), reason: '$name $rest bar');
+        for (final k in ['where', 'chips', 'plan', 'journey']) {
+          final got = rect(k);
+          final want = mainRect(k);
+          expect(got.left, want.left, reason: '$name $rest $k left');
+          expect(got.right, want.right, reason: '$name $rest $k right');
+          if (k == 'where' || k == 'chips') {
+            expect(got.height, closeTo(want.height, 1e-9), reason: k);
+          }
+        }
+        final bar = rect('bar');
+        // The bar's visible top (the rect is already the drawn, 84 % one).
+        final visibleTop = bar.top;
+        if (rest == 'down') {
+          final sheetTop = rect('sheet').top;
+          final plan = rect('plan');
+          if (sheetTop > size.height * 0.35 + 0.5) {
+            expect(plan.bottom, closeTo(visibleTop - 12, 0.6), reason: name);
+          } else {
+            expect(sheetTop, closeTo(size.height * 0.35, 0.6), reason: name);
+          }
+          // ignore: avoid_print
+          print(
+            'DESIGN $name down: sheet top ${sheetTop.toStringAsFixed(1)} '
+            '(main low ${main['sheet']![1].toStringAsFixed(1)}), plan bottom '
+            '${plan.bottom.toStringAsFixed(1)}, bar top '
+            '${visibleTop.toStringAsFixed(1)}',
+          );
+        } else {
+          expect(rect('sheet').top, 0);
+          expect(rect('where'), mainRect('where'), reason: '$name full');
+          expect(rect('chips'), mainRect('chips'), reason: '$name full');
+        }
+        await expectLater(
+          find.byKey(shot),
+          matchesGoldenFile('goldens/home_applebar_${name}_$rest.png'),
+        );
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(const Duration(seconds: 2));
         debugDefaultTargetPlatformOverride = null;

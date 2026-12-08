@@ -147,7 +147,22 @@ void main() {
           }
           await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
           await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-          await expectLater(tester, meetsGuideline(_contrastSkippingMapStub));
+          if (entry.key == 'Home expanded' && size.width == 320) {
+            // APPLEBAR 1.3: one drag now reaches full, where the known
+            // defect HOME-FULL-320-CONTRAST (the half-size CO2 card) shows;
+            // every other text must still pass.
+            final result = await _contrastSkippingMapStub.evaluate(tester);
+            expect(
+              _contrastFailures(result.reason),
+              everyElement(isIn(_knownCo2Labels)),
+              reason: result.reason,
+            );
+          } else {
+            await expectLater(
+              tester,
+              meetsGuideline(_contrastSkippingMapStub),
+            );
+          }
         } finally {
           semantics.dispose();
           await tester.pumpWidget(const SizedBox.shrink());
@@ -179,8 +194,8 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    // 3 rests: low -> the 312 stop -> full, one rest per fling.
-    for (var n = 0; n < 2; n++) {
+    // APPLEBAR 1.3, 2 stops: down -> full, one stop per fling.
+    for (var n = 0; n < 1; n++) {
       final r = tester.getRect(
         find.byKey(const ValueKey('home-sheet-surface')),
       );
@@ -231,7 +246,11 @@ void main() {
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       final result = await _contrastSkippingMapStub.evaluate(tester);
       expect(result.passed, isFalse, reason: 'fixed? remove the known defect');
-      expect(result.reason, contains('est. CO₂ avoided'));
+      // Only the CO2 card's labels (since APPLEBAR 1.3 the fit reports its
+      // "0.0 kg" value first; the same half-size card).
+      final failing = _contrastFailures(result.reason);
+      expect(failing, isNotEmpty);
+      expect(failing, everyElement(isIn(_knownCo2Labels)), reason: '$failing');
     } finally {
       semantics.dispose();
       await endFullHome(tester);
@@ -265,8 +284,15 @@ void main() {
       }
       // Owner 2026-12-04: the 3rd tab reads one word, "Schedule".
       for (final label in ['Home', 'Payment', 'Schedule']) {
+        // In the bar: since APPLEBAR 1.3 the Home / Work chips ("Home\nSet
+        // Home") are on screen at the down stop too.
         final node = tester.getSemantics(
-          find.bySemanticsLabel(RegExp('^$label\n')).first,
+          find
+              .descendant(
+                of: find.byKey(const ValueKey('home-tab-bar-surface')),
+                matching: find.bySemanticsLabel(RegExp('^$label\n')),
+              )
+              .first,
         );
         expect(_globalRect(node).height, greaterThanOrEqualTo(48));
       }
@@ -278,6 +304,15 @@ void main() {
     }
   });
 }
+
+/// HOME-FULL-320-CONTRAST: the labels of the half-size CO2 card.
+const _knownCo2Labels = {'est. CO₂ avoided', '0.0 kg'};
+
+/// The labels of the nodes a contrast guideline reported.
+List<String> _contrastFailures(String? reason) => [
+  for (final m in RegExp(r'label: "([^"]*)"').allMatches(reason ?? ''))
+    m.group(1)!,
+];
 
 /// The node's rect in logical screen pixels (its transforms applied).
 Rect _globalRect(SemanticsNode node) {

@@ -56,7 +56,7 @@ extension _HomeSheetMechanics on _HomeState {
     final wasLow =
         !_destinationSheetOpen &&
         restingLow &&
-        offset < _sheetMidPixels - ResSize.h * 20;
+        offset < _sheetMinPixels + ResSize.h * 20;
     if (!wasLow && _homeSheetController.hasClient) return;
     final firstSeat = _lastSettledSnap == null;
     // ignore: invalid_use_of_protected_member
@@ -72,6 +72,34 @@ extension _HomeSheetMechanics on _HomeState {
           duration: firstSeat
               ? const Duration(milliseconds: 1)
               : HomeSheetMotion.duration,
+        ),
+      );
+    });
+  }
+
+  /// APPLEBAR 1.1: the one bar top changed (the system bar measured, or it
+  /// failed back to today's bar). The sheet's stops follow; a sheet resting
+  /// at its low stop is re-seated at the new one at once.
+  void _onBarTopChanged() {
+    if (!mounted) return;
+    final oldLow = _lowSeen;
+    // ignore: invalid_use_of_protected_member
+    setState(() {});
+    _reseatLowFrom(oldLow);
+  }
+
+  /// Moves a sheet resting at [oldLow] to today's low stop (1 ms).
+  void _reseatLowFrom(double oldLow) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_homeSheetController.hasClient) return;
+      if (_destinationSheetOpen) return;
+      final offset = _homeSheetController.metrics?.offset;
+      if (offset == null || (offset - oldLow).abs() > 1.5) return;
+      if ((offset - _sheetMinPixels).abs() <= 0.5) return;
+      unawaited(
+        _homeSheetController.animateTo(
+          SheetOffset.absolute(_sheetMinPixels),
+          duration: const Duration(milliseconds: 1),
         ),
       );
     });
@@ -209,6 +237,7 @@ extension _HomeSheetMechanics on _HomeState {
   void _syncHomeSheetState() {
     if (!mounted || !_homeSheetController.hasClient) return;
     final offset = _homeSheetController.metrics?.offset;
+
     if (offset == null) return;
 
     _scheduleSettleCheck();
@@ -216,7 +245,8 @@ extension _HomeSheetMechanics on _HomeState {
     // Home sheet v3e (Fable on step 1): "open" (the white wash, back
     // lowers it) is above the old stop 2, so the middle stop and full are
     // both open (unchanged by the 3 stops).
-    final expanded = offset > _sheetMidPixels + ResSize.h * 8;
+    // APPLEBAR 1.3: with 2 stops, open = above the down stop.
+    final expanded = offset > _sheetMinPixels + ResSize.h * 8;
     if (expanded != _destinationSheetOpen) {
       // ignore: invalid_use_of_protected_member
       setState(() => _destinationSheetOpen = expanded);

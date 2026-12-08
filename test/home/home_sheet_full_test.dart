@@ -25,6 +25,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() {
+    // No promotion row left from an earlier test (it would sit above
+    // Where to? at the down stop and move the down stop).
+    AppScope.instance.promotion.value = null;
     SharedPreferences.setMockInitialValues({});
     FindingDriverController.active = null;
     AppScope.instance.ride
@@ -155,17 +158,9 @@ void main() {
       final tops = <double>[sheetTop(tester)];
       expectRect(tester.getRect(capsuleFinder), capsule, 'stop 1');
       expectCardClear(tester, capsule, top, 'stop 1');
-      // 3 rests (owner 2026-12-07): low, the 312 stop (old stop 3), full.
-      for (var s = 1; s < 2; s++) {
-        await up(tester);
-        tops.add(sheetTop(tester));
-        expectRect(tester.getRect(capsuleFinder), capsule, 'stop ${s + 1}');
-        expectCardClear(tester, capsule, top, 'stop ${s + 1}');
-      }
-      // The 312 stop's exact place is pinned against main in
-      // home_sheet_design_unchanged_test.dart.
-      expect(tops[1], lessThan(tops[0]));
-      // Stop 3 -> full, every frame of the drag and the glide.
+      // APPLEBAR 1.3 (2 stops): from the down stop to full, every frame
+      // of the drag and the glide.
+      expect(tops[0], greaterThan(200));
       final r = tester.getRect(sheetFinder);
       final g = await tester.startGesture(Offset(r.left + 30, r.top + 40));
       final radii = <double>[radius(tester)];
@@ -279,9 +274,7 @@ void main() {
   }
 
   Future<void> toFull(WidgetTester tester) async {
-    for (var s = 0; s < 2; s++) {
-      await up(tester);
-    }
+    await up(tester);
     expect(sheetTop(tester), closeTo(0, 0.01));
   }
 
@@ -313,16 +306,14 @@ void main() {
     await done(tester);
   });
 
-  testWidgets('down from full: a drag lands on stop 3; back and Home go to '
-      'stop 1', (tester) async {
+  testWidgets('down from full: a flick lands on the down stop; back and '
+      'Home go to the down stop', (tester) async {
     await pumpHome(tester, p402, 62, 34);
     final low = sheetTop(tester);
     await up(tester);
-    final stop3 = sheetTop(tester);
-    await up(tester);
     await tester.flingFrom(const Offset(100, 400), const Offset(0, 80), 2000);
     await frames(tester, 15);
-    expect(sheetTop(tester), closeTo(stop3, 0.5));
+    expect(sheetTop(tester), closeTo(low, 0.5));
     await up(tester);
     await tester.binding.handlePopRoute();
     await frames(tester, 15);
@@ -342,7 +333,6 @@ void main() {
   ) async {
     final semantics = tester.ensureSemantics();
     await pumpHome(tester, p402, 62, 34);
-    await up(tester);
     final stop3 = sheetTop(tester);
     await up(tester);
     final node = tester.getSemantics(
@@ -381,9 +371,8 @@ void main() {
     await done(tester);
   });
 
-  testWidgets('stop 3 <-> full lands within 300 ms', (tester) async {
+  testWidgets('down <-> full lands within 300 ms', (tester) async {
     await pumpHome(tester, p402, 62, 34);
-    await up(tester);
     final stop3 = sheetTop(tester);
     final times = <int>[];
     for (final (dir, target) in [(-1.0, 0.0), (1.0, stop3)]) {
@@ -402,7 +391,7 @@ void main() {
       await frames(tester, 10);
     }
     // ignore: avoid_print
-    print('LANDING stop3->full ${times[0]} ms, full->stop3 ${times[1]} ms');
+    print('LANDING down->full ${times[0]} ms, full->down ${times[1]} ms');
     expect(times.every((t) => t <= 300), isTrue, reason: '$times');
     await done(tester);
   });
