@@ -120,6 +120,10 @@ class Home extends StatefulWidget {
   @visibleForTesting
   static double? debugFullSheetPixels;
 
+  /// Tests only: sees (and may replace) each down-stop content measure.
+  @visibleForTesting
+  static double Function(double contentPx)? debugDownMeasure;
+
   @override
   State<Home> createState() => _HomeState();
 }
@@ -172,6 +176,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     midPixels: () => _sheetMidPixels,
     mid2Pixels: () => _sheetMid2Pixels,
     fullPixels: () => _sheetFullPixels,
+    lowPixels: () => _sheetLowPixels,
     // A programmatic move during a held glide wins (Fable, final read).
     beforeMove: () => _glideCaught = false,
     reduceMotion: () => _motionReduced,
@@ -793,6 +798,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// The low stop as of the last build (APPLEBAR 1.1: a sheet resting there
   /// is re-seated when the bar top changes).
   double _lowSeen = 0;
+  double? _lowStopSeen;
 
   /// v3e step 4: how far the page's picture and journey cards shrink to
   /// fit at full (0 largest, 1 smallest), whether the banner row is left out
@@ -838,6 +844,13 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// laid out at the down stop; null until the first measure.
   double? _downContentPx;
 
+  /// HOME-LOW-STOP-TUCK: the column top to the "Where to?" bottom (LOW), and
+  /// the stop the map padding was last settled for.
+  double? _lowContentPx;
+  double? _mapPadStop;
+  int _measureQuiet = 0;
+  ModalRoute<Object?>? _flowRoute;
+
   /// Home sheet v3e step 1: the stop the current gesture began at. Set on
   /// SheetDragStartNotification when the sheet rests on a stop; a finger
   /// that catches a gliding sheet keeps the stop that glide started from.
@@ -853,7 +866,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   int _pointersOnSheet = 0;
 
   /// The low stop a re-seat held back by a finger started from.
-  double? _reseatDeferredFrom;
+  (double, double?)? _reseatDeferredFrom;
 
   bool _hadFirstSeat = false;
 
@@ -952,6 +965,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final fullSheetPixels = Home.debugFullSheetPixels ?? viewportHeight;
     _sheetFullPixels = fullSheetPixels;
     _lowSeen = _sheetMinPixels;
+    _lowStopSeen = _sheetLowPixels;
     // APPLEBAR 1.3: Home rebuilt (saved places, promotion, text size...):
     // the down stop is measured again after this frame.
     _scheduleSheetFit();
@@ -1029,7 +1043,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                           location: _locationCtl,
                                           parked: _mapParked,
                                           padding: EdgeInsets.only(
-                                            bottom: _sheetMinPixels,
+                                            bottom: _mapPadBottom,
                                           ),
                                           initialPosition: _startCamera!,
                                           birthCamera: () {
@@ -1046,30 +1060,32 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               ),
                             ),
                             if (_showRecenterButton && _currentLatLng != null)
-                              Positioned(
-                                right: ResSize.w * 18,
-                                bottom: _sheetMinPixels + ResSize.h * 14,
-                                child: PointerInterceptor(
-                                  child: Tooltip(
-                                    message: context.l10n.homeRecenterMap,
-                                    child: Semantics(
-                                      button: true,
-                                      label: context.l10n.homeRecenterMap,
-                                      child: Material(
-                                        color: Colors.white,
-                                        shape: const CircleBorder(),
-                                        elevation: 8,
-                                        shadowColor: Colors.black26,
-                                        child: InkWell(
-                                          onTap: _recenterOnUser,
-                                          customBorder: const CircleBorder(),
-                                          child: const SizedBox(
-                                            width: 48,
-                                            height: 48,
-                                            child: Icon(
-                                              Icons.near_me_outlined,
-                                              color: _premiumInk,
-                                              size: 22,
+                              _followSheet(
+                                (bottom) => Positioned(
+                                  right: ResSize.w * 18,
+                                  bottom: bottom + ResSize.h * 14,
+                                  child: PointerInterceptor(
+                                    child: Tooltip(
+                                      message: context.l10n.homeRecenterMap,
+                                      child: Semantics(
+                                        button: true,
+                                        label: context.l10n.homeRecenterMap,
+                                        child: Material(
+                                          color: Colors.white,
+                                          shape: const CircleBorder(),
+                                          elevation: 8,
+                                          shadowColor: Colors.black26,
+                                          child: InkWell(
+                                            onTap: _recenterOnUser,
+                                            customBorder: const CircleBorder(),
+                                            child: const SizedBox(
+                                              width: 48,
+                                              height: 48,
+                                              child: Icon(
+                                                Icons.near_me_outlined,
+                                                color: _premiumInk,
+                                                size: 22,
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -1078,11 +1094,13 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                   ),
                                 ),
                               ),
-                            HomeLocationNotice(
-                              location: _locationCtl,
-                              bottom: _sheetMinPixels,
-                              onRetry: _detectCurrentAddress,
-                              onPrecise: _turnOnPreciseLocation,
+                            _followSheet(
+                              (bottom) => HomeLocationNotice(
+                                location: _locationCtl,
+                                bottom: bottom,
+                                onRetry: _detectCurrentAddress,
+                                onPrecise: _turnOnPreciseLocation,
+                              ),
                             ),
                             if (_destinationSheetOpen)
                               Positioned.fill(

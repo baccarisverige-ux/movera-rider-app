@@ -19,19 +19,22 @@ class HomeSheetController {
     required double Function() midPixels,
     double Function()? mid2Pixels,
     double Function()? fullPixels,
+    double? Function()? lowPixels,
     this.beforeMove,
     this.reduceMotion,
   }) : _controller = controller,
        _minPixels = minPixels,
        _midPixels = midPixels,
        _mid2Pixels = mid2Pixels,
-       _fullPixels = fullPixels;
+       _fullPixels = fullPixels,
+       _lowPixels = lowPixels;
 
   final SheetController _controller;
   final double Function() _minPixels;
   final double Function() _midPixels;
   final double Function()? _mid2Pixels;
   final double Function()? _fullPixels;
+  final double? Function()? _lowPixels;
 
   /// Called before every programmatic move (v3e: it ends a held glide, so
   /// the move wins).
@@ -44,10 +47,17 @@ class HomeSheetController {
   /// The sheet's rests. APPLEBAR 1.3 (owner 2026-12-08, "Only 2 stops"):
   /// the down stop (sized from its content) and full. Without a full
   /// height (older callers) the middle stop is the top rest.
+  ///
+  /// HOME-LOW-STOP-TUCK (owner 2026-12-08): plus the LOW stop below it
+  /// (grab line + "Where to?"), when Home has measured one lower than the
+  /// down stop. The down stop is the MIDDLE one; [close] goes there.
   List<double> get stops => [
+    if (_low case final low? when low < _minPixels() - 1.5) low,
     _minPixels(),
     if (_fullPixels != null) _fullPixels() else _midPixels(),
   ];
+
+  double? get _low => _lowPixels?.call();
 
   /// Unused since the 2 stops (kept under Rule 21): #766's three rests,
   /// low, the high stop (top about 312 pt) and full.
