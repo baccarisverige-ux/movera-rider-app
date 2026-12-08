@@ -17,6 +17,7 @@ void main() {
     midPixels: () => 400,
     mid2Pixels: () => 500,
     fullPixels: () => 700,
+    lowPixels: () => 200,
   );
 
   test('the rests are three: LOW below the down stop, MIDDLE (= today\'s '

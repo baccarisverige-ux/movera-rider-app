@@ -30,6 +30,13 @@ extension _HomeCollapsedSheet on _HomeState {
     // APPLEBAR 1.3: the promotion row shows at the down stop and fades out
     // on the way to full.
     final ticketVisible = 1 - Curves.easeOutCubic.transform(toFull);
+    // HOME-LOW-STOP-TUCK (owner 2026-12-08): between MIDDLE and LOW the row
+    // and the Plan ahead card move up behind "Where to?" 1:1 with the
+    // sheet, clipped at its bottom edge.
+    final low = _sheetLowPixels;
+    final tuckRoom = low == null ? 0.0 : _sheetMinPixels - low;
+    final tuck = (_sheetMinPixels - sheetHeight).clamp(0.0, tuckRoom);
+    final tucked = tuckRoom > 0 && tuck >= tuckRoom - 0.5;
     // UI-4: the toggle handle's target is 12 px taller than the 32 px it
     // used to be; half comes out of the padding above, half out of the gap.
     //   (handleLift = math.min(6.0, ResSize.h * 11), used below.)
@@ -89,7 +96,7 @@ extension _HomeCollapsedSheet on _HomeState {
                     // Fable (TestFlight 48037822004): never at the short
                     // stop, where the content end is the pills' own bottom
                     // (the card below is clipped whole, nothing is cut).
-                    final fadeShare = _downShort && toFull < 1
+                    final fadeShare = _downShort && toFull < 1 || tuck > 0
                         ? 0.0
                         : (_downCapped && toFull < 1) || _contentOverflows
                         ? 1.0
@@ -162,43 +169,53 @@ extension _HomeCollapsedSheet on _HomeState {
                                   ),
                                 ),
                               whereToCard,
-                              IgnorePointer(
-                                ignoring: sheetProgress < 0.92,
-                                child: Align(
-                                  alignment: Alignment.topCenter,
-                                  heightFactor: sheetProgress,
-                                  child: KeyedSubtree(
-                                    key: _fitSavedKey,
-                                    child: KeyedSubtree(
-                                      key: const ValueKey(
-                                        'home-saved-places-row',
-                                      ),
-                                      child: savedPlacesContent(placesReveal),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              IgnorePointer(
-                                ignoring: detailProgress < 0.92,
-                                child: Align(
-                                  alignment: Alignment.topCenter,
-                                  heightFactor: detailProgress,
-                                  child: Opacity(
-                                    opacity: detailReveal,
-                                    child: Transform.translate(
-                                      offset: Offset(
-                                        0,
-                                        12 * (1 - detailReveal),
-                                      ),
-                                      child: Padding(
-                                        key: _fitDetailKey,
-                                        padding: EdgeInsets.only(
-                                          top: HomeSheetLayout.sectionGap,
+                              _Tuck(
+                                tuck: tuck,
+                                hidden: tucked,
+                                child: Column(
+                                  children: [
+                                    IgnorePointer(
+                                      ignoring: sheetProgress < 0.92,
+                                      child: Align(
+                                        alignment: Alignment.topCenter,
+                                        heightFactor: sheetProgress,
+                                        child: KeyedSubtree(
+                                          key: _fitSavedKey,
+                                          child: KeyedSubtree(
+                                            key: const ValueKey(
+                                              'home-saved-places-row',
+                                            ),
+                                            child: savedPlacesContent(
+                                              placesReveal,
+                                            ),
+                                          ),
                                         ),
-                                        child: detailContent,
                                       ),
                                     ),
-                                  ),
+                                    IgnorePointer(
+                                      ignoring: detailProgress < 0.92,
+                                      child: Align(
+                                        alignment: Alignment.topCenter,
+                                        heightFactor: detailProgress,
+                                        child: Opacity(
+                                          opacity: detailReveal,
+                                          child: Transform.translate(
+                                            offset: Offset(
+                                              0,
+                                              12 * (1 - detailReveal),
+                                            ),
+                                            child: Padding(
+                                              key: _fitDetailKey,
+                                              padding: EdgeInsets.only(
+                                                top: HomeSheetLayout.sectionGap,
+                                              ),
+                                              child: detailContent,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
@@ -283,6 +300,19 @@ extension _HomeSheetFitting on _HomeState {
 
     final card = heightOf(_whereToCardKey);
     if (card == 0) return;
+    // STEP 1 (Fable, APPLEBAR GO): no measure while Home is covered,
+    // offstage or under a route in transition.
+    if (!_homeMeasurable) {
+      // And the frame after: the route's last transition frame.
+      _measureQuiet = 2;
+      return;
+    }
+    if (_measureQuiet > 0) {
+      _measureQuiet--;
+      _scheduleSheetFit();
+      return;
+    }
+    _measureLowStop();
     _measureDownStop();
     final media = MediaQuery.of(context);
     final inset = media.padding.bottom;
@@ -343,6 +373,55 @@ extension _HomeSheetFitting on _HomeState {
 }
 
 extension _HomeDownStop on _HomeState {
+  /// Home is on screen, current and still: no route above it or sliding
+  /// over it, not covered by the tab layer or the menu, tickers on.
+  bool get _homeMeasurable {
+    if (_routeFlowOpen ||
+        _homeCovered.value ||
+        !TickerMode.valuesOf(context).enabled) {
+      return false;
+    }
+    final flow = _flowRoute;
+    if (flow != null) {
+      final status = flow.animation?.status;
+      if (flow.isActive ||
+          (status != null && status != AnimationStatus.dismissed)) {
+        return false;
+      }
+      _flowRoute = null;
+    }
+    final route = ModalRoute.of(context);
+    if (route == null) return true;
+    if (!route.isCurrent) return false;
+    final status = route.secondaryAnimation?.status;
+    return status == null || status == AnimationStatus.dismissed;
+  }
+
+  /// HOME-LOW-STOP-TUCK: LOW is the column top to the "Where to?" bottom
+  /// (with the promotion row above it), read while the promotion row is
+  /// fully shown (at or below MIDDLE). "Where to?" never moves inside the
+  /// sheet between LOW and MIDDLE, so the read holds at both. A change
+  /// re-seats a sheet resting at LOW at the new LOW.
+  void _measureLowStop() {
+    final column = _fitColumnKey.currentContext?.findRenderObject();
+    final where = _whereToCardKey.currentContext?.findRenderObject();
+    if (column is! RenderBox || where is! RenderBox) return;
+    if (!column.hasSize || !where.hasSize || !column.attached) return;
+    final offset = _homeSheetController.hasClient
+        ? _homeSheetController.metrics?.offset
+        : null;
+    if (offset != null && offset > _sheetMinPixels + 1.5) return;
+    final end = where
+        .localToGlobal(Offset(0, where.size.height), ancestor: column)
+        .dy;
+    final old = _lowContentPx;
+    if (old != null && (old - end).abs() < 0.5) return;
+    final oldLowStop = _sheetLowPixels;
+    // ignore: invalid_use_of_protected_member
+    setState(() => _lowContentPx = end);
+    _reseatLowFrom(_sheetMinPixels, oldLowStop);
+  }
+
   /// APPLEBAR 1.3: the content column's top to the Plan ahead card's
   /// bottom, read while the sheet rests at (or before the first seat, is
   /// launched at) the down stop, where the promotion row is fully shown and
@@ -369,6 +448,11 @@ extension _HomeDownStop on _HomeState {
         .localToGlobal(Offset(0, card.size.height), ancestor: column)
         .dy;
     final bottom = Home.debugDownMeasure?.call(laidOut) ?? laidOut;
+    // STEP 1: a measure taller than the screen is bogus (3675 pt seen on
+    // 393x852 as the Schedule flow closed): rejected.
+    if (_downUncappedPixels(bottom) > MediaQuery.sizeOf(context).height) {
+      return;
+    }
     final saved = _fitSavedKey.currentContext?.findRenderObject();
     final chipsBottom = saved is RenderBox && saved.hasSize
         ? saved.localToGlobal(Offset(0, saved.size.height), ancestor: column).dy
@@ -503,4 +587,27 @@ class _ContentAboveBar extends CustomClipper<Rect> {
 
   @override
   bool shouldReclip(_ContentAboveBar oldClipper) => oldClipper.end != end;
+}
+
+/// HOME-LOW-STOP-TUCK: Home/Work/Add and the Plan ahead card, moved up by
+/// [tuck] px and clipped at their own top (the "Where to?" bottom): only
+/// the visible part takes taps; once [hidden] nothing is tappable or read.
+class _Tuck extends StatelessWidget {
+  const _Tuck({required this.tuck, required this.hidden, required this.child});
+
+  final double tuck;
+  final bool hidden;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    key: const ValueKey('home-sheet-tuck-clip'),
+    child: IgnorePointer(
+      ignoring: hidden,
+      child: ExcludeSemantics(
+        excluding: hidden,
+        child: Transform.translate(offset: Offset(0, -tuck), child: child),
+      ),
+    ),
+  );
 }

@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
@@ -16,6 +19,7 @@ import 'package:movera_rider/features/home/presentation/widgets/home_location_no
 import 'package:movera_rider/features/home/presentation/widgets/home_map_layer.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
 import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
+import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
 import 'package:movera_rider/features/promotions/presentation/promotion_ticket.dart';
 import 'package:movera_rider/features/saved_places/domain/saved_place.dart';
@@ -52,6 +56,11 @@ void main() {
   final sheet = find.byKey(const ValueKey('home-sheet-surface'));
   final whereTo = find.byKey(const ValueKey('home-where-to'));
   final row = find.byKey(const ValueKey('home-saved-places-row'));
+  // The visible "Where to?" card (its border included).
+  final whereCard = find.descendant(
+    of: sheet,
+    matching: find.byType(WhereToCard),
+  );
   final bar = find.byKey(const ValueKey('home-tab-bar-surface'));
 
   Size size = const Size(393, 852);
@@ -113,7 +122,7 @@ void main() {
 
   Future<void> done(WidgetTester t) async {
     await t.pumpWidget(const SizedBox.shrink());
-    await t.pump(const Duration(seconds: 2));
+    await t.pump(const Duration(seconds: 30));
     debugDefaultTargetPlatformOverride = null;
   }
 
@@ -123,7 +132,7 @@ void main() {
   /// LOW's sheet top: "Where to?" ends 12 pt above the bar top, the sheet
   /// keeping the same gap above "Where to?" as at MIDDLE.
   double lowTop(WidgetTester t, double middleTop, double whereToGap) =>
-      barTop() - 12 - t.getRect(whereTo).height - whereToGap;
+      barTop() - 12 - t.getRect(whereCard).height - whereToGap;
 
   Offset grab(WidgetTester t) {
     final r = t.getRect(sheet);
@@ -165,11 +174,11 @@ void main() {
           'to?" bottom = bar top - 12 (±0.6)', (t) async {
         await pumpHome(t, at: s, bottom: b, simBar: sim);
         final middle = top(t);
-        final gap = t.getRect(whereTo).top - middle;
+        final gap = t.getRect(whereCard).top - middle;
         await toLow(t);
         expect(top(t), greaterThan(middle + 20), reason: 'below MIDDLE');
         expect(
-          t.getRect(whereTo).bottom,
+          t.getRect(whereCard).bottom,
           closeTo(barTop() - 12, 0.6),
           reason: 'LOW: Where to ends 12 pt above the bar top',
         );
@@ -189,15 +198,18 @@ void main() {
     await pumpHome(t);
     await toLow(t);
     final plainTop = top(t);
-    expect(t.getRect(whereTo).bottom, closeTo(barTop() - 12, 0.6));
+    expect(t.getRect(whereCard).bottom, closeTo(barTop() - 12, 0.6));
     await done(t);
     await pumpHome(t, promo: true);
     await toLow(t);
-    expect(t.getRect(whereTo).bottom, closeTo(barTop() - 12, 0.6));
+    expect(t.getRect(whereCard).bottom, closeTo(barTop() - 12, 0.6));
     expect(top(t), lessThan(plainTop - 20), reason: 'taller by the row');
     final ticket = find.byType(PromotionTicket);
     expect(ticket, findsOneWidget);
-    expect(t.getRect(ticket).bottom, lessThanOrEqualTo(t.getRect(whereTo).top));
+    expect(
+      t.getRect(ticket).bottom,
+      lessThanOrEqualTo(t.getRect(whereCard).top),
+    );
     expect(t.getRect(ticket).top, greaterThan(top(t)), reason: 'in the sheet');
     expect(ticket.hitTestable(), findsOneWidget, reason: 'tappable at LOW');
     await done(t);
@@ -205,11 +217,11 @@ void main() {
     // and to Where to), read at launch (MIDDLE) before any LOW exists.
     await pumpHome(t, promo: true);
     final middleTicket = t.getRect(ticket).top - top(t);
-    final middleWhere = t.getRect(whereTo).top - t.getRect(ticket).bottom;
+    final middleWhere = t.getRect(whereCard).top - t.getRect(ticket).bottom;
     await toLow(t);
     expect(t.getRect(ticket).top - top(t), closeTo(middleTicket, 0.5));
     expect(
-      t.getRect(whereTo).top - t.getRect(ticket).bottom,
+      t.getRect(whereCard).top - t.getRect(ticket).bottom,
       closeTo(middleWhere, 0.5),
     );
     await fling(t, -80);
@@ -245,7 +257,7 @@ void main() {
     final rowRect = t.getRect(row);
     expect(
       rowRect.bottom,
-      lessThanOrEqualTo(t.getRect(whereTo).bottom + 0.5),
+      lessThanOrEqualTo(t.getRect(whereCard).bottom + 0.5),
       reason: 'tucked behind Where to',
     );
     handle.dispose();
@@ -258,7 +270,7 @@ void main() {
       'the Where to bottom; a tap on its clipped half does nothing', (t) async {
     await pumpHome(t);
     final middle = top(t);
-    final whereGap = t.getRect(whereTo).top - middle;
+    final whereGap = t.getRect(whereCard).top - middle;
     final rowGap = t.getRect(row).top - middle;
     await toLow(t);
     final low = top(t);
@@ -272,11 +284,11 @@ void main() {
       await t.pump(const Duration(milliseconds: 16));
     }
     expect(top(t), closeTo(middle + d / 2, 1.5));
-    expect(t.getRect(whereTo).top - top(t), closeTo(whereGap, 0.5));
+    expect(t.getRect(whereCard).top - top(t), closeTo(whereGap, 0.5));
     expect(t.getRect(row).top - top(t), closeTo(rowGap - d / 2, 1.5));
     final clip = find.byKey(const ValueKey('home-sheet-tuck-clip'));
     expect(clip, findsOneWidget, reason: 'the tuck clip');
-    expect(t.getRect(clip).top, closeTo(t.getRect(whereTo).bottom, 0.6));
+    expect(t.getRect(clip).top, closeTo(t.getRect(whereCard).bottom, 0.6));
     await g.up();
     await frames(t, 30);
     await done(t);
@@ -294,7 +306,7 @@ void main() {
     );
     expect(button, findsOneWidget);
     final b = t.getRect(button);
-    final whereBottom = t.getRect(whereTo).bottom;
+    final whereBottom = t.getRect(whereCard).bottom;
     await toLow(t);
     final d = top(t) - middle;
     await fling(t, -80);
@@ -311,12 +323,24 @@ void main() {
     }
     final edge = t.getRect(find.byKey(const ValueKey('home-sheet-tuck-clip')));
     expect(edge.top, closeTo(b.center.dy, 1.5));
-    await t.tapAt(Offset(b.center.dx, b.top + 2));
-    await frames(t, 30);
-    expect(find.byType(RoutePickerPage), findsNothing, reason: 'clipped half');
-    await t.tapAt(Offset(b.center.dx, b.bottom - 2));
-    await frames(t, 60);
-    expect(find.byType(RoutePickerPage), findsOneWidget, reason: 'visible');
+    // The finger holding the sheet owns any second pointer (the drag
+    // accepts it), so the card's hit test is read directly: a point hits
+    // the card when the card's render box is on its hit path.
+    final cardBox = t.renderObject(find.byType(AdvanceBookingCard));
+    bool hitsCard(Offset p) => t
+        .hitTestOnBinding(p)
+        .path
+        .any((e) => identical(e.target, cardBox));
+    expect(
+      hitsCard(Offset(b.center.dx, b.top + 2)),
+      isFalse,
+      reason: 'the clipped half takes no tap',
+    );
+    expect(
+      hitsCard(Offset(b.center.dx, b.bottom - 2)),
+      isTrue,
+      reason: 'the visible half still takes the tap',
+    );
     await g.up();
     await frames(t, 30);
     await done(t);
@@ -375,7 +399,7 @@ void main() {
     final middle = top(t);
     await fling(t, 80, from: t.getCenter(bar) - const Offset(0, 0));
     expect(top(t), greaterThan(middle + 20));
-    expect(t.getRect(whereTo).bottom, closeTo(barTop() - 12, 0.6));
+    expect(t.getRect(whereCard).bottom, closeTo(barTop() - 12, 0.6));
     await done(t);
   });
 
@@ -385,13 +409,28 @@ void main() {
     final middle = top(t);
     await toLow(t);
     expect(top(t), greaterThan(middle + 20), reason: 'resting at LOW');
+    final lowTop0 = top(t);
     await t.flingFrom(grab(t), const Offset(0, -80), 2000);
     await t.pump(const Duration(milliseconds: 30));
     final g = await t.startGesture(grab(t));
+    await t.pump(const Duration(milliseconds: 16));
+    final caught = top(t);
     await frames(t, 5);
+    expect(top(t), closeTo(caught, 0.5), reason: 'held');
     await g.up();
     await frames(t, 40);
-    expect(top(t), closeTo(middle, 0.6));
+    // The release keeps the one-stop rule from LOW: the nearer of LOW and
+    // MIDDLE, never FULL.
+    expect(top(t), greaterThan(1), reason: 'never FULL');
+    expect(
+      [middle, lowTop0].any((y) => (top(t) - y).abs() <= 0.6),
+      isTrue,
+      reason: 'LOW or MIDDLE: ${top(t)}',
+    );
+    final nearer = (caught - middle).abs() < (caught - lowTop0).abs()
+        ? middle
+        : lowTop0;
+    expect(top(t), closeTo(nearer, 0.6), reason: 'the nearer stop');
     await done(t);
   });
 
@@ -414,7 +453,7 @@ void main() {
     await g.up();
     await frames(t, 30);
     expect(top(t), closeTo(before - rise, 0.6), reason: 'by the difference');
-    expect(t.getRect(whereTo).bottom, closeTo(barTop() - 12, 0.6));
+    expect(t.getRect(whereCard).bottom, closeTo(barTop() - 12, 0.6));
     await done(t);
   });
 
@@ -434,7 +473,7 @@ void main() {
     );
     await frames(t, 30);
     expect(find.byType(PromotionTicket), findsOneWidget);
-    expect(t.getRect(whereTo).bottom, closeTo(barTop() - 12, 0.6));
+    expect(t.getRect(whereCard).bottom, closeTo(barTop() - 12, 0.6));
     await t.runAsync(
       () => AppScope.instance.savedPlaces.save(
         const PlaceShortcut(
@@ -445,7 +484,7 @@ void main() {
       ),
     );
     await frames(t, 30);
-    expect(t.getRect(whereTo).bottom, closeTo(barTop() - 12, 0.6));
+    expect(t.getRect(whereCard).bottom, closeTo(barTop() - 12, 0.6));
     expect(top(t), greaterThan(middle + 20), reason: 'never MIDDLE');
     await done(t);
   });
@@ -464,7 +503,7 @@ void main() {
     addTearDown(() => Home.debugDownMeasure = null);
     final g = await t.startGesture(grab(t));
     for (var k = 1; k <= 10; k++) {
-      await g.moveBy(const Offset(0, 8));
+      await g.moveBy(const Offset(0, 50));
       await t.pump(const Duration(milliseconds: 16));
       away = top(t) > middle + 1.5;
     }
@@ -489,7 +528,15 @@ void main() {
   testWidgets('g. the map padding changes only when the sheet settles: '
       'LOW at LOW, never during the drag; the location notice follows the '
       'live sheet top between LOW and MIDDLE', (t) async {
+    // A located rider who panned the map away: the recenter button shows.
+    final original = GeolocatorPlatform.instance;
+    GeolocatorPlatform.instance = _Gps();
+    addTearDown(() => GeolocatorPlatform.instance = original);
     await pumpHome(t);
+    t.widget<CustomGoogleMap>(find.byType(CustomGoogleMap)).onCameraMove!(
+      const CameraPosition(target: LatLng(59.40, 18.20), zoom: 15),
+    );
+    await frames(t, 5);
     double pad() => t
         .widget<HomeMapLayer>(find.byType(HomeMapLayer, skipOffstage: false))
         .padding
@@ -568,7 +615,7 @@ void main() {
   ) async {
     await pumpHome(t, reduceMotion: true);
     await toLow(t);
-    expect(t.getRect(whereTo).bottom, closeTo(barTop() - 12, 0.6));
+    expect(t.getRect(whereCard).bottom, closeTo(barTop() - 12, 0.6));
     expect(row.hitTestable(), findsNothing);
     await done(t);
   });
@@ -585,7 +632,7 @@ void main() {
         final middle = top(t);
         await toLow(t);
         expect(top(t), greaterThan(middle + 10));
-        expect(t.getRect(whereTo).bottom, closeTo(barTop() - 12, 0.6));
+        expect(t.getRect(whereCard).bottom, closeTo(barTop() - 12, 0.6));
         expect(t.takeException(), isNull);
         await done(t);
       });
@@ -620,7 +667,7 @@ void main() {
         case 'tab':
           await t.tap(find.text('Payment').last);
           await frames(t, 40);
-          await t.tap(find.text('Home').last);
+          await t.tap(find.descendant(of: bar, matching: find.text('Home')));
           await frames(t, 40);
           expect(top(t), closeTo(low, 0.6), reason: 'a tab keeps LOW');
           expect(row.hitTestable(), findsNothing);
@@ -655,7 +702,7 @@ void main() {
       'Where to, nothing clipped by the tuck', (t) async {
     await pumpHome(t);
     expect(row.hitTestable(), findsOneWidget);
-    final w = t.getRect(whereTo);
+    final w = t.getRect(whereCard);
     expect(t.getRect(row).top, greaterThanOrEqualTo(w.bottom - 0.5));
     final clip = t.renderObject<RenderClipRect>(
       find.byKey(const ValueKey('home-sheet-content-clip')),
@@ -663,4 +710,44 @@ void main() {
     expect(clip.hasSize, isTrue);
     await done(t);
   });
+}
+
+class _Gps extends GeolocatorPlatform {
+  Position get _p => Position(
+    latitude: 59.3293,
+    longitude: 18.0686,
+    timestamp: DateTime(2026, 12, 8),
+    accuracy: 4,
+    altitude: 0,
+    altitudeAccuracy: 0,
+    heading: 0,
+    headingAccuracy: 0,
+    speed: 0,
+    speedAccuracy: 0,
+  );
+
+  @override
+  Future<bool> isLocationServiceEnabled() async => true;
+
+  @override
+  Future<LocationPermission> checkPermission() async =>
+      LocationPermission.whileInUse;
+
+  @override
+  Future<LocationPermission> requestPermission() async =>
+      LocationPermission.whileInUse;
+
+  @override
+  Future<Position?> getLastKnownPosition({
+    bool forceLocationManager = false,
+  }) async => _p;
+
+  @override
+  Future<Position> getCurrentPosition({
+    LocationSettings? locationSettings,
+  }) async => _p;
+
+  @override
+  Stream<Position> getPositionStream({LocationSettings? locationSettings}) =>
+      const Stream<Position>.empty();
 }
