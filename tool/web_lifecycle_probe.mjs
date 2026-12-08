@@ -456,7 +456,10 @@ async function typeDestination(text) {
 // The screens' controls, by position on a 390x844 viewport (there is no
 // semantics tree in a release build). Kept in one place to recalibrate.
 const UI = {
-  whereTo: [190, 708],
+  // APPLEBAR (PR #770): the down stop now shows the whole Plan ahead card,
+  // so Where to? sits at y 438; 708 is now that card's Schedule a ride
+  // button (the probe opened the Schedule flow and never reached Finding).
+  whereTo: [190, 438],
   destinationField: [200, 145],
   firstSuggestion: [200, 220],
   next: [195, 804],
