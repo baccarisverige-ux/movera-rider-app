@@ -325,12 +325,6 @@ final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelega
       let item = UITabBarItem(title: label, image: image, selectedImage: selectedImage)
       item.tag = i
       item.accessibilityLabel = label
-      // Fix (a): the glass paints unselected items near-black unless told:
-      // today's grey for the normal title, systemBlue for the selected.
-      if let ink = args["unselectedTitleInk"] as? Int {
-        item.setTitleTextAttributes([.foregroundColor: Self.color(ink)], for: .normal)
-        item.setTitleTextAttributes([.foregroundColor: UIColor.systemBlue], for: .selected)
-      }
       items.append(item)
     }
     let previous = bar.selectedItem?.tag

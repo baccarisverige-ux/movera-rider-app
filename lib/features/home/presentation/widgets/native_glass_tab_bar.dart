@@ -168,28 +168,13 @@ class NativeGlassTabBar extends StatefulWidget {
 
   /// One SVG drawn square at [px] pixels, as a PNG (what UIKit gets).
   @visibleForTesting
-  /// With [color], every visible pixel is painted in that colour (fix (a):
-  /// today's grey, baked, because the glass paints unselected templates
-  /// near-black).
-  static Future<Uint8List> debugDrawSvg(
-    String asset,
-    int px, {
-    Color? color,
-  }) async {
+  static Future<Uint8List> debugDrawSvg(String asset, int px) async {
     final info = await vg.loadPicture(SvgAssetLoader(asset), null);
     final scale = px / info.size.longestSide;
     final rec = ui.PictureRecorder();
-    final c = Canvas(rec);
-    if (color != null) {
-      c.saveLayer(
-        Rect.fromLTWH(0, 0, px.toDouble(), px.toDouble()),
-        Paint()..colorFilter = ColorFilter.mode(color, BlendMode.srcIn),
-      );
-    }
-    c
+    Canvas(rec)
       ..scale(scale)
       ..drawPicture(info.picture);
-    if (color != null) c.restore();
     info.picture.dispose();
     final img = await rec.endRecording().toImage(px, px);
     final png = await img.toByteData(format: ui.ImageByteFormat.png);
@@ -311,11 +296,7 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
     const px = 66; // 22 pt at 3x.
     final icons = <Uint8List>[
       for (final e in widget.entries)
-        await NativeGlassTabBar.debugDrawSvg(
-          e.iconAsset,
-          px,
-          color: e.tintIcon ? NativeGlassTabBar.unselectedInk : null,
-        ),
+        await NativeGlassTabBar.debugDrawSvg(e.iconAsset, px),
     ];
     // Icons v2: a selected picture per tab that has one (an empty entry:
     // UIKit uses the normal picture, Account as on 4be92469).
@@ -356,12 +337,9 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
     // are all templates; otherwise as on 4be92469, per entry: today's
     // outlines are templates (systemBlue under the bubble, grey elsewhere),
     // Account keeps its own blue picture (tintIcon false).
-    // Fix (a): the SVG normal pictures are baked (today's grey, Account its
-    // own blue) and sent as originals; the C5 v2 assets stay templates.
-    'template': [for (final _ in widget.entries) widget.nativeIcons != null],
-    // Fix (a): the unselected titles in today's grey, per item (public
-    // UITabBarItem.setTitleTextAttributes), the selected ones systemBlue.
-    'unselectedTitleInk': NativeGlassTabBar.unselectedInk.toARGB32(),
+    'template': [
+      for (final e in widget.entries) widget.nativeIcons != null || e.tintIcon,
+    ],
     if (selected != null) 'selectedIcons': selected,
     // C5 v2 selected pictures are several colours: baked (locked to
     // light). Icons v2 pictures are one colour: templates, systemBlue.

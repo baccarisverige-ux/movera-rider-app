@@ -56,33 +56,6 @@ void main() {
     }
   }
 
-  testWidgets('fix (a): a normal picture drawn in grey has only today\'s '
-      'grey among its visible pixels', (t) async {
-    final png = (await t.runAsync(
-      () => NativeGlassTabBar.debugDrawSvg(
-        AppAssets.solarHome,
-        66,
-        color: NativeGlassTabBar.unselectedInk,
-      ),
-    ))!;
-    final img = (await t.runAsync(() async {
-      final codec = await ui.instantiateImageCodec(png);
-      return (await codec.getNextFrame()).image;
-    }))!;
-    final bytes = (await t.runAsync(
-      () => img.toByteData(format: ui.ImageByteFormat.rawStraightRgba),
-    ))!;
-    final grey = NativeGlassTabBar.unselectedInk.toARGB32() & 0xFFFFFF;
-    for (var i = 0; i < bytes.lengthInBytes ~/ 4; i++) {
-      if (bytes.getUint8(i * 4 + 3) < 200) continue;
-      for (final shift in [16, 8, 0]) {
-        final got = bytes.getUint8(i * 4 + (2 - shift ~/ 8));
-        expect((got - ((grey >> shift) & 0xFF)).abs(), lessThanOrEqualTo(2));
-      }
-    }
-    img.dispose();
-  });
-
   testWidgets('selected pictures sent as systemBlue templates; Account has '
       'none (4be92469)', (t) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
@@ -122,10 +95,7 @@ void main() {
     final p =
         t.widget<UiKitView>(find.byType(UiKitView)).creationParams
             as Map<String, Object?>;
-    // Fix (a): the glass paints unselected templates near-black, so the
-    // normal pictures are baked in today's grey (originals).
-    expect(p['template'], [false, false]);
-    expect(p['unselectedTitleInk'], NativeGlassTabBar.unselectedInk.toARGB32());
+    expect(p['template'], [true, false]);
     final sel = p['selectedIcons']! as List;
     expect(sel, hasLength(2));
     expect((sel[0] as Uint8List).isNotEmpty, isTrue);

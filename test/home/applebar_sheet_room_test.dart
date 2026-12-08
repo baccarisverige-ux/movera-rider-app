@@ -545,10 +545,7 @@ void main() {
     final p =
         t.widget<UiKitView>(find.byType(UiKitView)).creationParams
             as Map<String, Object?>;
-    // Fix (a): the glass paints unselected templates near-black, so the
-    // normal pictures are baked in today's grey (originals).
-    expect(p['template'], [false, false]);
-    expect(p['unselectedTitleInk'], NativeGlassTabBar.unselectedInk.toARGB32());
+    expect(p['template'], [true, false]);
     expect(p.containsKey('selectedIcons'), isFalse);
     expect(p['selectedInkSystemBlue'], isTrue);
     expect(p['selectedInk'], 0xFF007AFF);
