@@ -170,3 +170,52 @@ class _RenderPassThroughBox extends RenderProxyBox {
     return passThrough ? false : hit;
   }
 }
+
+/// APPLEBAR 1.4: the white below the bar's top line. It takes every touch
+/// (opaque) except inside the bar's slot ([side] from each edge, down to
+/// [barBottom] above the screen bottom), where the bar already passes its
+/// drags to the sheet (condition L).
+class _WhiteBelowBar extends SingleChildRenderObjectWidget {
+  const _WhiteBelowBar({
+    super.key,
+    required this.side,
+    required this.barBottom,
+    super.child,
+  });
+
+  final double side;
+  final double barBottom;
+
+  @override
+  _RenderWhiteBelowBar createRenderObject(BuildContext context) =>
+      _RenderWhiteBelowBar(side, barBottom);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderWhiteBelowBar renderObject,
+  ) {
+    renderObject
+      ..side = side
+      ..barBottom = barBottom;
+  }
+}
+
+class _RenderWhiteBelowBar extends RenderProxyBox {
+  _RenderWhiteBelowBar(this.side, this.barBottom);
+
+  double side;
+  double barBottom;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (!size.contains(position)) return false;
+    final inBar =
+        position.dx >= side &&
+        position.dx <= size.width - side &&
+        position.dy <= size.height - barBottom;
+    if (inBar) return false;
+    result.add(BoxHitTestEntry(this, position));
+    return true;
+  }
+}

@@ -164,6 +164,85 @@ void main() {
     }
   }
 
+  for (final measured in const [false, true]) {
+    testWidgets('1.4 white from the bar top down, full width, takes the taps '
+        'beside the bar; not on Payment or Account '
+        '(${measured ? 'system bar top' : 'today\'s bar'})', (t) async {
+      const size = Size(402, 874), inset = 34.0;
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      t.view.physicalSize = size;
+      t.view.devicePixelRatio = 1;
+      t.view.padding = const FakeViewPadding(bottom: inset);
+      t.view.viewPadding = const FakeViewPadding(bottom: inset);
+      addTearDown(t.view.reset);
+      try {
+        await t.pumpWidget(
+          MoveraScreenUtilInit(
+            builder: (_, __) => MaterialApp(
+              navigatorKey: moveraNavigatorKey,
+              home: const Home(),
+            ),
+          ),
+        );
+        if (measured) {
+          NativeGlassTabBar.barTop.value = HomeSheetScroll.barGap(inset) + 77;
+        }
+        for (var i = 0; i < 10; i++) {
+          await t.pump(const Duration(milliseconds: 100));
+        }
+        final white = find.byKey(const ValueKey('home-bar-white'));
+        final r = t.getRect(white);
+        final barTop = size.height - HomeSheetScroll.barTopFromBottom(inset);
+        expect(r.top, closeTo(barTop, 0.01));
+        expect(r.bottom, size.height);
+        expect(r.left, 0);
+        expect(r.right, size.width);
+        // Beside the bar and below it: the white takes the tap.
+        for (final p in [
+          Offset(4, barTop + 10),
+          Offset(size.width - 4, barTop + 10),
+          Offset(size.width / 2, size.height - 4),
+        ]) {
+          final hits = t
+              .hitTestOnBinding(p)
+              .path
+              .map((e) => e.target)
+              .toList();
+          expect(hits, contains(t.renderObject(white)), reason: '$p');
+          expect(
+            hits,
+            isNot(
+              contains(
+                t.renderObject(
+                  find.byKey(const ValueKey('home-sheet-surface')),
+                ),
+              ),
+            ),
+            reason: '$p: the sheet below gets nothing',
+          );
+        }
+        for (final tab in ['Payment', 'Account']) {
+          await t.tap(
+            find
+                .descendant(
+                  of: find.byKey(const ValueKey('home-tab-bar-surface')),
+                  matching: find.text(tab),
+                )
+                .first,
+          );
+          for (var i = 0; i < 10; i++) {
+            await t.pump(const Duration(milliseconds: 100));
+          }
+          expect(white, findsNothing, reason: tab);
+        }
+      } finally {
+        await t.pumpWidget(const SizedBox.shrink());
+        await t.pump(const Duration(seconds: 2));
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+  }
+
   testWidgets('C5 v2: every icon is a template (Account too); selected '
       'systemBlue, others today\'s grey', (t) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;

@@ -1294,6 +1294,47 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                     ],
                   ),
                 ),
+                // APPLEBAR 1.4 (owner 2026-12-08): solid white from the bar's
+                // visible top line down to the screen bottom, full width, in
+                // the sheet's own white, behind the bar (the 12 pt gap above
+                // it is the sheet's own white too). Only on Home while the
+                // sheet is there: the tab pages cover it on Payment and
+                // Account, and it is not built there or during a route flow
+                // (a bare map). It takes every touch, so the hidden part of
+                // the sheet never reacts; only inside the bar's own slot a
+                // vertical drag still reaches the sheet (condition L: a drag
+                // from the bar moves the sheet; the content there is clipped
+                // above the bar, so only the sheet itself can react).
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: _tab,
+                    builder: (context, tab, _) =>
+                        ValueListenableBuilder<double?>(
+                          valueListenable: NativeGlassTabBar.barTop,
+                          builder: (context, _, _) {
+                            if (tab != HomeTabs.home || _routeFlowOpen) {
+                              return const SizedBox.shrink();
+                            }
+                            final inset = MediaQuery.paddingOf(
+                              context,
+                            ).bottom;
+                            return _WhiteBelowBar(
+                              key: const ValueKey('home-bar-white'),
+                              side: ResSize.w * 30,
+                              barBottom: HomeSheetScroll.barGap(inset),
+                              child: SizedBox(
+                                width: double.infinity,
+                                height: HomeSheetScroll.barTopFromBottom(inset),
+                                child: const ColoredBox(color: Colors.white),
+                              ),
+                            );
+                          },
+                        ),
+                  ),
+                ),
                 HomeTabLayer(
                   tab: _tab,
                   onSelect: _selectTab,
