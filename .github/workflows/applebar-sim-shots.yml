@@ -144,10 +144,13 @@ jobs:
               if [ -n "$dir" ]; then
                 for f in "$dir"/tmp/applebar_shot_*; do
                   [ -e "$f" ] || continue
+                  [ -e "$f" ] || continue
                   s="${f##*/applebar_shot_}"
                   case " $seen " in *" $s "*) ;; *)
                     sleep 1
                     xcrun simctl io "$udid" screenshot "shots/$tag-$s.png" && echo "shot $tag $s ($name)"
+                    # The test holds this state until the picture is taken.
+                    echo ok > "$dir/tmp/applebar_ack_$s"
                     seen="$seen $s";;
                   esac
                 done
@@ -156,7 +159,7 @@ jobs:
             done
             kill $lp 2>/dev/null || true
             echo "== $tag ($name) numbers =="
-            grep -E 'APPLEBAR_(SUPPORTED|NUMBERS|DONE)|EXIT' "$log" || true; echo '-- flutter log tail --'; grep -vE '^\s*$' "$log" | tail -40
+            grep -E 'APPLEBAR_(SUPPORTED|NUMBERS|ACK|DONE)|EXIT' "$log" || true; echo '-- flutter log tail --'; grep -vE '^\s*$' "$log" | tail -40
             echo "== $tag native log =="
             grep -E 'APPLEBAR|glass tab bar' "shots/$tag-native.log" | tail -20 || true
             echo "== $tag Runner log tail =="; grep -v '^\s*$' "shots/$tag-native.log" | tail -60 || true

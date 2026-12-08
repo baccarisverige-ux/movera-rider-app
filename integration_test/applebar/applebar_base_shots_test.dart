@@ -61,9 +61,17 @@ class ApplebarGeo extends GeolocatorPlatform {
 /// own tmp folder (the workflow polls it; the test's printed log reaches
 /// the runner only at the end).
 Future<void> applebarMark(String name) async {
-  await File(
-    '${Directory.systemTemp.path}/applebar_shot_$name',
-  ).writeAsString(name);
+  final tmp = Directory.systemTemp.path;
+  await File('$tmp/applebar_shot_$name').writeAsString(name);
+  // Hold this state until the workflow has taken the picture (it writes
+  // applebar_ack_<name> back), at most 90 s.
+  final ack = File('$tmp/applebar_ack_$name');
+  final end = DateTime.now().add(const Duration(seconds: 90));
+  while (!ack.existsSync() && DateTime.now().isBefore(end)) {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+  }
+  // ignore: avoid_print
+  print('APPLEBAR_ACK $name ${ack.existsSync()}');
 }
 
 Future<void> applebarWait(WidgetTester t, int ms) async {
@@ -136,7 +144,7 @@ void main() {
         // ignore: avoid_print
         print('APPLEBAR_SHOT $name');
         await applebarMark(name);
-        await applebarWait(t, 8000);
+        await applebarWait(t, 1000);
       },
     );
     // ignore: avoid_print
