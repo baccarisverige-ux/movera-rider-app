@@ -1329,10 +1329,16 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               return const SizedBox.shrink();
                             }
                             final inset = MediaQuery.paddingOf(context).bottom;
+                            final whiteTop =
+                                MediaQuery.sizeOf(context).height -
+                                HomeSheetScroll.barTopFromBottom(inset);
                             return _WhiteBelowBar(
                               key: const ValueKey('home-bar-white'),
                               side: ResSize.w * 30,
                               barBottom: HomeSheetScroll.barGap(inset),
+                              glass: NativeGlassTabBar.glassRect.value?.shift(
+                                Offset(0, -whiteTop),
+                              ),
                               child: SizedBox(
                                 width: double.infinity,
                                 height: HomeSheetScroll.barTopFromBottom(inset),

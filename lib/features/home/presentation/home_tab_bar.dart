@@ -206,15 +206,20 @@ class _WhiteBelowBar extends SingleChildRenderObjectWidget {
     super.key,
     required this.side,
     required this.barBottom,
+    this.glass,
     super.child,
   });
 
   final double side;
   final double barBottom;
 
+  /// Fable fix 5: the measured glass rect in this box's own coordinates;
+  /// when set, the touch hole is no wider than it.
+  final Rect? glass;
+
   @override
   _RenderWhiteBelowBar createRenderObject(BuildContext context) =>
-      _RenderWhiteBelowBar(side, barBottom);
+      _RenderWhiteBelowBar(side, barBottom, glass);
 
   @override
   void updateRenderObject(
@@ -223,23 +228,27 @@ class _WhiteBelowBar extends SingleChildRenderObjectWidget {
   ) {
     renderObject
       ..side = side
-      ..barBottom = barBottom;
+      ..barBottom = barBottom
+      ..glass = glass;
   }
 }
 
 class _RenderWhiteBelowBar extends RenderProxyBox {
-  _RenderWhiteBelowBar(this.side, this.barBottom);
+  _RenderWhiteBelowBar(this.side, this.barBottom, this.glass);
 
   double side;
   double barBottom;
+  Rect? glass;
 
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
     if (!size.contains(position)) return false;
-    final inBar =
-        position.dx >= side &&
-        position.dx <= size.width - side &&
-        position.dy <= size.height - barBottom;
+    final g = glass;
+    final inBar = g != null
+        ? g.contains(position)
+        : position.dx >= side &&
+              position.dx <= size.width - side &&
+              position.dy <= size.height - barBottom;
     if (inBar) return false;
     result.add(BoxHitTestEntry(this, position));
     return true;

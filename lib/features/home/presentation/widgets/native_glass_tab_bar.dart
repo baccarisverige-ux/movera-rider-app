@@ -66,6 +66,10 @@ class NativeGlassTabBar extends StatefulWidget {
   /// own touches (APPLEBAR 1.2).
   static const double uiTabBarHeight = 83;
 
+  /// Fable fix 5: the measured glass rect in window (= Flutter screen)
+  /// coordinates; null without a measure or without a found glass.
+  static final ValueNotifier<Rect?> glassRect = ValueNotifier<Rect?>(null);
+
   /// Fable fix 4: the bar frame height the view reported ("barH"); null
   /// before the first measure.
   static final ValueNotifier<double?> measuredBarHeight =
@@ -93,6 +97,7 @@ class NativeGlassTabBar extends StatefulWidget {
     _failedThisSession = false;
     barTop.value = null;
     measuredBarHeight.value = null;
+    glassRect.value = null;
   }
 
   /// APPLEBAR 1.1, the one bar top: the system bar's visible (glass) top,
@@ -102,6 +107,18 @@ class NativeGlassTabBar extends StatefulWidget {
   /// [HomeSheetScroll.barTopFromBottom] uses today's bar's own top. The
   /// sheet, the tab pages and the white box listen to it.
   static final ValueNotifier<double?> barTop = ValueNotifier<double?>(null);
+
+  /// The glass rect of one native measure, when the glass was found.
+  @visibleForTesting
+  static Rect? glassRectFrom(Object? m) {
+    if (m is! Map || m['glassFound'] != 1.0) return null;
+    double? v(String k) => (m[k] as num?)?.toDouble();
+    final x = v('glassX'), y = v('glassY'), w = v('glassW'), h = v('glassH');
+    if (x == null || y == null || w == null || h == null || w <= 0) {
+      return null;
+    }
+    return Rect.fromLTWH(x, y, w, h);
+  }
 
   /// Reads one native measure (window coordinates) into [barTop]'s value.
   @visibleForTesting
@@ -208,6 +225,7 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
     NativeGlassTabBar._failedThisSession = true;
     NativeGlassTabBar.barTop.value = null;
     NativeGlassTabBar.measuredBarHeight.value = null;
+    NativeGlassTabBar.glassRect.value = null;
     setState(() => _failed = true);
   }
 
@@ -217,6 +235,7 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
     if (!mounted || _failed) return;
     final top = NativeGlassTabBar.barTopFrom(m);
     if (top == null) return;
+    NativeGlassTabBar.glassRect.value = NativeGlassTabBar.glassRectFrom(m);
     NativeGlassTabBar.barTop.value = top;
     final h = m is Map ? (m['barH'] as num?)?.toDouble() : null;
     if (h != null && h > 0) NativeGlassTabBar.measuredBarHeight.value = h;
@@ -261,6 +280,7 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
     if (_ready) {
       NativeGlassTabBar.barTop.value = null;
       NativeGlassTabBar.measuredBarHeight.value = null;
+      NativeGlassTabBar.glassRect.value = null;
     }
     super.dispose();
   }
