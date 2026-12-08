@@ -62,6 +62,9 @@ extension _HomeSheetMechanics on _HomeState {
     // ignore: invalid_use_of_protected_member
     setState(() => _promotion = AppScope.instance.promotion.active);
     if (!wasLow) return;
+    // HOME-LOW-STOP-TUCK (PLAN OK 1): a sheet at LOW stays at LOW; the LOW
+    // measure re-seats it at the new LOW (_measureLowStop).
+    if (offset < _sheetMinPixels - 1.5) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_homeSheetController.hasClient) return;
       if (_destinationSheetOpen) return;
@@ -83,9 +86,10 @@ extension _HomeSheetMechanics on _HomeState {
   void _onBarTopChanged() {
     if (!mounted) return;
     final oldLow = _lowSeen;
+    final oldLowStop = _lowStopSeen;
     // ignore: invalid_use_of_protected_member
     setState(() {});
-    _reseatLowFrom(oldLow);
+    _reseatLowFrom(oldLow, oldLowStop);
   }
 
   /// A finger left the sheet: a re-seat held back while it was down runs.
@@ -93,21 +97,38 @@ extension _HomeSheetMechanics on _HomeState {
     final from = _reseatDeferredFrom;
     if (_pointersOnSheet > 0 || from == null) return;
     _reseatDeferredFrom = null;
-    _reseatLowFrom(from);
+    _reseatLowFrom(from.$1, from.$2);
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   /// Moves a sheet resting at [oldLow] to today's low stop (1 ms).
-  void _reseatLowFrom(double oldLow) {
+  /// HOME-LOW-STOP-TUCK (PLAN OK 1): one resting at [oldLowStop] (LOW) goes
+  /// to the new LOW, never MIDDLE.
+  void _reseatLowFrom(double oldLow, [double? oldLowStop]) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_homeSheetController.hasClient) return;
       if (_destinationSheetOpen) return;
       // Fable item 7: never move a sheet under a finger (a late system bar
       // measure); the re-seat waits for the finger to lift.
       if (_sheetFingerDown || _pointersOnSheet > 0) {
-        _reseatDeferredFrom ??= oldLow;
+        _reseatDeferredFrom ??= (oldLow, oldLowStop);
         return;
       }
       final offset = _homeSheetController.metrics?.offset;
+      final low = _sheetLowPixels;
+      if (offset != null &&
+          oldLowStop != null &&
+          low != null &&
+          (offset - oldLowStop).abs() <= 1.5) {
+        if ((offset - low).abs() <= 0.5) return;
+        unawaited(
+          _homeSheetController.animateTo(
+            SheetOffset.absolute(low),
+            duration: const Duration(milliseconds: 1),
+          ),
+        );
+        return;
+      }
       if (offset == null || (offset - oldLow).abs() > 1.5) return;
       if ((offset - _sheetMinPixels).abs() <= 0.5) return;
       unawaited(
@@ -134,6 +155,12 @@ extension _HomeSheetMechanics on _HomeState {
         // At rest: the gesture is over, so a programmatic move (animateTo
         // ends with a release at zero speed) snaps from where it lands.
         _gestureOrigin = null;
+        // HOME-LOW-STOP-TUCK: the camera padding follows the settled stop.
+        final pad = snap < _sheetMinPixels - 1.5 ? snap : null;
+        if (pad != _mapPadStop) {
+          // ignore: invalid_use_of_protected_member
+          setState(() => _mapPadStop = pad);
+        }
       }
       final last = _lastSettledSnap;
       if (last != null && (last - snap).abs() < 1.5) return;
@@ -283,6 +310,10 @@ extension _HomeSheetMechanics on _HomeState {
       // ignore: invalid_use_of_protected_member
       setState(() => _destinationSheetOpen = false);
     }
+    // HOME-LOW-STOP-TUCK (PLAN OK 1): a tab keeps LOW; a closing route
+    // flow lifts LOW to MIDDLE itself (_runRouteFlow).
+    final offset = _homeSheetController.metrics?.offset;
+    if (offset != null && offset < _sheetMinPixels - 1.5) return;
     _sheetCtl.close();
   }
 

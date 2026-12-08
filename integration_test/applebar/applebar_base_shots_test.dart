@@ -75,7 +75,11 @@ Future<void> applebarMark(String name, {String Function()? state}) async {
   // waits up to 6 min and fails if no picture was taken (D: no wrong shot
   // is ever kept silently).
   final ack = File('$tmp/applebar_ack_$name');
-  final end = at.add(const Duration(minutes: 6));
+  // HOME-LOW-STOP-TUCK (Fable): the SE runner takes minutes per picture;
+  // a small phone waits up to 12 min (a wait on the runner, not a check).
+  final view = WidgetsBinding.instance.platformDispatcher.views.first;
+  final small = view.physicalSize.height / view.devicePixelRatio < 700;
+  final end = at.add(Duration(minutes: small ? 12 : 6));
   while (!ack.existsSync() && DateTime.now().isBefore(end)) {
     await Future<void>.delayed(const Duration(milliseconds: 300));
   }

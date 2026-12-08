@@ -654,15 +654,16 @@ extension _HomeRouteFlow on _HomeState {
           keepScheduledAt: keepScheduledAt,
         ),
       );
-      draft = await Navigator.of(context).push<Map<String, dynamic>>(
-        fromBar
-            ? WhereToSlideTransition(
-                page,
-                startFraction: _barTopFraction(),
-                barInset: _barInset(),
-              )
-            : BottomToTopTransition(page),
-      );
+      final PageRoute<Map<String, dynamic>> route = fromBar
+          ? WhereToSlideTransition(
+              page,
+              startFraction: _barTopFraction(),
+              barInset: _barInset(),
+            )
+          : BottomToTopTransition(page);
+      // STEP 1: Home measures nothing until this route has fully left.
+      _flowRoute = route;
+      draft = await Navigator.of(context).push<Map<String, dynamic>>(route);
     } finally {
       if (ownsCapture) routeCapture.stop();
     }

@@ -32,7 +32,14 @@ extension _HomeRoutes on _HomeState {
       await GuestRiderDraft.instance.bookingFlow(flow);
     } finally {
       _routeFlowOpen = false;
+      // STEP 1: no down-stop measure until the flow's route has left.
+      _measureQuiet = 2;
       if (mounted) {
+        // HOME-LOW-STOP-TUCK (PLAN OK 1): a flow closes to MIDDLE.
+        final offset = _homeSheetController.metrics?.offset;
+        if (offset != null && offset < _sheetMinPixels - 1.5) {
+          _sheetCtl.close();
+        }
         _resetPickupLabel();
         // A flow that ended without opening another screen (Plan your ride
         // closed) gives Home its map back now, not after the grace above.
