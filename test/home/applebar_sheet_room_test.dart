@@ -67,13 +67,14 @@ void main() {
         closeTo(
           HomeSheetScroll.barGap(inset) +
               HomeSheetScroll.appleBarHeight +
-              ResSize.h * 2,
+              HomeSheetScroll.appleBarClear,
           1e-9,
         ),
       );
       final grow =
-          HomeSheetScroll.appleBarHeight -
-          ResSize.h * HomeSheetScroll.barVisible;
+          HomeSheetScroll.appleBarHeight +
+          HomeSheetScroll.appleBarClear -
+          ResSize.h * (HomeSheetScroll.barVisible + 2);
       expect(HomeSheetScroll.barRise(inset) - riseOld, closeTo(grow, 1e-9));
       // ignore: avoid_print
       print(
@@ -122,11 +123,18 @@ void main() {
           final end = clip
               .localToGlobal(Offset(0, clip.clipper!.getClip(clip.size).bottom))
               .dy;
-          expect(end, lessThanOrEqualTo(barTop + 0.01), reason: stop);
-          expect(end, closeTo(barTop - 2 * ResSize.h, 0.5), reason: stop);
+          // Owner: a clear 12 pt between the bar top and the content.
+          expect(end, closeTo(barTop - 12, 0.01), reason: stop);
           if (stop == 'down') {
             final card = t.getRect(find.byKey(const ValueKey('home-where-to')));
-            expect(card.bottom, lessThanOrEqualTo(end), reason: stop);
+            expect(barTop - card.bottom, greaterThanOrEqualTo(12 - 0.01));
+            // ignore: avoid_print
+            print(
+              'APPLEBAR $size down: Where to? bottom '
+              '${card.bottom.toStringAsFixed(2)}, bar top '
+              '${barTop.toStringAsFixed(2)}, gap '
+              '${(barTop - card.bottom).toStringAsFixed(2)}',
+            );
           }
           await t.tap(find.bySemanticsLabel('Toggle home panel').first);
           for (var i = 0; i < 15; i++) {

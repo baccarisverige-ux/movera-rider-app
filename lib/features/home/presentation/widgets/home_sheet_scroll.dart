@@ -26,7 +26,9 @@ class HomeSheetScroll extends StatelessWidget {
   /// APPLEBAR (owner: keep the first bar, adjust only the sheet): plus how
   /// much taller Apple's bar is than today's, so the sheet sits above it.
   static double barRise(double inset) =>
-      barGap(inset) - ResSize.h * 31 + ResSize.h * (barVisibleNow - barVisible);
+      barGap(inset) -
+      ResSize.h * 31 +
+      ResSize.h * (barRoomNow - (barVisible + 2));
 
   /// The pill's visible height (62 pt laid out, drawn at 84%).
   static const double barVisible = 62 * 0.84;
@@ -43,13 +45,23 @@ class HomeSheetScroll extends StatelessWidget {
   static double get barVisibleNow =>
       NativeGlassTabBar.supported ? appleBarHeight / ResSize.h : barVisible;
 
+  /// Owner 2026-12-07: a clear 12 pt between Apple's bar top and the sheet's
+  /// last content (Where to? when down, the last row at middle and full).
+  static const double appleBarClear = 12;
+
+  /// The one bar rule, in design units: the bar's height plus the clear
+  /// space above it (Apple's bar: 83 + 12 pt; today's pill: 52.08 + 2).
+  static double get barRoomNow => NativeGlassTabBar.supported
+      ? (appleBarHeight + appleBarClear) / ResSize.h
+      : barVisible + 2;
+
   /// The soft fade at the bottom of the sheet's content.
   static const double fade = 16;
 
   /// Where the sheet's content ends, measured up from the screen bottom:
   /// 2 pt above the pill's visible top.
   static double contentEndFromBottom(double inset) =>
-      barGap(inset) + ResSize.h * (barVisibleNow + 2);
+      barGap(inset) + ResSize.h * barRoomNow;
 
   static double navClearance(double inset) =>
       contentEndFromBottom(inset) + ResSize.h * fade - inset;
