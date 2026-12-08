@@ -270,8 +270,11 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
     super.dispose();
   }
 
-  /// The pictures sent to UIKit: the C5 v2 assets ([nativeIcons]) for this
-  /// screen's pixel ratio, else the SVG icons drawn at 3x.
+  /// The pictures sent to UIKit. Home sends no [nativeIcons] (owner
+  /// 2026-12-08, icons v2): each entry's SVG outline drawn at 3x, plus its
+  /// one-colour selected picture ([LiquidGlassNavEntry.selectedIconAsset])
+  /// when it has one. The C5 v2 asset path ([nativeIcons]) is kept unused
+  /// (Rule 21).
   Future<void> _buildParams() async {
     final names = widget.nativeIcons;
     if (names != null) {
