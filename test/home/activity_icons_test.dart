@@ -63,4 +63,76 @@ void main() {
     ).allMatches(svg).map((m) => m.group(1)!.toUpperCase()).toSet();
     expect(hex, {blue});
   });
+
+  Future<(ByteData, int)> draw(WidgetTester t, String a, int size) async {
+    final png = (await t.runAsync(
+      () => NativeGlassTabBar.debugDrawSvg(a, size),
+    ))!;
+    final img = (await t.runAsync(() async {
+      final codec = await ui.instantiateImageCodec(png);
+      return (await codec.getNextFrame()).image;
+    }))!;
+    final bytes = (await t.runAsync(
+      () => img.toByteData(format: ui.ImageByteFormat.rawStraightRgba),
+    ))!;
+    final w = img.width;
+    img.dispose();
+    return (bytes, w);
+  }
+
+  // Fable 5: the 3 thin lines stay 3 separate lines at 1x, 2x and 3x.
+  for (final a in [AppAssets.solarActivity, AppAssets.solarActivitySelected]) {
+    for (final scale in [1, 2, 3]) {
+      testWidgets('3 sharp separate lines: $a @${scale}x', (t) async {
+        final (bytes, w) = await draw(t, a, 22 * scale);
+        final x = (w * 12.9 / 24).floor();
+        var runs = 0;
+        var inRun = false;
+        for (var y = (w * 10 / 24).floor(); y < (w * 19.5 / 24).ceil(); y++) {
+          final on = bytes.getUint8((y * w + x) * 4 + 3) >= 128;
+          if (on && !inRun) runs++;
+          inRun = on;
+        }
+        expect(runs, 3, reason: '$a @${scale}x');
+      });
+    }
+  }
+
+  // Fable 6: the Account picture (sent as an original, the same picture
+  // selected and unselected) is drawn in exactly the tab blue.
+  for (final scale in [1, 2, 3]) {
+    testWidgets('Account picture pixels are the tab blue @${scale}x', (
+      t,
+    ) async {
+      final (bytes, _) = await draw(t, AppAssets.navAccountBlue, 22 * scale);
+      final blue = NativeGlassTabBar.selectedInk.toARGB32() & 0xFFFFFF;
+      var visible = 0;
+      for (var i = 0; i < bytes.lengthInBytes ~/ 4; i++) {
+        if (bytes.getUint8(i * 4 + 3) < 128) continue;
+        visible++;
+        final rgb = bytes.getUint32(i * 4, Endian.big) >> 8;
+        for (final shift in [16, 8, 0]) {
+          final d = ((rgb >> shift) & 0xFF) - ((blue >> shift) & 0xFF);
+          expect(d.abs(), lessThanOrEqualTo(2), reason: rgb.toRadixString(16));
+        }
+      }
+      expect(visible, greaterThan(0));
+    });
+  }
+
+  // Fable 6: the Account picture is used by the tab bar only, so its new
+  // blue changes nothing else.
+  test('nav_account_blue is used only by Home\'s tab bar', () {
+    final users = <String>[];
+    for (final f in Directory('lib').listSync(recursive: true)) {
+      if (f is! File || !f.path.endsWith('.dart')) continue;
+      if (f.path.endsWith('appassets.dart')) continue;
+      final src = f.readAsStringSync();
+      if (src.contains('navAccountBlue') ||
+          src.contains('nav_account_blue')) {
+        users.add(f.path);
+      }
+    }
+    expect(users, ['lib/features/home/presentation/home_tab_bar.dart']);
+  });
 }

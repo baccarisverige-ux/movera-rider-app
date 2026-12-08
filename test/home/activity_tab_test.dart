@@ -10,6 +10,7 @@ import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/core/location/location_repository.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/core/observability/crash_breadcrumbs.dart';
+import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/history/presentation/ride_history.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
@@ -172,19 +173,60 @@ void main() {
     await done(t);
   });
 
-  testWidgets('Book a ride on Activity goes Home, Home is not popped', (
-    t,
-  ) async {
+  double sheetTop(WidgetTester t) => t
+      .getRect(
+        find.byKey(const ValueKey('home-sheet-surface'), skipOffstage: false),
+      )
+      .top;
+
+  // Fable 2: "Book a ride" pushed from the menu pops with
+  // startBookingResult and the menu's opener runs Where to
+  // (_handleDestinationTap). On Activity the same flow runs.
+  testWidgets('Book a ride on Activity: Home, then Where to; closing lands '
+      'on Home, no Activity bubble, sheet at MIDDLE', (t) async {
     await pumpHome(t);
+    final middle = sheetTop(t);
     await t.tap(inBar('Activity'));
     await t.pump();
     await frames(t, 40);
     await t.tap(find.text('Book a ride'));
     await t.pump();
-    await frames(t, 40);
+    await frames(t, 60);
+    expect(find.byType(RoutePickerPage), findsOneWidget);
     expect(find.byType(Home, skipOffstage: false), findsOneWidget);
-    expect(bar(t).selectedIndex, HomeTabs.home);
     expect(routes.events.where((e) => e.startsWith('pop')), isEmpty);
+    await moveraNavigatorKey.currentState!.maybePop();
+    await t.pump();
+    await frames(t, 60);
+    expect(find.byType(RoutePickerPage), findsNothing);
+    expect(bar(t).selectedIndex, HomeTabs.home);
+    expect(find.byType(RideHistory, skipOffstage: false), findsNothing);
+    expect(sheetTop(t), closeTo(middle, 0.6));
+    await done(t);
+  });
+
+  // Fable 4: a notification / the menu can push Rides over Activity.
+  testWidgets('Rides pushed over Activity: both live, closing it returns to '
+      'Activity unchanged', (t) async {
+    await pumpHome(t);
+    await t.tap(inBar('Activity'));
+    await t.pump();
+    await frames(t, 40);
+    moveraNavigatorKey.currentState!.push(
+      MaterialPageRoute<void>(builder: (_) => rideHistoryScreen()),
+    );
+    await t.pump();
+    await frames(t, 60);
+    expect(find.byType(RideHistory, skipOffstage: false), findsNWidgets(2));
+    expect(find.byTooltip('Back'), findsOneWidget, reason: 'pushed copy');
+    expect(t.takeException(), isNull);
+    await t.tap(find.byTooltip('Back'));
+    await t.pump();
+    await frames(t, 60);
+    expect(t.takeException(), isNull);
+    expect(find.byType(RideHistory), findsOneWidget);
+    expect(bar(t).selectedIndex, HomeTabs.activity);
+    expect(find.text('No completed rides yet'), findsOneWidget);
     await done(t);
   });
 }

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/features/home/presentation/widgets/rider_tab_scope.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/features/safety/presentation/ride_check_trip_entry.dart';
 import 'package:movera_rider/features/history/application/on_demand_history_controller.dart';
@@ -230,6 +231,21 @@ class _RideHistoryState extends State<RideHistory> {
     );
   }
 
+  /// ACTIVITY-TAB (Fable 1): centred as today; on Home's tab layer (less
+  /// room, above the bar) it scrolls when it does not fit, so its button
+  /// can always be reached above the bar.
+  Widget _tabFitted(Widget child) {
+    if (RiderTabScope.maybeOf(context) == null) return Center(child: child);
+    return LayoutBuilder(
+      builder: (context, c) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: c.maxHeight),
+          child: Center(child: child),
+        ),
+      ),
+    );
+  }
+
   TextStyle _text(
     double size, {
     FontWeight weight = FontWeight.w400,
@@ -369,11 +385,22 @@ class _RideHistoryState extends State<RideHistory> {
           ),
           const Divider(height: 1, color: _line),
           Expanded(
-            child: _tab == 0
-                ? _upcoming()
-                : _tab == 1
-                ? _completedList()
-                : _cancelledList(),
+            // ACTIVITY-TAB (Fable 1): on Home's tab layer the lists and the
+            // empty states end above the bar (the layer gives the bar room
+            // as the bottom padding); pushed from the menu, full height as
+            // today.
+            child: Padding(
+              padding: EdgeInsets.only(
+                bottom: RiderTabScope.maybeOf(context) == null
+                    ? 0
+                    : MediaQuery.paddingOf(context).bottom,
+              ),
+              child: _tab == 0
+                  ? _upcoming()
+                  : _tab == 1
+                  ? _completedList()
+                  : _cancelledList(),
+            ),
           ),
         ],
       ),
@@ -588,8 +615,8 @@ class _RideHistoryState extends State<RideHistory> {
       );
     }
     if (reservations.isEmpty && _nextCursor == null) {
-      return Center(
-        child: MoveraEmptyState(
+      return _tabFitted(
+        MoveraEmptyState(
           icon: completed ? Icons.route_outlined : Icons.event_busy_outlined,
           title: completed
               ? context.l10n.noCompletedRides
