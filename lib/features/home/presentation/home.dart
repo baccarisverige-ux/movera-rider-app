@@ -801,6 +801,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// Fable fix 1: px taken off the plan-ahead picture so the whole card
   /// fits at the down stop under the 65 % cap (0 when it fits).
   double _downPictureCut = 0;
+
+  /// The cut seen on the last frame, applied only when the next frame at
+  /// the down stop asks for the same.
+  double? _downCutPending;
   bool _hideBanners = false;
   bool _contentOverflows = false;
   bool _fitScheduled = false;

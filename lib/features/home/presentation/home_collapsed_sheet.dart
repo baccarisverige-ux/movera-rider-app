@@ -346,56 +346,76 @@ extension _HomeDownStop on _HomeState {
     final offset = _homeSheetController.hasClient
         ? _homeSheetController.metrics?.offset
         : null;
-    if (offset != null && (offset - _sheetMinPixels).abs() > 1.5) return;
+    if (offset != null && (offset - _sheetMinPixels).abs() > 1.5) {
+      _downCutPending = null;
+      return;
+    }
     final bottom = card
         .localToGlobal(Offset(0, card.size.height), ancestor: column)
         .dy;
+    final old = _downContentPx;
+    if (old == null || (old - bottom).abs() >= 0.5) {
+      final oldLow = _sheetMinPixels;
+      // ignore: invalid_use_of_protected_member
+      setState(() => _downContentPx = bottom);
+      _reseatLowFrom(oldLow);
+    }
     // Fable fix 1: over the 65 % cap, the picture gives up the difference
     // first (down to its floor); with room again, it grows back. The card
-    // height is linear in the picture, so one step lands on the fit.
+    // height is linear in the picture, so one step lands on the fit. When
+    // even the smallest picture cannot show the whole card, or on a screen
+    // under 812 pt (375x667, 320x568), the picture stays as today and the
+    // card is cut at the cap: the owner decides that case.
     final over = _downUncappedPixels(bottom) - _downCapPixels;
-    final double cut = (_downPictureCut + over).clamp(
-      0.0,
-      math.max(0.0, HomeSheetFit.maxPictureCut(_fitShrink)),
-    );
-    if ((cut - _downPictureCut).abs() >= 0.5) {
-      final oldLow = _sheetMinPixels;
-      final delta = cut - _downPictureCut;
-      // ignore: invalid_use_of_protected_member
-      setState(() {
-        _downPictureCut = cut;
-        _downContentPx = bottom - delta;
-      });
-      AppLog.info(
-        'home.sheet_down.picture_cut',
-        extra: {
-          'screen':
-              '${MediaQuery.sizeOf(context).width.round()}x'
-              '${MediaQuery.sizeOf(context).height.round()}',
-          'cutPt': cut.toStringAsFixed(1),
-        },
-      );
-      _reseatLowFrom(oldLow);
+    final want = _downPictureCut + over;
+    // Only on 812 pt tall screens and up (Fable: "375x812 and up"); smaller
+    // phones keep today's picture until the owner decides.
+    final tallEnough = MediaQuery.sizeOf(context).height >= 812;
+    final double cut =
+        tallEnough &&
+            want <= math.max(0.0, HomeSheetFit.maxPictureCut(_fitShrink))
+        ? math.max(0.0, want)
+        : 0.0;
+    if ((cut - _downPictureCut).abs() < 0.5) {
+      _downCutPending = null;
+      if (_downCapped && (old == null || (old - bottom).abs() >= 0.5)) {
+        AppLog.info(
+          'home.sheet_down.capped',
+          extra: {
+            'screen':
+                '${MediaQuery.sizeOf(context).width.round()}x'
+                '${MediaQuery.sizeOf(context).height.round()}',
+            'neededPt': _downUncappedPixels(bottom).round(),
+            'capPt': _downCapPixels.round(),
+            'cutPt': (want - _downPictureCut).round(),
+          },
+        );
+      }
       return;
     }
-    final old = _downContentPx;
-    if (old != null && (old - bottom).abs() < 0.5) return;
-    final oldLow = _sheetMinPixels;
-    // ignore: invalid_use_of_protected_member
-    setState(() => _downContentPx = bottom);
-    if (_downCapped) {
-      AppLog.info(
-        'home.sheet_down.capped',
-        extra: {
-          'screen':
-              '${MediaQuery.sizeOf(context).width.round()}x'
-              '${MediaQuery.sizeOf(context).height.round()}',
-          'neededPt': _downUncappedPixels(bottom).round(),
-          'capPt': _downCapPixels.round(),
-        },
-      );
+    // Only a layout seen on two frames in a row at the down stop changes
+    // the picture: a sheet starting to move (a tap on the toggle lays out
+    // its content for the climb in that frame) never does.
+    final pending = _downCutPending;
+    if (pending == null || (pending - cut).abs() >= 0.5) {
+      _downCutPending = cut;
+      _scheduleSheetFit();
+      return;
     }
-    _reseatLowFrom(oldLow);
+    _downCutPending = null;
+    // ignore: invalid_use_of_protected_member
+    setState(() => _downPictureCut = cut);
+    AppLog.info(
+      'home.sheet_down.picture_cut',
+      extra: {
+        'screen':
+            '${MediaQuery.sizeOf(context).width.round()}x'
+            '${MediaQuery.sizeOf(context).height.round()}',
+        'cutPt': cut.toStringAsFixed(1),
+      },
+    );
+    // The next frame measures the smaller card and re-seats the stop.
+    _scheduleSheetFit();
   }
 }
 
