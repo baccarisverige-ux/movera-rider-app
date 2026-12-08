@@ -807,6 +807,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// The cut seen on the last frame, applied only when the next frame at
   /// the down stop asks for the same.
   double? _downCutPending;
+
+  /// Owner "Hide card on small phones": the down stop ends with Home/Work/
+  /// Add (the card cannot fit whole under the cap).
+  bool _downShort = false;
+  bool? _downShortPending;
+
+  /// Frames left to look again for the down stop while a re-seat lands.
+  int _downRetries = 10;
   bool _hideBanners = false;
   bool _contentOverflows = false;
   bool _fitScheduled = false;

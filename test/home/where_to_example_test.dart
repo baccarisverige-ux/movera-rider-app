@@ -52,6 +52,9 @@ void main() {
       ),
     );
     await frames(tester, 8);
+    // The demo promotion row loads after the first frames; the down stop
+    // takes its shape from it (Fable fix 1 / owner hide-card rule).
+    await frames(tester, 20);
   }
 
   Future<void> tearDownHome(WidgetTester tester) async {

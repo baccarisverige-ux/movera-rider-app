@@ -259,10 +259,15 @@ void main() {
         if (rest == 'down') {
           final sheetTop = rect('sheet').top;
           final plan = rect('plan');
-          if (sheetTop > size.height * 0.35 + 0.5) {
-            expect(plan.bottom, closeTo(visibleTop - 12, 0.6), reason: name);
-          } else {
-            expect(sheetTop, closeTo(size.height * 0.35, 0.6), reason: name);
+          expect(sheetTop, greaterThanOrEqualTo(size.height * 0.35 - 0.6));
+          if ((plan.bottom - (visibleTop - 12)).abs() > 0.6) {
+            // Owner "Hide card on small phones": the short stop, the chips
+            // end 12 pt above the bar and no card shows above it.
+            final row = tester.getRect(
+              find.byKey(const ValueKey('home-saved-places-row')),
+            );
+            expect(row.bottom, closeTo(visibleTop - 12, 0.6));
+            expect(plan.top, greaterThanOrEqualTo(visibleTop - 12 - 0.6));
           }
           // ignore: avoid_print
           print(

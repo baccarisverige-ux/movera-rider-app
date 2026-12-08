@@ -165,7 +165,12 @@ extension _HomeCollapsedSheet on _HomeState {
                                   heightFactor: sheetProgress,
                                   child: KeyedSubtree(
                                     key: _fitSavedKey,
-                                    child: savedPlacesContent(placesReveal),
+                                    child: KeyedSubtree(
+                                      key: const ValueKey(
+                                        'home-saved-places-row',
+                                      ),
+                                      child: savedPlacesContent(placesReveal),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -347,75 +352,98 @@ extension _HomeDownStop on _HomeState {
         ? _homeSheetController.metrics?.offset
         : null;
     if (offset != null && (offset - _sheetMinPixels).abs() > 1.5) {
-      _downCutPending = null;
-      return;
-    }
-    final bottom = card
-        .localToGlobal(Offset(0, card.size.height), ancestor: column)
-        .dy;
-    final old = _downContentPx;
-    if (old == null || (old - bottom).abs() >= 0.5) {
-      final oldLow = _sheetMinPixels;
-      // ignore: invalid_use_of_protected_member
-      setState(() => _downContentPx = bottom);
-      _reseatLowFrom(oldLow);
-    }
-    // Fable fix 1: over the 65 % cap, the picture gives up the difference
-    // first (down to its floor); with room again, it grows back. The card
-    // height is linear in the picture, so one step lands on the fit. When
-    // even the smallest picture cannot show the whole card, or on a screen
-    // under 812 pt (375x667, 320x568), the picture stays as today and the
-    // card is cut at the cap: the owner decides that case.
-    final over = _downUncappedPixels(bottom) - _downCapPixels;
-    final want = _downPictureCut + over;
-    // Only on 812 pt tall screens and up (Fable: "375x812 and up"); smaller
-    // phones keep today's picture until the owner decides.
-    final tallEnough = MediaQuery.sizeOf(context).height >= 812;
-    final double cut =
-        tallEnough &&
-            want <= math.max(0.0, HomeSheetFit.maxPictureCut(_fitShrink))
-        ? math.max(0.0, want)
-        : 0.0;
-    if ((cut - _downPictureCut).abs() < 0.5) {
-      _downCutPending = null;
-      if (_downCapped && (old == null || (old - bottom).abs() >= 0.5)) {
-        AppLog.info(
-          'home.sheet_down.capped',
-          extra: {
-            'screen':
-                '${MediaQuery.sizeOf(context).width.round()}x'
-                '${MediaQuery.sizeOf(context).height.round()}',
-            'neededPt': _downUncappedPixels(bottom).round(),
-            'capPt': _downCapPixels.round(),
-            'cutPt': (want - _downPictureCut).round(),
-          },
-        );
+      // A re-seat to a new stop is on its way (1 ms): look again for a few
+      // frames, so a pending shape is confirmed once the sheet is there.
+      if (_downRetries > 0) {
+        _downRetries--;
+        _scheduleSheetFit();
       }
       return;
     }
-    // Only a layout seen on two frames in a row at the down stop changes
-    // the picture: a sheet starting to move (a tap on the toggle lays out
-    // its content for the climb in that frame) never does.
-    final pending = _downCutPending;
-    if (pending == null || (pending - cut).abs() >= 0.5) {
-      _downCutPending = cut;
+    _downRetries = 10;
+    final bottom = card
+        .localToGlobal(Offset(0, card.size.height), ancestor: column)
+        .dy;
+    final saved = _fitSavedKey.currentContext?.findRenderObject();
+    final chipsBottom = saved is RenderBox && saved.hasSize
+        ? saved.localToGlobal(Offset(0, saved.size.height), ancestor: column).dy
+        : bottom;
+    // The shape (Fable fix 1 + owner "Hide card on small phones", one rule
+    // by fit): the whole card when it fits under the 65 % cap; else the
+    // picture gives up the difference (down to its floor, on 812 pt screens
+    // and up); else the short stop: Where to? + Home/Work/Add (+ the
+    // promotion row), the card hidden below the content end until full.
+    // The card height is linear in the picture, so one step lands on it.
+    final over = _downUncappedPixels(bottom) - _downCapPixels;
+    final want = _downPictureCut + over;
+    final tallEnough = MediaQuery.sizeOf(context).height >= 812;
+    final maxCut = math.max(0.0, HomeSheetFit.maxPictureCut(_fitShrink));
+    final double cut;
+    final bool short;
+    if (want <= 0.5) {
+      (cut, short) = (0.0, false);
+    } else if (tallEnough && want <= maxCut) {
+      (cut, short) = (want, false);
+    } else {
+      (cut, short) = (0.0, true);
+    }
+    final changes = (cut - _downPictureCut).abs() >= 0.5 || short != _downShort;
+    if (changes) {
+      // Only a shape seen on two frames in a row at the down stop is taken:
+      // a sheet starting to move (a tap on the toggle lays out its content
+      // for the climb in that frame) or places and the promotion loading
+      // never flip it.
+      final pending = _downCutPending;
+      final shortPending = _downShortPending;
+      // The first measure decides at once (before the first seat: no
+      // flicker); later changes need two frames that agree.
+      final first = _downContentPx == null;
+      if (!first &&
+          (pending == null ||
+              (pending - cut).abs() >= 0.5 ||
+              shortPending != short)) {
+        _downCutPending = cut;
+        _downShortPending = short;
+        WidgetsBinding.instance.scheduleFrame();
+        _scheduleSheetFit();
+        return;
+      }
+      _downCutPending = null;
+      _downShortPending = null;
+      // ignore: invalid_use_of_protected_member
+      setState(() {
+        _downPictureCut = cut;
+        _downShort = short;
+      });
+      AppLog.info(
+        'home.sheet_down.shape',
+        extra: {
+          'screen':
+              '${MediaQuery.sizeOf(context).width.round()}x'
+              '${MediaQuery.sizeOf(context).height.round()}',
+          'shape': short
+              ? 'short (card hidden until full)'
+              : cut > 0
+              ? 'whole card, picture -${cut.toStringAsFixed(1)} pt'
+              : 'whole card',
+          'neededPt': _downUncappedPixels(bottom - _downPictureCut).round(),
+          'capPt': _downCapPixels.round(),
+        },
+      );
+      // The next frame measures the new layout and re-seats the stop.
       _scheduleSheetFit();
       return;
     }
     _downCutPending = null;
-    // ignore: invalid_use_of_protected_member
-    setState(() => _downPictureCut = cut);
-    AppLog.info(
-      'home.sheet_down.picture_cut',
-      extra: {
-        'screen':
-            '${MediaQuery.sizeOf(context).width.round()}x'
-            '${MediaQuery.sizeOf(context).height.round()}',
-        'cutPt': cut.toStringAsFixed(1),
-      },
-    );
-    // The next frame measures the smaller card and re-seats the stop.
-    _scheduleSheetFit();
+    _downShortPending = null;
+    final end = short ? chipsBottom : bottom;
+    final old = _downContentPx;
+    if (old == null || (old - end).abs() >= 0.5) {
+      final oldLow = _sheetMinPixels;
+      // ignore: invalid_use_of_protected_member
+      setState(() => _downContentPx = end);
+      _reseatLowFrom(oldLow);
+    }
   }
 }
 

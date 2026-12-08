@@ -154,11 +154,17 @@ void main() {
         final card = tester.getRect(find.byType(AdvanceBookingCard).first);
         final end = size.height - HomeSheetScroll.contentEndFromBottom(bottom);
         final capTop = size.height * 0.35;
-        if ((s.top - capTop).abs() > 0.5) {
-          expect(card.bottom, closeTo(end, 0.6), reason: 'down stop');
-          expect(s.top, greaterThan(capTop));
+        expect(s.top, greaterThanOrEqualTo(capTop - 0.5));
+        if ((card.bottom - end).abs() <= 0.6) {
+          // The whole card (its picture may be smaller, Fable fix 1).
         } else {
-          expect(card.bottom, greaterThan(end), reason: 'capped: cut');
+          // Owner "Hide card on small phones" (by fit): the short stop,
+          // Home/Work/Add end 12 pt above the bar, never a half card.
+          final chips = tester.getRect(
+            find.byKey(const ValueKey('home-saved-places-row')),
+          );
+          expect(chips.bottom, closeTo(end, 0.6), reason: 'short stop');
+          expect(card.top, greaterThanOrEqualTo(end - 0.6), reason: 'no card');
         }
         if (size == const Size(402, 874) && !promotion) {
           expect(s.top, closeTo(334.9, 0.2));

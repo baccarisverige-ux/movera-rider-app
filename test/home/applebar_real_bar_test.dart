@@ -76,8 +76,8 @@ void main() {
         if (size.height >= 812) {
           expect(card.bottom, closeTo(barTop - 12, 0.6));
         } else {
-          // 375x667: cut at the cap, never under the bar (owner decides).
-          expect(card.bottom, greaterThan(barTop - 12));
+          // 375x667: the short stop (owner "Hide card on small phones").
+          expect(card.top, greaterThanOrEqualTo(barTop - 12 - 0.6));
         }
         // Outside the glass (inside the old 30 pt slot): the white.
         for (final p in [
@@ -100,6 +100,92 @@ void main() {
         await t.pump(const Duration(milliseconds: 16));
         expect(t.getRect(sheet).top, lessThan(before - 50));
         await frames(t, 15);
+      } finally {
+        await t.pumpWidget(const SizedBox.shrink());
+        await t.pump(const Duration(seconds: 2));
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+  }
+  hideCardTests();
+}
+
+/// Owner 2026-12-08 "Hide card on small phones" (Fable's conditions): by
+/// fit, when the whole Plan ahead card cannot fit under the 65 % cap even
+/// with the smallest picture, the down stop ends with Home/Work/Add 12 pt
+/// above the bar; no card pixel shows above the bar and it takes no tap
+/// there; at full it is whole and tappable.
+void hideCardTests() {
+  Future<void> frames(WidgetTester t, int n) async {
+    for (var i = 0; i < n; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  for (final (size, inset, glassTop, scale, short) in const [
+    (Size(375, 667), 0.0, 109.35, 1.0, true),
+    (Size(320, 568), 0.0, 109.35, 1.0, true),
+    (Size(375, 812), 34.0, 125.61, 1.0, false),
+    (Size(402, 874), 34.0, 125.61, 1.0, false),
+    (Size(402, 874), 34.0, 125.61, 1.3, true),
+  ]) {
+    testWidgets('hide card: $size text x$scale -> '
+        '${short ? 'short stop (no card)' : 'whole card'}', (t) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      t.view.physicalSize = size;
+      t.view.devicePixelRatio = 1;
+      t.view.padding = FakeViewPadding(bottom: inset);
+      t.view.viewPadding = FakeViewPadding(bottom: inset);
+      t.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      NativeGlassTabBar.barTop.value = glassTop;
+      final barTop = size.height - glassTop;
+      var opened = 0;
+      try {
+        await t.pumpWidget(
+          MoveraScreenUtilInit(
+            builder: (_, __) => MaterialApp(
+              navigatorKey: moveraNavigatorKey,
+              home: const Home(),
+              onGenerateRoute: (_) {
+                opened++;
+                return null;
+              },
+            ),
+          ),
+        );
+        await frames(t, 12);
+        AppScope.instance.promotion.value = null;
+        await frames(t, 12);
+        final cardFinder = find.byType(AdvanceBookingCard).first;
+        final card = t.getRect(cardFinder);
+        final sheetTop = t
+            .getRect(find.byKey(const ValueKey('home-sheet-surface')))
+            .top;
+        expect(sheetTop, greaterThanOrEqualTo(size.height * 0.35 - 0.6));
+        if (short) {
+          final chips = t.getRect(
+            find.byKey(const ValueKey('home-saved-places-row')),
+          );
+          expect(chips.bottom, closeTo(barTop - 12, 0.6));
+          // No card pixel above the content end.
+          expect(card.top, greaterThanOrEqualTo(barTop - 12 - 0.6));
+          // Not tappable there: a tap at the card's visible-looking spot
+          // just under the content end hits no card.
+          final p = Offset(size.width / 2, barTop - 6);
+          final hits = t.hitTestOnBinding(p).path.map((e) => e.target);
+          expect(hits, isNot(contains(t.renderObject(cardFinder))));
+        } else {
+          expect(card.bottom, closeTo(barTop - 12, 0.6));
+        }
+        // At full the card is whole and on screen.
+        await t.tap(find.bySemanticsLabel('Toggle home panel').first);
+        await frames(t, 15);
+        final full = t.getRect(cardFinder);
+        expect(full.top, greaterThan(0));
+        expect(full.bottom, lessThanOrEqualTo(barTop - 12 + 0.6));
+        expect(opened, 0);
       } finally {
         await t.pumpWidget(const SizedBox.shrink());
         await t.pump(const Duration(seconds: 2));

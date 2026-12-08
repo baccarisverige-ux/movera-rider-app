@@ -130,17 +130,21 @@ void main() {
                   find.byKey(const ValueKey('home-where-to')),
                 );
                 expect(where.bottom, lessThan(barTop - 12));
-                if (top > cap + 0.5 ||
-                    (card.bottom - (barTop - 12)).abs() <= 0.6) {
+                if ((card.bottom - (barTop - 12)).abs() <= 0.6) {
                   // Not capped (fix 1: the picture may have shrunk to reach
                   // the cap exactly): the whole card, its bottom at bar
                   // top - 12.
                   expect(card.bottom, closeTo(barTop - 12, 0.6));
                 } else {
-                  // Capped: the card is cut at the content end, never under
-                  // the bar.
-                  expect(top, closeTo(cap, 0.6));
-                  expect(card.bottom, greaterThan(barTop - 12));
+                  // Owner "Hide card on small phones": the short stop, Home/
+                  // Work/Add 12 pt above the bar, the card wholly below the
+                  // content end (never a half card).
+                  final chips = t.getRect(
+                    find.byKey(const ValueKey('home-saved-places-row')),
+                  );
+                  expect(top, greaterThanOrEqualTo(cap - 0.6));
+                  expect(chips.bottom, closeTo(barTop - 12, 0.6));
+                  expect(card.top, greaterThanOrEqualTo(barTop - 12 - 0.6));
                 }
                 // ignore: avoid_print
                 print(
