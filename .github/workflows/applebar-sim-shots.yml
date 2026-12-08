@@ -170,6 +170,19 @@ jobs:
             for f in shots/*-native.log; do echo "### $f"; echo '```'; grep APPLEBAR "$f" | tail -10; echo '```'; done
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Screenshots into the log (JPEG, base64)
+        # A copy readable from the run log alone, for a reader that cannot
+        # reach the artifact storage host.
+        if: always()
+        run: |
+          for f in shots/*.png; do
+            [ -e "$f" ] || continue
+            sips -s format jpeg -s formatOptions 80 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "APPLEBAR_JPEG_BEGIN ${{ matrix.which }} $(basename "${f%.png}")"
+            base64 -i "${f%.png}.jpg" | fold -w 4000
+            echo "APPLEBAR_JPEG_END"
+          done
+
       - name: Upload screenshots and logs
         if: always()
         uses: actions/upload-artifact@v4

@@ -136,7 +136,7 @@ void main() {
         // ignore: avoid_print
         print('APPLEBAR_SHOT $name');
         await applebarMark(name);
-        await applebarWait(t, 6000);
+        await applebarWait(t, 8000);
       },
     );
     // ignore: avoid_print
