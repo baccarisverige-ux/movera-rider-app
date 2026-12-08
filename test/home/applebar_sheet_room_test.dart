@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
@@ -9,6 +8,7 @@ import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
+import 'package:movera_rider/features/home/presentation/widgets/advance_booking_card.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
 import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
 import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
@@ -16,10 +16,9 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// APPLEBAR (owner: keep the first bar 4be92469, adjust only the sheet):
-/// with Apple's bar (83 pt, pinned to the old bottom line) the Home sheet
-/// at every stop, and the Payment/Account pages, end 2 pt above the bar's
-/// top: nothing behind the bar, no gap. Today's bar keeps main's numbers.
+/// APPLEBAR 1.1 (owner: keep the first bar 4be92469, adjust only the
+/// sheet): one bar top (the measured glass top, else today's bar's own
+/// top); the Home sheet at every stop ends 12 pt above it.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -42,115 +41,127 @@ void main() {
     );
   }
 
+  tearDown(NativeGlassTabBar.debugResetFailure);
+
   for (final (size, inset) in const [
     (Size(402, 874), 34.0),
     (Size(375, 667), 0.0),
   ]) {
-    testWidgets('one height: content end and the low/middle rise follow '
-        'Apple\'s bar at $size (today\'s bar unchanged)', (t) async {
+    testWidgets('one bar top (1.1): today\'s bar top, or the measured glass '
+        'top; content ends 12 pt above it at $size', (t) async {
       await scale(t, size);
-      NativeGlassTabBar.debugSupported = false;
+      final todayTop =
+          HomeSheetScroll.barGap(inset) +
+          ResSize.h * HomeSheetScroll.barVisible;
+      expect(NativeGlassTabBar.barTop.value, isNull);
+      expect(HomeSheetScroll.barTopFromBottom(inset), closeTo(todayTop, 1e-9));
       final endOld = HomeSheetScroll.contentEndFromBottom(inset);
-      final riseOld = HomeSheetScroll.barRise(inset);
-      expect(
-        endOld,
-        closeTo(
-          HomeSheetScroll.barGap(inset) +
-              ResSize.h * (HomeSheetScroll.barVisible + 2),
-          1e-9,
-        ),
-      );
-      NativeGlassTabBar.debugSupported = true;
+      expect(endOld, closeTo(todayTop + 12, 1e-9));
+      // A measured glass top 6 pt below the 83 pt frame's top.
+      final measured = HomeSheetScroll.barGap(inset) + 83 - 6;
+      NativeGlassTabBar.barTop.value = measured;
       final end = HomeSheetScroll.contentEndFromBottom(inset);
+      expect(end, closeTo(measured + 12, 1e-9));
       expect(
-        end,
-        closeTo(
-          HomeSheetScroll.barGap(inset) +
-              HomeSheetScroll.appleBarHeight +
-              HomeSheetScroll.appleBarClear,
-          1e-9,
-        ),
+        HomeSheetScroll.barRise(inset),
+        closeTo(end - ResSize.h * (31 + HomeSheetScroll.barVisible + 2), 1e-9),
       );
-      final grow =
-          HomeSheetScroll.appleBarHeight +
-          HomeSheetScroll.appleBarClear -
-          ResSize.h * (HomeSheetScroll.barVisible + 2);
-      expect(HomeSheetScroll.barRise(inset) - riseOld, closeTo(grow, 1e-9));
       // ignore: avoid_print
       print(
-        'APPLEBAR sheet room $size: content end from bottom '
-        '${endOld.toStringAsFixed(2)} -> ${end.toStringAsFixed(2)}; '
-        'bar top from bottom '
-        '${(HomeSheetScroll.barGap(inset) + ResSize.h * HomeSheetScroll.barVisible).toStringAsFixed(2)} -> '
-        '${(HomeSheetScroll.barGap(inset) + HomeSheetScroll.appleBarHeight).toStringAsFixed(2)}; '
-        'low/middle rise +${grow.toStringAsFixed(2)}',
+        'APPLEBAR 1.1 $size: content end from bottom '
+        '${endOld.toStringAsFixed(2)} (today\'s bar) / '
+        '${end.toStringAsFixed(2)} (glass top ${measured.toStringAsFixed(2)})',
       );
     });
 
-    testWidgets('Home sheet down, middle, full end above Apple\'s bar top at '
-        '$size, no gap', (t) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      t.view.physicalSize = size;
-      t.view.devicePixelRatio = 1;
-      t.view.padding = FakeViewPadding(bottom: inset);
-      t.view.viewPadding = FakeViewPadding(bottom: inset);
-      addTearDown(t.view.reset);
-      NativeGlassTabBar.debugSupported = true;
-      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform_views,
-        (_) async => null,
-      );
-      try {
-        await t.pumpWidget(
-          MoveraScreenUtilInit(
-            builder: (_, __) => MaterialApp(
-              navigatorKey: moveraNavigatorKey,
-              home: const Home(),
-            ),
-          ),
-        );
-        for (var i = 0; i < 10; i++) {
-          await t.pump(const Duration(milliseconds: 100));
-        }
-        final barTop =
-            size.height -
-            HomeSheetScroll.barGap(inset) -
-            HomeSheetScroll.appleBarHeight;
-        for (final stop in ['down', 'middle', 'full']) {
-          final clip = t.renderObject<RenderClipRect>(
-            find.byKey(const ValueKey('home-sheet-content-clip')),
-          );
-          final end = clip
-              .localToGlobal(Offset(0, clip.clipper!.getClip(clip.size).bottom))
-              .dy;
-          // Owner: a clear 12 pt between the bar top and the content.
-          expect(end, closeTo(barTop - 12, 0.01), reason: stop);
-          if (stop == 'down') {
-            final card = t.getRect(find.byKey(const ValueKey('home-where-to')));
-            expect(barTop - card.bottom, greaterThanOrEqualTo(12 - 0.01));
-            // ignore: avoid_print
-            print(
-              'APPLEBAR $size down: Where to? bottom '
-              '${card.bottom.toStringAsFixed(2)}, bar top '
-              '${barTop.toStringAsFixed(2)}, gap '
-              '${(barTop - card.bottom).toStringAsFixed(2)}',
+    for (final textScale in const [1.0, 1.3]) {
+      for (final measured in const [true, false]) {
+        testWidgets('1.3 two stops at $size text x$textScale '
+            '${measured ? 'system bar' : 'today\'s bar'}: down = Where to? + '
+            'chips + whole Plan ahead card ending 12 pt above the bar top '
+            '(or the 65 % cap); full; content end = bar top - 12', (t) async {
+          debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+          t.view.physicalSize = size;
+          t.view.devicePixelRatio = 1;
+          t.view.padding = FakeViewPadding(bottom: inset);
+          t.view.viewPadding = FakeViewPadding(bottom: inset);
+          t.platformDispatcher.textScaleFactorTestValue = textScale;
+          addTearDown(t.view.reset);
+          addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+          // The measured glass top (1.1), as the system bar reports it.
+          if (measured) {
+            NativeGlassTabBar.barTop.value = HomeSheetScroll.barGap(inset) + 77;
+          }
+          try {
+            await t.pumpWidget(
+              MoveraScreenUtilInit(
+                builder: (_, __) => MaterialApp(
+                  navigatorKey: moveraNavigatorKey,
+                  home: const Home(),
+                ),
+              ),
             );
+            for (var i = 0; i < 10; i++) {
+              await t.pump(const Duration(milliseconds: 100));
+            }
+            final barTop =
+                size.height - HomeSheetScroll.barTopFromBottom(inset);
+            final sheet = find.byKey(const ValueKey('home-sheet-surface'));
+            for (final stop in ['down', 'full']) {
+              final clip = t.renderObject<RenderClipRect>(
+                find.byKey(const ValueKey('home-sheet-content-clip')),
+              );
+              final end = clip
+                  .localToGlobal(
+                    Offset(0, clip.clipper!.getClip(clip.size).bottom),
+                  )
+                  .dy;
+              // Owner: a clear 12 pt between the bar top and the content.
+              expect(end, closeTo(barTop - 12, 0.01), reason: stop);
+              if (stop == 'down') {
+                final top = t.getRect(sheet).top;
+                final cap = size.height * (1 - 0.65);
+                final card = t.getRect(
+                  find.byType(AdvanceBookingCard).first,
+                );
+                final where = t.getRect(
+                  find.byKey(const ValueKey('home-where-to')),
+                );
+                expect(where.bottom, lessThan(barTop - 12));
+                if (top > cap + 0.5) {
+                  // Not capped: the whole card, its bottom at bar top - 12.
+                  expect(card.bottom, closeTo(barTop - 12, 0.6));
+                } else {
+                  // Capped: the card is cut at the content end, never under
+                  // the bar.
+                  expect(top, closeTo(cap, 0.6));
+                  expect(card.bottom, greaterThan(barTop - 12));
+                }
+                // ignore: avoid_print
+                print(
+                  'APPLEBAR 1.3 $size x$textScale '
+                  '${measured ? 'system' : 'today'}: sheet top '
+                  '${top.toStringAsFixed(1)} (${((size.height - top) / size.height * 100).toStringAsFixed(1)} %), '
+                  'card bottom ${card.bottom.toStringAsFixed(1)}, '
+                  'bar top ${barTop.toStringAsFixed(1)}'
+                  '${top <= cap + 0.5 ? ' CAPPED' : ''}',
+                );
+              } else {
+                expect(t.getRect(sheet).top, lessThan(100));
+              }
+              await t.tap(find.bySemanticsLabel('Toggle home panel').first);
+              for (var i = 0; i < 15; i++) {
+                await t.pump(const Duration(milliseconds: 100));
+              }
+            }
+          } finally {
+            await t.pumpWidget(const SizedBox.shrink());
+            await t.pump(const Duration(seconds: 2));
+            debugDefaultTargetPlatformOverride = null;
           }
-          await t.tap(find.bySemanticsLabel('Toggle home panel').first);
-          for (var i = 0; i < 15; i++) {
-            await t.pump(const Duration(milliseconds: 100));
-          }
-        }
-      } finally {
-        await t.pumpWidget(const SizedBox.shrink());
-        await t.pump(const Duration(seconds: 2));
-        t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform_views,
-          null,
-        );
-        debugDefaultTargetPlatformOverride = null;
+        });
       }
-    });
+    }
   }
 
   testWidgets('C5 v2: every icon is a template (Account too); selected '

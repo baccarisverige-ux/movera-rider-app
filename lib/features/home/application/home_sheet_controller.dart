@@ -41,10 +41,17 @@ class HomeSheetController {
   /// jumps (1 ms) instead of springing.
   final bool Function()? reduceMotion;
 
-  /// The sheet's three rests (owner 2026-12-07, "Keep exactly these 3"):
-  /// low, the high stop (top about 312 pt) and full. The old middle stop
-  /// (_midPixels) is no longer a rest; it stays a number for the links.
+  /// The sheet's rests. APPLEBAR 1.3 (owner 2026-12-08, "Only 2 stops"):
+  /// the down stop (sized from its content) and full. Without a full
+  /// height (older callers) the middle stop is the top rest.
   List<double> get stops => [
+    _minPixels(),
+    if (_fullPixels != null) _fullPixels() else _midPixels(),
+  ];
+
+  /// Unused since the 2 stops (kept under Rule 21): #766's three rests,
+  /// low, the high stop (top about 312 pt) and full.
+  List<double> get threeRestStops => [
     _minPixels(),
     if (_mid2Pixels != null) _mid2Pixels() else _midPixels(),
     if (_fullPixels != null) _fullPixels(),

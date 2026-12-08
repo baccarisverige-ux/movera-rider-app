@@ -373,6 +373,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     reportHomeBuilt();
     _homeSheetController.addListener(_syncHomeSheetState);
     AppScope.instance.promotion.addListener(_onPromotionChanged);
+    NativeGlassTabBar.barTop.addListener(_onBarTopChanged);
     unawaited(AppScope.instance.promotion.refresh());
     _loadMarkers();
     _savedPlacesSubscription = _places.changes.listen((_) async {
@@ -543,6 +544,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     AppScope.instance.promotion.removeListener(_onPromotionChanged);
+    NativeGlassTabBar.barTop.removeListener(_onBarTopChanged);
     _tab.dispose();
     _homeCovered.dispose();
     final session = _tabSession;
@@ -786,6 +788,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// build.
   double _sheetFullPixels = 0;
 
+  /// The low stop as of the last build (APPLEBAR 1.1: a sheet resting there
+  /// is re-seated when the bar top changes).
+  double _lowSeen = 0;
+
   /// v3e step 4: how far the page's picture and journey cards shrink to
   /// fit at full (0 largest, 1 smallest), whether the banner row is left out
   /// so nothing scrolls at normal text size, and whether the page cannot
@@ -804,6 +810,15 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   final GlobalKey _sheetContentKey = GlobalKey();
   final GlobalKey _fitSavedKey = GlobalKey();
   final GlobalKey _fitDetailKey = GlobalKey();
+
+  /// APPLEBAR 1.3: the content column and the Plan ahead card, to size the
+  /// down stop from the laid-out content.
+  final GlobalKey _fitColumnKey = GlobalKey();
+  final GlobalKey _planAheadKey = GlobalKey();
+
+  /// The content column's top to the Plan ahead card's bottom, in px, as
+  /// laid out at the down stop; null until the first measure.
+  double? _downContentPx;
 
   /// Home sheet v3e step 1: the stop the current gesture began at. Set on
   /// SheetDragStartNotification when the sheet rests on a stop; a finger
@@ -912,6 +927,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     // behind the status bar); stop 3 keeps its own formula.
     final fullSheetPixels = Home.debugFullSheetPixels ?? viewportHeight;
     _sheetFullPixels = fullSheetPixels;
+    _lowSeen = _sheetMinPixels;
+    // APPLEBAR 1.3: Home rebuilt (saved places, promotion, text size...):
+    // the down stop is measured again after this frame.
+    _scheduleSheetFit();
     _motionReduced = MediaQuery.disableAnimationsOf(context);
 
     return ValueListenableBuilder<int>(
@@ -1143,6 +1162,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                     controller: AppScope.instance.content,
                                   ),
                                 AdvanceBookingCard(
+                                  key: _planAheadKey,
                                   onOpenSchedule: _openSchedule,
                                 ),
                                 SizedBox(height: HomeSheetLayout.sectionGap),
@@ -1196,29 +1216,22 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                                             ?.offset ??
                                                         _sheetMinPixels)
                                                   : _sheetMinPixels;
-                                              final sheetProgress =
-                                                  ((sheetHeight -
-                                                              _sheetMinPixels) /
-                                                          (_sheetMidPixels -
-                                                              _sheetMinPixels))
-                                                      .clamp(0.0, 1.0);
-                                              final rawDetailProgress =
-                                                  ((sheetHeight -
-                                                              _sheetMidPixels) /
-                                                          (fullSheetPixels -
-                                                              _sheetMidPixels))
-                                                      .clamp(0.0, 1.0);
-                                              // v3e step 4 (approved mockup): the
-                                              // detail is fully shown from stop 3
-                                              // (halfway up), so no ease-in here.
-                                              final detailProgress =
-                                                  rawDetailProgress;
-                                              // v3e: 0 at stop 3, 1 at full.
+                                              // APPLEBAR 1.3 (owner, 2 stops):
+                                              // the chips and the Plan ahead
+                                              // card are fully shown from the
+                                              // down stop (they no longer fade
+                                              // in on the way up).
+                                              const sheetProgress = 1.0;
+                                              const detailProgress = 1.0;
+                                              // 0 at the down stop, 1 at full.
                                               final toFull =
                                                   ((sheetHeight -
-                                                              _sheetMid2Pixels) /
-                                                          (fullSheetPixels -
-                                                              _sheetMid2Pixels))
+                                                              _sheetMinPixels) /
+                                                          math.max(
+                                                            1.0,
+                                                            fullSheetPixels -
+                                                                _sheetMinPixels,
+                                                          ))
                                                       .clamp(0.0, 1.0);
                                               _scheduleSheetFit();
                                               return _premiumCollapsedSheet(
