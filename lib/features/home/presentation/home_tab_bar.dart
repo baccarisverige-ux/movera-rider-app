@@ -122,6 +122,13 @@ extension _HomeTabBar on _HomeState {
                         key: const ValueKey('home-tab-bar-surface'),
                         selectedIndex: tab,
                         entries: entries,
+                        // C5 v2 pictures, in the entries' order.
+                        nativeIcons: const [
+                          'home',
+                          'payment',
+                          'schedule',
+                          'account',
+                        ],
                         // APPLEBAR safety: today's bar while the system bar
                         // is made, and for the session if it fails.
                         fallback: todayBar,

@@ -261,25 +261,9 @@ final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelega
     channel = FlutterMethodChannel(name: "movera/glass_tab_bar_\(viewId)", binaryMessenger: messenger)
     super.init()
 
-    let labels = args["labels"] as? [String] ?? []
-    let icons = args["icons"] as? [FlutterStandardTypedData] ?? []
-    let template = args["template"] as? [Bool] ?? []
-    var items: [UITabBarItem] = []
-    for (i, label) in labels.enumerated() {
-      var image: UIImage?
-      if i < icons.count, let img = UIImage(data: icons[i].data, scale: 3) {
-        let tinted = i < template.count ? template[i] : true
-        image = img.withRenderingMode(tinted ? .alwaysTemplate : .alwaysOriginal)
-      }
-      let item = UITabBarItem(title: label, image: image, tag: i)
-      item.accessibilityLabel = label
-      items.append(item)
-    }
-    bar.items = items
+    applyItems(args)
     let selected = args["selected"] as? Int ?? 0
-    if selected >= 0 && selected < items.count { bar.selectedItem = items[selected] }
-    if let ink = args["selectedInk"] as? Int { bar.tintColor = Self.color(ink) }
-    if let ink = args["unselectedInk"] as? Int { bar.unselectedItemTintColor = Self.color(ink) }
+    if let items = bar.items, selected >= 0 && selected < items.count { bar.selectedItem = items[selected] }
     // Default UITabBarAppearance keeps the system material: on iOS 26 this
     // is Liquid Glass, so no background is set here.
     bar.delegate = self
@@ -302,6 +286,9 @@ final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelega
         result(nil)
       } else if call.method == "measure" {
         result(self.measure())
+      } else if call.method == "items", let a = call.arguments as? [String: Any] {
+        self.applyItems(a)
+        result(nil)
       } else {
         result(FlutterMethodNotImplemented)
       }
@@ -309,6 +296,47 @@ final class MoveraGlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelega
   }
 
   func view() -> UIView { container }
+
+  /// The tab items (labels, normal + selected pictures, inks). Called at
+  /// creation and again when Dart re-sends them ("items": a new language).
+  /// UITabBarItem(title:image:selectedImage:) is public API: UIKit itself
+  /// switches to the selected picture for the tab under the bubble.
+  private func applyItems(_ args: [String: Any]) {
+    let labels = args["labels"] as? [String] ?? []
+    let icons = args["icons"] as? [FlutterStandardTypedData] ?? []
+    let template = args["template"] as? [Bool] ?? []
+    let selectedIcons = args["selectedIcons"] as? [FlutterStandardTypedData] ?? []
+    let selectedTemplate = args["selectedTemplate"] as? [Bool] ?? []
+    let scale = CGFloat(args["iconScale"] as? Double ?? 3)
+    var items: [UITabBarItem] = []
+    for (i, label) in labels.enumerated() {
+      var image: UIImage?
+      if i < icons.count, let img = UIImage(data: icons[i].data, scale: scale) {
+        let tinted = i < template.count ? template[i] : true
+        image = img.withRenderingMode(tinted ? .alwaysTemplate : .alwaysOriginal)
+      }
+      var selectedImage: UIImage?
+      if i < selectedIcons.count, let img = UIImage(data: selectedIcons[i].data, scale: scale) {
+        // C5 v2 selected pictures are several colours (blue fill, dark
+        // lines): baked, so locked to light.
+        let tinted = i < selectedTemplate.count ? selectedTemplate[i] : false
+        selectedImage = img.withRenderingMode(tinted ? .alwaysTemplate : .alwaysOriginal)
+      }
+      let item = UITabBarItem(title: label, image: image, selectedImage: selectedImage)
+      item.tag = i
+      item.accessibilityLabel = label
+      items.append(item)
+    }
+    let previous = bar.selectedItem?.tag
+    bar.items = items
+    if let p = previous, p >= 0, p < items.count { bar.selectedItem = items[p] }
+    if args["selectedInkSystemBlue"] as? Bool == true {
+      bar.tintColor = .systemBlue
+    } else if let ink = args["selectedInk"] as? Int {
+      bar.tintColor = Self.color(ink)
+    }
+    if let ink = args["unselectedInk"] as? Int { bar.unselectedItemTintColor = Self.color(ink) }
+  }
 
   private var lastMeasure: [String: Double] = [:]
 

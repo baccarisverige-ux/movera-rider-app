@@ -335,6 +335,115 @@ void main() {
     }
   }
 
+  // APPLEBAR step 2 (C5 v2, owner 2026-12-07): the checked-in normal and
+  // selected pictures, the template flags, the inks; a new language sends
+  // the labels (and pictures) again on the same view.
+  testWidgets('step 2: 4 normal + 4 selected C5 v2 pictures, normal = '
+      'template (grey), selected = baked (locked to light), systemBlue '
+      'title; a new language re-sends the items', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    NativeGlassTabBar.debugSupported = true;
+    final sent = <MethodCall>[];
+    for (var i = 0; i < 200; i++) {
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        MethodChannel('movera/glass_tab_bar_$i'),
+        (call) async {
+          sent.add(call);
+          if (call.method == 'measure') {
+            return {'windowHeight': 874.0, 'glassY': 772.0};
+          }
+          return null;
+        },
+      );
+    }
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform_views,
+      (call) async => null,
+    );
+    Widget bar(String lang) => MaterialApp(
+      home: NativeGlassTabBar(
+        fallback: const SizedBox(),
+        selectedIndex: 0,
+        nativeIcons: const ['home', 'payment', 'schedule', 'account'],
+        entries: [
+          for (final l in ['Home', 'Payment', 'Schedule', 'Account'])
+            LiquidGlassNavEntry(
+              iconAsset: 'assets/icons/solar_home.svg',
+              label: '$lang $l',
+              onTap: () {},
+            ),
+        ],
+      ),
+    );
+    Future<void> settle() async {
+      for (var i = 0; i < 20; i++) {
+        await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)),
+        );
+        await t.pump();
+      }
+    }
+
+    try {
+      await t.pumpWidget(bar('en'));
+      await settle();
+      final p =
+          t.widget<UiKitView>(find.byType(UiKitView)).creationParams
+              as Map<String, Object?>;
+      expect((p['icons']! as List).length, 4);
+      expect((p['selectedIcons']! as List).length, 4);
+      expect(p['template'], [true, true, true, true]);
+      expect(p['selectedTemplate'], [false, false, false, false]);
+      expect(p['selectedInkSystemBlue'], isTrue);
+      expect(p['selectedInk'], 0xFF007AFF);
+      expect(p['unselectedInk'], NativeGlassTabBar.unselectedInk.toARGB32());
+      expect(p['iconScale'], anyOf(1.0, 2.0, 3.0));
+      // Each picture is the checked-in asset, not a drawn SVG.
+      for (final (i, n) in ['home', 'payment', 'schedule', 'account'].indexed) {
+        final dir = switch (p['iconScale']) {
+          3.0 => '3.0x/',
+          2.0 => '2.0x/',
+          _ => '',
+        };
+        final normal = (await t.runAsync(
+          () => rootBundle.load('assets/applebar/$dir$n.png'),
+        ))!;
+        final selected = (await t.runAsync(
+          () => rootBundle.load('assets/applebar/$dir${n}_selected.png'),
+        ))!;
+        expect((p['icons']! as List)[i], normal.buffer.asUint8List());
+        expect((p['selectedIcons']! as List)[i], selected.buffer.asUint8List());
+      }
+      sent.clear();
+      await t.pumpWidget(bar('sv'));
+      await settle();
+      final items = sent.where((c) => c.method == 'items').toList();
+      expect(items, hasLength(1));
+      final a = items.single.arguments as Map<Object?, Object?>;
+      expect(a['labels'], [
+        'sv Home',
+        'sv Payment',
+        'sv Schedule',
+        'sv Account',
+      ]);
+      expect((a['selectedIcons']! as List).length, 4);
+    } finally {
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 3));
+      for (var i = 0; i < 200; i++) {
+        t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          MethodChannel('movera/glass_tab_bar_$i'),
+          null,
+        );
+      }
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform_views,
+        null,
+      );
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
   testWidgets('C5 v2: every icon is a template (Account too); selected '
       'systemBlue, others today\'s grey', (t) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;

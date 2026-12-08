@@ -24,7 +24,16 @@ class NativeGlassTabBar extends StatefulWidget {
     required this.entries,
     required this.selectedIndex,
     required this.fallback,
+    this.nativeIcons,
   });
+
+  /// C5 v2 (owner 2026-12-07): the checked-in pictures in assets/applebar/
+  /// (1x, 2.0x, 3.0x), one name per entry: `<name>.png` is the normal
+  /// outline (a template, UIKit tints it today's grey) and
+  /// `<name>_selected.png` the selected picture (blue fill and dark lines,
+  /// several colours, so baked: locked to light). Null: the entries' SVGs
+  /// drawn at 3x as before, no selected picture.
+  final List<String>? nativeIcons;
 
   /// Today's Flutter bar, in the same slot. Shown while the system bar is
   /// being made, and instead of it for the rest of the session when the
@@ -172,8 +181,29 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
     super.dispose();
   }
 
-  /// The SVG icons as PNG (3x), so UIKit shows the same icons as today.
+  /// The pictures sent to UIKit: the C5 v2 assets ([nativeIcons]) for this
+  /// screen's pixel ratio, else the SVG icons drawn at 3x.
   Future<void> _buildParams() async {
+    final names = widget.nativeIcons;
+    if (names != null) {
+      final views = ui.PlatformDispatcher.instance.views;
+      final ratio = views.isEmpty ? 3.0 : views.first.devicePixelRatio;
+      final (dir, scale) = ratio >= 2.5
+          ? ('3.0x/', 3.0)
+          : ratio >= 1.5
+          ? ('2.0x/', 2.0)
+          : ('', 1.0);
+      Future<Uint8List> load(String n) async => (await rootBundle.load(
+        'assets/applebar/$dir$n.png',
+      )).buffer.asUint8List();
+      final normal = [for (final n in names) await load(n)];
+      final selected = [for (final n in names) await load('${n}_selected')];
+      if (!mounted) return;
+      setState(
+        () => _params = _paramsFor(normal, selected: selected, scale: scale),
+      );
+      return;
+    }
     const px = 66; // 22 pt at 3x.
     final icons = <Uint8List>[];
     for (final e in widget.entries) {
@@ -189,18 +219,31 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
       icons.add(png!.buffer.asUint8List());
     }
     if (!mounted) return;
-    setState(() {
-      _params = {
-        'labels': [for (final e in widget.entries) e.label],
-        'icons': icons,
-        // C5 v2: all template (Account too), tinted by UIKit.
-        'template': [for (final _ in widget.entries) true],
-        'selected': widget.selectedIndex,
-        'selectedInk': NativeGlassTabBar.selectedInk.toARGB32(),
-        'unselectedInk': NativeGlassTabBar.unselectedInk.toARGB32(),
-      };
-    });
+    setState(() => _params = _paramsFor(icons, scale: 3));
   }
+
+  Map<String, Object?> _paramsFor(
+    List<Uint8List> icons, {
+    List<Uint8List>? selected,
+    required double scale,
+  }) => {
+    'labels': [for (final e in widget.entries) e.label],
+    'icons': icons,
+    // C5 v2: every normal picture is a template (Account too), tinted
+    // today's grey by UIKit.
+    'template': [for (final _ in widget.entries) true],
+    if (selected != null) 'selectedIcons': selected,
+    // The selected pictures are several colours: baked (locked to light).
+    if (selected != null)
+      'selectedTemplate': [for (final _ in widget.entries) false],
+    'iconScale': scale,
+    'selected': widget.selectedIndex,
+    // Blue only on the tab under the bubble: UIKit's own systemBlue for
+    // the selected title (tintColor); #007AFF is that blue in light mode.
+    'selectedInkSystemBlue': true,
+    'selectedInk': NativeGlassTabBar.selectedInk.toARGB32(),
+    'unselectedInk': NativeGlassTabBar.unselectedInk.toARGB32(),
+  };
 
   void _created(int id) {
     if (_failed) return; // Too late: today's bar stays.
@@ -238,6 +281,26 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
     super.didUpdateWidget(old);
     if (old.selectedIndex != widget.selectedIndex) {
       unawaited(_select(widget.selectedIndex));
+    }
+    // A new language: the labels and the pictures are sent again; the view
+    // itself stays.
+    final labels = [for (final e in widget.entries) e.label];
+    final sent = _params?['labels'] as List<Object?>?;
+    if (sent != null && !listEquals(sent, labels)) {
+      unawaited(_resendItems());
+    }
+  }
+
+  Future<void> _resendItems() async {
+    try {
+      await _buildParams();
+      final p = _params;
+      if (p == null || _channel == null) return;
+      await _channel?.invokeMethod<void>('items', p);
+    } on PlatformException {
+      if (mounted && _channel != null) _fail();
+    } on MissingPluginException {
+      if (mounted && _channel != null) _fail();
     }
   }
 
