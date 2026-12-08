@@ -1,0 +1,88 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:movera_rider/app/navigator_key.dart';
+import 'package:movera_rider/app/screen_scale.dart';
+import 'package:movera_rider/features/home/presentation/home.dart';
+
+/// APPLEBAR simulator proof, generic part: Home on the iOS simulator with
+/// the real UITabBar. At each state it prints "APPLEBAR_SHOT name" and
+/// waits, so the workflow (.github/workflows/applebar-sim-shots.yml) takes a
+/// screenshot with simctl. It uses only what 4be92469 already had, so the
+/// same file also runs on 4be92469 for the bar comparison. Not part of the
+/// unit suite; run only by that workflow.
+Future<void> applebarWait(WidgetTester t, int ms) async {
+  final end = DateTime.now().add(Duration(milliseconds: ms));
+  while (DateTime.now().isBefore(end)) {
+    await t.pump(const Duration(milliseconds: 50));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  }
+}
+
+/// A tap from the native bar, as UIKit sends it ("tap" on every view
+/// channel; only the live view's handler answers).
+Future<void> applebarNativeTap(int index) async {
+  const codec = StandardMethodCodec();
+  for (var id = 0; id < 50; id++) {
+    await ServicesBinding.instance.defaultBinaryMessenger.handlePlatformMessage(
+      'movera/glass_tab_bar_$id',
+      codec.encodeMethodCall(MethodCall('tap', index)),
+      (_) {},
+    );
+  }
+}
+
+Future<void> applebarShots(
+  WidgetTester t, {
+  required Future<void> Function(String name) shot,
+}) async {
+  await t.pumpWidget(
+    MoveraScreenUtilInit(
+      builder: (_, __) =>
+          MaterialApp(navigatorKey: moveraNavigatorKey, home: const Home()),
+    ),
+  );
+  await applebarWait(t, 6000);
+  await shot('home-down');
+  await t.tap(find.bySemanticsLabel('Toggle home panel').first);
+  await shot('home-full');
+  // Back lowers the sheet to the down stop.
+  await t.binding.handlePopRoute();
+  await applebarWait(t, 1500);
+  for (final (name, index, label) in [
+    ('payment', 1, 'Payment'),
+    ('account', 3, 'Account'),
+  ]) {
+    if (find
+        .byKey(const ValueKey('native-glass-tab-bar'))
+        .evaluate()
+        .isNotEmpty) {
+      await applebarNativeTap(index);
+    } else {
+      await t.tap(find.text(label).last);
+    }
+    await shot(name);
+  }
+  await applebarNativeTap(0);
+  await applebarWait(t, 1000);
+}
+
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+
+  testWidgets('APPLEBAR simulator shots (base)', (t) async {
+    await applebarShots(
+      t,
+      shot: (name) async {
+        await applebarWait(t, 1500);
+        // ignore: avoid_print
+        print('APPLEBAR_SHOT $name');
+        await applebarWait(t, 4000);
+      },
+    );
+    // ignore: avoid_print
+    print('APPLEBAR_DONE');
+  });
+}
