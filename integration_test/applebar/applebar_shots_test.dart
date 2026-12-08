@@ -63,6 +63,14 @@ void main() {
     // goes back to Home). The picture shows what a tap on it does.
     await applebarNativeTap(2);
     await shot('schedule');
+    // PLANRIDE-DEST-TEXT (Fable 2026-12-08): Plan your ride with typed
+    // text, next to the hint shot above.
+    final dest = find.byKey(const ValueKey('route-picker-field-destination'));
+    if (dest.evaluate().isNotEmpty) {
+      await t.enterText(dest, 'Arlan');
+      await applebarWait(t, 1500);
+      await shot('schedule-typed');
+    }
     await t.binding.handlePopRoute();
     await applebarWait(t, 1500);
     // Fable: the bubble does not stay on Schedule once its flow closes.

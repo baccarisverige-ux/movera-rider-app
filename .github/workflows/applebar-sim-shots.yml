@@ -9,10 +9,11 @@ name: APPLEBAR simulator shots (no signing, no upload)
 on:
   workflow_dispatch:
   push:
-    branches: [claude/applebar-first-good, claude/home-low-stop-tuck]
+    branches: [claude/applebar-first-good, claude/home-low-stop-tuck, claude/planride-dest-text, claude/planride-dest-text-v2, claude/planride-dest-text-before]
     paths:
       - 'ios/**'
       - 'lib/features/home/**'
+      - 'lib/features/destination_search/**'
       - 'integration_test/applebar/**'
       - '.github/workflows/applebar-sim-shots.yml'
 
