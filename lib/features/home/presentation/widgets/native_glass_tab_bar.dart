@@ -23,7 +23,38 @@ class NativeGlassTabBar extends StatefulWidget {
     super.key,
     required this.entries,
     required this.selectedIndex,
+    required this.fallback,
   });
+
+  /// Today's Flutter bar, in the same slot. Shown while the system bar is
+  /// being made, and instead of it for the rest of the session when the
+  /// view is not created within [createTimeout] or its channel fails
+  /// (Fable point 1: never an empty space).
+  final Widget fallback;
+
+  /// From the first UiKitView build. A UIKit platform view is normally made
+  /// within a frame or two; 2 s leaves a wide margin for a cold start on an
+  /// old phone, and today's bar shows meanwhile, so the wait is never a hole.
+  static const Duration createTimeout = Duration(seconds: 2);
+
+  /// The not-yet-ready view: invisible to the eye but still composited
+  /// (opacity 0 would skip it and UIKit would never lay it out).
+  static const double hiddenOpacity = 0.02;
+
+  /// Switch hook (owner question pending: a remote admin switch). False
+  /// gives today's bar everywhere.
+  static bool enabled = true;
+
+  /// Once the system bar failed, today's bar stays for the session (no
+  /// late swap).
+  static bool _failedThisSession = false;
+
+  /// True while the system bar can be used: iOS 26+, switched on, and it
+  /// has not failed this session.
+  static bool get inUse => supported && enabled && !_failedThisSession;
+
+  @visibleForTesting
+  static void debugResetFailure() => _failedThisSession = false;
 
   final List<LiquidGlassNavEntry> entries;
   final int selectedIndex;
@@ -68,11 +99,38 @@ class NativeGlassTabBar extends StatefulWidget {
 class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
   MethodChannel? _channel;
   Map<String, Object?>? _params;
+  Timer? _timeout;
+  bool _failed = NativeGlassTabBar._failedThisSession;
+  bool _ready = false;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_buildParams());
+    _buildParams().catchError((Object _) => _fail());
+  }
+
+  /// A failure counts only while this bar is on screen with its view (an
+  /// answer arriving after Home is disposed, e.g. log out, does not count).
+  void _fail() {
+    _timeout?.cancel();
+    if (!mounted || _failed) return;
+    NativeGlassTabBar._failedThisSession = true;
+    setState(() => _failed = true);
+  }
+
+  /// The view is there: show it (the timer stops).
+  void _markReady() {
+    if (!mounted || _failed || _ready) return;
+    _timeout?.cancel();
+    setState(() => _ready = true);
+  }
+
+  @override
+  void dispose() {
+    _timeout?.cancel();
+    _channel?.setMethodCallHandler(null);
+    _channel = null;
+    super.dispose();
   }
 
   /// The SVG icons as PNG (3x), so UIKit shows the same icons as today.
@@ -106,6 +164,7 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
   }
 
   void _created(int id) {
+    if (_failed) return; // Too late: today's bar stays.
     _channel = MethodChannel('movera/glass_tab_bar_$id')
       ..setMethodCallHandler((call) async {
         if (call.method != 'tap') return;
@@ -119,13 +178,16 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
         }
         e.onTap();
       });
+    _markReady();
   }
 
   Future<void> _select(int i) async {
     try {
       await _channel?.invokeMethod<void>('select', i);
-    } on Object {
-      // The view is gone; nothing to update.
+    } on PlatformException {
+      if (mounted && _channel != null) _fail();
+    } on MissingPluginException {
+      if (mounted && _channel != null) _fail();
     }
   }
 
@@ -139,9 +201,13 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
 
   @override
   Widget build(BuildContext context) {
+    if (_failed) return _today();
     final p = _params;
-    if (p == null) return const SizedBox.expand();
-    return Semantics(
+    // While the icons are drawn, today's bar (never an empty hole).
+    if (p == null) return _today();
+    // The UiKitView is built from now on: the create timer starts here.
+    _timeout ??= Timer(NativeGlassTabBar.createTimeout, _fail);
+    final view = Semantics(
       container: true,
       explicitChildNodes: true,
       child: UiKitView(
@@ -155,7 +221,26 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
         },
       ),
     );
+    // One stable tree (the view is never re-parented). Once ready the view
+    // fills the slot exactly as on 4be92469; until then it is not seen,
+    // takes no taps and is not read out, and today's bar shows on top.
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Opacity(
+          opacity: _ready ? 1 : NativeGlassTabBar.hiddenOpacity,
+          child: IgnorePointer(
+            ignoring: !_ready,
+            child: ExcludeSemantics(excluding: !_ready, child: view),
+          ),
+        ),
+        if (!_ready) _today(),
+      ],
+    );
   }
+
+  Widget _today() =>
+      Align(alignment: Alignment.bottomCenter, child: widget.fallback);
 }
 
 /// Shows [native] once the system bar is known to be available (iOS 26+),
@@ -187,5 +272,7 @@ class _AdaptiveGlassTabBarState extends State<AdaptiveGlassTabBar> {
 
   @override
   Widget build(BuildContext context) =>
-      NativeGlassTabBar.supported ? widget.native(context) : widget.fallback;
+      NativeGlassTabBar.supported && NativeGlassTabBar.enabled
+      ? widget.native(context)
+      : widget.fallback;
 }

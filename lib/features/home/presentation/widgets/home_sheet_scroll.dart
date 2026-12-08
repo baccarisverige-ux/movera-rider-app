@@ -43,7 +43,7 @@ class HomeSheetScroll extends StatelessWidget {
   /// The one bar height the sheet and the tab pages use, in design units
   /// (times ResSize.h): Apple's bar when it is shown, else today's pill.
   static double get barVisibleNow =>
-      NativeGlassTabBar.supported ? appleBarHeight / ResSize.h : barVisible;
+      NativeGlassTabBar.inUse ? appleBarHeight / ResSize.h : barVisible;
 
   /// Owner 2026-12-07: a clear 12 pt between Apple's bar top and the sheet's
   /// last content (Where to? when down, the last row at middle and full).
@@ -51,7 +51,7 @@ class HomeSheetScroll extends StatelessWidget {
 
   /// The one bar rule, in design units: the bar's height plus the clear
   /// space above it (Apple's bar: 83 + 12 pt; today's pill: 52.08 + 2).
-  static double get barRoomNow => NativeGlassTabBar.supported
+  static double get barRoomNow => NativeGlassTabBar.inUse
       ? (appleBarHeight + appleBarClear) / ResSize.h
       : barVisible + 2;
 

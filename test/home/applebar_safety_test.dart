@@ -1,0 +1,194 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
+import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
+
+/// APPLEBAR step 3 (safety pieces on the first bar, no size or position
+/// change): today's bar while the system bar is made and after a failure;
+/// error rules; the hidden bar takes no taps and is not read out; switch.
+void main() {
+  setUp(NativeGlassTabBar.debugResetFailure);
+  tearDown(() {
+    for (var id = 0; id < 200; id++) {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            MethodChannel('movera/glass_tab_bar_$id'),
+            null,
+          );
+    }
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform_views, null);
+    NativeGlassTabBar.debugSupported = null;
+    NativeGlassTabBar.enabled = true;
+    NativeGlassTabBar.debugResetFailure();
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  const today = SizedBox(key: ValueKey('today-bar'), height: 52);
+  final view = find.byType(UiKitView);
+  final todayBar = find.byKey(const ValueKey('today-bar'));
+
+  Widget bar(int sel) => MaterialApp(
+    home: Align(
+      alignment: Alignment.bottomCenter,
+      child: SizedBox(
+        width: 340,
+        height: 62,
+        child: AdaptiveGlassTabBar(
+          native: (_) => NativeGlassTabBar(
+            selectedIndex: sel,
+            fallback: today,
+            entries: [
+              for (final l in ['Home', 'Payment'])
+                LiquidGlassNavEntry(
+                  iconAsset: 'assets/icons/solar_home.svg',
+                  label: l,
+                  onTap: () {},
+                ),
+            ],
+          ),
+          fallback: today,
+        ),
+      ),
+    ),
+  );
+
+  void views(WidgetTester t, Future<Object?> Function() create) {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    NativeGlassTabBar.debugSupported = true;
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform_views,
+      (call) => call.method == 'create' ? create() : Future.value(),
+    );
+  }
+
+  Future<void> end(WidgetTester t) async {
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 3));
+    debugDefaultTargetPlatformOverride = null;
+  }
+
+  Future<void> icons(WidgetTester t) async {
+    for (var i = 0; i < 20; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pump();
+    }
+  }
+
+  testWidgets('created: the view fills the slot as on 4be92469, today\'s '
+      'bar gone', (t) async {
+    views(t, () async => null);
+    await t.pumpWidget(bar(0));
+    await icons(t);
+    expect(view, findsOneWidget);
+    expect(todayBar, findsNothing);
+    expect(t.getSize(view), const Size(340, 62));
+    await end(t);
+  });
+
+  testWidgets('while being made: today\'s bar shows; the hidden view takes '
+      'no taps and is not read out', (t) async {
+    views(t, () => Completer<Object?>().future);
+    await t.pumpWidget(bar(0));
+    expect(todayBar, findsOneWidget); // icons still drawing: no hole
+    await icons(t);
+    expect(view, findsOneWidget);
+    expect(todayBar, findsOneWidget);
+    T up<T extends Widget>() =>
+        t.widget<T>(find.ancestor(of: view, matching: find.byType(T)).first);
+    expect(up<IgnorePointer>().ignoring, isTrue);
+    expect(up<ExcludeSemantics>().excluding, isTrue);
+    expect(up<Opacity>().opacity, NativeGlassTabBar.hiddenOpacity);
+    await end(t);
+  });
+
+  testWidgets('never created -> today\'s bar after 2 s, for the session', (
+    t,
+  ) async {
+    views(t, () => Completer<Object?>().future);
+    await t.pumpWidget(bar(0));
+    await icons(t);
+    await t.pump(NativeGlassTabBar.createTimeout);
+    expect(view, findsNothing);
+    expect(todayBar, findsOneWidget);
+    expect(NativeGlassTabBar.inUse, isFalse);
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(bar(1));
+    await icons(t);
+    expect(view, findsNothing);
+    await end(t);
+  });
+
+  testWidgets('created late (after the timer) -> no late swap', (t) async {
+    final answer = Completer<Object?>();
+    views(t, () => answer.future);
+    await t.pumpWidget(bar(0));
+    await icons(t);
+    await t.pump(NativeGlassTabBar.createTimeout);
+    answer.complete(null);
+    await t.pump();
+    expect(view, findsNothing);
+    expect(todayBar, findsOneWidget);
+    await end(t);
+  });
+
+  testWidgets('channel throws while shown -> today\'s bar', (t) async {
+    views(t, () async => null);
+    await t.pumpWidget(bar(0));
+    await icons(t);
+    for (var i = 0; i < 200; i++) {
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        MethodChannel('movera/glass_tab_bar_$i'),
+        (_) async => throw PlatformException(code: 'gone'),
+      );
+    }
+    await t.pumpWidget(bar(1));
+    await t.pump();
+    await t.pump();
+    expect(todayBar, findsOneWidget);
+    expect(view, findsNothing);
+    await end(t);
+  });
+
+  testWidgets('an error after dispose (log out) does not count: built '
+      'again -> still the system bar', (t) async {
+    views(t, () async => null);
+    for (var i = 0; i < 200; i++) {
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        MethodChannel('movera/glass_tab_bar_$i'),
+        (_) async {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+          throw MissingPluginException('view gone');
+        },
+      );
+    }
+    await t.pumpWidget(bar(0));
+    await icons(t);
+    await t.pumpWidget(bar(1)); // "select" in flight
+    await t.pumpWidget(const SizedBox()); // disposed
+    await t.pump(const Duration(milliseconds: 300));
+    await t.pumpWidget(bar(0));
+    await icons(t);
+    expect(view, findsOneWidget);
+    expect(todayBar, findsNothing);
+    expect(NativeGlassTabBar.inUse, isTrue);
+    await end(t);
+  });
+
+  testWidgets('switch off -> today\'s bar', (t) async {
+    views(t, () async => null);
+    NativeGlassTabBar.enabled = false;
+    await t.pumpWidget(bar(0));
+    await icons(t);
+    expect(view, findsNothing);
+    expect(todayBar, findsOneWidget);
+    expect(NativeGlassTabBar.inUse, isFalse);
+    await end(t);
+  });
+}

@@ -160,6 +160,7 @@ void main() {
     await t.pumpWidget(
       MaterialApp(
         home: NativeGlassTabBar(
+          fallback: const SizedBox(),
           selectedIndex: 0,
           entries: [
             for (final (a, tint) in [
