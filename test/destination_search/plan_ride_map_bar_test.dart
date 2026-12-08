@@ -122,4 +122,42 @@ void main() {
     await t.pumpAndSettle();
     expect(picks, [false, true]);
   });
+
+  // Fable: taps only after the inset has been 0 for a whole frame.
+  testWidgets('bar takes taps only after a frame with inset 0', (t) async {
+    final picks = await pump(t, keyboard: 300);
+    t.view.viewInsets = FakeViewPadding.zero;
+    // First frame with inset 0: the bar is drawn but not armed yet.
+    await t.pump();
+    expect(_key('route-picker-map-bar'), findsOneWidget);
+    t.widget<GestureDetector>(_key('route-picker-map-bar')).onTap!.call();
+    await t.pump();
+    expect(picks, isEmpty);
+    // Next frame: armed.
+    await t.pump();
+    await t.tap(_key('route-picker-map-bar'));
+    await t.pumpAndSettle();
+    expect(picks, [false]);
+  });
+
+  // Fable: keyboard up, the row pin is the only way to Choose on map
+  // (today's pin, unchanged: on the focused pickup or destination row).
+  testWidgets('keyboard up: the row pin opens Choose on map', (t) async {
+    final handle = t.ensureSemantics();
+    final picks = await pump(t, keyboard: 300);
+    final pin = _key('route-picker-map-pin');
+    expect(pin, findsOneWidget);
+    final r = t.getRect(pin);
+    expect(r.width, greaterThanOrEqualTo(44));
+    expect(r.height, greaterThanOrEqualTo(44));
+    expect(find.bySemanticsLabel('Choose destination on map'), findsOneWidget);
+    await t.tap(pin);
+    await t.pumpAndSettle();
+    await t.tap(_key('route-picker-field-pickup'));
+    await t.pumpAndSettle();
+    await t.tap(_key('route-picker-map-pin'));
+    await t.pumpAndSettle();
+    expect(picks, [false, true]);
+    handle.dispose();
+  });
 }

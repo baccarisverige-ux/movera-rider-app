@@ -299,6 +299,9 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
   bool _lookupFailed = false;
   bool _showAll = false;
   bool _finishing = false;
+  // CHOOSE-MAP-KEYBOARD-DOWN-ONLY (Fable): the Choose on map bar takes taps
+  // only once the keyboard inset has been 0 for a whole frame.
+  bool _mapBarArmed = false;
 
   /// The rider reordered the route with a swap: the price must be quoted
   /// again, so the bottom button is offered even where it usually is not.
@@ -1048,20 +1051,13 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
         animation: split?.animation ?? kAlwaysCompleteAnimation,
         builder: (context, child) {
           final open = split == null || split.animation.isCompleted;
-          // Owner 2026-12-06 (white gap under the Choose on map bar): the
-          // iOS keyboard has rounded top corners drawn inside its frame, so
-          // what is behind it shows there. While it is open, paint the
-          // full-screen Scaffold background the bar grey (opaque, so the
-          // glass keyboard still samples a light colour) and keep the page
-          // body white. The body ColoredBox is always in the tree so focus
-          // and state never reset when the keyboard toggles.
-          final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+          // CHOOSE-MAP-KEYBOARD-DOWN-ONLY (owner 2026-12-08): no grey layer
+          // behind the keyboard any more (no bar on it); white, opaque, so
+          // the glass keyboard still samples a light colour. The body
+          // ColoredBox is always in the tree so focus and state never reset
+          // when the keyboard toggles.
           return Scaffold(
-            backgroundColor: !open
-                ? Colors.transparent
-                : keyboard
-                ? _RoutePickerMapBar._barGrey
-                : Colors.white,
+            backgroundColor: open ? Colors.white : Colors.transparent,
             body: ColoredBox(
               key: const ValueKey('route-picker-body-white'),
               color: open ? Colors.white : Colors.transparent,

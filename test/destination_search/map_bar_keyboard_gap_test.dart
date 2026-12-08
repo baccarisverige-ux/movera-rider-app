@@ -23,6 +23,8 @@ void main() {
     WidgetTester t, {
     double keyboard = 0,
     double safe = 0,
+    String destination = '',
+    String? finishLabel,
   }) async {
     t.view.physicalSize = const Size(390 * 3, 844 * 3);
     t.view.devicePixelRatio = 3;
@@ -33,7 +35,8 @@ void main() {
       MaterialApp(
         home: RoutePickerPage(
           pickupAddress: 'Sergels torg 1',
-          destinationAddress: '',
+          destinationAddress: destination,
+          finishLabel: finishLabel,
           stops: const [],
           stopsSupported: true,
           initialField: 'destination',
@@ -135,5 +138,102 @@ void main() {
       }
       expect(s.position.pixels, s.position.maxScrollExtent);
     }
+  });
+
+  // Rewritten (old: 'shorter bar, pin and text low near the keyboard edge').
+  testWidgets('keyboard up: no bar, no 40 pt shape, not in Semantics', (
+    t,
+  ) async {
+    final handle = t.ensureSemantics();
+    await pump(t, safe: 34);
+    for (final inset in <double>[2, 50, 150, 300]) {
+      t.view.viewInsets = FakeViewPadding(bottom: inset * 3);
+      await t.pump();
+      expect(bar, findsNothing, reason: 'inset $inset');
+      expect(find.text('Choose on map'), findsNothing, reason: 'inset $inset');
+      expect(
+        find.bySemanticsLabel('Choose on map'),
+        findsNothing,
+        reason: 'inset $inset',
+      );
+    }
+    handle.dispose();
+  });
+
+  // Rewritten (old: 'size changes smoothly with the inset, no jump').
+  testWidgets('no jump: bar, list padding and Done move in one frame', (
+    t,
+  ) async {
+    await pump(t, safe: 34, destination: 'Odengatan 1', finishLabel: 'Done');
+    final done = find.byKey(const ValueKey('route-picker-done'));
+    EdgeInsets pad() =>
+        t
+                .widget<ListView>(
+                  find
+                      .descendant(
+                        of: find.byType(RoutePickerPage),
+                        matching: find.byType(ListView),
+                      )
+                      .first,
+                )
+                .padding!
+            as EdgeInsets;
+    for (var k = 0.0; k <= 300; k += 2) {
+      t.view.viewInsets = FakeViewPadding(bottom: k * 3);
+      await t.pump();
+      final h = bar.evaluate().isEmpty ? 0.0 : t.getRect(bar).height;
+      expect(h == 0 || h == 52 + 34, isTrue, reason: 'inset $k h $h');
+      expect(h == 0, k > 0, reason: 'inset $k');
+      // Same frame: list keeps exactly the bar's room, Done sits 16 above.
+      expect(pad().bottom, 24 + h, reason: 'inset $k');
+      expect(t.getRect(done).bottom, 844 - k - h - 16, reason: 'inset $k');
+    }
+    for (var k = 300.0; k >= 0; k -= 2) {
+      t.view.viewInsets = FakeViewPadding(bottom: k * 3);
+      await t.pump();
+      final h = bar.evaluate().isEmpty ? 0.0 : t.getRect(bar).height;
+      expect(h, k == 0 ? 52 + 34 : 0, reason: 'inset $k');
+      expect(pad().bottom, 24 + h, reason: 'inset $k');
+    }
+  });
+
+  testWidgets('bar appearing does not move the scroll offset', (t) async {
+    await pump(t, keyboard: 300, safe: 34);
+    final s = t.state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byType(RoutePickerPage),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    final before = s.position.pixels;
+    t.view.viewInsets = FakeViewPadding.zero;
+    await t.pump();
+    expect(bar, findsOneWidget);
+    expect(s.position.pixels, before);
+  });
+
+  // Fable: hardware keyboard / web: inset stays 0 while focused.
+  testWidgets('no-inset keyboard: bar shows while typing, under the list', (
+    t,
+  ) async {
+    await pump(t, safe: 34);
+    await t.enterText(
+      find.byKey(const ValueKey('route-picker-field-destination')),
+      'Oden',
+    );
+    await t.pump(const Duration(seconds: 1));
+    expect(bar, findsOneWidget);
+    expect(t.getRect(bar).bottom, 844);
+    final list = find
+        .descendant(
+          of: find.byType(RoutePickerPage),
+          matching: find.byType(ListView),
+        )
+        .first;
+    final pad = t.widget<ListView>(list).padding! as EdgeInsets;
+    expect(pad.bottom, greaterThanOrEqualTo(844 - t.getRect(bar).top));
+    expect(t.getRect(list).bottom, lessThanOrEqualTo(844));
   });
 }
