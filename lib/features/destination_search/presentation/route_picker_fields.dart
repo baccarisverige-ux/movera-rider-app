@@ -19,6 +19,27 @@ extension _RoutePickerFields on _RoutePickerPageState {
     final active = _active == field && (field != 'stop' || _activeStop == stop);
     final locked = field == 'pickup' && widget.pickupLocked;
     final name = field == 'stop' ? 'stop-$stop' : field;
+    final style = _t(
+      16.5,
+      color: locked ? _RoutePickerPageState._muted : _RoutePickerPageState._ink,
+    );
+    // PLANRIDE-DEST-TEXT (owner 2026-12-07 "Destination text look so
+    // low"): a dense field whose padding is half of (row - line), so the
+    // line sits centred and the field (tap area, UI-4) stays row tall.
+    // TextField merges the style onto titleMedium (its line height), so
+    // the line is measured the same way.
+    final merged =
+        (Theme.of(context).textTheme.titleMedium ?? const TextStyle()).merge(
+          style,
+        );
+    final painter = TextPainter(
+      text: TextSpan(text: ' ', style: merged),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final line = painter.height;
+    painter.dispose();
+    final pad = math.max(0.0, (_rowHeight - line) / 2);
     // Plan your ride v5 (owner 2026-12-05): the rows sit inside one green
     // box, so a row has no frame of its own; the dot column is narrower,
     // which leaves more room for the address.
@@ -63,12 +84,7 @@ extension _RoutePickerFields on _RoutePickerPageState {
               textCapitalization: MoveraKeyboard.addressCapitalization,
               textInputAction: MoveraKeyboard.addressAction,
               onSubmitted: (_) => _chooseFirstRow(),
-              style: _t(
-                16.5,
-                color: locked
-                    ? _RoutePickerPageState._muted
-                    : _RoutePickerPageState._ink,
-              ),
+              style: style,
               cursorColor: _RoutePickerPageState._accent,
               decoration: InputDecoration(
                 hintText: hint,
@@ -79,9 +95,10 @@ extension _RoutePickerFields on _RoutePickerPageState {
                   color: const Color(0xFF6E767C),
                 ),
                 border: InputBorder.none,
-                // UI-4: not dense, so the field is at least 48 px tall (it
-                // was 33); same padding, and the text stays centred.
-                contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                // UI-4: the field stays at least 48 px tall (it was 33):
+                // dense, with the padding computed above.
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(vertical: pad),
               ),
               textAlignVertical: TextAlignVertical.center,
             ),
