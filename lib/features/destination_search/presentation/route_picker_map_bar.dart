@@ -11,8 +11,8 @@ part of 'route_picker_page.dart';
 /// keyboard up on iOS 26 the bar is WHITE (Apple's keyboard rim white, so the
 /// rim merges into it), full width, with the keyboard sheet's rounded top
 /// corners and a hair-thin light edge on top and sides; the keyboard's grey
-/// is painted behind the whole keyboard area (route_picker_page.dart reads
-/// [_RoutePickerMapBar._barGrey] for that) so Apple's rounded corners show
+/// is painted on one dedicated layer behind the whole keyboard area
+/// ([_keyboardLayer], from the bar bottom to the screen bottom) so Apple's rounded corners show
 /// grey and bar + keys read as one piece. Keyboard down: flat, square,
 /// white. iOS 18 and Android: the same white bar, square, no grey behind.
 ///
@@ -43,14 +43,24 @@ extension _RoutePickerMapBar on _RoutePickerPageState {
   static const Color _edgeColor = Color(0xFFECEEF1);
   static const double _edgeWidth = 2 / 3;
 
-  /// What is painted behind the keyboard while it is up (the page reads it
-  /// for the Scaffold background): the keyboard grey on iOS 26, else white.
-  static Color get _barGrey => _ios26 ? _keyboardGrey : _barFill;
+  /// The Scaffold background while the keyboard is up (read by the page):
+  /// the page white; the grey is only on the dedicated [_keyboardLayer].
+  static const Color _barGrey = _barFill;
 
-  /// iOS 26 or later. TODO(ask coordinator): reading the device's iOS
-  /// version (and the platform) needs one import in route_picker_page.dart; until that is
-  /// allowed, only the test seam turns it on.
-  static bool get _ios26 => debugMapBarIos26Override ?? false;
+  /// Colour of the dedicated layer behind the keyboard: the keyboard grey
+  /// on iOS 26, else opaque white (the light glass keyboard still samples a
+  /// light colour, as #759 round 2 asked).
+  static Color get _behindKeyboard => _ios26 ? _keyboardGrey : _barFill;
+
+  /// iOS 26 or later on an iPhone (the test seam wins when set).
+  static bool get _ios26 {
+    final forced = debugMapBarIos26Override;
+    if (forced != null) return forced;
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return false;
+    final m = RegExp(r'(\d+)').firstMatch(Platform.operatingSystemVersion);
+    return (int.tryParse(m?.group(1) ?? '') ?? 0) >= 26;
+  }
+
   static const Color _barInk = Color(0xFF000000);
   // Owner 2026-12-06: keyboard closed, the bar is 52 with the content
   // centred; keyboard open, 40 with pin and text low near the keyboard edge.
@@ -72,6 +82,26 @@ extension _RoutePickerMapBar on _RoutePickerPageState {
     return (math.max(view.viewPadding.bottom, view.padding.bottom) -
             MediaQuery.viewInsetsOf(context).bottom)
         .clamp(0.0, double.infinity);
+  }
+
+  /// Fable B: one flat layer from the bar's bottom (the keyboard top) to the
+  /// screen bottom, behind the keyboard only, so Apple's rounded corners show
+  /// it and nothing grey can ever show above the bar (animation, overscroll).
+  Widget? _keyboardLayer(bool open) {
+    final inset = MediaQuery.viewInsetsOf(context).bottom;
+    if (!open || inset <= 0) return null;
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      height: inset,
+      child: IgnorePointer(
+        child: ColoredBox(
+          key: const ValueKey('route-picker-keyboard-layer'),
+          color: _behindKeyboard,
+        ),
+      ),
+    );
   }
 
   /// Room the bar takes from the bottom of the body; content keeps it so it

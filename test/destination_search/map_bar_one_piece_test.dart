@@ -102,14 +102,14 @@ void main() {
               .decoration!
           as BoxDecoration;
 
-  Color scaffoldBg(WidgetTester t) => t
-      .widget<Scaffold>(
-        find.descendant(
-          of: find.byType(RoutePickerPage),
-          matching: find.byType(Scaffold),
-        ),
-      )
-      .backgroundColor!;
+  // Fable B: the dedicated layer behind the keyboard (null = none).
+  Color? layer(WidgetTester t) {
+    final f = find.byKey(const ValueKey('route-picker-keyboard-layer'));
+    return f.evaluate().isEmpty ? null : t.widget<ColoredBox>(f).color;
+  }
+
+  Rect layerRect(WidgetTester t) =>
+      t.getRect(find.byKey(const ValueKey('route-picker-keyboard-layer')));
 
   BorderRadius? radius(WidgetTester t) =>
       barBox(t).borderRadius?.resolve(TextDirection.ltr);
@@ -131,7 +131,9 @@ void main() {
         expect(radius(t)?.topLeft, const Radius.circular(_radius));
         expect(radius(t)?.topRight, const Radius.circular(_radius));
         expect(radius(t)?.bottomLeft, Radius.zero);
-        expect(scaffoldBg(t), _keyboardGrey);
+        expect(layer(t), _keyboardGrey);
+        expect(layerRect(t).top, closeTo(r.bottom, 0.5));
+        expect(layerRect(t).bottom, size.height);
       });
 
       _platformTest('keyboard down $tag: flat, square, white, 52', (t) async {
@@ -141,7 +143,7 @@ void main() {
         expect(r.bottom, size.height);
         expect(barBox(t).color, _white);
         expect(radius(t) ?? BorderRadius.zero, BorderRadius.zero);
-        expect(scaffoldBg(t), _white);
+        expect(layer(t), isNull);
       });
     }
   }
@@ -152,7 +154,8 @@ void main() {
     for (var inset = 10.0; inset <= 308; inset += 10) {
       t.view.viewInsets = FakeViewPadding(bottom: inset * 3);
       await t.pump();
-      expect(scaffoldBg(t), _keyboardGrey, reason: 'inset $inset');
+      expect(layer(t), _keyboardGrey, reason: 'inset $inset');
+      expect(layerRect(t).top, closeTo(874 - inset, 0.5));
       expect(barBox(t).color, _white, reason: 'inset $inset');
       final r = t.getRect(_bar());
       expect(
@@ -179,7 +182,8 @@ void main() {
         await pump(t, size: const Size(402, 874), keyboard: 308);
         expect(barBox(t).color, _white);
         expect(radius(t) ?? BorderRadius.zero, BorderRadius.zero);
-        expect(scaffoldBg(t), _white);
+        // Not iOS 26: no grey; the layer stays opaque page white.
+        expect(layer(t), _white);
       },
     );
   }
@@ -288,4 +292,21 @@ void main() {
     await t.pumpAndSettle();
     expect(barBox(t).border, isNull);
   });
+
+  // Goldens per variant (Fable): the bottom of Plan your ride with the
+  // keyboard area (the keyboard itself is Apple's and not drawn in tests).
+  for (final (file, platform, ios26, kb) in [
+    ('ios26_keyboard_up', TargetPlatform.iOS, true, 308.0),
+    ('ios26_keyboard_down', TargetPlatform.iOS, true, 0.0),
+    ('ios18_keyboard_up', TargetPlatform.iOS, false, 308.0),
+    ('android_keyboard_up', TargetPlatform.android, false, 308.0),
+  ]) {
+    _platformTest(platform: platform, ios26: ios26, 'golden $file', (t) async {
+      await pump(t, size: const Size(402, 874), keyboard: kb);
+      await expectLater(
+        find.byType(RoutePickerPage),
+        matchesGoldenFile('goldens/map_bar_one_piece_$file.png'),
+      );
+    });
+  }
 }

@@ -11,6 +11,8 @@ on:
   push:
     branches: [claude/planride-choose-map-bar]
     paths:
+      - 'lib/features/destination_search/presentation/route_picker_map_bar.dart'
+      - 'lib/features/destination_search/presentation/route_picker_page.dart'
       - 'integration_test/mapbar/**'
       - '.github/workflows/mapbar-sim-shots.yml'
 
@@ -35,6 +37,8 @@ jobs:
         include:
           - which: head
             test: integration_test/mapbar/mapbar_measure_test.dart
+          - which: page
+            test: integration_test/mapbar/mapbar_page_shot_test.dart
     steps:
       - uses: actions/checkout@v4
         with:
