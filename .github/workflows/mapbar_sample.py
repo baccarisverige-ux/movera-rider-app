@@ -12,9 +12,10 @@ def rle(px):
     out.append(f"{start}+{n}:{'%02X%02X%02X' % last}")
     return " ".join(out)
 
+print("MAPBAR samples: simulator, not the phone (layout only; colours come from the owner iPhone IMG_9646)")
 for f in sorted(glob.glob(os.path.join(sys.argv[1], "*.png"))):
     im = Image.open(f).convert("RGB"); w, h = im.size
-    print(f"== {os.path.basename(f)} {w}x{h}")
+    print(f"== {os.path.basename(f)} {w}x{h} (simulator, not the phone)")
     for x in (w // 2, 3, w // 8):
         col = [im.getpixel((x, y)) for y in range(h // 2, h)]
         print(f" col x={x} from y={h//2}: {rle(col)}")
