@@ -7,7 +7,6 @@
 // bar + keys read as one piece. Keyboard down: flat, square, white, 52.
 // iOS 18 and Android: the same white bar, square top, no grey layer.
 // Failing first: today the bar is #E2E4E6 and square on every platform.
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +20,26 @@ import 'package:shared_preferences/shared_preferences.dart';
 const _white = Color(0xFFFFFFFF);
 const _keyboardGrey = Color(0xFFDADCE0);
 const _radius = 27.0;
+// Owner 2026-12-08 (button "Yes, thin light line"): hair-thin edge on the
+// rounded top and sides, keyboard up only; from the drawing, 2 px at 3x.
+const _edge = Color(0xFFECEEF1);
+const _edgeWidth = 2 / 3;
+
+/// Fable fix 1: the platform comes from TargetPlatformVariant (the framework
+/// resets debugDefaultTargetPlatformOverride itself) and the iOS 26 seam is
+/// reset in addTearDown, so nothing leaks into the next test.
+void _platformTest(
+  String name,
+  WidgetTesterCallback body, {
+  TargetPlatform platform = TargetPlatform.iOS,
+  bool ios26 = true,
+}) {
+  testWidgets(name, (t) async {
+    debugMapBarIos26Override = ios26;
+    addTearDown(() => debugMapBarIos26Override = null);
+    await body(t);
+  }, variant: TargetPlatformVariant.only(platform));
+}
 
 Finder _bar() => find.byKey(const ValueKey('route-picker-map-bar'));
 
@@ -32,7 +51,6 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({});
   });
   tearDown(() {
-    debugDefaultTargetPlatformOverride = null;
     debugMapBarIos26Override = null;
   });
 
@@ -46,6 +64,10 @@ void main() {
     t.view.physicalSize = size * 3;
     t.view.devicePixelRatio = 3;
     t.view.viewInsets = FakeViewPadding(bottom: keyboard * 3);
+    // Fable fix 1: never leak the overrides into the next test.
+    addTearDown(() {
+      debugMapBarIos26Override = null;
+    });
     t.platformDispatcher.textScaleFactorTestValue = scale;
     addTearDown(t.view.reset);
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
@@ -97,10 +119,8 @@ void main() {
       final tag = '${size.width.toInt()}x${size.height.toInt()} @$scale';
       final kb = size.height == 874 ? 308.0 : 233.0;
 
-      testWidgets('iOS 26 keyboard up $tag: white, rounded, full width, on '
+      _platformTest('iOS 26 keyboard up $tag: white, rounded, full width, on '
           'the keyboard, grey layer behind', (t) async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-        debugMapBarIos26Override = true;
         await pump(t, size: size, keyboard: kb, scale: scale);
         final r = t.getRect(_bar());
         expect(r.left, 0);
@@ -112,12 +132,9 @@ void main() {
         expect(radius(t)?.topRight, const Radius.circular(_radius));
         expect(radius(t)?.bottomLeft, Radius.zero);
         expect(scaffoldBg(t), _keyboardGrey);
-        debugDefaultTargetPlatformOverride = null;
       });
 
-      testWidgets('keyboard down $tag: flat, square, white, 52', (t) async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-        debugMapBarIos26Override = true;
+      _platformTest('keyboard down $tag: flat, square, white, 52', (t) async {
         await pump(t, size: size, scale: scale);
         final r = t.getRect(_bar());
         expect(r.height, 52);
@@ -125,15 +142,12 @@ void main() {
         expect(barBox(t).color, _white);
         expect(radius(t) ?? BorderRadius.zero, BorderRadius.zero);
         expect(scaffoldBg(t), _white);
-        debugDefaultTargetPlatformOverride = null;
       });
     }
   }
 
-  testWidgets('iOS 26: the grey layer is there at every inset step, the bar '
+  _platformTest('iOS 26: the grey layer is there at every inset step, the bar '
       'stays on the keyboard and the corners follow the inset', (t) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    debugMapBarIos26Override = true;
     await pump(t, size: const Size(402, 874));
     for (var inset = 10.0; inset <= 308; inset += 10) {
       t.view.viewInsets = FakeViewPadding(bottom: inset * 3);
@@ -151,29 +165,26 @@ void main() {
       expect(top, lessThanOrEqualTo(_radius));
     }
     expect(radius(t)?.topLeft, const Radius.circular(_radius));
-    debugDefaultTargetPlatformOverride = null;
   });
 
   for (final (name, platform, ios26) in [
     ('iOS 18', TargetPlatform.iOS, false),
     ('Android', TargetPlatform.android, false),
   ]) {
-    testWidgets('$name keyboard up: white bar, square top, no grey layer', (
-      t,
-    ) async {
-      debugDefaultTargetPlatformOverride = platform;
-      debugMapBarIos26Override = ios26;
-      await pump(t, size: const Size(402, 874), keyboard: 308);
-      expect(barBox(t).color, _white);
-      expect(radius(t) ?? BorderRadius.zero, BorderRadius.zero);
-      expect(scaffoldBg(t), _white);
-      debugDefaultTargetPlatformOverride = null;
-    });
+    _platformTest(
+      platform: platform,
+      ios26: ios26,
+      '$name keyboard up: white bar, square top, no grey layer',
+      (t) async {
+        await pump(t, size: const Size(402, 874), keyboard: 308);
+        expect(barBox(t).color, _white);
+        expect(radius(t) ?? BorderRadius.zero, BorderRadius.zero);
+        expect(scaffoldBg(t), _white);
+      },
+    );
   }
 
-  testWidgets('tap target, label and VoiceOver unchanged', (t) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    debugMapBarIos26Override = true;
+  _platformTest('tap target, label and VoiceOver unchanged', (t) async {
     final h = t.ensureSemantics();
     await pump(t, size: const Size(402, 874), keyboard: 308);
     expect(
@@ -186,6 +197,95 @@ void main() {
     );
     expect(t.getSize(_bar()).height, greaterThanOrEqualTo(40));
     h.dispose();
-    debugDefaultTargetPlatformOverride = null;
+  });
+
+  _platformTest('iOS 26: outside the rounded top corners is page white, never '
+      'grey (Fable fix 2)', (t) async {
+    await pump(t, size: const Size(402, 874), keyboard: 308);
+    final r = t.getRect(_bar());
+    final shot = (await t.runAsync(() async {
+      final i = await captureImage(t.element(find.byType(RoutePickerPage)));
+      return (i, (await i.toByteData())!);
+    }))!;
+    final img = shot.$1;
+    final bytes = shot.$2;
+    Color px(double x, double y) {
+      final k = img.width / 402;
+      final i = ((y * k).round() * img.width + (x * k).round()) * 4;
+      return Color.fromARGB(
+        bytes.getUint8(i + 3),
+        bytes.getUint8(i),
+        bytes.getUint8(i + 1),
+        bytes.getUint8(i + 2),
+      );
+    }
+
+    // Just inside the bar's bounding box at each top corner, outside the
+    // arc of radius 27: must be the page white.
+    expect(px(r.left + 1, r.top + 1), _white, reason: 'top-left outside arc');
+    expect(px(r.right - 2, r.top + 1), _white, reason: 'top-right outside arc');
+    // Just above the bar: white.
+    expect(px(r.center.dx, r.top - 2), _white, reason: 'above the bar');
+    // The bar itself: white; the corner radius makes it rounded (above).
+    expect(radius(t)?.topLeft, const Radius.circular(_radius));
+  });
+
+  _platformTest('iOS 26 corner morph: radius never decreases with the inset, '
+      '0 at 0 and 27 at full; height 52 -> 40 with no jump (Fable fix 3)', (
+    t,
+  ) async {
+    await pump(t, size: const Size(402, 874));
+    expect(radius(t)?.topLeft.x ?? 0, 0);
+    expect(t.getSize(_bar()).height, 52);
+    var lastR = 0.0;
+    var lastH = 52.0;
+    for (var inset = 2.0; inset <= 308; inset += 2) {
+      t.view.viewInsets = FakeViewPadding(bottom: inset * 3);
+      await t.pump();
+      final rr = radius(t)?.topLeft.x ?? 0;
+      final h = t.getSize(_bar()).height;
+      expect(rr, greaterThanOrEqualTo(lastR), reason: 'inset $inset');
+      expect(h, lessThanOrEqualTo(lastH), reason: 'inset $inset');
+      expect(lastH - h, lessThanOrEqualTo(1.0), reason: 'jump at $inset');
+      lastR = rr;
+      lastH = h;
+    }
+    expect(lastR, _radius);
+    expect(lastH, 40);
+  });
+
+  for (final scale in const [1.6, 2.0]) {
+    _platformTest('320 wide @$scale: pin and label inside the rounded bar, no '
+        'overflow (Fable fix 5)', (t) async {
+      await pump(t, size: const Size(320, 568), keyboard: 216, scale: scale);
+      expect(t.takeException(), isNull);
+      final bar = t.getRect(_bar());
+      expect(radius(t)?.topLeft, const Radius.circular(_radius));
+      for (final f in [
+        find.descendant(of: _bar(), matching: find.byType(Icon)),
+        find.descendant(of: _bar(), matching: find.byType(Text)),
+      ]) {
+        final c = t.getRect(f);
+        expect(c.left, greaterThanOrEqualTo(bar.left + _radius));
+        expect(c.right, lessThanOrEqualTo(bar.right - _radius));
+        expect(c.top, greaterThanOrEqualTo(bar.top));
+        expect(c.bottom, lessThanOrEqualTo(bar.bottom));
+      }
+    });
+  }
+
+  _platformTest('iOS 26 keyboard up: thin light edge on top and sides, none '
+      'at the bottom; keyboard down: no edge', (t) async {
+    await pump(t, size: const Size(402, 874), keyboard: 308);
+    final b = barBox(t).border! as Border;
+    for (final side in [b.top, b.left, b.right]) {
+      expect(side.color, _edge);
+      expect(side.width, closeTo(_edgeWidth, 0.01));
+      expect(side.style, BorderStyle.solid);
+    }
+    expect(b.bottom.style, BorderStyle.none);
+    t.view.viewInsets = FakeViewPadding.zero;
+    await t.pumpAndSettle();
+    expect(barBox(t).border, isNull);
   });
 }
