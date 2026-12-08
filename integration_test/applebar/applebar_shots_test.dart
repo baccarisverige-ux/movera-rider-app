@@ -1,10 +1,22 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:movera_rider/app/navigator_key.dart';
+import 'package:movera_rider/core/feature_flags/feature_flags.dart';
+import 'package:movera_rider/features/ride_booking/data/catalog_quote_repository.dart';
+import 'package:movera_rider/features/ride_selection/application/ride_catalog_controller.dart';
+import 'package:movera_rider/features/ride_selection/application/ride_selection_controller.dart';
+import 'package:movera_rider/features/ride_selection/data/ride_catalog_cache.dart';
+import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
 import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
 
+import '../../test/ride_selection/choose_ride_v38_harness.dart'
+    show v38CatalogApi;
 import 'applebar_base_shots_test.dart';
 
 /// APPLEBAR simulator proof on this branch: the generic shots
@@ -18,34 +30,64 @@ void main() {
     await NativeGlassTabBar.warmUp();
     // ignore: avoid_print
     print('APPLEBAR_SUPPORTED ${NativeGlassTabBar.supported}');
-    await applebarShots(
-      t,
-      shot: (name) async {
-        await applebarWait(t, 1500);
-        final media = MediaQuery.of(t.element(find.byType(Home)));
-        final inset = media.padding.bottom;
-        String f(double v) => v.toStringAsFixed(2);
-        final sheet = find.byKey(const ValueKey('home-sheet-surface'));
-        // ignore: avoid_print
-        print(
-          'APPLEBAR_NUMBERS $name screen ${f(media.size.width)}x'
-          '${f(media.size.height)} safeBottom ${f(inset)} | barTop '
-          '${NativeGlassTabBar.barTop.value == null ? 'today\'s bar' : 'measured'} '
-          '${f(HomeSheetScroll.barTopFromBottom(inset))} from the bottom | '
-          'content end ${f(HomeSheetScroll.contentEndFromBottom(inset))}'
-          '${sheet.evaluate().isEmpty ? '' : ' | sheet top ${f(t.getRect(sheet.first).top)}'}',
-        );
-        // ignore: avoid_print
-        print('APPLEBAR_SHOT $name');
-        await applebarMark(
-          name,
-          state: () => sheet.evaluate().isEmpty
-              ? 'no sheet'
-              : 'sheet top ${f(t.getRect(sheet.first).top)}',
-        );
-        await applebarWait(t, 1000);
-      },
+    Future<void> shot(String name) async {
+      await applebarWait(t, 1500);
+      final media = MediaQuery.of(t.element(find.byType(Home)));
+      final inset = media.padding.bottom;
+      String f(double v) => v.toStringAsFixed(2);
+      final sheet = find.byKey(const ValueKey('home-sheet-surface'));
+      // ignore: avoid_print
+      print(
+        'APPLEBAR_NUMBERS $name screen ${f(media.size.width)}x'
+        '${f(media.size.height)} safeBottom ${f(inset)} | barTop '
+        '${NativeGlassTabBar.barTop.value == null ? 'today\'s bar' : 'measured'} '
+        '${f(HomeSheetScroll.barTopFromBottom(inset))} from the bottom | '
+        'content end ${f(HomeSheetScroll.contentEndFromBottom(inset))}'
+        '${sheet.evaluate().isEmpty ? '' : ' | sheet top ${f(t.getRect(sheet.first).top)}'}',
+      );
+      // ignore: avoid_print
+      print('APPLEBAR_SHOT $name');
+      await applebarMark(
+        name,
+        state: () => sheet.evaluate().isEmpty
+            ? 'no sheet'
+            : 'sheet top ${f(t.getRect(sheet.first).top)}',
+      );
+      await applebarWait(t, 1000);
+    }
+
+    await applebarShots(t, shot: shot);
+    // The 4th tab: Schedule is an action (it opens its own flow; the bar
+    // goes back to Home). The picture shows what a tap on it does.
+    await applebarNativeTap(2);
+    await shot('schedule');
+    await t.binding.handlePopRoute();
+    await applebarWait(t, 1500);
+    // Owner: Choose your ride (the V38 categories) is in the next build:
+    // the screen with the built-in ride list (no server).
+    final selection = RideSelectionController(
+      catalog: RideCatalogController(
+        api: v38CatalogApi(null),
+        cache: MemoryRideCatalogCache(),
+      ),
+      quotes: CatalogQuoteRepository(),
+      flags: FeatureFlags(),
     );
+    unawaited(
+      moveraNavigatorKey.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => SelectRide(
+            pickupAddress: 'Genetaleden 9',
+            destinationAddress: 'Alby centrum',
+            pickupPosition: const LatLng(59.2390, 17.8440),
+            destinationPosition: const LatLng(59.2390, 17.8540),
+            selection: selection,
+          ),
+        ),
+      ),
+    );
+    await applebarWait(t, 4000);
+    await shot('choose-ride');
     // ignore: avoid_print
     print('APPLEBAR_DONE');
   });

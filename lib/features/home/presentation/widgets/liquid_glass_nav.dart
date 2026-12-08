@@ -21,7 +21,12 @@ class LiquidGlassNavEntry {
     this.selects = true,
     this.canOpen,
     this.tintIcon = true,
+    this.selectedIconAsset,
   });
+
+  /// APPLEBAR icons v2: the system bar's picture for this tab while it is
+  /// selected (a one-colour template). Null: UIKit uses [iconAsset].
+  final String? selectedIconAsset;
 
   final String iconAsset;
 

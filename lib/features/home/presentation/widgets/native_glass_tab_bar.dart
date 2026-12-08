@@ -139,6 +139,22 @@ class NativeGlassTabBar extends StatefulWidget {
   @visibleForTesting
   static set debugSupported(bool? v) => _supported = v;
 
+  /// One SVG drawn square at [px] pixels, as a PNG (what UIKit gets).
+  @visibleForTesting
+  static Future<Uint8List> debugDrawSvg(String asset, int px) async {
+    final info = await vg.loadPicture(SvgAssetLoader(asset), null);
+    final scale = px / info.size.longestSide;
+    final rec = ui.PictureRecorder();
+    Canvas(rec)
+      ..scale(scale)
+      ..drawPicture(info.picture);
+    info.picture.dispose();
+    final img = await rec.endRecording().toImage(px, px);
+    final png = await img.toByteData(format: ui.ImageByteFormat.png);
+    img.dispose();
+    return png!.buffer.asUint8List();
+  }
+
   @override
   State<NativeGlassTabBar> createState() => _NativeGlassTabBarState();
 }
@@ -242,37 +258,58 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
       return;
     }
     const px = 66; // 22 pt at 3x.
-    final icons = <Uint8List>[];
-    for (final e in widget.entries) {
-      final info = await vg.loadPicture(SvgAssetLoader(e.iconAsset), null);
-      final scale = px / info.size.longestSide;
-      final rec = ui.PictureRecorder();
-      final c = Canvas(rec)..scale(scale);
-      c.drawPicture(info.picture);
-      info.picture.dispose();
-      final img = await rec.endRecording().toImage(px, px);
-      final png = await img.toByteData(format: ui.ImageByteFormat.png);
-      img.dispose();
-      icons.add(png!.buffer.asUint8List());
-    }
+    final icons = <Uint8List>[
+      for (final e in widget.entries)
+        await NativeGlassTabBar.debugDrawSvg(e.iconAsset, px),
+    ];
+    // Icons v2: a selected picture per tab that has one (an empty entry:
+    // UIKit uses the normal picture, Account as on 4be92469).
+    final hasSelected = widget.entries.any((e) => e.selectedIconAsset != null);
+    final selected = hasSelected
+        ? <Uint8List>[
+            for (final e in widget.entries)
+              e.selectedIconAsset == null
+                  ? Uint8List(0)
+                  : await NativeGlassTabBar.debugDrawSvg(
+                      e.selectedIconAsset!,
+                      px,
+                    ),
+          ]
+        : null;
     if (!mounted) return;
-    setState(() => _params = _paramsFor(icons, scale: 3));
+    setState(
+      () => _params = _paramsFor(
+        icons,
+        selected: selected,
+        selectedTemplate: selected == null
+            ? null
+            : [for (final e in widget.entries) e.selectedIconAsset != null],
+        scale: 3,
+      ),
+    );
   }
 
   Map<String, Object?> _paramsFor(
     List<Uint8List> icons, {
     List<Uint8List>? selected,
+    List<bool>? selectedTemplate,
     required double scale,
   }) => {
     'labels': [for (final e in widget.entries) e.label],
     'icons': icons,
-    // C5 v2: every normal picture is a template (Account too), tinted
-    // today's grey by UIKit.
-    'template': [for (final _ in widget.entries) true],
+    // Owner 2026-12-08 (approved mockup): the C5 v2 assets ([nativeIcons])
+    // are all templates; otherwise as on 4be92469, per entry: today's
+    // outlines are templates (systemBlue under the bubble, grey elsewhere),
+    // Account keeps its own blue picture (tintIcon false).
+    'template': [
+      for (final e in widget.entries) widget.nativeIcons != null || e.tintIcon,
+    ],
     if (selected != null) 'selectedIcons': selected,
-    // The selected pictures are several colours: baked (locked to light).
+    // C5 v2 selected pictures are several colours: baked (locked to
+    // light). Icons v2 pictures are one colour: templates, systemBlue.
     if (selected != null)
-      'selectedTemplate': [for (final _ in widget.entries) false],
+      'selectedTemplate':
+          selectedTemplate ?? [for (final _ in widget.entries) false],
     'iconScale': scale,
     'selected': widget.selectedIndex,
     // Blue only on the tab under the bubble: UIKit's own systemBlue for

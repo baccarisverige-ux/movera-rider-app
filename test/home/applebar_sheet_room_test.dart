@@ -456,8 +456,11 @@ void main() {
     }
   });
 
-  testWidgets('C5 v2: every icon is a template (Account too); selected '
-      'systemBlue, others today\'s grey', (t) async {
+  testWidgets('icons (owner 2026-12-08, approved mockup): Home, Payment, '
+      'Schedule = today\'s outlines as templates; Account = its own blue '
+      'picture as on 4be92469; selected systemBlue, others today\'s grey', (
+    t,
+  ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     NativeGlassTabBar.debugSupported = true;
     await t.pumpWidget(
@@ -489,7 +492,9 @@ void main() {
     final p =
         t.widget<UiKitView>(find.byType(UiKitView)).creationParams
             as Map<String, Object?>;
-    expect(p['template'], [true, true]);
+    expect(p['template'], [true, false]);
+    expect(p.containsKey('selectedIcons'), isFalse);
+    expect(p['selectedInkSystemBlue'], isTrue);
     expect(p['selectedInk'], 0xFF007AFF);
     expect(p['unselectedInk'], NativeGlassTabBar.unselectedInk.toARGB32());
     await t.pumpWidget(const SizedBox());

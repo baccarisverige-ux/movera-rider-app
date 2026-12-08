@@ -41,16 +41,19 @@ extension _HomeTabBar on _HomeState {
     final entries = <LiquidGlassNavEntry>[
       LiquidGlassNavEntry(
         iconAsset: AppAssets.solarHome,
+        selectedIconAsset: AppAssets.solarHomeSelected,
         label: context.l10n.navHome,
         onTap: () => _selectTab(HomeTabs.home),
       ),
       LiquidGlassNavEntry(
         iconAsset: AppAssets.solarWallet,
+        selectedIconAsset: AppAssets.solarWalletSelected,
         label: context.l10n.navPayment,
         onTap: () => _selectTab(HomeTabs.payment),
       ),
       LiquidGlassNavEntry(
         iconAsset: AppAssets.solarCalendar,
+        selectedIconAsset: AppAssets.solarCalendarSelected,
         label: context.l10n.navScheduleTab,
         onTap: _openScheduleFromBar,
         selects: false,
@@ -140,13 +143,10 @@ extension _HomeTabBar on _HomeState {
                         key: const ValueKey('home-tab-bar-surface'),
                         selectedIndex: tab,
                         entries: entries,
-                        // C5 v2 pictures, in the entries' order.
-                        nativeIcons: const [
-                          'home',
-                          'payment',
-                          'schedule',
-                          'account',
-                        ],
+                        // Owner 2026-12-08: no C5 v2 pictures (the glass
+                        // paints them as one-colour blobs); today's SVG
+                        // icons as on 4be92469 (nativeIcons kept unused,
+                        // Rule 21).
                         // APPLEBAR safety: today's bar while the system bar
                         // is made, and for the session if it fails.
                         fallback: slotTodayBar,

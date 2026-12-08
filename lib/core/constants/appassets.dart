@@ -26,6 +26,14 @@ class AppAssets {
   static const String solarAdd = 'assets/icons/solar_add.svg';
   static const String solarWallet = 'assets/icons/solar_wallet.svg';
   static const String solarCalendar = 'assets/icons/solar_calendar.svg';
+  // APPLEBAR icons v2 (owner 2026-12-08): the system bar's selected
+  // pictures, one filled part each, one colour (a template).
+  static const String solarHomeSelected =
+      'assets/icons/solar_home_selected.svg';
+  static const String solarWalletSelected =
+      'assets/icons/solar_wallet_selected.svg';
+  static const String solarCalendarSelected =
+      'assets/icons/solar_calendar_selected.svg';
   static const String solarUser = 'assets/icons/solar_user.svg';
 
   /// Owner 2026-12-06: the tab bar's Account icon, a filled blue person in a

@@ -81,8 +81,10 @@ Future<void> applebarMark(String name, {String Function()? state}) async {
   }
   final waited = DateTime.now().difference(at).inMilliseconds;
   // ignore: avoid_print
-  print('APPLEBAR_ACK $name ${ack.existsSync()} after ${waited}ms '
-      '${state?.call() ?? ''}');
+  print(
+    'APPLEBAR_ACK $name ${ack.existsSync()} after ${waited}ms '
+    '${state?.call() ?? ''}',
+  );
   if (!ack.existsSync()) {
     throw StateError('APPLEBAR: no picture taken for $name');
   }
