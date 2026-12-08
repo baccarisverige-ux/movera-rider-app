@@ -50,6 +50,12 @@ class NativeGlassTabBar extends StatefulWidget {
   /// (opacity 0 would skip it and UIKit would never lay it out).
   static const double hiddenOpacity = 0.02;
 
+  /// UIKit's UITabBar height on iOS 26, measured on the simulator (barH 83
+  /// on 402x874 and 375x667). The bar is pinned to the bottom of its view;
+  /// the slot grows upward to at least this so the whole glass takes its
+  /// own touches (APPLEBAR 1.2).
+  static const double uiTabBarHeight = 83;
+
   /// Switch hook: false gives today's bar everywhere. The owner answered
   /// "Add switch": the admin remote switch (contract #242, server, admin) is
   /// in review; the rider part (step 4) sets this from the zone document.

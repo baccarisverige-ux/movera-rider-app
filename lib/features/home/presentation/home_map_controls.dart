@@ -93,7 +93,9 @@ extension _HomeMapControls on _HomeState {
   double _downUncappedPixels(double content) =>
       HomeSheetGap.collapsed +
       content +
-      HomeSheetScroll.contentEndFromBottom(MediaQuery.paddingOf(context).bottom);
+      HomeSheetScroll.contentEndFromBottom(
+        MediaQuery.paddingOf(context).bottom,
+      );
 
   /// The down stop's top limit: 65 % of the screen, so at least 35 % of the
   /// map (the pin, the start of a route) stays in view (Fable 2026-12-08).

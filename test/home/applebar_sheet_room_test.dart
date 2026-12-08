@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -321,6 +322,17 @@ void main() {
             expect(r.top, closeTo(want.top, 1e-6));
             expect(r.right, closeTo(want.right, 1e-6));
             expect(r.bottom, closeTo(want.bottom, 1e-6));
+            if (inBox) {
+              // APPLEBAR 1.2: the system bar's view grows upward only, to
+              // UIKit's 83 pt bar, bottom unchanged (no dead strip).
+              final v = t.getRect(find.byType(UiKitView));
+              final slot = ResSize.h * 62;
+              expect(v.bottom, closeTo(want.bottom, 1e-6));
+              expect(
+                v.height,
+                closeTo(math.max(NativeGlassTabBar.uiTabBarHeight, slot), 0.5),
+              );
+            }
           } finally {
             await t.pumpWidget(const SizedBox.shrink());
             await t.pump(const Duration(seconds: 3));

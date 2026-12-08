@@ -346,10 +346,9 @@ extension _HomeDownStop on _HomeState {
         ? _homeSheetController.metrics?.offset
         : null;
     if (offset != null && (offset - _sheetMinPixels).abs() > 1.5) return;
-    final bottom = card.localToGlobal(
-      Offset(0, card.size.height),
-      ancestor: column,
-    ).dy;
+    final bottom = card
+        .localToGlobal(Offset(0, card.size.height), ancestor: column)
+        .dy;
     final old = _downContentPx;
     if (old != null && (old - bottom).abs() < 0.5) return;
     final oldLow = _sheetMinPixels;

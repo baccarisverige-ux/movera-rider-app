@@ -90,10 +90,28 @@ extension _HomeTabBar on _HomeState {
         ),
       ),
     );
+    // APPLEBAR 1.2 (dead strip, measured on the simulator: UIKit's bar is
+    // 83 pt tall and bottom-pinned in the view, so its glass reached up to
+    // 30.5 pt (375x667) / 16.3 pt (402x874) above the 62-unit slot, where
+    // touches fell to Flutter). The slot grows upward only by that much
+    // when the system bar can show; the bar, its frame and its look stay
+    // where they are (bottom-pinned), and today's bar keeps its exact rect
+    // (padded down by the same amount).
+    final grow = NativeGlassTabBar.inUse
+        ? math.max(0.0, NativeGlassTabBar.uiTabBarHeight - ResSize.h * 62)
+        : 0.0;
+    final Widget slotTodayBar = Padding(
+      padding: EdgeInsets.only(top: grow),
+      child: todayBar,
+    );
     return _tabBarCache = Positioned(
       left: ResSize.w * 30,
       right: ResSize.w * 30,
-      top: viewportHeight - HomeSheetScroll.barGap(inset) - ResSize.h * 62,
+      top:
+          viewportHeight -
+          HomeSheetScroll.barGap(inset) -
+          ResSize.h * 62 -
+          grow,
       child: AnimatedOpacity(
         opacity: keyboard ? 0 : 1,
         duration: reduced ? Duration.zero : HomeTabLayer.fade,
@@ -115,7 +133,7 @@ extension _HomeTabBar on _HomeState {
                   // Owner 2026-12-07 (prototype): iOS 26+ shows Apple's
                   // system Liquid Glass bar; older iOS keeps this bar.
                   native: (context) => SizedBox(
-                    height: ResSize.h * 62,
+                    height: ResSize.h * 62 + grow,
                     child: ValueListenableBuilder<int>(
                       valueListenable: _tab,
                       builder: (context, tab, _) => NativeGlassTabBar(
@@ -131,11 +149,11 @@ extension _HomeTabBar on _HomeState {
                         ],
                         // APPLEBAR safety: today's bar while the system bar
                         // is made, and for the session if it fails.
-                        fallback: todayBar,
+                        fallback: slotTodayBar,
                       ),
                     ),
                   ),
-                  fallback: todayBar,
+                  fallback: slotTodayBar,
                 ),
               ),
             ),

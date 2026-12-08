@@ -1318,9 +1318,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                             if (tab != HomeTabs.home || _routeFlowOpen) {
                               return const SizedBox.shrink();
                             }
-                            final inset = MediaQuery.paddingOf(
-                              context,
-                            ).bottom;
+                            final inset = MediaQuery.paddingOf(context).bottom;
                             return _WhiteBelowBar(
                               key: const ValueKey('home-bar-white'),
                               side: ResSize.w * 30,
