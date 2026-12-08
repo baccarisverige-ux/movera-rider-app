@@ -97,11 +97,20 @@ void main() {
         if (inFlow()) duringFlow.add(px);
         return px;
       };
+      // ACTIVITY-TAB (owner 2026-12-08): old bar Schedule tab -> Home's
+      // Later button; from Payment the rider goes Home first, then Later.
       if (from == 'Payment') {
         await t.tap(find.text('Payment').last);
         await frames(t, 40);
+        await t.tap(
+          find.descendant(
+            of: find.byKey(const ValueKey('home-tab-bar-surface')),
+            matching: find.text('Home'),
+          ),
+        );
+        await frames(t, 40);
       }
-      await t.tap(find.text('Schedule').last);
+      await t.tap(find.text('Later').last);
       await t.pump();
       await frames(t, 60);
       expect(find.byType(RoutePickerPage), findsOneWidget);
@@ -128,7 +137,8 @@ void main() {
     final top0 = t.getRect(sheet).top;
     var bogus = false;
     Home.debugDownMeasure = (px) => bogus ? 3675 : px;
-    await t.tap(find.text('Schedule').last);
+    // ACTIVITY-TAB: old bar Schedule tab -> Home's Later button.
+    await t.tap(find.text('Later').last);
     await t.pump();
     await frames(t, 60);
     expect(find.byType(RoutePickerPage), findsOneWidget);

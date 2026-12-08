@@ -12,6 +12,7 @@ import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/core/observability/crash_breadcrumbs.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
+import 'package:movera_rider/features/history/presentation/ride_history.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_map_layer.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_tab_page.dart';
@@ -437,18 +438,35 @@ void main() {
     await done(tester);
   });
 
-  testWidgets('Schedule from Payment: one push, no bar on that page', (
+  // ACTIVITY-TAB (owner 2026-12-08): old "Schedule from Payment (bar)" ->
+  // Schedule from Home's Later button (the bar has no Schedule tab now).
+  testWidgets('Schedule from Home\'s Later: one push, no bar on that page', (
     tester,
   ) async {
     await pumpHome(tester);
-    await tapTab(tester, 'Payment');
-    await frames(tester, 40);
-    await tapTab(tester, 'Schedule');
+    await tester.tap(find.text('Later'));
     await tester.pump();
     await frames(tester, 60);
     expect(find.byType(RoutePickerPage), findsOneWidget);
     expect(routes.events.where((e) => e.startsWith('push')), hasLength(1));
     expect(barFinder.hitTestable(), findsNothing);
+    await done(tester);
+  });
+
+  // ACTIVITY-TAB: new: Activity from Payment is a tab (no push, layer).
+  testWidgets('Activity from Payment: lens 1 -> 2, no push, Rides in the '
+      'layer under the bar', (tester) async {
+    await pumpHome(tester);
+    await tapTab(tester, 'Payment');
+    await frames(tester, 40);
+    await tapTab(tester, 'Activity');
+    await tester.pump();
+    await frames(tester, 40, (_) => expect(layer(tester), 1));
+    expect(tab(tester), 2);
+    expect(lens(tester), 2);
+    expect(find.byType(RideHistory), findsOneWidget);
+    expect(routes.events, isEmpty);
+    expectOneStillBar(tester, 'Activity');
     await done(tester);
   });
 
@@ -500,15 +518,16 @@ void main() {
     await done(tester);
   });
 
-  // Fable step 8 (condition H): Schedule from a tab opens its own page; when
-  // it closes the rider is on Home, the lens resting on Home.
-  testWidgets('Schedule from Payment: lens 1 -> 2 once, one push, no bar; '
-      'closing lands on Home with no lens animation, Payment disposed, map '
-      'parked meanwhile and resumed after', (tester) async {
+  // Fable step 8 (condition H). ACTIVITY-TAB (owner 2026-12-08): old
+  // "Schedule from Payment (bar)" -> Schedule from Home's Later button: its
+  // own page, no bar, map parked meanwhile; closing lands on Home with no
+  // lens animation and the map resumed.
+  testWidgets('Schedule from Later: one push, no bar; closing lands on Home '
+      'with no lens animation, map parked meanwhile and resumed after', (
+    tester,
+  ) async {
     await pumpHome(tester);
-    await tapTab(tester, 'Payment');
-    await frames(tester, 40);
-    await tapTab(tester, 'Schedule');
+    await tester.tap(find.text('Later'));
     final seen = <double>[lens(tester)];
     var most = maps();
     await tester.pump();
@@ -521,11 +540,7 @@ void main() {
     expect(find.byType(RoutePickerPage), findsOneWidget);
     expect(routes.events.where((e) => e.startsWith('push')), hasLength(1));
     expect(barFinder.hitTestable(), findsNothing, reason: 'no bar on it');
-    var reversed = 0.0;
-    for (var i = 1; i < seen.length; i++) {
-      if (seen[i] < seen[i - 1]) reversed += seen[i - 1] - seen[i];
-    }
-    expect(reversed, lessThan(0.16), reason: 'once towards Schedule: $seen');
+    expect(seen.every((p) => p == 0), isTrue, reason: 'lens $seen');
     expect(mapParked(tester), isTrue, reason: 'parked while Schedule shows');
 
     await moveraNavigatorKey.currentState!.maybePop();
@@ -540,24 +555,17 @@ void main() {
     expect(find.byType(RoutePickerPage), findsNothing);
     expect(shown.every((t) => t == 0), isTrue, reason: 'tab $shown');
     expect(after.every((p) => p == 0), isTrue, reason: 'lens $after');
-    expect(
-      find.byType(WalletAndPaymentsScreen, skipOffstage: false),
-      findsNothing,
-      reason: 'Payment disposed',
-    );
     expect(mapParked(tester), isFalse, reason: 'map resumed on Home');
     expect(most, lessThanOrEqualTo(1));
     await done(tester);
   });
 
-  testWidgets('Schedule from Payment with Book later off: notice, lens and '
-      'tab stay on Payment', (tester) async {
+  testWidgets('Schedule from Later with Book later off: notice, lens and '
+      'tab stay on Home', (tester) async {
     Home.debugBookLaterAvailable = false;
     addTearDown(() => Home.debugBookLaterAvailable = null);
     await pumpHome(tester);
-    await tapTab(tester, 'Payment');
-    await frames(tester, 40);
-    await tapTab(tester, 'Schedule');
+    await tester.tap(find.text('Later'));
     await tester.pump();
     expect(
       find.text(
@@ -566,8 +574,8 @@ void main() {
       findsOneWidget,
     );
     await frames(tester, 60, (_) {
-      expect(lens(tester), 1);
-      expect(tab(tester), 1);
+      expect(lens(tester), 0);
+      expect(tab(tester), 0);
     });
     expect(routes.events, isEmpty);
     await done(tester);

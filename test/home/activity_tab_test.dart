@@ -95,12 +95,10 @@ void main() {
       'with the activity icons', (t) async {
     await pumpHome(t);
     final e = bar(t).entries;
-    expect([for (final x in e) x.label], [
-      'Home',
-      'Payment',
-      'Activity',
-      'Account',
-    ]);
+    expect(
+      [for (final x in e) x.label],
+      ['Home', 'Payment', 'Activity', 'Account'],
+    );
     expect(e[2].iconAsset, AppAssets.solarActivity);
     expect(e[2].selectedIconAsset, AppAssets.solarActivitySelected);
     expect(e[2].selects, isTrue);
@@ -184,7 +182,7 @@ void main() {
     await t.tap(find.text('Book a ride'));
     await t.pump();
     await frames(t, 40);
-    expect(find.byType(Home), findsOneWidget);
+    expect(find.byType(Home, skipOffstage: false), findsOneWidget);
     expect(bar(t).selectedIndex, HomeTabs.home);
     expect(routes.events.where((e) => e.startsWith('pop')), isEmpty);
     await done(t);
@@ -210,19 +208,21 @@ void _swipeOrder() {
   testWidgets('fallback bar: selected icon and label are the tab blue, '
       'others grey', (t) async {
     await t.pumpWidget(
-      MaterialApp(
-        home: Row(
-          children: [
-            for (final active in [true, false])
-              Expanded(
-                child: PremiumBottomNavItem(
-                  iconAsset: AppAssets.solarActivity,
-                  label: active ? 'On' : 'Off',
-                  active: active,
-                  onTap: () {},
+      MoveraScreenUtilInit(
+        builder: (_, __) => MaterialApp(
+          home: Row(
+            children: [
+              for (final active in [true, false])
+                Expanded(
+                  child: PremiumBottomNavItem(
+                    iconAsset: AppAssets.solarActivity,
+                    label: active ? 'On' : 'Off',
+                    active: active,
+                    onTap: () {},
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

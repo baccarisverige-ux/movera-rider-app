@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/features/history/presentation/ride_history.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
@@ -155,7 +156,7 @@ void main() {
 
   Offset gapOf(WidgetTester tester) {
     final p = tester.getRect(find.text('Payment').first);
-    final s = tester.getRect(find.text('Schedule').first);
+    final s = tester.getRect(find.text('Activity').first);
     return Offset((p.right + s.left) / 2, p.center.dy);
   }
 
@@ -205,7 +206,9 @@ void main() {
   });
 
   // No tap leaks: each tab does its own thing only.
-  for (final label in ['Home', 'Payment', 'Schedule', 'Account']) {
+  // ACTIVITY-TAB (owner 2026-12-08): old 'Schedule' (a booking flow) ->
+  // 'Activity' (a tab page, no route picker).
+  for (final label in ['Home', 'Payment', 'Activity', 'Account']) {
     testWidgets('tap $label triggers only $label', (tester) async {
       await pumpHome(tester);
       final low = sheetTop(tester);
@@ -226,14 +229,11 @@ void main() {
       await frames(tester, 12);
       expect(
         _tabPage,
-        label == 'Payment' || label == 'Account'
+        label == 'Payment' || label == 'Activity' || label == 'Account'
             ? findsOneWidget
             : findsNothing,
       );
-      expect(
-        find.byType(RoutePickerPage),
-        label == 'Schedule' ? findsOneWidget : findsNothing,
-      );
+      expect(find.byType(RoutePickerPage), findsNothing);
       expect(find.byType(SelectRide), findsNothing, reason: 'no place used');
       await done(tester);
     });
@@ -311,5 +311,6 @@ void main() {
 
 /// A tab page in Home's tab layer (Payment or Account).
 final _tabPage = find.byWidgetPredicate(
-  (w) => w is WalletAndPaymentsScreen || w is AccountHomePage,
+  (w) =>
+      w is WalletAndPaymentsScreen || w is AccountHomePage || w is RideHistory,
 );

@@ -34,6 +34,13 @@ class AppAssets {
       'assets/icons/solar_wallet_selected.svg';
   static const String solarCalendarSelected =
       'assets/icons/solar_calendar_selected.svg';
+
+  /// ACTIVITY-TAB (owner 2026-12-08, mockup tab-activity-icon-J-black):
+  /// document, folded corner, bar out on the left, 3 lines. The selected
+  /// picture is the same outline (a template the system bar tints blue).
+  static const String solarActivity = 'assets/icons/solar_activity.svg';
+  static const String solarActivitySelected =
+      'assets/icons/solar_activity_selected.svg';
   static const String solarUser = 'assets/icons/solar_user.svg';
 
   /// Owner 2026-12-06: the tab bar's Account icon, a filled blue person in a

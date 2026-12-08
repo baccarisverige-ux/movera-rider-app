@@ -678,7 +678,9 @@ void main() {
           if (flow == 'Where to') {
             await t.tap(whereTo);
           } else {
-            await t.tap(find.text('Schedule').last);
+            // ACTIVITY-TAB (owner 2026-12-08): old bar Schedule tab ->
+            // Home's Later button (scheduling stays on Home).
+            await t.tap(find.text('Later').last);
           }
           await t.pump();
           await frames(t, 60);

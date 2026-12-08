@@ -1,7 +1,7 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
@@ -45,10 +45,9 @@ void main() {
     expect(RegExp(r'#[0-9A-Fa-f]{3,6}').hasMatch(outline), isFalse);
     final selected = File(AppAssets.solarActivitySelected).readAsStringSync();
     expect(selected, isNot(contains('currentColor')));
-    final hex = RegExp(r'#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})\b')
-        .allMatches(selected)
-        .map((m) => m.group(1)!.toUpperCase())
-        .toSet();
+    final hex = RegExp(
+      r'#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})\b',
+    ).allMatches(selected).map((m) => m.group(1)!.toUpperCase()).toSet();
     expect(hex, {'000'});
   });
 
@@ -59,10 +58,9 @@ void main() {
         .toRadixString(16)
         .substring(2)
         .toUpperCase();
-    final hex = RegExp(r'#([0-9A-Fa-f]{6})\b')
-        .allMatches(svg)
-        .map((m) => m.group(1)!.toUpperCase())
-        .toSet();
+    final hex = RegExp(
+      r'#([0-9A-Fa-f]{6})\b',
+    ).allMatches(svg).map((m) => m.group(1)!.toUpperCase()).toSet();
     expect(hex, {blue});
   });
 }

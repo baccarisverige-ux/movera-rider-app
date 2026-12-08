@@ -18,9 +18,20 @@ Widget walletAndPaymentsScreen({int initialTab = 0}) => DeferredScreen(
   builder: (_) => wallet.WalletAndPaymentsScreen(initialTab: initialTab),
 );
 
-Widget rideHistoryScreen() => DeferredScreen(
+/// ACTIVITY-TAB: the defaults are today's page (menu, notifications);
+/// Home's Activity tab passes Completed first, no back arrow and its own
+/// "Book a ride" flow.
+Widget rideHistoryScreen({
+  int initialTab = 0,
+  bool showBackButton = true,
+  VoidCallback? onStartBooking,
+}) => DeferredScreen(
   load: ride_history.loadLibrary,
-  builder: (_) => ride_history.RideHistory(),
+  builder: (_) => ride_history.RideHistory(
+    initialTab: initialTab,
+    showBackButton: showBackButton,
+    onStartBooking: onStartBooking,
+  ),
 );
 
 Widget chatScreen({

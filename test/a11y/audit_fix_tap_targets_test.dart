@@ -279,8 +279,9 @@ void main() {
         expect(rect.width, greaterThanOrEqualTo(48), reason: label);
         expect(rect.height, greaterThanOrEqualTo(48), reason: label);
       }
-      // Owner 2026-12-04: the 3rd tab reads one word, "Schedule".
-      for (final label in ['Home', 'Payment', 'Schedule']) {
+      // Owner 2026-12-04: the 3rd tab reads one word; ACTIVITY-TAB
+      // (owner 2026-12-08): old "Schedule" -> "Activity".
+      for (final label in ['Home', 'Payment', 'Activity']) {
         // In the bar: since APPLEBAR 1.3 the Home / Work chips ("Home\nSet
         // Home") are on screen at the down stop too.
         final node = tester.getSemantics(
