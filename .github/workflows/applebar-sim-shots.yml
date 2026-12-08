@@ -118,7 +118,7 @@ jobs:
             xcrun simctl privacy "$udid" grant location-always com.movera.rider || true
             xcrun simctl location "$udid" set 59.20,17.63 || true
             log="shots/$tag-flutter.log"
-            ( xcrun simctl spawn "$udid" log stream --style compact --predicate 'eventMessage CONTAINS "APPLEBAR" OR eventMessage CONTAINS "glass tab bar"' > "shots/$tag-native.log" 2>&1 ) &
+            ( xcrun simctl spawn "$udid" log stream --style compact --predicate 'eventMessage CONTAINS "APPLEBAR" OR eventMessage CONTAINS "glass tab bar" OR (process == "Runner" AND (messageType == error OR messageType == fault OR eventMessage CONTAINS[c] "flutter"))' > "shots/$tag-native.log" 2>&1 ) &
             lp=$!
             ( flutter test ${{ matrix.test }} -d "$udid" --dart-define=MOVERA_APP_VERSION="$(bash tool/app_version.sh)" > "$log" 2>&1; echo "EXIT $?" >> "$log" ) &
             fp=$!
@@ -148,6 +148,9 @@ jobs:
             grep -E 'APPLEBAR_(SUPPORTED|NUMBERS|DONE)|EXIT' "$log" || true; echo '-- flutter log tail --'; grep -vE '^\s*$' "$log" | tail -40
             echo "== $tag native log =="
             grep -E 'APPLEBAR|glass tab bar' "shots/$tag-native.log" | tail -20 || true
+            echo "== $tag Runner log tail =="; grep -v '^\s*$' "shots/$tag-native.log" | tail -60 || true
+            echo "== $tag crash reports =="
+            for c in ~/Library/Logs/DiagnosticReports/Runner*; do [ -e "$c" ] || continue; echo "### $c"; head -c 6000 "$c"; echo; cp "$c" shots/ || true; done
             xcrun simctl shutdown "$udid" || true
           done
           {
