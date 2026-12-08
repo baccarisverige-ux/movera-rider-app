@@ -9,7 +9,7 @@ name: APPLEBAR simulator shots (no signing, no upload)
 on:
   workflow_dispatch:
   push:
-    branches: [claude/applebar-first-good, claude/planride-dest-text, claude/planride-dest-text-before]
+    branches: [claude/applebar-first-good, claude/home-low-stop-tuck, claude/planride-dest-text, claude/planride-dest-text-v2, claude/planride-dest-text-before]
     paths:
       - 'ios/**'
       - 'lib/features/home/**'
@@ -31,7 +31,7 @@ jobs:
   shots:
     name: iOS 26 simulator screenshots (${{ matrix.which }})
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 150  # SE: shots may wait 12 min each (Fable)
     strategy:
       fail-fast: false
       matrix:
@@ -152,7 +152,15 @@ jobs:
                   case " $seen " in *" $s "*) ;; *)
                     echo "seen marker $tag $s at $(date -u +%H:%M:%S)"
                     sleep 1
-                    xcrun simctl io "$udid" screenshot "shots/$tag-$s.png" && echo "shot $tag $s ($name) at $(date -u +%H:%M:%S)"
+                    case "$s" in video-*) ;; *) xcrun simctl io "$udid" screenshot "shots/$tag-$s.png" && echo "shot $tag $s ($name) at $(date -u +%H:%M:%S)";; esac
+                    # HOME-LOW-STOP-TUCK: a screen video of the drag.
+                    if [ "$s" = "video-start" ]; then
+                      xcrun simctl io "$udid" recordVideo --codec h264 --force "shots/$tag-drag.mp4" &
+                      rec=$!; sleep 2
+                    fi
+                    if [ "$s" = "video-end" ] && [ -n "${rec:-}" ]; then
+                      kill -INT "$rec" 2>/dev/null || true; wait "$rec" 2>/dev/null || true; rec=""
+                    fi
                     # The test holds this state until the picture is taken.
                     echo ok > "$dir/tmp/applebar_ack_$s"
                     seen="$seen $s";;
@@ -172,7 +180,9 @@ jobs:
             xcrun simctl shutdown "$udid" || true
           done
           # Fable D: every shot must be its own screen.
-          dup="$(cd shots && md5 -r *.png 2>/dev/null | sort | awk '{ if ($1==p) print pf" == "$2; p=$1; pf=$2 }')"
+          # Allowed pair (Fable 2026-12-08): <phone>-home-down == <phone>-after-schedule is the
+          # correct result (same stop before and after the Schedule flow); every other pair fails.
+          dup="$(cd shots && md5 -r *.png 2>/dev/null | sort | awk '{ if ($1==p) { a=pf; b=$2; if (a>b) { t=a; a=b; b=t }; ok=0; if (a ~ /-after-schedule\.png$/ && b ~ /-home-down\.png$/) { pa=a; sub(/-after-schedule\.png$/,"",pa); pb=b; sub(/-home-down\.png$/,"",pb); if (pa==pb) ok=1 }; if (!ok) print pf" == "$2 }; p=$1; pf=$2 }')"
           if [ -n "$dup" ]; then echo "::error::Identical shots: $dup"; echo "$dup" > shots/DUPLICATES.txt; fail=1; fi
           {
             echo "## APPLEBAR numbers"

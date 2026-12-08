@@ -217,3 +217,42 @@ extension _HomeMapControls on _HomeState {
     return _mapLayout!.height;
   }
 }
+
+/// HOME-LOW-STOP-TUCK (Fable PLAN OK 3): the map controls and the camera
+/// padding with the LOW stop.
+extension _HomeLowStopMap on _HomeState {
+  /// LOW's height: the 23 pt gap, the column down to the "Where to?"
+  /// bottom (with the promotion row when one shows), and the content end
+  /// (bar top + 12). Null until measured.
+  double? get _sheetLowPixels {
+    final content = _lowContentPx;
+    if (content == null) return null;
+    final low =
+        HomeSheetGap.collapsed +
+        content +
+        HomeSheetScroll.contentEndFromBottom(
+          MediaQuery.paddingOf(context).bottom,
+        );
+    return low < _sheetMinPixels - 1.5 ? low : null;
+  }
+
+  /// The live sheet top between LOW and MIDDLE, held at MIDDLE above it.
+  double get _liveLowerPixels {
+    final offset = _homeSheetController.hasClient
+        ? _homeSheetController.metrics?.offset
+        : null;
+    if (offset == null || !offset.isFinite) return _sheetMinPixels;
+    return math.min(offset, _sheetMinPixels);
+  }
+
+  /// [build] with the live lower sheet top, rebuilt as the sheet moves.
+  Widget _followSheet(Widget Function(double bottom) build) => AnimatedBuilder(
+    animation: _homeSheetController,
+    builder: (_, __) => build(_liveLowerPixels),
+  );
+
+  /// The camera padding: the stop the sheet last settled on (never during a
+  /// drag; owner 2026-12-03, no map jump), at most MIDDLE.
+  double get _mapPadBottom =>
+      math.min(_mapPadStop ?? _sheetMinPixels, _sheetMinPixels);
+}
