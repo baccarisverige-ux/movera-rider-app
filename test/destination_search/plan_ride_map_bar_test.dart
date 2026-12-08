@@ -1,7 +1,8 @@
-// #759 round 2 (owner 2026-12-06, mockup-choose-on-map-v6 A + update): a
-// flat "Choose on map" bar right on top of the keyboard, only while it is
-// open; the iPhone keyboard grey #E2E4E6, no line, no shadow, so it joins
-// the keyboard; it opens the existing Choose on map for the focused field.
+// CHOOSE-MAP-KEYBOARD-DOWN-ONLY (owner 2026-12-08, mockup
+// choose-on-map-keyboard-down-only-white.png): keyboard up, no "Choose on
+// map" bar; keyboard down, a white square bar at the bottom with a thin
+// #ECEEF1 line on top; it opens the existing Choose on map for the focused
+// field. (Replaces #759/#764: grey bar riding on the keyboard.)
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,36 +53,51 @@ void main() {
     return picks;
   }
 
+  BoxDecoration deco(WidgetTester t) =>
+      t
+              .widget<Container>(
+                find
+                    .descendant(
+                      of: _key('route-picker-map-bar'),
+                      matching: find.byType(Container),
+                    )
+                    .first,
+              )
+              .decoration!
+          as BoxDecoration;
+
   testWidgets('keyboard closed: the bar stays at the bottom', (t) async {
     await pump(t);
-    // Owner 2026-12-06: always shown (see map_bar_keyboard_gap_test.dart).
+    // CHOOSE-MAP-KEYBOARD-DOWN-ONLY (owner 2026-12-08): shown only while
+    // the keyboard is down.
     expect(_key('route-picker-map-bar'), findsOneWidget);
-    expect(t.getRect(_key('route-picker-map-bar')).bottom, 844);
-  });
-
-  testWidgets('keyboard open: full-width flat bar on top of it', (t) async {
-    await pump(t, keyboard: 300);
     final rect = t.getRect(_key('route-picker-map-bar'));
+    expect(rect.bottom, 844);
     expect(rect.left, 0);
     expect(rect.width, 390);
-    expect(rect.height, 40);
-    expect(rect.bottom, 844 - 300);
-    final box =
-        t
-                .widget<Container>(
-                  find
-                      .descendant(
-                        of: _key('route-picker-map-bar'),
-                        matching: find.byType(Container),
-                      )
-                      .first,
-                )
-                .decoration!
-            as BoxDecoration;
-    // Owner update: the iPhone keyboard grey, no line, no shadow.
-    expect(box.color, const Color(0xFFE2E4E6));
+    expect(rect.height, 52);
+  });
+
+  testWidgets('keyboard open: no Choose on map bar at all', (t) async {
+    await pump(t, keyboard: 300);
+    expect(_key('route-picker-map-bar'), findsNothing);
+    expect(find.text('Choose on map'), findsNothing);
+  });
+
+  testWidgets('keyboard closed: white, square, thin light line on top', (
+    t,
+  ) async {
+    await pump(t);
+    final box = deco(t);
+    expect(box.color, Colors.white);
     expect(box.boxShadow, isNull);
-    expect(box.border, isNull);
+    expect(box.borderRadius, isNull);
+    final border = box.border! as Border;
+    expect(border.top.color, const Color(0xFFECEEF1));
+    expect(border.top.width, 1);
+    expect(border.bottom, BorderSide.none);
+    expect(border.left, BorderSide.none);
+    expect(border.right, BorderSide.none);
     final text = t.widget<Text>(find.text('Choose on map'));
     expect(text.style!.color, const Color(0xFF000000));
     expect(text.style!.fontWeight, FontWeight.w500);
@@ -97,7 +113,7 @@ void main() {
   });
 
   testWidgets('tap: Choose on map for the focused field', (t) async {
-    final picks = await pump(t, keyboard: 300);
+    final picks = await pump(t);
     await t.tap(_key('route-picker-map-bar'));
     await t.pumpAndSettle();
     await t.tap(_key('route-picker-field-pickup'));
