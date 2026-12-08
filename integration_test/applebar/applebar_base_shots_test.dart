@@ -60,18 +60,32 @@ class ApplebarGeo extends GeolocatorPlatform {
 /// Tells the workflow to take a screenshot now: a marker file in the app's
 /// own tmp folder (the workflow polls it; the test's printed log reaches
 /// the runner only at the end).
-Future<void> applebarMark(String name) async {
+Future<void> applebarMark(String name, {String Function()? state}) async {
   final tmp = Directory.systemTemp.path;
+  // Fable C: the state is printed in the same frame the marker is written
+  // (no pump in between).
+  final at = DateTime.now();
+  // ignore: avoid_print
+  print('APPLEBAR_MARK $name t=${at.toIso8601String()} ${state?.call() ?? ''}');
   await File('$tmp/applebar_shot_$name').writeAsString(name);
   // Hold this state until the workflow has taken the picture (it writes
-  // applebar_ack_<name> back), at most 90 s.
+  // applebar_ack_<name> back). Run 48001833150: the first pictures came
+  // more than 90 s after their marker (slow first simctl calls); the test
+  // moved on, so "down" showed full and "full" showed Payment. Now it
+  // waits up to 6 min and fails if no picture was taken (D: no wrong shot
+  // is ever kept silently).
   final ack = File('$tmp/applebar_ack_$name');
-  final end = DateTime.now().add(const Duration(seconds: 90));
+  final end = at.add(const Duration(minutes: 6));
   while (!ack.existsSync() && DateTime.now().isBefore(end)) {
     await Future<void>.delayed(const Duration(milliseconds: 300));
   }
+  final waited = DateTime.now().difference(at).inMilliseconds;
   // ignore: avoid_print
-  print('APPLEBAR_ACK $name ${ack.existsSync()}');
+  print('APPLEBAR_ACK $name ${ack.existsSync()} after ${waited}ms '
+      '${state?.call() ?? ''}');
+  if (!ack.existsSync()) {
+    throw StateError('APPLEBAR: no picture taken for $name');
+  }
 }
 
 Future<void> applebarWait(WidgetTester t, int ms) async {

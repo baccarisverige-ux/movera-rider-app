@@ -37,7 +37,12 @@ void main() {
         );
         // ignore: avoid_print
         print('APPLEBAR_SHOT $name');
-        await applebarMark(name);
+        await applebarMark(
+          name,
+          state: () => sheet.evaluate().isEmpty
+              ? 'no sheet'
+              : 'sheet top ${f(t.getRect(sheet.first).top)}',
+        );
         await applebarWait(t, 1000);
       },
     );

@@ -103,6 +103,7 @@ jobs:
           RT: ${{ steps.rt.outputs.runtime }}
         run: |
           set -uo pipefail
+          fail=0
           mkdir -p shots
           pick() { # first device type whose name matches, in order
             for n in "$@"; do
@@ -115,8 +116,9 @@ jobs:
           }
           big="$(pick 'iPhone 17 Pro' 'iPhone 16 Pro' 'iPhone 17')"
           small="$(pick 'iPhone SE (3rd generation)' 'iPhone 16e' 'iPhone 17e')"
-          echo "big=$big small=$small"
-          for dev in "big|$big" "small|$small"; do
+          mid="$(pick 'iPhone 16' 'iPhone 15' 'iPhone 16e')"
+          echo "big=$big mid=$mid small=$small"
+          for dev in "big|$big" "mid|$mid" "small|$small"; do
             tag="${dev%%|*}"; rest="${dev#*|}"; name="${rest%%|*}"; type="${rest#*|}"
             [ -n "$type" ] || { echo "::warning::No device type for $tag"; continue; }
             udid="$(xcrun simctl create "applebar-$tag" "$type" "$RT")"
@@ -147,8 +149,9 @@ jobs:
                   [ -e "$f" ] || continue
                   s="${f##*/applebar_shot_}"
                   case " $seen " in *" $s "*) ;; *)
+                    echo "seen marker $tag $s at $(date -u +%H:%M:%S)"
                     sleep 1
-                    xcrun simctl io "$udid" screenshot "shots/$tag-$s.png" && echo "shot $tag $s ($name)"
+                    xcrun simctl io "$udid" screenshot "shots/$tag-$s.png" && echo "shot $tag $s ($name) at $(date -u +%H:%M:%S)"
                     # The test holds this state until the picture is taken.
                     echo ok > "$dir/tmp/applebar_ack_$s"
                     seen="$seen $s";;
@@ -167,11 +170,16 @@ jobs:
             for c in ~/Library/Logs/DiagnosticReports/Runner*; do [ -e "$c" ] || continue; echo "### $c"; head -c 6000 "$c"; echo; cp "$c" shots/ || true; done
             xcrun simctl shutdown "$udid" || true
           done
+          # Fable D: every shot must be its own screen.
+          dup="$(cd shots && md5 -r *.png 2>/dev/null | sort | awk '{ if ($1==p) print pf" == "$2; p=$1; pf=$2 }')"
+          if [ -n "$dup" ]; then echo "::error::Identical shots: $dup"; echo "$dup" > shots/DUPLICATES.txt; fail=1; fi
           {
             echo "## APPLEBAR numbers"
             for f in shots/*-flutter.log; do echo "### $f"; echo '```'; grep -E 'APPLEBAR_(SUPPORTED|NUMBERS)|EXIT' "$f"; echo '```'; done
             for f in shots/*-native.log; do echo "### $f"; echo '```'; grep APPLEBAR "$f" | tail -10; echo '```'; done
           } >> "$GITHUB_STEP_SUMMARY"
+          grep -l 'EXIT [1-9]' shots/*-flutter.log && { echo "::error::A shot test failed (see EXIT)"; fail=1; }
+          exit "${fail:-0}"
 
       - name: Screenshots into the log (JPEG, base64)
         # A copy readable from the run log alone, for a reader that cannot
