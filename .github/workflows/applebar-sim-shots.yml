@@ -118,7 +118,7 @@ jobs:
             xcrun simctl privacy "$udid" grant location-always com.movera.rider || true
             xcrun simctl location "$udid" set 59.20,17.63 || true
             log="shots/$tag-flutter.log"
-            ( xcrun simctl spawn "$udid" log stream --style compact --predicate 'eventMessage CONTAINS "APPLEBAR"' > "shots/$tag-native.log" 2>&1 ) &
+            ( xcrun simctl spawn "$udid" log stream --style compact --predicate 'eventMessage CONTAINS "APPLEBAR" OR eventMessage CONTAINS "glass tab bar"' > "shots/$tag-native.log" 2>&1 ) &
             lp=$!
             ( flutter test ${{ matrix.test }} -d "$udid" --dart-define=MOVERA_APP_VERSION="$(bash tool/app_version.sh)" > "$log" 2>&1; echo "EXIT $?" >> "$log" ) &
             fp=$!
@@ -126,22 +126,28 @@ jobs:
             # (No grant while the app runs: iOS ends an app whose privacy
             # settings change, which stopped run 47934303354.)
             while kill -0 $fp 2>/dev/null; do
-              for s in $(grep -o 'APPLEBAR_SHOT [a-z-]*' "$log" 2>/dev/null | awk '{print $2}'); do
-                case " $seen " in *" $s "*) ;; *)
-                  # Our app in front (the test app is com.movera.rider).
-                  xcrun simctl launch "$udid" com.movera.rider >/dev/null 2>&1 || true
-                  sleep 1
-                  xcrun simctl io "$udid" screenshot "shots/$tag-$s.png" && echo "shot $tag $s ($name)"
-                  seen="$seen $s";;
-                esac
-              done
+              # The test writes tmp/applebar_shot_<name> in the app's own
+              # data folder at each state (its printed log comes only at
+              # the end).
+              dir="$(xcrun simctl get_app_container "$udid" com.movera.rider data 2>/dev/null || true)"
+              if [ -n "$dir" ]; then
+                for f in "$dir"/tmp/applebar_shot_*; do
+                  [ -e "$f" ] || continue
+                  s="${f##*/applebar_shot_}"
+                  case " $seen " in *" $s "*) ;; *)
+                    sleep 1
+                    xcrun simctl io "$udid" screenshot "shots/$tag-$s.png" && echo "shot $tag $s ($name)"
+                    seen="$seen $s";;
+                  esac
+                done
+              fi
               sleep 1
             done
             kill $lp 2>/dev/null || true
             echo "== $tag ($name) numbers =="
             grep -E 'APPLEBAR_(SUPPORTED|NUMBERS|DONE)|EXIT' "$log" || tail -50 "$log"
             echo "== $tag native log =="
-            grep APPLEBAR "shots/$tag-native.log" | tail -20 || true
+            grep -E 'APPLEBAR|glass tab bar' "shots/$tag-native.log" | tail -20 || true
             xcrun simctl shutdown "$udid" || true
           done
           {

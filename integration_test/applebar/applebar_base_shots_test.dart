@@ -1,6 +1,10 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/screen_scale.dart';
@@ -12,6 +16,56 @@ import 'package:movera_rider/features/home/presentation/home.dart';
 /// screenshot with simctl. It uses only what 4be92469 already had, so the
 /// same file also runs on 4be92469 for the bar comparison. Not part of the
 /// unit suite; run only by that workflow.
+/// A phone with a precise fix and the permission already given, so no
+/// iOS location dialog covers the app (a grant from simctl does not reach
+/// an app that flutter test installs afterwards).
+class ApplebarGeo extends GeolocatorPlatform {
+  @override
+  Future<bool> isLocationServiceEnabled() async => true;
+  @override
+  Future<LocationPermission> checkPermission() async =>
+      LocationPermission.whileInUse;
+  @override
+  Future<LocationPermission> requestPermission() async =>
+      LocationPermission.whileInUse;
+  @override
+  Future<LocationAccuracyStatus> getLocationAccuracy() async =>
+      LocationAccuracyStatus.precise;
+  @override
+  Future<Position?> getLastKnownPosition({
+    bool forceLocationManager = false,
+  }) async => _at;
+  @override
+  Future<Position> getCurrentPosition({
+    LocationSettings? locationSettings,
+  }) async => _at;
+  @override
+  Stream<Position> getPositionStream({LocationSettings? locationSettings}) =>
+      Stream<Position>.value(_at);
+
+  static final _at = Position(
+    latitude: 59.196,
+    longitude: 17.626,
+    timestamp: DateTime.utc(2026, 12, 8),
+    accuracy: 5,
+    altitude: 0,
+    altitudeAccuracy: 0,
+    heading: 0,
+    headingAccuracy: 0,
+    speed: 0,
+    speedAccuracy: 0,
+  );
+}
+
+/// Tells the workflow to take a screenshot now: a marker file in the app's
+/// own tmp folder (the workflow polls it; the test's printed log reaches
+/// the runner only at the end).
+Future<void> applebarMark(String name) async {
+  await File(
+    '${Directory.systemTemp.path}/applebar_shot_$name',
+  ).writeAsString(name);
+}
+
 Future<void> applebarWait(WidgetTester t, int ms) async {
   final end = DateTime.now().add(Duration(milliseconds: ms));
   while (DateTime.now().isBefore(end)) {
@@ -38,6 +92,7 @@ Future<void> applebarShots(
   WidgetTester t, {
   required Future<void> Function(String name) shot,
 }) async {
+  GeolocatorPlatform.instance = ApplebarGeo();
   await t.pumpWidget(
     MoveraScreenUtilInit(
       builder: (_, __) =>
@@ -80,7 +135,8 @@ void main() {
         await applebarWait(t, 1500);
         // ignore: avoid_print
         print('APPLEBAR_SHOT $name');
-        await applebarWait(t, 4000);
+        await applebarMark(name);
+        await applebarWait(t, 6000);
       },
     );
     // ignore: avoid_print
