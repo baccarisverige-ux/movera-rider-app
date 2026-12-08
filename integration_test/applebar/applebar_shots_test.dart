@@ -65,6 +65,8 @@ void main() {
     await shot('schedule');
     await t.binding.handlePopRoute();
     await applebarWait(t, 1500);
+    // Fable: the bubble does not stay on Schedule once its flow closes.
+    await shot('after-schedule');
     // Owner: Choose your ride (the V38 categories) is in the next build:
     // the screen with the built-in ride list (no server).
     final selection = RideSelectionController(
