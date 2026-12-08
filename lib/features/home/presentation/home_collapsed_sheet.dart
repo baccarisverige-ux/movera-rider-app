@@ -602,6 +602,10 @@ class _Tuck extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipRect(
     key: const ValueKey('home-sheet-tuck-clip'),
+    // Only the top edge clips (the cards' shadows keep their sides), and
+    // only while tucked: MIDDLE paints exactly as before.
+    clipper: const _TopEdgeOnly(),
+    clipBehavior: tuck > 0 ? Clip.hardEdge : Clip.none,
     child: IgnorePointer(
       ignoring: hidden,
       child: ExcludeSemantics(
@@ -610,4 +614,15 @@ class _Tuck extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _TopEdgeOnly extends CustomClipper<Rect> {
+  const _TopEdgeOnly();
+
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTRB(-size.width, 0, size.width * 2, size.height * 3);
+
+  @override
+  bool shouldReclip(_TopEdgeOnly oldClipper) => false;
 }
