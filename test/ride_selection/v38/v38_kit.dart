@@ -170,37 +170,3 @@ final v38AnyTag = find.byWidgetPredicate(
       w.key is ValueKey &&
       '${(w.key! as ValueKey).value}'.startsWith('select-ride-tag-'),
 );
-
-/// The pay row (the light blue card) at the top of the footer.
-const kPay = ValueKey('select-ride-payment');
-
-/// The footer's top part: its 1 pt line, its shadow and the 8 pt white strip
-/// above the pay row.
-const kFooterTop = ValueKey('select-ride-footer-top');
-
-/// Owner after TestFlight 92 (sheet_close_pins_selected_on_pay_line): how
-/// opaque the footer's top line, shadow and strip are (0 at LOW, where the
-/// chosen card sits on the pay row; 1 from MIDDLE up). The largest alpha of
-/// the three, so 0 means nothing opaque covers the card.
-double v38FooterTopAlpha(WidgetTester tester) {
-  final box = tester.widget<DecoratedBox>(find.byKey(kFooterTop));
-  final d = box.decoration as BoxDecoration;
-  var alpha = (d.border! as Border).top.color.a;
-  for (final s in d.boxShadow ?? const <BoxShadow>[]) {
-    if (s.color.a > alpha) alpha = s.color.a;
-  }
-  for (final strip in tester.widgetList<ColoredBox>(
-    find.descendant(
-      of: find.byKey(kFooterTop),
-      matching: find.byType(ColoredBox),
-    ),
-  )) {
-    // Only the strip above the pay row (the body under it is white).
-    final r = tester.getRect(find.byWidget(strip));
-    if (r.top <= tester.getRect(find.byKey(kFooterTop)).top + 0.5 &&
-        r.height < 20) {
-      if (strip.color.a > alpha) alpha = strip.color.a;
-    }
-  }
-  return alpha;
-}
