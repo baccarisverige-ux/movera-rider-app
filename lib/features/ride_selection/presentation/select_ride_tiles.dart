@@ -596,12 +596,6 @@ extension _SelectRideTiles on _SelectRideState {
               ),
           ],
         ),
-        // Owner after TestFlight 92 (choose-ride-badge-inside-frame.png): the
-        // chosen ride's badge is a black pill on its own line inside the
-        // frame, right under the time line (the description, when shown,
-        // under it); the frame grows to hold it (LOW too).
-        if (selected)
-          if (_badgeOf(ride) case final badge?) _badgeLine(ride, badge),
         // rider-80: no split worked out from a list price the tile itself
         // does not show ('…').
         if (selected &&
@@ -625,11 +619,7 @@ extension _SelectRideTiles on _SelectRideState {
           detail: detail,
           // Exact-v2 mockup: 2 pt more above the description.
           child: Padding(
-            // Under the chosen ride's badge line: 6 (reference
-            // choose-ride-badge-inside-frame.png).
-            padding: EdgeInsets.only(
-              top: selected && _badgeOf(ride) != null ? 6 : 2,
-            ),
+            padding: const EdgeInsets.only(top: 2),
             child: Row(
               children: [
                 Flexible(
@@ -650,6 +640,12 @@ extension _SelectRideTiles on _SelectRideState {
             ),
           ),
         ),
+        // Owner after TestFlight 92 (choose-ride-badge-inside-frame.png,
+        // owner's note): the chosen ride's badge is a black pill on the LAST
+        // line inside the frame, under the description when it shows (FULL),
+        // else under the time line; the frame grows to hold it (LOW too).
+        if (selected)
+          if (_badgeOf(ride) case final badge?) _badgeLine(ride, badge),
         // CHOOSE-RIDE-REDESIGN 4: the old grey tag row is gone; the badge
         // shows only on the chosen ride (frame edge or before the
         // description), never under the price.
