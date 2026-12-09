@@ -120,14 +120,14 @@ void main() {
     expect(foreground.a, greaterThan(0.9));
   });
 
-  testWidgets('payments tab: setting ON lists pay in car only', (
-    tester,
-  ) async {
+  testWidgets('payments tab: setting ON lists pay in car only', (tester) async {
     tallView(tester);
     DemoFeatures.debugOverride = true;
     final wallet = WalletController(store: _MemWallet());
     await tester.pumpWidget(
-      MaterialApp(home: WalletScreen(flags: payInCar, wallet: wallet)),
+      MaterialApp(
+        home: WalletScreen(flags: payInCar, wallet: wallet),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -182,7 +182,9 @@ void main() {
     );
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: WalletHome(wallet: wallet, flags: payInCar)),
+        home: Scaffold(
+          body: WalletHome(wallet: wallet, flags: payInCar),
+        ),
       ),
     );
     await tester.pumpAndSettle();

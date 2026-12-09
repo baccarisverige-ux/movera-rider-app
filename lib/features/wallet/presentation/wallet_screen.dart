@@ -70,15 +70,22 @@ class _WalletScreenState extends State<WalletScreen> {
   /// v0.18.10 `paymentOptions` (owner G8 item 2): null from an older
   /// server.
   Map<String, String>? _paymentOptions;
+
+  /// Wallet step a2 (Rule D): pay in car is the only method listed; the
+  /// wallet is a balance used automatically, not a tile. Hidden, not removed.
+  bool get _payInCarOnly => widget.flags.walletPayInCarOnly;
+
   bool _offers(String method) =>
+      (!_payInCarOnly || method == 'cash') &&
       walletMethodState(method, _zoneMethods, _paymentOptions) !=
-      WalletMethodState.hidden;
+          WalletMethodState.hidden;
 
   /// On in admin but not taken by the server yet: shown "Kommer snart",
   /// never the default.
   bool _soon(String method) =>
+      !_payInCarOnly &&
       walletMethodState(method, _zoneMethods, _paymentOptions) ==
-      WalletMethodState.comingSoon;
+          WalletMethodState.comingSoon;
 
   Future<void> _loadZone() async {
     final zone = await currentRiderZone();
@@ -345,7 +352,7 @@ class _WalletScreenState extends State<WalletScreen> {
                       child: Column(
                         children: [
                           // Offered only when there is money in the wallet.
-                          if (_balance > 0) ...[
+                          if (_balance > 0 && !_payInCarOnly) ...[
                             _paymentTile(
                               id: 'wallet',
                               title: context.l10n.moveraWallet,
@@ -380,7 +387,10 @@ class _WalletScreenState extends State<WalletScreen> {
                               detail: context.l10n.payDriverCash,
                               brand: 'cash',
                             ),
-                          for (final method in _extraMethods) ...[
+                          for (final method
+                              in _payInCarOnly
+                                  ? const <Map<String, String>>[]
+                                  : _extraMethods) ...[
                             const Divider(
                               height: 1,
                               indent: 62,
@@ -693,7 +703,7 @@ class _WalletScreenState extends State<WalletScreen> {
         ),
       );
     }
-    final selected = _selectedMethod == id;
+    final selected = (_payInCarOnly ? 'cash' : _selectedMethod) == id;
     return Material(
       key: ValueKey('wallet-method-$id'),
       color: Colors.transparent,

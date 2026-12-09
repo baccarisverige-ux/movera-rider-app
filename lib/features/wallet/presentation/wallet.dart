@@ -204,9 +204,13 @@ class WalletHome extends StatefulWidget {
     this.wallet,
     this.history,
     this.embedded = false,
+    this.flags = FeatureFlags.current,
   });
 
   final WalletController? wallet;
+
+  /// Wallet step a2: `walletPayInCarOnly` hides top-up (Rule D).
+  final FeatureFlags flags;
 
   /// BQ-V41: where the history is read (AppScope's: the server on live).
   final WalletHistorySource? history;
@@ -227,7 +231,10 @@ class _WalletHomeState extends State<WalletHome> {
   /// zone's; the chips switch between the zones' currencies.
   String _currency = Money.defaultCurrency;
   WalletController get _wallet => _baseWallet.forCurrency(_currency);
-  bool get _demoPayments => DemoFeatures.on;
+  bool get _payInCarOnly => widget.flags.walletPayInCarOnly;
+
+  /// Rule D: no top-up while the wallet runs in pay-in-car mode.
+  bool get _demoPayments => DemoFeatures.on && !_payInCarOnly;
 
   /// Demo top-up amounts in whole units of the shown currency.
   static const _topUpAmounts = <String, List<int>>{
@@ -686,6 +693,14 @@ class _WalletHomeState extends State<WalletHome> {
                           style: FilledButton.styleFrom(
                             backgroundColor: Colors.white,
                             foregroundColor: _ink,
+                            // Owner 2026-12-09: "Add funds unavailable"
+                            // lighter, readable on the dark card.
+                            disabledBackgroundColor: _payInCarOnly
+                                ? Colors.white.withValues(alpha: 0.9)
+                                : null,
+                            disabledForegroundColor: _payInCarOnly
+                                ? _muted
+                                : null,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
                             ),
