@@ -27,9 +27,11 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
   v38OwnerLowAndSpinner();
 
-  test('snap: 300 ms, cubic-bezier(.22,.61,.36,1), never past 1', () {
-    expect(selectRideSnapDuration, const Duration(milliseconds: 300));
-    expect(selectRideSnapCurve, const Cubic(0.22, 0.61, 0.36, 1.0));
+  // CHOOSE-RIDE-REDESIGN R-5 (deliberate): 420 ms (was 300), an ease-out
+  // cubic with no overshoot (was cubic-bezier(.22,.61,.36,1)).
+  test('snap: 420 ms, ease-out cubic, never past 1', () {
+    expect(selectRideSnapDuration, const Duration(milliseconds: 420));
+    expect(selectRideSnapCurve, Curves.easeOutCubic);
     for (var t = 0.0; t <= 1.0; t += 0.01) {
       expect(selectRideSnapCurve.transform(t), lessThanOrEqualTo(1.0));
     }

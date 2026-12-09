@@ -496,15 +496,21 @@ class RouteTimeMarker {
   /// Where the pin's point sits in the image (bottom centre), for `anchor`.
   static const Offset anchor = Offset(0.5, 0.94);
 
+  /// [word]: CHOOSE-RIDE-REDESIGN R-5, a label with no time ("Pickup",
+  /// "Drop-off"): the pill of the destination pin, at its text size, for
+  /// either end.
   static Future<BitmapDescriptor> createIcon({
     required bool pickup,
     required String label,
+    bool word = false,
   }) {
-    return _cache.putIfAbsent('$pickup|$label', () async {
+    return _cache.putIfAbsent('$pickup|$word|$label', () async {
       const scale = 3.0;
       final color = pickup
           ? RiderRouteStyle.pickup
           : RiderRouteStyle.destination;
+      // The round "6 min" bubble is the pickup's time only.
+      final round = pickup && !word;
       final lines = label.split('\n');
       final painters = [
         for (var i = 0; i < lines.length; i++)
@@ -513,8 +519,8 @@ class RouteTimeMarker {
               text: lines[i],
               style: TextStyle(
                 color: Colors.white,
-                fontSize: (pickup && i == 0 ? 17 : 12.5) * scale,
-                fontWeight: pickup && i > 0 ? FontWeight.w500 : FontWeight.w700,
+                fontSize: (round && i == 0 ? 17 : 12.5) * scale,
+                fontWeight: round && i > 0 ? FontWeight.w500 : FontWeight.w700,
                 height: 1.05,
               ),
             ),
@@ -526,10 +532,10 @@ class RouteTimeMarker {
         (w, p) => w > p.width ? w : p.width,
       );
       final textH = painters.fold<double>(0, (h, p) => h + p.height);
-      final bubbleW = pickup
+      final bubbleW = round
           ? (textH + 18 * scale).clamp(textW + 14 * scale, double.infinity)
           : textW + 26 * scale;
-      final bubbleH = pickup ? bubbleW : textH + 16 * scale;
+      final bubbleH = round ? bubbleW : textH + 16 * scale;
       const stem = 12.0 * scale;
       const dot = 7.0 * scale;
       final width = bubbleW + 8 * scale;

@@ -320,10 +320,10 @@ void main() {
 
     await gesture.up();
     // RIDER-CHOOSE-RIDE-V38: the cars wait until the sheet rests. After
-    // the lift the sheet still snaps (300 ms) and the ticks stay paused
-    // while it moves, so the first tick lands after the snap: 2 pumps
-    // (200 ms) end inside the snap; 5 (500 ms) cover the snap and a tick.
-    for (var i = 0; i < 5; i++) {
+    // the lift the sheet still snaps (CHOOSE-RIDE-REDESIGN R-5: 420 ms, was
+    // 300) and the ticks stay paused while it moves, so the first tick
+    // lands after the snap: 7 pumps (700 ms) cover the snap and a tick.
+    for (var i = 0; i < 7; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(
