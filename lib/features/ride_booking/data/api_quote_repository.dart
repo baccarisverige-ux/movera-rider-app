@@ -9,6 +9,7 @@ import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/core/maps/quoted_route.dart';
 import 'package:movera_rider/features/destination_search/data/place_road_ratio_store.dart';
+import 'package:movera_rider/features/promotions/domain/applied_discount.dart';
 import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
@@ -267,6 +268,9 @@ class ApiQuoteRepository implements QuoteRepository {
           // Plan your ride step 5a: the road distance travels too.
           tripMeters: found.tripMeters,
           routePolyline: found.routePolyline,
+          // PROMOTIONS a4: the one applied discount and the hint travel too.
+          appliedDiscount: found.appliedDiscount,
+          betterOfferHint: found.betterOfferHint,
           // route-eta-2026-12-01: the server's pickup time travels too.
           pickupEtaSeconds: found.pickupEtaSeconds,
           availability: found.availability,
@@ -451,6 +455,16 @@ class ApiQuoteRepository implements QuoteRepository {
       // A discount line is negative on the wire; the app keeps it positive.
       discountMinor: -line(const {'discount'}),
       outstandingFeeMinor: line(const {'outstanding_fee'}),
+      // PROMOTIONS a4 (0.18.213 draft): one discount, in the quote's currency.
+      appliedDiscount: switch (AppliedDiscount.fromWire(map['appliedDiscount'])) {
+        final d? when d.amount.currency == total.currency => d,
+        _ => null,
+      },
+      betterOfferHint: switch (map['betterOfferHint']) {
+        true || Map() => true,
+        final String s when s.trim().isNotEmpty => true,
+        _ => false,
+      },
       walletDebt: switch (Money.fromWire(map['walletDebt'])) {
         // J10 (v0.18.84 `debtModel.quoteInfo`): in the quote's currency
         // and above 0, as the server sends it; anything else shows none.

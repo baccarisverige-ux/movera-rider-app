@@ -17,4 +17,17 @@ class RiderPromotionRepository {
     final body = await _api.get('/api/v1/rider/promotions/active');
     return RiderPromotion.fromJson(body['promotion']);
   }
+
+  /// PROMOTIONS a4 (contract 0.18.213 draft, rider `GET /promotions/mine`):
+  /// the promotions this rider is enrolled in, with look, designs and
+  /// terms. Setting `promotions.enabled` OFF (the default in every country)
+  /// asks nothing and returns none. Not called by any screen yet (b7).
+  Future<List<RiderPromotion>> fetchMine({required bool enabled}) async {
+    if (!enabled) return const [];
+    final body = await _api.get('/api/v1/promotions/mine');
+    final list = body['promotions'];
+    if (list is! List) return const [];
+    return list.map(RiderPromotion.fromJson).whereType<RiderPromotion>()
+        .toList();
+  }
 }

@@ -1039,6 +1039,10 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'priceUpdatedRecalculated': l.priceUpdatedRecalculated,
   'bookCategoryForPrice': l.bookCategoryForPrice('<category>', '<price>'),
   'priceUpdatedClose': l.priceUpdatedClose,
+  'voucherCodeLabel': l.voucherCodeLabel,
+  'voucherApply': l.voucherApply,
+  'voucherRemove': l.voucherRemove,
+  'promoBetterOfferHint': l.promoBetterOfferHint,
   'scheduleForLater': l.scheduleForLater,
   'later': l.later,
   'scheduleARide': l.scheduleARide,
@@ -4402,6 +4406,14 @@ class _Exhaustive implements AppLocalizations {
   String bookCategoryForPrice(String category, String price) => '';
   @override
   String get priceUpdatedClose => '';
+  @override
+  String get voucherCodeLabel => '';
+  @override
+  String get voucherApply => '';
+  @override
+  String get voucherRemove => '';
+  @override
+  String get promoBetterOfferHint => '';
   @override
   String get scheduleForLater => '';
   @override

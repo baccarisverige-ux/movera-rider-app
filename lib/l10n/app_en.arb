@@ -2735,6 +2735,22 @@
   "@bookCategoryForPrice": {"description": "v0.18.174 (owner v8): the black button of the price popup; {category} is the ride name, {price} the new price with its exact cents or öre.", "placeholders": {"category": {"type": "String"}, "price": {"type": "String"}}},
   "priceUpdatedClose": "Close",
   "@priceUpdatedClose": {"description": "v0.18.174 (owner v8): screen-reader label of the ✕ that closes the price popup (does what Not now did)."},
+  "voucherCodeLabel": "Voucher code",
+  "@voucherCodeLabel": {
+    "description": "PROMOTIONS a4: label of the voucher code field on Choose a ride."
+  },
+  "voucherApply": "Apply",
+  "@voucherApply": {
+    "description": "PROMOTIONS a4: button that applies the typed voucher code."
+  },
+  "voucherRemove": "Remove",
+  "@voucherRemove": {
+    "description": "PROMOTIONS a4: button that removes the applied voucher code."
+  },
+  "promoBetterOfferHint": "Remove the code to use a better offer",
+  "@promoBetterOfferHint": {
+    "description": "PROMOTIONS a4 (P3): one line when the voucher saves less than an enrolled promotion."
+  },
   "scheduleForLater": "Schedule for later",
   "later": "Later",
   "scheduleARide": "Schedule a ride",

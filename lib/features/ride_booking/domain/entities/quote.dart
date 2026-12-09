@@ -1,5 +1,6 @@
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/contracts/server_clock.dart';
+import 'package:movera_rider/features/promotions/domain/applied_discount.dart';
 
 /// Server-owned fare quote. The app displays it; it does not invent prices.
 class RideQuote {
@@ -26,6 +27,8 @@ class RideQuote {
     this.routePolyline,
     this.pickupEtaSeconds,
     this.availability,
+    this.appliedDiscount,
+    this.betterOfferHint = false,
   });
 
   final String id;
@@ -92,6 +95,16 @@ class RideQuote {
   /// can book"): the server's word for this category right now; null from an
   /// older server (the row then looks as before).
   final QuoteAvailability? availability;
+
+  /// PROMOTIONS a4 (contract 0.18.213 draft `Quote.appliedDiscount`): the
+  /// one discount the server applied (voucher, promotion or invite); null
+  /// from an older server or when none applies.
+  final AppliedDiscount? appliedDiscount;
+
+  /// PROMOTIONS a4 (`Quote.betterOfferHint`, P3): the typed voucher saves
+  /// less than an enrolled promotion; "Remove the code to use a better
+  /// offer". False from an older server.
+  final bool betterOfferHint;
 
   /// Busy = no free driver of the category now. A ride booked for later
   /// ([pickupAt] set) is never busy; `unknown` and null are not busy.
