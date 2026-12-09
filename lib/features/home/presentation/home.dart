@@ -886,9 +886,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   /// Book for later: the same Where to as Book now, then the date and time,
   /// then the categories in scheduled mode (Set pickup comes after Schedule).
+  /// Unused since ACTIVITY-TAB (only _openScheduleFromBar), kept by Rule 21.
+  ///
   /// Schedule's tab-bar gate: with Book later off it shows the same notice
   /// as [_openSchedule] and the glass does not move; while a route flow is
   /// already open it quietly does nothing.
+  // ignore: unused_element
   bool _scheduleCanOpen() {
     final available =
         Home.debugBookLaterAvailable ?? AppScope.instance.bookLaterAvailable;
@@ -901,10 +904,26 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     return !_routeFlowOpen;
   }
 
+  /// ACTIVITY-TAB: "Book a ride" on the Activity tab runs the menu's flow
+  /// for Rides' startBookingResult (Home, then Where to): Home shows again
+  /// first, then the picker opens.
+  void _startBookingFromActivity() {
+    _selectTab(HomeTabs.home);
+    unawaited(() async {
+      await Future<void>.delayed(HomeTabLayer.fade);
+      if (!mounted) return;
+      await _homeUncovered();
+      if (!mounted) return;
+      await _handleDestinationTap();
+    }());
+  }
+
   Future<void> _openSchedule() async {
     // rider-u124: switched off in this build: say so before the rider
     // picks a destination, a date, a category and a pickup for nothing.
-    if (!AppScope.instance.bookLaterAvailable) {
+    // ACTIVITY-TAB: the same test switch as the old Schedule tab's gate.
+    if (!(Home.debugBookLaterAvailable ??
+        AppScope.instance.bookLaterAvailable)) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(context.l10n.resErrUnavailable)));
@@ -1399,9 +1418,17 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                   tab: _tab,
                   onSelect: _selectTab,
                   onCovering: (covering) => _homeCovered.value = covering,
-                  pageFor: (tab) => tab == HomeTabs.payment
-                      ? walletAndPaymentsScreen(initialTab: 1)
-                      : const AccountHomePage(),
+                  pageFor: (tab) => switch (tab) {
+                    HomeTabs.payment => walletAndPaymentsScreen(initialTab: 1),
+                    // ACTIVITY-TAB (owner 2026-12-08): Rides as a tab, on
+                    // Completed, no back arrow.
+                    HomeTabs.activity => rideHistoryScreen(
+                      initialTab: 1,
+                      showBackButton: false,
+                      onStartBooking: _startBookingFromActivity,
+                    ),
+                    _ => const AccountHomePage(),
+                  },
                 ),
                 _tabBar(context),
               ],

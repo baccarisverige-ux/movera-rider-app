@@ -22,6 +22,10 @@ void main() {
     AppAssets.solarHomeSelected,
     AppAssets.solarWalletSelected,
     AppAssets.solarCalendarSelected,
+    // ACTIVITY-TAB (owner 2026-12-08): the Activity tab's selected picture.
+    AppAssets.solarActivitySelected,
+    // Owner 2026-12-09: the tab bar's 1.07x Payment picture.
+    AppAssets.solarWalletTabSelected,
   ];
 
   // Fable: each selected picture, drawn as the bar draws it (1x/2x/3x),

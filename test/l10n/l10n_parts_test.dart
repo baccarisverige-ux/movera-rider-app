@@ -134,18 +134,20 @@ void main() {
     // v0.18.205 guest booking (owner 2026-12-06, mockup v8): + the
     // guest_booking area (11 texts); #759 round 2: + chooseOnMapBar (search).
     // RIDER-CHOOSE-RIDE-V38 (Fable): + rideTimeFinding, rideSeatsSpoken.
+    // ACTIVITY-TAB (owner 2026-12-08): + navActivityTab (+ @navScheduleTab
+    // note "unused since ACTIVITY-TAB, kept by Rule 21").
     const before = {
       'en': (
-        'f4cf9f09a7d4166616dacd9d8418d986264e68f2a21ae8ee22e490e70eaaf72f',
-        2706,
+        'c62bb8801e6433061a6b1377f833b3ce4e2fb5945055757474d005d23f69524d',
+        2709,
       ),
       'fr': (
-        '0ed6e757c4b64e56d02863692c852bb9fdd6ae07c1b5574cfa983a130f1c9144',
-        2010,
+        '9ec99e5d7af199a7cc08a3aa24c5673014162bc52323c577d5881f99f9b3179a',
+        2011,
       ),
       'sv': (
-        '75928885738ab67a1e8549348e0a201451d27fccd7628bf801a86aeae1f2151e',
-        2010,
+        'f6d070475bbce2d32d55de51ceff5614d2d7a2e513980b677f5c726a25451315',
+        2011,
       ),
     };
     for (final lang in _langs) {

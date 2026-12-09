@@ -169,7 +169,6 @@ extension _HomeMapControls on _HomeState {
     }
     // Leaving Home for a tab ends a held glide (Fable, final read).
     _endHold();
-    if (tab == HomeTabs.schedule) return;
     final from = _tab.value;
     _tab.value = tab;
     // A tab change is a screen change (tracking, as a route change was).
@@ -177,6 +176,7 @@ extension _HomeMapControls on _HomeState {
     RestartWatch.touch();
     CrashBreadcrumbs.instance.route(switch (tab) {
       HomeTabs.payment => 'tab_payment',
+      HomeTabs.activity => 'tab_activity',
       HomeTabs.account => 'tab_account',
       _ => 'home',
     });

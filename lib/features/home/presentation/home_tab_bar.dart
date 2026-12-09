@@ -6,9 +6,12 @@ part of 'home.dart';
 /// laid out 62 pt tall (52 item + 2 x 5 hitSlop) and drawn at 84% from its
 /// bottom edge. The same bar on Home, Payment and Account; it never moves.
 extension _HomeTabBar on _HomeState {
+  /// Unused since ACTIVITY-TAB, kept by Rule 21.
+  ///
   /// Schedule from the bar. From Payment or Account the rider lands on Home
   /// once Schedule's page covers it (step 8); a flow that never covers Home
   /// leaves the tab as it was.
+  // ignore: unused_element
   void _openScheduleFromBar() {
     _homeWhenCovered = _tab.value != HomeTabs.home;
     unawaited(
@@ -47,18 +50,18 @@ extension _HomeTabBar on _HomeState {
         onTap: () => _selectTab(HomeTabs.home),
       ),
       LiquidGlassNavEntry(
-        iconAsset: AppAssets.solarWallet,
-        selectedIconAsset: AppAssets.solarWalletSelected,
+        iconAsset: AppAssets.solarWalletTab,
+        selectedIconAsset: AppAssets.solarWalletTabSelected,
         label: context.l10n.navPayment,
         onTap: () => _selectTab(HomeTabs.payment),
       ),
+      // ACTIVITY-TAB (owner 2026-12-08): was Schedule; scheduling stays on
+      // Home (Later, Schedule card).
       LiquidGlassNavEntry(
-        iconAsset: AppAssets.solarCalendar,
-        selectedIconAsset: AppAssets.solarCalendarSelected,
-        label: context.l10n.navScheduleTab,
-        onTap: _openScheduleFromBar,
-        selects: false,
-        canOpen: _scheduleCanOpen,
+        iconAsset: AppAssets.solarActivity,
+        selectedIconAsset: AppAssets.solarActivitySelected,
+        label: context.l10n.navActivityTab,
+        onTap: () => _selectTab(HomeTabs.activity),
       ),
       LiquidGlassNavEntry(
         iconAsset: AppAssets.navAccountBlue,

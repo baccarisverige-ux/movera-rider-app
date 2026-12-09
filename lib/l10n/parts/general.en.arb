@@ -22,6 +22,13 @@
   "navPayment": "Payment",
   "navScheduleRide": "Schedule ride",
   "navScheduleTab": "Schedule",
+  "@navScheduleTab": {
+    "description": "Unused since ACTIVITY-TAB, kept by Rule 21 (was the 3rd tab label)."
+  },
+  "navActivityTab": "Activity",
+  "@navActivityTab": {
+    "description": "Home tab bar, 3rd tab (owner 2026-12-08): the Rides page. One word."
+  },
   "navAccount": "Account",
   "addAStop": "Add a stop",
   "advancePlanAhead": "Plan ahead. Ride on time.",

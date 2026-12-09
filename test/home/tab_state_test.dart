@@ -93,13 +93,15 @@ void main() {
     });
   }
 
-  testWidgets('tap Schedule: Home\'s bar stays on Home', (tester) async {
+  // ACTIVITY-TAB (owner 2026-12-08): old "tap Schedule: Home's bar stays
+  // on Home" -> the 3rd tab is Activity, a real tab: the bar reports it.
+  testWidgets('tap Activity: Home\'s bar reports Activity', (tester) async {
     await pumpHome(tester);
-    await tester.tap(topBarText('Schedule'));
+    await tester.tap(topBarText('Activity'));
     await tester.pump();
-    expect(homeTab(tester), HomeTabs.home);
+    expect(homeTab(tester), HomeTabs.activity);
     await frames(tester, 12);
-    expect(homeTab(tester), HomeTabs.home);
+    expect(homeTab(tester), HomeTabs.activity);
     await tearDownHome(tester);
   });
 

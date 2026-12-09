@@ -6,18 +6,25 @@ import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/features/home/presentation/widgets/rider_tab_bar_page.dart';
 import 'package:movera_rider/shared/widgets/horizontal_swipe.dart';
 
-/// Bottom-bar order on Home: Home, Payment, Schedule ride, Account.
+/// Bottom-bar order on Home: Home, Payment, Activity, Account.
 abstract final class HomeTabs {
   static const int home = 0;
   static const int payment = 1;
+
+  /// ACTIVITY-TAB (owner 2026-12-08): the Rides page as a tab.
+  static const int activity = 2;
+
+  /// Unused since ACTIVITY-TAB, kept by Rule 21 (was the Schedule tab).
   static const int schedule = 2;
   static const int account = 3;
   static const int last = account;
 
-  /// The pages a horizontal swipe moves between: Home, Payment, Account.
-  /// Schedule ride is a booking flow rather than a page, so the swipe skips
-  /// it (NAV-5).
-  static const List<int> swipeOrder = [home, payment, account];
+  /// The pages a horizontal swipe moves between, in the bar's order (owner
+  /// 2026-12-08 "Yes, add Activity"): Home, Payment, Activity, Account.
+  static const List<int> swipeOrder = [home, payment, activity, account];
+
+  /// The tabs shown as pages in Home's tab layer.
+  static const List<int> pages = [payment, activity, account];
 
   /// The tab a swipe left (forward) from [tab] opens, or null at the end.
   static int? nextOf(int tab) {
@@ -33,7 +40,7 @@ abstract final class HomeTabs {
 }
 
 /// Home's tab layer (owner 2026-12-04, one still bar; Fable step 5): the
-/// Payment and Account pages over Home, under Home's one tab bar. No route
+/// Payment, Activity and Account pages over Home, under Home's one tab bar. No route
 /// is pushed: [tab] says which page shows, [onSelect] changes it.
 ///
 /// The layer is opaque (the scaffold colour) and fades in and out against
@@ -108,7 +115,7 @@ class _HomeTabLayerState extends State<HomeTabLayer>
 
   void _onTab() {
     final tab = widget.tab.value;
-    if (tab == HomeTabs.payment || tab == HomeTabs.account) {
+    if (HomeTabs.pages.contains(tab)) {
       _pages.putIfAbsent(tab, () => widget.pageFor(tab));
       setState(() => _shown = tab);
       if (_reduced) {
@@ -156,7 +163,7 @@ class _HomeTabLayerState extends State<HomeTabLayer>
   Widget build(BuildContext context) {
     if (_pages.isEmpty) return const SizedBox.shrink();
     final order = [
-      for (final t in const [HomeTabs.payment, HomeTabs.account])
+      for (final t in HomeTabs.pages)
         if (_pages.containsKey(t)) t,
     ];
     final index = order.indexOf(_shown);

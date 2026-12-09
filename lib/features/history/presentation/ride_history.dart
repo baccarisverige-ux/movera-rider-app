@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/features/home/presentation/widgets/rider_tab_scope.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/features/safety/presentation/ride_check_trip_entry.dart';
 import 'package:movera_rider/features/history/application/on_demand_history_controller.dart';
@@ -36,7 +37,25 @@ class RideHistory extends StatefulWidget {
     this.onDemandPageReader,
     this.receiptLoader,
     this.pathLoader,
+    this.initialTab = 0,
+    this.showBackButton = true,
+    this.onStartBooking,
   });
+
+  /// ACTIVITY-TAB (owner 2026-12-08): the inner tab shown first (0
+  /// Upcoming, 1 Completed, 2 Cancelled). Home's Activity tab opens on
+  /// Completed; every other opener keeps today's Upcoming.
+  final int initialTab;
+
+  /// False on Home's Activity tab (a tab, not a pushed page: no back
+  /// arrow). True everywhere else, as today.
+  final bool showBackButton;
+
+  /// "Book a ride" on the empty Completed / Cancelled list. Null (pushed
+  /// page, today): the page pops with [startBookingResult] and the opener
+  /// starts booking. Home's Activity tab gives the same flow here, since
+  /// popping there would pop Home.
+  final VoidCallback? onStartBooking;
 
   /// Pop result asking the opener to start a booking (D-026). The side menu
   /// answers it by opening Home's destination sheet.
@@ -81,7 +100,7 @@ class _RideHistoryState extends State<RideHistory> {
   /// Bumped on every first-page read so a late older page is dropped.
   int _generation = 0;
 
-  int _tab = 0;
+  late int _tab = widget.initialTab.clamp(0, 2);
 
   @override
   void initState() {
@@ -212,6 +231,21 @@ class _RideHistoryState extends State<RideHistory> {
     );
   }
 
+  /// ACTIVITY-TAB (Fable 1): centred as today; on Home's tab layer (less
+  /// room, above the bar) it scrolls when it does not fit, so its button
+  /// can always be reached above the bar.
+  Widget _tabFitted(Widget child) {
+    if (RiderTabScope.maybeOf(context) == null) return Center(child: child);
+    return LayoutBuilder(
+      builder: (context, c) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: c.maxHeight),
+          child: Center(child: child),
+        ),
+      ),
+    );
+  }
+
   TextStyle _text(
     double size, {
     FontWeight weight = FontWeight.w400,
@@ -314,11 +348,15 @@ class _RideHistoryState extends State<RideHistory> {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Row(
               children: [
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back_rounded, color: _ink),
-                  tooltip: context.l10n.back,
-                ),
+                if (widget.showBackButton)
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.arrow_back_rounded, color: _ink),
+                    tooltip: context.l10n.back,
+                  )
+                else
+                  // Same row height as with the arrow (48 pt).
+                  const SizedBox(height: 48),
                 const Spacer(),
                 IconButton(
                   onPressed: _showHowItWorks,
@@ -347,11 +385,22 @@ class _RideHistoryState extends State<RideHistory> {
           ),
           const Divider(height: 1, color: _line),
           Expanded(
-            child: _tab == 0
-                ? _upcoming()
-                : _tab == 1
-                ? _completedList()
-                : _cancelledList(),
+            // ACTIVITY-TAB (Fable 1): on Home's tab layer the lists and the
+            // empty states end above the bar (the layer gives the bar room
+            // as the bottom padding); pushed from the menu, full height as
+            // today.
+            child: Padding(
+              padding: EdgeInsets.only(
+                bottom: RiderTabScope.maybeOf(context) == null
+                    ? 0
+                    : MediaQuery.paddingOf(context).bottom,
+              ),
+              child: _tab == 0
+                  ? _upcoming()
+                  : _tab == 1
+                  ? _completedList()
+                  : _cancelledList(),
+            ),
           ),
         ],
       ),
@@ -566,8 +615,8 @@ class _RideHistoryState extends State<RideHistory> {
       );
     }
     if (reservations.isEmpty && _nextCursor == null) {
-      return Center(
-        child: MoveraEmptyState(
+      return _tabFitted(
+        MoveraEmptyState(
           icon: completed ? Icons.route_outlined : Icons.event_busy_outlined,
           title: completed
               ? context.l10n.noCompletedRides
@@ -576,8 +625,9 @@ class _RideHistoryState extends State<RideHistory> {
               ? context.l10n.noCompletedBody
               : context.l10n.noCancelledBody,
           actionLabel: context.l10n.bookARide,
-          onAction: () =>
-              Navigator.maybePop(context, RideHistory.startBookingResult),
+          onAction:
+              widget.onStartBooking ??
+              () => Navigator.maybePop(context, RideHistory.startBookingResult),
         ),
       );
     }
