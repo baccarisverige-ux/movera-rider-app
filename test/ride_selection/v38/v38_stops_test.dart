@@ -29,8 +29,8 @@ void main() {
     for (final promo in [false, true]) {
       final tag = '$name ${promo ? 'with' : 'without'} promo';
 
-      testWidgets('LOW $tag: chosen card fully inside, 12 pt above the '
-          'footer, green frame not cut, no badges, description shown', (
+      testWidgets('LOW $tag: chosen card fully inside, 15 pt above the '
+          'footer, frame not cut, edge badge shown, description hidden', (
         t,
       ) async {
         await open(t, size, top, bottom, promo);
@@ -47,11 +47,29 @@ void main() {
         // The visible handle row is 22 pt; the 44 pt hit area overlaps the
         // card's top padding on purpose (owner option a).
         final handleRowBottom = size.height - v38SheetPixels(t) + v38HandleRow;
-        expect(r.bottom + 12, closeTo(footerTop, 0.5), reason: '12 pt gap');
+        // Exact-v2 mockup (owner after TestFlight 92): was 12.
+        expect(r.bottom + 15, closeTo(footerTop, 0.5), reason: '15 pt gap');
         expect(
           r.top,
           greaterThanOrEqualTo(handleRowBottom - 0.5),
           reason: 'frame top under the 22 pt handle row, not cut',
+        );
+        // Exact-v2 mockup: the "Choose a ride" title block sits between the
+        // handle row and the card, and the edge badge on the frame's top
+        // line stays under the title's line.
+        final title = t.getRect(
+          find.byKey(const ValueKey('select-ride-small-title')),
+        );
+        expect(r.top, greaterThanOrEqualTo(title.bottom - 0.5));
+        final badge = find.descendant(
+          of: find.byKey(kLow),
+          matching: find.byKey(const ValueKey('select-ride-badge-economy')),
+        );
+        expect(v38ShownCount(badge), 1, reason: 'edge badge at LOW');
+        expect(
+          t.getRect(badge.first).top,
+          greaterThanOrEqualTo(title.bottom - 0.5),
+          reason: 'the edge badge is not under the title',
         );
         expect(
           t.getRect(v38HandleBar.first).bottom,
@@ -65,7 +83,9 @@ void main() {
         // badge row).
         expect(r.height, greaterThan(44));
         expect(r.height, lessThanOrEqualTo(fullHeight + 0.5));
-        expect(v38ShownCount(v38AnyTag), 0, reason: 'no badges at LOW');
+        expect(v38ShownCount(v38AnyTag), 0, reason: 'no grey tags at LOW');
+        // Exact-v2 mockup (owner after TestFlight 92): the chosen ride's
+        // description is hidden at LOW (was shown); it grows in towards FULL.
         expect(
           v38ShownCount(
             find.descendant(
@@ -73,8 +93,8 @@ void main() {
               matching: find.byKey(const ValueKey('select-ride-note-economy')),
             ),
           ),
-          1,
-          reason: 'description at LOW',
+          0,
+          reason: 'no description on the chosen card at LOW',
         );
         await v38Close(t);
       });
@@ -110,10 +130,13 @@ void main() {
         final sheet = v38Sheet(t);
         expect(v38SheetPixels(t), closeTo(sheet.maxChildSize * size.height, 1));
         final handle = t.getRect(find.byKey(kHandle));
+        // Exact-v2 mockup (owner after TestFlight 92): fully up, the sheet's
+        // top is 4 pt above the safe area's top (was under the status bar,
+        // 108 pt lower).
         expect(
           handle.top,
-          greaterThanOrEqualTo(top - 0.5),
-          reason: 'sheet top under the status bar',
+          closeTo(top - 4, 0.5),
+          reason: 'sheet top 4 pt above the safe area',
         );
         // CHOOSE-RIDE-REDESIGN 4 (deliberate): the chosen ride's badge
         // (was the grey tag row at FULL).

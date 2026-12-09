@@ -117,9 +117,17 @@ void main() {
     await t.tap(v38Tile(ids[1]).first);
     await v38Frames(t, 3);
     final card = t.getRect(v38Card(first).first);
-    expect(card.top, lessThan(layer.bottom), reason: 'the layer overlaps it');
+    // Exact-v2 mockup (owner after TestFlight 92): the "Choose a ride" title
+    // block now lies between the 44 pt layer and the first card, so the
+    // layer no longer overlaps the card (it used to cover its top padding).
+    expect(
+      card.top,
+      greaterThanOrEqualTo(layer.bottom - 0.5),
+      reason: 'the layer stays above the card',
+    );
     final px = v38SheetPixels(t);
-    await t.tapAt(Offset(card.center.dx, layer.bottom + 2));
+    // The card's first 2 pt under its top: the nearest point to the layer.
+    await t.tapAt(Offset(card.center.dx, card.top + 2));
     await v38Frames(t, 10);
     expect(
       t

@@ -267,12 +267,27 @@ void main() {
   // middle = low + 2 * 87 - 4.
   // CHOOSE-RIDE-REDESIGN fix 5: rows x 1.12 (78 -> 87; the LOW card 95 ->
   // 104) move both stops; deliberate update, was 262 / low + 152.
+  // Exact-v2 mockup (owner after TestFlight 92): low = 61 (22 handle row +
+  // 39 "Choose a ride" title block) + 18 (list top) + 86 (the LOW card, no
+  // description) + 15 + 142 (footer) = 322, middle = low + 205 (two rows
+  // with their descriptions). Was 271 / low + 170.
   const snap = selectRideSnapDuration;
-  const lowSheet = 271.0;
-  const midSheet = lowSheet + 170;
+  const lowSheet = 61.0 + 18 + 86 + 15 + 142;
+  const midSheet = lowSheet + 205;
   const screenH = 844.0;
   const pickupLL = GeoPoint(59.3326, 18.0649);
   const destLL = GeoPoint(59.3429, 18.0496);
+
+  testWidgets('the probe\'s stop heights are the sheet\'s own', (t) async {
+    await openSelectRide(t);
+    final sheet = t.widget<DraggableScrollableSheet>(
+      find.byKey(const ValueKey('select-ride-sheet')),
+    );
+    expect(sheet.minChildSize * screenH, closeTo(lowSheet, 0.5));
+    expect(sheet.snapSizes!.first * screenH, closeTo(midSheet, 0.5));
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 2));
+  });
 
   /// The framing of the stop whose sheet height is [sheet] (the full stop
   /// keeps the middle stop's).

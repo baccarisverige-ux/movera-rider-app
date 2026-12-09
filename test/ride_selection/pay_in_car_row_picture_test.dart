@@ -13,6 +13,9 @@
 // D), a small blue "Personal", "Pay in car" and "With cash, card or digital
 // wallet". The row keeps its 52 pt, its arrow and its tap, at 320 and 390 pt,
 // in en, sv and fr.
+//
+// Exact-v2 mockup (owner after TestFlight 92, deliberate): the row is a
+// light blue card, 63 pt tall, the arrow 12 pt from its right edge.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -106,10 +109,12 @@ void _check(WidgetTester tester, String lang) {
   );
   expect(arrow, findsOneWidget);
   // The row keeps its 52 pt (the footer's 131 the sheet stops count on).
+  // Exact-v2 mockup (owner after TestFlight 92): the light blue card is 63
+  // pt (was 52; the footer is 142), the arrow 12 pt in (was 2).
   final rowRect = tester.getRect(row);
-  expect(rowRect.height, 52);
+  expect(rowRect.height, 63);
   final arrowRect = tester.getRect(arrow);
-  expect(rowRect.right - arrowRect.right, 2);
+  expect(rowRect.right - arrowRect.right, 12);
   for (final text in [profileText, titleText, lineText]) {
     final r = tester.getRect(text);
     expect(r.right, lessThanOrEqualTo(arrowRect.left));

@@ -315,6 +315,9 @@ void main() {
       // A plain (not selected) row: was 12 + 63 + 12 = 87 high with the
       // 2 pt border inside; x 1.12 (78 -> 87.4, rounded 87) adds 9 pt to
       // its paddings, 4.5 each.
+      // Exact-v2 mockup (owner after TestFlight 92): 15 above and 17 under
+      // the texts, the 2.6 pt (transparent) frame inside (was 16.5 each,
+      // 3 pt frame); rows with a description about 101 apart.
       final plain = ids[1];
       final card = find
           .descendant(
@@ -324,8 +327,19 @@ void main() {
           .first;
       final padding =
           tester.widget<AnimatedContainer>(card).padding! as EdgeInsets;
-      expect(padding.top + 3, closeTo(12 + 4.5, 0.01));
-      expect(padding.bottom + 3, closeTo(12 + 4.5, 0.01));
+      expect(padding.top + 2.6, closeTo(15, 0.01));
+      expect(padding.bottom + 2.6, closeTo(17, 0.01));
+      // Two plain rows in the same group, top to top.
+      final next = find
+          .descendant(
+            of: find.byKey(const ValueKey('select-ride-list')),
+            matching: find.byKey(ValueKey('select-ride-card-${ids[2]}')),
+          )
+          .first;
+      expect(
+        tester.getRect(next).top - tester.getRect(card).top,
+        closeTo(101, 2),
+      );
       await v38Close(tester);
     });
 
@@ -416,11 +430,14 @@ void main() {
               )
               .first,
         );
-        expect(roll.style.fontWeight, FontWeight.w700);
+        // Exact-v2 mockup (owner after TestFlight 92): the price 18 Regular
+        // (was 21 Bold), the name 18 Medium (was 21 Bold), both black, on
+        // a 26 pt line box (was 23).
+        expect(roll.style.fontWeight, FontWeight.w400);
         expect(roll.style.color, const Color(0xFF000000));
-        expect(roll.style.fontSize, 21);
-        // The tile height is fixed: the line box stays 23 pt.
-        expect(roll.style.fontSize! * roll.style.height!, closeTo(23, 0.01));
+        expect(roll.style.fontSize, 18);
+        // The tile height is fixed: the line box stays 26 pt.
+        expect(roll.style.fontSize! * roll.style.height!, closeTo(26, 0.01));
         final name = tester.widget<Text>(
           find
               .descendant(
@@ -429,8 +446,10 @@ void main() {
               )
               .first,
         );
-        expect(name.style!.fontSize, 21);
-        expect(name.style!.fontWeight, FontWeight.w700);
+        expect(name.style!.fontSize, 18);
+        expect(name.style!.fontWeight, FontWeight.w500);
+        expect(name.style!.color, const Color(0xFF000000));
+        expect(name.style!.fontSize! * name.style!.height!, closeTo(26, 0.01));
         expect(roll.style.fontFamily, contains('Inter'));
       }
       await v38Close(tester);
@@ -460,10 +479,12 @@ void main() {
       final chosen = selection.selectedRideId;
       final border = _cardDecoration(tester, chosen).border! as Border;
       expect(border.top.color, const Color(0xFF000000));
-      expect(border.top.width, 3);
+      // Exact-v2 mockup (owner after TestFlight 92): 2.6 pt (was 3), radius
+      // 13 (was 12).
+      expect(border.top.width, 2.6);
       expect(
         _cardDecoration(tester, chosen).borderRadius,
-        BorderRadius.circular(12),
+        BorderRadius.circular(13),
       );
       final other = ids.firstWhere((id) => id != chosen);
       expect(
@@ -496,12 +517,18 @@ void main() {
           findsNothing,
         );
       }
-      if (ids.length > 3) {
-        expect(
-          find.byKey(ValueKey('select-ride-divider-${ids[3]}')),
-          findsOneWidget,
-        );
-      }
+      // Exact-v2 mockup (owner after TestFlight 92): no lines between the
+      // rows at all (row 4 used to carry one).
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w.key is ValueKey<String> &&
+              (w.key! as ValueKey<String>).value.startsWith(
+                'select-ride-divider-',
+              ),
+        ),
+        findsNothing,
+      );
       await v38Close(tester);
     });
 
@@ -516,7 +543,29 @@ void main() {
             )
             .first,
       );
-      expect(shift.transform.getTranslation().x, -12);
+      // Exact-v2 mockup (owner after TestFlight 92): no shift (was -12); the
+      // 65 pt picture box (was 90) places the car itself and the text
+      // column starts at x 104 (17 inset + 10 + 65 + 12).
+      expect(shift.transform.getTranslation().x, 0);
+      final car = tester.getRect(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('select-ride-list')),
+              matching: find.byKey(ValueKey('select-ride-car-$id')),
+            )
+            .first,
+      );
+      expect(car.width, 65);
+      expect(car.left, closeTo(17 + 10, 0.5));
+      final title = tester.getRect(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('select-ride-list')),
+              matching: find.byKey(ValueKey('select-ride-title-$id')),
+            )
+            .first,
+      );
+      expect(title.left, closeTo(104, 0.5));
       await v38Close(tester);
     });
 
@@ -621,18 +670,20 @@ void main() {
       final square = tester.widget<Material>(
         find.byKey(const ValueKey('select-ride-book-later-square')),
       );
-      expect(square.color, const Color(0xFFF1F2F4));
-      expect(square.borderRadius, BorderRadius.circular(18));
+      // Exact-v2 mockup (owner after TestFlight 92): #F2F2F2 (was #F1F2F4),
+      // radius 7 (was 18), 55 x 55 (was 54), icon 22 (was 29).
+      expect(square.color, const Color(0xFFF2F2F2));
+      expect(square.borderRadius, BorderRadius.circular(7));
       expect(square.shape, isNull);
       expect(
         tester.getSize(find.byKey(const ValueKey('select-ride-book-later'))),
-        const Size(54, 54),
+        const Size(55, 55),
       );
       final icon = tester.widget<SvgPicture>(
         find.byKey(const ValueKey('select-ride-book-later-icon')),
       );
-      expect(icon.width, 29);
-      expect(icon.height, 29);
+      expect(icon.width, 22);
+      expect(icon.height, 22);
       expect(find.byIcon(Icons.calendar_month_rounded), findsNothing);
       await v38Close(tester);
     });
@@ -640,12 +691,35 @@ void main() {
     testWidgets('title_small_centred_test', (tester) async {
       await pumpV38(tester);
       await v38JumpTo(tester, 'middle');
-      // Movera (first) wears RECOMMENDED on its frame edge: the badge takes
-      // the title's place. Comfort has no badge: the title shows.
-      expect(
-        find.byKey(const ValueKey('select-ride-small-title')),
-        findsNothing,
+      // Exact-v2 mockup (owner after TestFlight 92): the title lives in the
+      // sheet's fixed header and shows at every stop, also while Movera
+      // (first) wears RECOMMENDED on its frame edge (it used to give way to
+      // the badge); the badge sits under the title's line.
+      final shown = find.byKey(const ValueKey('select-ride-small-title'));
+      expect(shown, findsOneWidget);
+      final badge = find.descendant(
+        of: find.byKey(const ValueKey('select-ride-list')),
+        matching: find.byKey(const ValueKey('select-ride-badge-economy')),
       );
+      expect(badge, findsOneWidget);
+      expect(
+        tester.getRect(badge).top,
+        greaterThanOrEqualTo(tester.getRect(shown).bottom - 0.5),
+      );
+      for (final stop in ['low', 'full', 'middle']) {
+        await v38JumpTo(tester, stop);
+        final r = tester.getRect(shown);
+        // On screen, its 39 pt block whole, right under the 22 pt handle
+        // row (the sheet's top).
+        expect(r.height, closeTo(39, 0.5), reason: stop);
+        expect(r.top, greaterThanOrEqualTo(0), reason: stop);
+        expect(r.bottom, lessThanOrEqualTo(874), reason: stop);
+        expect(
+          r.top,
+          closeTo(874 - v38SheetPixels(tester) + 22, 0.5),
+          reason: stop,
+        );
+      }
       await tester.tap(
         find
             .descendant(
@@ -661,7 +735,8 @@ void main() {
         find.descendant(of: title, matching: find.byType(Text)),
       );
       expect(text.data, 'Choose a ride');
-      expect(text.style!.fontSize, 15);
+      // Exact-v2 mockup (owner after TestFlight 92): 19 pt (was 15).
+      expect(text.style!.fontSize, 19);
       expect(text.style!.fontWeight, FontWeight.w600);
       final rect = tester.getRect(
         find.descendant(of: title, matching: find.byType(Text)),
@@ -724,10 +799,12 @@ void main() {
       expect(widget.word, 'RECOMMENDED');
       final card = tester.getRect(inList('select-ride-card-economy').first);
       final rect = tester.getRect(badge);
-      // Centred on the 3 pt top line, at the text column.
-      expect(rect.center.dy, closeTo(card.top + 1.5, 0.5));
-      final title = tester.getRect(inList('select-ride-title-economy').first);
-      expect(rect.left, closeTo(title.left, 0.5));
+      // Exact-v2 mockup (owner after TestFlight 92): centred on the 2.6 pt
+      // top line (was 3), 11 pt in from the frame's left edge (was at the
+      // text column), 15 pt tall.
+      expect(rect.center.dy, closeTo(card.top + 1.3, 0.5));
+      expect(rect.left, closeTo(card.left + 11, 0.5));
+      expect(rect.height, RideBadge.edgeHeight);
       // Still there long after the close time.
       await v38Frames(tester, 40);
       expect(tester.getSize(badge).width, greaterThan(40));

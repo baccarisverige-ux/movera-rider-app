@@ -90,11 +90,12 @@ class V38Quotes implements QuoteRepository {
 /// keyed [kHandle] overlaps the first card's top padding on purpose.
 const double v38HandleRow = 22;
 
-/// The 38x4 grey handle bar.
+/// The grey handle bar.
+// Exact-v2 mockup (owner after TestFlight 92): 48x5, was 38x4.
 final v38HandleBar = find.byWidgetPredicate(
   (w) =>
       w is Container &&
-      w.constraints == const BoxConstraints.tightFor(width: 38, height: 4),
+      w.constraints == const BoxConstraints.tightFor(width: 48, height: 5),
 );
 
 const kHandle = ValueKey('select-ride-sheet-handle');

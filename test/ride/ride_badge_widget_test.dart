@@ -124,8 +124,16 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
         heights.add(_height(tester));
       }
-      expect(heights, {RideBadge.height});
+      // Exact-v2 mockup (owner after TestFlight 92): the frame-edge badge
+      // is 15 pt tall (was 20, like the pill); each keeps one height.
+      expect(heights, {
+        variant == RideBadgeVariant.edge
+            ? RideBadge.edgeHeight
+            : RideBadge.height,
+      });
     }
+    expect(RideBadge.height, 20);
+    expect(RideBadge.edgeHeight, 15);
   });
 
   testWidgets('badge_outline_drawn_in_ink_when_low_contrast', (tester) async {

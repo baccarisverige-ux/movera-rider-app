@@ -9,6 +9,7 @@ import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 import 'package:movera_rider/features/ride_selection/application/ride_selection_controller.dart';
 import 'package:movera_rider/features/ride_selection/domain/nearby_car.dart';
+import 'package:movera_rider/features/ride_selection/presentation/ride_badge.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
@@ -228,12 +229,22 @@ void main() {
           (w.key! as ValueKey<String>).value.startsWith('select-ride-badge-'),
     );
     double badgeHeight() => tester.getSize(badge.first).height;
+    // Exact-v2 mockup (owner after TestFlight 92): the other rows show their
+    // description at every stop; the chosen ride's (Movera, economy) grows
+    // in with the sheet towards FULL: none at MIDDLE (was shown).
+    final chosenNote = find.byKey(
+      const ValueKey('select-ride-note-reveal-economy'),
+    );
+    double chosenNoteHeight() => tester.getSize(chosenNote.first).height;
+    expect(chosenNoteHeight(), 0);
     expect(
-      tester.getSize(find.text('Affordable and convenient rides').first).height,
+      tester.getSize(find.text('Cars for larger groups (6 people)')).height,
       greaterThan(10),
     );
     // Middle stop: the chosen ride's badge, the low row is off.
-    expect(badgeHeight(), 20);
+    // Exact-v2 mockup (owner after TestFlight 92): the frame-edge badge is
+    // 15 pt tall (was 20).
+    expect(badgeHeight(), RideBadge.edgeHeight);
     expect(
       find.byKey(const ValueKey('select-ride-low-row-drag')),
       findsNothing,
@@ -245,8 +256,9 @@ void main() {
     );
     await gesture.up();
     await settle(tester);
-    // Full: the same badge, same size.
-    expect(badgeHeight(), 20);
+    // Full: the same badge, same size; the chosen ride's description is in.
+    expect(badgeHeight(), RideBadge.edgeHeight);
+    expect(chosenNoteHeight(), greaterThan(10));
 
     final down = await dragSheet(tester, step: const Offset(0, 40), steps: 14);
     await down.up();

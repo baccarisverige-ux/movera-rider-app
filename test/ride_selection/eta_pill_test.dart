@@ -246,7 +246,10 @@ void main() {
     expect(inTile(find.text('${clock(5 + 12)} · ')), findsOneWidget);
     final text = tester.widget<Text>(minutes);
     expect(text.data, '5 min');
-    expect(text.style?.color, const Color(0xFF6C6C70));
+    // Exact-v2 mockup (owner after TestFlight 92): line 2 is 16 pt BLACK
+    // (was 14 pt grey #6C6C70).
+    expect(text.style?.color, const Color(0xFF000000));
+    expect(text.style?.fontSize, 16);
     expect(text.style?.fontWeight, FontWeight.w400);
     expect(noTime, findsNothing);
     await close(tester);
@@ -275,7 +278,10 @@ void main() {
     expect(find.byKey(const ValueKey('busy-pill-economy')), findsNothing);
     expect(noTime, findsOneWidget);
     expect(minutes, findsNothing);
-    expect(tester.getSemantics(noTimeLabel).label, contains('\nBusy\n'));
+    // Exact-v2 mockup (owner after TestFlight 92): the chosen row's
+    // description is hidden below FULL, so "Busy" ends the row's label
+    // (was followed by '\n' and the description).
+    expect(tester.getSemantics(noTimeLabel).label, endsWith('\nBusy'));
     handle.dispose();
     await close(tester);
   });
@@ -486,9 +492,12 @@ void main() {
       await tester.pump();
       expect(minutes, findsNothing);
       expect(noTime, findsOneWidget);
+      // Exact-v2 mockup (owner after TestFlight 92): the chosen row's
+      // description is hidden below FULL, so "Finding time" ends the row's
+      // label (was followed by '\n' and the description).
       expect(
         tester.getSemantics(noTimeLabel).label,
-        contains('\nFinding time\n'),
+        endsWith('\nFinding time'),
       );
       handle.dispose();
       await close(tester);
@@ -522,7 +531,10 @@ void main() {
       await tester.pump();
       expect(find.byKey(const ValueKey('busy-pill-economy')), findsNothing);
       expect(noTime, findsOneWidget);
-      expect(tester.getSemantics(noTimeLabel).label, contains('\nBusy\n'));
+      // Exact-v2 mockup (owner after TestFlight 92): the chosen row's
+      // description is hidden below FULL, so "Busy" ends the row's label
+      // (was followed by '\n' and the description).
+      expect(tester.getSemantics(noTimeLabel).label, endsWith('\nBusy'));
       handle.dispose();
       await close(tester);
     });

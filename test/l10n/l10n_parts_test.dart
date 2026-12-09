@@ -140,18 +140,20 @@ void main() {
     // topBarPickupAt, topBarPickup, topBarDropoff, rideRowArrivalAndMinutes,
     // payInCarSubline, rideProfilePersonal, rideProfileBusiness (ride area);
     // en dropoffAround "Dropoff" -> "Drop-off".
+    // Exact-v2 mockup (owner after TestFlight 92): + rideMoreOptions (ride
+    // area; en 2727 -> 2729 with its @ note, fr and sv 2020 -> 2021).
     const before = {
       'en': (
-        '0c5fe49336c07280b3f8c20bcad7e4655f6541fe4b8c08c91bb49e4fc25964f8',
-        2727,
+        'dbabfe0fd31adea7134c9f0ef75265f67e32d24d896000d32957a311e913af39',
+        2729,
       ),
       'fr': (
-        'd6d82c97a7d8759ef09544d06df0cc5d7e1b4956b2f111cc907004ff84b06a2e',
-        2020,
+        '645701c63b9288c89bec34ff05ad24609a40a9170aaa0405bb6e0e4fb890f0d8',
+        2021,
       ),
       'sv': (
-        '93ea3547965c2693b94bffcc4369fe692afb11fcd90a2637c7438c55f3a4ff4d',
-        2020,
+        '2269c2ddad7e5ffc25489267038a593e13abc5c8429b5f9eedfb23eb04ae254e',
+        2021,
       ),
     };
     for (final lang in _langs) {

@@ -97,7 +97,9 @@ void main() {
     final selection = await pumpV38(t);
     await v38JumpTo(t, 'low');
     final before = v38LowFit(t);
-    expect(before.cardBottom + 12, closeTo(before.footerTop, 0.5));
+    // Exact-v2 mockup (owner after TestFlight 92): 15 pt above the footer
+    // (was 12).
+    expect(before.cardBottom + 15, closeTo(before.footerTop, 0.5));
     final lowBefore = v38SheetPixels(t);
     final quote = await t.runAsync(
       () => V38DemoQuotes(
@@ -108,9 +110,9 @@ void main() {
     await v38Frames(t, 10);
     final after = v38LowFit(t);
     expect(
-      after.cardBottom + 12,
+      after.cardBottom + 15,
       closeTo(after.footerTop, 0.5),
-      reason: 'the chosen card still sits 12 pt above the footer',
+      reason: 'the chosen card still sits 15 pt above the footer',
     );
     expect(
       v38SheetPixels(t),
