@@ -11,8 +11,19 @@ sealed class VoucherOutcome {
 
 /// The code was redeemed: [amount] was added to the wallet.
 class VoucherCredited extends VoucherOutcome {
-  const VoucherCredited(this.amount);
+  const VoucherCredited(
+    this.amount, {
+    this.balance,
+    this.alreadyRedeemed = false,
+  });
   final Money amount;
+
+  /// The wallet balance after the credit, when the server sends it.
+  final Money? balance;
+
+  /// The server had already credited this code to this rider (a retry):
+  /// nothing new was added.
+  final bool alreadyRedeemed;
 }
 
 class VoucherInvalid extends VoucherOutcome {
@@ -31,6 +42,9 @@ class VoucherExpired extends VoucherOutcome {
 class VoucherFailed extends VoucherOutcome {
   const VoucherFailed();
 }
+
+/// The code shape the server takes (after trim and upper case).
+final voucherCodeShape = RegExp(r'^[A-Z0-9-]{4,24}$');
 
 abstract interface class VoucherRedeemer {
   /// Redeems [code] into the wallet of [currency].

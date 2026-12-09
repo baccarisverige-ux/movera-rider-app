@@ -254,13 +254,13 @@ Future<void> showWalletAndPaymentsSheet(
   WalletRideChoice? rideChoice,
   VoucherRedeemer? vouchers,
 }) {
-  return showModalBottomSheet<void>(
+  return MoveraSheet.show<void>(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: false,
+    // The sheet's own top drags it (up to full height, down to close), so
+    // the scrolling content inside never closes it by accident.
+    swipeDismissible: false,
     backgroundColor: Colors.transparent,
     barrierColor: Colors.black.withValues(alpha: 0.28),
-    enableDrag: false,
     builder: (_) => WalletAndPaymentsSheet(
       initialTab: initialTab,
       flags: flags,
@@ -360,13 +360,10 @@ class _WalletAndPaymentsSheetState extends State<WalletAndPaymentsSheet>
     );
     return AnimatedBuilder(
       animation: _size,
-      builder: (context, child) => Align(
-        alignment: Alignment.bottomCenter,
-        child: SizedBox(
-          height: screen * _size.value,
-          width: double.infinity,
-          child: child,
-        ),
+      builder: (context, child) => SizedBox(
+        height: screen * _size.value,
+        width: double.infinity,
+        child: child,
       ),
       child: Material(
         key: const ValueKey('wallet-half-sheet'),
@@ -435,13 +432,23 @@ class _WalletHomeState extends State<WalletHome> {
   WalletController get _wallet => _baseWallet.forCurrency(_currency);
   bool get _payInCarOnly => widget.flags.walletPayInCarOnly;
   late final VoucherRedeemer _vouchers =
-      widget.vouchers ?? FixtureVoucherRedeemer();
+      widget.vouchers ?? AppScope.instance.vouchers;
 
-  /// A redeemed voucher: the server's balance once it is read again; the
-  /// shown one moves now.
-  void _voucherCredited(Money amount) {
-    if (amount.currency != _currency) return;
-    setState(() => _balance += amount.major);
+  /// A redeemed voucher: the server's new balance when it sent one, else
+  /// the credit added to the shown balance (the fixture). Nothing moves
+  /// for a code the server had already credited.
+  void _voucherCredited(VoucherCredited outcome) {
+    final balance = outcome.balance;
+    if (balance != null) {
+      if (balance.currency == _currency) {
+        setState(() => _balance = balance.major);
+      }
+      return;
+    }
+    if (outcome.alreadyRedeemed || outcome.amount.currency != _currency) {
+      return;
+    }
+    setState(() => _balance += outcome.amount.major);
   }
 
   /// Rule D: no top-up while the wallet runs in pay-in-car mode.

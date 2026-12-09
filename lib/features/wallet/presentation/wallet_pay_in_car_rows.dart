@@ -103,7 +103,9 @@ class WalletVoucherRow extends StatefulWidget {
 
   final VoucherRedeemer redeemer;
   final String currency;
-  final ValueChanged<Money> onCredited;
+
+  /// A redeemed code (its new balance when the server sent one).
+  final ValueChanged<VoucherCredited> onCredited;
 
   @override
   State<WalletVoucherRow> createState() => _WalletVoucherRowState();
@@ -147,10 +149,13 @@ class _WalletVoucherRowState extends State<WalletVoucherRow> {
     });
     if (outcome is VoucherCredited) {
       _code.clear();
-      widget.onCredited(outcome.amount);
+      widget.onCredited(outcome);
+      final amount = formatMoney(outcome.amount);
       MoveraToast.show(
         context,
-        l10n.walletVoucherAdded(formatMoney(outcome.amount)),
+        outcome.alreadyRedeemed
+            ? l10n.walletVoucherAlreadyAdded(amount)
+            : l10n.walletVoucherAdded(amount),
       );
     }
   }

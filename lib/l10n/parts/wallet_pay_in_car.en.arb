@@ -48,5 +48,14 @@
   "walletVoucherFailed": "Couldn't add the code. Try again.",
   "@walletVoucherFailed": {
     "description": "Wallet pay-in-car (owner 2026-12-09, plan WALLET-STEPS-S2): voucher error: network or server."
+  },
+  "walletVoucherAlreadyAdded": "{amount} was already added to your wallet",
+  "@walletVoucherAlreadyAdded": {
+    "description": "Wallet pay-in-car (owner 2026-12-09, plan WALLET-STEPS-S2): toast when the server says this code was already credited to this rider (alreadyRedeemed).",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   }
 }

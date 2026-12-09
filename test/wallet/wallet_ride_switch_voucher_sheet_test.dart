@@ -25,6 +25,20 @@ class _MemWallet extends WalletStore {
   Future<void> saveBalance(double value) async => balance = value;
 }
 
+class _ServerVouchers implements VoucherRedeemer {
+  bool already = false;
+
+  @override
+  Future<VoucherOutcome> redeem(
+    String code, {
+    required String currency,
+  }) async => VoucherCredited(
+    const Money(5000, 'SEK'),
+    balance: const Money(9900, 'SEK'),
+    alreadyRedeemed: already,
+  );
+}
+
 /// Owner 2026-12-09 additions (plan/mockups/wallet-half-sheet-with-switch.png):
 /// the per-ride "Use Movera balance" switch, the voucher code row (credited
 /// to the wallet) and the Wallet & Payments half sheet. All behind the
@@ -196,6 +210,35 @@ void main() {
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('wallet-balance'))).data,
         formatMoney(const Money(6500, 'SEK')),
+      );
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('server credit: the balance becomes the server\'s; '
+        'alreadyRedeemed says "already added" and adds nothing', (
+      tester,
+    ) async {
+      final server = _ServerVouchers();
+      await pumpHome(tester, balance: 15, vouchers: server);
+      await enter(tester, 'MOVERA50');
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('wallet-balance'))).data,
+        formatMoney(const Money(9900, 'SEK')),
+      );
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      server.already = true;
+      await enter(tester, 'MOVERA50');
+      final amount = formatMoney(const Money(5000, 'SEK'));
+      expect(
+        find.text(L10n.current.walletVoucherAlreadyAdded(amount)),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('wallet-balance'))).data,
+        formatMoney(const Money(9900, 'SEK')),
       );
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();

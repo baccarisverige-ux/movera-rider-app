@@ -2019,5 +2019,6 @@
   "walletVoucherInvalid": "Ce code n'est pas valide",
   "walletVoucherUsed": "Ce code a déjà été utilisé",
   "walletVoucherExpired": "Ce code a expiré",
-  "walletVoucherFailed": "Impossible d'ajouter le code. Réessayez."
+  "walletVoucherFailed": "Impossible d'ajouter le code. Réessayez.",
+  "walletVoucherAlreadyAdded": "{amount} a déjà été ajouté à votre portefeuille"
 }
