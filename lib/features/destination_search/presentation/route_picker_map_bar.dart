@@ -1,50 +1,62 @@
 part of 'route_picker_page.dart';
 
-/// #759 round 2 (owner 2026-12-06, mockup-choose-on-map-v6 A + update):
-/// while the keyboard is open, a flat "Choose on map" bar sits right on top
-/// of it, full width, in the iPhone keyboard's grey (measured on the
-/// owner's phone), no line and no shadow, so the two read as one piece. It
+/// CHOOSE-MAP-KEYBOARD-DOWN-ONLY (owner 2026-12-08, mockup
+/// choose-on-map-keyboard-down-only-white.png): keyboard up, there is no
+/// "Choose on map" bar at all. Keyboard down, a white square bar sits at the
+/// bottom (white through the safe area) with a thin light line on top. It
 /// opens the same Choose on map as the pin, for the field that has focus.
+/// (Replaces #759/#764: the grey bar that rode on the keyboard.) Owner
+/// 2026-12-09: it comes up with the keyboard as it closes (see below).
 extension _RoutePickerMapBar on _RoutePickerPageState {
-  static const Color _barGrey = Color(0xFFE2E4E6);
   static const Color _barInk = Color(0xFF000000);
-  // Owner 2026-12-06: keyboard closed, the bar is 52 with the content
-  // centred; keyboard open, 40 with pin and text low near the keyboard edge.
-  static const double _closedHeight = 52;
-  static const double _openHeight = 40;
-  static const double _openInkGap = 6;
-  // Inset over which the bar goes from the closed to the open shape, so it
-  // follows the keyboard frame by frame with no jump.
-  static const double _morphInset = 80;
+  static const Color _barLine = Color(0xFFECEEF1);
+  static const double _barHeight = 52;
 
-  /// 0 = keyboard closed, 1 = open; follows viewInsets each frame.
-  double _mapBarOpen() =>
-      (MediaQuery.viewInsetsOf(context).bottom / _morphInset).clamp(0.0, 1.0);
+  double _inset() => MediaQuery.viewInsetsOf(context).bottom;
 
-  /// Home indicator area the grey runs through, shrinking as the keyboard
-  /// covers it (read from the view: the Scaffold drops it at once).
+  /// Owner 2026-12-09 (build 89, "shows late"): shown while the keyboard is
+  /// down AND from the first frame it starts going down (the inset falls),
+  /// riding on its edge so it lands at the bottom with it. Never while the
+  /// keyboard is up, opening or holding still open.
+  bool _mapBarShown() {
+    final inset = _inset();
+    if (inset != _mapBarLastInset) {
+      _mapBarClosing = inset < _mapBarLastInset;
+      _mapBarLastInset = inset;
+    }
+    return inset == 0 || _mapBarClosing;
+  }
+
+  /// Home indicator area the white runs through, shrinking as the keyboard
+  /// covers it (read from the view: the Scaffold drops it).
   double _mapBarSafe() {
     final view = MediaQueryData.fromView(View.of(context));
-    return (math.max(view.viewPadding.bottom, view.padding.bottom) -
-            MediaQuery.viewInsetsOf(context).bottom)
+    return (math.max(view.viewPadding.bottom, view.padding.bottom) - _inset())
         .clamp(0.0, double.infinity);
   }
 
-  /// Room the bar takes from the bottom of the body; content keeps it so it
-  /// is never under the bar.
-  double _mapBarSpace() =>
-      _closedHeight +
-      (_openHeight - _closedHeight) * _mapBarOpen() +
-      _mapBarSafe();
+  /// Room the bar takes from the bottom of the body; none while hidden.
+  double _mapBarSpace() => _mapBarShown() ? _barHeight + _mapBarSafe() : 0;
 
-  /// Owner 2026-12-06: the bar is always shown. Closed, it sits at the
-  /// bottom, grey down through the safe area. Open, the Scaffold body ends
-  /// at the keyboard's top edge each frame (Flutter gets the inset per frame
-  /// during the iOS keyboard animation), so the bar rides on the keyboard
-  /// with no tween of its own.
   Widget? _mapBar() {
+    if (!_mapBarShown()) {
+      _mapBarArmed = false;
+      return null;
+    }
+    // Taps only once the keyboard has been fully down for a whole frame.
+    if (_inset() > 0) {
+      _mapBarArmed = false;
+    } else if (!_mapBarArmed) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _inset() == 0 && !_mapBarArmed) {
+          // ignore: invalid_use_of_protected_member
+          setState(() => _mapBarArmed = true);
+        }
+      });
+    }
     final safe = _mapBarSafe();
-    final open = _mapBarOpen();
+    // As built in this frame: a frame drawn before the arm takes no tap.
+    final armed = _mapBarArmed;
     final label = context.l10n.chooseOnMapBar;
     return Positioned(
       left: 0,
@@ -54,20 +66,21 @@ extension _RoutePickerMapBar on _RoutePickerPageState {
         button: true,
         label: label,
         excludeSemantics: true,
-        onTap: _pickOnMap,
+        onTap: armed ? _pickOnMap : null,
         child: GestureDetector(
           key: const ValueKey('route-picker-map-bar'),
           behavior: HitTestBehavior.opaque,
-          onTap: _pickOnMap,
+          onTap: () {
+            if (armed) _pickOnMap();
+          },
           child: Container(
-            height: _mapBarSpace(),
-            alignment: Alignment.lerp(
-              Alignment.center,
-              Alignment.bottomCenter,
-              open,
+            height: _barHeight + safe,
+            alignment: Alignment.center,
+            padding: EdgeInsets.only(bottom: safe),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              border: Border(top: BorderSide(color: _barLine, width: 1)),
             ),
-            padding: EdgeInsets.only(bottom: safe + _openInkGap * open),
-            decoration: const BoxDecoration(color: _barGrey),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [

@@ -70,6 +70,10 @@ void main() {
       await t.enterText(dest, 'Arlan');
       await applebarWait(t, 1500);
       await shot('schedule-typed');
+      // CHOOSE-MAP-KEYBOARD-DOWN-ONLY: keyboard down, the white bar shows.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await applebarWait(t, 1500);
+      await shot('schedule-keyboard-down');
     }
     await t.binding.handlePopRoute();
     await applebarWait(t, 1500);
