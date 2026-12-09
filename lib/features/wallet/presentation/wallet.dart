@@ -17,6 +17,9 @@ import 'package:movera_rider/core/api/idempotency.dart';
 import 'package:movera_rider/features/wallet/application/top_up_message.dart';
 import 'package:movera_rider/features/wallet/application/wallet_controller.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet_balances_line.dart';
+import 'package:movera_rider/features/wallet/presentation/wallet_pay_in_car_rows.dart';
+import 'package:movera_rider/features/wallet/domain/voucher_redeemer.dart';
+import 'package:movera_rider/features/wallet/domain/wallet_ride_choice.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet_balance_text.dart';
 import 'package:movera_rider/features/wallet/domain/wallet_history.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet_history_section.dart';
@@ -99,10 +102,27 @@ Future<void> showVoucherUnavailableSheet(BuildContext context) async {
 
 /// One destination for the wallet balance and ride payment preferences.
 class WalletAndPaymentsScreen extends StatefulWidget {
-  const WalletAndPaymentsScreen({super.key, this.initialTab = 0});
+  const WalletAndPaymentsScreen({
+    super.key,
+    this.initialTab = 0,
+    this.flags = FeatureFlags.current,
+    this.wallet,
+    this.rideChoice,
+    this.vouchers,
+    this.sheetHeader,
+  });
 
   /// 0 = wallet, 1 = payment preferences.
   final int initialTab;
+
+  /// Owner 2026-12-09 (pay-in-car wallet): passed on to both tabs.
+  final FeatureFlags flags;
+  final WalletController? wallet;
+  final WalletRideChoice? rideChoice;
+  final VoucherRedeemer? vouchers;
+
+  /// In the half sheet: its grab header in place of the back arrow row.
+  final Widget? sheetHeader;
 
   @override
   State<WalletAndPaymentsScreen> createState() =>
@@ -123,40 +143,43 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-              child: Row(
-                children: [
-                  IconButton(
-                    // On Home's tab layer the arrow goes Home; from the
-                    // menu (no scope) it pops the page as before.
-                    onPressed: () {
-                      final scope = RiderTabScope.maybeOf(context);
-                      if (scope != null) {
-                        scope.goHome();
-                      } else {
-                        Navigator.pop(context);
-                      }
-                    },
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    tooltip: context.l10n.back,
-                  ),
-                  Expanded(
-                    child: Text(
-                      context.l10n.walletAndPayments,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
+            if (widget.sheetHeader != null)
+              widget.sheetHeader!
+            else
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+                child: Row(
+                  children: [
+                    IconButton(
+                      // On Home's tab layer the arrow goes Home; from the
+                      // menu (no scope) it pops the page as before.
+                      onPressed: () {
+                        final scope = RiderTabScope.maybeOf(context);
+                        if (scope != null) {
+                          scope.goHome();
+                        } else {
+                          Navigator.pop(context);
+                        }
+                      },
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      tooltip: context.l10n.back,
+                    ),
+                    Expanded(
+                      child: Text(
+                        context.l10n.walletAndPayments,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 48),
-                ],
+                    const SizedBox(width: 48),
+                  ],
+                ),
               ),
-            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
@@ -196,12 +219,171 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
               child: IndexedStack(
                 index: _tab,
                 children: [
-                  const WalletHome(embedded: true),
-                  WalletScreen(embedded: true, refreshToken: _paymentsVisits),
+                  WalletHome(
+                    embedded: true,
+                    flags: widget.flags,
+                    wallet: widget.wallet,
+                    rideChoice: widget.rideChoice,
+                    vouchers: widget.vouchers,
+                  ),
+                  WalletScreen(
+                    embedded: true,
+                    refreshToken: _paymentsVisits,
+                    flags: widget.flags,
+                    wallet: widget.wallet,
+                  ),
                 ],
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Owner 2026-12-09: Wallet & Payments as a half sheet (reusable; the
+/// choose-ride pay row opens it once job 1 merges). It opens at about 70 %
+/// of the screen with the same full content scrolling inside; dragged up
+/// by its top it reaches full height, dragged down it closes.
+Future<void> showWalletAndPaymentsSheet(
+  BuildContext context, {
+  int initialTab = 0,
+  FeatureFlags flags = FeatureFlags.current,
+  WalletController? wallet,
+  WalletRideChoice? rideChoice,
+  VoucherRedeemer? vouchers,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: false,
+    backgroundColor: Colors.transparent,
+    barrierColor: Colors.black.withValues(alpha: 0.28),
+    enableDrag: false,
+    builder: (_) => WalletAndPaymentsSheet(
+      initialTab: initialTab,
+      flags: flags,
+      wallet: wallet,
+      rideChoice: rideChoice,
+      vouchers: vouchers,
+    ),
+  );
+}
+
+class WalletAndPaymentsSheet extends StatefulWidget {
+  const WalletAndPaymentsSheet({
+    super.key,
+    this.initialTab = 0,
+    this.flags = FeatureFlags.current,
+    this.wallet,
+    this.rideChoice,
+    this.vouchers,
+  });
+
+  /// The share of the screen the sheet opens at.
+  static const double openFraction = 0.7;
+
+  final int initialTab;
+  final FeatureFlags flags;
+  final WalletController? wallet;
+  final WalletRideChoice? rideChoice;
+  final VoucherRedeemer? vouchers;
+
+  @override
+  State<WalletAndPaymentsSheet> createState() => _WalletAndPaymentsSheetState();
+}
+
+class _WalletAndPaymentsSheetState extends State<WalletAndPaymentsSheet>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _size = AnimationController(
+    vsync: this,
+    value: WalletAndPaymentsSheet.openFraction,
+    duration: const Duration(milliseconds: 220),
+  );
+
+  @override
+  void dispose() {
+    _size.dispose();
+    super.dispose();
+  }
+
+  void _drag(DragUpdateDetails details, double screen) {
+    _size.value = (_size.value - details.delta.dy / screen).clamp(0.0, 1.0);
+  }
+
+  void _settle(DragEndDetails details) {
+    final v = details.primaryVelocity ?? 0;
+    final f = _size.value;
+    if (v > 700 || f < WalletAndPaymentsSheet.openFraction * 0.6) {
+      Navigator.of(context).maybePop();
+      return;
+    }
+    final full = v < -700 || f > (WalletAndPaymentsSheet.openFraction + 1) / 2;
+    _size.animateTo(
+      full ? 1.0 : WalletAndPaymentsSheet.openFraction,
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final screen = MediaQuery.sizeOf(context).height;
+    final grab = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragUpdate: (d) => _drag(d, screen),
+      onVerticalDragEnd: _settle,
+      child: Column(
+        children: [
+          Container(
+            key: const ValueKey('wallet-half-sheet-handle'),
+            margin: const EdgeInsets.only(top: 8, bottom: 10),
+            width: 38,
+            height: 4,
+            decoration: BoxDecoration(
+              color: const Color(0xFFD5D8DA),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              context.l10n.walletAndPayments,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+    return AnimatedBuilder(
+      animation: _size,
+      builder: (context, child) => Align(
+        alignment: Alignment.bottomCenter,
+        child: SizedBox(
+          height: screen * _size.value,
+          width: double.infinity,
+          child: child,
+        ),
+      ),
+      child: Material(
+        key: const ValueKey('wallet-half-sheet'),
+        color: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        child: MediaQuery.removePadding(
+          context: context,
+          removeTop: true,
+          child: WalletAndPaymentsScreen(
+            initialTab: widget.initialTab,
+            flags: widget.flags,
+            wallet: widget.wallet,
+            rideChoice: widget.rideChoice,
+            vouchers: widget.vouchers,
+            sheetHeader: grab,
+          ),
         ),
       ),
     );
@@ -215,12 +397,22 @@ class WalletHome extends StatefulWidget {
     this.history,
     this.embedded = false,
     this.flags = FeatureFlags.current,
+    this.rideChoice,
+    this.vouchers,
   });
 
   final WalletController? wallet;
 
   /// Wallet step a2: `walletPayInCarOnly` hides top-up (Rule D).
   final FeatureFlags flags;
+
+  /// Owner 2026-12-09 (pay-in-car wallet only): the per-ride switch; the
+  /// app's [walletRideChoice] without.
+  final WalletRideChoice? rideChoice;
+
+  /// Owner 2026-12-09: where a voucher code is redeemed into the wallet;
+  /// the fixture until the promotions endpoint lands.
+  final VoucherRedeemer? vouchers;
 
   /// BQ-V41: where the history is read (AppScope's: the server on live).
   final WalletHistorySource? history;
@@ -242,6 +434,15 @@ class _WalletHomeState extends State<WalletHome> {
   String _currency = Money.defaultCurrency;
   WalletController get _wallet => _baseWallet.forCurrency(_currency);
   bool get _payInCarOnly => widget.flags.walletPayInCarOnly;
+  late final VoucherRedeemer _vouchers =
+      widget.vouchers ?? FixtureVoucherRedeemer();
+
+  /// A redeemed voucher: the server's balance once it is read again; the
+  /// shown one moves now.
+  void _voucherCredited(Money amount) {
+    if (amount.currency != _currency) return;
+    setState(() => _balance += amount.major);
+  }
 
   /// Rule D: no top-up while the wallet runs in pay-in-car mode.
   bool get _demoPayments => DemoFeatures.on && !_payInCarOnly;
@@ -741,28 +942,46 @@ class _WalletHomeState extends State<WalletHome> {
                     ],
                   ),
                 ),
+              // Owner 2026-12-09: the per-ride switch right under the card,
+              // then the voucher code (pay-in-car wallet only).
+              if (_payInCarOnly && !_loading && !_failed) ...[
+                const SizedBox(height: 14),
+                WalletUseBalanceRow(
+                  key: const ValueKey('wallet-use-balance'),
+                  choice: widget.rideChoice ?? walletRideChoice,
+                  balance: walletBalanceMoney(_balance, _currency),
+                ),
+                const SizedBox(height: 10),
+                WalletVoucherRow(
+                  key: const ValueKey('wallet-voucher'),
+                  redeemer: _vouchers,
+                  currency: _currency,
+                  onCredited: _voucherCredited,
+                ),
+              ],
               const SizedBox(height: 14),
-              Semantics(
-                enabled: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.confirmation_number_outlined,
-                        color: _muted,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          context.l10n.vouchersUnavailable,
-                          style: _style(14, color: _muted),
+              if (!_payInCarOnly)
+                Semantics(
+                  enabled: false,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.confirmation_number_outlined,
+                          color: _muted,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            context.l10n.vouchersUnavailable,
+                            style: _style(14, color: _muted),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
               // BQ-V41 = BQ-V20: the server's wallet history (re-read
               // after a demo top-up changes the balance).
               if (_wallet.available) ...[

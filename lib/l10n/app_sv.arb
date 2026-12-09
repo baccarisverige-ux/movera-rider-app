@@ -2009,5 +2009,15 @@
   "walletEntryPayout": "Utbetalt till ditt konto",
   "walletEntryFee": "Obetald avgift",
   "walletEntryDebtPaid": "Obetald avgift betald",
-  "walletEntryOther": "Ändring i plånboken"
+  "walletEntryOther": "Ändring i plånboken",
+  "walletUseBalanceOnRide": "Använd Movera-saldo på den här resan",
+  "walletUseBalanceOnRideSub": "Sänker det du betalar i bilen",
+  "walletUseBalanceLockedSub": "Du är skyldig {amount}. Det läggs till det du betalar i bilen",
+  "walletVoucherLabel": "Lägg till rabattkod",
+  "walletVoucherAdd": "Lägg till",
+  "walletVoucherAdded": "{amount} har lagts till i din plånbok",
+  "walletVoucherInvalid": "Koden är inte giltig",
+  "walletVoucherUsed": "Koden har redan använts",
+  "walletVoucherExpired": "Koden har gått ut",
+  "walletVoucherFailed": "Det gick inte att lägga till koden. Försök igen."
 }

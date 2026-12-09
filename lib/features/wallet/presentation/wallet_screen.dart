@@ -472,40 +472,44 @@ class _WalletScreenState extends State<WalletScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 25),
-                    _sectionLabel(context.l10n.vouchersUpper),
-                    const SizedBox(height: 10),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: _surface,
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Semantics(
-                        enabled: false,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 15,
-                            vertical: 15,
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.confirmation_number_outlined,
-                                color: _muted,
-                                size: 21,
-                              ),
-                              const SizedBox(width: 17),
-                              Expanded(
-                                child: Text(
-                                  context.l10n.vouchersUnavailable,
-                                  style: _style(12, color: _muted),
+                    // Pay-in-car wallet: the voucher code is on the Wallet
+                    // tab (owner 2026-12-09); "not available" is hidden.
+                    if (!_payInCarOnly) ...[
+                      const SizedBox(height: 25),
+                      _sectionLabel(context.l10n.vouchersUpper),
+                      const SizedBox(height: 10),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: _surface,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Semantics(
+                          enabled: false,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 15,
+                              vertical: 15,
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.confirmation_number_outlined,
+                                  color: _muted,
+                                  size: 21,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 17),
+                                Expanded(
+                                  child: Text(
+                                    context.l10n.vouchersUnavailable,
+                                    style: _style(12, color: _muted),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                     const SizedBox(height: 20),
                     Row(
                       children: [
