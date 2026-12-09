@@ -44,13 +44,7 @@ RiderConfigCategory _category(String id, {Object? badge}) {
     ..._json(_released),
     'catalog': {
       'categories': [
-        {
-          'id': id,
-          'label': id,
-          'seats': 4,
-          'sort': 1,
-          'badge': ?badge,
-        },
+        {'id': id, 'label': id, 'seats': 4, 'sort': 1, 'badge': ?badge},
       ],
     },
   })!;
@@ -89,7 +83,11 @@ void main() {
     final fr = _item(
       'economy',
       badge: _badge(
-        text: const {'sv': 'Rekommenderad', 'en': 'Recommended', 'fr': 'Recommandé'},
+        text: const {
+          'sv': 'Rekommenderad',
+          'en': 'Recommended',
+          'fr': 'Recommandé',
+        },
       ),
     );
     expect(rideBadgeTextFor(fr, 'fr'), 'RECOMMANDÉ');
@@ -247,10 +245,7 @@ void main() {
     expect(ride.badgeColour, '#F2F2F2');
     expect(rideBadgeTextFor(ride, 'sv'), 'TYST BIL');
     // A legacy string badge still reads as before.
-    final legacy = RideCatalogJson.parse({
-      ...row,
-      'badge': 'RECOMMENDED',
-    })!;
+    final legacy = RideCatalogJson.parse({...row, 'badge': 'RECOMMENDED'})!;
     expect(legacy.badge, 'RECOMMENDED');
     expect(legacy.badgeFromServer, isFalse);
     expect(rideBadgeTextFor(legacy, 'en'), 'RECOMMENDED');

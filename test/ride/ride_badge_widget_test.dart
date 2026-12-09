@@ -15,11 +15,9 @@ Widget _host(Widget child, {bool reduceMotion = false}) => MaterialApp(
 
 const _key = ValueKey('badge-under-test');
 
-double _width(WidgetTester tester) =>
-    tester.getSize(find.byKey(_key)).width;
+double _width(WidgetTester tester) => tester.getSize(find.byKey(_key)).width;
 
-double _height(WidgetTester tester) =>
-    tester.getSize(find.byKey(_key)).height;
+double _height(WidgetTester tester) => tester.getSize(find.byKey(_key)).height;
 
 void main() {
   testWidgets('badge_widget_close_left_after_1600ms_test', (tester) async {
