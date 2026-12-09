@@ -17,9 +17,17 @@ extension _SelectRideTiles on _SelectRideState {
     final detail = _sheetSlide.drive(_DetailReveal(mid));
     final selectedRide = _selectedRideOrNull;
     // Owner v38 (IMG_9651): no "Rides for you" / "Premium" headings.
-    // Exact-v2 mockup: one heading, "More options", before the second group
-    // (no heading over the first).
-    final items = _listEntries.skipWhile((e) => e.ride == null).toList();
+    // Exact-v2 mockup: one heading, "More options", before the fourth ride
+    // (the first three stand alone; no other headings).
+    final rides = [
+      for (final e in _listEntries)
+        if (e.ride != null) e,
+    ];
+    final items = [
+      ...rides.take(3),
+      if (rides.length > 3) (heading: context.l10n.rideMoreOptions, ride: null),
+      ...rides.skip(3),
+    ];
     final body = Column(
       children: [
         // Title, promotion and filters stay put while the rides scroll
@@ -231,12 +239,16 @@ extension _SelectRideTiles on _SelectRideState {
     decoration: const BoxDecoration(
       border: Border(bottom: BorderSide(color: _v38Divider)),
     ),
-    child: Text(
-      context.l10n.supportChooseRide,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      textAlign: TextAlign.center,
-      style: _v38RowText(19, weight: FontWeight.w600, height: 1.2),
+    // Large text: the title shrinks to its fixed block, never clipped.
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        context.l10n.supportChooseRide,
+        maxLines: 1,
+        softWrap: false,
+        textAlign: TextAlign.center,
+        style: _v38RowText(19, weight: FontWeight.w600, height: 1.2),
+      ),
     ),
   );
 
@@ -465,26 +477,8 @@ extension _SelectRideTiles on _SelectRideState {
                   ],
                 ),
               ),
-              // CHOOSE-RIDE-REDESIGN 4: always = on the frame's top line,
-              // at the text column, while the ride is chosen.
-              // Exact-v2 mockup: the edge badge at LOW too.
-
-              if (_badgeOf(ride) case final badge? when badge.always)
-                Positioned(
-                  // Exact-v2 mockup: centred on the frame's top line,
-                  // 11 pt in from its left edge.
-                  top: _v38Border / 2 - RideBadge.edgeHeight / 2,
-                  left: 11,
-                  child: KeyedSubtree(
-                    key: ValueKey('select-ride-badge-${ride.id}'),
-                    child: RideBadge(
-                      word: badge.word,
-                      colour: badge.colour,
-                      always: true,
-                      variant: RideBadgeVariant.edge,
-                    ),
-                  ),
-                ),
+              // Owner after TestFlight 92: the badge left the frame's edge;
+              // it is a line of its own inside the frame ([_badgeLine]).
               if (divider)
                 Positioned(
                   top: 0,
@@ -628,18 +622,6 @@ extension _SelectRideTiles on _SelectRideState {
             padding: const EdgeInsets.only(top: 2),
             child: Row(
               children: [
-                if (!lowCard)
-                  if (_badgeOf(ride) case final badge? when !badge.always)
-                    _BadgeGap(
-                      child: KeyedSubtree(
-                        key: ValueKey('select-ride-badge-${ride.id}'),
-                        child: RideBadge(
-                          word: badge.word,
-                          colour: badge.colour,
-                          always: false,
-                        ),
-                      ),
-                    ),
                 Flexible(
                   child: Text(
                     ride.note,
@@ -658,6 +640,11 @@ extension _SelectRideTiles on _SelectRideState {
             ),
           ),
         ),
+        // Owner after TestFlight 92 ("like the others"): the chosen ride's
+        // badge is a small black pill on its own line under the time line /
+        // description; the frame grows to hold it (LOW too).
+        if (selected)
+          if (_badgeOf(ride) case final badge?) _badgeLine(ride, badge),
         // CHOOSE-RIDE-REDESIGN 4: the old grey tag row is gone; the badge
         // shows only on the chosen ride (frame edge or before the
         // description), never under the price.
@@ -675,8 +662,7 @@ extension _SelectRideTiles on _SelectRideState {
     required Animation<double> detail,
     required Widget child,
   }) {
-    final inlineBadge = !lowCard && !(_badgeOf(ride)?.always ?? true);
-    if (!selected || inlineBadge) return child;
+    if (!selected) return child;
     return SizeTransition(
       key: ValueKey('select-ride-note-reveal-${ride.id}'),
       sizeFactor: detail,
@@ -684,6 +670,25 @@ extension _SelectRideTiles on _SelectRideState {
       child: FadeTransition(opacity: detail, child: child),
     );
   }
+
+  /// The chosen ride's badge line: 6 pt under the texts above, the pill
+  /// 20 tall, radius 4, 11 pt bold letter-spaced (RideBadgeVariant.line);
+  /// it stays (no closing animation).
+  Widget _badgeLine(
+    _RideOption ride,
+    ({String word, Color colour, bool always}) badge,
+  ) => Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: KeyedSubtree(
+      key: ValueKey('select-ride-badge-${ride.id}'),
+      child: RideBadge(
+        word: badge.word,
+        colour: badge.colour,
+        always: true,
+        variant: RideBadgeVariant.line,
+      ),
+    ),
+  );
 
   /// The ride's name in full and, when there is room after it, the seats
   /// (TestFlight 92). A name wider than the room shrinks to fit (large

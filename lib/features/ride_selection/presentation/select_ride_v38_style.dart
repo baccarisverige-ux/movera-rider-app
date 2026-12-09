@@ -108,6 +108,11 @@ const double _v38SmallTitleHeight = 19;
 const double _v38TitleBlock = 39;
 const double _v38ListTop = 18;
 
+/// Exact-v2 mockup: the footer's room above the pay row (its 1 pt line
+/// drawn over 8 pt of white), gone at LOW where the chosen card sits on the
+/// pay row.
+const double _v38FooterTopGap = 8;
+
 /// Exact-v2: one row with a description, top to top (rows carry no
 /// dividers).
 const double _v38RowPitch = 101;

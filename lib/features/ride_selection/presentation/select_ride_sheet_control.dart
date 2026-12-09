@@ -80,11 +80,14 @@ extension _SelectRideSheetControl on _SelectRideState {
               // above the footer. Fable F: the card as measured (a debt or
               // fee line, large text), until then the plain card (the old
               // row + 2 lines, padding 16/10: 78 + 17).
-              // Exact-v2 mockup: the list's 18 pt top, the LOW card (86, no
-              // description) and 15 above the footer: 517 on 402 x 874.
+              // Exact-v2 mockup: the list's 18 pt top and the LOW card (86,
+              // no description). Owner (sheet_close_pins_selected_on_pay_line,
+              // after TestFlight 92): the card's frame sits ON the pay row,
+              // no gap and no line: it ends 7 under the footer's top, where
+              // the pay card starts.
               _v38ListTop +
-              (_lowCardHeight ?? _SelectRideState._rowHeight - 1) +
-              15 +
+              (_lowCardHeight ?? _SelectRideState._rowHeight - 1) -
+              _v38FooterTopGap +
               _footerHeight(media))
           // Fable risk (320x568, text 2.0): the LOW card stays whole; the
           // map keeps a strip above it.

@@ -8,6 +8,10 @@ enum RideBadgeVariant {
 
   /// `always: true`: on the selected frame's top edge.
   edge,
+
+  /// Owner after TestFlight 92 ("like the others"): a small pill on its own
+  /// line inside the selected frame, radius 4, 20 tall.
+  line,
 }
 
 /// A ride's badge (contract 0.18.208, CHOOSE-RIDE-REDESIGN R-3a).
@@ -114,6 +118,7 @@ class _RideBadgeState extends State<RideBadge>
     final radius = switch (widget.variant) {
       RideBadgeVariant.pill => RideBadge.height / 2,
       RideBadgeVariant.edge => RideBadge.edgeHeight / 2,
+      RideBadgeVariant.line => 4.0,
     };
     final body = DecoratedBox(
       key: const ValueKey('ride-badge-body'),

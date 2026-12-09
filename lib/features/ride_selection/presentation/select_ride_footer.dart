@@ -15,21 +15,58 @@ extension _SelectRideFooter on _SelectRideState {
   /// The fixed bottom block: one thin payment line, then Book.
   Widget _footer(double bottomInset) {
     final selected = _selectedRideOrNull;
+    // Owner (sheet_close_pins_selected_on_pay_line): at LOW the chosen card
+    // sits on the pay row: the footer's top line, shadow and the white
+    // strip above the pay row fade out towards LOW (0) and are whole from
+    // MIDDLE up (1). The footer keeps its height.
+    return AnimatedBuilder(
+      animation: _sheetSlide,
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        final mid = _midValue(media);
+        final t = mid <= 0 ? 1.0 : (_sheetSlide.value / mid).clamp(0.0, 1.0);
+        return DecoratedBox(
+          key: const ValueKey('select-ride-footer-top'),
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(
+                color: _SelectRideState._line.withValues(alpha: t),
+              ),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF162C36).withValues(alpha: 0.07 * t),
+                blurRadius: 20,
+                offset: const Offset(0, -8),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ColoredBox(
+                color: Colors.white.withValues(alpha: t),
+                child: const SizedBox(
+                  width: double.infinity,
+                  height: _v38FooterTopGap,
+                ),
+              ),
+              child!,
+            ],
+          ),
+        );
+      },
+      child: _footerBody(selected, bottomInset),
+    );
+  }
+
+  Widget _footerBody(_RideOption? selected, double bottomInset) {
     return Container(
       width: double.infinity,
-      // Exact-v2 mockup: 7 above the pay row, 6 under the button.
-      padding: EdgeInsets.fromLTRB(16, 7, 16, 6 + bottomInset),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: const Border(top: BorderSide(color: _SelectRideState._line)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF162C36).withValues(alpha: 0.07),
-            blurRadius: 20,
-            offset: const Offset(0, -8),
-          ),
-        ],
-      ),
+      // Exact-v2 mockup: (8 above with the line, drawn by [_footer]), 6
+      // under the button.
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 6 + bottomInset),
+      color: Colors.white,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
