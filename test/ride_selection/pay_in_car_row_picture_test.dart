@@ -6,6 +6,13 @@
 //
 // Fail-before on main f622cdbc: the row has no S2 picture (it shows the
 // green tile with the car icon).
+//
+// CHOOSE-RIDE-REDESIGN point 5 (deliberate update, Rules/plan/
+// CHOOSE-RIDE-REDESIGN-PLAN.md, mockup choose-ride-C-personal-seat-icon.png):
+// pay row C replaces picture S2: the Personal switch (Business hidden, Rule
+// D), a small blue "Personal", "Pay in car" and "With cash, card or digital
+// wallet". The row keeps its 52 pt, its arrow and its tap, at 320 and 390 pt,
+// in en, sv and fr.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,10 +24,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../responsive/responsive_harness.dart';
 
-const _texts = <String, (String, String)>{
-  'en': ('Pay in car', 'Pay the driver in the car when the trip ends.'),
-  'sv': ('Betala i bilen', 'Betala föraren i bilen när resan är klar.'),
-  'fr': ('Payer à bord', 'Payez le chauffeur à bord à la fin de la course.'),
+const _texts = <String, (String, String, String)>{
+  'en': ('Personal', 'Pay in car', 'With cash, card or digital wallet'),
+  'sv': ('Privat', 'Betala i bilen', 'Med kontant, kort eller digital plånbok'),
+  'fr': (
+    'Personnel',
+    'Payer à bord',
+    'En espèces, par carte ou portefeuille numérique',
+  ),
 };
 
 void main() {
@@ -30,8 +41,8 @@ void main() {
 
   for (final lang in const ['en', 'sv', 'fr']) {
     for (final width in const [320.0, 390.0]) {
-      testWidgets('pay-in-car row shows picture S2, texts and layout '
-          'unchanged ($lang, ${width.toInt()} pt)', (tester) async {
+      testWidgets('pay-in-car row C: Personal switch, three texts, '
+          'height and arrow kept ($lang, ${width.toInt()} pt)', (tester) async {
         L10n.use(lang);
         SharedPreferences.setMockInitialValues({});
         debugDefaultTargetPlatformOverride = TargetPlatform.linux;
@@ -66,68 +77,52 @@ void _check(WidgetTester tester, String lang) {
   final row = find.byKey(const ValueKey('select-ride-payment'));
   expect(row, findsOneWidget);
 
-  // RIDER-CHOOSE-RIDE-V38: the owner's icon, 36 x 36, no tile behind it.
-  final picture = find.descendant(
+  // The Personal switch in place of picture S2; no Business slot.
+  final toggle = find.descendant(
     of: row,
-    matching: find.byKey(const ValueKey('select-ride-pay-in-car-picture')),
+    matching: find.byKey(const ValueKey('ride-profile-switch')),
   );
-  expect(picture, findsOneWidget);
-  final image = tester.widget<Image>(picture);
-  expect(
-    (image.image as AssetImage).assetName,
-    'assets/images/pay_in_car_v38.png',
-  );
-  expect(tester.getSize(picture), const Size(36, 36));
+  expect(toggle, findsOneWidget);
   expect(
     find.descendant(
       of: row,
-      matching: find.byIcon(Icons.directions_car_filled_outlined),
+      matching: find.byKey(const ValueKey('select-ride-pay-in-car-picture')),
     ),
     findsNothing,
   );
-  expect(
-    find.descendant(of: row, matching: find.byType(DecoratedBox)),
-    findsNothing,
-    reason: 'no box behind the picture',
-  );
+  expect(find.byKey(const ValueKey('ride-profile-business')), findsNothing);
 
-  // Texts: the same two lines, whole, and the same arrow.
-  final (title, line) = _texts[lang]!;
+  // Texts: three lines, each on one line, and the same arrow.
+  final (profile, title, line) = _texts[lang]!;
+  final profileText = find.descendant(of: row, matching: find.text(profile));
   final titleText = find.descendant(of: row, matching: find.text(title));
   final lineText = find.descendant(of: row, matching: find.text(line));
+  expect(profileText, findsOneWidget);
   expect(titleText, findsOneWidget);
   expect(lineText, findsOneWidget);
-  expect(
-    find.descendant(
-      of: row,
-      matching: find.byIcon(Icons.chevron_right_rounded),
-    ),
-    findsOneWidget,
+  final arrow = find.descendant(
+    of: row,
+    matching: find.byIcon(Icons.chevron_right_rounded),
   );
-  // Layout as before the change: the row is 52 high and the texts
-  // start 58 from its left edge (4 + the old 42 tile + 12).
+  expect(arrow, findsOneWidget);
+  // The row keeps its 52 pt (the footer's 131 the sheet stops count on).
   final rowRect = tester.getRect(row);
   expect(rowRect.height, 52);
-  expect(tester.getTopLeft(titleText).dx - rowRect.left, 58);
-  expect(tester.getTopLeft(lineText).dx - rowRect.left, 58);
-  // ... and they still end before the arrow (22 wide, 2 from the right).
-  final arrow = tester.getRect(
-    find.descendant(
-      of: row,
-      matching: find.byIcon(Icons.chevron_right_rounded),
-    ),
-  );
-  expect(rowRect.right - arrow.right, 2);
-  expect(tester.getRect(titleText).right, lessThanOrEqualTo(arrow.left));
-  expect(tester.getRect(lineText).right, lessThanOrEqualTo(arrow.left));
-
-  // The picture stays inside the row and off the texts.
-  final pictureRect = tester.getRect(picture);
-  expect(pictureRect.left, greaterThanOrEqualTo(rowRect.left));
-  expect(pictureRect.top, greaterThanOrEqualTo(rowRect.top));
-  expect(pictureRect.bottom, lessThanOrEqualTo(rowRect.bottom));
-  expect(pictureRect.right, lessThanOrEqualTo(tester.getTopLeft(titleText).dx));
-
-  // Screen readers: the picture adds no spoken text.
-  expect(image.excludeFromSemantics, isTrue);
+  final arrowRect = tester.getRect(arrow);
+  expect(rowRect.right - arrowRect.right, 2);
+  for (final text in [profileText, titleText, lineText]) {
+    final r = tester.getRect(text);
+    expect(r.right, lessThanOrEqualTo(arrowRect.left));
+    expect(r.top, greaterThanOrEqualTo(rowRect.top));
+    expect(r.bottom, lessThanOrEqualTo(rowRect.bottom));
+  }
+  // All three start at the same x, right of the switch.
+  final x = tester.getTopLeft(titleText).dx;
+  expect(tester.getTopLeft(profileText).dx, x);
+  expect(tester.getTopLeft(lineText).dx, x);
+  final toggleRect = tester.getRect(toggle);
+  expect(toggleRect.left, greaterThanOrEqualTo(rowRect.left));
+  expect(toggleRect.right, lessThanOrEqualTo(x));
+  expect(toggleRect.top, greaterThanOrEqualTo(rowRect.top));
+  expect(toggleRect.bottom, lessThanOrEqualTo(rowRect.bottom));
 }

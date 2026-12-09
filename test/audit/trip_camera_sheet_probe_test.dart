@@ -262,11 +262,13 @@ void main() {
 
   // RIDER-CHOOSE-RIDE-V38: the sheet's snap (selectRideSnapDuration, 300 ms,
   // its own curve) and its stops on this 390 x 844 screen with no insets
-  // (select_ride_sheet_control.dart): low = 22 (handle row) + 2 + 95 (the LOW
-  // card) + 12 + 131 (footer) = 262, middle = low + 2 * 78 - 4.
+  // (select_ride_sheet_control.dart): low = 22 (handle row) + 2 + 104 (the
+  // LOW card) + 12 + 131 (footer) = 271, middle = low + 2 * 87 - 4.
+  // CHOOSE-RIDE-REDESIGN fix 5: rows x 1.12 (78 -> 87; the LOW card 95 ->
+  // 104) move both stops; deliberate update, was 262 / low + 152.
   const snap = selectRideSnapDuration;
-  const lowSheet = 262.0;
-  const midSheet = lowSheet + 152;
+  const lowSheet = 271.0;
+  const midSheet = lowSheet + 170;
   const screenH = 844.0;
   const pickupLL = GeoPoint(59.3326, 18.0649);
   const destLL = GeoPoint(59.3429, 18.0496);
