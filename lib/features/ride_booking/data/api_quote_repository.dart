@@ -456,7 +456,9 @@ class ApiQuoteRepository implements QuoteRepository {
       discountMinor: -line(const {'discount'}),
       outstandingFeeMinor: line(const {'outstanding_fee'}),
       // PROMOTIONS a4 (0.18.213 draft): one discount, in the quote's currency.
-      appliedDiscount: switch (AppliedDiscount.fromWire(map['appliedDiscount'])) {
+      appliedDiscount: switch (AppliedDiscount.fromWire(
+        map['appliedDiscount'],
+      )) {
         final d? when d.amount.currency == total.currency => d,
         _ => null,
       },

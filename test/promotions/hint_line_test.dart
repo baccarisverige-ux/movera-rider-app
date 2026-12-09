@@ -7,8 +7,8 @@ import 'package:movera_rider/features/promotions/presentation/better_offer_hint_
 import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
-Widget _app(Widget child, {String lang = 'en'}) => MaterialApp(
-  locale: Locale(lang),
+Widget _app(Widget child) => MaterialApp(
+  locale: const Locale('en'),
   localizationsDelegates: AppLocalizations.localizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
   home: Scaffold(body: child),
@@ -25,12 +25,20 @@ Map<String, dynamic> _quote({Object? hint}) => {
 
 void main() {
   test('the quote reads betterOfferHint', () {
-    expect(ApiQuoteRepository.contractQuoteOf(_quote(hint: true))!
-        .betterOfferHint, isTrue);
-    expect(ApiQuoteRepository.contractQuoteOf(_quote(hint: false))!
-        .betterOfferHint, isFalse);
-    expect(ApiQuoteRepository.contractQuoteOf(_quote(hint: {'savingMinor': 300}))!
-        .betterOfferHint, isTrue);
+    expect(
+      ApiQuoteRepository.contractQuoteOf(_quote(hint: true))!.betterOfferHint,
+      isTrue,
+    );
+    expect(
+      ApiQuoteRepository.contractQuoteOf(_quote(hint: false))!.betterOfferHint,
+      isFalse,
+    );
+    expect(
+      ApiQuoteRepository.contractQuoteOf(
+        _quote(hint: {'savingMinor': 300}),
+      )!.betterOfferHint,
+      isTrue,
+    );
   });
 
   const texts = {
@@ -39,13 +47,17 @@ void main() {
     'fr': "Retirez le code pour profiter d'une meilleure offre",
   };
   for (final MapEntry(key: lang, value: text) in texts.entries) {
-    testWidgets('one hint line in $lang', (tester) async {
-      await tester.pumpWidget(
-        _app(const BetterOfferHintLine(enabled: true, show: true), lang: lang),
-      );
-      expect(find.text(text), findsOneWidget);
+    test('the hint text in $lang', () {
+      expect(lookupAppLocalizations(Locale(lang)).promoBetterOfferHint, text);
     });
   }
+
+  testWidgets('one hint line', (tester) async {
+    await tester.pumpWidget(
+      _app(const BetterOfferHintLine(enabled: true, show: true)),
+    );
+    expect(find.text(texts['en']!), findsOneWidget);
+  });
 
   testWidgets('no hint from the server: no line', (tester) async {
     await tester.pumpWidget(

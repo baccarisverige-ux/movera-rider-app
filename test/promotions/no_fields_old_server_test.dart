@@ -37,10 +37,16 @@ void main() {
   test('the setting is OFF when the country document has none', () {
     expect(PromotionsSetting.fromWire(null).enabled, isFalse);
     expect(PromotionsSetting.fromWire({'promotions': {}}).enabled, isFalse);
-    expect(PromotionsSetting.fromWire({'promotions': {'enabled': 'yes'}}).enabled,
-        isFalse);
     expect(
-      PromotionsSetting.fromWire({'promotions': {'enabled': true}}).enabled,
+      PromotionsSetting.fromWire({
+        'promotions': {'enabled': 'yes'},
+      }).enabled,
+      isFalse,
+    );
+    expect(
+      PromotionsSetting.fromWire({
+        'promotions': {'enabled': true},
+      }).enabled,
       isTrue,
     );
   });

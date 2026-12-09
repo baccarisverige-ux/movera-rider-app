@@ -52,8 +52,7 @@ class RiderPromotion {
   final bool oneOfferPerRide;
 
   /// The designs the admin switched on, in their order.
-  List<PromotionDesign> get shownDesigns =>
-      designs.where((d) => d.on).toList();
+  List<PromotionDesign> get shownDesigns => designs.where((d) => d.on).toList();
 
   /// Whether a ride of category [rideId] gets this promotion's discount.
   bool appliesTo(String rideId) =>
@@ -91,13 +90,14 @@ class RiderPromotion {
           : const [],
       rules: rules is List ? rules.whereType<String>().toList() : const [],
       textColour:
-          _colour(look is Map ? look['textColour'] : null) ??
-          defaultTextColour,
+          _colour(look is Map ? look['textColour'] : null) ?? defaultTextColour,
       priceTagColour:
           _colour(look is Map ? look['priceTagColour'] : null) ??
           defaultPriceTagColour,
       designs: designs is List
-          ? designs.map(PromotionDesign.fromJson).whereType<PromotionDesign>()
+          ? designs
+                .map(PromotionDesign.fromJson)
+                .whereType<PromotionDesign>()
                 .toList()
           : const [],
       minFareMinor: minFare is num ? minFare.toInt() : null,
@@ -117,7 +117,11 @@ class RiderPromotion {
 /// One Home card design of a promotion: the Home cards upload's media id
 /// (no own upload pipeline) and whether the admin switched it on.
 class PromotionDesign {
-  const PromotionDesign({required this.id, required this.mediaId, this.on = true});
+  const PromotionDesign({
+    required this.id,
+    required this.mediaId,
+    this.on = true,
+  });
 
   final String id;
   final String mediaId;

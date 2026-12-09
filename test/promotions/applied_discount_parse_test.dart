@@ -72,10 +72,21 @@ void main() {
   test('a malformed discount is no discount (never invented)', () {
     for (final bad in <Object?>[
       'voucher',
-      {'source': 'coupon', 'id': 'x', 'amount': {'amountMinor': 1, 'currency': 'SEK'}},
-      {'source': 'voucher', 'amount': {'amountMinor': 1, 'currency': 'SEK'}},
+      {
+        'source': 'coupon',
+        'id': 'x',
+        'amount': {'amountMinor': 1, 'currency': 'SEK'},
+      },
+      {
+        'source': 'voucher',
+        'amount': {'amountMinor': 1, 'currency': 'SEK'},
+      },
       {'source': 'voucher', 'id': 'x'},
-      {'source': 'voucher', 'id': 'x', 'amount': {'amountMinor': 0, 'currency': 'SEK'}},
+      {
+        'source': 'voucher',
+        'id': 'x',
+        'amount': {'amountMinor': 0, 'currency': 'SEK'},
+      },
     ]) {
       expect(AppliedDiscount.fromWire(bad), isNull, reason: '$bad');
     }

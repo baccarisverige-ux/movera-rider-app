@@ -52,7 +52,10 @@ class _VoucherCodeFieldState extends State<VoucherCodeField> {
       return Row(
         children: [
           Expanded(child: Text(applied)),
-          TextButton(onPressed: widget.onRemove, child: Text(l10n.voucherRemove)),
+          TextButton(
+            onPressed: widget.onRemove,
+            child: Text(l10n.voucherRemove),
+          ),
         ],
       );
     }

@@ -27,7 +27,9 @@ class RiderPromotionRepository {
     final body = await _api.get('/api/v1/promotions/mine');
     final list = body['promotions'];
     if (list is! List) return const [];
-    return list.map(RiderPromotion.fromJson).whereType<RiderPromotion>()
+    return list
+        .map(RiderPromotion.fromJson)
+        .whereType<RiderPromotion>()
         .toList();
   }
 }

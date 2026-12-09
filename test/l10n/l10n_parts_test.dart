@@ -136,18 +136,20 @@ void main() {
     // RIDER-CHOOSE-RIDE-V38 (Fable): + rideTimeFinding, rideSeatsSpoken.
     // ACTIVITY-TAB (owner 2026-12-08): + navActivityTab (+ @navScheduleTab
     // note "unused since ACTIVITY-TAB, kept by Rule 21").
+    // PROMOTIONS a4 (2026-12-09): + the promotions area (voucherCodeLabel,
+    // voucherApply, voucherRemove, promoBetterOfferHint).
     const before = {
       'en': (
-        'c62bb8801e6433061a6b1377f833b3ce4e2fb5945055757474d005d23f69524d',
-        2709,
+        'a1f372fa5c100910e362c25ae998f75aa44474b1db01c082ff369541f7fff8b0',
+        2717,
       ),
       'fr': (
-        '9ec99e5d7af199a7cc08a3aa24c5673014162bc52323c577d5881f99f9b3179a',
-        2011,
+        '57d51094eb35825ace526c9dceb360194422ba5dcde4dfdbd9d387d79d3f52ec',
+        2015,
       ),
       'sv': (
-        'f6d070475bbce2d32d55de51ceff5614d2d7a2e513980b677f5c726a25451315',
-        2011,
+        'd9409852ca841b1c513b0df6d5bfd2ecb95042125229b71db48c4f5c2d5f046c',
+        2015,
       ),
     };
     for (final lang in _langs) {

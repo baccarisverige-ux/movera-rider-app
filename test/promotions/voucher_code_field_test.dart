@@ -54,9 +54,7 @@ void main() {
     expect(calls, 0);
   });
 
-  testWidgets('an applied code shows Remove, which removes it', (
-    tester,
-  ) async {
+  testWidgets('an applied code shows Remove, which removes it', (tester) async {
     var removed = false;
     await tester.pumpWidget(
       _app(
