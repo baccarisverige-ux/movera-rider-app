@@ -64,7 +64,7 @@ import 'package:movera_rider/features/home/presentation/widgets/home_sheet_edge.
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_layout.dart';
 import 'package:movera_rider/shared/widgets/horizontal_swipe.dart';
-import 'package:movera_rider/features/home/presentation/widgets/advance_booking_card.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_cards/home_card_slot.dart';
 import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
 import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_top_actions.dart';
@@ -1222,7 +1222,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                   ContentBanners(
                                     controller: AppScope.instance.content,
                                   ),
-                                AdvanceBookingCard(
+                                homeCardSlot(
                                   key: _planAheadKey,
                                   onOpenSchedule: _openSchedule,
                                 ),
