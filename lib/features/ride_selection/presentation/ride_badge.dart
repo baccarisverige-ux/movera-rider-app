@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/shared/styles/contrast.dart';
 
 /// Where the badge sits on the selected ride row (plan R2).
@@ -128,7 +129,11 @@ class _RideBadgeState extends State<RideBadge>
         border: outline ? Border.all(color: ink, width: 1) : null,
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+        // choose-ride-badge-inside-frame.png: the line pill is wider (about
+        // 113 pt for RECOMMENDED).
+        padding: EdgeInsets.symmetric(
+          horizontal: widget.variant == RideBadgeVariant.line ? 10 : 8,
+        ),
         child: Center(
           widthFactor: 1,
           child: Text(
@@ -139,13 +144,21 @@ class _RideBadgeState extends State<RideBadge>
             textScaler: MediaQuery.textScalerOf(
               context,
             ).clamp(maxScaleFactor: 1.3),
-            style: TextStyle(
-              color: ink,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.4,
-              height: 1,
-            ),
+            style: widget.variant == RideBadgeVariant.line
+                ? GoogleFonts.inter(
+                    color: ink,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.1,
+                    height: 1,
+                  )
+                : TextStyle(
+                    color: ink,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.4,
+                    height: 1,
+                  ),
           ),
         ),
       ),
