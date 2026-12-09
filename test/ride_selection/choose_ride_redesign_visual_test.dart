@@ -10,6 +10,7 @@ import 'package:movera_rider/features/ride_booking/data/catalog_quote_repository
 import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
+import 'package:movera_rider/features/ride_selection/presentation/ride_badge.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_price_roll.dart';
 import 'package:movera_rider/features/ride_selection/presentation/top_bar_address.dart';
 import 'package:movera_rider/features/ride_selection/presentation/top_bar_metro.dart';
@@ -660,6 +661,133 @@ void main() {
             .first,
       );
       expect(tester.getRect(title).bottom, lessThanOrEqualTo(row.top + 0.5));
+      await v38Close(tester);
+    });
+  });
+
+  group('badge placement (point 4, after R-3a)', () {
+    final list = find.byKey(const ValueKey('select-ride-list'));
+    Finder inList(String key) =>
+        find.descendant(of: list, matching: find.byKey(ValueKey(key)));
+    Future<void> choose(WidgetTester tester, String id) async {
+      await tester.tap(inList('select-ride-tile-$id').first);
+      await v38Frames(tester, 3);
+    }
+
+    testWidgets('badge_only_on_selected_ride_test', (tester) async {
+      final selection = await pumpV38(tester);
+      await v38JumpTo(tester, 'full');
+      expect(selection.selectedRideId, 'economy');
+      expect(inList('select-ride-badge-economy'), findsOneWidget);
+      // Priority has FASTER but is not selected: nothing on its row.
+      expect(inList('select-ride-badge-priority'), findsNothing);
+      await choose(tester, 'priority');
+      expect(inList('select-ride-badge-priority'), findsOneWidget);
+      expect(inList('select-ride-badge-economy'), findsNothing);
+      // The old grey tag row is gone.
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w.key is ValueKey<String> &&
+              (w.key! as ValueKey<String>).value.startsWith('select-ride-tag-'),
+        ),
+        findsNothing,
+      );
+      await v38Close(tester);
+    });
+
+    testWidgets('badge_always_on_frame_edge_permanent_test', (tester) async {
+      await pumpV38(tester);
+      final badge = inList('select-ride-badge-economy');
+      final widget = tester.widget<RideBadge>(
+        find.descendant(of: badge, matching: find.byType(RideBadge)),
+      );
+      expect(widget.variant, RideBadgeVariant.edge);
+      expect(widget.always, isTrue);
+      expect(widget.word, 'RECOMMENDED');
+      final card = tester.getRect(inList('select-ride-card-economy').first);
+      final rect = tester.getRect(badge);
+      // Centred on the 3 pt top line, at the text column.
+      expect(rect.center.dy, closeTo(card.top + 1.5, 0.5));
+      final title = tester.getRect(inList('select-ride-title-economy').first);
+      expect(rect.left, closeTo(title.left, 0.5));
+      // Still there long after the close time.
+      await v38Frames(tester, 40);
+      expect(tester.getSize(badge).width, greaterThan(40));
+      await v38Close(tester);
+    });
+
+    testWidgets('badge_not_always_before_description_closes_left_test', (
+      tester,
+    ) async {
+      await pumpV38(tester);
+      await v38JumpTo(tester, 'full');
+      await tester.tap(inList('select-ride-tile-priority').first);
+      await tester.pump();
+      final badge = inList('select-ride-badge-priority');
+      final widget = tester.widget<RideBadge>(
+        find.descendant(of: badge, matching: find.byType(RideBadge)),
+      );
+      expect(widget.variant, RideBadgeVariant.pill);
+      expect(widget.always, isFalse);
+      final note = inList('select-ride-note-priority');
+      final b = tester.getRect(badge);
+      final n = tester.getRect(note);
+      // Before the description, on its line.
+      expect(b.right, lessThanOrEqualTo(n.left + 0.5));
+      expect(b.center.dy, closeTo(n.center.dy, 1));
+      final title = tester.getRect(inList('select-ride-title-priority').first);
+      expect(b.left, closeTo(title.left, 0.5));
+      // Held 1.6 s, then closed to the left in 0.45 s: the description
+      // slides into its place.
+      await tester.pump(const Duration(milliseconds: 1500));
+      expect(tester.getSize(badge).width, greaterThan(40));
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(tester.getSize(badge).width, closeTo(0, 0.5));
+      expect(tester.getRect(note).left, closeTo(title.left, 0.5));
+      await v38Close(tester);
+    });
+
+    testWidgets('badge_never_under_price_test', (tester) async {
+      await pumpV38(tester);
+      final price = tester.getRect(inList('select-ride-price-economy').first);
+      final edge = tester.getRect(inList('select-ride-badge-economy'));
+      expect(edge.right, lessThan(price.left));
+      await v38JumpTo(tester, 'full');
+      await tester.tap(inList('select-ride-tile-priority').first);
+      await tester.pump();
+      final p = tester.getRect(inList('select-ride-price-priority').first);
+      final pill = tester.getRect(inList('select-ride-badge-priority'));
+      // Never in the price column, below the price.
+      expect(pill.right, lessThan(p.left));
+      await v38Close(tester);
+    });
+
+    testWidgets('badge_hidden_when_busy_test', (tester) async {
+      // R5: Busy > price > ETA > badge: the badge is dropped first.
+      await pumpV38(tester, quotes: _NoTimeQuotes(busy: true));
+      expect(
+        find.byKey(const ValueKey('select-ride-no-time-spinner-economy')),
+        findsWidgets,
+      );
+      expect(inList('select-ride-badge-economy'), findsNothing);
+      await v38Close(tester);
+    });
+
+    testWidgets('tile_height_same_with_and_without_badge_test', (tester) async {
+      await pumpV38(tester);
+      await v38JumpTo(tester, 'full');
+      double chosenHeight(String id) =>
+          tester.getSize(inList('select-ride-card-$id').first).height;
+      await choose(tester, 'comfort');
+      expect(inList('select-ride-badge-comfort'), findsNothing);
+      final plain = chosenHeight('comfort');
+      await choose(tester, 'priority');
+      expect(inList('select-ride-badge-priority'), findsOneWidget);
+      expect(chosenHeight('priority'), plain);
+      await choose(tester, 'economy');
+      expect(inList('select-ride-badge-economy'), findsOneWidget);
+      expect(chosenHeight('economy'), plain);
       await v38Close(tester);
     });
   });
