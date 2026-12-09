@@ -1,5 +1,5 @@
 // PROMOTIONS a4: an older server (no promotions fields) reads exactly as
-// today: no applied discount, no hint, no look/terms on a promotion, and the
+// today: no applied discount, no look/terms on a promotion, and the
 // setting reads OFF.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/features/promotions/domain/promotions_setting.dart';
@@ -7,7 +7,7 @@ import 'package:movera_rider/features/promotions/domain/rider_promotion.dart';
 import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 
 void main() {
-  test('a quote without the fields has no discount and no hint', () {
+  test('a quote without the fields has no discount', () {
     final q = ApiQuoteRepository.contractQuoteOf({
       'quoteId': 'q1',
       'categoryId': 'economy',
@@ -16,7 +16,6 @@ void main() {
       'expiresAt': '2030-01-01T00:00:00Z',
     })!;
     expect(q.appliedDiscount, isNull);
-    expect(q.betterOfferHint, isFalse);
     expect(q.discountMinor, 0);
   });
 

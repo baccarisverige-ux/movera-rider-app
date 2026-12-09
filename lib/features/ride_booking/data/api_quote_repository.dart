@@ -268,9 +268,8 @@ class ApiQuoteRepository implements QuoteRepository {
           // Plan your ride step 5a: the road distance travels too.
           tripMeters: found.tripMeters,
           routePolyline: found.routePolyline,
-          // PROMOTIONS a4: the one applied discount and the hint travel too.
+          // PROMOTIONS a4: the one applied discount travels too.
           appliedDiscount: found.appliedDiscount,
-          betterOfferHint: found.betterOfferHint,
           // route-eta-2026-12-01: the server's pickup time travels too.
           pickupEtaSeconds: found.pickupEtaSeconds,
           availability: found.availability,
@@ -461,11 +460,6 @@ class ApiQuoteRepository implements QuoteRepository {
       )) {
         final d? when d.amount.currency == total.currency => d,
         _ => null,
-      },
-      betterOfferHint: switch (map['betterOfferHint']) {
-        true || Map() => true,
-        final String s when s.trim().isNotEmpty => true,
-        _ => false,
       },
       walletDebt: switch (Money.fromWire(map['walletDebt'])) {
         // J10 (v0.18.84 `debtModel.quoteInfo`): in the quote's currency

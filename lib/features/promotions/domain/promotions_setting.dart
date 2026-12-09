@@ -1,7 +1,7 @@
 /// PROMOTIONS a4 (plan/PROMOTIONS-STEPS-S2.md P5): the ONE setting
 /// `promotions.enabled`, stored in each country's settings document, default
 /// OFF in every country (OFF until the accountant answers there). OFF = the
-/// app exactly as today: no voucher field, no hint, no promotions asked for.
+/// app exactly as today: no promotions asked for.
 class PromotionsSetting {
   const PromotionsSetting({this.enabled = false});
 

@@ -15,9 +15,11 @@ enum DiscountSource {
   };
 }
 
-/// PROMOTIONS a4 (plan/PROMOTIONS-STEPS-S2.md P1/P2): the discount the
-/// server applied to a quote, `{source, id, amount, paidBy}`. The app shows
-/// it; it never computes one. A voucher the rider typed always wins.
+/// PROMOTIONS a4 (plan/PROMOTIONS-STEPS-S2.md P1): the automatic Movera
+/// discount the server applied to a quote, `{source, id, amount, paidBy}`.
+/// The app shows it; it never computes one. (Owner change 2026-12-09:
+/// vouchers are entered on Wallet and credit the wallet; `voucher` is still
+/// read so a server that sends it is not shown as no discount.)
 class AppliedDiscount {
   const AppliedDiscount({
     required this.source,

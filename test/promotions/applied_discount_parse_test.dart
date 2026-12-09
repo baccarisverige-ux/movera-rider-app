@@ -1,11 +1,11 @@
 // PROMOTIONS a4 (Lane B job 2, plan/PROMOTIONS-STEPS-S2.md): the contract
-// 0.18.213 draft `Quote.appliedDiscount {source, id, amount, paidBy}` and
-// `Quote.betterOfferHint`. One discount per ride (P1): the quote carries one.
+// 0.18.213 draft `Quote.appliedDiscount {source, id, amount, paidBy}`: the
+// automatic Movera discount. One discount per ride (P1): the quote carries one.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/features/promotions/domain/applied_discount.dart';
 import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 
-Map<String, dynamic> _quote({Object? appliedDiscount, Object? hint}) => {
+Map<String, dynamic> _quote({Object? appliedDiscount}) => {
   'quoteId': 'q1',
   'categoryId': 'economy',
   'total': {'amountMinor': 9000, 'currency': 'SEK'},
@@ -21,24 +21,23 @@ Map<String, dynamic> _quote({Object? appliedDiscount, Object? hint}) => {
   ],
   'expiresAt': '2030-01-01T00:00:00Z',
   'appliedDiscount': ?appliedDiscount,
-  'betterOfferHint': ?hint,
 };
 
 void main() {
-  test('a voucher discount is read with its source, id and amount', () {
+  test('a promotion discount is read with its source, id and amount', () {
     final q = ApiQuoteRepository.contractQuoteOf(
       _quote(
         appliedDiscount: {
-          'source': 'voucher',
-          'id': 'v-1',
+          'source': 'promotion',
+          'id': 'p-1',
           'amount': {'amountMinor': 1000, 'currency': 'SEK'},
           'paidBy': 'movera',
         },
       ),
     )!;
     final d = q.appliedDiscount!;
-    expect(d.source, DiscountSource.voucher);
-    expect(d.id, 'v-1');
+    expect(d.source, DiscountSource.promotion);
+    expect(d.id, 'p-1');
     expect(d.amount.amountMinor, 1000);
     expect(d.amount.currency, 'SEK');
     expect(d.paidByMovera, isTrue);

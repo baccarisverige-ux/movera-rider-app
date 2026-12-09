@@ -28,7 +28,6 @@ class RideQuote {
     this.pickupEtaSeconds,
     this.availability,
     this.appliedDiscount,
-    this.betterOfferHint = false,
   });
 
   final String id;
@@ -97,14 +96,9 @@ class RideQuote {
   final QuoteAvailability? availability;
 
   /// PROMOTIONS a4 (contract 0.18.213 draft `Quote.appliedDiscount`): the
-  /// one discount the server applied (voucher, promotion or invite); null
+  /// one automatic discount the server applied (promotion or invite); null
   /// from an older server or when none applies.
   final AppliedDiscount? appliedDiscount;
-
-  /// PROMOTIONS a4 (`Quote.betterOfferHint`, P3): the typed voucher saves
-  /// less than an enrolled promotion; "Remove the code to use a better
-  /// offer". False from an older server.
-  final bool betterOfferHint;
 
   /// Busy = no free driver of the category now. A ride booked for later
   /// ([pickupAt] set) is never busy; `unknown` and null are not busy.
