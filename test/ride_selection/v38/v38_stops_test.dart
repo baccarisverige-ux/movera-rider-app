@@ -115,10 +115,14 @@ void main() {
           greaterThanOrEqualTo(top - 0.5),
           reason: 'sheet top under the status bar',
         );
+        // CHOOSE-RIDE-REDESIGN 4 (deliberate): the chosen ride's badge
+        // (was the grey tag row at FULL).
         expect(
-          v38ShownCount(find.byKey(const ValueKey('select-ride-tag-economy'))),
+          v38ShownCount(
+            find.byKey(const ValueKey('select-ride-badge-economy')),
+          ),
           1,
-          reason: 'badges at FULL',
+          reason: 'badge at FULL',
         );
         final ids = v38CardIds(t);
         final heights = [
@@ -132,7 +136,10 @@ void main() {
         // Cards without a badge are exactly the minimum, never shorter.
         final noBadge = [
           for (final id in ids.skip(1))
-            if (find.byKey(ValueKey('select-ride-tag-$id')).evaluate().isEmpty)
+            if (find
+                .byKey(ValueKey('select-ride-badge-$id'))
+                .evaluate()
+                .isEmpty)
               t.getSize(v38Card(id).first).height,
         ];
         for (final h in noBadge) {

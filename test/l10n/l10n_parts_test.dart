@@ -136,18 +136,22 @@ void main() {
     // RIDER-CHOOSE-RIDE-V38 (Fable): + rideTimeFinding, rideSeatsSpoken.
     // ACTIVITY-TAB (owner 2026-12-08): + navActivityTab (+ @navScheduleTab
     // note "unused since ACTIVITY-TAB, kept by Rule 21").
+    // CHOOSE-RIDE-REDESIGN R-4 (job 1): + topBarPickupIn, topBarDropoffArriveIn,
+    // topBarPickupAt, topBarPickup, topBarDropoff, rideRowArrivalAndMinutes,
+    // payInCarSubline, rideProfilePersonal, rideProfileBusiness (ride area);
+    // en dropoffAround "Dropoff" -> "Drop-off".
     const before = {
       'en': (
-        'c62bb8801e6433061a6b1377f833b3ce4e2fb5945055757474d005d23f69524d',
-        2709,
+        '0c5fe49336c07280b3f8c20bcad7e4655f6541fe4b8c08c91bb49e4fc25964f8',
+        2727,
       ),
       'fr': (
-        '9ec99e5d7af199a7cc08a3aa24c5673014162bc52323c577d5881f99f9b3179a',
-        2011,
+        'd6d82c97a7d8759ef09544d06df0cc5d7e1b4956b2f111cc907004ff84b06a2e',
+        2020,
       ),
       'sv': (
-        'f6d070475bbce2d32d55de51ceff5614d2d7a2e513980b677f5c726a25451315',
-        2011,
+        '93ea3547965c2693b94bffcc4369fe692afb11fcd90a2637c7438c55f3a4ff4d',
+        2020,
       ),
     };
     for (final lang in _langs) {

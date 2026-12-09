@@ -66,7 +66,8 @@ extension _SelectRideTiles on _SelectRideState {
                   controller: scroll,
                   padding: EdgeInsets.fromLTRB(
                     _v38Inset,
-                    2,
+                    // CHOOSE-RIDE-REDESIGN 7: room for the small title.
+                    2 + _v38SmallTitleHeight,
                     _v38Inset,
                     _footerHeight(media) + 8,
                   ),
@@ -84,6 +85,29 @@ extension _SelectRideTiles on _SelectRideState {
                   },
                 ),
               ),
+              // CHOOSE-RIDE-REDESIGN 7: "Choose a ride" over the list; it
+              // comes in with the other rides (not at the low stop, where
+              // the chosen ride sits alone on the pay line). Screen readers
+              // already hear the heading above. While the first row wears
+              // its badge on the frame edge, the badge takes that place
+              // (the title would cover its top half; owner to confirm).
+              if (!_edgeBadgeOnFirst(entries))
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: IgnorePointer(
+                    child: FadeTransition(
+                      opacity: listReveal,
+                      child: ExcludeSemantics(
+                        child: ColoredBox(
+                          color: Colors.white,
+                          child: _smallTitle(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               // At the low stop only the chosen ride shows.
               if (selectedRide != null)
                 AnimatedBuilder(
@@ -348,31 +372,43 @@ extension _SelectRideTiles on _SelectRideState {
           onTap: () => _selectRide(ride.id),
           borderRadius: BorderRadius.circular(_v38Radius),
           child: Stack(
+            // The edge badge sits half above the frame's top line.
+            clipBehavior: Clip.none,
             children: [
               AnimatedContainer(
                 key: ValueKey('select-ride-card-${ride.id}'),
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
+                // CHOOSE-RIDE-REDESIGN 8: 340 ms ease-out, no bounce; reduce
+                // motion: at once.
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : _v38FrameGlide,
+                curve: _v38FrameCurve,
                 constraints: const BoxConstraints(minHeight: 48),
                 padding: selected ? _v38ChosenPadding : _v38RowPadding,
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(_v38Radius),
                   border: Border.all(
-                    color: selected ? _v38Green : Colors.transparent,
+                    color: selected ? _v38Frame : Colors.transparent,
                     width: _v38Border,
                   ),
                 ),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  // CHOOSE-RIDE-REDESIGN 3: the car centred in the row.
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     // Owner round 2: the white car like the other ride
                     // apps, with what tells the type apart beside it.
-                    RidePicture(
-                      rideId: ride.id,
-                      glyph: ride.glyphKey,
-                      glyphIcon: ride.glyph,
-                      imageKey: ride.image,
+                    // CHOOSE-RIDE-REDESIGN 3: drawn 12 pt further left.
+                    Transform.translate(
+                      key: ValueKey('select-ride-car-${ride.id}'),
+                      offset: const Offset(-_v38CarShiftLeft, 0),
+                      child: RidePicture(
+                        rideId: ride.id,
+                        glyph: ride.glyphKey,
+                        glyphIcon: ride.glyph,
+                        imageKey: ride.image,
+                      ),
                     ),
                     const SizedBox(width: _v38PictureGap),
                     Expanded(
@@ -389,6 +425,23 @@ extension _SelectRideTiles on _SelectRideState {
                   ],
                 ),
               ),
+              // CHOOSE-RIDE-REDESIGN 4: always = on the frame's top line,
+              // at the text column, while the ride is chosen.
+              if (!lowCard)
+                if (_badgeOf(ride) case final badge? when badge.always)
+                  Positioned(
+                    top: _v38Border / 2 - RideBadge.height / 2,
+                    left: _v38TextLeft,
+                    child: KeyedSubtree(
+                      key: ValueKey('select-ride-badge-${ride.id}'),
+                      child: RideBadge(
+                        word: badge.word,
+                        colour: badge.colour,
+                        always: true,
+                        variant: RideBadgeVariant.edge,
+                      ),
+                    ),
+                  ),
               if (divider)
                 Positioned(
                   top: 0,
@@ -418,10 +471,21 @@ extension _SelectRideTiles on _SelectRideState {
     double price,
     double discount,
   ) {
-    final titleStyle = _text(
-      18,
-      weight: FontWeight.w600,
-      height: 23 / 18,
+    // CHOOSE-RIDE-REDESIGN 2: Inter; the price the same size, pure black,
+    // SemiBold.
+    // Owner 2026-12-09 (choose-ride-name-price-band-sizes.png): name and
+    // price 21 pt Bold; the line box stays 23 pt so the tile height is fixed.
+    final titleStyle = _v38RowText(
+      _v38NameSize,
+      weight: FontWeight.w700,
+      height: 23 / _v38NameSize,
+      letterSpacing: -0.2,
+    );
+    final priceStyle = _v38RowText(
+      _v38NameSize,
+      weight: FontWeight.w700,
+      color: _v38Price,
+      height: 23 / _v38NameSize,
       letterSpacing: -0.2,
     );
     return Column(
@@ -430,7 +494,9 @@ extension _SelectRideTiles on _SelectRideState {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
+            // CHOOSE-RIDE-REDESIGN 2: the name, then the blue seat icon and
+            // the black number right after it.
+            Flexible(
               child: Text(
                 rideNameFor(ride.name),
                 key: ValueKey('select-ride-title-${ride.id}'),
@@ -439,6 +505,8 @@ extension _SelectRideTiles on _SelectRideState {
                 style: titleStyle,
               ),
             ),
+            _seats(ride),
+            const Spacer(),
             const SizedBox(width: 6),
             if (discount > 0) ...[
               const Padding(
@@ -473,7 +541,7 @@ extension _SelectRideTiles on _SelectRideState {
                     : _selection.quoteFailed(ride.id)
                     ? ''
                     : '…',
-                style: titleStyle,
+                style: priceStyle,
               ),
             ),
           ],
@@ -487,11 +555,12 @@ extension _SelectRideTiles on _SelectRideState {
                 Text(
                   _kr(price + discount),
                   key: ValueKey('select-ride-old-price-${ride.id}'),
-                  style: _text(
-                    14,
-                    weight: FontWeight.w400,
+                  // Owner 2026-12-09: 16 pt Medium, same 20 pt line box.
+                  style: _v38RowText(
+                    16,
+                    weight: FontWeight.w500,
                     color: _v38Grey,
-                    height: 20 / 14,
+                    height: 20 / 16,
                   ).copyWith(decoration: TextDecoration.lineThrough),
                 ),
               ),
@@ -512,107 +581,122 @@ extension _SelectRideTiles on _SelectRideState {
           _quoteDebtLine(ride, debt),
         // Owner v38 (mockup-middle-like-low-3stops): the description at
         // every stop; only the badge row comes in towards FULL.
-        Text(
-          ride.note,
-          key: ValueKey('select-ride-note-${ride.id}'),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: _text(
-            14,
-            color: _v38Grey,
-            weight: FontWeight.w400,
-            height: 20 / 14,
-          ),
-        ),
-        if (!lowCard && (ride.badge != null || badgeSlot))
-          _SelectRideState._reveal(
-            detail,
-            Padding(
-              padding: const EdgeInsets.only(top: 7),
-              child: ride.badge != null
-                  ? _tagPill(ride)
-                  : Visibility(
-                      key: ValueKey('select-ride-badge-slot-${ride.id}'),
-                      visible: false,
-                      maintainSize: true,
-                      maintainAnimation: true,
-                      maintainState: true,
-                      child: _tagPillBox('\u00A0', star: true),
+        Row(
+          children: [
+            if (!lowCard)
+              if (_badgeOf(ride) case final badge? when !badge.always)
+                _BadgeGap(
+                  child: KeyedSubtree(
+                    key: ValueKey('select-ride-badge-${ride.id}'),
+                    child: RideBadge(
+                      word: badge.word,
+                      colour: badge.colour,
+                      always: false,
                     ),
+                  ),
+                ),
+            Flexible(
+              child: Text(
+                ride.note,
+                key: ValueKey('select-ride-note-${ride.id}'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _v38RowText(
+                  14,
+                  color: _v38Grey,
+                  weight: FontWeight.w400,
+                  height: 20 / 14,
+                ),
+              ),
             ),
-          ),
+          ],
+        ),
+        // CHOOSE-RIDE-REDESIGN 4: the old grey tag row is gone; the badge
+        // shows only on the chosen ride (frame edge or before the
+        // description), never under the price.
       ],
     );
   }
 
-  /// v38: "N min • (blue person) 4" in grey, the live pickup ETA's
-  /// minutes. Owner BUSY-SPINNER (2026-12-07, "B: turning circle"): a ride
-  /// booked now with no time (busy, or no ETA yet) shows a small turning
-  /// circle in place of the number, then "min".
+  /// Line 2 (CHOOSE-RIDE-REDESIGN 2): "12:39 · 6 min" in grey (arrival
+  /// clock · pickup minutes), the scheduled time, or no time: the turning
+  /// circle + "min" (owner BUSY-SPINNER B). The seats moved to line 1.
   Widget _metaLine(_RideOption ride) {
     final time = _rowTimeFor(ride);
-    final noTime = time.none;
-    final hasTime =
-        noTime || (time.scheduled ?? '').isNotEmpty || time.minutes != null;
     return Row(
       key: ValueKey('select-ride-meta-${ride.id}'),
       children: [
         // Fable risk (320 pt, text 2.0): the parts shrink, never overflow.
-        if (noTime)
+        if (time.none)
           Flexible(
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: _noTimeMinutes(ride, busy: time.busy),
             ),
           )
-        else if (hasTime)
+        else
           Flexible(child: _timeLine(ride, time)),
-        if (hasTime)
-          Padding(
-            key: ValueKey('select-ride-meta-dot-${ride.id}'),
-            padding: const EdgeInsets.symmetric(horizontal: 5),
-            child: Text(
-              '•',
-              style: _text(12, weight: FontWeight.w400, color: _v38Dot),
-            ),
-          ),
-        // Fable a11y: spoken "4 seats", not "4".
-        Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Semantics(
-              key: ValueKey('select-ride-meta-seats-label-${ride.id}'),
-              label: context.l10n.rideSeatsSpoken(ride.seats),
-              excludeSemantics: true,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: Icon(
-                      Icons.person_rounded,
-                      key: ValueKey('select-ride-meta-person-${ride.id}'),
-                      size: 15,
-                      color: _v38Blue,
-                    ),
-                  ),
-                  Text(
-                    '${ride.seats}',
-                    key: ValueKey('select-ride-meta-seats-${ride.id}'),
-                    maxLines: 1,
-                    style: _text(
-                      14,
-                      weight: FontWeight.w400,
-                      color: _v38Number,
-                      height: 20 / 14,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
       ],
+    );
+  }
+
+  /// Line 1: the blue seat icon (raised ~1 pt, ~2 pt after the name) and
+  /// the number in black. Fable a11y: spoken "4 seats", not "4".
+  Widget _seats(_RideOption ride) => Padding(
+    padding: const EdgeInsets.only(left: 2, bottom: 1),
+    child: Semantics(
+      key: ValueKey('select-ride-meta-seats-label-${ride.id}'),
+      label: context.l10n.rideSeatsSpoken(ride.seats),
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.person_rounded,
+            key: ValueKey('select-ride-meta-person-${ride.id}'),
+            size: 15,
+            color: _v38Blue,
+          ),
+          const SizedBox(width: 1),
+          Text(
+            '${ride.seats}',
+            key: ValueKey('select-ride-meta-seats-${ride.id}'),
+            maxLines: 1,
+            style: _v38RowText(
+              14,
+              weight: FontWeight.w500,
+              color: _v38Number,
+              height: 20 / 14,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  /// The first row is the chosen ride and shows its badge on the frame
+  /// edge.
+  bool _edgeBadgeOnFirst(List<({String? heading, _RideOption? ride})> rows) {
+    final first = rows.isEmpty ? null : rows.first.ride;
+    return first != null && (_badgeOf(first)?.always ?? false);
+  }
+
+  /// CHOOSE-RIDE-REDESIGN 4 (owner R1/R2/R5): [ride]'s badge when it is
+  /// the chosen ride, its badge is on and has a word, and it is not Busy
+  /// (Busy > price > ETA > badge: the badge goes first).
+  ({String word, Color colour, bool always})? _badgeOf(_RideOption ride) {
+    if (ride.id != _selection.selectedRideId || _busyFor(ride)) return null;
+    final item = _selection.rides().where((r) => r.id == ride.id).firstOrNull;
+    if (item == null) return null;
+    final word = rideBadgeTextFor(
+      item,
+      L10n.current.localeName.split('_').first,
+    );
+    if (word == null || word.trim().isEmpty) return null;
+    return (
+      word: word,
+      colour: badgeColourOf(item.badgeColour),
+      always: item.badgeAlways,
     );
   }
 
@@ -656,7 +740,7 @@ extension _SelectRideTiles on _SelectRideState {
         const SizedBox(width: 3),
         Text(
           minText,
-          style: _text(
+          style: _v38RowText(
             14,
             weight: FontWeight.w400,
             color: _v38Grey,
@@ -668,6 +752,8 @@ extension _SelectRideTiles on _SelectRideState {
   }
 
   /// v38: a grey pill (Recommended with a small star, the others plain).
+  // Kept (Rule 21): CHOOSE-RIDE-REDESIGN 4 draws the RideBadge instead.
+  // ignore: unused_element
   Widget _tagPill(_RideOption ride) => _tagPillBox(
     ride.badge!,
     star: ride.badgeKey == 'RECOMMENDED',
@@ -700,5 +786,45 @@ extension _SelectRideTiles on _SelectRideState {
         ],
       ),
     );
+  }
+}
+
+/// CHOOSE-RIDE-REDESIGN 4: the pill and a 6 pt gap after it; the gap
+/// closes with the pill (never wider than what is left of it), so the
+/// description slides all the way into the pill's place.
+class _BadgeGap extends SingleChildRenderObjectWidget {
+  const _BadgeGap({required super.child});
+
+  static const double gap = 6;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderBadgeGap();
+}
+
+class _RenderBadgeGap extends RenderProxyBox {
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.smallest;
+      return;
+    }
+    child.layout(constraints.loosen(), parentUsesSize: true);
+    final width = child.size.width;
+    size = constraints.constrain(
+      Size(width + math.min(_BadgeGap.gap, width), child.size.height),
+    );
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) {
+    final w = child?.getMinIntrinsicWidth(height) ?? 0;
+    return w + math.min(_BadgeGap.gap, w);
+  }
+
+  @override
+  double computeMaxIntrinsicWidth(double height) {
+    final w = child?.getMaxIntrinsicWidth(height) ?? 0;
+    return w + math.min(_BadgeGap.gap, w);
   }
 }

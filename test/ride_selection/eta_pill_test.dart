@@ -233,13 +233,19 @@ void main() {
   }
 
   // RIDER-CHOOSE-RIDE-V38 (rewritten from the pill test): plain grey
-  // "5 min", no arrival clock and no pill on the row.
-  _testWidgets('a pickup ETA: plain grey "5 min", no clock, no pill', (
+  // "5 min" and no pill on the row. CHOOSE-RIDE-REDESIGN point 2 (deliberate
+  // update, mockup choose-ride-ALL-DESIGN-v2.png): the arrival clock is back
+  // in front, "12:39 · 5 min"; the minutes stay their own grey text.
+  _testWidgets('a pickup ETA: grey "<arrival> · 5 min", no pill', (
     tester,
   ) async {
     await open(tester);
     expect(pill, findsNothing);
-    expect(inTile(find.text(clock(5 + 12))), findsNothing);
+    expect(
+      inTile(find.byKey(const ValueKey('select-ride-arrival-economy'))),
+      findsOneWidget,
+    );
+    expect(inTile(find.text('${clock(5 + 12)} · ')), findsOneWidget);
     final text = tester.widget<Text>(minutes);
     expect(text.data, '5 min');
     expect(text.style?.color, const Color(0xFF6C6C70));

@@ -1,0 +1,887 @@
+// CHOOSE-RIDE-REDESIGN R-4 (Rules/plan/JOB1-STEPS-S1.md, R-4; plan
+// CHOOSE-RIDE-REDESIGN-PLAN.md points 1-8): rows, cars, frame, top bar,
+// pay row, buttons, title. Badge placement waits for R-3a (not here).
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/features/ride_booking/data/catalog_quote_repository.dart';
+import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
+import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
+import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
+import 'package:movera_rider/features/ride_selection/presentation/ride_badge.dart';
+import 'package:movera_rider/features/ride_selection/presentation/ride_price_roll.dart';
+import 'package:movera_rider/features/ride_selection/presentation/top_bar_address.dart';
+import 'package:movera_rider/features/ride_selection/presentation/top_bar_metro.dart';
+import 'package:movera_rider/shared/widgets/slot_motion.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'choose_ride_v38_harness.dart';
+
+/// Quotes with no pickup minutes (no time on the row), or busy.
+class _NoTimeQuotes implements QuoteRepository {
+  _NoTimeQuotes({this.busy = false});
+
+  final bool busy;
+  final CatalogQuoteRepository _inner = CatalogQuoteRepository();
+
+  @override
+  Future<RideQuote> quote({
+    required String rideType,
+    required int distanceMeters,
+    int? durationSeconds,
+    String? pickup,
+    String? destination,
+    GeoPoint? pickupPoint,
+    GeoPoint? destinationPoint,
+    List<RouteStop> stops = const <RouteStop>[],
+  }) async {
+    final q = await _inner.quote(
+      rideType: rideType,
+      distanceMeters: distanceMeters,
+      durationSeconds: durationSeconds,
+      pickupPoint: pickupPoint,
+      destinationPoint: destinationPoint,
+    );
+    return RideQuote(
+      id: q.id,
+      rideType: q.rideType,
+      totalMinor: q.totalMinor,
+      currency: q.currency,
+      expiresAt: q.expiresAt,
+      baseMinor: q.baseMinor,
+      signedPayload: q.signedPayload,
+      tripSeconds: q.tripSeconds,
+      availability: busy ? QuoteAvailability.busy : null,
+    );
+  }
+}
+
+String _text(WidgetTester tester, Finder finder) {
+  final widget = tester.widget(finder);
+  if (widget is Text) return widget.data ?? widget.textSpan!.toPlainText();
+  if (widget is RichText) return widget.text.toPlainText();
+  throw StateError('not a text: $widget');
+}
+
+String _rich(WidgetTester tester, String key) => tester
+    .widget<RichText>(
+      find
+          .descendant(
+            of: find.byKey(ValueKey(key)),
+            matching: find.byType(RichText),
+          )
+          .first,
+    )
+    .text
+    .toPlainText();
+
+/// The ride ids in list order, from their tile keys.
+List<String> _tiles(WidgetTester tester) {
+  final list = find.byKey(const ValueKey('select-ride-list'));
+  final out = <String>[];
+  for (final w in tester.widgetList(
+    find.descendant(
+      of: list,
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('select-ride-tile-'),
+      ),
+    ),
+  )) {
+    out.add(
+      (w.key! as ValueKey<String>).value.substring('select-ride-tile-'.length),
+    );
+  }
+  return out;
+}
+
+BoxDecoration _cardDecoration(WidgetTester tester, String id) =>
+    tester
+            .widget<AnimatedContainer>(
+              find
+                  .descendant(
+                    of: find.byKey(const ValueKey('select-ride-list')),
+                    matching: find.byKey(ValueKey('select-ride-card-$id')),
+                  )
+                  .first,
+            )
+            .decoration!
+        as BoxDecoration;
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+  tearDown(() => SlotMotion.enabled = false);
+
+  group('top bar (point 1)', () {
+    testWidgets('top_bar_no_icon_grey_test', (tester) async {
+      await pumpV38(tester);
+      final bar = find.byKey(const ValueKey('select-ride-top-bar'));
+      expect(
+        find.descendant(of: bar, matching: find.byIcon(Icons.search_rounded)),
+        findsNothing,
+      );
+      final field = tester.widget<Container>(
+        find.byKey(const ValueKey('select-ride-top-bar-field')),
+      );
+      final colour = (field.decoration! as BoxDecoration).color!;
+      // Light grey, not white, not a colour.
+      expect(colour.r, closeTo(colour.g, 0.02));
+      expect(colour.g, closeTo(colour.b, 0.03));
+      expect(colour.r, inInclusiveRange(0.9, 0.97));
+      // The "+" and the back arrow stay (fix 6).
+      expect(
+        find.descendant(
+          of: bar,
+          matching: find.byKey(const ValueKey('select-ride-add-stop')),
+        ),
+        findsNothing, // no onAddStop in the harness: hidden as today
+      );
+      expect(
+        find.descendant(
+          of: bar,
+          matching: find.byIcon(Icons.arrow_back_rounded),
+        ),
+        findsOneWidget,
+      );
+      await v38Close(tester);
+    });
+
+    test('top_bar_address_no_postcode_test', () {
+      expect(
+        formatTopBarAddress('Södra Förstadsgatan 12, 211 34 Malmö, Sverige'),
+        'Södra Förstadsgatan 12, Malmö, Sverige',
+      );
+      expect(
+        formatTopBarAddress('Södra Förstadsgatan 12, 21134 Malmö'),
+        'Södra Förstadsgatan 12, Malmö',
+      );
+      expect(
+        formatTopBarAddress('12 Rue de Rivoli, 75001 Paris, France'),
+        '12 Rue de Rivoli, Paris, France',
+      );
+      expect(
+        formatTopBarAddress('Avenue Habib Bourguiba 5, Tunis 1000, Tunisie'),
+        'Avenue Habib Bourguiba 5, Tunis, Tunisie',
+      );
+      expect(
+        formatTopBarAddress('Genetaleden 9, 211 34, Malmö'),
+        'Genetaleden 9, Malmö',
+      );
+      // The street number is never taken for a postcode.
+      expect(formatTopBarAddress('Genetaleden 9'), 'Genetaleden 9');
+      expect(formatTopBarAddress('  '), '');
+    });
+
+    testWidgets('top_bar_metro_slide_test', (tester) async {
+      SlotMotion.enabled = true;
+      Future<void> pumpMetro({bool reduce = false}) => tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(disableAnimations: reduce),
+            child: const Center(
+              child: TopBarMetro(faces: [Text('Pickup A'), Text('Drop-off B')]),
+            ),
+          ),
+        ),
+      );
+      double dy(int face) => tester
+          .widget<FractionalTranslation>(
+            find
+                .ancestor(
+                  of: find.byKey(ValueKey('top-bar-metro-face-$face')),
+                  matching: find.byType(FractionalTranslation),
+                )
+                .first,
+          )
+          .translation
+          .dy;
+      await pumpMetro();
+      expect(dy(0), 0);
+      expect(dy(1), 1);
+      // Still after 1.5 s (hold 1.6 s).
+      await tester.pump(const Duration(milliseconds: 1500));
+      expect(dy(0), 0);
+      // Mid-slide at 1.775 s, then the drop-off at 1.95 s.
+      await tester.pump(const Duration(milliseconds: 275));
+      expect(dy(0), inExclusiveRange(-1, 0));
+      await tester.pump(const Duration(milliseconds: 175));
+      expect(dy(1), closeTo(0, 0.001));
+      // Back to the pickup after the full cycle.
+      await tester.pump(const Duration(milliseconds: 1950));
+      expect(dy(0), closeTo(0, 0.001));
+      expect(TopBarMetro.hold, const Duration(milliseconds: 1600));
+      expect(TopBarMetro.slide, const Duration(milliseconds: 350));
+      // Reduce motion: no slide, a cross-fade.
+      await pumpMetro(reduce: true);
+      await tester.pump(const Duration(milliseconds: 100));
+      final metro = find.byType(TopBarMetro);
+      expect(
+        find.descendant(
+          of: metro,
+          matching: find.byType(FractionalTranslation),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: metro, matching: find.byType(Opacity)),
+        findsNWidgets(2),
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('top_bar_time_equals_selected_row_time_test', (tester) async {
+      final selection = await pumpV38(tester);
+      for (final id in _tiles(tester).take(3)) {
+        await tester.tap(
+          find
+              .descendant(
+                of: find.byKey(const ValueKey('select-ride-list')),
+                matching: find.byKey(ValueKey('select-ride-tile-$id')),
+              )
+              .first,
+        );
+        await v38Frames(tester, 6);
+        expect(selection.selectedRideId, id);
+        final row = _text(
+          tester,
+          find
+              .descendant(
+                of: find.byKey(const ValueKey('select-ride-list')),
+                matching: find.byKey(ValueKey('select-ride-minutes-$id')),
+              )
+              .first,
+        );
+        final minutes = RegExp(r'(\d+) min$').firstMatch(row)!.group(1);
+        final bar = _rich(tester, 'select-ride-top-bar-pickup-line');
+        expect(bar, 'Pickup · in $minutes min');
+        expect(
+          _rich(tester, 'select-ride-top-bar-dropoff-line'),
+          startsWith('Drop-off · arrive in '),
+        );
+      }
+      await v38Close(tester);
+    });
+
+    testWidgets('top_bar_no_time_shows_label_only_test', (tester) async {
+      // Owner 2026-12-09: no time inside the row = no time in the top bar.
+      await pumpV38(tester, quotes: _NoTimeQuotes());
+      expect(_rich(tester, 'select-ride-top-bar-pickup-line'), 'Pickup');
+      expect(_rich(tester, 'select-ride-top-bar-dropoff-line'), 'Drop-off');
+      await v38Close(tester);
+    });
+
+    testWidgets('top_bar_measured_height_feeds_camera_test', (tester) async {
+      SlotMotion.enabled = true;
+      await pumpV38(tester, settle: false);
+      await v38Frames(tester, 20);
+      final bar = find.byKey(const ValueKey('select-ride-top-bar'));
+      // The bar sits in the height probe the camera fit reads (fix 6).
+      expect(
+        find.ancestor(
+          of: bar,
+          matching: find.byWidgetPredicate(
+            (w) => w.runtimeType.toString() == '_BarHeightProbe',
+          ),
+        ),
+        findsOneWidget,
+      );
+      // The metro slide never changes the measured height.
+      final heights = <double>{};
+      for (var i = 0; i < 40; i++) {
+        heights.add(tester.getSize(bar).height);
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(heights, hasLength(1));
+      SlotMotion.enabled = false;
+      await v38Close(tester);
+    });
+  });
+
+  group('rows (points 2, 3, 4b, 8)', () {
+    testWidgets('row_height_112_percent_test', (tester) async {
+      await pumpV38(tester);
+      await v38JumpTo(tester, 'full');
+      final ids = _tiles(tester);
+      // A plain (not selected) row: was 12 + 63 + 12 = 87 high with the
+      // 2 pt border inside; x 1.12 (78 -> 87.4, rounded 87) adds 9 pt to
+      // its paddings, 4.5 each.
+      final plain = ids[1];
+      final card = find
+          .descendant(
+            of: find.byKey(const ValueKey('select-ride-list')),
+            matching: find.byKey(ValueKey('select-ride-card-$plain')),
+          )
+          .first;
+      final padding =
+          tester.widget<AnimatedContainer>(card).padding! as EdgeInsets;
+      expect(padding.top + 3, closeTo(12 + 4.5, 0.01));
+      expect(padding.bottom + 3, closeTo(12 + 4.5, 0.01));
+      await v38Close(tester);
+    });
+
+    testWidgets('row_line2_clock_and_minutes_test', (tester) async {
+      await pumpV38(tester);
+      final id = _tiles(tester).first;
+      final list = find.byKey(const ValueKey('select-ride-list'));
+      String line(String key) => _text(
+        tester,
+        find.descendant(of: list, matching: find.byKey(ValueKey(key))).first,
+      );
+      final clock = line('select-ride-arrival-$id');
+      final minutes = line('select-ride-minutes-$id');
+      expect('$clock$minutes', matches(RegExp(r'^\d{2}:\d{2} · 8 min$')));
+      // Both on one line, the clock first.
+      final a = tester.getRect(
+        find
+            .descendant(
+              of: list,
+              matching: find.byKey(ValueKey('select-ride-arrival-$id')),
+            )
+            .first,
+      );
+      final m = tester.getRect(
+        find
+            .descendant(
+              of: list,
+              matching: find.byKey(ValueKey('select-ride-minutes-$id')),
+            )
+            .first,
+      );
+      expect(a.center.dy, closeTo(m.center.dy, 0.5));
+      expect(a.right, lessThanOrEqualTo(m.left + 0.5));
+      await v38Close(tester);
+    });
+
+    testWidgets('row_no_time_circle_only_test', (tester) async {
+      await pumpV38(tester, quotes: _NoTimeQuotes());
+      final id = _tiles(tester).first;
+      expect(
+        find.byKey(ValueKey('select-ride-no-time-spinner-$id')),
+        findsWidgets,
+      );
+      expect(find.byKey(ValueKey('select-ride-minutes-$id')), findsNothing);
+      await v38Close(tester);
+    });
+
+    testWidgets('seat_number_black_test', (tester) async {
+      await pumpV38(tester);
+      final id = _tiles(tester).first;
+      final seats = find
+          .descendant(
+            of: find.byKey(const ValueKey('select-ride-list')),
+            matching: find.byKey(ValueKey('select-ride-meta-seats-$id')),
+          )
+          .first;
+      expect(tester.widget<Text>(seats).style!.color, const Color(0xFF000000));
+      final icon = tester.widget<Icon>(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('select-ride-list')),
+              matching: find.byKey(ValueKey('select-ride-meta-person-$id')),
+            )
+            .first,
+      );
+      expect(icon.color, const Color(0xFF1A4FD6));
+      // Line 1: the seats sit beside the name, not on the time line.
+      final title = tester.getRect(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('select-ride-list')),
+              matching: find.byKey(ValueKey('select-ride-title-$id')),
+            )
+            .first,
+      );
+      final seat = tester.getRect(seats);
+      expect(seat.center.dy, closeTo(title.center.dy, 4));
+      expect(seat.left, greaterThan(title.right));
+      expect(seat.left - title.right, lessThan(24));
+      await v38Close(tester);
+    });
+
+    testWidgets('name_price_21_bold_black_test', (tester) async {
+      await pumpV38(tester);
+      for (final id in _tiles(tester)) {
+        final roll = tester.widget<RidePriceRoll>(
+          find
+              .descendant(
+                of: find.byKey(const ValueKey('select-ride-list')),
+                matching: find.byKey(ValueKey('select-ride-price-$id')),
+              )
+              .first,
+        );
+        expect(roll.style.fontWeight, FontWeight.w700);
+        expect(roll.style.color, const Color(0xFF000000));
+        expect(roll.style.fontSize, 21);
+        // The tile height is fixed: the line box stays 23 pt.
+        expect(roll.style.fontSize! * roll.style.height!, closeTo(23, 0.01));
+        final name = tester.widget<Text>(
+          find
+              .descendant(
+                of: find.byKey(const ValueKey('select-ride-list')),
+                matching: find.byKey(ValueKey('select-ride-title-$id')),
+              )
+              .first,
+        );
+        expect(name.style!.fontSize, 21);
+        expect(name.style!.fontWeight, FontWeight.w700);
+        expect(roll.style.fontFamily, contains('Inter'));
+      }
+      await v38Close(tester);
+    });
+
+    testWidgets('old_price_16_medium_struck_test', (tester) async {
+      await pumpV38(tester, quotes: V38DemoQuotes(discountMinor: 2900));
+      final id = _tiles(tester).first;
+      final old = tester.widget<Text>(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('select-ride-list')),
+              matching: find.byKey(ValueKey('select-ride-old-price-$id')),
+            )
+            .first,
+      );
+      expect(old.style!.fontSize, 16);
+      expect(old.style!.fontWeight, FontWeight.w500);
+      expect(old.style!.decoration, TextDecoration.lineThrough);
+      expect(old.style!.fontSize! * old.style!.height!, closeTo(20, 0.01));
+      await v38Close(tester);
+    });
+
+    testWidgets('selected_frame_black_3pt_test', (tester) async {
+      final selection = await pumpV38(tester);
+      final ids = _tiles(tester);
+      final chosen = selection.selectedRideId;
+      final border = _cardDecoration(tester, chosen).border! as Border;
+      expect(border.top.color, const Color(0xFF000000));
+      expect(border.top.width, 3);
+      expect(
+        _cardDecoration(tester, chosen).borderRadius,
+        BorderRadius.circular(12),
+      );
+      final other = ids.firstWhere((id) => id != chosen);
+      expect(
+        (_cardDecoration(tester, other).border! as Border).top.color,
+        Colors.transparent,
+      );
+      await v38Close(tester);
+    });
+
+    testWidgets('no_divider_touching_selected_test', (tester) async {
+      final selection = await pumpV38(tester);
+      await v38JumpTo(tester, 'full');
+      final ids = _tiles(tester);
+      // Choose a middle row: no line above it, none above the next row.
+      final middle = ids[1];
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('select-ride-list')),
+              matching: find.byKey(ValueKey('select-ride-tile-$middle')),
+            )
+            .first,
+      );
+      await v38Frames(tester, 6);
+      expect(selection.selectedRideId, middle);
+      expect(find.byKey(ValueKey('select-ride-divider-$middle')), findsNothing);
+      if (ids.length > 2) {
+        expect(
+          find.byKey(ValueKey('select-ride-divider-${ids[2]}')),
+          findsNothing,
+        );
+      }
+      if (ids.length > 3) {
+        expect(
+          find.byKey(ValueKey('select-ride-divider-${ids[3]}')),
+          findsOneWidget,
+        );
+      }
+      await v38Close(tester);
+    });
+
+    testWidgets('car_12pt_left_and_comfort_picture_test', (tester) async {
+      await pumpV38(tester);
+      final id = _tiles(tester).first;
+      final shift = tester.widget<Transform>(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('select-ride-list')),
+              matching: find.byKey(ValueKey('select-ride-car-$id')),
+            )
+            .first,
+      );
+      expect(shift.transform.getTranslation().x, -12);
+      await v38Close(tester);
+    });
+
+    testWidgets('category_switch_340ms_easeout_test', (tester) async {
+      await pumpV38(tester);
+      final id = _tiles(tester).first;
+      final card = tester.widget<AnimatedContainer>(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('select-ride-list')),
+              matching: find.byKey(ValueKey('select-ride-card-$id')),
+            )
+            .first,
+      );
+      expect(card.duration, const Duration(milliseconds: 340));
+      expect(card.curve, Curves.easeOut);
+      await v38Close(tester);
+    });
+  });
+
+  group('pay row, buttons, title (points 5, 6, 7)', () {
+    testWidgets('pay_row_shows_only_personal_and_pay_in_car_test', (
+      tester,
+    ) async {
+      await pumpV38(tester);
+      final row = find.byKey(const ValueKey('select-ride-payment'));
+      expect(
+        find.descendant(
+          of: row,
+          matching: find.byKey(const ValueKey('ride-profile-personal')),
+        ),
+        findsOneWidget,
+      );
+      // Rule D: the Business slot is not drawn at launch.
+      expect(find.byKey(const ValueKey('ride-profile-business')), findsNothing);
+      expect(
+        _text(tester, find.byKey(const ValueKey('select-ride-pay-profile'))),
+        'Personal',
+      );
+      expect(
+        _text(tester, find.byKey(const ValueKey('select-ride-pay-name'))),
+        'Pay in car',
+      );
+      expect(
+        _text(tester, find.byKey(const ValueKey('select-ride-pay-subline'))),
+        'With cash, card or digital wallet',
+      );
+      final profile = tester.widget<Text>(
+        find.byKey(const ValueKey('select-ride-pay-profile')),
+      );
+      expect(profile.style!.color, const Color(0xFF1A4FD6));
+      await v38Close(tester);
+    });
+
+    testWidgets('select_button_names_selected_ride_test', (tester) async {
+      final selection = await pumpV38(tester);
+      final ids = _tiles(tester);
+      for (final id in ids.take(2).toList().reversed) {
+        await tester.tap(
+          find
+              .descendant(
+                of: find.byKey(const ValueKey('select-ride-list')),
+                matching: find.byKey(ValueKey('select-ride-tile-$id')),
+              )
+              .first,
+        );
+        await v38Frames(tester, 5);
+        expect(selection.selectedRideId, id);
+        final title = _text(
+          tester,
+          find
+              .descendant(
+                of: find.byKey(const ValueKey('select-ride-list')),
+                matching: find.byKey(ValueKey('select-ride-title-$id')),
+              )
+              .first,
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('select-ride-book')),
+            matching: find.text('Select $title'),
+          ),
+          findsOneWidget,
+        );
+      }
+      final book = tester.widget<Material>(
+        find
+            .ancestor(
+              of: find.byKey(const ValueKey('select-ride-book')),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(book.color, const Color(0xFF000000));
+      await v38Close(tester);
+    });
+
+    testWidgets('schedule_button_grey_square_solar_calendar_test', (
+      tester,
+    ) async {
+      await pumpV38(tester);
+      final square = tester.widget<Material>(
+        find.byKey(const ValueKey('select-ride-book-later-square')),
+      );
+      expect(square.color, const Color(0xFFF1F2F4));
+      expect(square.borderRadius, BorderRadius.circular(18));
+      expect(square.shape, isNull);
+      expect(
+        tester.getSize(find.byKey(const ValueKey('select-ride-book-later'))),
+        const Size(54, 54),
+      );
+      final icon = tester.widget<SvgPicture>(
+        find.byKey(const ValueKey('select-ride-book-later-icon')),
+      );
+      expect(icon.width, 29);
+      expect(icon.height, 29);
+      expect(find.byIcon(Icons.calendar_month_rounded), findsNothing);
+      await v38Close(tester);
+    });
+
+    testWidgets('title_small_centred_test', (tester) async {
+      await pumpV38(tester);
+      await v38JumpTo(tester, 'middle');
+      // Movera (first) wears RECOMMENDED on its frame edge: the badge takes
+      // the title's place. Comfort has no badge: the title shows.
+      expect(
+        find.byKey(const ValueKey('select-ride-small-title')),
+        findsNothing,
+      );
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('select-ride-list')),
+              matching: find.byKey(const ValueKey('select-ride-tile-comfort')),
+            )
+            .first,
+      );
+      await v38Frames(tester, 3);
+      final title = find.byKey(const ValueKey('select-ride-small-title'));
+      expect(title, findsOneWidget);
+      final text = tester.widget<Text>(
+        find.descendant(of: title, matching: find.byType(Text)),
+      );
+      expect(text.data, 'Choose a ride');
+      expect(text.style!.fontSize, 15);
+      expect(text.style!.fontWeight, FontWeight.w600);
+      final rect = tester.getRect(
+        find.descendant(of: title, matching: find.byType(Text)),
+      );
+      expect(rect.center.dx, closeTo(402 / 2, 1));
+      // It sits above the first row, never over it.
+      final first = _tiles(tester).first;
+      final row = tester.getRect(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('select-ride-list')),
+              matching: find.byKey(ValueKey('select-ride-card-$first')),
+            )
+            .first,
+      );
+      expect(tester.getRect(title).bottom, lessThanOrEqualTo(row.top + 0.5));
+      await v38Close(tester);
+    });
+  });
+
+  group('badge placement (point 4, after R-3a)', () {
+    final list = find.byKey(const ValueKey('select-ride-list'));
+    Finder inList(String key) =>
+        find.descendant(of: list, matching: find.byKey(ValueKey(key)));
+    Future<void> choose(WidgetTester tester, String id) async {
+      await tester.tap(inList('select-ride-tile-$id').first);
+      await v38Frames(tester, 3);
+    }
+
+    testWidgets('badge_only_on_selected_ride_test', (tester) async {
+      final selection = await pumpV38(tester);
+      await v38JumpTo(tester, 'full');
+      expect(selection.selectedRideId, 'economy');
+      expect(inList('select-ride-badge-economy'), findsOneWidget);
+      // Priority has FASTER but is not selected: nothing on its row.
+      expect(inList('select-ride-badge-priority'), findsNothing);
+      await choose(tester, 'priority');
+      expect(inList('select-ride-badge-priority'), findsOneWidget);
+      expect(inList('select-ride-badge-economy'), findsNothing);
+      // The old grey tag row is gone.
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w.key is ValueKey<String> &&
+              (w.key! as ValueKey<String>).value.startsWith('select-ride-tag-'),
+        ),
+        findsNothing,
+      );
+      await v38Close(tester);
+    });
+
+    testWidgets('badge_always_on_frame_edge_permanent_test', (tester) async {
+      await pumpV38(tester);
+      final badge = inList('select-ride-badge-economy');
+      final widget = tester.widget<RideBadge>(
+        find.descendant(of: badge, matching: find.byType(RideBadge)),
+      );
+      expect(widget.variant, RideBadgeVariant.edge);
+      expect(widget.always, isTrue);
+      expect(widget.word, 'RECOMMENDED');
+      final card = tester.getRect(inList('select-ride-card-economy').first);
+      final rect = tester.getRect(badge);
+      // Centred on the 3 pt top line, at the text column.
+      expect(rect.center.dy, closeTo(card.top + 1.5, 0.5));
+      final title = tester.getRect(inList('select-ride-title-economy').first);
+      expect(rect.left, closeTo(title.left, 0.5));
+      // Still there long after the close time.
+      await v38Frames(tester, 40);
+      expect(tester.getSize(badge).width, greaterThan(40));
+      await v38Close(tester);
+    });
+
+    testWidgets('badge_not_always_before_description_closes_left_test', (
+      tester,
+    ) async {
+      await pumpV38(tester);
+      await v38JumpTo(tester, 'full');
+      await tester.tap(inList('select-ride-tile-priority').first);
+      await tester.pump();
+      final badge = inList('select-ride-badge-priority');
+      final widget = tester.widget<RideBadge>(
+        find.descendant(of: badge, matching: find.byType(RideBadge)),
+      );
+      expect(widget.variant, RideBadgeVariant.pill);
+      expect(widget.always, isFalse);
+      final note = inList('select-ride-note-priority');
+      final b = tester.getRect(badge);
+      final n = tester.getRect(note);
+      // Before the description, on its line.
+      expect(b.right, lessThanOrEqualTo(n.left + 0.5));
+      expect(b.center.dy, closeTo(n.center.dy, 1));
+      final title = tester.getRect(inList('select-ride-title-priority').first);
+      expect(b.left, closeTo(title.left, 0.5));
+      // Held 1.6 s, then closed to the left in 0.45 s: the description
+      // slides into its place.
+      await tester.pump(const Duration(milliseconds: 1500));
+      expect(tester.getSize(badge).width, greaterThan(40));
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(tester.getSize(badge).width, closeTo(0, 0.5));
+      expect(tester.getRect(note).left, closeTo(title.left, 0.5));
+      await v38Close(tester);
+    });
+
+    testWidgets('badge_never_under_price_test', (tester) async {
+      await pumpV38(tester);
+      final price = tester.getRect(inList('select-ride-price-economy').first);
+      final edge = tester.getRect(inList('select-ride-badge-economy'));
+      // On the frame line, above the price line: never under the price.
+      expect(edge.bottom, lessThanOrEqualTo(price.top));
+      await v38JumpTo(tester, 'full');
+      await tester.tap(inList('select-ride-tile-priority').first);
+      await tester.pump();
+      final p = tester.getRect(inList('select-ride-price-priority').first);
+      final pill = tester.getRect(inList('select-ride-badge-priority'));
+      // Never in the price column, below the price.
+      expect(pill.right, lessThan(p.left));
+      await v38Close(tester);
+    });
+
+    testWidgets('badge_hidden_when_busy_test', (tester) async {
+      // R5: Busy > price > ETA > badge: the badge is dropped first.
+      await pumpV38(tester, quotes: _NoTimeQuotes(busy: true));
+      expect(
+        find.byKey(const ValueKey('select-ride-no-time-spinner-economy')),
+        findsWidgets,
+      );
+      expect(inList('select-ride-badge-economy'), findsNothing);
+      await v38Close(tester);
+    });
+
+    testWidgets('tile_height_same_with_and_without_badge_test', (tester) async {
+      await pumpV38(tester);
+      await v38JumpTo(tester, 'full');
+      double chosenHeight(String id) =>
+          tester.getSize(inList('select-ride-card-$id').first).height;
+      await choose(tester, 'comfort');
+      expect(inList('select-ride-badge-comfort'), findsNothing);
+      final plain = chosenHeight('comfort');
+      await choose(tester, 'priority');
+      expect(inList('select-ride-badge-priority'), findsOneWidget);
+      expect(chosenHeight('priority'), plain);
+      await choose(tester, 'economy');
+      expect(inList('select-ride-badge-economy'), findsOneWidget);
+      expect(chosenHeight('economy'), plain);
+      await v38Close(tester);
+    });
+  });
+
+  testWidgets('reduce_motion_no_animation_visual_test', (tester) async {
+    SlotMotion.enabled = true;
+    await pumpV38(tester, reduceMotion: true, settle: false);
+    await v38Frames(tester, 30);
+    final id = _tiles(tester).first;
+    final card = tester.widget<AnimatedContainer>(
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('select-ride-list')),
+            matching: find.byKey(ValueKey('select-ride-card-$id')),
+          )
+          .first,
+    );
+    expect(card.duration, Duration.zero);
+    // The Select text: no fade on a ride change.
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('select-ride-list')),
+            matching: find.byKey(
+              ValueKey('select-ride-tile-${_tiles(tester)[1]}'),
+            ),
+          )
+          .first,
+    );
+    await tester.pump();
+    final fade = tester.widget<FadeTransition>(
+      find.byKey(const ValueKey('select-ride-book-fade')),
+    );
+    expect(fade.opacity.value, 1);
+    // The top bar does not slide.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('select-ride-top-bar-metro')),
+        matching: find.byType(FractionalTranslation),
+      ),
+      findsNothing,
+    );
+    SlotMotion.enabled = false;
+    await v38Close(tester);
+  });
+
+  testWidgets('priority_busy_price_eta_badge_320pt_scale_1_3_test', (
+    tester,
+  ) async {
+    // Fix 7: at 320 pt and text x1.3 the busy row keeps its circle, every
+    // row its price and its time, nothing overflows (R5 order: Busy >
+    // price > ETA > badge; the badge goes first).
+    for (final busy in [false, true]) {
+      await pumpV38(
+        tester,
+        size: const Size(320, 568),
+        top: 0,
+        bottom: 0,
+        textScale: 1.3,
+        quotes: busy ? _NoTimeQuotes(busy: true) : null,
+      );
+      await v38JumpTo(tester, 'full');
+      expect(tester.takeException(), isNull);
+      for (final id in _tiles(tester)) {
+        final list = find.byKey(const ValueKey('select-ride-list'));
+        final price = find
+            .descendant(
+              of: list,
+              matching: find.byKey(ValueKey('select-ride-price-$id')),
+            )
+            .first;
+        expect(tester.getRect(price).right, lessThanOrEqualTo(320));
+        final time = busy
+            ? find.byKey(ValueKey('select-ride-no-time-spinner-$id'))
+            : find.byKey(ValueKey('select-ride-minutes-$id'));
+        expect(find.descendant(of: list, matching: time), findsWidgets);
+      }
+      await v38Close(tester);
+    }
+  });
+}

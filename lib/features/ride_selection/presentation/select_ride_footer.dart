@@ -61,6 +61,7 @@ extension _SelectRideFooter on _SelectRideState {
             children: [
               Expanded(
                 child: Material(
+                  // CHOOSE-RIDE-REDESIGN 6: pure black.
                   color: _SelectRideState._cta,
                   borderRadius: BorderRadius.circular(18),
                   child: InkWell(
@@ -69,21 +70,29 @@ extension _SelectRideFooter on _SelectRideState {
                     borderRadius: BorderRadius.circular(18),
                     child: SizedBox(
                       height: 54,
+                      // CHOOSE-RIDE-REDESIGN 6: the text follows the ride
+                      // with a plain 200 ms fade.
                       child: Center(
-                        child: Text(
-                          selected == null
-                              ? context.l10n.noRidesAvailable
-                              : _selection.bookingMode.ctaLabel(
-                                  rideNameFor(selected.name),
-                                ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          // v38: 19 pt semibold.
-                          style: _text(
-                            19,
-                            weight: FontWeight.w600,
-                            color: Colors.white,
-                            letterSpacing: -0.2,
+                        child: _FadeOnChange(
+                          fadeKey: selected?.id ?? '',
+                          child: Text(
+                            key: ValueKey(
+                              'select-ride-book-text-${selected?.id ?? ''}',
+                            ),
+                            selected == null
+                                ? context.l10n.noRidesAvailable
+                                : _selection.bookingMode.ctaLabel(
+                                    rideNameFor(selected.name),
+                                  ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            // v38: 19 pt semibold.
+                            style: _text(
+                              19,
+                              weight: FontWeight.w600,
+                              color: Colors.white,
+                              letterSpacing: -0.2,
+                            ),
                           ),
                         ),
                       ),
@@ -96,20 +105,31 @@ extension _SelectRideFooter on _SelectRideState {
               Semantics(
                 button: true,
                 label: context.l10n.bookNowOrLater,
+                // CHOOSE-RIDE-REDESIGN 6: a light grey SQUARE 54 x 54,
+                // radius 18, the solar calendar at 29 pt in ink.
                 child: Material(
-                  color: _SelectRideState._cta,
-                  shape: const CircleBorder(),
+                  key: const ValueKey('select-ride-book-later-square'),
+                  color: _v38ScheduleFill,
+                  borderRadius: BorderRadius.circular(18),
                   child: InkWell(
                     key: const ValueKey('select-ride-book-later'),
-                    customBorder: const CircleBorder(),
+                    borderRadius: BorderRadius.circular(18),
                     onTap: _showBookingPicker,
-                    child: const SizedBox(
+                    child: SizedBox(
                       width: 54,
                       height: 54,
-                      child: ExcludeSemantics(
-                        child: Icon(
-                          Icons.calendar_month_rounded,
-                          color: Colors.white,
+                      child: Center(
+                        child: ExcludeSemantics(
+                          child: SvgPicture.asset(
+                            'assets/icons/solar_calendar.svg',
+                            key: const ValueKey('select-ride-book-later-icon'),
+                            width: _v38ScheduleIcon,
+                            height: _v38ScheduleIcon,
+                            colorFilter: const ColorFilter.mode(
+                              _SelectRideState._ink,
+                              BlendMode.srcIn,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -195,4 +215,52 @@ extension _SelectRideFooter on _SelectRideState {
       child: logo,
     );
   }
+}
+
+/// CHOOSE-RIDE-REDESIGN 6: the Select text fades in (200 ms, plain) when
+/// [fadeKey] (the chosen ride) changes; one text in the tree at a time.
+/// Reduce motion: no fade.
+class _FadeOnChange extends StatefulWidget {
+  const _FadeOnChange({required this.fadeKey, required this.child});
+
+  final String fadeKey;
+  final Widget child;
+
+  static const Duration duration = Duration(milliseconds: 200);
+
+  @override
+  State<_FadeOnChange> createState() => _FadeOnChangeState();
+}
+
+class _FadeOnChangeState extends State<_FadeOnChange>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _fade = AnimationController(
+    vsync: this,
+    duration: _FadeOnChange.duration,
+    value: 1,
+  );
+
+  @override
+  void didUpdateWidget(_FadeOnChange oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.fadeKey == widget.fadeKey) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _fade.value = 1;
+    } else {
+      _fade.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _fade.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    key: const ValueKey('select-ride-book-fade'),
+    opacity: _fade,
+    child: widget.child,
+  );
 }

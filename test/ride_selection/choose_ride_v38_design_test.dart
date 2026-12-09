@@ -52,16 +52,20 @@ void main() {
     });
   }
 
-  testWidgets('MIDDLE is 448 at 402x874 (mockup v3: 22 pt handle row)', (
+  // CHOOSE-RIDE-REDESIGN fix 5 (deliberate): rows x 1.12 (78 -> 87, the LOW
+  // card 95 -> 104) move MIDDLE 448 -> 475 (+9 LOW card, +2 x 9 rows).
+  testWidgets('MIDDLE is 475 at 402x874 (rows x 1.12; 22 pt handle row)', (
     tester,
   ) async {
     await pumpV38(tester);
-    expect(v38Sheet(tester).snapSizes!.first * 874, closeTo(448, 0.5));
+    expect(v38Sheet(tester).snapSizes!.first * 874, closeTo(475, 0.5));
     await v38Close(tester);
   });
 
-  testWidgets('chosen card: inset 16, radius 12, 2 px #3b8f5f, no shadow; '
-      'texts and meta line as v38', (tester) async {
+  // CHOOSE-RIDE-REDESIGN 4b + 2 (deliberate): the frame is black 3 pt (was
+  // 2 px #3b8f5f) and the seats moved from the meta line to line 1.
+  testWidgets('chosen card: inset 16, radius 12, 3 pt black, no shadow; '
+      'texts and seats on line 1', (tester) async {
     await pumpV38(tester);
     final card = find.byKey(const ValueKey('select-ride-card-economy')).first;
     final rect = tester.getRect(card);
@@ -70,21 +74,22 @@ void main() {
     final box =
         tester.widget<AnimatedContainer>(card).decoration! as BoxDecoration;
     expect(box.borderRadius, BorderRadius.circular(12));
-    expect((box.border! as Border).top.color, const Color(0xFF3B8F5F));
-    expect((box.border! as Border).top.width, 2);
+    expect((box.border! as Border).top.color, const Color(0xFF000000));
+    expect((box.border! as Border).top.width, 3);
     expect(box.boxShadow, isNull);
     final title = tester.widget<Text>(
       find.byKey(const ValueKey('select-ride-title-economy')).first,
     );
-    expect(title.style!.fontSize, 18);
-    expect(title.style!.fontWeight, FontWeight.w600);
+    // Owner 2026-12-09 (deliberate): 21 pt Bold (was 18 SemiBold).
+    expect(title.style!.fontSize, 21);
+    expect(title.style!.fontWeight, FontWeight.w700);
     final note = tester.widget<Text>(
       find.byKey(const ValueKey('select-ride-note-economy')).first,
     );
     expect(note.style!.fontSize, 14);
     expect(note.style!.color, const Color(0xFF6C6C70));
-    // Meta line: time, "•", blue person, seats, in this order.
-    final meta = find.byKey(const ValueKey('select-ride-meta-comfort'));
+    // Line 1: name, blue person, seats, in this order.
+    final meta = find.byKey(const ValueKey('select-ride-tile-comfort')).first;
     double x(String k) => tester
         .getRect(find.descendant(of: meta, matching: find.byKey(ValueKey(k))))
         .left;
@@ -175,8 +180,10 @@ void v38OwnerLowAndSpinner() {
     await pumpV38(tester);
     final low = find.byKey(const ValueKey('select-ride-low-row-drag'));
     await v38JumpTo(tester, 'full');
+    // CHOOSE-RIDE-REDESIGN 4 (deliberate): the chosen ride's badge (was the
+    // grey tag row).
     expect(
-      find.byKey(const ValueKey('select-ride-tag-economy')),
+      find.byKey(const ValueKey('select-ride-badge-economy')),
       findsOneWidget,
     );
     await v38JumpTo(tester, 'low');
@@ -190,7 +197,7 @@ void v38OwnerLowAndSpinner() {
     expect(
       find.descendant(
         of: low,
-        matching: find.byKey(const ValueKey('select-ride-tag-economy')),
+        matching: find.byKey(const ValueKey('select-ride-badge-economy')),
       ),
       findsNothing,
     );

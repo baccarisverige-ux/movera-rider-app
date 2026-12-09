@@ -39,24 +39,17 @@ extension _SelectRideHeader on _SelectRideState {
             ),
             Expanded(
               child: Container(
-                margin: const EdgeInsets.symmetric(vertical: 5),
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                key: const ValueKey('select-ride-top-bar-field'),
+                // Fix 6: two lines in the measured 50 pt bar (76 obstruction).
+                margin: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.fromLTRB(14, 3, 12, 3),
                 constraints: const BoxConstraints(minHeight: 38),
                 decoration: BoxDecoration(
+                  // CHOOSE-RIDE-REDESIGN 1: light grey, no icon.
                   color: _SelectRideState._fieldGrey,
                   borderRadius: BorderRadius.circular(19),
                 ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.search_rounded,
-                      size: 18,
-                      color: _SelectRideState._muted,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(child: _searchBarTexts()),
-                  ],
-                ),
+                child: _searchBarTexts(),
               ),
             ),
             if (_stopsRetry)
@@ -82,23 +75,26 @@ extension _SelectRideHeader on _SelectRideState {
     );
   }
 
-  /// The destination, the stops the price includes and the stops notice.
+  /// CHOOSE-RIDE-REDESIGN 1: the pickup and the drop-off (metro slide),
+  /// then the stops the price includes and the stops notice.
   Widget _searchBarTexts() => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
-        _compactAddress(widget.destinationAddress),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        // v38: the route bar 16 pt semibold.
-        style: _text(
-          16,
-          weight: FontWeight.w600,
-          letterSpacing: -0.2,
-          // The bar keeps its measured height (76 obstruction).
-          height: 1.4,
-        ),
+      TopBarMetro(
+        key: const ValueKey('select-ride-top-bar-metro'),
+        faces: [
+          _topBarFace(
+            key: const ValueKey('select-ride-top-bar-pickup'),
+            line: _topBarPickupLine(),
+            address: _pickupAddress,
+          ),
+          _topBarFace(
+            key: const ValueKey('select-ride-top-bar-dropoff'),
+            line: _topBarDropoffLine(),
+            address: widget.destinationAddress,
+          ),
+        ],
       ),
       // UI-08: the stops the price includes.
       if (viaStopsLine(_locatedStops.map((s) => s.address)) case final via?)
@@ -112,7 +108,8 @@ extension _SelectRideHeader on _SelectRideState {
       if (_stopsNotice case final notice?)
         Padding(
           // Fable review: a long notice never touches the field's edge.
-          padding: const EdgeInsets.only(top: 2, bottom: 6),
+          // 11 + the field's 3 under it (was 6 + 8: 14 in all).
+          padding: const EdgeInsets.only(top: 2, bottom: 11),
           child: Text(
             notice,
             key: const ValueKey('select-ride-stops-left-out'),
@@ -125,6 +122,108 @@ extension _SelectRideHeader on _SelectRideState {
         ),
     ],
   );
+
+  /// The top bar's small pickup line, from the SELECTED row's time only
+  /// (plan section 4; owner 2026-12-09: no time in the row = no time here).
+  /// The part after " · " is green ("in 5 min").
+  ({String label, String? rest, bool green}) _topBarPickupLine() {
+    final l10n = context.l10n;
+    final ride = _selectedRideOrNull;
+    final time = ride == null ? null : _rowTimeFor(ride);
+    final String text;
+    if (time?.minutes case final minutes?) {
+      text = l10n.topBarPickupIn(minutes);
+    } else if (_scheduledPickup case final at? when time?.scheduled != null) {
+      text = l10n.topBarPickupAt(clockTime(at));
+    } else {
+      return (label: l10n.topBarPickup, rest: null, green: false);
+    }
+    return _splitLine(text, green: time?.minutes != null);
+  }
+
+  /// "Drop-off · arrive in M min": M = the selected row's pickup minutes +
+  /// the server's trip minutes; label only when either is missing.
+  ({String label, String? rest, bool green}) _topBarDropoffLine() {
+    final l10n = context.l10n;
+    final ride = _selectedRideOrNull;
+    final pickup = ride == null ? null : _rowTimeFor(ride).minutes;
+    final trip = ride == null ? null : _serverTripMinutes(ride.id);
+    if (pickup == null || trip == null) {
+      return (label: l10n.topBarDropoff, rest: null, green: false);
+    }
+    return _splitLine(l10n.topBarDropoffArriveIn(pickup + trip), green: false);
+  }
+
+  ({String label, String? rest, bool green}) _splitLine(
+    String text, {
+    required bool green,
+  }) {
+    final cut = text.indexOf(' · ');
+    if (cut < 0) return (label: text, rest: null, green: false);
+    return (
+      label: text.substring(0, cut),
+      rest: text.substring(cut + 3),
+      green: green,
+    );
+  }
+
+  /// One face of the metro: the small 12 pt line over the address
+  /// (SemiBold, +13 % = 18 pt, one line; shrinks to today's 16 pt, then
+  /// "…"). Street + number + city, no postcode.
+  Widget _topBarFace({
+    required Key key,
+    required ({String label, String? rest, bool green}) line,
+    required String address,
+  }) {
+    final small = _text(
+      12,
+      weight: FontWeight.w400,
+      color: _SelectRideState._muted,
+      height: 1.15,
+    );
+    final text = formatTopBarAddress(_compactAddress(address));
+    return Column(
+      key: key,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: line.label),
+              if (line.rest case final rest?) ...[
+                const TextSpan(text: ' · '),
+                TextSpan(
+                  text: rest,
+                  style: line.green
+                      ? small.copyWith(
+                          color: RiderRouteStyle.pickup,
+                          fontWeight: FontWeight.w500,
+                        )
+                      : null,
+                ),
+              ],
+            ],
+          ),
+          key: ValueKey('${(key as ValueKey<String>).value}-line'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: small,
+        ),
+        _TopBarAddressText(
+          text,
+          key: ValueKey('${key.value}-address'),
+          style: _text(
+            _v38TopBarAddressSize,
+            weight: FontWeight.w600,
+            letterSpacing: -0.2,
+            height: 1.12,
+          ),
+          minSize: _v38TopBarAddressMinSize,
+        ),
+      ],
+    );
+  }
 
   /// The round grey "+" (38 drawn, 44x44 to tap), spoken "Add stop".
   Widget _addStopButton() => Padding(
@@ -161,7 +260,7 @@ extension _SelectRideHeader on _SelectRideState {
   );
 
   /// "Choose your ride", left-aligned on one line.
-  // Kept (Rule 21): the v38 sheet has no title.
+  // Kept (Rule 21): replaced by [_smallTitle] (CHOOSE-RIDE-REDESIGN 7).
   // ignore: unused_element
   Widget _titleText() => Align(
     alignment: Alignment.centerLeft,
@@ -170,6 +269,32 @@ extension _SelectRideHeader on _SelectRideState {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: _text(20, weight: FontWeight.w700, letterSpacing: -0.4),
+    ),
+  );
+
+  /// CHOOSE-RIDE-REDESIGN 7: "Choose a ride" small (15 pt w600), centred,
+  /// with a 1 pt line under it.
+  Widget _smallTitle() => Semantics(
+    header: true,
+    child: Container(
+      key: const ValueKey('select-ride-small-title'),
+      height: _v38SmallTitleHeight,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: _v38Divider)),
+      ),
+      child: Text(
+        context.l10n.supportChooseRide,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: _text(
+          15,
+          weight: FontWeight.w600,
+          color: _v38Price,
+          height: 1.2,
+        ),
+      ),
     ),
   );
 
@@ -185,4 +310,48 @@ extension _SelectRideHeader on _SelectRideState {
       style: _text(13, weight: FontWeight.w600, color: _SelectRideState._ink),
     ),
   );
+}
+
+/// CHOOSE-RIDE-REDESIGN 1: the address on one line at [style]'s size; when
+/// it does not fit it shrinks down to [minSize], then ends in "…".
+class _TopBarAddressText extends StatelessWidget {
+  const _TopBarAddressText(
+    this.text, {
+    super.key,
+    required this.style,
+    required this.minSize,
+  });
+
+  final String text;
+  final TextStyle style;
+  final double minSize;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final full = style.fontSize ?? minSize;
+        var size = full;
+        if (constraints.maxWidth.isFinite) {
+          final painter = TextPainter(
+            text: TextSpan(text: text, style: style),
+            maxLines: 1,
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout();
+          final width = painter.width;
+          painter.dispose();
+          if (width > constraints.maxWidth) {
+            size = (full * constraints.maxWidth / width).clamp(minSize, full);
+          }
+        }
+        return Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: style.copyWith(fontSize: size),
+        );
+      },
+    );
+  }
 }
