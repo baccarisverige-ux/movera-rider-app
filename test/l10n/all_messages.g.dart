@@ -2025,6 +2025,17 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'walletEntryFee': l.walletEntryFee,
   'walletEntryDebtPaid': l.walletEntryDebtPaid,
   'walletEntryOther': l.walletEntryOther,
+  'walletUseBalanceOnRide': l.walletUseBalanceOnRide,
+  'walletUseBalanceOnRideSub': l.walletUseBalanceOnRideSub,
+  'walletUseBalanceLockedSub': l.walletUseBalanceLockedSub('<amount>'),
+  'walletVoucherLabel': l.walletVoucherLabel,
+  'walletVoucherAdd': l.walletVoucherAdd,
+  'walletVoucherAdded': l.walletVoucherAdded('<amount>'),
+  'walletVoucherInvalid': l.walletVoucherInvalid,
+  'walletVoucherUsed': l.walletVoucherUsed,
+  'walletVoucherExpired': l.walletVoucherExpired,
+  'walletVoucherFailed': l.walletVoucherFailed,
+  'walletVoucherAlreadyAdded': l.walletVoucherAlreadyAdded('<amount>'),
 };
 
 /// The messages with a count, rendered with 1 for every count, so
@@ -2321,6 +2332,9 @@ const messagePlaceholders = <String, List<String>>{
   'supportPriceCancelled': ['price'],
   'supportPriceCancelledExtra': ['price', 'extra'],
   'supportAgentLine': ['name'],
+  'walletUseBalanceLockedSub': ['amount'],
+  'walletVoucherAdded': ['amount'],
+  'walletVoucherAlreadyAdded': ['amount'],
 };
 
 /// The count placeholders (rendered as 37) of each message, by key.
@@ -6393,4 +6407,26 @@ class _Exhaustive implements AppLocalizations {
   String get walletEntryDebtPaid => '';
   @override
   String get walletEntryOther => '';
+  @override
+  String get walletUseBalanceOnRide => '';
+  @override
+  String get walletUseBalanceOnRideSub => '';
+  @override
+  String walletUseBalanceLockedSub(String amount) => '';
+  @override
+  String get walletVoucherLabel => '';
+  @override
+  String get walletVoucherAdd => '';
+  @override
+  String walletVoucherAdded(String amount) => '';
+  @override
+  String get walletVoucherInvalid => '';
+  @override
+  String get walletVoucherUsed => '';
+  @override
+  String get walletVoucherExpired => '';
+  @override
+  String get walletVoucherFailed => '';
+  @override
+  String walletVoucherAlreadyAdded(String amount) => '';
 }

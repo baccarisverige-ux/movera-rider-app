@@ -140,18 +140,20 @@ void main() {
     // topBarPickupAt, topBarPickup, topBarDropoff, rideRowArrivalAndMinutes,
     // payInCarSubline, rideProfilePersonal, rideProfileBusiness (ride area);
     // en dropoffAround "Dropoff" -> "Drop-off".
+    // WALLET-R (owner 2026-12-09, pay-in-car wallet): + the wallet_pay_in_car
+    // area (11 texts: balance switch, voucher code).
     const before = {
       'en': (
-        '0c5fe49336c07280b3f8c20bcad7e4655f6541fe4b8c08c91bb49e4fc25964f8',
-        2727,
+        '7e5ae390423a9f818343747f441bfa5a9a1c75e5b01bfac8f50d6ea0f18a8b41',
+        2749,
       ),
       'fr': (
-        'd6d82c97a7d8759ef09544d06df0cc5d7e1b4956b2f111cc907004ff84b06a2e',
-        2020,
+        '2ef5ebbd7b12b6943755172fe39a5a01b33e051387d1b4884ff80426b18ce5b0',
+        2031,
       ),
       'sv': (
-        '93ea3547965c2693b94bffcc4369fe692afb11fcd90a2637c7438c55f3a4ff4d',
-        2020,
+        '4685e5fe2ccf19cea57f91304d7714fff3874194906cc1a5ec98317b8a1df589',
+        2031,
       ),
     };
     for (final lang in _langs) {

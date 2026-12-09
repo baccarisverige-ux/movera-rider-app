@@ -12,6 +12,7 @@ class FeatureFlags {
     this.enableBookingLater = true,
     this.enableBusinessProfile = false,
     this.enableSavedCards = true,
+    this.enableWalletPayInCarOnly = false,
   }) : _enableWallet = enableWallet,
        _enableRidePin = enableRidePin,
        _enableSafetyShareTrip = enableSafetyShareTrip,
@@ -52,6 +53,14 @@ class FeatureFlags {
   /// runs through the payment provider's hosted fields (ARCH-7, PCI scope).
   final bool enableSavedCards;
 
+  /// Wallet step a2 (Rule D, plan WALLET-STEPS-S2): the wallet is a Movera
+  /// balance used automatically on a pay-in-car trip, not a payment method.
+  /// ON: the existing Wallet & Payments screen hides top-up, cards, Apple
+  /// Pay and the wallet tile (nothing removed). OFF (default, release):
+  /// today's screen.
+  final bool enableWalletPayInCarOnly;
+
+  bool get walletPayInCarOnly => enableWalletPayInCarOnly;
   bool get wallet => enableWallet;
   bool get scheduledRides => enableScheduledRide;
   bool get ridePin => enableRidePin;
