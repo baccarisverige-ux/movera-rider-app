@@ -101,6 +101,9 @@ void main() {
       [for (final x in e) x.label],
       ['Home', 'Payment', 'Activity', 'Account'],
     );
+    // Owner 2026-12-09: Payment uses the tab-only 1.07x wallet pictures.
+    expect(e[1].iconAsset, AppAssets.solarWalletTab);
+    expect(e[1].selectedIconAsset, AppAssets.solarWalletTabSelected);
     expect(e[2].iconAsset, AppAssets.solarActivity);
     expect(e[2].selectedIconAsset, AppAssets.solarActivitySelected);
     expect(e[2].selects, isTrue);

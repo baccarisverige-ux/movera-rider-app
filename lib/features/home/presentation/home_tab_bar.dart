@@ -50,8 +50,8 @@ extension _HomeTabBar on _HomeState {
         onTap: () => _selectTab(HomeTabs.home),
       ),
       LiquidGlassNavEntry(
-        iconAsset: AppAssets.solarWallet,
-        selectedIconAsset: AppAssets.solarWalletSelected,
+        iconAsset: AppAssets.solarWalletTab,
+        selectedIconAsset: AppAssets.solarWalletTabSelected,
         label: context.l10n.navPayment,
         onTap: () => _selectTab(HomeTabs.payment),
       ),

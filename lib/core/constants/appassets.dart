@@ -35,9 +35,16 @@ class AppAssets {
   static const String solarCalendarSelected =
       'assets/icons/solar_calendar_selected.svg';
 
-  /// ACTIVITY-TAB (owner 2026-12-08, mockup tab-activity-icon-J-black):
-  /// document, folded corner, bar out on the left, 3 lines. The selected
-  /// picture is the same outline (a template the system bar tints blue).
+  /// ACTIVITY-TAB (owner 2026-12-08; icons replaced 2026-12-09):
+  /// Owner 2026-12-09 (tab-icons-final-4): page, fold and 2 lines; the
+  /// selected picture is page, fold and a check (a template the system bar
+  /// tints blue).
+  /// Owner 2026-12-09 (tab-icons-final-4): the tab bar's Payment icon,
+  /// solarWallet drawn 1.07x bigger at the same line weight. The plain
+  /// solarWallet stays for its other users (delete_account.dart).
+  static const String solarWalletTab = 'assets/icons/solar_wallet_tab.svg';
+  static const String solarWalletTabSelected =
+      'assets/icons/solar_wallet_tab_selected.svg';
   static const String solarActivity = 'assets/icons/solar_activity.svg';
   static const String solarActivitySelected =
       'assets/icons/solar_activity_selected.svg';
