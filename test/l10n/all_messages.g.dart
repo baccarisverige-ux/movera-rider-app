@@ -905,6 +905,10 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'liveShareSwitch': l.liveShareSwitch,
   'liveRiderShareBody': l.liveRiderShareBody('<driver>'),
   'livePrivacyNote': l.livePrivacyNote,
+  'receiptFullPrice': l.receiptFullPrice,
+  'receiptMoveraDiscount': l.receiptMoveraDiscount,
+  'receiptPaidInCar': l.receiptPaidInCar,
+  'receiptMoveraNote': l.receiptMoveraNote('<amount>'),
   'priceUpdated': l.priceUpdated,
   'priceUpdatedBody': l.priceUpdatedBody('<now>', '<was>'),
   'priceUnavailableRefreshing': l.priceUnavailableRefreshing,
@@ -2160,6 +2164,7 @@ const messagePlaceholders = <String, List<String>>{
   'termsPickupMove': ['meters'],
   'liveAdjustPickupTitle': ['meters'],
   'liveRiderShareBody': ['driver'],
+  'receiptMoveraNote': ['amount'],
   'priceUpdatedBody': ['now', 'was'],
   'cardExpires': ['date'],
   'walletWrongCurrency': ['wallet', 'ride'],
@@ -4134,6 +4139,14 @@ class _Exhaustive implements AppLocalizations {
   String liveRiderShareBody(String driver) => '';
   @override
   String get livePrivacyNote => '';
+  @override
+  String get receiptFullPrice => '';
+  @override
+  String get receiptMoveraDiscount => '';
+  @override
+  String get receiptPaidInCar => '';
+  @override
+  String receiptMoveraNote(String amount) => '';
   @override
   String get priceUpdated => '';
   @override

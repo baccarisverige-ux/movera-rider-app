@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
@@ -27,9 +26,8 @@ void main() {
     ),
     'card trip': receipt.receiptBody(method: 'card', cash: 0),
     'no discount': receipt.receiptBody(discount: 0, cash: 15000),
-    'older server (no fareLines)': {
-      ...receipt.receiptBody(cash: 15000),
-    }..remove('fareLines'),
+    'older server (no fareLines)': {...receipt.receiptBody(cash: 15000)}
+      ..remove('fareLines'),
   };
 
   for (final MapEntry(key: name, value: body) in cases.entries) {

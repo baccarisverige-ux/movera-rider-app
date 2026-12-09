@@ -28,6 +28,10 @@ const String fareKey = 'fare';
 /// and whether `finish.endedEarly` is true, on a realtime event.
 const String cashToCollectKey = 'cashToCollect';
 const String finishedEarlyKey = 'finishedEarly';
+
+/// Lane B job 1 (contract 0.18.209 `TripProjection.moveraCredit`): the
+/// discount Movera pays the driver on this pay-in-car trip (Money).
+const String moveraCreditKey = 'moveraCredit';
 const String waitingArrivedAtKey = 'waitingArrivedAt';
 
 /// rider-r4-13: the projection's `waiting.freeUntil` (when the waiting fee
@@ -170,6 +174,10 @@ class RideRealtimeEvent {
   /// G33: the projection's `finish.endedEarly` (a trip ended early keeps
   /// only "You pay", no pay-in-car line).
   bool get finishedEarly => payload[finishedEarlyKey] == true;
+
+  /// Lane B job 1: the projection's `moveraCredit` with this event (fixed
+  /// when the trip starts). Null when absent (no credit, older server).
+  Money? get moveraCredit => Money.fromWire(payload[moveraCreditKey]);
 
   /// When the driver accepted, as the server stamped it (Q12); null when
   /// the projection does not say.

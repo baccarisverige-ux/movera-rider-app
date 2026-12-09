@@ -35,11 +35,7 @@ Map<String, dynamic> receiptBody({
   'fareLines': [
     {'code': 'base', 'amount': _money(total)},
     if (discount > 0)
-      {
-        'code': 'discount',
-        'amount': _money(-discount),
-        'paidBy': ?paidBy,
-      },
+      {'code': 'discount', 'amount': _money(-discount), 'paidBy': ?paidBy},
   ],
   'total': _money(total),
   'walletPaid': _money(wallet),
@@ -126,7 +122,9 @@ void main() {
     test('the contract fixture fixtures/movera_credit.json agrees', () {
       final fixture =
           jsonDecode(
-                File('test/movera_credit/movera_credit.json').readAsStringSync(),
+                File(
+                  'test/movera_credit/movera_credit.json',
+                ).readAsStringSync(),
               )
               as Map<String, dynamic>;
       for (final trip in (fixture['trips'] as List).cast<Map>()) {
