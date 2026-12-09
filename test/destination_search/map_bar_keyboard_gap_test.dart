@@ -1,9 +1,7 @@
-// Owner 2026-12-06 (phone screenshot owner-phone-map-bar-gap.png): the iOS
-// keyboard has rounded top corners drawn a little inside its frame, so a
-// white strip showed between the grey "Choose on map" bar and the keyboard.
-// While the keyboard is open, what is painted behind it must be the bar
-// grey #E2E4E6 (opaque, so the light keyboard guarantee stays); closed, the
-// page stays white.
+// CHOOSE-MAP-KEYBOARD-DOWN-ONLY (owner 2026-12-08): keyboard up, no Choose
+// on map bar and no grey layer (the page and what is painted behind the
+// keyboard are white, opaque); keyboard down, the white bar sits at the
+// bottom above the safe area. (Replaces the 2026-12-06 grey-gap rules.)
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +23,8 @@ void main() {
     WidgetTester t, {
     double keyboard = 0,
     double safe = 0,
+    String destination = '',
+    String? finishLabel,
   }) async {
     t.view.physicalSize = const Size(390 * 3, 844 * 3);
     t.view.devicePixelRatio = 3;
@@ -35,7 +35,8 @@ void main() {
       MaterialApp(
         home: RoutePickerPage(
           pickupAddress: 'Sergels torg 1',
-          destinationAddress: '',
+          destinationAddress: destination,
+          finishLabel: finishLabel,
           stops: const [],
           stopsSupported: true,
           initialField: 'destination',
@@ -61,17 +62,13 @@ void main() {
       )
       .backgroundColor!;
 
-  testWidgets('keyboard open: grey behind the keyboard, below the bar', (
-    t,
-  ) async {
+  final bar = find.byKey(const ValueKey('route-picker-map-bar'));
+
+  testWidgets('keyboard open: no bar, white behind the keyboard', (t) async {
     await pump(t, keyboard: 300);
-    final bar = t.getRect(find.byKey(const ValueKey('route-picker-map-bar')));
-    expect(bar.bottom, 844 - 300);
-    // The Scaffold paints its background over the full screen, including the
-    // inset area under the keyboard; that is what shows at its corners.
-    expect(scaffoldBg(t), const Color(0xFFE2E4E6));
+    expect(bar, findsNothing);
+    expect(scaffoldBg(t), Colors.white);
     expect(scaffoldBg(t).a, 1.0);
-    // The page itself, above the keyboard, is still white.
     final body = t.widget<ColoredBox>(
       find.byKey(const ValueKey('route-picker-body-white')),
     );
@@ -83,38 +80,40 @@ void main() {
     expect(scaffoldBg(t), Colors.white);
   });
 
-  final bar = find.byKey(const ValueKey('route-picker-map-bar'));
-
-  testWidgets('keyboard closed: bar at the bottom, grey through safe area', (
+  testWidgets('keyboard closed: bar at the bottom, white through safe area', (
     t,
   ) async {
     await pump(t, safe: 34);
     final r = t.getRect(bar);
-    expect(r.bottom, 844); // grey reaches the bottom edge
-    expect(r.height, 52 + 34); // closed: unchanged size
+    expect(r.bottom, 844);
+    expect(r.height, 52 + 34);
     expect(r.width, 390);
     final c = t.widget<Container>(
       find.descendant(of: bar, matching: find.byType(Container)).first,
     );
-    expect((c.decoration! as BoxDecoration).color, const Color(0xFFE2E4E6));
-    // Pin and label sit above the safe area.
+    expect((c.decoration! as BoxDecoration).color, Colors.white);
     final pin = t.getRect(
       find.descendant(of: bar, matching: find.byIcon(Icons.location_on)),
     );
+    // Pin and label above the safe area, centred in the 52 pt.
     expect(pin.bottom, lessThanOrEqualTo(844 - 34));
-    // Closed: content centred in the 52 pt above the safe area.
     expect(pin.center.dy, closeTo(r.top + 26, 1));
   });
 
-  testWidgets('bar rides on the keyboard edge in every frame', (t) async {
+  testWidgets('bar gone in every keyboard frame, back when it is down', (
+    t,
+  ) async {
     await pump(t, safe: 34);
-    for (final inset in <double>[0, 50, 150, 225, 300, 150, 0]) {
+    for (final inset in <double>[0, 2, 50, 150, 300, 150, 2, 0]) {
       t.view.viewInsets = FakeViewPadding(bottom: inset * 3);
       await t.pump();
-      expect(t.getRect(bar).bottom, 844 - inset, reason: 'inset $inset');
-      if (inset > 0) {
-        expect(scaffoldBg(t), const Color(0xFFE2E4E6));
-      }
+      expect(
+        bar,
+        inset == 0 ? findsOneWidget : findsNothing,
+        reason: 'inset $inset',
+      );
+      expect(scaffoldBg(t), Colors.white, reason: 'inset $inset');
+      if (inset == 0) expect(t.getRect(bar).bottom, 844);
     }
   });
 
@@ -127,43 +126,114 @@ void main() {
       );
       await t.drag(list.first, const Offset(0, -5000));
       await t.pumpAndSettle();
-      final top = t.getRect(bar).top;
       final s = t.state<ScrollableState>(
         find.descendant(of: list.first, matching: find.byType(Scrollable)),
       );
       final last = t.widget<ListView>(list.first).padding as EdgeInsets;
-      expect(
-        last.bottom,
-        greaterThanOrEqualTo(844 - top - k),
-        reason: 'keyboard $k',
-      );
+      if (k == 0) {
+        expect(last.bottom, greaterThanOrEqualTo(844 - t.getRect(bar).top));
+      } else {
+        // Keyboard up: no bar, so no room kept for it (no gap).
+        expect(last.bottom, 24, reason: 'keyboard $k');
+      }
       expect(s.position.pixels, s.position.maxScrollExtent);
     }
   });
 
-  testWidgets('shorter bar, pin and text low near the keyboard edge', (
+  // Rewritten (old: 'shorter bar, pin and text low near the keyboard edge').
+  testWidgets('keyboard up: no bar, no 40 pt shape, not in Semantics', (
     t,
   ) async {
-    await pump(t, keyboard: 300);
-    final r = t.getRect(bar);
-    expect(r.height, 40);
-    final pin = t.getRect(
-      find.descendant(of: bar, matching: find.byIcon(Icons.location_on)),
-    );
-    expect(pin.bottom, greaterThanOrEqualTo(r.bottom - 8));
-    expect(pin.center.dy, greaterThan(r.center.dy));
+    final handle = t.ensureSemantics();
+    await pump(t, safe: 34);
+    for (final inset in <double>[2, 50, 150, 300]) {
+      t.view.viewInsets = FakeViewPadding(bottom: inset * 3);
+      await t.pump();
+      expect(bar, findsNothing, reason: 'inset $inset');
+      expect(find.text('Choose on map'), findsNothing, reason: 'inset $inset');
+      expect(
+        find.bySemanticsLabel('Choose on map'),
+        findsNothing,
+        reason: 'inset $inset',
+      );
+    }
+    handle.dispose();
   });
 
-  testWidgets('size changes smoothly with the inset, no jump', (t) async {
-    await pump(t, safe: 34);
-    var last = t.getRect(bar).height;
-    for (var k = 2.0; k <= 300; k += 2) {
+  // Rewritten (old: 'size changes smoothly with the inset, no jump').
+  testWidgets('no jump: bar, list padding and Done move in one frame', (
+    t,
+  ) async {
+    await pump(t, safe: 34, destination: 'Odengatan 1', finishLabel: 'Done');
+    final done = find.byKey(const ValueKey('route-picker-done'));
+    EdgeInsets pad() =>
+        t
+                .widget<ListView>(
+                  find
+                      .descendant(
+                        of: find.byType(RoutePickerPage),
+                        matching: find.byType(ListView),
+                      )
+                      .first,
+                )
+                .padding!
+            as EdgeInsets;
+    for (var k = 0.0; k <= 300; k += 2) {
       t.view.viewInsets = FakeViewPadding(bottom: k * 3);
       await t.pump();
-      final h = t.getRect(bar).height;
-      expect((h - last).abs(), lessThanOrEqualTo(2.5), reason: 'inset $k');
-      last = h;
+      final h = bar.evaluate().isEmpty ? 0.0 : t.getRect(bar).height;
+      expect(h == 0 || h == 52 + 34, isTrue, reason: 'inset $k h $h');
+      expect(h == 0, k > 0, reason: 'inset $k');
+      // Same frame: list keeps exactly the bar's room, Done sits 16 above.
+      expect(pad().bottom, 24 + h, reason: 'inset $k');
+      expect(t.getRect(done).bottom, 844 - k - h - 16, reason: 'inset $k');
     }
-    expect(last, 40);
+    for (var k = 300.0; k >= 0; k -= 2) {
+      t.view.viewInsets = FakeViewPadding(bottom: k * 3);
+      await t.pump();
+      final h = bar.evaluate().isEmpty ? 0.0 : t.getRect(bar).height;
+      expect(h, k == 0 ? 52 + 34 : 0, reason: 'inset $k');
+      expect(pad().bottom, 24 + h, reason: 'inset $k');
+    }
+  });
+
+  testWidgets('bar appearing does not move the scroll offset', (t) async {
+    await pump(t, keyboard: 300, safe: 34);
+    final s = t.state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byType(RoutePickerPage),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    final before = s.position.pixels;
+    t.view.viewInsets = FakeViewPadding.zero;
+    await t.pump();
+    expect(bar, findsOneWidget);
+    expect(s.position.pixels, before);
+  });
+
+  // Fable: hardware keyboard / web: inset stays 0 while focused.
+  testWidgets('no-inset keyboard: bar shows while typing, under the list', (
+    t,
+  ) async {
+    await pump(t, safe: 34);
+    await t.enterText(
+      find.byKey(const ValueKey('route-picker-field-destination')),
+      'Oden',
+    );
+    await t.pump(const Duration(seconds: 1));
+    expect(bar, findsOneWidget);
+    expect(t.getRect(bar).bottom, 844);
+    final list = find
+        .descendant(
+          of: find.byType(RoutePickerPage),
+          matching: find.byType(ListView),
+        )
+        .first;
+    final pad = t.widget<ListView>(list).padding! as EdgeInsets;
+    expect(pad.bottom, greaterThanOrEqualTo(844 - t.getRect(bar).top));
+    expect(t.getRect(list).bottom, lessThanOrEqualTo(844));
   });
 }
