@@ -88,23 +88,26 @@ extension _SelectRideTiles on _SelectRideState {
               // CHOOSE-RIDE-REDESIGN 7: "Choose a ride" over the list; it
               // comes in with the other rides (not at the low stop, where
               // the chosen ride sits alone on the pay line). Screen readers
-              // already hear the heading above.
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                child: IgnorePointer(
-                  child: FadeTransition(
-                    opacity: listReveal,
-                    child: ExcludeSemantics(
-                      child: ColoredBox(
-                        color: Colors.white,
-                        child: _smallTitle(),
+              // already hear the heading above. While the first row wears
+              // its badge on the frame edge, the badge takes that place
+              // (the title would cover its top half; owner to confirm).
+              if (!_edgeBadgeOnFirst(entries))
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: IgnorePointer(
+                    child: FadeTransition(
+                      opacity: listReveal,
+                      child: ExcludeSemantics(
+                        child: ColoredBox(
+                          color: Colors.white,
+                          child: _smallTitle(),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
               // At the low stop only the chosen ride shows.
               if (selectedRide != null)
                 AnimatedBuilder(
@@ -369,6 +372,8 @@ extension _SelectRideTiles on _SelectRideState {
           onTap: () => _selectRide(ride.id),
           borderRadius: BorderRadius.circular(_v38Radius),
           child: Stack(
+            // The edge badge sits half above the frame's top line.
+            clipBehavior: Clip.none,
             children: [
               AnimatedContainer(
                 key: ValueKey('select-ride-card-${ride.id}'),
@@ -420,6 +425,23 @@ extension _SelectRideTiles on _SelectRideState {
                   ],
                 ),
               ),
+              // CHOOSE-RIDE-REDESIGN 4: always = on the frame's top line,
+              // at the text column, while the ride is chosen.
+              if (!lowCard)
+                if (_badgeOf(ride) case final badge? when badge.always)
+                  Positioned(
+                    top: _v38Border / 2 - RideBadge.height / 2,
+                    left: _v38TextLeft,
+                    child: KeyedSubtree(
+                      key: ValueKey('select-ride-badge-${ride.id}'),
+                      child: RideBadge(
+                        word: badge.word,
+                        colour: badge.colour,
+                        always: true,
+                        variant: RideBadgeVariant.edge,
+                      ),
+                    ),
+                  ),
               if (divider)
                 Positioned(
                   top: 0,
@@ -559,35 +581,39 @@ extension _SelectRideTiles on _SelectRideState {
           _quoteDebtLine(ride, debt),
         // Owner v38 (mockup-middle-like-low-3stops): the description at
         // every stop; only the badge row comes in towards FULL.
-        Text(
-          ride.note,
-          key: ValueKey('select-ride-note-${ride.id}'),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: _v38RowText(
-            14,
-            color: _v38Grey,
-            weight: FontWeight.w400,
-            height: 20 / 14,
-          ),
-        ),
-        if (!lowCard && (ride.badge != null || badgeSlot))
-          _SelectRideState._reveal(
-            detail,
-            Padding(
-              padding: const EdgeInsets.only(top: 7),
-              child: ride.badge != null
-                  ? _tagPill(ride)
-                  : Visibility(
-                      key: ValueKey('select-ride-badge-slot-${ride.id}'),
-                      visible: false,
-                      maintainSize: true,
-                      maintainAnimation: true,
-                      maintainState: true,
-                      child: _tagPillBox('\u00A0', star: true),
+        Row(
+          children: [
+            if (!lowCard)
+              if (_badgeOf(ride) case final badge? when !badge.always)
+                _BadgeGap(
+                  child: KeyedSubtree(
+                    key: ValueKey('select-ride-badge-${ride.id}'),
+                    child: RideBadge(
+                      word: badge.word,
+                      colour: badge.colour,
+                      always: false,
                     ),
+                  ),
+                ),
+            Flexible(
+              child: Text(
+                ride.note,
+                key: ValueKey('select-ride-note-${ride.id}'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _v38RowText(
+                  14,
+                  color: _v38Grey,
+                  weight: FontWeight.w400,
+                  height: 20 / 14,
+                ),
+              ),
             ),
-          ),
+          ],
+        ),
+        // CHOOSE-RIDE-REDESIGN 4: the old grey tag row is gone; the badge
+        // shows only on the chosen ride (frame edge or before the
+        // description), never under the price.
       ],
     );
   }
@@ -648,6 +674,32 @@ extension _SelectRideTiles on _SelectRideState {
     ),
   );
 
+  /// The first row is the chosen ride and shows its badge on the frame
+  /// edge.
+  bool _edgeBadgeOnFirst(List<({String? heading, _RideOption? ride})> rows) {
+    final first = rows.isEmpty ? null : rows.first.ride;
+    return first != null && (_badgeOf(first)?.always ?? false);
+  }
+
+  /// CHOOSE-RIDE-REDESIGN 4 (owner R1/R2/R5): [ride]'s badge when it is
+  /// the chosen ride, its badge is on and has a word, and it is not Busy
+  /// (Busy > price > ETA > badge: the badge goes first).
+  ({String word, Color colour, bool always})? _badgeOf(_RideOption ride) {
+    if (ride.id != _selection.selectedRideId || _busyFor(ride)) return null;
+    final item = _selection.rides().where((r) => r.id == ride.id).firstOrNull;
+    if (item == null) return null;
+    final word = rideBadgeTextFor(
+      item,
+      L10n.current.localeName.split('_').first,
+    );
+    if (word == null || word.trim().isEmpty) return null;
+    return (
+      word: word,
+      colour: badgeColourOf(item.badgeColour),
+      always: item.badgeAlways,
+    );
+  }
+
   /// The turning circle + "min" of a ride with no time (BUSY-SPINNER B).
   /// Fable fix 3: screen readers hear the admin Busy text when [busy],
   /// else "Finding time".
@@ -700,6 +752,8 @@ extension _SelectRideTiles on _SelectRideState {
   }
 
   /// v38: a grey pill (Recommended with a small star, the others plain).
+  // Kept (Rule 21): CHOOSE-RIDE-REDESIGN 4 draws the RideBadge instead.
+  // ignore: unused_element
   Widget _tagPill(_RideOption ride) => _tagPillBox(
     ride.badge!,
     star: ride.badgeKey == 'RECOMMENDED',
@@ -732,5 +786,45 @@ extension _SelectRideTiles on _SelectRideState {
         ],
       ),
     );
+  }
+}
+
+/// CHOOSE-RIDE-REDESIGN 4: the pill and a 6 pt gap after it; the gap
+/// closes with the pill (never wider than what is left of it), so the
+/// description slides all the way into the pill's place.
+class _BadgeGap extends SingleChildRenderObjectWidget {
+  const _BadgeGap({required super.child});
+
+  static const double gap = 6;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderBadgeGap();
+}
+
+class _RenderBadgeGap extends RenderProxyBox {
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.smallest;
+      return;
+    }
+    child.layout(constraints.loosen(), parentUsesSize: true);
+    final width = child.size.width;
+    size = constraints.constrain(
+      Size(width + math.min(_BadgeGap.gap, width), child.size.height),
+    );
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) {
+    final w = child?.getMinIntrinsicWidth(height) ?? 0;
+    return w + math.min(_BadgeGap.gap, w);
+  }
+
+  @override
+  double computeMaxIntrinsicWidth(double height) {
+    final w = child?.getMaxIntrinsicWidth(height) ?? 0;
+    return w + math.min(_BadgeGap.gap, w);
   }
 }
