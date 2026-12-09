@@ -1,0 +1,14 @@
+{
+  "walletUseBalanceOnRide": "Utiliser le solde Movera pour cette course",
+  "walletUseBalanceOnRideSub": "Réduit ce que vous payez dans la voiture",
+  "walletUseBalanceLockedSub": "Vous devez {amount}. Ce montant s'ajoute à ce que vous payez dans la voiture",
+  "walletVoucherLabel": "Ajouter un code promo",
+  "walletVoucherAdd": "Ajouter",
+  "walletVoucherAdded": "{amount} ajouté à votre portefeuille",
+  "walletVoucherInvalid": "Ce code n'est pas valide",
+  "walletVoucherUsed": "Ce code a déjà été utilisé",
+  "walletVoucherExpired": "Ce code a expiré",
+  "walletVoucherFailed": "Impossible d'ajouter le code. Réessayez.",
+  "walletVoucherAlreadyAdded": "{amount} a déjà été ajouté à votre portefeuille",
+  "payInCarWalletUsed": "Portefeuille −{amount}"
+}
