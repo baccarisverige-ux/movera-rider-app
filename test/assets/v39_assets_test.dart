@@ -12,7 +12,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _signs = ['sign_seat', 'sign_paw', 'sign_bolt'];
 const _size = 72; // 24 logical px at 3x.
-const _labelKeys = ['rideSignSeatLabel', 'rideSignPawLabel', 'rideSignBoltLabel'];
+const _labelKeys = [
+  'rideSignSeatLabel',
+  'rideSignPawLabel',
+  'rideSignBoltLabel',
+];
 
 void main() {
   for (final name in _signs) {

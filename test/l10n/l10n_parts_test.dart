@@ -136,18 +136,20 @@ void main() {
     // RIDER-CHOOSE-RIDE-V38 (Fable): + rideTimeFinding, rideSeatsSpoken.
     // ACTIVITY-TAB (owner 2026-12-08): + navActivityTab (+ @navScheduleTab
     // note "unused since ACTIVITY-TAB, kept by Rule 21").
+    // NEW-CATEGORIES (ASSETS-1): + ride_signs area (rideSignSeatLabel,
+    // rideSignPawLabel, rideSignBoltLabel: spoken labels of the v39 car signs).
     const before = {
       'en': (
-        'c62bb8801e6433061a6b1377f833b3ce4e2fb5945055757474d005d23f69524d',
-        2709,
+        'aaba375ec09393f7a22e93e62b1c00714aee3f774ce954e48cf28794e12b28db',
+        2715,
       ),
       'fr': (
-        '9ec99e5d7af199a7cc08a3aa24c5673014162bc52323c577d5881f99f9b3179a',
-        2011,
+        'd1cefb013c10f7292cc42eab0ebab6efe9abe2d157a9fd2a69063864886ee7a6',
+        2014,
       ),
       'sv': (
-        'f6d070475bbce2d32d55de51ceff5614d2d7a2e513980b677f5c726a25451315',
-        2011,
+        '0a8d34ad71b7f9b590d71cc68eb2bab34a62853f6a66091157221cf7d82056fe',
+        2014,
       ),
     };
     for (final lang in _langs) {
