@@ -10,7 +10,6 @@ import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
-import 'package:movera_rider/features/home/presentation/widgets/advance_booking_card.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_cards/home_card_slot.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_cards/home_card_story.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_cards/home_cards_config.dart';
@@ -149,9 +148,7 @@ void main() {
     await done(t);
   });
 
-  testWidgets('switch OFF on the real Home: today\'s card, no slot', (
-    t,
-  ) async {
+  testWidgets('switch OFF on the real Home: today\'s card, no slot', (t) async {
     await pumpHome(t, cards: false);
     expect(find.byType(AdvanceBookingCard), findsOneWidget);
     expect(find.byType(HomeCardSlot), findsNothing);

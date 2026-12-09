@@ -199,8 +199,10 @@ void main() {
     ]) {
       final bg = Color(hex);
       final ink = HomeCardInk.on(bg);
-      expect(ink == const Color(0xFF000000) || ink == const Color(0xFFFFFFFF),
-          isTrue);
+      expect(
+        ink == const Color(0xFF000000) || ink == const Color(0xFFFFFFFF),
+        isTrue,
+      );
       expect(
         HomeCardInk.contrast(ink, bg),
         greaterThanOrEqualTo(4.5),
