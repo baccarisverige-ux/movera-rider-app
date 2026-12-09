@@ -57,5 +57,14 @@
         "type": "String"
       }
     }
+  },
+  "payInCarWalletUsed": "Wallet −{amount}",
+  "@payInCarWalletUsed": {
+    "description": "WALLET-HOOK-R (plan WALLET-STEPS-S2 b3, owner 2026-12-09): sub-line of the Choose a ride pay row while the Movera balance is used on this ride (pay-in-car wallet flag ON); amount = the part taken from the balance.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -4,6 +4,42 @@ part of 'select_ride.dart';
 // Moved out of select_ride_tiles.dart with no change (RULE 25, RIDER-CHOOSE-RIDE-V38 step 0).
 
 extension _SelectRideTileLines on _SelectRideState {
+  /// WALLET-HOOK-R: the part of the chosen ride taken from the Movera
+  /// balance (minor units), or null when none is (flag OFF, no ride, no
+  /// balance or a debt, another currency, the rider's switch OFF).
+  int? _payInCarWalletMinor() {
+    if (!_selection.walletPayInCarOnly || !_selection.walletMatchesTrip) {
+      return null;
+    }
+    final ride = _selectedRideOrNull;
+    if (ride == null) return null;
+    final cash = WalletRideCash.of(
+      fareMinor: _selection.moneyOf(_priceFor(ride)).amountMinor,
+      balanceMinor: Money.fromLegacyMajor(
+        _selection.walletBalance,
+        _selection.walletCurrency,
+      ).amountMinor,
+      useBalance: walletRideChoice.useBalance,
+    );
+    return cash.walletMinor > 0 ? cash.walletMinor : null;
+  }
+
+  /// WALLET-HOOK-R: Wallet & Payments as a half sheet over Choose a ride;
+  /// the balance is read again when it closes (a voucher may have added
+  /// money).
+  Future<void> _showWalletSheet() async {
+    await showWalletAndPaymentsSheet(
+      context,
+      flags: _selection.flags,
+      wallet: AppScope.instance.walletController.forCurrency(
+        _selection.currency,
+      ),
+      rideChoice: walletRideChoice,
+      vouchers: AppScope.instance.vouchers,
+    );
+    if (mounted) unawaited(_loadWalletBalance());
+  }
+
   /// Under the selected ride: what the wallet covers and what is left to
   /// pay. The list price itself stays the real fare.
   /// The rider has wallet money and wants it used, but it is in another
@@ -199,7 +235,13 @@ extension _SelectRideTileLines on _SelectRideState {
       child: InkWell(
         key: const ValueKey('select-ride-payment'),
         // rider-u189: Set pickup changes the method of a booking under way.
-        onTap: _bookingInFlight ? null : _showPaymentPicker,
+        // WALLET-HOOK-R (owner 2026-12-09): with the pay-in-car wallet flag
+        // the tap opens Wallet & Payments as a half sheet; OFF = today.
+        onTap: _bookingInFlight
+            ? null
+            : _selection.walletPayInCarOnly
+            ? _showWalletSheet
+            : _showPaymentPicker,
         borderRadius: BorderRadius.circular(14),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 52),
@@ -243,13 +285,34 @@ extension _SelectRideTileLines on _SelectRideState {
                           height: 1.2,
                         ),
                       ),
-                      Text(
-                        // Q4 owner wording (sv/fr to confirm).
-                        l10n.payInCarSubline,
-                        key: const ValueKey('select-ride-pay-subline'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _v38RowText(14, height: 1.2),
+                      // WALLET-HOOK-R (plan WALLET-STEPS-S2 b3): "Wallet −X"
+                      // while the Movera balance is used on this ride.
+                      ListenableBuilder(
+                        listenable: walletRideChoice,
+                        builder: (context, _) {
+                          final walletMinor = _payInCarWalletMinor();
+                          if (walletMinor != null) {
+                            return Text(
+                              l10n.payInCarWalletUsed(
+                                formatMoney(
+                                  Money(walletMinor, _selection.currency),
+                                ),
+                              ),
+                              key: const ValueKey('select-ride-pay-wallet'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: _v38RowText(14, height: 1.2),
+                            );
+                          }
+                          return Text(
+                            // Q4 owner wording (sv/fr to confirm).
+                            l10n.payInCarSubline,
+                            key: const ValueKey('select-ride-pay-subline'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _v38RowText(14, height: 1.2),
+                          );
+                        },
                       ),
                     ],
                   ),

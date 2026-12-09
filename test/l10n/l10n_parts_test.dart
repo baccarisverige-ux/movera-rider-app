@@ -142,18 +142,19 @@ void main() {
     // en dropoffAround "Dropoff" -> "Drop-off".
     // WALLET-R (owner 2026-12-09, pay-in-car wallet): + the wallet_pay_in_car
     // area (11 texts: balance switch, voucher code).
+    // WALLET-HOOK-R: + payInCarWalletUsed (wallet_pay_in_car area).
     const before = {
       'en': (
-        '7e5ae390423a9f818343747f441bfa5a9a1c75e5b01bfac8f50d6ea0f18a8b41',
-        2749,
+        '34fb2cd41d777ae3e80e9fafeeb8a6faa3626593f9cf97c9b73679262d1fc9a6',
+        2751,
       ),
       'fr': (
-        '2ef5ebbd7b12b6943755172fe39a5a01b33e051387d1b4884ff80426b18ce5b0',
-        2031,
+        'af5405ad4ba1c22fe273ac23b26ab0ac4ff17ede8ac073ce76e3d627ed3d7697',
+        2032,
       ),
       'sv': (
-        '4685e5fe2ccf19cea57f91304d7714fff3874194906cc1a5ec98317b8a1df589',
-        2031,
+        'dab64ecfb5e78bcb0ae572a20a891cc5cbdcb9a67b3a5d7617c3b304a27b5f30',
+        2032,
       ),
     };
     for (final lang in _langs) {

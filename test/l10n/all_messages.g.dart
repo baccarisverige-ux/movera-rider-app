@@ -2036,6 +2036,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'walletVoucherExpired': l.walletVoucherExpired,
   'walletVoucherFailed': l.walletVoucherFailed,
   'walletVoucherAlreadyAdded': l.walletVoucherAlreadyAdded('<amount>'),
+  'payInCarWalletUsed': l.payInCarWalletUsed('<amount>'),
 };
 
 /// The messages with a count, rendered with 1 for every count, so
@@ -2335,6 +2336,7 @@ const messagePlaceholders = <String, List<String>>{
   'walletUseBalanceLockedSub': ['amount'],
   'walletVoucherAdded': ['amount'],
   'walletVoucherAlreadyAdded': ['amount'],
+  'payInCarWalletUsed': ['amount'],
 };
 
 /// The count placeholders (rendered as 37) of each message, by key.
@@ -6429,4 +6431,6 @@ class _Exhaustive implements AppLocalizations {
   String get walletVoucherFailed => '';
   @override
   String walletVoucherAlreadyAdded(String amount) => '';
+  @override
+  String payInCarWalletUsed(String amount) => '';
 }

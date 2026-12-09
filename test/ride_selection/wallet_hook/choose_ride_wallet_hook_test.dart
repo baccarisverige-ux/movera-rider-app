@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
+import 'package:movera_rider/features/payments/presentation/pay_with_page.dart';
 import 'package:movera_rider/features/ride_selection/application/ride_selection_controller.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:movera_rider/features/wallet/domain/wallet_ride_choice.dart';
@@ -37,6 +38,12 @@ Future<RideSelectionController> _open(
   return selection;
 }
 
+/// Closes the screen and lets the sheets' and pages' timers run out.
+Future<void> _close(WidgetTester tester) async {
+  await v38Close(tester);
+  await tester.pump(const Duration(minutes: 5));
+}
+
 String _fareText(RideSelectionController s) => formatMoney(
   Money(s.moneyOf(s.priceFor('economy', 259)).amountMinor, s.currency),
 );
@@ -58,7 +65,11 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('select-ride-payment')));
       await v38Frames(tester, 10);
       expect(find.byKey(_halfSheet), findsNothing);
-      await v38Close(tester);
+      // Today's pay page opened instead; close it.
+      expect(find.byType(PayWithPage), findsOneWidget);
+      Navigator.of(tester.element(find.byType(PayWithPage))).pop();
+      await v38Frames(tester, 20);
+      await _close(tester);
     });
   });
 
@@ -68,7 +79,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('select-ride-payment')));
       await v38Frames(tester, 10);
       expect(find.byKey(_halfSheet), findsOneWidget);
-      await v38Close(tester);
+      await _close(tester);
     });
 
     testWidgets('pay_line_wallet_part: "Wallet −45 kr" while the balance '
@@ -82,7 +93,7 @@ void main() {
       );
       expect(L10n.current.payInCarWalletUsed(wallet), contains('Wallet'));
       expect(L10n.current.payInCarWalletUsed(wallet), contains(wallet));
-      await v38Close(tester);
+      await _close(tester);
     });
 
     testWidgets('a balance above the fare uses the fare only', (tester) async {
@@ -91,7 +102,7 @@ void main() {
         tester.widget<Text>(find.byKey(_payWallet)).data,
         L10n.current.payInCarWalletUsed(_fareText(selection)),
       );
-      await v38Close(tester);
+      await _close(tester);
     });
 
     testWidgets('switch OFF for this ride: today\'s sub-line again', (
@@ -106,16 +117,16 @@ void main() {
         tester.widget<Text>(find.byKey(_paySubline)).data,
         L10n.current.payInCarSubline,
       );
-      await v38Close(tester);
+      await _close(tester);
     });
 
     testWidgets('no balance or a debt: no wallet line', (tester) async {
       await _open(tester, flags: _on);
       expect(find.byKey(_payWallet), findsNothing);
-      await v38Close(tester);
+      await _close(tester);
       await _open(tester, flags: _on, balance: -20);
       expect(find.byKey(_payWallet), findsNothing);
-      await v38Close(tester);
+      await _close(tester);
     });
   });
 }

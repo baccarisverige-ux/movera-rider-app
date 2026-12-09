@@ -16,6 +16,9 @@ import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/presentation/pay_with_page.dart';
 import 'package:movera_rider/features/wallet/domain/rider_debt.dart';
+import 'package:movera_rider/features/wallet/domain/wallet_ride_choice.dart';
+import 'package:movera_rider/features/wallet/presentation/wallet.dart'
+    show showWalletAndPaymentsSheet;
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
 import 'package:movera_rider/features/promotions/presentation/promotion_details_sheet.dart';
 import 'package:flutter/gestures.dart';
