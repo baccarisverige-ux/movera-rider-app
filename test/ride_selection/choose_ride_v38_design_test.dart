@@ -180,8 +180,10 @@ void v38OwnerLowAndSpinner() {
     await pumpV38(tester);
     final low = find.byKey(const ValueKey('select-ride-low-row-drag'));
     await v38JumpTo(tester, 'full');
+    // CHOOSE-RIDE-REDESIGN 4 (deliberate): the chosen ride's badge (was the
+    // grey tag row).
     expect(
-      find.byKey(const ValueKey('select-ride-tag-economy')),
+      find.byKey(const ValueKey('select-ride-badge-economy')),
       findsOneWidget,
     );
     await v38JumpTo(tester, 'low');
@@ -195,7 +197,7 @@ void v38OwnerLowAndSpinner() {
     expect(
       find.descendant(
         of: low,
-        matching: find.byKey(const ValueKey('select-ride-tag-economy')),
+        matching: find.byKey(const ValueKey('select-ride-badge-economy')),
       ),
       findsNothing,
     );

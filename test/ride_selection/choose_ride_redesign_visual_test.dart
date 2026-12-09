@@ -638,6 +638,21 @@ void main() {
     testWidgets('title_small_centred_test', (tester) async {
       await pumpV38(tester);
       await v38JumpTo(tester, 'middle');
+      // Movera (first) wears RECOMMENDED on its frame edge: the badge takes
+      // the title's place. Comfort has no badge: the title shows.
+      expect(
+        find.byKey(const ValueKey('select-ride-small-title')),
+        findsNothing,
+      );
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('select-ride-list')),
+              matching: find.byKey(const ValueKey('select-ride-tile-comfort')),
+            )
+            .first,
+      );
+      await v38Frames(tester, 3);
       final title = find.byKey(const ValueKey('select-ride-small-title'));
       expect(title, findsOneWidget);
       final text = tester.widget<Text>(
@@ -752,7 +767,8 @@ void main() {
       await pumpV38(tester);
       final price = tester.getRect(inList('select-ride-price-economy').first);
       final edge = tester.getRect(inList('select-ride-badge-economy'));
-      expect(edge.right, lessThan(price.left));
+      // On the frame line, above the price line: never under the price.
+      expect(edge.bottom, lessThanOrEqualTo(price.top));
       await v38JumpTo(tester, 'full');
       await tester.tap(inList('select-ride-tile-priority').first);
       await tester.pump();

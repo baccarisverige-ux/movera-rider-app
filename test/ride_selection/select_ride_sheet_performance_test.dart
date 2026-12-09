@@ -218,24 +218,22 @@ void main() {
   ) async {
     await pumpSelectRide(tester);
     // Owner v38 (mockup-middle-like-low-3stops): the description shows at
-    // every stop; the first badge is clipped to nothing until the sheet is
-    // fully up.
+    // every stop. CHOOSE-RIDE-REDESIGN 4 (deliberate update): the old tag
+    // row that came in towards FULL is gone; the chosen ride's badge sits
+    // on its frame edge at MIDDLE and FULL alike (it no longer follows the
+    // sheet, so no row grows during the drag).
     final badge = find.byWidgetPredicate(
       (w) =>
           w.key is ValueKey<String> &&
-          (w.key! as ValueKey<String>).value.startsWith('select-ride-tag-'),
+          (w.key! as ValueKey<String>).value.startsWith('select-ride-badge-'),
     );
-    double badgeHeight() => tester
-        .getSize(
-          find.ancestor(of: badge.first, matching: find.byType(ClipRect)).first,
-        )
-        .height;
+    double badgeHeight() => tester.getSize(badge.first).height;
     expect(
       tester.getSize(find.text('Affordable and convenient rides').first).height,
       greaterThan(10),
     );
-    // Middle stop: no badge, the chosen ride's low row is off.
-    expect(badgeHeight(), 0);
+    // Middle stop: the chosen ride's badge, the low row is off.
+    expect(badgeHeight(), 20);
     expect(
       find.byKey(const ValueKey('select-ride-low-row-drag')),
       findsNothing,
@@ -247,8 +245,8 @@ void main() {
     );
     await gesture.up();
     await settle(tester);
-    // Full: the badges are in.
-    expect(badgeHeight(), greaterThan(10));
+    // Full: the same badge, same size.
+    expect(badgeHeight(), 20);
 
     final down = await dragSheet(tester, step: const Offset(0, 40), steps: 14);
     await down.up();
