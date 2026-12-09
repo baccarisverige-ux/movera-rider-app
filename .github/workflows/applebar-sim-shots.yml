@@ -9,7 +9,7 @@ name: APPLEBAR simulator shots (no signing, no upload)
 on:
   workflow_dispatch:
   push:
-    branches: [claude/applebar-first-good, claude/home-low-stop-tuck, claude/planride-dest-text, claude/planride-dest-text-v2, claude/planride-dest-text-before]
+    branches: [claude/applebar-first-good, claude/home-low-stop-tuck, claude/planride-dest-text, claude/planride-dest-text-v2, claude/planride-dest-text-before, claude/choose-map-keyboard-down-only]
     paths:
       - 'ios/**'
       - 'lib/features/home/**'
