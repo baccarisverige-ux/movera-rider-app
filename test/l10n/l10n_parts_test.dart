@@ -136,18 +136,21 @@ void main() {
     // RIDER-CHOOSE-RIDE-V38 (Fable): + rideTimeFinding, rideSeatsSpoken.
     // ACTIVITY-TAB (owner 2026-12-08): + navActivityTab (+ @navScheduleTab
     // note "unused since ACTIVITY-TAB, kept by Rule 21").
+    // Lane B job 1 (v0.18.209 Movera credit): + the movera_credit area
+    // (receiptFullPrice, receiptMoveraDiscount, receiptPaidInCar,
+    // receiptMoveraNote).
     const before = {
       'en': (
-        'c62bb8801e6433061a6b1377f833b3ce4e2fb5945055757474d005d23f69524d',
-        2709,
+        'ae0ccd39838fb1b8b1ef4dd5d07857c9bb2b7680e9cb1f055ccfc5528b94d99e',
+        2717,
       ),
       'fr': (
-        '9ec99e5d7af199a7cc08a3aa24c5673014162bc52323c577d5881f99f9b3179a',
-        2011,
+        '92e56f487e94138f23924b42401a9b1f6d1179deeb1f045cacb320ca6deb8f07',
+        2015,
       ),
       'sv': (
-        'f6d070475bbce2d32d55de51ceff5614d2d7a2e513980b677f5c726a25451315',
-        2011,
+        'dfa98df26e85bd69e270b56be5d1c3d0bbc240e0c357c27395958f067f32b5ec',
+        2015,
       ),
     };
     for (final lang in _langs) {
