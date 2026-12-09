@@ -32,6 +32,16 @@ import 'package:movera_rider/l10n/l10n.dart';
 
 part 'wallet_screen.dart';
 
+/// Owner 2026-12-09 (pay-in-car wallet, `walletPayInCarOnly`): the MOVERA
+/// balance card's graphite gradient (white text keeps >= 4.5:1).
+const walletGraphiteGradient = [Color(0xFF374151), Color(0xFF6B7280)];
+
+/// Owner 2026-12-09: the Wallet tab picture (rider in the back seat) and
+/// the Payments tab picture (paying the driver at the car), both cut out
+/// with a transparent background.
+const walletBackseatAsset = 'assets/images/wallet_backseat.webp';
+const walletPayInCarAsset = 'assets/images/wallet_pay_in_car.webp';
+
 Future<void> showVoucherUnavailableSheet(BuildContext context) async {
   const ink = Color(0xFF11181D);
   const muted = Color(0xFF5C656C);
@@ -559,7 +569,11 @@ class _WalletHomeState extends State<WalletHome> {
                 width: double.infinity,
                 child: Image.asset(
                   excludeFromSemantics: true,
-                  'assets/images/wallet_rider_3d.webp',
+                  // Owner 2026-12-09: the rider in the back seat (pay-in-car
+                  // wallet only; the old picture stays for OFF).
+                  _payInCarOnly
+                      ? walletBackseatAsset
+                      : 'assets/images/wallet_rider_3d.webp',
                   fit: BoxFit.contain,
                   cacheHeight: 400,
                 ),
@@ -609,10 +623,13 @@ class _WalletHomeState extends State<WalletHome> {
                   padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(28),
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [Color(0xFF11181D), Color(0xFF2D5878)],
+                      // Owner 2026-12-09: graphite card (pay-in-car wallet).
+                      colors: _payInCarOnly
+                          ? walletGraphiteGradient
+                          : const [Color(0xFF11181D), Color(0xFF2D5878)],
                     ),
                     boxShadow: [
                       BoxShadow(

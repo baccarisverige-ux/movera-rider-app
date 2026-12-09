@@ -307,6 +307,21 @@ class _WalletScreenState extends State<WalletScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Owner 2026-12-09: the pay-in-car picture, the same
+                    // size as the Wallet tab's (pay-in-car wallet only).
+                    if (_payInCarOnly) ...[
+                      SizedBox(
+                        height: 196,
+                        width: double.infinity,
+                        child: Image.asset(
+                          walletPayInCarAsset,
+                          excludeFromSemantics: true,
+                          fit: BoxFit.contain,
+                          cacheHeight: 400,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                    ],
                     Text(
                       context.l10n.howToPay,
                       style: _style(27, weight: FontWeight.w700, height: 1.18),
