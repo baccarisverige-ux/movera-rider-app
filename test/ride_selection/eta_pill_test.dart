@@ -152,9 +152,7 @@ void main() {
   Finder inTile(Finder f) => find.descendant(of: tile, matching: f);
   final pill = find.byKey(const ValueKey('eta-pill-economy'));
   final minutes = find.byKey(const ValueKey('select-ride-minutes-economy'));
-  final noTime = find.byKey(
-    const ValueKey('select-ride-no-time-economy'),
-  );
+  final noTime = find.byKey(const ValueKey('select-ride-no-time-economy'));
   final noTimeLabel = find.byKey(
     const ValueKey('select-ride-no-time-label-economy'),
   );

@@ -365,10 +365,7 @@ void main() {
     testWidgets('row_no_time_circle_only_test', (tester) async {
       await pumpV38(tester, quotes: _NoTimeQuotes());
       final id = _tiles(tester).first;
-      expect(
-        find.byKey(ValueKey('select-ride-no-time-$id')),
-        findsWidgets,
-      );
+      expect(find.byKey(ValueKey('select-ride-no-time-$id')), findsWidgets);
       expect(find.byKey(ValueKey('select-ride-minutes-$id')), findsNothing);
       await v38Close(tester);
     });
