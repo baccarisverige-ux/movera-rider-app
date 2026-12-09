@@ -126,7 +126,7 @@ void main() {
   });
 
   Finder circle(String id) =>
-      find.byKey(ValueKey('select-ride-no-time-spinner-$id'));
+      find.byKey(ValueKey('select-ride-no-time-$id'));
   Finder spoken(String id) =>
       find.byKey(ValueKey('select-ride-no-time-label-$id'));
 

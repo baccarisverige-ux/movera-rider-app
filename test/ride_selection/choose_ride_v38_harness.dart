@@ -33,8 +33,12 @@ const v38Promotion = RiderPromotion(
   ridesTotal: 3,
 );
 
-/// The catalog the server sends: [ids] only (null: the built-in list).
-ApiClient v38CatalogApi(List<String>? ids) => ApiClient(
+/// The catalog the server sends: [ids] only (null: the built-in list),
+/// named from [names] (else "Ride `id`").
+ApiClient v38CatalogApi(
+  List<String>? ids, {
+  Map<String, String> names = const {},
+}) => ApiClient(
   client: MockClient((request) async {
     if (ids == null || !request.url.path.endsWith('/ride-types')) {
       return http.Response(jsonEncode({'code': 'X'}), 500);
@@ -42,7 +46,8 @@ ApiClient v38CatalogApi(List<String>? ids) => ApiClient(
     return http.Response(
       jsonEncode({
         'rideTypes': [
-          for (final id in ids) {'id': id, 'name': 'Ride $id', 'price': 259},
+          for (final id in ids)
+            {'id': id, 'name': names[id] ?? 'Ride $id', 'price': 259},
         ],
       }),
       200,
@@ -61,6 +66,7 @@ Future<RideSelectionController> pumpV38(
   double textScale = 1,
   String language = 'en',
   List<String>? ids,
+  Map<String, String> names = const {},
   bool promotion = false,
   bool reduceMotion = false,
   bool settle = true,
@@ -77,7 +83,7 @@ Future<RideSelectionController> pumpV38(
   addTearDown(() => L10n.use('en'));
   final selection = RideSelectionController(
     catalog: RideCatalogController(
-      api: v38CatalogApi(ids),
+      api: v38CatalogApi(ids, names: names),
       cache: MemoryRideCatalogCache(),
     ),
     quotes: quotes ?? CatalogQuoteRepository(),

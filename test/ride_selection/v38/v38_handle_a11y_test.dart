@@ -8,6 +8,7 @@ import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 
 import 'v38_kit.dart';
+import '../real_fonts.dart';
 
 /// Every price refused busy (503 server_busy), as test/load/r1 does.
 class _BusyServer implements QuoteRepository {
@@ -31,6 +32,8 @@ class _BusyServer implements QuoteRepository {
 }
 
 void main() {
+  // TestFlight 92: the real fonts, so a name's width is the phone's.
+  setUpAll(loadRealFonts);
   v38SetUp();
   final handle = find.byKey(kHandle);
 
@@ -221,7 +224,7 @@ void main() {
       expect(ids, isNotEmpty);
       for (final id in ids) {
         final mins = find.byKey(ValueKey('select-ride-minutes-$id'));
-        final spin = find.byKey(ValueKey('select-ride-no-time-spinner-$id'));
+        final spin = find.byKey(ValueKey('select-ride-no-time-$id'));
         expect(
           mins.evaluate().length + spin.evaluate().length,
           1,

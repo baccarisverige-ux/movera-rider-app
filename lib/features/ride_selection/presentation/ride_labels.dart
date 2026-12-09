@@ -1,3 +1,4 @@
+import 'package:movera_rider/core/contracts/category_ids.dart';
 import 'package:movera_rider/features/ride_selection/domain/ride_selection.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -48,15 +49,35 @@ String rideBadgeFor(String badge) => switch (badge) {
   _ => badge,
 };
 
+/// The built-in badge of a category the server sent no badge object for
+/// (TestFlight 92: the server's list carries none): RECOMMENDED on Movera,
+/// FASTER on Priority, by the canonical category id.
+String? builtInBadgeOf(String rideId) =>
+    switch (CategoryIds.tryCanonical(rideId) ?? rideId) {
+      CategoryIds.economy => 'RECOMMENDED',
+      'priority' => 'FASTER',
+      _ => null,
+    };
+
+/// [ride]'s built-in badge key when the server sent no badge object: its
+/// own legacy word, else [builtInBadgeOf]. Null with a server object.
+String? builtInBadgeKeyOf(RideCatalogItem ride) =>
+    ride.badgeFromServer ? null : (ride.badge ?? builtInBadgeOf(ride.id));
+
 /// The word on [ride]'s badge in [languageCode], in capitals, or null
 /// when it has none (contract 0.18.208). A server badge shows the
 /// admin's word for the language (else English, else any); with
-/// `on: false` it shows nothing, never the built-in word. A built-in
-/// badge reads as [rideBadgeFor].
+/// `on: false` it shows nothing, never the built-in word. With no server
+/// object the built-in RECOMMENDED / FASTER show ([builtInBadgeKeyOf]),
+/// read as [rideBadgeFor].
 String? rideBadgeTextFor(RideCatalogItem ride, String languageCode) {
+  if (!ride.badgeFromServer) {
+    final key = builtInBadgeKeyOf(ride);
+    return key == null ? null : rideBadgeFor(key);
+  }
   if (!ride.badgeOn) return null;
   final text = ride.badgeText;
-  if (ride.badgeFromServer && text != null && text.isNotEmpty) {
+  if (text != null && text.isNotEmpty) {
     final word = text[languageCode] ?? text['en'] ?? text.values.first;
     return word.toUpperCase();
   }

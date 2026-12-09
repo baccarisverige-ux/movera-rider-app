@@ -388,7 +388,9 @@ extension _SelectRideSheetControl on _SelectRideState {
     // clock and the minutes change in the same frame.
     final pickup = pickupMinutes ?? _pickupMinutes(ride);
     if (pickup == null) return null;
-    return clockTime(DateTime.now().add(Duration(minutes: pickup + trip)));
+    // TestFlight 92: the server's clock, as the quote's freshness reads it
+    // (the device clock when no offset is known).
+    return clockTime(ServerClock.now().add(Duration(minutes: pickup + trip)));
   }
 
   /// Row line under the ride name: "23:48 · 8 min" now, or

@@ -14,6 +14,7 @@ import 'package:movera_rider/features/ride_selection/presentation/select_ride_ge
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'choose_ride_v38_harness.dart';
+import 'real_fonts.dart';
 
 double _lum(Color c) {
   double ch(double v) =>
@@ -23,7 +24,11 @@ double _lum(Color c) {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  // TestFlight 92: the real fonts, so a name's width is the phone's.
+  setUpAll(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    await loadRealFonts();
+  });
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
   v38OwnerLowAndSpinner();
 
@@ -206,21 +211,23 @@ void v38OwnerLowAndSpinner() {
     await v38Close(tester);
   });
 
-  testWidgets('no ETA: a turning circle in place of the number, then "min"', (
+  // TestFlight 92 (owner): no time = the label only, never a lone "min"
+  // or a circle with no number (deliberate update of the v38 rule).
+  testWidgets('no ETA: the label "Finding time", never a lone "min"', (
     tester,
   ) async {
     await pumpV38(tester, quotes: _NoEtaQuotes());
-    final spinner = find.byKey(
-      const ValueKey('select-ride-no-time-spinner-comfort'),
-    );
-    expect(spinner, findsOneWidget);
+    final label = find.byKey(const ValueKey('select-ride-no-time-comfort'));
+    expect(label, findsOneWidget);
+    expect(tester.widget<Text>(label).data, 'Finding time');
     expect(
       find.descendant(
-        of: find.byKey(const ValueKey('select-ride-no-time-comfort')),
+        of: find.byKey(const ValueKey('select-ride-tile-comfort')),
         matching: find.text('min'),
       ),
-      findsOneWidget,
+      findsNothing,
     );
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     await v38Close(tester);
   });
 }

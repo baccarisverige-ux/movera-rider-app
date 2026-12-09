@@ -18,6 +18,7 @@ import 'package:movera_rider/shared/widgets/slot_motion.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'choose_ride_v38_harness.dart';
+import 'real_fonts.dart';
 
 /// Quotes with no pickup minutes (no time on the row), or busy.
 class _NoTimeQuotes implements QuoteRepository {
@@ -113,7 +114,11 @@ BoxDecoration _cardDecoration(WidgetTester tester, String id) =>
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  // TestFlight 92: the real fonts, so a name's width is the phone's.
+  setUpAll(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    await loadRealFonts();
+  });
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
   tearDown(() => SlotMotion.enabled = false);
 
@@ -361,7 +366,7 @@ void main() {
       await pumpV38(tester, quotes: _NoTimeQuotes());
       final id = _tiles(tester).first;
       expect(
-        find.byKey(ValueKey('select-ride-no-time-spinner-$id')),
+        find.byKey(ValueKey('select-ride-no-time-$id')),
         findsWidgets,
       );
       expect(find.byKey(ValueKey('select-ride-minutes-$id')), findsNothing);
@@ -783,7 +788,7 @@ void main() {
       // R5: Busy > price > ETA > badge: the badge is dropped first.
       await pumpV38(tester, quotes: _NoTimeQuotes(busy: true));
       expect(
-        find.byKey(const ValueKey('select-ride-no-time-spinner-economy')),
+        find.byKey(const ValueKey('select-ride-no-time-economy')),
         findsWidgets,
       );
       expect(inList('select-ride-badge-economy'), findsNothing);
@@ -877,7 +882,7 @@ void main() {
             .first;
         expect(tester.getRect(price).right, lessThanOrEqualTo(320));
         final time = busy
-            ? find.byKey(ValueKey('select-ride-no-time-spinner-$id'))
+            ? find.byKey(ValueKey('select-ride-no-time-$id'))
             : find.byKey(ValueKey('select-ride-minutes-$id'));
         expect(find.descendant(of: list, matching: time), findsWidgets);
       }

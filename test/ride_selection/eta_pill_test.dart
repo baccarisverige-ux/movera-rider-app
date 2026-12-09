@@ -153,7 +153,7 @@ void main() {
   final pill = find.byKey(const ValueKey('eta-pill-economy'));
   final minutes = find.byKey(const ValueKey('select-ride-minutes-economy'));
   final noTime = find.byKey(
-    const ValueKey('select-ride-no-time-spinner-economy'),
+    const ValueKey('select-ride-no-time-economy'),
   );
   final noTimeLabel = find.byKey(
     const ValueKey('select-ride-no-time-label-economy'),

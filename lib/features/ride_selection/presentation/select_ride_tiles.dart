@@ -496,17 +496,10 @@ extension _SelectRideTiles on _SelectRideState {
           children: [
             // CHOOSE-RIDE-REDESIGN 2: the name, then the blue seat icon and
             // the black number right after it.
-            Flexible(
-              child: Text(
-                rideNameFor(ride.name),
-                key: ValueKey('select-ride-title-${ride.id}'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: titleStyle,
-              ),
-            ),
-            _seats(ride),
-            const Spacer(),
+            // TestFlight 92: the name is never cut. It takes what the price
+            // leaves (the only flexible child, so no Spacer halves it); the
+            // seats show only when they fit after the full name.
+            Expanded(child: _nameAndSeats(ride, titleStyle)),
             const SizedBox(width: 6),
             if (discount > 0) ...[
               const Padding(
@@ -618,9 +611,52 @@ extension _SelectRideTiles on _SelectRideState {
     );
   }
 
+  /// The ride's name in full and, when there is room after it, the seats
+  /// (TestFlight 92). A name wider than the room shrinks to fit (large
+  /// text, 320 pt), never "Mo…".
+  Widget _nameAndSeats(_RideOption ride, TextStyle style) {
+    final name = rideNameFor(ride.name);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final nameWidth = _lineWidth(name, style);
+        final seatsWidth =
+            _lineWidth('${ride.seats}', _v38SeatsStyle) +
+            _seatsIconRoom * MediaQuery.textScalerOf(context).scale(1);
+        final showSeats = nameWidth + seatsWidth <= constraints.maxWidth;
+        final text = Text(
+          name,
+          key: ValueKey('select-ride-title-${ride.id}'),
+          maxLines: 1,
+          softWrap: false,
+          style: style,
+        );
+        // The line box stays the name's 23 pt (scaled) even when the name
+        // shrinks, so every row keeps its height.
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: MediaQuery.textScalerOf(context).scale(23),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: text,
+                ),
+              ),
+              if (showSeats) _seats(ride),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   /// Line 2 (CHOOSE-RIDE-REDESIGN 2): "12:39 · 6 min" in grey (arrival
-  /// clock · pickup minutes), the scheduled time, or no time: the turning
-  /// circle + "min" (owner BUSY-SPINNER B). The seats moved to line 1.
+  /// clock · pickup minutes), the scheduled time, or no time: the label
+  /// only (TestFlight 92). The seats moved to line 1.
   Widget _metaLine(_RideOption ride) {
     final time = _rowTimeFor(ride);
     return Row(
@@ -662,12 +698,7 @@ extension _SelectRideTiles on _SelectRideState {
             '${ride.seats}',
             key: ValueKey('select-ride-meta-seats-${ride.id}'),
             maxLines: 1,
-            style: _v38RowText(
-              14,
-              weight: FontWeight.w500,
-              color: _v38Number,
-              height: 20 / 14,
-            ),
+            style: _v38SeatsStyle,
           ),
         ],
       ),
@@ -696,15 +727,18 @@ extension _SelectRideTiles on _SelectRideState {
     return (
       word: word,
       colour: badgeColourOf(item.badgeColour),
-      always: item.badgeAlways,
+      // A built-in badge (no server object): RECOMMENDED on the frame
+      // edge, FASTER before the description.
+      always: item.badgeFromServer
+          ? item.badgeAlways
+          : builtInBadgeKeyOf(item) == 'RECOMMENDED',
     );
   }
 
-  /// The turning circle + "min" of a ride with no time (BUSY-SPINNER B).
-  /// Fable fix 3: screen readers hear the admin Busy text when [busy],
-  /// else "Finding time".
+  /// A ride with no time (TestFlight 92, owner: never a lone "min" or a
+  /// circle with no number): the label only, the admin's Busy text when
+  /// [busy], else "Finding time"; screen readers hear the same words.
   Widget _noTimeMinutes(_RideOption ride, {required bool busy}) {
-    final minText = context.l10n.durMin('').trim();
     final label = busy
         ? (_zoneConfig?.busyLabel.textIn(
                 Localizations.localeOf(context).languageCode,
@@ -715,39 +749,18 @@ extension _SelectRideTiles on _SelectRideState {
       key: ValueKey('select-ride-no-time-label-${ride.id}'),
       label: label,
       excludeSemantics: true,
-      child: _noTimeRow(ride, minText),
-    );
-  }
-
-  Widget _noTimeRow(_RideOption ride, String minText) {
-    return Row(
-      key: ValueKey('select-ride-no-time-${ride.id}'),
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: SizedBox(
-            width: 9,
-            height: 9,
-            child: CircularProgressIndicator(
-              key: ValueKey('select-ride-no-time-spinner-${ride.id}'),
-              strokeWidth: 1.6,
-              color: _v38Grey,
-              backgroundColor: const Color(0xFFC7C7CC),
-            ),
-          ),
+      child: Text(
+        label,
+        key: ValueKey('select-ride-no-time-${ride.id}'),
+        maxLines: 1,
+        softWrap: false,
+        style: _v38RowText(
+          14,
+          weight: FontWeight.w400,
+          color: _v38Grey,
+          height: 20 / 14,
         ),
-        const SizedBox(width: 3),
-        Text(
-          minText,
-          style: _v38RowText(
-            14,
-            weight: FontWeight.w400,
-            color: _v38Grey,
-            height: 20 / 14,
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -828,3 +841,14 @@ class _RenderBadgeGap extends RenderProxyBox {
     return w + math.min(_BadgeGap.gap, w);
   }
 }
+
+/// The seats number's style (line 1, after the name).
+TextStyle get _v38SeatsStyle => _v38RowText(
+  14,
+  weight: FontWeight.w500,
+  color: _v38Number,
+  height: 20 / 14,
+);
+
+/// The seat icon's room before the number: 2 padding + 15 icon + 1 gap.
+const double _seatsIconRoom = 18;
