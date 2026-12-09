@@ -80,8 +80,9 @@ void main() {
     final title = tester.widget<Text>(
       find.byKey(const ValueKey('select-ride-title-economy')).first,
     );
-    expect(title.style!.fontSize, 18);
-    expect(title.style!.fontWeight, FontWeight.w600);
+    // Owner 2026-12-09 (deliberate): 21 pt Bold (was 18 SemiBold).
+    expect(title.style!.fontSize, 21);
+    expect(title.style!.fontWeight, FontWeight.w700);
     final note = tester.widget<Text>(
       find.byKey(const ValueKey('select-ride-note-economy')).first,
     );

@@ -402,7 +402,7 @@ void main() {
       await v38Close(tester);
     });
 
-    testWidgets('price_semibold_black_test', (tester) async {
+    testWidgets('name_price_21_bold_black_test', (tester) async {
       await pumpV38(tester);
       for (final id in _tiles(tester)) {
         final roll = tester.widget<RidePriceRoll>(
@@ -413,18 +413,48 @@ void main() {
               )
               .first,
         );
-        expect(roll.style.fontWeight, FontWeight.w600);
+        expect(roll.style.fontWeight, FontWeight.w700);
         expect(roll.style.color, const Color(0xFF000000));
-        expect(roll.style.fontSize, 18);
+        expect(roll.style.fontSize, 21);
+        // The tile height is fixed: the line box stays 23 pt.
+        expect(roll.style.fontSize! * roll.style.height!, closeTo(23, 0.01));
+        final name = tester.widget<Text>(
+          find
+              .descendant(
+                of: find.byKey(const ValueKey('select-ride-list')),
+                matching: find.byKey(ValueKey('select-ride-title-$id')),
+              )
+              .first,
+        );
+        expect(name.style!.fontSize, 21);
+        expect(name.style!.fontWeight, FontWeight.w700);
         expect(roll.style.fontFamily, contains('Inter'));
       }
+      await v38Close(tester);
+    });
+
+    testWidgets('old_price_16_medium_struck_test', (tester) async {
+      await pumpV38(tester, quotes: V38DemoQuotes(discountMinor: 2900));
+      final id = _tiles(tester).first;
+      final old = tester.widget<Text>(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('select-ride-list')),
+              matching: find.byKey(ValueKey('select-ride-old-price-$id')),
+            )
+            .first,
+      );
+      expect(old.style!.fontSize, 16);
+      expect(old.style!.fontWeight, FontWeight.w500);
+      expect(old.style!.decoration, TextDecoration.lineThrough);
+      expect(old.style!.fontSize! * old.style!.height!, closeTo(20, 0.01));
       await v38Close(tester);
     });
 
     testWidgets('selected_frame_black_3pt_test', (tester) async {
       final selection = await pumpV38(tester);
       final ids = _tiles(tester);
-      final chosen = selection.selectedRideId!;
+      final chosen = selection.selectedRideId;
       final border = _cardDecoration(tester, chosen).border! as Border;
       expect(border.top.color, const Color(0xFF000000));
       expect(border.top.width, 3);

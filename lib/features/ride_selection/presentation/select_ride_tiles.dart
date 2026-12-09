@@ -451,17 +451,19 @@ extension _SelectRideTiles on _SelectRideState {
   ) {
     // CHOOSE-RIDE-REDESIGN 2: Inter; the price the same size, pure black,
     // SemiBold.
+    // Owner 2026-12-09 (choose-ride-name-price-band-sizes.png): name and
+    // price 21 pt Bold; the line box stays 23 pt so the tile height is fixed.
     final titleStyle = _v38RowText(
-      18,
-      weight: FontWeight.w600,
-      height: 23 / 18,
+      _v38NameSize,
+      weight: FontWeight.w700,
+      height: 23 / _v38NameSize,
       letterSpacing: -0.2,
     );
     final priceStyle = _v38RowText(
-      18,
-      weight: FontWeight.w600,
+      _v38NameSize,
+      weight: FontWeight.w700,
       color: _v38Price,
-      height: 23 / 18,
+      height: 23 / _v38NameSize,
       letterSpacing: -0.2,
     );
     return Column(
@@ -531,11 +533,12 @@ extension _SelectRideTiles on _SelectRideState {
                 Text(
                   _kr(price + discount),
                   key: ValueKey('select-ride-old-price-${ride.id}'),
+                  // Owner 2026-12-09: 16 pt Medium, same 20 pt line box.
                   style: _v38RowText(
-                    14,
-                    weight: FontWeight.w400,
+                    16,
+                    weight: FontWeight.w500,
                     color: _v38Grey,
-                    height: 20 / 14,
+                    height: 20 / 16,
                   ).copyWith(decoration: TextDecoration.lineThrough),
                 ),
               ),

@@ -106,3 +106,7 @@ TextStyle _v38RowText(
   height: height,
   letterSpacing: letterSpacing,
 );
+
+/// Owner 2026-12-09 (choose-ride-name-price-band-sizes.png): the ride name
+/// and the price, 21 pt Bold (was 18 SemiBold).
+const double _v38NameSize = 21;
