@@ -66,7 +66,8 @@ extension _SelectRideTiles on _SelectRideState {
                   controller: scroll,
                   padding: EdgeInsets.fromLTRB(
                     _v38Inset,
-                    2,
+                    // CHOOSE-RIDE-REDESIGN 7: room for the small title.
+                    2 + _v38SmallTitleHeight,
                     _v38Inset,
                     _footerHeight(media) + 8,
                   ),
@@ -82,6 +83,26 @@ extension _SelectRideTiles on _SelectRideState {
                       badgeSlot: index > 0,
                     );
                   },
+                ),
+              ),
+              // CHOOSE-RIDE-REDESIGN 7: "Choose a ride" over the list; it
+              // comes in with the other rides (not at the low stop, where
+              // the chosen ride sits alone on the pay line). Screen readers
+              // already hear the heading above.
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: IgnorePointer(
+                  child: FadeTransition(
+                    opacity: listReveal,
+                    child: ExcludeSemantics(
+                      child: ColoredBox(
+                        color: Colors.white,
+                        child: _smallTitle(),
+                      ),
+                    ),
+                  ),
                 ),
               ),
               // At the low stop only the chosen ride shows.
@@ -351,28 +372,38 @@ extension _SelectRideTiles on _SelectRideState {
             children: [
               AnimatedContainer(
                 key: ValueKey('select-ride-card-${ride.id}'),
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
+                // CHOOSE-RIDE-REDESIGN 8: 340 ms ease-out, no bounce; reduce
+                // motion: at once.
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : _v38FrameGlide,
+                curve: _v38FrameCurve,
                 constraints: const BoxConstraints(minHeight: 48),
                 padding: selected ? _v38ChosenPadding : _v38RowPadding,
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(_v38Radius),
                   border: Border.all(
-                    color: selected ? _v38Green : Colors.transparent,
+                    color: selected ? _v38Frame : Colors.transparent,
                     width: _v38Border,
                   ),
                 ),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  // CHOOSE-RIDE-REDESIGN 3: the car centred in the row.
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     // Owner round 2: the white car like the other ride
                     // apps, with what tells the type apart beside it.
-                    RidePicture(
-                      rideId: ride.id,
-                      glyph: ride.glyphKey,
-                      glyphIcon: ride.glyph,
-                      imageKey: ride.image,
+                    // CHOOSE-RIDE-REDESIGN 3: drawn 12 pt further left.
+                    Transform.translate(
+                      key: ValueKey('select-ride-car-${ride.id}'),
+                      offset: const Offset(-_v38CarShiftLeft, 0),
+                      child: RidePicture(
+                        rideId: ride.id,
+                        glyph: ride.glyphKey,
+                        glyphIcon: ride.glyph,
+                        imageKey: ride.image,
+                      ),
                     ),
                     const SizedBox(width: _v38PictureGap),
                     Expanded(
@@ -418,9 +449,18 @@ extension _SelectRideTiles on _SelectRideState {
     double price,
     double discount,
   ) {
-    final titleStyle = _text(
+    // CHOOSE-RIDE-REDESIGN 2: Inter; the price the same size, pure black,
+    // SemiBold.
+    final titleStyle = _v38RowText(
       18,
       weight: FontWeight.w600,
+      height: 23 / 18,
+      letterSpacing: -0.2,
+    );
+    final priceStyle = _v38RowText(
+      18,
+      weight: FontWeight.w600,
+      color: _v38Price,
       height: 23 / 18,
       letterSpacing: -0.2,
     );
@@ -430,7 +470,9 @@ extension _SelectRideTiles on _SelectRideState {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
+            // CHOOSE-RIDE-REDESIGN 2: the name, then the blue seat icon and
+            // the black number right after it.
+            Flexible(
               child: Text(
                 rideNameFor(ride.name),
                 key: ValueKey('select-ride-title-${ride.id}'),
@@ -439,6 +481,8 @@ extension _SelectRideTiles on _SelectRideState {
                 style: titleStyle,
               ),
             ),
+            _seats(ride),
+            const Spacer(),
             const SizedBox(width: 6),
             if (discount > 0) ...[
               const Padding(
@@ -473,7 +517,7 @@ extension _SelectRideTiles on _SelectRideState {
                     : _selection.quoteFailed(ride.id)
                     ? ''
                     : '…',
-                style: titleStyle,
+                style: priceStyle,
               ),
             ),
           ],
@@ -487,7 +531,7 @@ extension _SelectRideTiles on _SelectRideState {
                 Text(
                   _kr(price + discount),
                   key: ValueKey('select-ride-old-price-${ride.id}'),
-                  style: _text(
+                  style: _v38RowText(
                     14,
                     weight: FontWeight.w400,
                     color: _v38Grey,
@@ -517,7 +561,7 @@ extension _SelectRideTiles on _SelectRideState {
           key: ValueKey('select-ride-note-${ride.id}'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: _text(
+          style: _v38RowText(
             14,
             color: _v38Grey,
             weight: FontWeight.w400,
@@ -545,76 +589,61 @@ extension _SelectRideTiles on _SelectRideState {
     );
   }
 
-  /// v38: "N min • (blue person) 4" in grey, the live pickup ETA's
-  /// minutes. Owner BUSY-SPINNER (2026-12-07, "B: turning circle"): a ride
-  /// booked now with no time (busy, or no ETA yet) shows a small turning
-  /// circle in place of the number, then "min".
+  /// Line 2 (CHOOSE-RIDE-REDESIGN 2): "12:39 · 6 min" in grey (arrival
+  /// clock · pickup minutes), the scheduled time, or no time: the turning
+  /// circle + "min" (owner BUSY-SPINNER B). The seats moved to line 1.
   Widget _metaLine(_RideOption ride) {
     final time = _rowTimeFor(ride);
-    final noTime = time.none;
-    final hasTime =
-        noTime || (time.scheduled ?? '').isNotEmpty || time.minutes != null;
     return Row(
       key: ValueKey('select-ride-meta-${ride.id}'),
       children: [
         // Fable risk (320 pt, text 2.0): the parts shrink, never overflow.
-        if (noTime)
+        if (time.none)
           Flexible(
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: _noTimeMinutes(ride, busy: time.busy),
             ),
           )
-        else if (hasTime)
+        else
           Flexible(child: _timeLine(ride, time)),
-        if (hasTime)
-          Padding(
-            key: ValueKey('select-ride-meta-dot-${ride.id}'),
-            padding: const EdgeInsets.symmetric(horizontal: 5),
-            child: Text(
-              '•',
-              style: _text(12, weight: FontWeight.w400, color: _v38Dot),
-            ),
-          ),
-        // Fable a11y: spoken "4 seats", not "4".
-        Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Semantics(
-              key: ValueKey('select-ride-meta-seats-label-${ride.id}'),
-              label: context.l10n.rideSeatsSpoken(ride.seats),
-              excludeSemantics: true,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: Icon(
-                      Icons.person_rounded,
-                      key: ValueKey('select-ride-meta-person-${ride.id}'),
-                      size: 15,
-                      color: _v38Blue,
-                    ),
-                  ),
-                  Text(
-                    '${ride.seats}',
-                    key: ValueKey('select-ride-meta-seats-${ride.id}'),
-                    maxLines: 1,
-                    style: _text(
-                      14,
-                      weight: FontWeight.w400,
-                      color: _v38Number,
-                      height: 20 / 14,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
       ],
     );
   }
+
+  /// Line 1: the blue seat icon (raised ~1 pt, ~2 pt after the name) and
+  /// the number in black. Fable a11y: spoken "4 seats", not "4".
+  Widget _seats(_RideOption ride) => Padding(
+    padding: const EdgeInsets.only(left: 2, bottom: 1),
+    child: Semantics(
+      key: ValueKey('select-ride-meta-seats-label-${ride.id}'),
+      label: context.l10n.rideSeatsSpoken(ride.seats),
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.person_rounded,
+            key: ValueKey('select-ride-meta-person-${ride.id}'),
+            size: 15,
+            color: _v38Blue,
+          ),
+          const SizedBox(width: 1),
+          Text(
+            '${ride.seats}',
+            key: ValueKey('select-ride-meta-seats-${ride.id}'),
+            maxLines: 1,
+            style: _v38RowText(
+              14,
+              weight: FontWeight.w500,
+              color: _v38Number,
+              height: 20 / 14,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 
   /// The turning circle + "min" of a ride with no time (BUSY-SPINNER B).
   /// Fable fix 3: screen readers hear the admin Busy text when [busy],
@@ -656,7 +685,7 @@ extension _SelectRideTiles on _SelectRideState {
         const SizedBox(width: 3),
         Text(
           minText,
-          style: _text(
+          style: _v38RowText(
             14,
             weight: FontWeight.w400,
             color: _v38Grey,

@@ -61,6 +61,11 @@ import 'package:movera_rider/features/ride_selection/application/live_eta_poller
 import 'package:movera_rider/features/ride_selection/domain/live_pickup_eta.dart';
 import 'package:movera_rider/features/ride_selection/domain/nearby_car.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
+// CHOOSE-RIDE-REDESIGN R-4: the new top bar, address and pay row widgets.
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:movera_rider/features/ride_selection/presentation/ride_profile_switch.dart';
+import 'package:movera_rider/features/ride_selection/presentation/top_bar_address.dart';
+import 'package:movera_rider/features/ride_selection/presentation/top_bar_metro.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_fit_scheduler.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_map_owner.dart';
@@ -269,7 +274,8 @@ class _SelectRideState extends State<SelectRide>
   static const Color _accent = Color(0xFF2D5878);
   static const Color _accentSoft = Color(0xFFEAF2F8);
 
-  static const Color _cta = Color(0xFF11181D);
+  // CHOOSE-RIDE-REDESIGN 6: the Select button, pure black.
+  static const Color _cta = Color(0xFF000000);
 
   /// Owner round 2: the chosen ride's strong outline.
   // Kept (Rule 21): v38 draws the chosen outline in _v38Green.
@@ -672,7 +678,8 @@ class _SelectRideState extends State<SelectRide>
     'child_seat',
   };
 
-  static const double _rowHeight = 78;
+  // CHOOSE-RIDE-REDESIGN 2: today x 1.12 (78 -> 87.4, rounded).
+  static const double _rowHeight = 87;
 
   /// The sheet's fixed top: the handle (22), the promotion line or the
   /// title, and the line under them.
