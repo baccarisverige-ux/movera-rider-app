@@ -85,7 +85,9 @@ void main() {
       // Types the admin adds later: by their glyph.
       expect(RidePicture.extraFor('green', 'bolt'), RideExtra.charger);
       expect(RidePicture.extraFor('airport', 'plane'), RideExtra.icon);
-      expect(RidePicture.extraFor('wheelchair', 'wheelchair'), RideExtra.icon);
+      // NEW-CATEGORIES (plan/NEWCAT-STEPS-S1.md E): the v38 wheelchair photo
+      // tells the type; nothing beside it (was RideExtra.icon).
+      expect(RidePicture.extraFor('wheelchair', 'wheelchair'), RideExtra.none);
       expect(RidePicture.extraFor('new_type', null), RideExtra.none);
     });
 

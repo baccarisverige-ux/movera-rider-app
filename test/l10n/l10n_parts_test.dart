@@ -140,18 +140,20 @@ void main() {
     // topBarPickupAt, topBarPickup, topBarDropoff, rideRowArrivalAndMinutes,
     // payInCarSubline, rideProfilePersonal, rideProfileBusiness (ride area);
     // en dropoffAround "Dropoff" -> "Drop-off".
+    // NEW-CATEGORIES (ASSETS-1): + ride_signs area (rideSignSeatLabel,
+    // rideSignPawLabel, rideSignBoltLabel: spoken labels of the v39 car signs).
     const before = {
       'en': (
-        '0c5fe49336c07280b3f8c20bcad7e4655f6541fe4b8c08c91bb49e4fc25964f8',
-        2727,
+        'e651d354025e5a450dc511085f2d8fc74b6d193705358fc95e97b70fdb7ee64d',
+        2733,
       ),
       'fr': (
-        'd6d82c97a7d8759ef09544d06df0cc5d7e1b4956b2f111cc907004ff84b06a2e',
-        2020,
+        '99b88deecc627e4d0a65a665eb51445b165bd8cb4548075433fe6de40d74c61a',
+        2023,
       ),
       'sv': (
-        '93ea3547965c2693b94bffcc4369fe692afb11fcd90a2637c7438c55f3a4ff4d',
-        2020,
+        '093addadf4c18722a0fa252890a322bf4bd147dd95d03c67fbf4938901da3850',
+        2023,
       ),
     };
     for (final lang in _langs) {

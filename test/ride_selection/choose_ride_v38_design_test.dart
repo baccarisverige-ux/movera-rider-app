@@ -142,7 +142,8 @@ void main() {
       RidePicture.v38AssetFor('premium_electric'),
       '$dir/car_premium.webp',
     );
-    expect(RidePicture.extraFor('premium_electric', null), RideExtra.priority);
+    // NEW-CATEGORIES (v36): Premium Electric's black lightning sign.
+    expect(RidePicture.extraFor('premium_electric', null), RideExtra.bolt);
     expect(RidePicture.v38AssetFor('women_for_women'), '$dir/car_women.webp');
     expect(RidePicture.v38AssetFor('wheelchair'), '$dir/car_wheelchair.webp');
     expect(RidePicture.v38AssetFor('courier'), '$dir/car_courier.webp');
