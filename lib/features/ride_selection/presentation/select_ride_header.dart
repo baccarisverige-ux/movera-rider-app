@@ -271,6 +271,9 @@ extension _SelectRideHeader on _SelectRideState {
 
   /// CHOOSE-RIDE-REDESIGN 7: "Choose a ride" small (15 pt w600), centred,
   /// with a 1 pt line under it.
+  // Kept (Rule 21): exact-v2 draws the title in the sheet's header
+  // ([_sheetTitle]).
+  // ignore: unused_element
   Widget _smallTitle() => Semantics(
     header: true,
     child: Container(

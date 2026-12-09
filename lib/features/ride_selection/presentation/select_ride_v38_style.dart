@@ -35,22 +35,28 @@ const Color _v38Price = Color(0xFF000000);
 const Color _v38PillFill = Color(0xFFF3F4F5);
 const Color _v38PillInk = Color(0xFF12201C);
 
-/// The cards' inset from the screen edge and their corner.
-const double _v38Inset = 16;
-const double _v38Radius = 12;
+/// The cards' inset from the screen edge and their corner (exact-v2
+/// mockup, choose-ride-sheet-exact-v2-black-badge.png: frame x 17..385,
+/// radius 13).
+const double _v38Inset = 17;
+const double _v38Radius = 13;
 
 /// CHOOSE-RIDE-REDESIGN 4b: the frame is 3 pt (was 2); the paddings
 /// subtract it, so the content does not move.
-const double _v38Border = 3;
+// Exact-v2 mockup: 2.6 pt.
+const double _v38Border = 2.6;
 
 /// CHOOSE-RIDE-REDESIGN 2: rows are today x 1.12 (78 -> 87.4, rounded to
 /// [_SelectRideState._rowHeight] 87); the extra 9 pt goes to the vertical
 /// paddings (4.5 each) so the content stays centred and heights stay whole.
+// Kept (Rule 21): the exact-v2 rows set their padding directly.
+// ignore: unused_element
 const double _v38RowExtra = (_SelectRideState._rowHeight - 78) / 2;
 
 /// CHOOSE-RIDE-REDESIGN 3: the car is drawn 12 pt (about 2 mm) further left
 /// (paint only; the text column keeps its place).
-const double _v38CarShiftLeft = 12;
+/// Exact-v2: the picture box places the car at x 30..89 by itself.
+const double _v38CarShiftLeft = 0;
 
 /// CHOOSE-RIDE-REDESIGN 8: the frame glides to the new row.
 const Duration _v38FrameGlide = Duration(milliseconds: 340);
@@ -58,20 +64,29 @@ const Curve _v38FrameCurve = Curves.easeOut;
 
 /// Card padding: the chosen card 16/10, the other rows 12/10, the vertical
 /// part grown so the row is x 1.12 (CHOOSE-RIDE-REDESIGN 2).
-const double _v38ChosenVertical = 16 + _v38RowExtra;
-const double _v38RowVertical = 12 + _v38RowExtra;
-const EdgeInsets _v38ChosenPadding = EdgeInsets.symmetric(
-  vertical: _v38ChosenVertical - _v38Border,
-  horizontal: 10 - _v38Border,
+/// Exact-v2 mockup: every row 17 above and below its texts (26 + 26 pt
+/// lines: a row with no description 86, with one 103; the frame lies
+/// inside), 10 on the left, 16 on the right (the price's right edge at
+/// x 369).
+const double _v38ChosenVertical = 17;
+const double _v38RowVertical = 17;
+const EdgeInsets _v38ChosenPadding = EdgeInsets.fromLTRB(
+  10 - _v38Border,
+  _v38ChosenVertical - _v38Border,
+  16 - _v38Border,
+  _v38ChosenVertical - _v38Border,
 );
-const EdgeInsets _v38RowPadding = EdgeInsets.symmetric(
-  vertical: _v38RowVertical - _v38Border,
-  horizontal: 10 - _v38Border,
+const EdgeInsets _v38RowPadding = EdgeInsets.fromLTRB(
+  10 - _v38Border,
+  _v38RowVertical - 2 - _v38Border,
+  16 - _v38Border,
+  _v38RowVertical - _v38Border,
 );
 
 /// The gap between the picture and the text column (CHOOSE-RIDE-REDESIGN 2:
 /// about 1 mm smaller, 10 -> 7).
-const double _v38PictureGap = 7;
+/// Exact-v2: 12, so the text column starts at x 104.
+const double _v38PictureGap = 12;
 
 /// Where the text column starts inside a row (the divider starts there).
 const double _v38TextLeft = 10 + RidePicture.width + _v38PictureGap;
@@ -82,15 +97,30 @@ const double _v38TopBarAddressSize = 18;
 const double _v38TopBarAddressMinSize = 16;
 
 /// CHOOSE-RIDE-REDESIGN 7: the small "Choose a ride" title row: 15 pt x 1.2
-/// + the 1 pt line. Kept at 19 so the first card still starts under the
-/// handle's 44 pt touch layer (Fable B: no dead strip) and the second card
-/// stays whole at MIDDLE on 320 x 568.
+/// + the 1 pt line.
+// Kept (Rule 21): exact-v2 puts the title in the sheet's fixed header.
+// ignore: unused_element
 const double _v38SmallTitleHeight = 19;
+
+/// Exact-v2 mockup: the sheet's fixed header is the grabber row (22) and
+/// the "Choose a ride" title block (38 + the 1 pt line): the line lies 60
+/// under the sheet's top; the list starts 18 under it.
+const double _v38TitleBlock = 39;
+const double _v38ListTop = 18;
+
+/// Exact-v2: one row with a description, top to top (rows carry no
+/// dividers).
+const double _v38RowPitch = 101;
 
 /// CHOOSE-RIDE-REDESIGN 6: the Schedule button, a light grey square with
 /// the solar calendar at 29 pt.
-const Color _v38ScheduleFill = Color(0xFFF1F2F4);
-const double _v38ScheduleIcon = 29;
+// Exact-v2 mockup: #F2F2F2.
+const Color _v38ScheduleFill = Color(0xFFF2F2F2);
+
+/// Exact-v2 mockup: the pay row's light blue card.
+const Color _v38PayTint = Color(0xFFEEF2FC);
+// Exact-v2: 22 pt in a 55 x 55 square.
+const double _v38ScheduleIcon = 22;
 
 /// CHOOSE-RIDE-REDESIGN 2: one font on the ride rows, Inter.
 TextStyle _v38RowText(
@@ -107,6 +137,6 @@ TextStyle _v38RowText(
   letterSpacing: letterSpacing,
 );
 
-/// Owner 2026-12-09 (choose-ride-name-price-band-sizes.png): the ride name
-/// and the price, 21 pt Bold (was 18 SemiBold).
-const double _v38NameSize = 21;
+/// Exact-v2 mockup (owner, after TestFlight 92): the ride name 18 Medium
+/// and the price 18 Regular, both black (was 21 Bold).
+const double _v38NameSize = 18;

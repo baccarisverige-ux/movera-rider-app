@@ -17,7 +17,8 @@ extension _SelectRideFooter on _SelectRideState {
     final selected = _selectedRideOrNull;
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(16, 6, 16, 12 + bottomInset),
+      // Exact-v2 mockup: 7 above the pay row, 6 under the button.
+      padding: EdgeInsets.fromLTRB(16, 7, 16, 6 + bottomInset),
       decoration: BoxDecoration(
         color: Colors.white,
         border: const Border(top: BorderSide(color: _SelectRideState._line)),
@@ -56,20 +57,21 @@ extension _SelectRideFooter on _SelectRideState {
               ),
             ),
           _paymentButton(),
-          const SizedBox(height: 6),
+          const SizedBox(height: 10),
           Row(
             children: [
               Expanded(
                 child: Material(
                   // CHOOSE-RIDE-REDESIGN 6: pure black.
                   color: _SelectRideState._cta,
-                  borderRadius: BorderRadius.circular(18),
+                  // Exact-v2 mockup: 55 tall, radius 7 (x 16..322).
+                  borderRadius: BorderRadius.circular(7),
                   child: InkWell(
                     key: const ValueKey('select-ride-book'),
                     onTap: _bookingInFlight ? null : _book,
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(7),
                     child: SizedBox(
-                      height: 54,
+                      height: 55,
                       // CHOOSE-RIDE-REDESIGN 6: the text follows the ride
                       // with a plain 200 ms fade.
                       child: Center(
@@ -86,12 +88,11 @@ extension _SelectRideFooter on _SelectRideState {
                                   ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            // v38: 19 pt semibold.
-                            style: _text(
+                            // Exact-v2 mockup: 19 pt Medium.
+                            style: _v38RowText(
                               19,
-                              weight: FontWeight.w600,
+                              weight: FontWeight.w500,
                               color: Colors.white,
-                              letterSpacing: -0.2,
                             ),
                           ),
                         ),
@@ -100,7 +101,7 @@ extension _SelectRideFooter on _SelectRideState {
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               // UI-5: the icon-only button has a name for screen readers.
               Semantics(
                 button: true,
@@ -110,14 +111,15 @@ extension _SelectRideFooter on _SelectRideState {
                 child: Material(
                   key: const ValueKey('select-ride-book-later-square'),
                   color: _v38ScheduleFill,
-                  borderRadius: BorderRadius.circular(18),
+                  // Exact-v2 mockup: 55 x 55, radius 7 (x 330..386).
+                  borderRadius: BorderRadius.circular(7),
                   child: InkWell(
                     key: const ValueKey('select-ride-book-later'),
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(7),
                     onTap: _showBookingPicker,
                     child: SizedBox(
-                      width: 54,
-                      height: 54,
+                      width: 55,
+                      height: 55,
                       child: Center(
                         child: ExcludeSemantics(
                           child: SvgPicture.asset(

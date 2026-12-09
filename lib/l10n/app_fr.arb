@@ -1419,6 +1419,7 @@
   "topBarPickup": "Prise en charge",
   "topBarDropoff": "Destination",
   "rideRowArrivalAndMinutes": "{arrival} · {minutes} min",
+  "rideMoreOptions": "Plus d'options",
   "payInCarSubline": "En espèces, par carte ou portefeuille numérique",
   "rideProfilePersonal": "Personnel",
   "rideProfileBusiness": "Professionnel",

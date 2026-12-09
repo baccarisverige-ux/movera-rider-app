@@ -64,9 +64,11 @@ class RidePicture extends StatelessWidget {
       v38ById[rideId] ?? v38ById[imageKey] ?? v38Neutral;
 
   /// v38: the car (and its badge) drawn at 0.84.
-  static const double v38Scale = 0.84;
+  /// Exact-v2 mockup: the car 59 pt wide (68 x 0.868), centred in a 65 pt
+  /// box (x 30..89 in the row).
+  static const double v38Scale = 59 / 68;
 
-  static const double width = 90;
+  static const double width = 65;
   static const double height = 46;
 
   /// Types drawn as the van.

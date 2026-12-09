@@ -7,7 +7,9 @@ import 'package:movera_rider/l10n/l10n.dart';
 
 /// The strip of map above the fully opened sheet, under the status bar.
 // RIDER-CHOOSE-RIDE-V38: 108 (was 52): FULL = H - status bar - 108 (704 at 402x874).
-const double selectRideFullTopGap = 108;
+/// Exact-v2 mockup (owner, after TestFlight 92): fully up, the sheet's
+/// top is 4 pt above the safe area's top (58 on a 402 x 874 iPhone).
+const double selectRideFullTopGap = -4;
 
 /// The expanded ride sheet's height. D-009 kept a third of the map above it;
 /// owner round 2 asked for it near the top instead, with the address bar

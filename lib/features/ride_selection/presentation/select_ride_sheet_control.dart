@@ -60,13 +60,17 @@ extension _SelectRideSheetControl on _SelectRideState {
 
   // RIDER-CHOOSE-RIDE-V38: 131 (was 134), the v38 footer's height.
   // Fable risk: never less than the footer as measured (large text).
+  // Exact-v2 mockup: 142 (line 1, 7, pay row 63, 10, button 55, 6) + the
+  // safe area (176 on a 402 x 874 iPhone).
   double _footerHeight(MediaQueryData media) =>
-      math.max(131 + media.padding.bottom, _footerMeasured ?? 0);
+      math.max(142 + media.padding.bottom, _footerMeasured ?? 0);
 
   // Owner v38 (IMG_9651): the 22 pt handle row only (its 44 pt touch area overlaps); "Try again" (R1) sits in
   // the handle row at the right, so the sheet never changes height for it
   // or for the promo (Fable C).
-  double _headerHeight() => _SelectRideState._handleHeight;
+  // Exact-v2 mockup: + the "Choose a ride" title block (its line 60 under
+  // the sheet's top).
+  double _headerHeight() => _SelectRideState._handleHeight + _v38TitleBlock;
 
   /// Low stop: only the chosen ride above the payment block.
   double _minSheet(MediaQueryData media) =>
@@ -76,9 +80,11 @@ extension _SelectRideSheetControl on _SelectRideState {
               // above the footer. Fable F: the card as measured (a debt or
               // fee line, large text), until then the plain card (the old
               // row + 2 lines, padding 16/10: 78 + 17).
-              2 +
-              (_lowCardHeight ?? _SelectRideState._rowHeight + 17) +
-              12 +
+              // Exact-v2 mockup: the list's 18 pt top, the LOW card (86, no
+              // description) and 15 above the footer: 517 on 402 x 874.
+              _v38ListTop +
+              (_lowCardHeight ?? _SelectRideState._rowHeight - 1) +
+              15 +
               _footerHeight(media))
           // Fable risk (320x568, text 2.0): the LOW card stays whole; the
           // map keeps a strip above it.
@@ -102,8 +108,9 @@ extension _SelectRideSheetControl on _SelectRideState {
 
   /// Middle stop: about three short rows.
   double _midSheet(MediaQueryData media) => math.min(
-    // v38: -4 keeps MIDDLE at 470 (402x874) with the 44 pt handle.
-    _minSheet(media) + _SelectRideState._rowHeight * 2 - 4,
+    // Exact-v2 mockup: two more rows with their descriptions (+205: the
+    // sheet's top at 312 on 402 x 874).
+    _minSheet(media) + _v38RowPitch * 2 + 3,
     _maxSheet(media) - 60,
   );
 

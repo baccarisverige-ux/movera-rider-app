@@ -1425,6 +1425,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'topBarPickup': l.topBarPickup,
   'topBarDropoff': l.topBarDropoff,
   'rideRowArrivalAndMinutes': l.rideRowArrivalAndMinutes('<arrival>', 37),
+  'rideMoreOptions': l.rideMoreOptions,
   'payInCarSubline': l.payInCarSubline,
   'rideProfilePersonal': l.rideProfilePersonal,
   'rideProfileBusiness': l.rideProfileBusiness,
@@ -5193,6 +5194,8 @@ class _Exhaustive implements AppLocalizations {
   String get topBarDropoff => '';
   @override
   String rideRowArrivalAndMinutes(String arrival, int minutes) => '';
+  @override
+  String get rideMoreOptions => '';
   @override
   String get payInCarSubline => '';
   @override

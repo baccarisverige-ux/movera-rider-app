@@ -265,6 +265,7 @@
   "topBarPickup": "Upphämtning",
   "topBarDropoff": "Avlämning",
   "rideRowArrivalAndMinutes": "{arrival} · {minutes} min",
+  "rideMoreOptions": "Fler alternativ",
   "payInCarSubline": "Med kontant, kort eller digital plånbok",
   "rideProfilePersonal": "Privat",
   "rideProfileBusiness": "Företag"

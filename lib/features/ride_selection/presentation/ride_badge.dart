@@ -38,6 +38,9 @@ class RideBadge extends StatefulWidget {
   final Color tileColour;
 
   static const double height = 20;
+
+  /// Exact-v2 mockup: the frame-edge badge is 15 pt tall, fully rounded.
+  static const double edgeHeight = 15;
   static const hold = Duration(milliseconds: 1600);
   static const close = Duration(milliseconds: 450);
 
@@ -110,7 +113,7 @@ class _RideBadgeState extends State<RideBadge>
     final outline = badgeNeedsOutline(widget.colour, tile: widget.tileColour);
     final radius = switch (widget.variant) {
       RideBadgeVariant.pill => RideBadge.height / 2,
-      RideBadgeVariant.edge => 6.0,
+      RideBadgeVariant.edge => RideBadge.edgeHeight / 2,
     };
     final body = DecoratedBox(
       key: const ValueKey('ride-badge-body'),
@@ -147,7 +150,9 @@ class _RideBadgeState extends State<RideBadge>
       label: widget.word,
       child: ExcludeSemantics(
         child: SizedBox(
-          height: RideBadge.height,
+          height: widget.variant == RideBadgeVariant.edge
+              ? RideBadge.edgeHeight
+              : RideBadge.height,
           child: ClipRect(
             child: AnimatedBuilder(
               animation: _open,

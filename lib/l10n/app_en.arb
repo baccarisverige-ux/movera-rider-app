@@ -3717,6 +3717,8 @@
   "@topBarDropoff": {"description": "CHOOSE-RIDE-REDESIGN R-4 (plan 4/7): label only for the drop-off, top bar and map label when the sheet is down. Same words as schedDropoff."},
   "rideRowArrivalAndMinutes": "{arrival} · {minutes} min",
   "@rideRowArrivalAndMinutes": {"description": "CHOOSE-RIDE-REDESIGN R-4 (plan 2): line 2 of a Choose a ride row, e.g. \"12:39 · 6 min\" (arrival clock · pickup minutes).", "placeholders": {"arrival": {"type": "String"}, "minutes": {"type": "int"}}},
+  "rideMoreOptions": "More options",
+  "@rideMoreOptions": {"description": "Choose a ride, exact-v2 mockup (owner after TestFlight 92): the heading before the second group of rides in the list."},
   "payInCarSubline": "With cash, card or digital wallet",
   "@payInCarSubline": {"description": "CHOOSE-RIDE-REDESIGN R-4 (plan 5): line under \"Pay in car\" on the Choose a ride pay row. // Q4 owner wording (sv/fr to confirm)."},
   "rideProfilePersonal": "Personal",

@@ -193,23 +193,23 @@ extension _SelectRideTileLines on _SelectRideState {
   /// (14 pt regular black). Tap keeps today's action (the pay sheet).
   Widget _payInCarRowC() {
     final l10n = context.l10n;
+    // Exact-v2 mockup: a light blue card, 63 tall, radius 13, the switch
+    // 12 in; "Pay in car" 17, the sub-line 15 grey.
     return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
+      color: _v38PayTint,
+      borderRadius: BorderRadius.circular(13),
       child: InkWell(
         key: const ValueKey('select-ride-payment'),
         // rider-u189: Set pickup changes the method of a booking under way.
         onTap: _bookingInFlight ? null : _showPaymentPicker,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(13),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 52),
-          // The row keeps today's 52 pt (the footer's 131 the stops and the
-          // camera count on): 14.4 + 19.2 + 16.8 = 50.4.
+          constraints: const BoxConstraints(minHeight: 63),
           child: Padding(
-            padding: EdgeInsets.zero,
+            padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
               children: [
-                const SizedBox(width: 4),
+                const SizedBox(width: 12),
                 RideProfileSwitch(
                   business: false,
                   showBusiness: AppScope.instance.flags.businessProfile,
@@ -238,8 +238,8 @@ extension _SelectRideTileLines on _SelectRideState {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: _v38RowText(
-                          16,
-                          weight: FontWeight.w500,
+                          17,
+                          weight: FontWeight.w400,
                           height: 1.2,
                         ),
                       ),
@@ -249,7 +249,7 @@ extension _SelectRideTileLines on _SelectRideState {
                         key: const ValueKey('select-ride-pay-subline'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: _v38RowText(14, height: 1.2),
+                        style: _v38RowText(15, color: _v38Grey, height: 1.2),
                       ),
                     ],
                   ),
@@ -259,7 +259,7 @@ extension _SelectRideTileLines on _SelectRideState {
                   color: _SelectRideState._ink,
                   size: 22,
                 ),
-                const SizedBox(width: 2),
+                const SizedBox(width: 12),
               ],
             ),
           ),
@@ -334,12 +334,12 @@ extension _SelectRideTileLines on _SelectRideState {
   /// pickup minutes, CHOOSE-RIDE-REDESIGN 2), or the scheduled pickup
   /// time; screen readers hear plain words.
   Widget _timeLine(_RideOption ride, _RowTime time) {
-    // RIDER-CHOOSE-RIDE-V38 step 2: the meta line's 14 pt grey.
+    // Exact-v2 mockup: line 2 is 16 pt Regular BLACK on a 22 pt line.
     final style = _v38RowText(
-      14,
-      color: _v38Grey,
+      16,
+      color: _v38Price,
       weight: FontWeight.w400,
-      height: 20 / 14,
+      height: _v38LineBox / 16,
     );
     final pickup = time.minutes;
     if (pickup == null) {
