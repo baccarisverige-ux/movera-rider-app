@@ -124,34 +124,31 @@ extension _SelectRideHeader on _SelectRideState {
   );
 
   /// The top bar's small pickup line, from the SELECTED row's time only
-  /// (plan section 4; owner 2026-12-09: no time in the row = no time here).
+  /// (plan section 4; owner 2026-12-09: no time in the row = no time here,
+  /// in the top bar and on the map: label only).
+  /// CHOOSE-RIDE-REDESIGN R-3b: read from the same labels the map's
+  /// [SelectRideRouteLabelsScope] carries (built in [_syncTimePins] each
+  /// build), so the top bar and the pins can never disagree.
   /// The part after " · " is green ("in 5 min").
   ({String label, String? rest, bool green}) _topBarPickupLine() {
-    final l10n = context.l10n;
-    final ride = _selectedRideOrNull;
-    final time = ride == null ? null : _rowTimeFor(ride);
-    final String text;
-    if (time?.minutes case final minutes?) {
-      text = l10n.topBarPickupIn(minutes);
-    } else if (_scheduledPickup case final at? when time?.scheduled != null) {
-      text = l10n.topBarPickupAt(clockTime(at));
-    } else {
-      return (label: l10n.topBarPickup, rest: null, green: false);
+    final labels = _r5.labels;
+    if (labels == null) {
+      return (label: context.l10n.topBarPickup, rest: null, green: false);
     }
-    return _splitLine(text, green: time?.minutes != null);
+    final ride = _selectedRideOrNull;
+    final live = ride != null && _rowTimeFor(ride).minutes != null;
+    return _splitLine(labels.topBarPickup, green: live);
   }
 
   /// "Drop-off · arrive in M min": M = the selected row's pickup minutes +
-  /// the server's trip minutes; label only when either is missing.
+  /// the server's trip minutes; label only when either is missing. Same
+  /// source as the pickup line ([SelectRideRouteLabelsScope]'s labels).
   ({String label, String? rest, bool green}) _topBarDropoffLine() {
-    final l10n = context.l10n;
-    final ride = _selectedRideOrNull;
-    final pickup = ride == null ? null : _rowTimeFor(ride).minutes;
-    final trip = ride == null ? null : _serverTripMinutes(ride.id);
-    if (pickup == null || trip == null) {
-      return (label: l10n.topBarDropoff, rest: null, green: false);
+    final labels = _r5.labels;
+    if (labels == null) {
+      return (label: context.l10n.topBarDropoff, rest: null, green: false);
     }
-    return _splitLine(l10n.topBarDropoffArriveIn(pickup + trip), green: false);
+    return _splitLine(labels.topBarDropoff, green: false);
   }
 
   ({String label, String? rest, bool green}) _splitLine(

@@ -57,6 +57,11 @@ void main() {
       quotes: R5Quotes(fallbackEta: 5),
     );
     await v38JumpTo(tester, 'full');
+    // CHOOSE-RIDE-REDESIGN R-3b: R-4's taller rows (96 pt) leave the
+    // first cut row only 8 pt above the pay line; scroll 40 pt so one
+    // clearly straddles it (deliberate fixture update).
+    _list(tester).jumpTo(40);
+    await v38Frames(tester, 2);
     final footerTop = _footerTop(tester);
     // The first ride whose top shows above the pay line but whose bottom
     // is under it.
