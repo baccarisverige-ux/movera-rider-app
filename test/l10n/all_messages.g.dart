@@ -1536,6 +1536,9 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rcRecordingUnsupported': l.rcRecordingUnsupported,
   'rcAllowMicrophone': l.rcAllowMicrophone,
   'rcRecordingStartFailed': l.rcRecordingStartFailed,
+  'rideSignSeatLabel': l.rideSignSeatLabel,
+  'rideSignPawLabel': l.rideSignPawLabel,
+  'rideSignBoltLabel': l.rideSignBoltLabel,
   'shareTrip': l.shareTrip,
   'safetyKit': l.safetyKit,
   'safetyKitRecording': l.safetyKitRecording,
@@ -5415,6 +5418,12 @@ class _Exhaustive implements AppLocalizations {
   String get rcAllowMicrophone => '';
   @override
   String get rcRecordingStartFailed => '';
+  @override
+  String get rideSignSeatLabel => '';
+  @override
+  String get rideSignPawLabel => '';
+  @override
+  String get rideSignBoltLabel => '';
   @override
   String get shareTrip => '';
   @override

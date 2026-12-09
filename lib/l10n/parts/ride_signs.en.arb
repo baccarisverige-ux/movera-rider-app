@@ -1,0 +1,14 @@
+{
+  "rideSignSeatLabel": "Booster seat for children",
+  "@rideSignSeatLabel": {
+    "description": "NEW-CATEGORIES (plan/NEWCAT-STEPS-S1.md I.5): screen-reader label of the small black seat sign on the Booster seat car (assets/images/rides/v39/sign_seat.png)."
+  },
+  "rideSignPawLabel": "Pets welcome",
+  "@rideSignPawLabel": {
+    "description": "NEW-CATEGORIES: screen-reader label of the small black paw sign on the Pet car (assets/images/rides/v39/sign_paw.png)."
+  },
+  "rideSignBoltLabel": "Electric car",
+  "@rideSignBoltLabel": {
+    "description": "NEW-CATEGORIES: screen-reader label of the small black lightning sign on the Premium Electric car (assets/images/rides/v39/sign_bolt.png)."
+  }
+}
