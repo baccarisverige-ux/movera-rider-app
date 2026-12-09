@@ -361,31 +361,56 @@ extension _SelectRideTileLines on _SelectRideState {
       // the minutes as their own text (the live ETA changes only it);
       // "6 min" alone when the trip time is not known (never a made-up
       // clock).
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (_clockPrefix(arrival, pickup) case final prefix?)
-            // Narrow screens, large text: the clock gives way first, the
-            // minutes stay whole.
-            Flexible(
-              child: Text(
-                prefix,
-                key: ValueKey('select-ride-arrival-${ride.id}'),
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.clip,
-                style: style,
-              ),
-            ),
-          Text(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final minutes = Text(
             l10n.durMin('$pickup'),
             key: ValueKey('select-ride-minutes-${ride.id}'),
             maxLines: 1,
+            softWrap: false,
             style: style,
-          ),
-        ],
+          );
+          final prefix = _clockPrefix(arrival, pickup);
+          // Narrow screens, large text: the clock goes first; the minutes
+          // then shrink, never cut and never past the row.
+          final fits =
+              prefix != null &&
+              _lineWidth('$prefix${l10n.durMin('$pickup')}', style) <=
+                  constraints.maxWidth;
+          return FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (fits)
+                  Text(
+                    prefix,
+                    key: ValueKey('select-ride-arrival-${ride.id}'),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: style,
+                  ),
+                minutes,
+              ],
+            ),
+          );
+        },
       ),
     );
+  }
+
+  /// The laid-out width of [text] at [style] on one line.
+  double _lineWidth(String text, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      maxLines: 1,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
   }
 
   /// "12:39 · " of "12:39 · 6 min" (rideRowArrivalAndMinutes without its

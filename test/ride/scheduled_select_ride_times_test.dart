@@ -86,12 +86,18 @@ void main() {
     final selection = RideSelectionController(quotes: _ImmediateQuotes());
     addTearDown(selection.dispose);
     await open(tester, selection);
-    // RIDER-CHOOSE-RIDE-V38 (owner 2026-12-07: "Time color is bad put time
-    // first"): the row shows plain "8 min" and no clock (the arrival clock
-    // is on the map pin).
-    expect(find.textContaining(RegExp(r'^\d\d:\d\d$')), findsNothing);
-    expect(find.textContaining(RegExp(r'^\d+ min$')), findsWidgets);
-    expect(find.textContaining('Pickup '), findsNothing);
+    // CHOOSE-RIDE-REDESIGN 2 (deliberate update; was RIDER-CHOOSE-RIDE-V38
+    // plain "8 min"): the row shows "12:39 · 8 min" (arrival clock, then the
+    // minutes), never the scheduled "Pickup 06:55" line. The top bar's
+    // "Pickup · in 8 min" is outside the list.
+    final list = find.byKey(const ValueKey('select-ride-list'));
+    Finder inList(Finder f) => find.descendant(of: list, matching: f);
+    expect(
+      inList(find.textContaining(RegExp(r'^\d\d:\d\d · $'))),
+      findsWidgets,
+    );
+    expect(inList(find.textContaining(RegExp(r'^\d+ min$'))), findsWidgets);
+    expect(inList(find.textContaining('Pickup ')), findsNothing);
   });
 
   // route-eta-2026-12-01 (Fable review): no server pickup time = no "N min"
