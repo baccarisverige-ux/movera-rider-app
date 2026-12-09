@@ -66,6 +66,7 @@ Future<RideSelectionController> pumpV38(
   bool settle = true,
   QuoteRepository? quotes,
   Animation<double>? split,
+  FeatureFlags? flags,
 }) async {
   debugDefaultTargetPlatformOverride = TargetPlatform.linux;
   tester.view.physicalSize = size;
@@ -81,7 +82,7 @@ Future<RideSelectionController> pumpV38(
       cache: MemoryRideCatalogCache(),
     ),
     quotes: quotes ?? CatalogQuoteRepository(),
-    flags: FeatureFlags(),
+    flags: flags ?? FeatureFlags(),
   );
   addTearDown(selection.dispose);
   AppScope.instance.promotion.value = promotion ? v38Promotion : null;
