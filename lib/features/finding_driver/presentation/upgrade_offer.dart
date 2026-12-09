@@ -667,13 +667,10 @@ String upgradeCategoryName(String id) => rideNameFor(switch (id) {
   'electric' => 'Electric',
   'pet' => 'Movera Pet',
   'child_seat' => 'Kids seat',
-  // NEW-CATEGORIES (plan/NEWCAT-STEPS-S1.md G): the new rows' English
-  // names; any other id the admin adds reads as words, never as a raw key.
+  // NEW-CATEGORIES (plan/NEWCAT-STEPS-S1.md G): Wheelchair is translated;
+  // any other id the admin adds (premium_electric, courier...) reads as
+  // words, never as a raw key.
   'wheelchair' => 'Wheelchair',
-  'premium_electric' => 'Premium Electric',
-  'women_for_women' => 'Women for women',
-  'courier' => 'Courier',
-  'transport' => 'Transport',
   _ => _idAsWords(id),
 });
 

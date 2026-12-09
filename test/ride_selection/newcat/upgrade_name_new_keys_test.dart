@@ -7,7 +7,7 @@ import 'package:movera_rider/l10n/l10n.dart';
 void main() {
   test('new rows and unknown keys read as words', () {
     L10n.use('en');
-    expect(upgradeCategoryName('premium_electric'), 'Premium Electric');
+    expect(upgradeCategoryName('premium_electric'), 'Premium electric');
     expect(upgradeCategoryName('women_for_women'), 'Women for women');
     expect(upgradeCategoryName('courier'), 'Courier');
     expect(upgradeCategoryName('transport'), 'Transport');
