@@ -302,6 +302,9 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
   // CHOOSE-MAP-KEYBOARD-DOWN-ONLY (Fable): the Choose on map bar takes taps
   // only once the keyboard inset has been 0 for a whole frame.
   bool _mapBarArmed = false;
+  // Last keyboard inset seen and whether it is falling (keyboard closing).
+  double _mapBarLastInset = 0;
+  bool _mapBarClosing = false;
 
   /// The rider reordered the route with a swap: the price must be quoted
   /// again, so the bottom button is offered even where it usually is not.

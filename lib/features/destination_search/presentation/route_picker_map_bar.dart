@@ -5,21 +5,34 @@ part of 'route_picker_page.dart';
 /// "Choose on map" bar at all. Keyboard down, a white square bar sits at the
 /// bottom (white through the safe area) with a thin light line on top. It
 /// opens the same Choose on map as the pin, for the field that has focus.
-/// (Replaces #759/#764: the grey bar that rode on the keyboard.)
+/// (Replaces #759/#764: the grey bar that rode on the keyboard.) Owner
+/// 2026-12-09: it comes up with the keyboard as it closes (see below).
 extension _RoutePickerMapBar on _RoutePickerPageState {
   static const Color _barInk = Color(0xFF000000);
   static const Color _barLine = Color(0xFFECEEF1);
   static const double _barHeight = 52;
 
-  /// Shown only while the keyboard is fully down (any frame of its
-  /// animation hides it).
-  bool _mapBarShown() => MediaQuery.viewInsetsOf(context).bottom == 0;
+  double _inset() => MediaQuery.viewInsetsOf(context).bottom;
 
-  /// Home indicator area the white runs through (read from the view: the
-  /// Scaffold drops it).
+  /// Owner 2026-12-09 (build 89, "shows late"): shown while the keyboard is
+  /// down AND from the first frame it starts going down (the inset falls),
+  /// riding on its edge so it lands at the bottom with it. Never while the
+  /// keyboard is up, opening or holding still open.
+  bool _mapBarShown() {
+    final inset = _inset();
+    if (inset != _mapBarLastInset) {
+      _mapBarClosing = inset < _mapBarLastInset;
+      _mapBarLastInset = inset;
+    }
+    return inset == 0 || _mapBarClosing;
+  }
+
+  /// Home indicator area the white runs through, shrinking as the keyboard
+  /// covers it (read from the view: the Scaffold drops it).
   double _mapBarSafe() {
     final view = MediaQueryData.fromView(View.of(context));
-    return math.max(view.viewPadding.bottom, view.padding.bottom);
+    return (math.max(view.viewPadding.bottom, view.padding.bottom) - _inset())
+        .clamp(0.0, double.infinity);
   }
 
   /// Room the bar takes from the bottom of the body; none while hidden.
@@ -30,9 +43,12 @@ extension _RoutePickerMapBar on _RoutePickerPageState {
       _mapBarArmed = false;
       return null;
     }
-    if (!_mapBarArmed) {
+    // Taps only once the keyboard has been fully down for a whole frame.
+    if (_inset() > 0) {
+      _mapBarArmed = false;
+    } else if (!_mapBarArmed) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _mapBarShown() && !_mapBarArmed) {
+        if (mounted && _inset() == 0 && !_mapBarArmed) {
           // ignore: invalid_use_of_protected_member
           setState(() => _mapBarArmed = true);
         }

@@ -2,6 +2,8 @@
 // on map bar and no grey layer (the page and what is painted behind the
 // keyboard are white, opaque); keyboard down, the white bar sits at the
 // bottom above the safe area. (Replaces the 2026-12-06 grey-gap rules.)
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -100,21 +102,42 @@ void main() {
     expect(pin.center.dy, closeTo(r.top + 26, 1));
   });
 
-  testWidgets('bar gone in every keyboard frame, back when it is down', (
+  // Owner 2026-12-09 (old: 'bar gone in every keyboard frame, back when it
+  // is down'): no bar while the keyboard opens or stays open; from the first
+  // closing frame the bar rides on the keyboard edge and lands at 0.
+  testWidgets('no bar while opening, rides up with the closing keyboard', (
     t,
   ) async {
     await pump(t, safe: 34);
-    for (final inset in <double>[0, 2, 50, 150, 300, 150, 2, 0]) {
+    for (final inset in <double>[0, 2, 50, 150, 300, 300]) {
       t.view.viewInsets = FakeViewPadding(bottom: inset * 3);
       await t.pump();
       expect(
         bar,
         inset == 0 ? findsOneWidget : findsNothing,
-        reason: 'inset $inset',
+        reason: 'opening $inset',
       );
-      expect(scaffoldBg(t), Colors.white, reason: 'inset $inset');
-      if (inset == 0) expect(t.getRect(bar).bottom, 844);
+      expect(scaffoldBg(t), Colors.white, reason: 'opening $inset');
     }
+    for (final inset in <double>[298, 150, 50, 20, 2, 0]) {
+      t.view.viewInsets = FakeViewPadding(bottom: inset * 3);
+      await t.pump();
+      expect(bar, findsOneWidget, reason: 'closing $inset');
+      final r = t.getRect(bar);
+      expect(r.bottom, 844 - inset, reason: 'closing $inset');
+      expect(r.height, 52 + math.max(0, 34 - inset), reason: 'closing $inset');
+      expect(scaffoldBg(t), Colors.white, reason: 'closing $inset');
+    }
+  });
+
+  testWidgets('keyboard re-opening mid-close hides the bar again', (t) async {
+    await pump(t, keyboard: 300, safe: 34);
+    t.view.viewInsets = FakeViewPadding(bottom: 200 * 3);
+    await t.pump();
+    expect(bar, findsOneWidget);
+    t.view.viewInsets = FakeViewPadding(bottom: 250 * 3);
+    await t.pump();
+    expect(bar, findsNothing);
   });
 
   testWidgets('list content scrolls above the bar, never under it', (t) async {
@@ -188,12 +211,22 @@ void main() {
       expect(pad().bottom, 24 + h, reason: 'inset $k');
       expect(t.getRect(done).bottom, 844 - k - h - 16, reason: 'inset $k');
     }
-    for (var k = 300.0; k >= 0; k -= 2) {
+    // Owner 2026-12-09 (old: closing h 0 until inset 0): closing, the bar
+    // is there from the first frame, its white through the safe area
+    // growing only as the keyboard uncovers it (no step), and the list and
+    // Done follow it in the same frame.
+    var last = 0.0;
+    for (var k = 298.0; k >= 0; k -= 2) {
       t.view.viewInsets = FakeViewPadding(bottom: k * 3);
       await t.pump();
-      final h = bar.evaluate().isEmpty ? 0.0 : t.getRect(bar).height;
-      expect(h, k == 0 ? 52 + 34 : 0, reason: 'inset $k');
+      final h = t.getRect(bar).height;
+      expect(h, 52 + math.max(0, 34 - k), reason: 'inset $k');
+      if (k < 298) {
+        expect(h - last, lessThanOrEqualTo(2.01), reason: 'inset $k');
+      }
+      last = h;
       expect(pad().bottom, 24 + h, reason: 'inset $k');
+      expect(t.getRect(done).bottom, 844 - k - h - 16, reason: 'inset $k');
     }
   });
 
@@ -208,10 +241,13 @@ void main() {
           .first,
     );
     final before = s.position.pixels;
-    t.view.viewInsets = FakeViewPadding.zero;
-    await t.pump();
-    expect(bar, findsOneWidget);
-    expect(s.position.pixels, before);
+    // Owner 2026-12-09: also while it rides up with the closing keyboard.
+    for (final k in <double>[250, 150, 20, 0]) {
+      t.view.viewInsets = FakeViewPadding(bottom: k * 3);
+      await t.pump();
+      expect(bar, findsOneWidget, reason: 'inset $k');
+      expect(s.position.pixels, before, reason: 'inset $k');
+    }
   });
 
   // Fable: hardware keyboard / web: inset stays 0 while focused.

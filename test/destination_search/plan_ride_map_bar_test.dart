@@ -126,6 +126,13 @@ void main() {
   // Fable: taps only after the inset has been 0 for a whole frame.
   testWidgets('bar takes taps only after a frame with inset 0', (t) async {
     final picks = await pump(t, keyboard: 300);
+    // Owner 2026-12-09: closing, the bar is drawn but takes no tap.
+    t.view.viewInsets = const FakeViewPadding(bottom: 100 * 3);
+    await t.pump();
+    expect(_key('route-picker-map-bar'), findsOneWidget);
+    t.widget<GestureDetector>(_key('route-picker-map-bar')).onTap!.call();
+    await t.pump();
+    expect(picks, isEmpty);
     t.view.viewInsets = FakeViewPadding.zero;
     // First frame with inset 0: the bar is drawn but not armed yet.
     await t.pump();
