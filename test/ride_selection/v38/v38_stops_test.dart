@@ -29,8 +29,8 @@ void main() {
     for (final promo in [false, true]) {
       final tag = '$name ${promo ? 'with' : 'without'} promo';
 
-      testWidgets('LOW $tag: chosen card fully inside, 15 pt above the '
-          'footer, frame not cut, edge badge shown, description hidden', (
+      testWidgets('LOW $tag: chosen card fully inside, its frame on the pay '
+          'row, not covered, badge line shown, description hidden', (
         t,
       ) async {
         await open(t, size, top, bottom, promo);
@@ -43,20 +43,26 @@ void main() {
         );
         expect(card, findsOneWidget);
         final r = t.getRect(card);
-        final footerTop = t.getRect(find.byKey(kFooter)).top;
         // The visible handle row is 22 pt; the 44 pt hit area overlaps the
         // card's top padding on purpose (owner option a).
         final handleRowBottom = size.height - v38SheetPixels(t) + v38HandleRow;
-        // Exact-v2 mockup (owner after TestFlight 92): was 12.
-        expect(r.bottom + 15, closeTo(footerTop, 0.5), reason: '15 pt gap');
+        // Owner after TestFlight 92 (sheet_close_pins_selected_on_pay_line):
+        // the card's frame sits directly on the pay row, no gap and no line
+        // (was 15, and 12 before that, above the footer's top). The 8 pt it
+        // shares with the footer is the footer's strip, transparent at LOW.
+        final payTop = t.getRect(find.byKey(kPay)).top;
+        expect(r.bottom, closeTo(payTop, 0.5), reason: 'frame on the pay row');
+        expect(v38FooterTopAlpha(t), 0, reason: 'nothing opaque over it');
+        expect(find.byKey(kBook).hitTestable(), findsOneWidget);
+        expect(t.getRect(find.byKey(kBook)).bottom, lessThanOrEqualTo(size.height));
         expect(
           r.top,
           greaterThanOrEqualTo(handleRowBottom - 0.5),
           reason: 'frame top under the 22 pt handle row, not cut',
         );
         // Exact-v2 mockup: the "Choose a ride" title block sits between the
-        // handle row and the card, and the edge badge on the frame's top
-        // line stays under the title's line.
+        // handle row and the card. Owner after TestFlight 92: the badge is
+        // the chosen frame's last line, inside the frame (was on its edge).
         final title = t.getRect(
           find.byKey(const ValueKey('select-ride-small-title')),
         );
@@ -65,12 +71,8 @@ void main() {
           of: find.byKey(kLow),
           matching: find.byKey(const ValueKey('select-ride-badge-economy')),
         );
-        expect(v38ShownCount(badge), 1, reason: 'edge badge at LOW');
-        expect(
-          t.getRect(badge.first).top,
-          greaterThanOrEqualTo(title.bottom - 0.5),
-          reason: 'the edge badge is not under the title',
-        );
+        expect(v38ShownCount(badge), 1, reason: 'badge line at LOW');
+        expect(t.getRect(badge.first), v38Inside(r), reason: 'inside frame');
         expect(
           t.getRect(v38HandleBar.first).bottom,
           lessThanOrEqualTo(r.top + 0.5),

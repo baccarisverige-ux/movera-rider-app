@@ -139,7 +139,13 @@ void main() {
       isTrue,
       reason: 'the first card is chosen',
     );
-    expect(v38SheetPixels(t), closeTo(px, 1), reason: 'sheet not toggled');
+    // Owner after TestFlight 92: the chosen ride's badge line (RECOMMENDED
+    // on Movera, +26 pt) makes the measured LOW card taller, and the stops
+    // follow it; so the sheet stays on the (moved) MIDDLE stop instead of
+    // keeping its pixels (was closeTo(px, 1)). Not toggled to FULL or LOW.
+    expect(px, closeTo(stopPx(t, 'middle') - 26, 1));
+    expect(v38SheetPixels(t), closeTo(stopPx(t, 'middle'), 1),
+        reason: 'sheet not toggled');
     semantics.dispose();
     await v38Close(t);
   });

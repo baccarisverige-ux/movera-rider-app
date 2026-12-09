@@ -693,8 +693,8 @@ void main() {
       await v38JumpTo(tester, 'middle');
       // Exact-v2 mockup (owner after TestFlight 92): the title lives in the
       // sheet's fixed header and shows at every stop, also while Movera
-      // (first) wears RECOMMENDED on its frame edge (it used to give way to
-      // the badge); the badge sits under the title's line.
+      // (first) wears RECOMMENDED (it used to give way to the edge badge);
+      // the badge sits under the title's line.
       final shown = find.byKey(const ValueKey('select-ride-small-title'));
       expect(shown, findsOneWidget);
       final badge = find.descendant(
@@ -788,30 +788,56 @@ void main() {
       await v38Close(tester);
     });
 
-    testWidgets('badge_always_on_frame_edge_permanent_test', (tester) async {
+    // Owner after TestFlight 92 ("like the others",
+    // choose-ride-badge-inside-frame.png): the chosen ride's badge is a small
+    // pill on the frame's LAST line, inside the frame, at the text column
+    // (was badge_always_on_frame_edge_permanent_test: centred on the frame's
+    // top line, 11 pt in).
+    testWidgets('badge_always_line_inside_frame_permanent_test', (
+      tester,
+    ) async {
       await pumpV38(tester);
       final badge = inList('select-ride-badge-economy');
       final widget = tester.widget<RideBadge>(
         find.descendant(of: badge, matching: find.byType(RideBadge)),
       );
-      expect(widget.variant, RideBadgeVariant.edge);
+      expect(widget.variant, RideBadgeVariant.line);
       expect(widget.always, isTrue);
       expect(widget.word, 'RECOMMENDED');
+      final body =
+          tester
+                  .widget<DecoratedBox>(
+                    find.descendant(
+                      of: badge,
+                      matching: find.byKey(const ValueKey('ride-badge-body')),
+                    ),
+                  )
+                  .decoration
+              as BoxDecoration;
+      expect(body.color, const Color(0xFF111111));
+      expect(body.borderRadius, BorderRadius.circular(4));
       final card = tester.getRect(inList('select-ride-card-economy').first);
       final rect = tester.getRect(badge);
-      // Exact-v2 mockup (owner after TestFlight 92): centred on the 2.6 pt
-      // top line (was 3), 11 pt in from the frame's left edge (was at the
-      // text column), 15 pt tall.
-      expect(rect.center.dy, closeTo(card.top + 1.3, 0.5));
-      expect(rect.left, closeTo(card.left + 11, 0.5));
-      expect(rect.height, RideBadge.edgeHeight);
+      expect(rect.height, RideBadge.height);
+      final title = tester.getRect(inList('select-ride-title-economy').first);
+      expect(rect.left, closeTo(title.left, 0.5), reason: 'text column');
+      // MIDDLE: the chosen description is hidden, so the badge line comes
+      // 6 pt under line 2 (the time line).
+      final line2 = tester.getRect(inList('select-ride-meta-economy').first);
+      expect(rect.top, closeTo(line2.bottom + 6, 0.5));
+      expect(rect.top, greaterThan(card.top));
+      expect(rect.bottom, lessThan(card.bottom), reason: 'inside the frame');
       // Still there long after the close time.
       await v38Frames(tester, 40);
       expect(tester.getSize(badge).width, greaterThan(40));
       await v38Close(tester);
     });
 
-    testWidgets('badge_not_always_before_description_closes_left_test', (
+    // Owner after TestFlight 92: FASTER is a badge line too, the frame's last
+    // line, under the description at FULL; it never closes (was
+    // badge_not_always_before_description_closes_left_test: a pill before
+    // the description that closed to the left after 1.6 s).
+    testWidgets('badge_line_last_under_description_never_closes_test', (
       tester,
     ) async {
       await pumpV38(tester);
@@ -822,32 +848,36 @@ void main() {
       final widget = tester.widget<RideBadge>(
         find.descendant(of: badge, matching: find.byType(RideBadge)),
       );
-      expect(widget.variant, RideBadgeVariant.pill);
-      expect(widget.always, isFalse);
-      final note = inList('select-ride-note-priority');
+      expect(widget.variant, RideBadgeVariant.line);
+      expect(widget.always, isTrue);
+      await v38Frames(tester, 3);
+      final line2 = tester.getRect(inList('select-ride-meta-priority').first);
+      final n = tester.getRect(inList('select-ride-note-priority'));
       final b = tester.getRect(badge);
-      final n = tester.getRect(note);
-      // Before the description, on its line.
-      expect(b.right, lessThanOrEqualTo(n.left + 0.5));
-      expect(b.center.dy, closeTo(n.center.dy, 1));
+      final card = tester.getRect(inList('select-ride-card-priority').first);
+      // Line 2, then the description, then the badge line (6 pt above it).
+      expect(n.top, greaterThanOrEqualTo(line2.bottom - 0.5));
+      expect(b.top, greaterThanOrEqualTo(n.bottom - 0.5));
+      expect(b.bottom, lessThan(card.bottom), reason: 'inside the frame');
       final title = tester.getRect(inList('select-ride-title-priority').first);
       expect(b.left, closeTo(title.left, 0.5));
-      // Held 1.6 s, then closed to the left in 0.45 s: the description
-      // slides into its place.
-      await tester.pump(const Duration(milliseconds: 1500));
+      expect(n.left, closeTo(title.left, 0.5));
+      // Never closes: still whole long after the old 1.6 s + 0.45 s.
+      await tester.pump(const Duration(milliseconds: 2500));
       expect(tester.getSize(badge).width, greaterThan(40));
-      await tester.pump(const Duration(milliseconds: 700));
-      expect(tester.getSize(badge).width, closeTo(0, 0.5));
-      expect(tester.getRect(note).left, closeTo(title.left, 0.5));
+      expect(tester.getRect(badge), b);
       await v38Close(tester);
     });
 
     testWidgets('badge_never_under_price_test', (tester) async {
       await pumpV38(tester);
       final price = tester.getRect(inList('select-ride-price-economy').first);
-      final edge = tester.getRect(inList('select-ride-badge-economy'));
-      // On the frame line, above the price line: never under the price.
-      expect(edge.bottom, lessThanOrEqualTo(price.top));
+      final line = tester.getRect(inList('select-ride-badge-economy'));
+      // Owner after TestFlight 92: on its own line under the texts, at the
+      // text column: never in the price column (was on the frame line,
+      // above the price).
+      expect(line.top, greaterThanOrEqualTo(price.bottom));
+      expect(line.right, lessThan(price.left));
       await v38JumpTo(tester, 'full');
       await tester.tap(inList('select-ride-tile-priority').first);
       await tester.pump();
@@ -869,7 +899,11 @@ void main() {
       await v38Close(tester);
     });
 
-    testWidgets('tile_height_same_with_and_without_badge_test', (tester) async {
+    // Owner after TestFlight 92: the badge has a line of its own, so a
+    // chosen row with a badge is exactly 26 pt (6 + the 20 pt pill) taller
+    // than one without (was tile_height_same_with_and_without_badge_test:
+    // the same height).
+    testWidgets('tile_height_badge_adds_exactly_one_line_test', (tester) async {
       await pumpV38(tester);
       await v38JumpTo(tester, 'full');
       double chosenHeight(String id) =>
@@ -879,10 +913,18 @@ void main() {
       final plain = chosenHeight('comfort');
       await choose(tester, 'priority');
       expect(inList('select-ride-badge-priority'), findsOneWidget);
-      expect(chosenHeight('priority'), plain);
+      expect(chosenHeight('priority'), closeTo(plain + 26, 0.01));
       await choose(tester, 'economy');
       expect(inList('select-ride-badge-economy'), findsOneWidget);
-      expect(chosenHeight('economy'), plain);
+      expect(chosenHeight('economy'), closeTo(plain + 26, 0.01));
+      // The badge never changes the rows that are not chosen.
+      expect(
+        tester.getSize(inList('select-ride-card-comfort').first).height,
+        closeTo(
+          tester.getSize(inList('select-ride-card-priority').first).height,
+          0.5,
+        ),
+      );
       await v38Close(tester);
     });
   });

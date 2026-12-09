@@ -49,7 +49,7 @@ void main() {
     ('402x874', Size(402, 874), 62.0, 34.0, 816.0),
     ('320x568', Size(320, 568), 0.0, 0.0, 568.0),
   ]) {
-    testWidgets('stops @ $name: LOW card bottom = footer top, FULL $full', (
+    testWidgets('stops @ $name: LOW card bottom = pay row top, FULL $full', (
       tester,
     ) async {
       await pumpV38(tester, size: size, top: top, bottom: bottom);
@@ -62,7 +62,14 @@ void main() {
       final fit = v38LowFit(tester);
       // Owner: the LOW card fully shown, 15 pt above the footer line.
       // Exact-v2 mockup (owner after TestFlight 92): was 12.
-      expect(fit.cardBottom + 15, closeTo(fit.footerTop, 0.5));
+      // Owner after TestFlight 92 (sheet_close_pins_selected_on_pay_line):
+      // the frame sits on the pay row, 8 under the footer's (now clear) top
+      // (was 15 above it).
+      final payTop = tester
+          .getRect(find.byKey(const ValueKey('select-ride-payment')))
+          .top;
+      expect(fit.cardBottom, closeTo(payTop, 0.5));
+      expect(fit.cardBottom, closeTo(fit.footerTop + 8, 0.5));
       await v38Close(tester);
     });
   }
@@ -73,19 +80,25 @@ void main() {
   // with their descriptions (+205); LOW = the 61 pt fixed header (22 handle
   // row + 39 title block), the list's 18, the LOW card, 15 and the footer
   // (142 + the safe area). Was 475.
-  testWidgets('MIDDLE is LOW + 205 at 402x874 (61 pt fixed header; 86 pt '
-      'LOW card)', (tester) async {
+  // Owner after TestFlight 92: the LOW card sits on the pay row (- 8, was
+  // + 15) and carries Movera's RECOMMENDED line (86 + 26 = 112, was 86).
+  testWidgets('MIDDLE is LOW + 205 at 402x874 (61 pt fixed header; 112 pt '
+      'LOW card with its badge line)', (tester) async {
     await pumpV38(tester);
     await v38JumpTo(tester, 'low');
     final low = v38Sheet(tester).minChildSize * 874;
     final lowCard = tester
         .getRect(find.byKey(const ValueKey('select-ride-low-row-drag')))
         .height;
-    expect(lowCard, closeTo(86, 0.5), reason: 'LOW card, no description');
-    expect(low, closeTo(22 + 39 + 18 + lowCard + 15 + 142 + 34, 0.5));
+    expect(
+      lowCard,
+      closeTo(86 + 26, 0.5),
+      reason: 'LOW card, no description, the badge line',
+    );
+    expect(low, closeTo(22 + 39 + 18 + lowCard - 8 + 142 + 34, 0.5));
     expect(v38Sheet(tester).snapSizes!.first * 874, closeTo(low + 205, 0.5));
-    // Exact-v2: 561 (was 475).
-    expect(v38Sheet(tester).snapSizes!.first * 874, closeTo(561, 0.5));
+    // Exact-v2: 561 (was 475). Owner after TestFlight 92: 564 (was 561).
+    expect(v38Sheet(tester).snapSizes!.first * 874, closeTo(564, 0.5));
     await v38Close(tester);
   });
 
@@ -221,7 +234,9 @@ void v38OwnerLowAndSpinner() {
   // Exact-v2 mockup (owner after TestFlight 92): the LOW card shows the
   // edge badge (was hidden) and hides the chosen ride's description (was
   // shown); the description grows in towards FULL.
-  testWidgets('LOW card: the edge badge shows, the description is hidden', (
+  // Owner after TestFlight 92: the badge is the frame's last line (was on
+  // the frame's edge).
+  testWidgets('LOW card: the badge line shows, the description is hidden', (
     tester,
   ) async {
     await pumpV38(tester);
@@ -247,13 +262,26 @@ void v38OwnerLowAndSpinner() {
     );
     expect(lowNote, findsOneWidget);
     expect(tester.getSize(lowNote).height, 0, reason: 'no description');
-    expect(
+    final badge = find.descendant(
+      of: low,
+      matching: find.byKey(const ValueKey('select-ride-badge-economy')),
+    );
+    expect(badge, findsOneWidget);
+    final card = tester.getRect(
       find.descendant(
         of: low,
-        matching: find.byKey(const ValueKey('select-ride-badge-economy')),
+        matching: find.byKey(const ValueKey('select-ride-card-economy')),
       ),
-      findsOneWidget,
     );
+    final b = tester.getRect(badge);
+    final line2 = tester.getRect(
+      find.descendant(
+        of: low,
+        matching: find.byKey(const ValueKey('select-ride-meta-economy')),
+      ),
+    );
+    expect(b.top, greaterThanOrEqualTo(line2.bottom - 0.5));
+    expect(b.bottom, lessThanOrEqualTo(card.bottom));
     await v38Close(tester);
   });
 
