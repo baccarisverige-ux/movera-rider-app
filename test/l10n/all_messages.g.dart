@@ -1419,6 +1419,15 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rideSeatsSpoken': l.rideSeatsSpoken(37),
   'rideTimeFinding': l.rideTimeFinding,
   'busyCategoryPill': l.busyCategoryPill,
+  'topBarPickupIn': l.topBarPickupIn(37),
+  'topBarDropoffArriveIn': l.topBarDropoffArriveIn(37),
+  'topBarPickupAt': l.topBarPickupAt('<time>'),
+  'topBarPickup': l.topBarPickup,
+  'topBarDropoff': l.topBarDropoff,
+  'rideRowArrivalAndMinutes': l.rideRowArrivalAndMinutes('<arrival>', 37),
+  'payInCarSubline': l.payInCarSubline,
+  'rideProfilePersonal': l.rideProfilePersonal,
+  'rideProfileBusiness': l.rideProfileBusiness,
   'rcYes': l.rcYes,
   'rcNo': l.rcNo,
   'rcNotSure': l.rcNotSure,
@@ -2038,6 +2047,9 @@ Map<String, String> allMessagesWithOne(AppLocalizations l) => {
   'driverTripsCompleted': l.driverTripsCompleted(1),
   'tripSharingStarted': l.tripSharingStarted(1),
   'rideSeatsSpoken': l.rideSeatsSpoken(1),
+  'topBarPickupIn': l.topBarPickupIn(1),
+  'topBarDropoffArriveIn': l.topBarDropoffArriveIn(1),
+  'rideRowArrivalAndMinutes': l.rideRowArrivalAndMinutes('<arrival>', 1),
   'safetyContactsCount': l.safetyContactsCount(1),
   'homeRideCount': l.homeRideCount(1),
 };
@@ -2256,6 +2268,10 @@ const messagePlaceholders = <String, List<String>>{
   'g7MaxStopsShown': ['max'],
   'pickupSpotApproximate': ['name'],
   'rideSeatsSpoken': [],
+  'topBarPickupIn': [],
+  'topBarDropoffArriveIn': [],
+  'topBarPickupAt': ['time'],
+  'rideRowArrivalAndMinutes': ['arrival'],
   'rcReasonFromPlace': ['place'],
   'rcHeaderCapsWith': ['heading'],
   'rcRecordingClock': ['clock'],
@@ -2326,6 +2342,9 @@ const messageCounts = <String, List<String>>{
   'driverTripsCompleted': ['count'],
   'tripSharingStarted': ['count'],
   'rideSeatsSpoken': ['count'],
+  'topBarPickupIn': ['minutes'],
+  'topBarDropoffArriveIn': ['minutes'],
+  'rideRowArrivalAndMinutes': ['minutes'],
   'safetyContactsCount': ['count'],
   'homeRideCount': ['count'],
 };
@@ -5162,6 +5181,24 @@ class _Exhaustive implements AppLocalizations {
   String get rideTimeFinding => '';
   @override
   String get busyCategoryPill => '';
+  @override
+  String topBarPickupIn(int minutes) => '';
+  @override
+  String topBarDropoffArriveIn(int minutes) => '';
+  @override
+  String topBarPickupAt(String time) => '';
+  @override
+  String get topBarPickup => '';
+  @override
+  String get topBarDropoff => '';
+  @override
+  String rideRowArrivalAndMinutes(String arrival, int minutes) => '';
+  @override
+  String get payInCarSubline => '';
+  @override
+  String get rideProfilePersonal => '';
+  @override
+  String get rideProfileBusiness => '';
   @override
   String get rcYes => '';
   @override
