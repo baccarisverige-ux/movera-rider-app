@@ -299,6 +299,9 @@ extension _SelectRideSheetControl on _SelectRideState {
   /// stop in that direction, at the sheet's speed. A snap the screen made
   /// itself ([_snapSheetTo]) already chose its stop.
   bool _onSheetExtent(DraggableScrollableNotification n, MediaQueryData media) {
+    // CHOOSE-RIDE-REDESIGN R-5: however the sheet reaches the low stop, the
+    // hidden list goes back to its top (opening shows the first ride).
+    if (n.extent <= n.minExtent + 0.0005) _r5ListToTop();
     if ((_guessedStop != null || _fitSlideTarget != null) &&
         !_sheetFingerDown) {
       // A move the list's own snap did not finish (another snap took the
@@ -558,10 +561,12 @@ extension _SelectRideSheetControl on _SelectRideState {
   /// its top, so opening again starts with the first ride; at the low stop
   /// the chosen ride sits on the pay line.
   void _r5RestedOn(double stop) {
+    // New labels rebuild the screen with their pins (no rebuild otherwise).
     _syncTimePins();
-    // ignore: invalid_use_of_protected_member
-    if (mounted) setState(() {});
-    if (stop >= 1) return;
+    if (stop < 1) _r5ListToTop();
+  }
+
+  void _r5ListToTop() {
     final scroll = _r5.scroll;
     if (scroll == null || !scroll.hasClients) return;
     final position = scroll.positions.last;
@@ -592,6 +597,8 @@ extension _SelectRideSheetControl on _SelectRideState {
     final scroll = _r5.scroll;
     final id = _selection.selectedRideId;
     if (!mounted || media == null) return;
+    // At the low stop the list is hidden and kept at its top.
+    if (_sheetSlide.value < 0.02 || _settledStop == 0) return;
     if (scroll == null || !scroll.hasClients) return;
     final position = scroll.positions.last;
     final viewport = position.context.notificationContext;

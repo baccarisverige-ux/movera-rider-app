@@ -88,7 +88,9 @@ void main() {
     await v38Close(tester);
   });
 
-  testWidgets('(3) back up from LOW: the list scroll is kept and the card '
+  // CHOOSE-RIDE-REDESIGN R-5 (deliberate, was: the list scroll is kept):
+  // opening from LOW shows the list from its top.
+  testWidgets('(3) back up from LOW: the list starts at its top and the card '
       'stays chosen', (tester) async {
     await pumpV38(tester);
     await v38JumpTo(tester, 'full');
@@ -106,10 +108,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(tile('wheelchair'));
     await v38Frames(tester, 3);
-    final offset = tester.state<ScrollableState>(scrollable).position.pixels;
+    expect(
+      tester.state<ScrollableState>(scrollable).position.pixels,
+      greaterThan(0),
+    );
     await v38JumpTo(tester, 'low');
     await v38JumpTo(tester, 'full');
-    expect(tester.state<ScrollableState>(scrollable).position.pixels, offset);
+    expect(tester.state<ScrollableState>(scrollable).position.pixels, 0);
     expect(chosen(tester, 'wheelchair'), isTrue);
     await v38Close(tester);
   });

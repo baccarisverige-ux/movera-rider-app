@@ -44,8 +44,11 @@ void main() {
           .top;
       expect(tester.getRect(low).top, greaterThan(sheetTop));
       expect(fit.cardBottom, lessThanOrEqualTo(fit.footerTop));
+      expect(offset, greaterThan(0));
+      // CHOOSE-RIDE-REDESIGN R-5 (deliberate, was: the list kept its
+      // offset): opening again shows the list from its top.
       await v38JumpTo(tester, 'full');
-      expect(tester.state<ScrollableState>(scrollable).position.pixels, offset);
+      expect(tester.state<ScrollableState>(scrollable).position.pixels, 0);
       await v38Close(tester);
     });
   }
