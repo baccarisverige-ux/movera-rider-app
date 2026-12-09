@@ -260,8 +260,8 @@ void main() {
   double selectTop(WidgetTester t) =>
       t.getTopLeft(find.byKey(const ValueKey('select-ride-sheet-handle'))).dy;
 
-  // RIDER-CHOOSE-RIDE-V38: the sheet's snap (selectRideSnapDuration, 300 ms,
-  // its own curve) and its stops on this 390 x 844 screen with no insets
+  // RIDER-CHOOSE-RIDE-V38: the sheet's snap (selectRideSnapDuration, 420 ms
+  // since CHOOSE-RIDE-REDESIGN R-5, its own curve) and its stops on this 390 x 844 screen with no insets
   // (select_ride_sheet_control.dart): low = 22 (handle row) + 2 + 95 (the LOW
   // card) + 12 + 131 (footer) = 262, middle = low + 2 * 78 - 4.
   const snap = selectRideSnapDuration;

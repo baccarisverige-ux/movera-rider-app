@@ -233,7 +233,9 @@ extension _SelectRideSheetControl on _SelectRideState {
     _sheetRest?.cancel();
     _sheetRest = null;
     _guessedStop = null;
+    final moved = _settledStop != stop;
     _settledStop = stop;
+    if (moved) _r5RestedOn(stop);
     if (_fitSlideTarget == null) return;
     _fitSlideTarget = stop;
     _slideFitStarted = true;
@@ -487,48 +489,141 @@ extension _SelectRideSheetControl on _SelectRideState {
     config: _zoneConfig,
   );
 
+  /// CHOOSE-RIDE-REDESIGN R-5: this screen's sheet and map state that
+  /// select_ride.dart does not hold.
+  _SelectRideR5 get _r5 => _selectRideR5[this] ??= _SelectRideR5();
+
   /// Pins carry the chosen ride's times; rebuilt when the choice changes.
+  /// CHOOSE-RIDE-REDESIGN R-5: the time is the selected row's own
+  /// ([_rowTimeFor]); a row with no time gives pins with the label only
+  /// (owner rule), and so does the sheet at its low stop (the top bar
+  /// keeps the time).
   void _syncTimePins() {
     final ride = _selectedRideOrNull;
-    if (ride == null) return;
-    final scheduled = _scheduledPickup;
-    final pickupMinutes = _pickupMinutes(ride);
-    // route-eta-2026-12-01 (Fable review): a pin carries a time only from
-    // the server's numbers; without them it is the plain pin (no bubble).
-    final pickupLabel = scheduled != null
-        ? clockTime(scheduled)
-        : pickupMinutes == null
-        ? null
-        : '$pickupMinutes\nmin';
-    final arrival = _arrivalFor(ride);
-    final key = '${ride.id}|$pickupLabel|$arrival';
-    if (key == _timePinKey) return;
-    _timePinKey = key;
-    if (pickupLabel == null && arrival == null) {
-      // ignore: invalid_use_of_protected_member
-      setState(() {
-        _pickupTimePin = null;
-        _destinationTimePin = null;
-      });
+    final r5 = _r5;
+    if (ride == null) {
+      r5.labels = null;
       return;
     }
+    final before = r5.selectedId;
+    r5.selectedId = ride.id;
+    if (before != null && before != ride.id) {
+      unawaited(_scrollSelectedIntoViewSoon());
+    }
+    final time = _rowTimeFor(ride);
+    final scheduled = _scheduledPickup;
+    final scheduledClock = time.scheduled != null && scheduled != null
+        ? clockTime(scheduled)
+        : null;
+    final labels = selectRideRouteLabels(
+      context.l10n,
+      minutes: time.minutes,
+      scheduledClock: scheduledClock,
+      arrival: time.minutes != null
+          ? time.arrival
+          : scheduledClock != null
+          ? _arrivalFor(ride)
+          : null,
+      tripMinutes: _serverTripMinutes(ride.id),
+      sheetDown: _settledStop == 0,
+    );
+    r5.labels = labels;
+    final key = '${ride.id}|$labels';
+    if (key == _timePinKey) return;
+    _timePinKey = key;
     unawaited(() async {
       final pins = await Future.wait([
-        if (pickupLabel != null)
-          RouteTimeMarker.createIcon(pickup: true, label: pickupLabel),
-        if (arrival != null)
-          RouteTimeMarker.createIcon(
-            pickup: false,
-            label: context.l10n.arriveBy(arrival),
-          ),
+        RouteTimeMarker.createIcon(
+          pickup: true,
+          label: labels.pickupPin,
+          word: labels.pickupPinIsWord,
+        ),
+        RouteTimeMarker.createIcon(
+          pickup: false,
+          label: labels.dropoffPin,
+          word: labels.dropoffPinIsWord,
+        ),
       ]);
       if (!mounted || key != _timePinKey) return;
       // ignore: invalid_use_of_protected_member
       setState(() {
-        _pickupTimePin = pickupLabel == null ? null : pins.first;
-        _destinationTimePin = arrival == null ? null : pins.last;
+        _pickupTimePin = pins.first;
+        _destinationTimePin = pins.last;
       });
     }());
+  }
+
+  /// CHOOSE-RIDE-REDESIGN R-5: the sheet rests on [stop]. The pins follow
+  /// (words at the low stop), and below the full stop the list is back at
+  /// its top, so opening again starts with the first ride; at the low stop
+  /// the chosen ride sits on the pay line.
+  void _r5RestedOn(double stop) {
+    _syncTimePins();
+    // ignore: invalid_use_of_protected_member
+    if (mounted) setState(() {});
+    if (stop >= 1) return;
+    final scroll = _r5.scroll;
+    if (scroll == null || !scroll.hasClients) return;
+    final position = scroll.positions.last;
+    if (position.pixels != position.minScrollExtent) {
+      position.jumpTo(position.minScrollExtent);
+    }
+  }
+
+  /// The switch re-measures the low card, and the sheet's new stops
+  /// restart its scroll position a few frames later (which stops a list
+  /// animation): wait for that, and go again once if it was cut short.
+  Future<void> _scrollSelectedIntoViewSoon() async {
+    for (var i = 0; i < 3; i++) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+    }
+    final id = _selection.selectedRideId;
+    await _scrollSelectedIntoView();
+    if (!mounted || id != _selection.selectedRideId) return;
+    await _scrollSelectedIntoView();
+  }
+
+  /// CHOOSE-RIDE-REDESIGN R-5: after a switch, the chosen ride shows whole
+  /// between the list's top and the pay line (no move when it already
+  /// does; none under reduce motion's animation).
+  Future<void> _scrollSelectedIntoView() async {
+    final media = _media;
+    final scroll = _r5.scroll;
+    final id = _selection.selectedRideId;
+    if (!mounted || media == null) return;
+    if (scroll == null || !scroll.hasClients) return;
+    final position = scroll.positions.last;
+    final viewport = position.context.notificationContext;
+    if (viewport == null) return;
+    final tile = _findKeyed(viewport, ValueKey('select-ride-tile-$id'));
+    final box = tile?.findRenderObject();
+    final viewBox = viewport.findRenderObject();
+    if (box is! RenderBox || !box.attached || viewBox is! RenderBox) return;
+    final rowTop = box.localToGlobal(Offset.zero).dy;
+    final rowBottom = rowTop + box.size.height;
+    final viewTop = viewBox.localToGlobal(Offset.zero).dy;
+    final payLine = media.size.height - _footerHeight(media);
+    double delta = 0;
+    if (rowBottom > payLine) {
+      delta = rowBottom - payLine + 8;
+    } else if (rowTop < viewTop) {
+      delta = rowTop - viewTop;
+    }
+    if (delta.abs() < 0.5) return;
+    final target = (position.pixels + delta).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if (MoveraMotion.reduced(context)) {
+      position.jumpTo(target);
+      return;
+    }
+    await position.animateTo(
+      target,
+      duration: MoveraMotion.of(context, selectRideSnapDuration),
+      curve: selectRideSnapCurve,
+    );
   }
 
   RouteFitPlan? _routeFitPlan() {
@@ -607,4 +702,33 @@ extension _SelectRideSheetControl on _SelectRideState {
       ),
     );
   }
+}
+
+/// CHOOSE-RIDE-REDESIGN R-5: what the sheet and the map keep between
+/// builds (the labels shown, the chosen ride they were for, the sheet's
+/// list controller, owned and disposed by the sheet).
+class _SelectRideR5 {
+  SelectRideRouteLabels? labels;
+  String? selectedId;
+  ScrollController? scroll;
+}
+
+final Expando<_SelectRideR5> _selectRideR5 = Expando<_SelectRideR5>(
+  'select-ride-r5',
+);
+
+/// The element under [root] whose widget has [key] (null: not built).
+Element? _findKeyed(BuildContext root, Key key) {
+  Element? found;
+  void visit(Element e) {
+    if (found != null) return;
+    if (e.widget.key == key) {
+      found = e;
+      return;
+    }
+    e.visitChildElements(visit);
+  }
+
+  (root as Element).visitChildElements(visit);
+  return found;
 }
