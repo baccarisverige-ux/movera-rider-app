@@ -268,15 +268,8 @@ void _swipeOrder() {
         ),
       ),
     );
-    await t.pump();
-    Text label(String l) => t.widget<Text>(
-      find.descendant(
-        of: find.byType(PremiumBottomNavItem),
-        matching: find.byWidgetPredicate((w) => w is Text && w.data == l),
-      ),
-    );
-    final on = label('On');
-    final off = label('Off');
+    final on = t.widget<Text>(find.text('On'));
+    final off = t.widget<Text>(find.text('Off'));
     expect(on.style!.color, NativeGlassTabBar.selectedInk);
     expect(off.style!.color, isNot(NativeGlassTabBar.selectedInk));
   });

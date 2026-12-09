@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
@@ -79,7 +78,7 @@ void main() {
     // Same glass as with the sheet down.
     final glass = tester.widget(lens) as dynamic;
     expect(glass.strength, 0);
-    // The selected tab stays the tab blue (was black before ACTIVITY-TAB).
+    // The selected tab stays black.
     final item = tester.widget<PremiumBottomNavItem>(
       find.ancestor(
         of: find.text('Home').last,
@@ -95,12 +94,9 @@ void main() {
           DefaultTextStyle.of(
             tester.element(find.text('Home').last),
           ).style.color,
-      // Owner 2026-12-08 "Blue everywhere" (ACTIVITY-TAB): old ink (black)
-      // -> the system bar's blue; still never teal.
-      NativeGlassTabBar.selectedInk,
-      reason: open ? 'not teal with the sheet open' : 'blue with it down',
+      ink,
+      reason: open ? 'not teal with the sheet open' : 'black with it down',
     );
-    expect(label.style?.color, isNot(ink), reason: 'no longer black');
   }
 
   for (final inset in [0.0, 34.0]) {

@@ -1,4 +1,3 @@
-import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/constants/appfontweight.dart';
 import 'package:movera_rider/shared/design_system/movera_hit_area.dart';
@@ -45,10 +44,8 @@ class PremiumBottomNavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     // Owner 2026-11-02: "Keep all black" - the selected tab stays ink on the
     // docked bar too (was teal 0xFF2A7A84 there).
-    // Owner 2026-12-08 "Blue everywhere" (ACTIVITY-TAB): the selected tab
-    // is the system bar's blue on today's bar too.
     final activeColor = kNavInkAlways
-        ? NativeGlassTabBar.selectedInk
+        ? _premiumInk
         : Color.lerp(const Color(0xFF2A7A84), _premiumInk, floatingFraction)!;
     // UI-6: the inactive grey was 0xFF899197 (3.20:1 on white).
     final color = active ? activeColor : MoveraTokens.subtle;
