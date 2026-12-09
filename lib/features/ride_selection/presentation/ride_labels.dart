@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/ride_selection/domain/ride_selection.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// A ride category's note as the rider reads it: the built-in (and mock
@@ -46,3 +47,19 @@ String rideBadgeFor(String badge) => switch (badge) {
   'FASTER' => L10n.current.filterFaster.toUpperCase(),
   _ => badge,
 };
+
+/// The word on [ride]'s badge in [languageCode], in capitals, or null
+/// when it has none (contract 0.18.208). A server badge shows the
+/// admin's word for the language (else English, else any); with
+/// `on: false` it shows nothing, never the built-in word. A built-in
+/// badge reads as [rideBadgeFor].
+String? rideBadgeTextFor(RideCatalogItem ride, String languageCode) {
+  if (!ride.badgeOn) return null;
+  final text = ride.badgeText;
+  if (ride.badgeFromServer && text != null && text.isNotEmpty) {
+    final word = text[languageCode] ?? text['en'] ?? text.values.first;
+    return word.toUpperCase();
+  }
+  final badge = ride.badge;
+  return badge == null ? null : rideBadgeFor(badge);
+}
