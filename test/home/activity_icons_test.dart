@@ -1,7 +1,7 @@
-import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
@@ -10,6 +10,7 @@ import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab
 /// Activity icons are one-colour templates like solarWallet; the Account
 /// icon's blue is exactly the selected tab's blue.
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   for (final a in [AppAssets.solarActivity, AppAssets.solarActivitySelected]) {
     for (final scale in [1.0, 2.0, 3.0]) {
       testWidgets('one colour, under half the box: $a @${scale}x', (t) async {
@@ -39,20 +40,25 @@ void main() {
     }
   }
 
-  test('activity outline is a currentColor template; selected is #000', () {
-    final outline = File(AppAssets.solarActivity).readAsStringSync();
-    expect(outline, contains('currentColor'));
-    expect(RegExp(r'#[0-9A-Fa-f]{3,6}').hasMatch(outline), isFalse);
-    final selected = File(AppAssets.solarActivitySelected).readAsStringSync();
-    expect(selected, isNot(contains('currentColor')));
-    final hex = RegExp(
-      r'#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})\b',
-    ).allMatches(selected).map((m) => m.group(1)!.toUpperCase()).toSet();
-    expect(hex, {'000'});
-  });
+  test(
+    'activity outline is a currentColor template; selected is #000',
+    () async {
+      final outline = await rootBundle.loadString(AppAssets.solarActivity);
+      expect(outline, contains('currentColor'));
+      expect(RegExp(r'#[0-9A-Fa-f]{3,6}').hasMatch(outline), isFalse);
+      final selected = await rootBundle.loadString(
+        AppAssets.solarActivitySelected,
+      );
+      expect(selected, isNot(contains('currentColor')));
+      final hex = RegExp(
+        r'#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})\b',
+      ).allMatches(selected).map((m) => m.group(1)!.toUpperCase()).toSet();
+      expect(hex, {'000'});
+    },
+  );
 
-  test('Account icon: every colour is the selected tab blue', () {
-    final svg = File(AppAssets.navAccountBlue).readAsStringSync();
+  test('Account icon: every colour is the selected tab blue', () async {
+    final svg = await rootBundle.loadString(AppAssets.navAccountBlue);
     final blue = NativeGlassTabBar.selectedInk
         .toARGB32()
         .toRadixString(16)
@@ -119,19 +125,4 @@ void main() {
       expect(visible, greaterThan(0));
     });
   }
-
-  // Fable 6: the Account picture is used by the tab bar only, so its new
-  // blue changes nothing else.
-  test('nav_account_blue is used only by Home\'s tab bar', () {
-    final users = <String>[];
-    for (final f in Directory('lib').listSync(recursive: true)) {
-      if (f is! File || !f.path.endsWith('.dart')) continue;
-      if (f.path.endsWith('appassets.dart')) continue;
-      final src = f.readAsStringSync();
-      if (src.contains('navAccountBlue') || src.contains('nav_account_blue')) {
-        users.add(f.path);
-      }
-    }
-    expect(users, ['lib/features/home/presentation/home_tab_bar.dart']);
-  });
 }

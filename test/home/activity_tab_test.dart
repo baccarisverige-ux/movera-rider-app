@@ -16,10 +16,11 @@ import 'package:movera_rider/features/history/presentation/ride_history.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_tab_page.dart';
 import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
-import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_bottom_nav_item.dart';
 import 'package:movera_rider/features/profile/presentation/account_home.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
+import 'package:movera_rider/shared/design_system/tokens.dart';
+import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -160,6 +161,35 @@ void main() {
     await done(t);
   });
 
+  // Fable 6 (behaviour): the Account picture shows only in the tab bar, on
+  // Home and on every tab page, so its new blue changes nothing else.
+  testWidgets('the Account picture is drawn only inside the tab bar', (
+    t,
+  ) async {
+    await pumpHome(t);
+    for (final label in ['Home', 'Payment', 'Activity', 'Account']) {
+      if (label != 'Home') {
+        await t.tap(inBar(label));
+        await t.pump();
+        await frames(t, 40);
+      }
+      final all = find.byWidgetPredicate(
+        (w) => w is AppIconAsset && w.asset == AppAssets.navAccountBlue,
+        skipOffstage: false,
+      );
+      final inside = find.descendant(
+        of: find.byKey(
+          const ValueKey('home-tab-bar-surface'),
+          skipOffstage: false,
+        ),
+        matching: all,
+      );
+      expect(all.evaluate().length, inside.evaluate().length, reason: label);
+      expect(inside.evaluate(), isNotEmpty, reason: label);
+    }
+    await done(t);
+  });
+
   testWidgets('system Back on Activity goes Home', (t) async {
     await pumpHome(t);
     await t.tap(inBar('Activity'));
@@ -246,9 +276,11 @@ void _swipeOrder() {
     expect(HomeTabs.previousOf(HomeTabs.account), HomeTabs.activity);
   });
 
-  // Owner 2026-12-08 "Blue everywhere": today's bar too.
-  testWidgets('fallback bar: selected icon and label are the tab blue, '
-      'others grey', (t) async {
+  // Owner 2026-12-09 "Keep dark we fix later" (was "Blue everywhere"):
+  // today's bar keeps its dark selected ink; only the system bar is blue.
+  testWidgets('fallback bar: selected label stays dark ink, others grey', (
+    t,
+  ) async {
     await t.pumpWidget(
       MoveraScreenUtilInit(
         builder: (_, __) => MaterialApp(
@@ -268,10 +300,17 @@ void _swipeOrder() {
         ),
       ),
     );
-    final on = t.widget<Text>(find.text('On'));
-    final off = t.widget<Text>(find.text('Off'));
-    expect(on.style!.color, NativeGlassTabBar.selectedInk);
-    expect(off.style!.color, isNot(NativeGlassTabBar.selectedInk));
+    await t.pump();
+    Text label(String l) => t.widget<Text>(
+      find.descendant(
+        of: find.byType(PremiumBottomNavItem),
+        matching: find.byWidgetPredicate((w) => w is Text && w.data == l),
+      ),
+    );
+    final on = label('On');
+    final off = label('Off');
+    expect(on.style!.color, MoveraTokens.ink);
+    expect(off.style!.color, MoveraTokens.subtle);
   });
 }
 
