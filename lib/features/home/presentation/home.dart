@@ -79,6 +79,7 @@ import 'package:movera_rider/features/destination_search/presentation/route_pick
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
 import 'package:movera_rider/features/promotions/presentation/promotion_ticket.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_route_location_badge.dart';
+import 'package:movera_rider/shared/widgets/map_cars_animator.dart';
 import 'package:movera_rider/shared/widgets/movera_map_markers.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_sheet_physics.dart';
@@ -191,8 +192,17 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   /// Live test 2026-10-30 (contract v0.18.4 `driverHome.ridersOnline`): a
   /// rider on Home is counted online in his zone by the server.
+  /// Owner 2026-12-10 (map cars): the free cars on Home's map, moved by
+  /// the presence ping's answers (no request of their own).
+  final MapCarsAnimator _homeCars = MapCarsAnimator(idPrefix: 'home-car-');
+
   late final HomePresence _presence = HomePresence(
-    ping: HomePresence.nearbyCars(AppScope.instance.api),
+    ping: HomePresence.nearbyCars(
+      AppScope.instance.api,
+      onCars: (cars) {
+        if (mounted) _homeCars.feed(cars);
+      },
+    ),
     position: () {
       final at = _currentLatLng;
       return at == null ? null : GeoPoint(at.latitude, at.longitude);
@@ -562,6 +572,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     _detectRetryTimer?.cancel();
     _savedPlacesSubscription?.cancel();
     _presence.dispose();
+    _homeCars.dispose();
     _sheetCtl.dispose();
     _locationCtl.dispose();
     _mapParked.dispose();
@@ -1075,6 +1086,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                           onCameraMove: _handleMapCameraMove,
                                           onMapCreated: _onHomeMapCreated,
                                           onMapResumed: _onHomeMapResumed,
+                                          cars: _homeCars.markers,
                                         ),
                                 ),
                               ),
