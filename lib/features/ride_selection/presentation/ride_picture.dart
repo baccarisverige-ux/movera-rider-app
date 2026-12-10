@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:movera_rider/l10n/l10n.dart';
 
 /// What stands next to the car in a ride row (owner round 2).
-enum RideExtra { none, priority, charger, paw, babySeat, icon }
+///
+/// NEW-CATEGORIES: [bolt] is Premium Electric's black lightning sign; [paw],
+/// [babySeat] and [bolt] draw the v39 black signs top right of the car.
+enum RideExtra { none, priority, charger, paw, babySeat, icon, bolt }
 
 /// The picture of a ride row, like the other ride apps: the same white car
 /// for every type, the white van for the big ones, a slightly longer car for
@@ -74,8 +78,29 @@ class RidePicture extends StatelessWidget {
   /// Types drawn as the van.
   static const _vanIds = {'xl', 'van', 'wheelchair'};
 
-  /// Types with nothing beside the car.
-  static const _plainIds = {'economy', 'comfort', 'xl', 'premium', 'van'};
+  /// NEW-CATEGORIES (plan/NEWCAT-STEPS-S1.md G): types with nothing beside
+  /// the car: every type with its own v38 photo (the photo tells the type:
+  /// wheelchair, women, courier, transport...), so a new row the server
+  /// sends with any glyph never gets a stray icon. Types with a sign are
+  /// matched first in [extraFor].
+  static final Set<String> _plainIds = v38ById.keys.toSet();
+
+  /// NEW-CATEGORIES ASSETS-1: the small black signs (mockup v36), 3x PNGs.
+  static const v39Dir = 'assets/images/rides/v39';
+  static const signSeat = '$v39Dir/sign_seat.png';
+  static const signPaw = '$v39Dir/sign_paw.png';
+  static const signBolt = '$v39Dir/sign_bolt.png';
+
+  /// The v39 sign of [extra] and its spoken label, or null.
+  static (String, String)? signFor(RideExtra extra) => switch (extra) {
+    RideExtra.babySeat => (signSeat, L10n.current.rideSignSeatLabel),
+    RideExtra.paw => (signPaw, L10n.current.rideSignPawLabel),
+    RideExtra.bolt => (signBolt, L10n.current.rideSignBoltLabel),
+    _ => null,
+  };
+
+  /// The sign's size (24 logical px drawn at [v38Scale]).
+  static const double signSize = 20;
 
   static bool isVan(String rideId, String? glyph) =>
       _vanIds.contains(rideId) || glyph == 'van' || glyph == 'wheelchair';
@@ -86,8 +111,10 @@ class RidePicture extends StatelessWidget {
   static RideExtra extraFor(String rideId, String? glyph) {
     switch (rideId) {
       case 'priority':
-      case 'premium_electric':
         return RideExtra.priority;
+      case 'premium_electric':
+        // NEW-CATEGORIES: the black lightning sign (v36).
+        return RideExtra.bolt;
       case 'electric':
         // v38: the electric car picture has its charger.
         return RideExtra.none;
@@ -120,6 +147,7 @@ class RidePicture extends StatelessWidget {
     const carWidth = 68.0;
     const carHeight = 34.0;
     final extra = extraFor(rideId, glyph);
+    final sign = signFor(extra);
     // v38: decoded at the drawn size only.
     final cacheWidth = (carWidth * MediaQuery.devicePixelRatioOf(context))
         .round();
@@ -161,7 +189,32 @@ class RidePicture extends StatelessWidget {
                 ),
               ),
             ),
-            if (extra != RideExtra.none)
+            if (sign != null)
+              // NEW-CATEGORIES (v36): the black sign top right of the car,
+              // read aloud by the screen reader.
+              Positioned(
+                right: -2,
+                top: (height - 5 - carHeight) - signSize * 0.35,
+                width: signSize,
+                height: signSize,
+                child: KeyedSubtree(
+                  key: ValueKey('ride-extra-${extra.name}'),
+                  child: Semantics(
+                    label: sign.$2,
+                    image: true,
+                    child: Image.asset(
+                      sign.$1,
+                      key: ValueKey('ride-sign-${sign.$1}'),
+                      excludeFromSemantics: true,
+                      width: signSize,
+                      height: signSize,
+                      filterQuality: FilterQuality.high,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+              )
+            else if (extra != RideExtra.none)
               Positioned(
                 left: 0,
                 bottom: 4,
@@ -199,6 +252,7 @@ class RidePicture extends StatelessWidget {
           color: ink,
         );
       case RideExtra.none:
+      case RideExtra.bolt:
         return const SizedBox.shrink();
     }
   }

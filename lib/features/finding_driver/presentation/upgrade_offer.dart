@@ -667,8 +667,19 @@ String upgradeCategoryName(String id) => rideNameFor(switch (id) {
   'electric' => 'Electric',
   'pet' => 'Movera Pet',
   'child_seat' => 'Kids seat',
-  _ => id,
+  // NEW-CATEGORIES (plan/NEWCAT-STEPS-S1.md G): Wheelchair is translated;
+  // any other id the admin adds (premium_electric, courier...) reads as
+  // words, never as a raw key.
+  'wheelchair' => 'Wheelchair',
+  _ => _idAsWords(id),
 });
+
+/// `brand_new_row` -> "Brand new row".
+String _idAsWords(String id) {
+  final words = id.replaceAll('_', ' ').trim();
+  if (words.isEmpty) return id;
+  return words[0].toUpperCase() + words.substring(1);
+}
 
 /// v0.18.191 (contract.json#cancelFreeAnyTime.popup; owner 2026-11-30
 /// mockup v3 "Yes, build", Rules plan/screens-2026-11-29/

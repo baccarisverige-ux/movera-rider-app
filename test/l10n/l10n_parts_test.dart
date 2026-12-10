@@ -142,6 +142,8 @@ void main() {
     // en dropoffAround "Dropoff" -> "Drop-off".
     // Exact-v2 mockup (owner after TestFlight 92): + rideMoreOptions (ride
     // area; en 2727 -> 2729 with its @ note, fr and sv 2020 -> 2021).
+    // NEW-CATEGORIES (ASSETS-1): + ride_signs area (rideSignSeatLabel,
+    // rideSignPawLabel, rideSignBoltLabel: spoken labels of the v39 car signs).
     const before = {
       'en': (
         'dbabfe0fd31adea7134c9f0ef75265f67e32d24d896000d32957a311e913af39',
