@@ -174,7 +174,9 @@ extension _SelectRideFooter on _SelectRideState {
                 width: full * (0.7 + 0.3 * widen),
                 height: height,
                 child: _PressScale(
-                  enabled: animated,
+                  // Owner 2026-12-10 (final): no press scale either; only
+                  // the light haptic (kept behind [pressScale], Rule 21).
+                  enabled: animated && SelectRideEntryUnfold.pressScale,
                   child: Material(
                     // CHOOSE-RIDE-REDESIGN 6: pure black.
                     color: _SelectRideState._cta,
@@ -412,6 +414,10 @@ class SelectRideEntryUnfold {
   /// Owner 2026-12-10 (final): the opening entry is off (the footer is there
   /// at once and still); the name roll and the press stay ([enabled]).
   static bool playsOnOpen = false;
+
+  /// Owner 2026-12-10 (final, "no animation on the buttons at all"): the
+  /// 0.97 press scale on Select is off; the light haptic stays.
+  static bool pressScale = false;
 }
 
 /// Where [s] (seconds) is between [from] and [to], from 0 to 1.

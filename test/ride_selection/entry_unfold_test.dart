@@ -2,6 +2,7 @@
 // animation (once, under 1 s), the Select name roll, the press scale; no
 // movement with the OS "reduce motion".
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart'
     show SelectRideEntryUnfold;
@@ -76,15 +77,36 @@ void main() {
     await v38Close(t);
   });
 
-  testWidgets('a press scales the button to 0.97, then back', (t) async {
+  // Owner 2026-12-10 (final): no animation on the buttons at all; a press
+  // only gives the light haptic (the 0.97 scale is off).
+  testWidgets('a press: no scale, the button keeps its size; the light '
+      'haptic', (t) async {
     await pumpV38(t);
-    final press = find.byKey(const ValueKey('select-ride-book-press'));
+    final haptics = <String>[];
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          haptics.add('${call.arguments}');
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final before = t.getRect(book);
     final g = await t.startGesture(t.getCenter(book));
-    await t.pump();
-    expect(t.widget<AnimatedScale>(press).scale, 0.97);
+    // The tap-down comes after the press timeout (about 100 ms).
+    await t.pump(const Duration(milliseconds: 150));
+    expect(find.byKey(const ValueKey('select-ride-book-press')), findsNothing);
+    expect(t.getRect(book), before);
+    expect(haptics, contains('HapticFeedbackType.lightImpact'));
     await g.cancel();
     await t.pump();
-    expect(t.widget<AnimatedScale>(press).scale, 1);
     await v38Close(t);
   });
 
