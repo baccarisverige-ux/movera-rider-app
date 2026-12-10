@@ -195,17 +195,20 @@ void main() {
           ),
         ),
       );
+      // Owner (bffc319, "slow and soft"): the faces move by pixels
+      // (Transform.translate, 8 pt), no longer by a FractionalTranslation.
       double dy(int face) => tester
-          .widget<FractionalTranslation>(
+          .widget<Transform>(
             find
                 .ancestor(
                   of: find.byKey(ValueKey('top-bar-metro-face-$face')),
-                  matching: find.byType(FractionalTranslation),
+                  matching: find.byType(Transform),
                 )
                 .first,
           )
-          .translation
-          .dy;
+          .transform
+          .getTranslation()
+          .y;
       double opacity(int face) => tester
           .widget<Opacity>(
             find
@@ -216,34 +219,48 @@ void main() {
                 .first,
           )
           .opacity;
-      await pumpMetro();
-      expect(dy(0), 0);
-      expect(dy(1), 1);
       // Owner (after TestFlight 92, "calm and nice"): hold 4.5 s (was 1.6),
       // slide 600 ms ease-in-out with a fade (was 350 ms, no fade), half
       // cycle 5.1 s (was 1.95).
-      // Still after 4.4 s.
-      await tester.pump(const Duration(milliseconds: 4400));
+      // Owner (bffc319, "slow and soft"): 6 s per side (was 4.5), a 900 ms
+      // change (was 600) on easeInOutCubic over 8 pt (was the whole line),
+      // the fades overlapping (out over 0..0.6, in over 0.4..1); half cycle
+      // 6.9 s (was 5.1).
+      const travel = 8.0;
+      await pumpMetro();
       expect(dy(0), 0);
       expect(opacity(0), 1);
-      // Mid-slide at 4.8 s (300 of 600 ms): half way, half faded.
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(dy(0), closeTo(-0.5, 0.001));
-      expect(opacity(0), closeTo(0.5, 0.001));
-      expect(opacity(1), closeTo(0.5, 0.001));
-      // The drop-off at 5.1 s.
-      await tester.pump(const Duration(milliseconds: 300));
+      expect(dy(1), travel);
+      expect(opacity(1), 0);
+      // Still after 5.9 s.
+      await tester.pump(const Duration(milliseconds: 5900));
+      expect(dy(0), 0);
+      expect(opacity(0), 1);
+      // Half way through the change at 6.45 s (450 of 900 ms).
+      await tester.pump(const Duration(milliseconds: 550));
+      final e = Curves.easeInOutCubic.transform(0.5);
+      expect(dy(0), closeTo(-travel * e, 0.001));
+      expect(dy(1), closeTo(travel * (1 - e), 0.001));
+      expect(opacity(0), closeTo(1 - 0.5 / 0.6, 0.001));
+      expect(opacity(1), closeTo((0.5 - 0.4) / 0.6, 0.001));
+      // The drop-off at 6.9 s.
+      await tester.pump(const Duration(milliseconds: 450));
       expect(dy(1), closeTo(0, 0.001));
       expect(opacity(1), closeTo(1, 0.001));
+      expect(opacity(0), closeTo(0, 0.001));
       // Back to the pickup after the full cycle.
-      await tester.pump(const Duration(milliseconds: 5100));
+      await tester.pump(const Duration(milliseconds: 6900));
       expect(dy(0), closeTo(0, 0.001));
-      expect(TopBarMetro.hold, const Duration(milliseconds: 4500));
-      expect(TopBarMetro.slide, const Duration(milliseconds: 600));
-      expect(TopBarMetro.cycleHalf, const Duration(milliseconds: 5100));
-      // Reduce motion: no slide, a cross-fade.
+      expect(opacity(0), closeTo(1, 0.001));
+      expect(TopBarMetro.hold, const Duration(milliseconds: 6000));
+      expect(TopBarMetro.slide, const Duration(milliseconds: 900));
+      expect(TopBarMetro.cycleHalf, const Duration(milliseconds: 6900));
+      expect(TopBarMetro.travel, travel);
+      // Reduce motion: no slide, a linear 300 ms cross-fade.
       await pumpMetro(reduce: true);
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpMetro(reduce: true);
+      await tester.pump(const Duration(milliseconds: 6150));
       final metro = find.byType(TopBarMetro);
       expect(
         find.descendant(
@@ -256,6 +273,10 @@ void main() {
         find.descendant(of: metro, matching: find.byType(Opacity)),
         findsNWidgets(2),
       );
+      expect(dy(0), 0);
+      expect(dy(1), 0);
+      expect(opacity(0), closeTo(0.5, 0.001));
+      expect(opacity(1), closeTo(0.5, 0.001));
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
@@ -455,9 +476,10 @@ void main() {
         // a 26 pt line box (was 23).
         // Owner 2026-12-10: name and price Inter 18.3 Medium (cap height
         // 13.3); was 18 (price Regular, name Medium).
+        // Owner final-set-v2.png: Inter 19 Medium (was 18.3).
         expect(roll.style.fontWeight, FontWeight.w500);
         expect(roll.style.color, const Color(0xFF000000));
-        expect(roll.style.fontSize, 18.3);
+        expect(roll.style.fontSize, 19);
         // The tile height is fixed: the line box stays 26 pt.
         expect(roll.style.fontSize! * roll.style.height!, closeTo(26, 0.01));
         final name = tester.widget<Text>(
@@ -468,7 +490,7 @@ void main() {
               )
               .first,
         );
-        expect(name.style!.fontSize, 18.3);
+        expect(name.style!.fontSize, 19);
         expect(name.style!.fontWeight, FontWeight.w500);
         expect(name.style!.color, const Color(0xFF000000));
         expect(name.style!.fontSize! * name.style!.height!, closeTo(26, 0.01));
