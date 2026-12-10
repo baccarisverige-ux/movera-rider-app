@@ -281,7 +281,8 @@ void main() {
   // MIDDLE = low + 2 x 101 + 25 = low + 227 (was + 205): 302.3 / 529.3.
   // Owner 2026-12-10 (sheet top D, Uber-like): the fixed header is 42 (16
   // handle row + 26 title block) and the list 10 under it (was 61 and 18).
-  const lowSheet = 42.0 + 10 + 89.3 - 8 + 142;
+  // Owner 2026-12-10 (handle-only top): 13 pt handle row, no title block.
+  const lowSheet = 13.0 + 10 + 89.3 - 8 + 142;
   const midSheet = lowSheet + 227;
   const screenH = 844.0;
   const pickupLL = GeoPoint(59.3326, 18.0649);

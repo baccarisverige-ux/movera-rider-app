@@ -810,15 +810,15 @@ void main() {
       for (final stop in ['low', 'full', 'middle']) {
         await v38JumpTo(tester, stop);
         final r = tester.getRect(shown);
-        // On screen, its 26 pt block whole, right under the 16 pt handle
-        // row (the sheet's top). Owner 2026-12-10 (sheet top D): was 39
-        // under 22.
-        expect(r.height, closeTo(26, 0.5), reason: stop);
+        // Owner 2026-12-10 (handle-only top): no visible title any more
+        // (its block is 0 pt), right under the 13 pt handle row. Was 26
+        // under 16 (sheet top D), 39 under 22 before.
+        expect(r.height, closeTo(0, 0.5), reason: stop);
         expect(r.top, greaterThanOrEqualTo(0), reason: stop);
         expect(r.bottom, lessThanOrEqualTo(874), reason: stop);
         expect(
           r.top,
-          closeTo(874 - v38SheetPixels(tester) + 16, 0.5),
+          closeTo(874 - v38SheetPixels(tester) + 13, 0.5),
           reason: stop,
         );
       }
@@ -833,29 +833,17 @@ void main() {
       await v38Frames(tester, 3);
       final title = find.byKey(const ValueKey('select-ride-small-title'));
       expect(title, findsOneWidget);
-      final text = tester.widget<Text>(
+      // Owner 2026-12-10 (high top): MIDDLE/LOW show the handle only, no
+      // visible title. The screen-reader heading stays.
+      expect(
         find.descendant(of: title, matching: find.byType(Text)),
+        findsNothing,
       );
-      expect(text.data, 'Choose a ride');
-      // Exact-v2 mockup (owner after TestFlight 92): 19 pt (was 15).
-      // Owner 2026-12-10 (sheet top D, Uber-like): 16 pt (was 19).
-      expect(text.style!.fontSize, 16);
-      expect(text.style!.fontWeight, FontWeight.w600);
-      final rect = tester.getRect(
-        find.descendant(of: title, matching: find.byType(Text)),
+      expect(tester.getRect(title).height, closeTo(0, 0.5));
+      expect(
+        find.byKey(const ValueKey('select-ride-screen-heading')),
+        findsOneWidget,
       );
-      expect(rect.center.dx, closeTo(402 / 2, 1));
-      // It sits above the first row, never over it.
-      final first = _tiles(tester).first;
-      final row = tester.getRect(
-        find
-            .descendant(
-              of: find.byKey(const ValueKey('select-ride-list')),
-              matching: find.byKey(ValueKey('select-ride-card-$first')),
-            )
-            .first,
-      );
-      expect(tester.getRect(title).bottom, lessThanOrEqualTo(row.top + 0.5));
       await v38Close(tester);
     });
   });

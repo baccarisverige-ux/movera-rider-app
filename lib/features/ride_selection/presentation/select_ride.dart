@@ -699,7 +699,11 @@ class _SelectRideState extends State<SelectRide>
   /// overlaps the first card's top padding.
   // Owner 2026-12-10 (competitor image 2): the handle row 13: the 5 pt
   // handle 8 under the sheet's top (was 16).
-  static const double _handleHeight = 13, _handleTouch = 44;
+  static const double _handleHeight = 13;
+  // Kept (Rule 21): the handle's touch area is the 23 pt strip above the
+  // first card now (owner 2026-12-10).
+  // ignore: unused_field
+  static const double _handleTouch = 44;
 
   /// Fable D: how much of the promo band shows above the sheet.
   static const double _promoBandShown = 28;
@@ -720,10 +724,17 @@ class _SelectRideState extends State<SelectRide>
     final minSheet = _minSheet(media);
     final range = _maxSheet(media) - minSheet;
     if (range <= 0) return;
-    _sheetSlide.value = ((_sheetController.pixels - minSheet) / range).clamp(
+    final slide = ((_sheetController.pixels - minSheet) / range).clamp(
       0.0,
       1.0,
     );
+    // At a stop exactly 0 or 1 (rounding left 2e-16 at LOW: the footer's
+    // strip was not fully clear).
+    _sheetSlide.value = slide < 1e-9
+        ? 0
+        : slide > 1 - 1e-9
+        ? 1
+        : slide;
     final mid = _midValue(media);
     final reveal = mid <= 0 ? 1.0 : (_sheetSlide.value / mid).clamp(0.0, 1.0);
     _r5.foot.value = (3.3 * (1 - reveal) * 100).roundToDouble() / 100;

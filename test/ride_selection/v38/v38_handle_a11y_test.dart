@@ -49,16 +49,23 @@ void main() {
   }
 
   for (final (name, size, top, bottom) in v38Phones) {
-    testWidgets('$name: the handle has a 44 pt touch area', (t) async {
+    // Owner 2026-12-10 (high top, handle only): the first card starts 23 pt
+    // under the sheet top at MIDDLE, and the sort chips at FULL, so the
+    // handle's touch area is a full-width 23 pt strip (it was 44 pt tall,
+    // which covered the first card and the chips). Trade-off accepted for
+    // the owner's design; the strip spans the whole sheet width.
+    testWidgets('$name: the handle has a full-width 23 pt touch strip', (
+      t,
+    ) async {
       await pumpV38(t, size: size, top: top, bottom: bottom);
       for (final stop in ['low', 'middle', 'full']) {
         await v38JumpTo(t, stop);
         expect(
           t.getSize(handle).height,
-          greaterThanOrEqualTo(44),
-          reason: '44 pt tall at $stop',
+          closeTo(23, 0.5),
+          reason: '23 pt tall at $stop',
         );
-        expect(t.getSize(handle).width, greaterThanOrEqualTo(44));
+        expect(t.getSize(handle).width, greaterThanOrEqualTo(size.width - 1));
       }
       await v38Close(t);
     });
@@ -105,7 +112,7 @@ void main() {
     });
   }
 
-  testWidgets('a tap on the first card just below the 44 pt layer chooses '
+  testWidgets('a tap on the first card just below the handle strip chooses '
       'the ride', (t) async {
     final semantics = t.ensureSemantics();
     await pumpV38(t);
@@ -117,9 +124,8 @@ void main() {
     await t.tap(v38Tile(ids[1]).first);
     await v38Frames(t, 3);
     final card = t.getRect(v38Card(first).first);
-    // Exact-v2 mockup (owner after TestFlight 92): the "Choose a ride" title
-    // block now lies between the 44 pt layer and the first card, so the
-    // layer no longer overlaps the card (it used to cover its top padding).
+    // Owner 2026-12-10 (high top): no title; the 23 pt handle strip ends
+    // where the first card starts, so it never covers the card.
     expect(
       card.top,
       greaterThanOrEqualTo(layer.bottom - 0.5),
@@ -148,7 +154,7 @@ void main() {
     await v38Close(t);
   });
 
-  testWidgets('a tap inside the 44 pt layer (over the card padding) toggles '
+  testWidgets('a tap inside the handle strip toggles '
       'the sheet', (t) async {
     await pumpV38(t);
     await v38JumpTo(t, 'middle');

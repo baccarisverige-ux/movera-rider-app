@@ -172,7 +172,9 @@ void main() {
     int steps = 12,
   }) async {
     final handle = find.byKey(const ValueKey('select-ride-sheet-handle'));
-    final start = tester.getCenter(handle) + const Offset(0, 32);
+    // Owner 2026-12-10 (handle-only top): on the handle's strip (the
+    // header under it is gone; 32 pt lower is the first card or the chips).
+    final start = tester.getCenter(handle);
     final gesture = await tester.startGesture(start);
     for (var i = 0; i < steps; i++) {
       await gesture.moveBy(step);
@@ -210,7 +212,9 @@ void main() {
       await gesture.up();
       await settle(tester);
 
-      gesture = await dragSheet(tester, step: const Offset(0, 30), steps: 14);
+      // The full stop is now at the very top, so 16 steps of 30 pt are
+      // needed to pass below the middle stop.
+      gesture = await dragSheet(tester, step: const Offset(0, 30), steps: 16);
       expect(sheetTop(tester), greaterThan(topBefore + 60));
       expect(identical(tester.widget<CustomGoogleMap>(map), mapBefore), isTrue);
       expect(identical(tester.widget<ListView>(list), listBefore), isTrue);

@@ -96,7 +96,9 @@ void main() {
     // Owner (final): the chosen row in the list is the LOW card.
     final lowCard = tester.getRect(v38ListTile('economy')).height;
     expect(lowCard, closeTo(86 + 3.3, 0.5), reason: 'no description, badge');
-    expect(low, closeTo(16 + 26 + 10 + lowCard - 8 + 142 + 34, 0.5));
+    // Owner 2026-12-10 (handle-only top): 13 pt handle row, no title
+    // block, the list 10 under it.
+    expect(low, closeTo(13 + 0 + 10 + lowCard - 8 + 142 + 34, 0.5));
     expect(
       v38Sheet(tester).snapSizes!.first * 874,
       closeTo(low + 2 * 101 + 25, 0.5),
@@ -105,7 +107,8 @@ void main() {
     // Owner 2026-12-10 (no badge at LOW): 538 (was 564).
     // Owner final-set-v2.png: 336.3 + 227 = 563.3 (was 538).
     // Owner 2026-12-10 (sheet top D): 309.3 + 227 = 536.3 (was 563.3).
-    expect(v38Sheet(tester).snapSizes!.first * 874, closeTo(536.3, 0.5));
+    // Owner 2026-12-10 (handle-only top): 280.3 + 227 = 507.3.
+    expect(v38Sheet(tester).snapSizes!.first * 874, closeTo(507.3, 0.5));
     await v38Close(tester);
   });
 

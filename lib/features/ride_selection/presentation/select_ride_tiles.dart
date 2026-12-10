@@ -264,22 +264,20 @@ extension _SelectRideTiles on _SelectRideState {
     return Stack(
       children: [
         Positioned.fill(child: body),
-        // Fable B, option (a): the handle's 44 pt touch area, transparent,
-        // over the 22 pt handle row and the first card's top padding; the
-        // card's own tap works below it.
-        // Owner 2026-12-10: towards HIGH it shrinks to the 22 pt above the
-        // sort chips (which start 23 under the sheet's top), so a tap on a
-        // chip sorts and does not close the sheet.
+        // The handle's touch area, transparent, over the handle row and the
+        // gap under it (see its height); the first card's and the chips'
+        // own taps work below it.
         AnimatedBuilder(
           animation: _sheetSlide,
           builder: (context, child) => Positioned(
             left: 0,
             right: 0,
             top: 0,
-            height:
-                _SelectRideState._handleTouch -
-                (_SelectRideState._handleTouch - 22) *
-                    const _HighReveal().transform(_sheetSlide.value),
+            // Owner 2026-12-10 (handle-only top): the strip above the first
+            // card (and above the chips at HIGH): the 13 pt handle row and
+            // the 10 pt under it, full width; a taller area would cover the
+            // first card's frame or the chips.
+            height: _SelectRideState._handleHeight + _v38ListTop,
             child: Semantics(
               button: true,
               label: _sheetSlide.value > 0.98
