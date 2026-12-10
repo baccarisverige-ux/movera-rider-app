@@ -59,8 +59,9 @@ extension _HomeTabBar on _HomeState {
       // ACTIVITY-TAB (owner 2026-12-08): was Schedule; scheduling stays on
       // Home (Later, Schedule card).
       LiquidGlassNavEntry(
-        iconAsset: AppAssets.solarActivity,
-        selectedIconAsset: AppAssets.solarActivitySelected,
+        // TAB-BAR-ICONS mockup: a thin outline clock (one hand).
+        iconAsset: AppAssets.navActivityClock,
+        selectedIconAsset: AppAssets.navActivityClock,
         label: context.l10n.navActivityTab,
         onTap: () => _selectTab(HomeTabs.activity),
       ),

@@ -60,6 +60,7 @@ class AppAssets {
   static const String navHomeOutline = 'assets/icons/nav_home_outline.svg';
   static const String navAccountOutline =
       'assets/icons/nav_account_outline.svg';
+  static const String navActivityClock = 'assets/icons/nav_activity_clock.svg';
   static const String solarFamily = 'assets/icons/solar_family.svg';
   static const String solarGym = 'assets/icons/solar_gym.svg';
   static const String solarMall = 'assets/icons/solar_mall.svg';
