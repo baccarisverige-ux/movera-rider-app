@@ -187,6 +187,13 @@ class RideSelectionController {
   /// Whether this build offers the wallet at all.
   bool get walletEnabled => _flags.enableWallet;
 
+  /// WALLET-HOOK-R: the pay-in-car wallet flag (OFF = today). ON: the pay
+  /// row opens Wallet & Payments as a half sheet and reads "Wallet −X".
+  bool get walletPayInCarOnly => _flags.walletPayInCarOnly;
+
+  /// The flags this screen runs with (the wallet half sheet reads them).
+  FeatureFlags get flags => _flags;
+
   /// [major] whole units of [currency] as Money.
   Money moneyOf(double major) => Money.fromLegacyMajor(major, currency);
 
