@@ -151,6 +151,23 @@ TextStyle _v38RowText(
   letterSpacing: letterSpacing,
 );
 
+/// Owner 2026-12-10 (font options, picked 3): the rows' name, price, time
+/// line and seat number in Roboto, bundled in assets/google_fonts (never
+/// the phone's system font, never downloaded).
+TextStyle _v38RideText(
+  double size, {
+  FontWeight weight = FontWeight.w400,
+  Color color = _v38Price,
+  double? height,
+  double? letterSpacing,
+}) => GoogleFonts.roboto(
+  fontSize: size,
+  fontWeight: weight,
+  color: color,
+  height: height,
+  letterSpacing: letterSpacing,
+);
+
 /// Exact-v2 mockup (owner, after TestFlight 92): the ride name 18 Medium
 /// and the price 18 Regular, both black (was 21 Bold).
 // Owner-approved final-set-v2.png (measured at 3 px/pt): the name's "M"

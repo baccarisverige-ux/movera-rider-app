@@ -381,7 +381,7 @@ extension _SelectRideTileLines on _SelectRideState {
   /// time; screen readers hear plain words.
   Widget _timeLine(_RideOption ride, _RowTime time) {
     // Exact-v2 mockup: line 2 is 16 pt Regular BLACK on a 22 pt line.
-    final style = _v38RowText(
+    final style = _v38RideText(
       16,
       color: _v38Price,
       weight: FontWeight.w400,

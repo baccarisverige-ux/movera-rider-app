@@ -30,6 +30,9 @@ Future<void> loadRealFonts() async {
     }
   }
   await load('Inter_800', ['test/fonts/inter_800.ttf']);
+  // Owner 2026-12-10: the ride rows in Roboto, bundled with the app.
+  await load('Roboto_regular', ['assets/google_fonts/Roboto-Regular.ttf']);
+  await load('Roboto_500', ['assets/google_fonts/Roboto-Medium.ttf']);
   final sdk = _flutterRoot();
   if (sdk != null) {
     final fonts = '$sdk/bin/cache/artifacts/material_fonts';

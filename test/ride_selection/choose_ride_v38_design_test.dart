@@ -154,19 +154,20 @@ void main() {
     expect(person.color, const Color(0xFF1A4FD6));
     // Exact-v2 mockup (owner after TestFlight 92): was 15.
     // Owner 2026-12-10: the icon's ink as tall as the 16 pt name's
-    // x-height (Inter 1118/2048; the person's ink is 342/512 of the size).
-    expect(person.size, closeTo(16 * (1118 / 2048) / (342 / 512), 0.01));
+    // x-height (Roboto 1082/2048; the person's ink is 342/512 of the size).
+    expect(person.size, closeTo(16 * (1082 / 2048) / (342 / 512), 0.01));
     final seatsText = tester.widget<Text>(
       find.descendant(
         of: meta,
         matching: find.byKey(const ValueKey('select-ride-meta-seats-comfort')),
       ),
     );
-    // The number's digits 85% of the icon's ink (Inter cap 1490/2048).
+    // The number's digits 85% of the icon's ink (Roboto cap 1456/2048).
     expect(
       seatsText.style!.fontSize,
-      closeTo(0.85 * 16 * (1118 / 2048) / (1490 / 2048), 0.01),
+      closeTo(0.85 * 16 * (1082 / 2048) / (1456 / 2048), 0.01),
     );
+    expect(seatsText.style!.fontFamily, contains('Roboto'));
     // Tap target and the chosen card's semantics.
     expect(tester.getSize(card).height, greaterThanOrEqualTo(44));
     expect(

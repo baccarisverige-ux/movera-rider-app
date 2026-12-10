@@ -573,12 +573,12 @@ extension _SelectRideTiles on _SelectRideState {
     // price 21 pt Bold; the line box stays 23 pt so the tile height is fixed.
     // Exact-v2 mockup (owner after TestFlight 92): name 18 Medium, price
     // 18 Regular, both black, on a 22 pt line.
-    final titleStyle = _v38RowText(
+    final titleStyle = _v38RideText(
       _v38NameSize,
       weight: FontWeight.w500,
       height: _v38LineBox / _v38NameSize,
     );
-    final priceStyle = _v38RowText(
+    final priceStyle = _v38RideText(
       _v38NameSize,
       // Owner (Uber reference): w500 like the name.
       weight: FontWeight.w500,
@@ -646,7 +646,8 @@ extension _SelectRideTiles on _SelectRideState {
                   _kr(price + discount),
                   key: ValueKey('select-ride-old-price-${ride.id}'),
                   // Owner 2026-12-09: 16 pt Medium, same 20 pt line box.
-                  style: _v38RowText(
+                  // A price: Roboto like the rows' prices.
+                  style: _v38RideText(
                     16,
                     weight: FontWeight.w500,
                     color: _v38Grey,
@@ -794,13 +795,19 @@ extension _SelectRideTiles on _SelectRideState {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: text,
+              // With the seats the name fits as it is: a plain Text, whose
+              // baseline the row aligns the seats to (a FittedBox reports
+              // none). Alone, a long name may still shrink to fit.
+              if (showSeats)
+                Flexible(child: text)
+              else
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: text,
+                  ),
                 ),
-              ),
               if (showSeats) _seats(ride),
             ],
           ),
@@ -833,7 +840,7 @@ extension _SelectRideTiles on _SelectRideState {
 
   /// Line 1: the blue seat icon and the number in black, after the name.
   /// Owner 2026-12-10: the icon is exactly as tall as the name's small
-  /// letters (Inter's x-height) and stands on the name's baseline; the
+  /// letters (the ride font's x-height) and stands on the name's baseline; the
   /// number is a little smaller (85% of the icon), on the same baseline.
   /// Fable a11y: spoken "4 seats", not "4".
   Widget _seats(_RideOption ride) {
@@ -854,7 +861,10 @@ extension _SelectRideTiles on _SelectRideState {
             // ink ends 85/512 of the size above it: drawn that much lower so
             // the ink stands on the baseline (layout unchanged).
             Transform.translate(
-              offset: Offset(0, icon * _seatIconInkFoot),
+              offset: Offset(
+                0,
+                icon * _seatIconInkFoot - _seatIconLift * scale,
+              ),
               child: Icon(
                 Icons.person_rounded,
                 key: ValueKey('select-ride-meta-person-${ride.id}'),
@@ -923,7 +933,7 @@ extension _SelectRideTiles on _SelectRideState {
               ) ??
               context.l10n.busyCategoryPill)
         : context.l10n.rideTimeFinding;
-    final style = _v38RowText(
+    final style = _v38RideText(
       16,
       weight: FontWeight.w400,
       color: _v38Grey,
@@ -1040,26 +1050,35 @@ class _RenderBadgeGap extends RenderProxyBox {
   }
 }
 
-/// Inter's x-height and cap height (units per em 2048: 1118 and 1490).
-const double _interXHeight = 1118 / 2048, _interCapHeight = 1490 / 2048;
+/// The ride text's (Roboto) x-height and cap height (units per em 2048:
+/// 1082 and 1456).
+const double _rideXHeight = 1082 / 2048, _rideCapHeight = 1456 / 2048;
 
 /// Material Icons' person_rounded: its ink is 342/512 of the size tall and
 /// ends 85/512 of the size above the font's baseline.
 const double _seatIconInk = 342 / 512, _seatIconInkFoot = 85 / 512;
 
-/// The seat icon: its ink as tall as the name's x-height (16 pt: 13.1).
-const double _v38SeatIconSize = _v38NameSize * _interXHeight / _seatIconInk;
+/// Roboto in the rows' 26 pt line box is drawn this far above the line's
+/// computed baseline (measured on an 8x render: 0.55 pt for the name and
+/// the number alike); the icon is lifted as much so its ink stands on the
+/// letters as drawn.
+const double _seatIconLift = 0.69;
 
-/// The seats number: its digits 85% of the icon's ink (16 pt: 10.2).
+/// The seat icon: its ink as tall as the name's x-height (16 pt: 12.7).
+const double _v38SeatIconSize = _v38NameSize * _rideXHeight / _seatIconInk;
+
+/// The seats number: its digits 85% of the icon's ink (16 pt: 10.1).
 const double _v38SeatsSize =
-    0.85 * _v38NameSize * _interXHeight / _interCapHeight;
+    0.85 * _v38NameSize * _rideXHeight / _rideCapHeight;
 
 /// The seats number's style (line 1, after the name).
-TextStyle get _v38SeatsStyle => _v38RowText(
+TextStyle get _v38SeatsStyle => _v38RideText(
   _v38SeatsSize,
   weight: FontWeight.w500,
   color: _v38Number,
-  height: 1.2,
+  // The name's 26 pt line box: drawn on the same baseline as the name
+  // (a different box puts the digits a little off it).
+  height: _v38LineBox / _v38SeatsSize,
 );
 
 /// The seat icon's room before the number: 6 padding + the icon + 1 gap.

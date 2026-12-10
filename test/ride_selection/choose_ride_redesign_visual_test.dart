@@ -495,7 +495,8 @@ void main() {
         expect(name.style!.fontWeight, FontWeight.w500);
         expect(name.style!.color, const Color(0xFF000000));
         expect(name.style!.fontSize! * name.style!.height!, closeTo(26, 0.01));
-        expect(roll.style.fontFamily, contains('Inter'));
+        // Owner 2026-12-10 (font options): Roboto, bundled (was Inter).
+        expect(roll.style.fontFamily, contains('Roboto'));
       }
       await v38Close(tester);
     });
