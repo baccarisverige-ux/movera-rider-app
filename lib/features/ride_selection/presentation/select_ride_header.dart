@@ -172,11 +172,11 @@ extension _SelectRideHeader on _SelectRideState {
     required ({String label, String? rest, bool green}) line,
     required String address,
   }) {
-    final small = _text(
-      12,
+    final small = _v38RowText(
+      _v38TopBarLineSize,
       weight: FontWeight.w400,
       color: _SelectRideState._muted,
-      height: 1.15,
+      height: 1.3,
     );
     final text = formatTopBarAddress(_compactAddress(address));
     return Column(
@@ -189,7 +189,12 @@ extension _SelectRideHeader on _SelectRideState {
             children: [
               TextSpan(text: line.label),
               if (line.rest case final rest?) ...[
-                const TextSpan(text: ' · '),
+                // Reference: wider spaces around the dot (the text stays
+                // " · ").
+                TextSpan(
+                  text: ' · ',
+                  style: small.copyWith(letterSpacing: 2.5),
+                ),
                 TextSpan(
                   text: rest,
                   style: line.green
@@ -210,11 +215,10 @@ extension _SelectRideHeader on _SelectRideState {
         _TopBarAddressText(
           text,
           key: ValueKey('${key.value}-address'),
-          style: _text(
+          style: _v38RowText(
             _v38TopBarAddressSize,
             weight: FontWeight.w600,
-            letterSpacing: -0.2,
-            height: 1.12,
+            height: 1.3,
           ),
           minSize: _v38TopBarAddressMinSize,
         ),

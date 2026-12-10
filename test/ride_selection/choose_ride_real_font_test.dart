@@ -152,6 +152,43 @@ void main() {
       await v38Close(tester);
     });
 
+    // Owner (TestFlight check after 92): "Select Premium" with no frame in
+    // view at MIDDLE. The chosen ride is brought into view at every stop.
+    testWidgets('real font @ $tag: the chosen ride is framed in view at '
+        'MIDDLE', (tester) async {
+      final selection = await pumpV38(
+        tester,
+        size: size,
+        top: top,
+        ids: _longIds,
+        names: _longNames,
+        quotes: R5Quotes(fallbackEta: 6, tripSeconds: 20 * 60),
+      );
+      // Up to FULL and back to MIDDLE by the handle, as a finger does.
+      final handle = find.byKey(const ValueKey('select-ride-sheet-handle'));
+      await tester.drag(handle, const Offset(0, -400));
+      await v38Frames(tester, 15);
+      final last = _longIds.last;
+      await tester.tap(find.byKey(ValueKey('select-ride-tile-$last')));
+      await v38Frames(tester, 10);
+      expect(selection.selectedRideId, last);
+      final full = v38SheetPixels(tester);
+      await tester.drag(handle, Offset(0, full - size.height * 0.62));
+      await v38Frames(tester, 20);
+      final card = tester.getRect(
+        find.byKey(ValueKey('select-ride-card-$last')),
+      );
+      final payTop = tester
+          .getRect(find.byKey(const ValueKey('select-ride-payment')))
+          .top;
+      final sheetTop = tester
+          .getRect(find.byKey(const ValueKey('select-ride-small-title')))
+          .bottom;
+      expect(card.top, greaterThanOrEqualTo(sheetTop - 0.5));
+      expect(card.bottom, lessThanOrEqualTo(payTop + 0.5));
+      await v38Close(tester);
+    });
+
     testWidgets('real font @ $tag: no time = the label, never "min"', (
       tester,
     ) async {

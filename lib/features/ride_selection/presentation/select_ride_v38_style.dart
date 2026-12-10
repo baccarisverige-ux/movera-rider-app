@@ -93,8 +93,12 @@ const double _v38TextLeft = 10 + RidePicture.width + _v38PictureGap;
 
 /// CHOOSE-RIDE-REDESIGN 1: the top bar address, SemiBold, +13 % over
 /// today's 16 pt; it shrinks down to 16 before it ends in "…".
-const double _v38TopBarAddressSize = 18;
-const double _v38TopBarAddressMinSize = 16;
+// Owner (TestFlight check after 92; approved exact-v2 mockup, measured at
+// 3 px/pt): the address is Inter 12 SemiBold (shrinks to 11), the small
+// line Inter 10 (was Poppins 18 / 12).
+const double _v38TopBarAddressSize = 12;
+const double _v38TopBarAddressMinSize = 11;
+const double _v38TopBarLineSize = 10;
 
 /// CHOOSE-RIDE-REDESIGN 7: the small "Choose a ride" title row: 15 pt x 1.2
 /// + the 1 pt line.

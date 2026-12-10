@@ -147,15 +147,27 @@ extension _SelectRideSheetControl on _SelectRideState {
     // Reduce motion: the sheet is there at once (0 ms).
     if (MoveraMotion.reduced(context)) {
       _sheetController.jumpTo(_fractionOf(pixels, media));
+      _snappedTo(target);
       return;
     }
     unawaited(
-      _sheetController.animateTo(
-        _fractionOf(pixels, media),
-        duration: MoveraMotion.of(context, selectRideSnapDuration),
-        curve: selectRideSnapCurve,
-      ),
+      _sheetController
+          .animateTo(
+            _fractionOf(pixels, media),
+            duration: MoveraMotion.of(context, selectRideSnapDuration),
+            curve: selectRideSnapCurve,
+          )
+          .then((_) => _snappedTo(target)),
     );
+  }
+
+  /// Owner (TestFlight check after 92): when a snap lands above LOW the
+  /// chosen ride is brought into view (a snap by the controller sends no
+  /// scroll end).
+  void _snappedTo(double target) {
+    if (!mounted) return;
+    _r5.viewStop = target;
+    if (target > 0.02) unawaited(_scrollSelectedIntoViewSoon());
   }
 
   /// The fixed header is outside the list, so its drags move the sheet by
@@ -228,6 +240,13 @@ extension _SelectRideSheetControl on _SelectRideState {
     final v = _sheetSlide.value;
     final nearest = _nearestStop(v, media);
     if ((nearest - v).abs() > 0.02) return false;
+    // Owner (TestFlight check after 92): each time the sheet comes to rest
+    // on another stop above LOW, the chosen ride is brought into view
+    // (independent of the camera's rest bookkeeping below).
+    if (_r5.viewStop != nearest) {
+      _r5.viewStop = nearest;
+      if (nearest > 0.02) unawaited(_scrollSelectedIntoViewSoon());
+    }
     if (nearest == _settledStop &&
         _guessedStop == null &&
         _fitSlideTarget == null) {
@@ -529,7 +548,9 @@ extension _SelectRideSheetControl on _SelectRideState {
     }
     final before = r5.selectedId;
     r5.selectedId = ride.id;
-    if (before != null && before != ride.id) {
+    // A switch, and the first chosen ride (a remembered one may sit low in
+    // the list): bring it into view.
+    if (before != ride.id) {
       unawaited(_scrollSelectedIntoViewSoon());
     }
     final time = _rowTimeFor(ride);
@@ -550,20 +571,31 @@ extension _SelectRideSheetControl on _SelectRideState {
       sheetDown: _settledStop == 0,
     );
     r5.labels = labels;
-    final key = '${ride.id}|$labels';
+    final pickupCardTime =
+        scheduledClock ??
+        (time.minutes == null ? null : context.l10n.durMin('${time.minutes}'));
+    final dropoffCardTime = time.minutes != null
+        ? time.arrival
+        : scheduledClock != null
+        ? _arrivalFor(ride)
+        : null;
+    final key = '${ride.id}|$labels|$pickupCardTime|$dropoffCardTime';
     if (key == _timePinKey) return;
     _timePinKey = key;
     unawaited(() async {
       final pins = await Future.wait([
-        RouteTimeMarker.createIcon(
+        // Owner (approved mockups): white cards, a small grey "Pickup" /
+        // "Drop-off" over the time ("6 min" / "12:33"); the label alone
+        // when the row has no time.
+        RouteTimeCard.create(
           pickup: true,
-          label: labels.pickupPin,
-          word: labels.pickupPinIsWord,
+          title: context.l10n.topBarPickup,
+          time: labels.pickupPinIsWord ? null : pickupCardTime,
         ),
-        RouteTimeMarker.createIcon(
+        RouteTimeCard.create(
           pickup: false,
-          label: labels.dropoffPin,
-          word: labels.dropoffPinIsWord,
+          title: context.l10n.topBarDropoff,
+          time: labels.dropoffPinIsWord ? null : dropoffCardTime,
         ),
       ]);
       if (!mounted || key != _timePinKey) return;
@@ -583,6 +615,9 @@ extension _SelectRideSheetControl on _SelectRideState {
     // New labels rebuild the screen with their pins (no rebuild otherwise).
     _syncTimePins();
     if (stop < 1) _r5ListToTop();
+    // Owner (TestFlight check after 92): at MIDDLE and FULL the chosen
+    // ride is always in view and framed (the list's top otherwise).
+    if (stop > 0) unawaited(_scrollSelectedIntoViewSoon());
   }
 
   void _r5ListToTop() {
@@ -735,6 +770,9 @@ extension _SelectRideSheetControl on _SelectRideState {
 /// list controller, owned and disposed by the sheet).
 class _SelectRideR5 {
   SelectRideRouteLabels? labels;
+
+  /// The stop the chosen ride was last brought into view at.
+  double? viewStop;
   String? selectedId;
   ScrollController? scroll;
 }
