@@ -917,6 +917,10 @@ class _SelectRideR5 {
   /// notifies only when it changes, so above MIDDLE no row rebuilds.
   final ValueNotifier<double> foot = ValueNotifier(0);
 
+  /// Owner 2026-12-10: the HIGH chips' choice (Delivery / Recommended /
+  /// Fastest).
+  _RideSort sort = _RideSort.recommended;
+
   /// The list's items in order, by ride id (null: a heading).
   List<String?> swapItems = const [];
 

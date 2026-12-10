@@ -697,8 +697,9 @@ class _SelectRideState extends State<SelectRide>
 
   /// Mockup v3: a 22 pt handle row; Fable B (a): its 44 pt touch area
   /// overlaps the first card's top padding.
-  // Owner 2026-12-10 (sheet top D): the handle row 16 (was 22).
-  static const double _handleHeight = 16, _handleTouch = 44;
+  // Owner 2026-12-10 (competitor image 2): the handle row 13: the 5 pt
+  // handle 8 under the sheet's top (was 16).
+  static const double _handleHeight = 13, _handleTouch = 44;
 
   /// Fable D: how much of the promo band shows above the sheet.
   static const double _promoBandShown = 28;
