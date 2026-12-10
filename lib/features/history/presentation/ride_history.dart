@@ -3,6 +3,7 @@ import 'package:movera_rider/features/calls/presentation/call_window_gate.dart';
 import 'package:movera_rider/features/history/presentation/past_ride_route_map.dart';
 import 'package:movera_rider/features/history/presentation/ride_history_result.dart';
 import 'package:movera_rider/features/ride_complete/presentation/server_receipt_lines.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -667,6 +668,10 @@ class _RideHistoryState extends State<RideHistory> {
     }
     MoveraSheet.show<void>(
       context: context,
+      // RIDE-DETAILS (owner, TestFlight 96-98): no native interceptor under
+      // the route map on iOS, or the rows after the map vanish once it
+      // opens. The web still needs it over the HTML map.
+      interceptPointers: kIsWeb,
       builder: (context) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         child: Column(

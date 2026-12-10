@@ -23,6 +23,10 @@ class MoveraSheet extends StatelessWidget {
     bool barrierDismissible = true,
     Color barrierColor = const Color(0x46000000),
     Color backgroundColor = Colors.white,
+    // RIDE-DETAILS: false for a sheet that holds a Google map. On iOS the
+    // interceptor is a native view under the whole sheet; a map (a second
+    // native view) inside it made iOS drop the rows painted after the map.
+    bool interceptPointers = true,
   }) async {
     final motion = MoveraSheetMotion.of(context);
     final route = MoveraModalSheetRoute<T>(
@@ -40,7 +44,10 @@ class MoveraSheet extends StatelessWidget {
           decoration: MoveraSheetMotion.decoration(color: backgroundColor),
           child: Padding(
             padding: EdgeInsets.only(bottom: keyboardInset),
-            child: PointerInterceptor(child: builder(ctx)),
+            child: PointerInterceptor(
+              intercepting: interceptPointers,
+              child: builder(ctx),
+            ),
           ),
         );
       },
