@@ -31,6 +31,10 @@ void main() {
     addTearDown(() => SlotMotion.enabled = before);
     await pumpV38(
       tester,
+      // The phone's look: full addresses and the "+" (Fable fix 6).
+      pickupAddress: 'Genetaleden 9, 151 32 Södertälje, Sweden',
+      destinationAddress: 'Södra Förstadsgatan 12, 211 43 Malmö, Sweden',
+      onAddStop: () {},
       quotes: R5Quotes(fallbackEta: 6, tripSeconds: 20 * 60),
       settle: false,
     );
@@ -115,6 +119,9 @@ void main() {
   ) async {
     final selection = await pumpV38(
       tester,
+      pickupAddress: 'Genetaleden 9, 151 32 Södertälje, Sweden',
+      destinationAddress: 'Södra Förstadsgatan 12, 211 43 Malmö, Sweden',
+      onAddStop: () {},
       quotes: R5Quotes(fallbackEta: 6, tripSeconds: 20 * 60),
     );
     final out = Platform.environment['RECORD_CLOSE_GLIDE'];
@@ -156,8 +163,15 @@ void main() {
     final ids = v38CardIds(tester);
     final fifth = ids[4];
     await tester.tap(find.byKey(ValueKey('select-ride-tile-$fifth')));
+    // Choosing a ride asks the server for its price again: the recording
+    // waits for that answer (no price roll while the sheet moves).
+    for (var i = 0; i < 120 && selection.isQuoting(fifth); i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(microseconds: 16667));
+    }
     await frames(30);
     expect(selection.selectedRideId, fifth);
+    expect(selection.isQuoting(fifth), isFalse);
     // Down to LOW: the chosen row glides onto the pay line.
     await slide(640, 24);
     final low = find.byKey(const ValueKey('select-ride-low-row-drag'));
@@ -185,8 +199,10 @@ void main() {
   // Owner: while the finger drags the sheet (any distance, every frame),
   // the chosen ride is never hidden: it sticks just above the pay row.
   for (final drag in const [10.0, 50.0, 150.0]) {
-    testWidgets('sticky chosen row: 5th ride, drag down ${drag.toInt()} pt '
-        'slowly, fully visible in every frame', (tester) async {
+    testWidgets('chosen row keeps its place: 5th ride, drag down '
+        '${drag.toInt()} pt slowly, fully visible in every frame', (
+      tester,
+    ) async {
       final selection = await pumpV38(
         tester,
         quotes: R5Quotes(fallbackEta: 6, tripSeconds: 20 * 60),
@@ -198,10 +214,20 @@ void main() {
       }
       final fifth = v38CardIds(tester)[4];
       await tester.tap(find.byKey(ValueKey('select-ride-tile-$fifth')));
+      for (var i = 0; i < 120 && selection.isQuoting(fifth); i++) {
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        await tester.pump(const Duration(milliseconds: 17));
+      }
       for (var i = 0; i < 30; i++) {
         await tester.pump(const Duration(milliseconds: 17));
       }
       expect(selection.selectedRideId, fifth);
+      // Owner: the rows keep their place on screen while the sheet moves
+      // (the list scrolls with it); a small drag does not move the chosen
+      // row at all.
+      final restTop = tester
+          .getRect(find.byKey(ValueKey('select-ride-card-$fifth')).first)
+          .top;
       final out = Platform.environment['RECORD_STICKY'];
       var frame = 0;
       void check(String when) {
@@ -216,6 +242,9 @@ void main() {
             .bottom;
         expect(card.bottom, lessThanOrEqualTo(pay + 8.5), reason: when);
         expect(card.top, greaterThanOrEqualTo(title - 0.5), reason: when);
+        if (drag == 10 && !when.startsWith('settle')) {
+          expect(card.top, closeTo(restTop, 1), reason: '$when: stays put');
+        }
       }
 
       Future<void> shoot() async {

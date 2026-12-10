@@ -25,12 +25,17 @@ extension _SelectRideFooter on _SelectRideState {
         final media = MediaQuery.of(context);
         final mid = _midValue(media);
         final t = mid <= 0 ? 1.0 : (_sheetSlide.value / mid).clamp(0.0, 1.0);
+        // Option A: Personal's own line above the pay row is the divider;
+        // the footer's full-width line only goes with the Business card.
+        final line = (_r5.business && AppScope.instance.flags.businessProfile)
+            ? t
+            : 0.0;
         return DecoratedBox(
           key: const ValueKey('select-ride-footer-top'),
           decoration: BoxDecoration(
             border: Border(
               top: BorderSide(
-                color: _SelectRideState._line.withValues(alpha: t),
+                color: _SelectRideState._line.withValues(alpha: line),
               ),
             ),
             boxShadow: [

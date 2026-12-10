@@ -628,12 +628,13 @@ extension _SelectRideSheetControl on _SelectRideState {
     if (stop > 0) unawaited(_scrollSelectedIntoViewSoon());
   }
 
-  /// Owner (approved sheet-close-classy.mp4 / sheet-pin-classy.mp4): below
-  /// MIDDLE the list scrolls with the sheet so the chosen row glides down
-  /// onto the pay line (it ends exactly where the LOW card sits, so the
-  /// swap shows nothing); the other rows fade. Opening runs the same path
-  /// back, the chosen row staying in view. Follows the sheet frame by frame
-  /// (the sheet's own 420 ms ease-out, or the finger).
+  /// Owner (after TestFlight 92, "the categories push up, the sheet does
+  /// not hide them"): while the sheet moves (finger or snap), the list
+  /// scrolls by exactly the sheet's move, from the first pixel, so the rows
+  /// keep their place on screen and leave at the list's top; the sheet's
+  /// edge never slides over them. The chosen row is only nudged to stay
+  /// between the title and the pay row, and at LOW it ends exactly where
+  /// the LOW card sits (no swap, no jump). Opening runs the same way back.
   void _r5GlideSelected() {
     final media = _media;
     final scroll = _r5.scroll;
@@ -644,69 +645,45 @@ extension _SelectRideSheetControl on _SelectRideState {
     _r5.lastSheetPixels = sheetNow;
     if (media == null || scroll == null || !scroll.hasClients) return;
     final slide = _sheetSlide.value;
+    // At FULL the list is the rider's own again.
+    if (slide >= 0.999) {
+      _r5.glide = null;
+      return;
+    }
+    // Marks a sheet move in progress (keeps R-5's list-to-top away).
+    _r5.glide ??= (start: 0, target: 0, from: slide);
     final position = scroll.positions.last;
     final viewport = position.context.notificationContext;
     if (viewport == null) return;
+    final moved = sheetBefore == null || sheetNow == null
+        ? 0.0
+        : sheetBefore - sheetNow;
+    // The rows keep their place on screen: scroll by the sheet's move.
+    var to = position.pixels + moved;
     final id = _selection.selectedRideId;
     final tile = _findKeyed(viewport, ValueKey('select-ride-tile-$id'));
     final box = tile?.findRenderObject();
     final viewBox = viewport.findRenderObject();
-    if (box is! RenderBox || !box.attached || viewBox is! RenderBox) return;
-    final rowTop = box.localToGlobal(Offset.zero).dy;
-    final rowBottom = rowTop + box.size.height;
-    final viewTop = viewBox.localToGlobal(Offset.zero).dy;
-    // At FULL the list is the rider's own again.
-    if (slide >= 0.999) {
-      _r5.glide = null;
-      _r5.glideDone = 0;
-      return;
-    }
-    var glide = _r5.glide;
-    if (glide == null) {
-      // The room over the list at FULL is gone by LOW: not part of the
-      // target.
-      final room = _findKeyed(
-        viewport,
-        const ValueKey('select-ride-full-top-room'),
-      )?.findRenderObject();
-      final roomNow = room is RenderBox && room.hasSize ? room.size.height : 0;
-      glide = (
-        start: position.pixels,
-        target: position.pixels + rowTop - viewTop - _v38ListTop - roomNow,
-        from: slide,
-      );
-      _r5.glide = glide;
-      _r5.glideDone = 0;
-    }
-    // 0 where the move down began → 1 at LOW. Opening keeps the list where
-    // the glide left it (the chosen row stays framed in view).
-    final u = glide.from <= 0
-        ? 1.0
-        : ((glide.from - slide) / glide.from).clamp(0.0, 1.0);
-    if (u > _r5.glideDone) _r5.glideDone = u;
-    var to = u >= _r5.glideDone
-        ? glide.start + (glide.target - glide.start) * _r5.glideDone
-        : position.pixels;
-    // Owner (live, every frame of a drag): the chosen row is never hidden.
-    // The rows still sit where the last frame laid them out; the sheet has
-    // since moved by its change in height (a lower sheet pushes them down).
-    final moved = sheetBefore == null || sheetNow == null
-        ? 0.0
-        : sheetBefore - sheetNow;
-    final shift = to - position.pixels;
-    final bottomNext = rowBottom + moved - shift;
-    final topNext = rowTop + moved - shift;
-    final payLine = media.size.height - _footerHeight(media);
-    // At LOW the card sits ON the pay row (its frame ends at the pay
-    // card), above it the 8 pt the footer's clear top lends.
-    final floor = payLine + (slide < 0.02 ? _v38FooterTopGap : 0);
-    final ceiling = viewTop + moved + _v38ListTop;
-    if (bottomNext > floor) {
-      // Pushed up, stuck just above the pay row.
-      to += bottomNext - floor;
-    } else if (topNext < ceiling) {
-      // Opening: never under the title either.
-      to -= ceiling - topNext;
+    if (box is RenderBox && box.attached && viewBox is RenderBox) {
+      final rowTop = box.localToGlobal(Offset.zero).dy;
+      final rowBottom = rowTop + box.size.height;
+      final viewTop = viewBox.localToGlobal(Offset.zero).dy;
+      // The rows still sit where the last frame laid them out; the sheet
+      // has since moved by [moved], the list by (to - pixels).
+      final shift = to - position.pixels;
+      final topNext = rowTop + moved - shift;
+      final bottomNext = rowBottom + moved - shift;
+      final ceiling = viewTop + moved + _v38ListTop;
+      final payLine = media.size.height - _footerHeight(media);
+      final floor = payLine + (slide < 0.02 ? _v38FooterTopGap : 0);
+      if (slide < 0.005) {
+        // At LOW: exactly where the LOW card sits.
+        to += topNext - ceiling;
+      } else if (bottomNext > floor) {
+        to += bottomNext - floor;
+      } else if (topNext < ceiling) {
+        to -= ceiling - topNext;
+      }
     }
     to = to.clamp(position.minScrollExtent, position.maxScrollExtent);
     if ((to - position.pixels).abs() > 0.01) position.jumpTo(to);

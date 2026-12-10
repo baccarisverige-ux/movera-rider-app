@@ -69,6 +69,7 @@ Future<RideSelectionController> pumpV38(
   Map<String, String> names = const {},
   String pickupAddress = 'Genetaleden 9',
   String destinationAddress = 'Alby centrum',
+  VoidCallback? onAddStop,
   bool promotion = false,
   bool reduceMotion = false,
   bool settle = true,
@@ -96,6 +97,7 @@ Future<RideSelectionController> pumpV38(
   final page = SelectRide(
     pickupAddress: pickupAddress,
     destinationAddress: destinationAddress,
+    onAddStop: onAddStop,
     pickupPosition: const LatLng(59.2390, 17.8440),
     destinationPosition: const LatLng(59.2390, 17.8540),
     selection: selection,

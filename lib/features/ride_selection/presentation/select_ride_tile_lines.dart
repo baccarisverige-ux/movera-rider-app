@@ -214,10 +214,18 @@ extension _SelectRideTileLines on _SelectRideState {
       duration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
           : RideProfileSwitch.glide,
-      decoration: BoxDecoration(
-        color: business ? _v38PayTint : _v38PayPersonal,
-        borderRadius: BorderRadius.circular(13),
-      ),
+      // Owner (pay-row-options.png, option A "No card"): Personal is the
+      // row on white with one thin light line above it; Business keeps the
+      // light blue card.
+      decoration: business
+          ? BoxDecoration(
+              color: _v38PayTint,
+              borderRadius: BorderRadius.circular(13),
+            )
+          : const BoxDecoration(
+              color: Colors.white,
+              border: Border(top: BorderSide(color: _v38Divider)),
+            ),
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(13),

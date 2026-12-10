@@ -130,6 +130,8 @@ const Color _v38ScheduleFill = Color(0xFFF2F2F2);
 const Color _v38PayTint = Color(0xFFEEF2FC);
 
 /// Owner (pay row C): Personal's card, very light grey (no blue).
+// Kept (Rule 21): option A (no card) replaced it.
+// ignore: unused_element
 const Color _v38PayPersonal = Color(0xFFF6F6F7);
 // Exact-v2: 22 pt in a 55 x 55 square.
 const double _v38ScheduleIcon = 22;
