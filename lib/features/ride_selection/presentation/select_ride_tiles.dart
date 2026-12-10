@@ -196,7 +196,8 @@ extension _SelectRideTiles on _SelectRideState {
                 left: 0,
                 right: 0,
                 top: 0,
-                height: 10,
+                // Owner 2026-12-10: clearly visible, still soft.
+                height: 14,
                 child: IgnorePointer(
                   child: ListenableBuilder(
                     listenable: Listenable.merge([scroll, high]),
@@ -213,7 +214,12 @@ extension _SelectRideTiles on _SelectRideState {
                             gradient: LinearGradient(
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
-                              colors: [Color(0x1F000000), Color(0x00000000)],
+                              colors: [
+                                Color(0x33000000),
+                                Color(0x0F000000),
+                                Color(0x00000000),
+                              ],
+                              stops: [0, 0.4, 1],
                             ),
                           ),
                         ),
