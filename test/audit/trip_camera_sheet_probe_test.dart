@@ -279,7 +279,9 @@ void main() {
   const snap = selectRideSnapDuration;
   // Owner final-set-v2.png: the LOW card's 3.3 pt foot (89.3, was 86) and
   // MIDDLE = low + 2 x 101 + 25 = low + 227 (was + 205): 302.3 / 529.3.
-  const lowSheet = 61.0 + 18 + 89.3 - 8 + 142;
+  // Owner 2026-12-10 (sheet top D, Uber-like): the fixed header is 42 (16
+  // handle row + 26 title block) and the list 10 under it (was 61 and 18).
+  const lowSheet = 42.0 + 10 + 89.3 - 8 + 142;
   const midSheet = lowSheet + 227;
   const screenH = 844.0;
   const pickupLL = GeoPoint(59.3326, 18.0649);
