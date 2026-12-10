@@ -94,8 +94,8 @@ extension _SelectRideHeader on _SelectRideState {
     );
   }
 
-  /// 0 below the last fifth of the way to HIGH, 1 at HIGH.
-  double get _topBarDim => ((_sheetSlide.value - 0.8) / 0.2).clamp(0.0, 1.0);
+  /// Owner 2026-12-10: dimmed only at HIGH (with the chips).
+  double get _topBarDim => const _HighReveal().transform(_sheetSlide.value);
 
   /// CHOOSE-RIDE-REDESIGN 1: the pickup and the drop-off (metro slide),
   /// then the stops the price includes and the stops notice.

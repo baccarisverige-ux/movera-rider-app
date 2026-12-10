@@ -13,6 +13,8 @@ extension _SelectRideTiles on _SelectRideState {
     final mid = _midValue(media);
     // 0 at the middle → 1 at full: descriptions and badges.
     final detail = _sheetSlide.drive(_DetailReveal(mid));
+    // Owner 2026-12-10: the HIGH-only top (chips, shadow, dimmed bar).
+    final high = _sheetSlide.drive(const _HighReveal());
     final selectedRide = _selectedRideOrNull;
     // Owner v38 (IMG_9651): no "Rides for you" / "Premium" headings.
     // Exact-v2 mockup: one heading, "More options", before the fourth ride
@@ -81,11 +83,14 @@ extension _SelectRideTiles on _SelectRideState {
               ExcludeSemantics(child: _sheetTitle()),
               // Owner 2026-12-10 (competitor image 1): at HIGH, the sort
               // chips under the handle, in the fixed header.
+              // Owner 2026-12-10: only at the HIGHEST stop (MIDDLE and LOW
+              // show the handle only); they fade in and out as the sheet
+              // reaches or leaves HIGH.
               SizeTransition(
                 key: const ValueKey('select-ride-sort-reveal'),
-                sizeFactor: detail,
+                sizeFactor: high,
                 alignment: Alignment.topCenter,
-                child: FadeTransition(opacity: detail, child: _sortChips()),
+                child: FadeTransition(opacity: high, child: _sortChips()),
               ),
             ],
           ),
@@ -180,14 +185,14 @@ extension _SelectRideTiles on _SelectRideState {
                 height: 10,
                 child: IgnorePointer(
                   child: ListenableBuilder(
-                    listenable: scroll,
+                    listenable: Listenable.merge([scroll, high]),
                     builder: (context, _) {
                       final scrolled =
                           scroll.hasClients &&
                           scroll.positions.last.pixels > 0.5;
                       return AnimatedOpacity(
                         key: const ValueKey('select-ride-header-shadow'),
-                        opacity: scrolled ? 1 : 0,
+                        opacity: scrolled ? high.value : 0,
                         duration: const Duration(milliseconds: 150),
                         child: const DecoratedBox(
                           decoration: BoxDecoration(
@@ -254,9 +259,7 @@ extension _SelectRideTiles on _SelectRideState {
             height:
                 _SelectRideState._handleTouch -
                 (_SelectRideState._handleTouch - 22) *
-                    _DetailReveal(
-                      _midValue(media),
-                    ).transform(_sheetSlide.value),
+                    const _HighReveal().transform(_sheetSlide.value),
             child: Semantics(
               button: true,
               label: _sheetSlide.value > 0.98
@@ -366,13 +369,15 @@ extension _SelectRideTiles on _SelectRideState {
     return [for (final e in indexed) e.$2];
   }
 
-  /// Owner 2026-12-10 (competitor image 1): Recommended / Faster / Cheaper,
-  /// 36 pt tall, 16 pt in, 8 pt apart; the chosen one white with a 2 pt
-  /// black frame, the others light grey.
+  /// Owner 2026-12-10 (competitor image 1, Movera style): Recommended /
+  /// Faster / Cheaper, 36 pt tall, 16 pt in, 8 pt apart, radius 10; the
+  /// chosen one black with white text, the others light grey with black
+  /// text; our Solar clock and coins.
   Widget _sortChips() {
     final l10n = context.l10n;
-    Widget chip(_RideSort value, String label, IconData? icon) {
+    Widget chip(_RideSort value, String label, String? icon) {
       final selected = _r5.sort == value;
+      final ink = selected ? Colors.white : Colors.black;
       return Semantics(
         button: true,
         selected: selected,
@@ -388,28 +393,27 @@ extension _SelectRideTiles on _SelectRideState {
             height: 36,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
-              color: selected ? Colors.white : _v38ScheduleFill,
+              color: selected ? Colors.black : _v38ScheduleFill,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: selected ? Colors.black : _v38ScheduleFill,
-                width: 2,
-              ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (icon != null) ...[
-                  Icon(icon, size: 16, color: Colors.black),
+                  ExcludeSemantics(
+                    child: SvgPicture.asset(
+                      icon,
+                      width: 16,
+                      height: 16,
+                      colorFilter: ColorFilter.mode(ink, BlendMode.srcIn),
+                    ),
+                  ),
                   const SizedBox(width: 6),
                 ],
                 Text(
                   label,
                   maxLines: 1,
-                  style: _v38RideText(
-                    14,
-                    weight: FontWeight.w500,
-                    color: Colors.black,
-                  ),
+                  style: _v38RideText(14, weight: FontWeight.w500, color: ink),
                 ),
               ],
             ),
@@ -426,12 +430,16 @@ extension _SelectRideTiles on _SelectRideState {
         children: [
           chip(_RideSort.recommended, l10n.rideSortRecommended, null),
           const SizedBox(width: 8),
-          chip(_RideSort.faster, l10n.rideSortFaster, Icons.schedule_rounded),
+          chip(
+            _RideSort.faster,
+            l10n.rideSortFaster,
+            'assets/icons/solar_clock.svg',
+          ),
           const SizedBox(width: 8),
           chip(
             _RideSort.cheaper,
             l10n.rideSortCheaper,
-            Icons.monetization_on_outlined,
+            'assets/icons/solar_coins.svg',
           ),
         ],
       ),
@@ -1318,3 +1326,12 @@ class _SwapMoveState extends State<_SwapMove>
 
 /// Owner 2026-12-10 (competitor image 1): the HIGH sort chips.
 enum _RideSort { recommended, faster, cheaper }
+
+/// Owner 2026-12-10: 0 until the last 15% of the way to HIGH, 1 at HIGH:
+/// the HIGH-only top (chips, shadow, dimmed address bar).
+class _HighReveal extends Animatable<double> {
+  const _HighReveal();
+
+  @override
+  double transform(double t) => ((t - 0.85) / 0.15).clamp(0.0, 1.0);
+}
