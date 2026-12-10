@@ -399,7 +399,7 @@ extension _SelectRideTiles on _SelectRideState {
   }
 
   /// Owner 2026-12-10 (decided): the HIGH chips, Bolt-like with Movera's
-  /// content: Delivery (box), Recommended (chosen at first), Fastest
+  /// content: Recommended (chosen at first), Delivery (box), Fastest
   /// (clock); 36 pt, radius 10, 8 pt apart, 16 pt in; the chosen one white
   /// with a 2 pt black frame, the others light grey. Delivery shows only
   /// when the list has a delivery ride.
@@ -474,15 +474,16 @@ extension _SelectRideTiles on _SelectRideState {
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
       child: Row(
         children: [
+          // Owner 2026-12-10: Recommended first, then Delivery, Fastest.
+          chip(_RideSort.recommended, l10n.rideSortRecommended, null),
           if (hasDelivery) ...[
+            const SizedBox(width: 8),
             chip(
               _RideSort.delivery,
               l10n.rideSortDelivery,
               'assets/icons/solar_box.svg',
             ),
-            const SizedBox(width: 8),
           ],
-          chip(_RideSort.recommended, l10n.rideSortRecommended, null),
           const SizedBox(width: 8),
           chip(
             _RideSort.fastest,
@@ -1361,7 +1362,7 @@ class _SwapMoveState extends State<_SwapMove>
 }
 
 /// Owner 2026-12-10: the HIGH chips (in their order).
-enum _RideSort { delivery, recommended, fastest }
+enum _RideSort { recommended, delivery, fastest }
 
 /// Owner 2026-12-10: 0 until the last 15% of the way to HIGH, 1 at HIGH:
 /// the HIGH-only top (chips, shadow, dimmed address bar).
