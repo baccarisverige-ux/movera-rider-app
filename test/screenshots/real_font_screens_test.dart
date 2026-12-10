@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/contracts/server_clock.dart';
+import 'package:movera_rider/features/wallet/presentation/wallet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ride_selection/choose_ride_v38_step0_goldens_test.dart'
@@ -88,6 +89,10 @@ void lowRideSequence() {
     addTearDown(ServerClock.reset);
     final selection = await pumpV38(
       tester,
+      // As the app opens it (full addresses, the "+" for a stop).
+      pickupAddress: 'Genetaleden 9, 151 32 Södertälje, Sweden',
+      destinationAddress: 'Södra Förstadsgatan 12, 211 43 Malmö, Sweden',
+      onAddStop: () {},
       quotes: R5Quotes(fallbackEta: 6, tripSeconds: 20 * 60),
     );
     final handle = find.byKey(const ValueKey('select-ride-sheet-handle'));
@@ -178,6 +183,26 @@ void noTimeAndProfile() {
     await expectLater(
       find.byKey(v38Shot),
       matchesGoldenFile('real_font/business_selected.png'),
+    );
+    // Wallet & Payments shows the same choice (one shared value).
+    await v38Close(tester);
+    tester.view.physicalSize = const Size(402, 874);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(fontFamily: 'Inter'),
+        home: const RepaintBoundary(
+          key: ValueKey('wallet-shot'),
+          child: WalletScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byKey(const ValueKey('wallet-shot')),
+      matchesGoldenFile('real_font/wallet_business_selected.png'),
     );
     await v38Close(tester);
     debugDisableShadows = true;
