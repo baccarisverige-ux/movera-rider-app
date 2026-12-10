@@ -28,8 +28,9 @@ void main() {
       expect(bytes, isNotNull);
       expect(bytes!.length, greaterThan(500));
       if (Platform.environment['WRITE_MAP_CARDS'] == '1') {
-        File('test/screenshots/real_font/map_card_$name.png')
-            .writeAsBytesSync(bytes);
+        File(
+          'test/screenshots/real_font/map_card_$name.png',
+        ).writeAsBytesSync(bytes);
       }
     });
   }
