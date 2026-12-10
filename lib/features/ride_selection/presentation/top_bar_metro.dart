@@ -15,14 +15,18 @@ class TopBarMetro extends StatefulWidget {
   /// Pickup first, then drop-off.
   final List<Widget> faces;
 
-  /// Owner (after TestFlight 92: "calm and nice"): each face stays 4.5 s,
-  /// then a 600 ms ease-in-out metro slide (the old line slides up and
-  /// fades out, the new one comes in from below); reduce motion: a 300 ms
-  /// cross-fade. Was 1.6 s / 350 ms.
-  static const Duration hold = Duration(milliseconds: 4500);
-  static const Duration slide = Duration(milliseconds: 600);
+  /// Owner (after TestFlight 92: "slow and soft"): each face stays 6 s;
+  /// the change takes 900 ms (easeInOutCubic): the old line rises 8 pt and
+  /// fades out over the first 60 %, the new one rises from 8 pt below and
+  /// fades in over the last 60 % (they overlap in the middle). Reduce
+  /// motion: a 300 ms cross-fade. The bar's size never changes.
+  static const Duration hold = Duration(milliseconds: 6000);
+  static const Duration slide = Duration(milliseconds: 900);
   static const Duration fade = Duration(milliseconds: 300);
-  static const Duration cycleHalf = Duration(milliseconds: 5100);
+  static const Duration cycleHalf = Duration(milliseconds: 6900);
+
+  /// How far each line moves.
+  static const double travel = 8;
 
   @override
   State<TopBarMetro> createState() => _TopBarMetroState();
@@ -71,21 +75,14 @@ class _TopBarMetroState extends State<TopBarMetro>
   /// How far the second face has come in (0 = first face shown, 1 = second)
   /// at [t] (0..1 of a full cycle).
   static double progressAt(double t, {bool reduced = false}) {
-    const total = 5100.0 * 2;
-    final ms = t * total;
-    const hold = 4500.0;
-    // The move ends with the half-cycle; reduce motion moves for 300 ms of
-    // its 600 (the face then holds a little longer).
-    final slide = reduced ? 300.0 : 600.0;
-    final start = reduced ? hold + 300 : hold;
-    if (ms < start) return 0;
-    if (ms < start + slide) {
-      return Curves.easeInOut.transform((ms - start) / slide);
-    }
-    if (ms < 5100 + start) return 1;
-    if (ms < 5100 + start + slide) {
-      return 1 + Curves.easeInOut.transform((ms - 5100 - start) / slide);
-    }
+    const half = 6900.0;
+    final ms = t * half * 2;
+    const hold = 6000.0;
+    final change = reduced ? 300.0 : 900.0;
+    if (ms < hold) return 0;
+    if (ms < hold + change) return (ms - hold) / change;
+    if (ms < half + hold) return 1;
+    if (ms < half + hold + change) return 1 + (ms - half - hold) / change;
     return 2;
   }
 
@@ -142,30 +139,37 @@ class _TopBarMetroState extends State<TopBarMetro>
     }
   }
 
-  /// Face [index] at progress [p] (0..2): its vertical place as a part of
-  /// its height (slide) or its opacity (reduce motion).
+  /// Face [index] at progress [p] (0..2; linear in time): 0..1 the first
+  /// face goes and the second comes, 1..2 the other way round.
   Widget _face(int index, double p, bool fade, Widget child) {
-    // Face 0: at 0 shown, slides to -1 by p = 1, comes from +1 back to 0 by
-    // p = 2. Face 1: comes from +1 to 0 by p = 1, goes to -1 by p = 2.
+    final firstChange = p <= 1;
+    final t = firstChange ? p : p - 1;
+    final outgoing = firstChange ? index == 0 : index == 1;
+    final double opacity;
     final double dy;
-    if (index == 0) {
-      dy = p <= 1 ? -p : 2 - p;
+    if (fade) {
+      opacity = outgoing ? 1 - t : t;
+      dy = 0;
     } else {
-      dy = 1 - p;
+      final e = Curves.easeInOutCubic.transform(t.clamp(0.0, 1.0));
+      if (outgoing) {
+        opacity = 1 - (t / 0.6).clamp(0.0, 1.0);
+        dy = -TopBarMetro.travel * e;
+      } else {
+        opacity = ((t - 0.4) / 0.6).clamp(0.0, 1.0);
+        dy = TopBarMetro.travel * (1 - e);
+      }
     }
-    final shown = (1 - dy.abs()).clamp(0.0, 1.0);
     final face = KeyedSubtree(
       key: ValueKey('top-bar-metro-face-$index'),
       child: child,
     );
     // The hidden face keeps its layout (the bar's height is the taller
     // face) but is not read by a screen reader.
-    final body = ExcludeSemantics(excluding: shown < 0.5, child: face);
-    if (fade) return Opacity(opacity: shown, child: body);
-    // The old line fades out as it slides up; the new one fades in.
+    final body = ExcludeSemantics(excluding: opacity < 0.5, child: face);
     return Opacity(
-      opacity: shown,
-      child: FractionalTranslation(translation: Offset(0, dy), child: body),
+      opacity: opacity,
+      child: Transform.translate(offset: Offset(0, dy), child: body),
     );
   }
 }

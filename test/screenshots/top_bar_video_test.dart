@@ -1,7 +1,7 @@
 // Owner (after TestFlight 92): the top bar's metro switch, recorded at 60
 // fps (real fonts) from the real Choose a ride screen. Frames are written
 // only with RECORD_TOP_BAR=<dir>; the test itself checks the timing: the
-// pickup face holds ~4.5 s, then a 600 ms slide brings the drop-off face.
+// pickup face holds 6 s, then a 900 ms soft change brings the drop-off face.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -24,7 +24,7 @@ void main() {
   });
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
 
-  testWidgets('top bar metro: 4.5 s hold, 600 ms slide, recorded', (
+  testWidgets('top bar metro: 6 s hold, 900 ms soft change, recorded', (
     tester,
   ) async {
     final before = SlotMotion.enabled;
@@ -44,8 +44,8 @@ void main() {
     final face1 = find.byKey(const ValueKey('top-bar-metro-face-1'));
     double top(Finder f) => tester.getTopLeft(f).dy;
     final rest = top(face0);
-    // Hold: 4 s on, the pickup face has not moved.
-    await tester.pump(const Duration(milliseconds: 3700));
+    // Hold: ~5.9 s on, the pickup face has not moved (6 s per face).
+    await tester.pump(const Duration(milliseconds: 5600));
     expect(top(face0), closeTo(rest, 0.5));
     var frame = 0;
     Future<void> shoot() async {
@@ -67,7 +67,7 @@ void main() {
       await shoot();
       await tester.pump(const Duration(microseconds: 16667));
     }
-    // After the 600 ms slide the drop-off face sits where the pickup was.
+    // After the 900 ms change the drop-off face sits where the pickup was.
     expect(top(face1), closeTo(rest, 0.5));
     await v38Close(tester);
   });
