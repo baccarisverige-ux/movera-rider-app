@@ -10,6 +10,7 @@ import 'package:movera_rider/app/config/demo_features.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/features/wallet/application/wallet_controller.dart';
 import 'package:movera_rider/features/wallet/data/wallet_repository.dart';
+import 'package:movera_rider/features/wallet/domain/ride_profile_choice.dart';
 import 'package:movera_rider/features/wallet/domain/voucher_redeemer.dart';
 import 'package:movera_rider/features/wallet/domain/wallet_ride_choice.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet.dart';
@@ -76,7 +77,16 @@ void main() {
     debugDisableShadows = true;
   });
 
-  Future<void> capture(WidgetTester tester, int tab, String name) async {
+  Future<void> capture(
+    WidgetTester tester,
+    int tab,
+    String name, {
+    bool business = false,
+  }) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    rideProfileChoice.set(business);
+    final wallet = WalletController(store: _MemWallet());
+    await wallet.saveBusiness(business);
     debugDisableShadows = false;
     tester.view.physicalSize = const Size(390, 1180);
     tester.view.devicePixelRatio = 1;
@@ -90,7 +100,7 @@ void main() {
           child: WalletAndPaymentsScreen(
             initialTab: tab,
             flags: payInCar,
-            wallet: WalletController(store: _MemWallet()),
+            wallet: wallet,
             rideChoice: WalletRideChoice(),
             vouchers: FixtureVoucherRedeemer(),
           ),
@@ -127,5 +137,14 @@ void main() {
 
   testWidgets('payments tab', (tester) async {
     await capture(tester, 1, 'payments_tab');
+  }, skip: _dir == null);
+
+  testWidgets('payments tab, ride profile Personal', (tester) async {
+    await capture(tester, 1, 'payments_tab_personal');
+  }, skip: _dir == null);
+
+  testWidgets('payments tab, ride profile Business', (tester) async {
+    await capture(tester, 1, 'payments_tab_business', business: true);
+    rideProfileChoice.set(false);
   }, skip: _dir == null);
 }

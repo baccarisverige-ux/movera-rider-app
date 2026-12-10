@@ -137,19 +137,19 @@ void main() {
     // ACTIVITY-TAB (owner 2026-12-08): + navActivityTab (+ @navScheduleTab
     // note "unused since ACTIVITY-TAB, kept by Rule 21").
     // WALLET-R (owner 2026-12-09, pay-in-car wallet): + the wallet_pay_in_car
-    // area (11 texts: balance switch, voucher code).
+    // area (14 texts: balance switch, voucher code, ride profile).
     const before = {
       'en': (
-        '3ff21c07ef2c6c07a39d1609ecb3185d754b9ff8f12897f0d9ac818caef70e27',
-        2731,
+        '014275e669021c0f1d54bb19846b210a30d82af21f5c5a1ded541f314f349226',
+        2735,
       ),
       'fr': (
-        '97f049dc3ef8681aea516951a0046587459722bc98f27ccce7ffb48d6bcade06',
-        2022,
+        'a0e665e009319e55e6539c962dc2445f9321bde6392ec013be0e31c7b306a6ff',
+        2024,
       ),
       'sv': (
-        '1c95f181603c84dd00178cd94f7819fe0a04b62ae468b2075671ad420b323f95',
-        2022,
+        '11f5acde135abbd9cc419eafad661c94dc1c2e048eba7cf93f7c49cbf25d2cfd',
+        2024,
       ),
     };
     for (final lang in _langs) {

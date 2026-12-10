@@ -2039,6 +2039,8 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'walletVoucherExpired': l.walletVoucherExpired,
   'walletVoucherFailed': l.walletVoucherFailed,
   'walletVoucherAlreadyAdded': l.walletVoucherAlreadyAdded('<amount>'),
+  'rideProfileUpper': l.rideProfileUpper,
+  'rideProfileSharedNote': l.rideProfileSharedNote,
 };
 
 /// The messages with a count, rendered with 1 for every count, so
@@ -6409,4 +6411,8 @@ class _Exhaustive implements AppLocalizations {
   String get walletVoucherFailed => '';
   @override
   String walletVoucherAlreadyAdded(String amount) => '';
+  @override
+  String get rideProfileUpper => '';
+  @override
+  String get rideProfileSharedNote => '';
 }

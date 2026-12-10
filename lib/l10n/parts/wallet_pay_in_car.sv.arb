@@ -9,5 +9,7 @@
   "walletVoucherUsed": "Koden har redan använts",
   "walletVoucherExpired": "Koden har gått ut",
   "walletVoucherFailed": "Det gick inte att lägga till koden. Försök igen.",
-  "walletVoucherAlreadyAdded": "{amount} har redan lagts till i din plånbok"
+  "walletVoucherAlreadyAdded": "{amount} har redan lagts till i din plånbok",
+  "rideProfileUpper": "RESEPROFIL",
+  "rideProfileSharedNote": "Ändras även på Välj resa."
 }

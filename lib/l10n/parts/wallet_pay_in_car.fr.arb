@@ -9,5 +9,7 @@
   "walletVoucherUsed": "Ce code a déjà été utilisé",
   "walletVoucherExpired": "Ce code a expiré",
   "walletVoucherFailed": "Impossible d'ajouter le code. Réessayez.",
-  "walletVoucherAlreadyAdded": "{amount} a déjà été ajouté à votre portefeuille"
+  "walletVoucherAlreadyAdded": "{amount} a déjà été ajouté à votre portefeuille",
+  "rideProfileUpper": "PROFIL DE COURSE",
+  "rideProfileSharedNote": "Change aussi sur Choisir une course."
 }

@@ -8,9 +8,14 @@ class WalletScreen extends StatefulWidget {
     this.flags = FeatureFlags.current,
     this.wallet,
     this.refunds,
+    this.rideProfile,
   });
 
   final bool embedded;
+
+  /// Owner 2026-12-08: the ride profile shared with Choose a ride; the
+  /// app's [rideProfileChoice] without.
+  final RideProfileChoice? rideProfile;
 
   /// BQ-V39: the rider's refunds (a waiting one shows a card on top); the
   /// app's without.
@@ -75,6 +80,19 @@ class _WalletScreenState extends State<WalletScreen> {
   /// wallet is a balance used automatically, not a tile. Hidden, not removed.
   bool get _payInCarOnly => widget.flags.walletPayInCarOnly;
 
+  RideProfileChoice get _profile => widget.rideProfile ?? rideProfileChoice;
+
+  /// Pay-in-car wallet: the RIDE PROFILE switch is shown (owner 2026-12-08),
+  /// one value with Choose a ride.
+  bool get _showProfile => widget.flags.businessProfile || _payInCarOnly;
+
+  void _profileChanged() {
+    if (!mounted || _profile.business == _businessProfile) return;
+    _profileEdits++;
+    setState(() => _businessProfile = _profile.business);
+    _wallet.saveBusiness(_profile.business);
+  }
+
   bool _offers(String method) =>
       (!_payInCarOnly || method == 'cash') &&
       walletMethodState(method, _zoneMethods, _paymentOptions) !=
@@ -124,6 +142,7 @@ class _WalletScreenState extends State<WalletScreen> {
   void initState() {
     super.initState();
     _cards.addListener(_cardsChanged);
+    _profile.addListener(_profileChanged);
     _restorePaymentSettings();
     _loadCards();
     _loadZone();
@@ -144,6 +163,7 @@ class _WalletScreenState extends State<WalletScreen> {
   @override
   void dispose() {
     _cards.removeListener(_cardsChanged);
+    _profile.removeListener(_profileChanged);
     super.dispose();
   }
 
@@ -183,7 +203,10 @@ class _WalletScreenState extends State<WalletScreen> {
     setState(() {
       if (currency == _currency) _balance = balance;
       if (methodEdits == _methodEdits) _selectedMethod = saved.defaultMethod;
-      if (profileEdits == _profileEdits) _businessProfile = saved.business;
+      if (profileEdits == _profileEdits) {
+        _businessProfile = saved.business;
+        if (_payInCarOnly) _profile.set(saved.business);
+      }
       _extraMethods = saved.extraMethods;
     });
   }
@@ -208,6 +231,7 @@ class _WalletScreenState extends State<WalletScreen> {
     _profileEdits++;
     setState(() => _businessProfile = business);
     _wallet.saveBusiness(business);
+    if (_payInCarOnly) _profile.set(business);
   }
 
   Future<void> _openAddPaymentMethod() async {
@@ -344,7 +368,17 @@ class _WalletScreenState extends State<WalletScreen> {
                       onChanged: _reloadBalance,
                     ),
                     // FLOW-11: hidden until Business does something.
-                    if (widget.flags.businessProfile) ...[
+                    if (_payInCarOnly) ...[
+                      _sectionLabel(context.l10n.rideProfileUpper),
+                      const SizedBox(height: 10),
+                      _profileSelector(),
+                      const SizedBox(height: 8),
+                      Text(
+                        context.l10n.rideProfileSharedNote,
+                        style: _style(11, color: _muted),
+                      ),
+                      const SizedBox(height: 22),
+                    ] else if (_showProfile) ...[
                       _profileSelector(),
                       const SizedBox(height: 25),
                     ] else
@@ -612,6 +646,9 @@ class _WalletScreenState extends State<WalletScreen> {
     );
   }
 
+  Color _profileInk(bool selected) =>
+      selected ? (_payInCarOnly ? Colors.white : _ink) : _muted;
+
   Widget _profileOption({
     required String label,
     required IconData icon,
@@ -627,7 +664,9 @@ class _WalletScreenState extends State<WalletScreen> {
         child: Padding(
           padding: frame,
           child: Material(
-            color: selected ? Colors.white : Colors.transparent,
+            color: selected
+                ? (_payInCarOnly ? _ink : Colors.white)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(13),
             child: InkWell(
               onTap: onTap,
@@ -650,7 +689,7 @@ class _WalletScreenState extends State<WalletScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(icon, color: selected ? _ink : _muted, size: 16),
+                    Icon(icon, color: _profileInk(selected), size: 16),
                     const SizedBox(width: 7),
                     Flexible(
                       child: Text(
@@ -660,7 +699,7 @@ class _WalletScreenState extends State<WalletScreen> {
                         style: _style(
                           11.5,
                           weight: selected ? FontWeight.w600 : FontWeight.w500,
-                          color: selected ? _ink : _muted,
+                          color: _profileInk(selected),
                         ),
                       ),
                     ),

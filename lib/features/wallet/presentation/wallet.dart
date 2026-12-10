@@ -20,6 +20,7 @@ import 'package:movera_rider/features/wallet/presentation/wallet_balances_line.d
 import 'package:movera_rider/features/wallet/presentation/wallet_pay_in_car_rows.dart';
 import 'package:movera_rider/features/wallet/domain/voucher_redeemer.dart';
 import 'package:movera_rider/features/wallet/domain/wallet_ride_choice.dart';
+import 'package:movera_rider/features/wallet/domain/ride_profile_choice.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet_balance_text.dart';
 import 'package:movera_rider/features/wallet/domain/wallet_history.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet_history_section.dart';
