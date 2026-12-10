@@ -149,10 +149,14 @@ extension _HomeSheetMechanics on _HomeState {
     if (_downContentPx == null || _lowContentPx == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _openedAtLow || !_homeSheetController.hasClient) return;
-      if (_destinationSheetOpen) return;
+      if (_destinationSheetOpen) {
+        _revealAtLow();
+        return;
+      }
       if (_sheetFingerDown || _pointersOnSheet > 0) {
         // The rider has the sheet: leave it where they put it.
         _openedAtLow = true;
+        _revealAtLow();
         return;
       }
       final offset = _homeSheetController.metrics?.offset;
@@ -162,21 +166,38 @@ extension _HomeSheetMechanics on _HomeState {
       if (offset == null ||
           low == null ||
           (offset - _sheetMinPixels).abs() > 1.5) {
-        if (tries > 0) _openAtLowOnce(tries - 1);
+        if (tries > 0) {
+          _openAtLowOnce(tries - 1);
+        } else {
+          _revealAtLow();
+        }
         return;
       }
       _openedAtLow = true;
       _mapPadStop = low;
+      // Unseen ([_hiddenUntilLow]): Home shows once the sheet is there.
       unawaited(
-        _homeSheetController.animateTo(
-          SheetOffset.absolute(low),
-          duration: const Duration(milliseconds: 1),
-        ),
+        _homeSheetController
+            .animateTo(
+              SheetOffset.absolute(low),
+              duration: const Duration(milliseconds: 1),
+            )
+            .whenComplete(_revealAtLow),
       );
     });
     // The settled measure needs no new frame of its own: ask for one so the
     // move runs now.
     WidgetsBinding.instance.scheduleFrame();
+  }
+
+  /// Paints Home (it waited, unpainted, for the sheet to stand at LOW).
+  void _revealAtLow() {
+    _lowRevealTimer?.cancel();
+    _lowRevealTimer = null;
+    if (!_hiddenUntilLow) return;
+    _hiddenUntilLow = false;
+    // ignore: invalid_use_of_protected_member
+    if (mounted) setState(() {});
   }
 
   /// Light haptic when the sheet settles on one of its three stops.

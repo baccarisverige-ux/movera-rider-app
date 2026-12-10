@@ -71,6 +71,64 @@ void main() {
     expect(Home.opensAtLowDefault, isTrue);
   });
 
+  // Owner TestFlight 2026-12-10: Home showed at MIDDLE first, then slid to
+  // LOW. The first frame Home is painted is already at LOW, and no painted
+  // frame shows the sheet anywhere else.
+  testWidgets('the first painted frame is at LOW; no frame shows MIDDLE', (
+    t,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    t.view.physicalSize = size;
+    t.view.devicePixelRatio = 1;
+    t.view.padding = const FakeViewPadding(top: 62, bottom: bottom);
+    t.view.viewPadding = const FakeViewPadding(top: 62, bottom: bottom);
+    addTearDown(t.view.reset);
+    final shown = find.byKey(const ValueKey('home-until-low'));
+    final frames = <({int ms, double opacity, double top, double where})>[];
+    void record(int ms) {
+      // Before the sheet is built nothing of it is painted.
+      if (shown.evaluate().isEmpty || whereCard.evaluate().isEmpty) {
+        frames.add((ms: ms, opacity: 0, top: double.infinity, where: 0));
+        return;
+      }
+      frames.add((
+        ms: ms,
+        opacity: t.widget<Opacity>(shown).opacity,
+        top: t.getRect(sheet).top,
+        where: t.getRect(whereCard).bottom,
+      ));
+    }
+
+    await t.pumpWidget(
+      MoveraScreenUtilInit(
+        builder: (_, __) =>
+            MaterialApp(navigatorKey: moveraNavigatorKey, home: const Home()),
+      ),
+    );
+    record(0);
+    for (var ms = 16; ms <= 2000; ms += 16) {
+      await t.pump(const Duration(milliseconds: 16));
+      record(ms);
+    }
+    expect(frames.first.opacity, 0, reason: 'nothing painted before LOW');
+    final painted = frames.where((f) => f.opacity > 0).toList();
+    expect(painted, isNotEmpty);
+    final lowTop = frames.last.top;
+    expect(frames.last.where, closeTo(barTop() - 12, 0.6), reason: 'LOW');
+    for (final f in painted) {
+      expect(f.opacity, 1, reason: 'no fade at ${f.ms} ms');
+      expect(f.top, closeTo(lowTop, 0.5), reason: 'at LOW at ${f.ms} ms');
+    }
+    // The sheet did stand higher (MIDDLE) while unpainted.
+    expect(
+      frames.where((f) => f.opacity == 0).any((f) => f.top < lowTop - 20),
+      isTrue,
+    );
+    // Shown as soon as LOW is reached, not by the safety timeout.
+    expect(painted.first.ms, lessThan(Home.lowRevealTimeout.inMilliseconds));
+    await unmount(t);
+  });
+
   testWidgets('Home opens at LOW: "Where to?" sits 12 pt above the bar', (
     t,
   ) async {
