@@ -68,6 +68,9 @@ class RidePicture extends StatelessWidget {
   /// box (x 30..89 in the row).
   static const double v38Scale = 59 / 68;
 
+  /// Owner 2026-12-10: the signs on the car pictures are off.
+  static const bool v38SignsOnCar = false;
+
   static const double width = 65;
   static const double height = 46;
 
@@ -164,7 +167,11 @@ class RidePicture extends StatelessWidget {
             // Owner 2026-12-10 (mockup): every sign sits at the car box's
             // top-right corner, slightly over the car's edge, all in the
             // same 22 pt box (the Priority lightning's size).
-            if (extra != RideExtra.none)
+            // Owner 2026-12-10 (new rule, mockup): no sign on or beside any
+            // car; Priority, Business, Pet and Wheelchair show a small icon
+            // on the name line instead (select_ride_tiles.dart). The car
+            // signs are kept behind [v38SignsOnCar] (Rule 21).
+            if (v38SignsOnCar && extra != RideExtra.none)
               Positioned(
                 right: -4,
                 bottom: 5 + carHeight - 14,
