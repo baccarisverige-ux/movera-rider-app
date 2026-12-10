@@ -174,6 +174,16 @@ class _HomeTabLayerState extends State<HomeTabLayer>
         child: FadeTransition(
           opacity: _fade,
           child: PointerInterceptor(
+            // Owner TestFlight 102 (Activity > Rides): on iOS the interceptor
+            // is a native view under the whole tab page; the expanded ride
+            // card's Google map (a second native view) inside it made iOS
+            // drop everything painted after the map (the ride's details,
+            // Rebook / Get help, the next cards), leaving their space white.
+            // The web still needs it over the HTML map; on iOS and Android
+            // the opaque Listener below already keeps Home from being
+            // touched (and Home is offstage while a tab covers it). Same
+            // cause and fix as the past-ride sheet (RIDE-DETAILS).
+            intercepting: kIsWeb,
             child: Listener(
               // Nothing of Home below can be touched while a tab shows.
               behavior: HitTestBehavior.opaque,
