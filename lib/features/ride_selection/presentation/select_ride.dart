@@ -334,6 +334,9 @@ class _SelectRideState extends State<SelectRide>
     value: 1,
   );
   ({BitmapDescriptor right, BitmapDescriptor left})? _carIcons;
+
+  /// Owner 2026-12-10 (map cars): the top-view car every nearby car uses.
+  BitmapDescriptor? _carTopIcon;
   bool _appInForeground = true;
   late final bool _ownsSelection = widget.selection == null;
   late final RiderZonesController _zones =

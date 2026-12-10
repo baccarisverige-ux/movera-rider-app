@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/shared/styles/route_style.dart';
@@ -323,7 +324,72 @@ class MoveraVehicleMarker {
     return (icon: car, rotation: 0);
   }
 
+  /// Owner 2026-12-10 (map cars): the owner's top-view Movera car, nose
+  /// up, 22 x 44 pt with a soft shadow, centred in a [topBox] square (so it
+  /// turns on the map without being cut). The same car for every category:
+  /// free cars, the search and the assigned driver.
+  static const String topCarAsset = 'assets/images/car_top_movera.png';
+  static const double topBox = 52;
+  static const double topCarWidth = 22;
+  static const double topCarHeight = 44;
+  static Future<ui.Image>? _topCar;
+
   static Future<BitmapDescriptor> _createIcon(
+    double scale,
+    double heading,
+  ) async {
+    final car = await (_topCar ??= () async {
+      final data = await rootBundle.load(topCarAsset);
+      final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+      return (await codec.getNextFrame()).image;
+    }());
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)
+      ..scale(markerPixelRatio, markerPixelRatio)
+      ..translate(topBox / 2, topBox / 2);
+    if (heading != 0) canvas.rotate(heading * math.pi / 180);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: const Offset(1, 2),
+          width: topCarWidth - 2,
+          height: topCarHeight - 2,
+        ),
+        const Radius.circular(8),
+      ),
+      Paint()
+        ..color = const Color(0x47000000)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5),
+    );
+    canvas.drawImageRect(
+      car,
+      Rect.fromLTWH(0, 0, car.width.toDouble(), car.height.toDouble()),
+      Rect.fromCenter(
+        center: Offset.zero,
+        width: topCarWidth,
+        height: topCarHeight,
+      ),
+      Paint()..filterQuality = FilterQuality.high,
+    );
+    final image = await recorder.endRecording().toImage(
+      (topBox * markerPixelRatio).round(),
+      (topBox * markerPixelRatio).round(),
+    );
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    if (data == null) {
+      return BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen);
+    }
+    return BitmapDescriptor.bytes(
+      data.buffer.asUint8List(),
+      width: topBox,
+      height: topBox,
+    );
+  }
+
+  /// The drawn car before the owner's top-view picture (kept, Rule 21).
+  // ignore: unused_element
+  static Future<BitmapDescriptor> _createDrawnIcon(
     double scale,
     double heading,
   ) async {
@@ -773,6 +839,18 @@ class NearbyCarMarker {
       );
       return (right: right, left: left);
     }();
+  }
+
+  /// Owner 2026-12-10 (map cars): one top-view Movera car for every
+  /// category ([MoveraVehicleMarker]), drawn flat on the map, rotated to
+  /// the heading, anchored at its centre.
+
+  static Future<BitmapDescriptor>? _top;
+
+  static Future<BitmapDescriptor> top() {
+    // The same top-view car as the search and the assigned driver
+    // ([MoveraVehicleMarker]): one picture everywhere.
+    return _top ??= MoveraVehicleMarker.createIcon();
   }
 
   /// Which picture a [heading] uses (null: facing right), and how much to

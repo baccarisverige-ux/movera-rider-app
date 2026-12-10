@@ -9,6 +9,7 @@ class NearbyCar {
     required this.latitude,
     required this.longitude,
     this.heading,
+    this.path,
   });
 
   final String key;
@@ -17,6 +18,12 @@ class NearbyCar {
 
   /// Degrees clockwise from north, or null when the server did not know.
   final double? heading;
+
+  /// Owner 2026-12-10 (map cars): the short road path from the car's last
+  /// place to this one, when the server snapped it to the roads (`path`:
+  /// a list of `{lat, lng}` or `[lat, lng]`); the car drives it. Null when
+  /// the server sent none.
+  final List<GeoPoint>? path;
 
   static NearbyCar? fromJson(Map<String, dynamic> json) {
     final key = json['key'];
@@ -41,7 +48,25 @@ class NearbyCar {
       heading: heading is num && heading.isFinite
           ? heading.toDouble() % 360
           : null,
+      path: _path(json['path']),
     );
+  }
+
+  static List<GeoPoint>? _path(Object? raw) {
+    if (raw is! List || raw.length < 2 || raw.length > 200) return null;
+    final points = <GeoPoint>[];
+    for (final p in raw) {
+      final (lat, lng) = switch (p) {
+        {'lat': final num a, 'lng': final num b} => (a, b),
+        [final num a, final num b] => (a, b),
+        _ => (null, null),
+      };
+      if (lat == null || lng == null) return null;
+      final point = GeoPoint(lat.toDouble(), lng.toDouble());
+      if (!point.isValid) return null;
+      points.add(point);
+    }
+    return points;
   }
 }
 

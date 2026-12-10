@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
+import 'package:movera_rider/core/maps/car_motion.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/features/ride_selection/data/nearby_cars_repository.dart';
@@ -16,77 +17,61 @@ class NearbyCarFrame {
     required this.latitude,
     required this.longitude,
     this.heading,
+    this.alpha = 1,
   });
 
   final String key;
   final double latitude;
   final double longitude;
   final double? heading;
+
+  /// 0..1 while the car fades in or out (owner 2026-12-10: no popping).
+  final double alpha;
 }
-
-class _Track {
-  _Track(
-    this.fromLat,
-    this.fromLng,
-    this.toLat,
-    this.toLng,
-    this.heading,
-    this.startedAt,
-  );
-
-  double fromLat;
-  double fromLng;
-  double toLat;
-  double toLng;
-  double? heading;
-  DateTime startedAt;
-
-  double progress(DateTime now, Duration glide) {
-    if (glide <= Duration.zero) return 1;
-    final t = now.difference(startedAt).inMicroseconds / glide.inMicroseconds;
-    return t.clamp(0.0, 1.0);
-  }
-
-  ({double lat, double lng}) at(DateTime now, Duration glide) {
-    final t = _ease(progress(now, glide));
-    return (
-      lat: fromLat + (toLat - fromLat) * t,
-      lng: fromLng + (toLng - fromLng) * t,
-    );
-  }
-}
-
-/// Ease in and out, so a car speeds up and slows down between answers.
-double _ease(double t) => t < 0.5 ? 2 * t * t : 1 - math.pow(-2 * t + 2, 2) / 2;
 
 /// The free cars around the pickup on Select ride (contract v0.5.2 §13).
 ///
 /// Asks the server every `refreshSeconds` while [watch]ing, never two
 /// requests at once, and backs off after failures (a failure keeps the cars
-/// it had). Each car glides from where it is drawn to its new position over
-/// [glide], so the map shows smooth movement between answers; a jump of more
-/// than [jumpMeters] is drawn at once.
+/// it had).
+///
+/// Owner 2026-12-10 (map cars): each car moves like a real car
+/// ([CarTrack]): along the short road path the server sends (`path`),
+/// over the refresh interval (or [glide] when set), slower in the turns;
+/// without a path a short move along its heading glides straight and any
+/// other move holds, then fades to the new place (never across blocks). New
+/// cars fade in, gone cars fade out (0.3 s); a move of more than
+/// [CarTrack.snapMeters] fades.
 class NearbyCarsController extends ChangeNotifier {
   NearbyCarsController({
     required NearbyCarsSource source,
     DateTime Function()? clock,
-    this.glide = const Duration(milliseconds: 1400),
+    this.glide,
   }) : _source = source,
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? DateTime.now {
+    _epoch = _clock();
+  }
 
   /// The server's `GET /rider/nearby-vehicles` (contract v0.5.2 §13).
   static NearbyCarsSource apiSource(ApiClient api) => NearbyCarsRepository(api);
 
   final NearbyCarsSource _source;
   final DateTime Function() _clock;
-  final Duration glide;
 
-  static const double jumpMeters = 1000;
+  /// How long a car takes to its next place; null: the refresh interval.
+  final Duration? glide;
+  Duration _refresh = NearbyCarsRepository.defaultRefresh;
+  late final DateTime _epoch;
+  MeterFrame? _frame;
+
+  double _secs(DateTime t) => t.difference(_epoch).inMicroseconds / 1e6;
+
+  static const double jumpMeters = CarTrack.snapMeters;
 
   /// A pickup moved by more than this starts over (the old cars are dropped).
   static const double newAreaMeters = 600;
 
-  final Map<String, _Track> _tracks = <String, _Track>{};
+  final Map<String, CarTrack> _tracks = <String, CarTrack>{};
   GeoPoint? _point;
   bool _active = false;
   bool _inFlight = false;
@@ -124,6 +109,7 @@ class NearbyCarsController extends ChangeNotifier {
       _tracks.clear();
       notifyListeners();
     }
+    if (newArea || _frame == null) _frame = MeterFrame(point);
     _point = point;
     if (moved) _generation++;
     _active = true;
@@ -192,6 +178,7 @@ class NearbyCarsController extends ChangeNotifier {
       final answer = await _source.near(point);
       if (_disposed) return;
       if (generation == _generation) {
+        _refresh = answer.refresh;
         _apply(answer.cars);
         _failures = 0;
       }
@@ -224,64 +211,62 @@ class NearbyCarsController extends ChangeNotifier {
   }
 
   void _apply(List<NearbyCar> cars) {
-    final now = _clock();
+    final frame = _frame ??= MeterFrame(
+      GeoPoint(cars.first.latitude, cars.first.longitude),
+    );
+    final now = _secs(_clock());
+    final seconds = ((glide ?? _refresh).inMicroseconds / 1e6).clamp(0.3, 30.0);
     final keys = <String>{};
     for (final car in cars) {
       keys.add(car.key);
+      final to = frame.toMeters(GeoPoint(car.latitude, car.longitude));
       final track = _tracks[car.key];
       if (track == null) {
-        _tracks[car.key] = _Track(
-          car.latitude,
-          car.longitude,
-          car.latitude,
-          car.longitude,
-          car.heading,
-          now,
-        );
+        _tracks[car.key] = CarTrack(to, heading: car.heading, now: now);
         continue;
       }
-      final here = track.at(now, glide);
-      final distance = _meters(here.lat, here.lng, car.latitude, car.longitude);
-      track
-        ..fromLat = distance > jumpMeters ? car.latitude : here.lat
-        ..fromLng = distance > jumpMeters ? car.longitude : here.lng
-        ..toLat = car.latitude
-        ..toLng = car.longitude
-        ..startedAt = now
-        ..heading =
-            car.heading ??
-            (distance > 5
-                ? _bearing(here.lat, here.lng, car.latitude, car.longitude)
-                : track.heading);
+      final path = car.path;
+      if (path != null) {
+        final road = CarPath([for (final p in path) frame.toMeters(p), to]);
+        track.driveAlong(road, road.length, seconds, now);
+      } else {
+        track.moveTo(to, now, heading: car.heading, seconds: seconds);
+      }
     }
-    _tracks.removeWhere((key, _) => !keys.contains(key));
+    for (final entry in _tracks.entries) {
+      if (!keys.contains(entry.key)) entry.value.leave(now);
+    }
     notifyListeners();
   }
 
-  /// The cars where they are drawn at [now] (defaults to the clock).
+  /// The cars where they are drawn at [now] (defaults to the clock), with
+  /// their heading (the marker's rotation) and opacity.
   List<NearbyCarFrame> frames([DateTime? now]) {
-    final at = now ?? _clock();
+    final at = _secs(now ?? _clock());
+    _tracks.removeWhere((_, track) => track.gone(at));
+    final frame = _frame;
+    if (frame == null) return const [];
     return [
       for (final entry in _tracks.entries)
         () {
-          final p = entry.value.at(at, glide);
+          final pose = entry.value.pose(at);
+          final p = frame.toGeo(pose.position);
           return NearbyCarFrame(
             key: entry.key,
-            latitude: p.lat,
-            longitude: p.lng,
-            heading: entry.value.heading,
+            latitude: p.latitude,
+            longitude: p.longitude,
+            heading: pose.heading,
+            alpha: pose.alpha,
           );
         }(),
     ];
   }
 
-  /// Whether any car is still on its way to its latest position.
+  /// Whether any car still moves, turns or fades.
   bool gliding([DateTime? now]) {
-    final at = now ?? _clock();
+    final at = _secs(now ?? _clock());
     for (final track in _tracks.values) {
-      final still =
-          track.fromLat == track.toLat && track.fromLng == track.toLng;
-      if (!still && track.progress(at, glide) < 1) return true;
+      if (!track.settled(at)) return true;
     }
     return false;
   }
@@ -310,6 +295,8 @@ class NearbyCarsController extends ChangeNotifier {
     return r * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
   }
 
+  // Kept (Rule 21): the heading from movement now comes from [CarTrack].
+  // ignore: unused_element
   static double _bearing(double lat1, double lng1, double lat2, double lng2) {
     double rad(double d) => d * math.pi / 180;
     final y = math.sin(rad(lng2 - lng1)) * math.cos(rad(lat2));

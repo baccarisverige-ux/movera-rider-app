@@ -129,7 +129,13 @@ extension _SelectRideLoaders on _SelectRideState {
   Future<void> _loadCarIcons() async {
     try {
       final icons = await NearbyCarMarker.icons();
-      if (mounted) setState(() => _carIcons = icons);
+      final top = await NearbyCarMarker.top();
+      if (mounted) {
+        setState(() {
+          _carIcons = icons;
+          _carTopIcon = top;
+        });
+      }
     } catch (error) {
       AppLog.warning(
         'select_ride.car_icons_failed',
@@ -150,7 +156,9 @@ extension _SelectRideLoaders on _SelectRideState {
       _carTick.value++;
     }
     _glideTicker?.cancel();
-    _glideTicker = Timer.periodic(const Duration(milliseconds: 80), (timer) {
+    // Owner 2026-12-10 (map cars): about 30 redraws a second while a car
+    // moves, turns or fades, so the motion is smooth (was 80 ms).
+    _glideTicker = Timer.periodic(const Duration(milliseconds: 33), (timer) {
       if (!mounted) {
         timer.cancel();
         return;

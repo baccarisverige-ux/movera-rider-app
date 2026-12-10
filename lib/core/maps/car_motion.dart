@@ -385,6 +385,18 @@ class CarTrack {
   /// Starts the car's fade-out (it is leaving the map).
   void leave(double now) => _fadeOutAt ??= now;
 
+  /// True when nothing about the car changes any more (not driving, not
+  /// fading, the drawn heading caught up): the map can stop redrawing it.
+  bool settled(double now) {
+    final p = pose(now);
+    final driving = _to > _from && now - _start < _seconds;
+    return !driving &&
+        _jumpTo == null &&
+        _fadeOutAt == null &&
+        p.alpha >= 1 &&
+        shortestTurn(_shownHeading, _heading).abs() < 0.5;
+  }
+
   /// True once a leaving car has faded out.
   bool gone(double now) =>
       _fadeOutAt != null && _jumpTo == null && now - _fadeOutAt! >= fade;

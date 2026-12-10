@@ -133,9 +133,9 @@ void main() {
       },
     );
 
-    testWidgets('a car glides to its new place; a far jump is drawn at once', (
-      tester,
-    ) async {
+    // Owner 2026-12-10 (map cars): cars move like real cars ([CarTrack]).
+    testWidgets('a short move along its heading glides; a move across '
+        'blocks holds, then fades there; a far jump fades', (tester) async {
       var now = DateTime(2026, 10, 25, 9);
       final source = _FakeSource();
       final cars = NearbyCarsController(
@@ -144,37 +144,115 @@ void main() {
         glide: const Duration(seconds: 1),
       );
       cars.watch(_sergels);
-      source.answer([_car('a', 59.3300, 18.0600), _car('b', 59.3300, 18.0600)]);
+      source.answer([
+        _car('a', 59.3300, 18.0600, heading: 0),
+        _car('b', 59.3300, 18.0600),
+        _car('c', 59.3300, 18.0600, heading: 0),
+      ]);
       await tester.pump();
       await tester.pump(const Duration(seconds: 5));
-      source.answer([_car('a', 59.3310, 18.0600), _car('b', 59.4300, 18.0600)]);
+      now = now.add(const Duration(seconds: 5));
+      cars.frames();
+      source.answer([
+        // 22 m north, along its heading: glides.
+        _car('a', 59.3302, 18.0600, heading: 0),
+        // 11 km away: fades there.
+        _car('b', 59.4300, 18.0600),
+        // 111 m east (sideways): holds, then fades there.
+        _car('c', 59.3300, 18.0618),
+      ]);
       await tester.pump();
-      // Halfway through the glide, `a` is halfway; `b` (11 km away) is there.
-      now = now.add(const Duration(milliseconds: 500));
-      final half = {for (final f in cars.frames()) f.key: f};
-      expect(half['a']!.latitude, closeTo(59.3305, 0.00001));
-      expect(half['b']!.latitude, 59.4300);
-      expect(cars.gliding(), isTrue);
-      now = now.add(const Duration(milliseconds: 600));
-      expect({for (final f in cars.frames()) f.key: f}['a']!.latitude, 59.3310);
-      expect(cars.gliding(), isFalse);
-      // No heading from the server: it points where the car went (north).
+      Map<String, NearbyCarFrame> at(int ms) {
+        now = now.add(Duration(milliseconds: ms));
+        return {for (final f in cars.frames()) f.key: f};
+      }
+
+      final early = at(150);
+      expect(early['c']!.longitude, closeTo(18.0600, 1e-9), reason: 'holds');
+      expect(early['c']!.alpha, lessThan(1), reason: 'fading out');
+      expect(early['b']!.latitude, closeTo(59.3300, 1e-9));
+      final half = at(350);
+      expect(half['a']!.latitude, inExclusiveRange(59.3300, 59.3302));
       expect(
-        {for (final f in cars.frames()) f.key: f}['a']!.heading,
-        closeTo(0, 0.5),
+        half['b']!.latitude,
+        closeTo(59.4300, 1e-9),
+        reason: 'faded there',
       );
+      expect(half['c']!.longitude, closeTo(18.0618, 1e-9));
+      expect(cars.gliding(), isTrue);
+      final done = at(1500);
+      expect(done['a']!.latitude, closeTo(59.3302, 1e-9));
+      expect(done['a']!.heading, closeTo(0, 0.5));
+      // No heading from the server: it points where it went (east).
+      expect(done['c']!.heading, closeTo(90, 1));
+      expect(done.values.every((f) => f.alpha == 1), isTrue);
+      expect(cars.gliding(), isFalse);
       cars.dispose();
     });
 
-    testWidgets('a car missing from the next answer is gone', (tester) async {
+    testWidgets('a car with a road path from the server drives it', (
+      tester,
+    ) async {
+      var now = DateTime(2026, 10, 25, 9);
       final source = _FakeSource();
-      final cars = NearbyCarsController(source: source);
+      final cars = NearbyCarsController(
+        source: source,
+        clock: () => now,
+        glide: const Duration(seconds: 4),
+      );
+      cars.watch(_sergels);
+      source.answer([_car('a', 59.3300, 18.0600, heading: 0)]);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      now = now.add(const Duration(seconds: 5));
+      cars.frames();
+      // North 111 m, then a right turn, east 114 m.
+      source.answer([
+        NearbyCar(
+          key: 'a',
+          latitude: 59.3310,
+          longitude: 18.0620,
+          heading: 90,
+          path: const [GeoPoint(59.3300, 18.0600), GeoPoint(59.3310, 18.0600)],
+        ),
+      ]);
+      await tester.pump();
+      var east = false;
+      for (var ms = 0; ms <= 4200; ms += 100) {
+        now = now.add(const Duration(milliseconds: 100));
+        final f = cars.frames().single;
+        // On the road: the north street (lng 18.0600) or the east street
+        // (lat 59.3310), never across the block.
+        final onNorth = (f.longitude - 18.0600).abs() < 0.0002;
+        final onEast = (f.latitude - 59.3310).abs() < 0.0001;
+        expect(onNorth || onEast, isTrue, reason: 'at $ms ms: $f');
+        if (onEast && !onNorth) east = true;
+      }
+      expect(east, isTrue);
+      final f = cars.frames().single;
+      expect(f.latitude, closeTo(59.3310, 1e-6));
+      expect(f.longitude, closeTo(18.0620, 1e-6));
+      expect(f.heading, closeTo(90, 1));
+      cars.dispose();
+    });
+
+    testWidgets('a car missing from the next answer fades out, then is gone', (
+      tester,
+    ) async {
+      var now = DateTime(2026, 10, 25, 9);
+      final source = _FakeSource();
+      final cars = NearbyCarsController(source: source, clock: () => now);
       cars.watch(_sergels);
       source.answer([_car('a', 59.33, 18.06), _car('b', 59.34, 18.06)]);
       await tester.pump();
       await tester.pump(const Duration(seconds: 5));
+      now = now.add(const Duration(seconds: 5));
       source.answer([_car('b', 59.34, 18.06)]);
       await tester.pump();
+      now = now.add(const Duration(milliseconds: 150));
+      final fading = {for (final f in cars.frames()) f.key: f};
+      expect(fading['a']!.alpha, closeTo(0.5, 0.05));
+      now = now.add(const Duration(milliseconds: 200));
       expect(cars.frames().map((f) => f.key), ['b']);
       cars.dispose();
     });
