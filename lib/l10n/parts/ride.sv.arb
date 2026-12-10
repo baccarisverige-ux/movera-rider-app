@@ -258,5 +258,18 @@
   "stopWaitingPausedDriverAway": "Väntetiden är pausad: din förare är inte vid stoppet.",
   "rideSeatsSpoken": "{count, plural, =1{1 plats} other{{count} platser}}",
   "rideTimeFinding": "Söker tid",
-  "busyCategoryPill": "Upptagen"
+  "busyCategoryPill": "Upptagen",
+  "topBarPickupIn": "Upphämtning · om {minutes} min",
+  "topBarDropoffArriveIn": "Avlämning · framme om {minutes} min",
+  "topBarPickupAt": "Upphämtning · {time}",
+  "topBarPickup": "Upphämtning",
+  "topBarDropoff": "Avlämning",
+  "rideRowArrivalAndMinutes": "{arrival} · {minutes} min",
+  "rideMoreOptions": "Fler alternativ",
+  "rideSortDelivery": "Leverans",
+  "rideSortRecommended": "Rekommenderad",
+  "rideSortFastest": "Snabbast",
+  "payInCarSubline": "Med kontant, kort eller digital plånbok",
+  "rideProfilePersonal": "Privat",
+  "rideProfileBusiness": "Företag"
 }

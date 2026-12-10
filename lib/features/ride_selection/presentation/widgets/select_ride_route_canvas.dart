@@ -72,7 +72,8 @@ class _RoutePainter extends CustomPainter {
       Paint()
         ..shader = ui.Gradient.linear(start, end, const [
           RiderRouteStyle.pickup,
-          RiderRouteStyle.destination,
+          // CHOOSE-RIDE-REDESIGN R-5: this screen's line end.
+          RiderRouteStyle.chooseRideEnd,
         ])
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3.5

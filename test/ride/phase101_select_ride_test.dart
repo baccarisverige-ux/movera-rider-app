@@ -125,8 +125,11 @@ void main() {
   });
 
   group('D-009: the map is visible above the ride sheet', () {
-    test('owner round 2: fully up, the sheet goes near the top and leaves a '
-        'strip of map', () {
+    // Exact-v2 mockup (owner after TestFlight 92, deliberate): fully up, the
+    // sheet's top is 4 pt above the safe area's top, so no strip of map is
+    // left above it any more (was a 108 pt strip, before that 52).
+    test('exact-v2: fully up, the sheet goes 4 pt above the safe area '
+        '(no strip of map)', () {
       const media = MediaQueryData(
         size: Size(390, 844),
         padding: EdgeInsets.only(top: 47),
@@ -134,7 +137,10 @@ void main() {
       final maxSheet = selectRideMaxSheetHeight(media);
       expect(844 - 47 - maxSheet, selectRideFullTopGap);
       // RIDER-CHOOSE-RIDE-V38 (owner mockup v38): 108 (was 52).
-      expect(selectRideFullTopGap, 108);
+      // Exact-v2 mockup (owner after TestFlight 92): was 108.
+      expect(selectRideFullTopGap, -4);
+      expect(maxSheet, 844 - 47 + 4);
+      expect(maxSheet, lessThanOrEqualTo(844));
     });
 
     test('large text still gets the full height it needs', () {

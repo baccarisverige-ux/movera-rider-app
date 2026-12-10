@@ -152,9 +152,7 @@ void main() {
   Finder inTile(Finder f) => find.descendant(of: tile, matching: f);
   final pill = find.byKey(const ValueKey('eta-pill-economy'));
   final minutes = find.byKey(const ValueKey('select-ride-minutes-economy'));
-  final noTime = find.byKey(
-    const ValueKey('select-ride-no-time-spinner-economy'),
-  );
+  final noTime = find.byKey(const ValueKey('select-ride-no-time-economy'));
   final noTimeLabel = find.byKey(
     const ValueKey('select-ride-no-time-label-economy'),
   );
@@ -233,16 +231,25 @@ void main() {
   }
 
   // RIDER-CHOOSE-RIDE-V38 (rewritten from the pill test): plain grey
-  // "5 min", no arrival clock and no pill on the row.
-  _testWidgets('a pickup ETA: plain grey "5 min", no clock, no pill', (
+  // "5 min" and no pill on the row. CHOOSE-RIDE-REDESIGN point 2 (deliberate
+  // update, mockup choose-ride-ALL-DESIGN-v2.png): the arrival clock is back
+  // in front, "12:39 · 5 min"; the minutes stay their own grey text.
+  _testWidgets('a pickup ETA: grey "<arrival> · 5 min", no pill', (
     tester,
   ) async {
     await open(tester);
     expect(pill, findsNothing);
-    expect(inTile(find.text(clock(5 + 12))), findsNothing);
+    expect(
+      inTile(find.byKey(const ValueKey('select-ride-arrival-economy'))),
+      findsOneWidget,
+    );
+    expect(inTile(find.text('${clock(5 + 12)} · ')), findsOneWidget);
     final text = tester.widget<Text>(minutes);
     expect(text.data, '5 min');
-    expect(text.style?.color, const Color(0xFF6C6C70));
+    // Exact-v2 mockup (owner after TestFlight 92): line 2 is 16 pt BLACK
+    // (was 14 pt grey #6C6C70).
+    expect(text.style?.color, const Color(0xFF000000));
+    expect(text.style?.fontSize, 16);
     expect(text.style?.fontWeight, FontWeight.w400);
     expect(noTime, findsNothing);
     await close(tester);
@@ -271,7 +278,10 @@ void main() {
     expect(find.byKey(const ValueKey('busy-pill-economy')), findsNothing);
     expect(noTime, findsOneWidget);
     expect(minutes, findsNothing);
-    expect(tester.getSemantics(noTimeLabel).label, contains('\nBusy\n'));
+    // Exact-v2 mockup (owner after TestFlight 92): the chosen row's
+    // description is hidden below FULL, so "Busy" ends the row's label
+    // (was followed by '\n' and the description).
+    expect(tester.getSemantics(noTimeLabel).label, endsWith('\nBusy'));
     handle.dispose();
     await close(tester);
   });
@@ -482,9 +492,12 @@ void main() {
       await tester.pump();
       expect(minutes, findsNothing);
       expect(noTime, findsOneWidget);
+      // Exact-v2 mockup (owner after TestFlight 92): the chosen row's
+      // description is hidden below FULL, so "Finding time" ends the row's
+      // label (was followed by '\n' and the description).
       expect(
         tester.getSemantics(noTimeLabel).label,
-        contains('\nFinding time\n'),
+        endsWith('\nFinding time'),
       );
       handle.dispose();
       await close(tester);
@@ -518,7 +531,10 @@ void main() {
       await tester.pump();
       expect(find.byKey(const ValueKey('busy-pill-economy')), findsNothing);
       expect(noTime, findsOneWidget);
-      expect(tester.getSemantics(noTimeLabel).label, contains('\nBusy\n'));
+      // Exact-v2 mockup (owner after TestFlight 92): the chosen row's
+      // description is hidden below FULL, so "Busy" ends the row's label
+      // (was followed by '\n' and the description).
+      expect(tester.getSemantics(noTimeLabel).label, endsWith('\nBusy'));
       handle.dispose();
       await close(tester);
     });

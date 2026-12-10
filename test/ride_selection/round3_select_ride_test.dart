@@ -10,6 +10,8 @@ import 'package:movera_rider/features/ride_selection/application/ride_selection_
 import 'package:movera_rider/features/ride_selection/domain/nearby_car.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 
+import 'choose_ride_v38_harness.dart' show v38ChosenId, v38ListTile;
+
 /// Owner round 3 on Select ride: the whole sheet answers a swipe, even the
 /// chosen ride at the low stop and the payment block under it.
 
@@ -94,10 +96,27 @@ void main() {
     expect(low, greaterThan(mid + 40));
 
     // Up from the chosen ride shown at the low stop.
-    final row = find.byKey(const ValueKey('select-ride-low-row-drag'));
+    // Owner (final): the chosen ride at LOW is its own row in the list,
+    // drawn on the pay card (no LOW card over the list); drag where it shows.
+    final row = v38ListTile(v38ChosenId(tester));
     expect(row, findsOneWidget);
+    final shown = tester
+        .getRect(row)
+        .intersect(
+          Rect.fromLTRB(
+            0,
+            tester
+                .getRect(find.byKey(const ValueKey('select-ride-list-stack')))
+                .top,
+            tester.view.physicalSize.width / tester.view.devicePixelRatio,
+            tester
+                .getRect(find.byKey(const ValueKey('select-ride-payment')))
+                .top,
+          ),
+        );
+    expect(shown.height, greaterThan(40), reason: 'the chosen row shows');
     await tester.timedDragFrom(
-      tester.getCenter(row),
+      shown.center,
       const Offset(0, -200),
       const Duration(milliseconds: 300),
     );

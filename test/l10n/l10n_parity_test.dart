@@ -38,6 +38,8 @@ void main() {
       'pickupSpotParking',
       // Owner round 2: words French shares with English on Select ride.
       'ridesPremium', 'arriveEtaMin',
+      // CHOOSE-RIDE-REDESIGN 2: "{arrival} · {minutes} min" has no words.
+      'rideRowArrivalAndMinutes',
       // The trip chat shows Movera support under the brand name.
       'chatSupportSender',
       // v0.18.66 §87: "Version 1.0.0 (583)" is the same word in French.
@@ -67,6 +69,8 @@ void main() {
       'compassNorth', 'compassSouth',
       // Owner round 2: words Swedish shares with English on Select ride.
       'ridesPremium', 'arriveEtaMin',
+      // CHOOSE-RIDE-REDESIGN 2: "{arrival} · {minutes} min" has no words.
+      'rideRowArrivalAndMinutes',
       'chatSupportSender',
       // v0.18.66 §87: "Version 1.0.0 (583)" is the same word in Swedish.
       'appVersionLine', 'appVersionOnly',

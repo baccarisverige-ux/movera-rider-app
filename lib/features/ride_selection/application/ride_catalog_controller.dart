@@ -188,12 +188,44 @@ class RideCatalogController extends ChangeNotifier {
       etaMin: known?.etaMin ?? 0,
       price: knownPrice,
       seats: category.seats,
-      badge: known?.badge,
+      // Fable round 3, fix 3: a server badge object wins, `on: false`
+      // included (no badge, never the built-in one); the built-in
+      // RECOMMENDED / FASTER only when the server sent no object at all.
+      badge: category.badge == null
+          ? known?.badge
+          : legacyBadgeOf(category.badge!),
+      badgeOn: category.badge == null ? null : serverBadgeOn(category.badge!),
+      badgeAlways: category.badge?.always,
+      badgeText: category.badge?.text,
+      badgeColour: category.badge?.colour,
+      badgeFromServer: category.badge != null,
       glyph: known?.glyph,
       currency: currency,
       line: category.line,
     );
   }
+
+  /// The ready-list keys the app already translates (`rideBadgeFor`).
+  static const _builtInPresets = <String, String>{
+    'recommended': 'RECOMMENDED',
+    'faster': 'FASTER',
+  };
+
+  /// A server badge as the `badge` string today's list reads: the
+  /// built-in key for a ready word the app translates, else the English
+  /// (or first) word in capitals; null when it is off or has no word.
+  static String? legacyBadgeOf(RiderConfigBadge badge) {
+    if (!serverBadgeOn(badge)) return null;
+    final key = _builtInPresets[badge.preset];
+    if (key != null) return key;
+    final text = badge.text!;
+    return (text['en'] ?? text.values.first).toUpperCase();
+  }
+
+  /// On, and with a word to show.
+  static bool serverBadgeOn(RiderConfigBadge badge) =>
+      badge.on &&
+      (badge.text != null || _builtInPresets.containsKey(badge.preset));
 
   Future<List<RideCatalogItem>> _loadFallback() async {
     // Only the built-in list is replaced by the cache. A list the server
@@ -254,6 +286,11 @@ class RideCatalogController extends ChangeNotifier {
           x.currency != y.currency ||
           x.seats != y.seats ||
           x.badge != y.badge ||
+          x.badgeOn != y.badgeOn ||
+          x.badgeAlways != y.badgeAlways ||
+          x.badgeColour != y.badgeColour ||
+          x.badgeFromServer != y.badgeFromServer ||
+          !_sameLine(x.badgeText, y.badgeText) ||
           x.glyph != y.glyph ||
           x.image != y.image ||
           !_sameLine(x.line, y.line)) {
@@ -340,6 +377,9 @@ class RideCatalogJson {
     if (price == null || price < 0) return null;
     final etaMin = ((row['etaMin'] as num?)?.toInt() ?? 0).clamp(0, 999);
     final seats = ((row['seats'] as num?)?.toInt() ?? 4).clamp(1, 99);
+    // A legacy word (`"RECOMMENDED"`) or the 0.18.208 badge object.
+    final rawBadge = row['badge'];
+    final serverBadge = RiderConfigBadge.tryParse(rawBadge);
     return RideCatalogItem(
       id: id,
       image: imageFor(_string(row['imageKey']) ?? id),
@@ -350,7 +390,16 @@ class RideCatalogJson {
       price: price,
       currency: listPrice!.currency,
       seats: seats,
-      badge: _string(row['badge']),
+      badge: serverBadge == null
+          ? _string(rawBadge)
+          : RideCatalogController.legacyBadgeOf(serverBadge),
+      badgeOn: serverBadge == null
+          ? null
+          : RideCatalogController.serverBadgeOn(serverBadge),
+      badgeAlways: serverBadge?.always,
+      badgeText: serverBadge?.text,
+      badgeColour: serverBadge?.colour,
+      badgeFromServer: serverBadge != null,
       glyph: glyphFor(_string(row['glyph'])),
     );
   }
