@@ -635,26 +635,32 @@ extension _SelectRideSheetControl on _SelectRideState {
   void _r5GlideSelected() {
     final media = _media;
     final scroll = _r5.scroll;
+    final sheetNow = _sheetController.isAttached
+        ? _sheetController.pixels
+        : null;
+    final sheetBefore = _r5.lastSheetPixels;
+    _r5.lastSheetPixels = sheetNow;
     if (media == null || scroll == null || !scroll.hasClients) return;
     final slide = _sheetSlide.value;
+    final position = scroll.positions.last;
+    final viewport = position.context.notificationContext;
+    if (viewport == null) return;
+    final id = _selection.selectedRideId;
+    final tile = _findKeyed(viewport, ValueKey('select-ride-tile-$id'));
+    final box = tile?.findRenderObject();
+    final viewBox = viewport.findRenderObject();
+    if (box is! RenderBox || !box.attached || viewBox is! RenderBox) return;
+    final rowTop = box.localToGlobal(Offset.zero).dy;
+    final rowBottom = rowTop + box.size.height;
+    final viewTop = viewBox.localToGlobal(Offset.zero).dy;
     // At FULL the list is the rider's own again.
     if (slide >= 0.999) {
       _r5.glide = null;
       _r5.glideDone = 0;
       return;
     }
-    final position = scroll.positions.last;
     var glide = _r5.glide;
     if (glide == null) {
-      final viewport = position.context.notificationContext;
-      final id = _selection.selectedRideId;
-      if (viewport == null) return;
-      final tile = _findKeyed(viewport, ValueKey('select-ride-tile-$id'));
-      final box = tile?.findRenderObject();
-      final viewBox = viewport.findRenderObject();
-      if (box is! RenderBox || !box.attached || viewBox is! RenderBox) return;
-      final rowTop = box.localToGlobal(Offset.zero).dy;
-      final viewTop = viewBox.localToGlobal(Offset.zero).dy;
       // The room over the list at FULL is gone by LOW: not part of the
       // target.
       final room = _findKeyed(
@@ -675,10 +681,32 @@ extension _SelectRideSheetControl on _SelectRideState {
     final u = glide.from <= 0
         ? 1.0
         : ((glide.from - slide) / glide.from).clamp(0.0, 1.0);
-    if (u <= _r5.glideDone) return;
-    _r5.glideDone = u;
-    final want = glide.start + (glide.target - glide.start) * u;
-    final to = want.clamp(position.minScrollExtent, position.maxScrollExtent);
+    if (u > _r5.glideDone) _r5.glideDone = u;
+    var to = u >= _r5.glideDone
+        ? glide.start + (glide.target - glide.start) * _r5.glideDone
+        : position.pixels;
+    // Owner (live, every frame of a drag): the chosen row is never hidden.
+    // The rows still sit where the last frame laid them out; the sheet has
+    // since moved by its change in height (a lower sheet pushes them down).
+    final moved = sheetBefore == null || sheetNow == null
+        ? 0.0
+        : sheetBefore - sheetNow;
+    final shift = to - position.pixels;
+    final bottomNext = rowBottom + moved - shift;
+    final topNext = rowTop + moved - shift;
+    final payLine = media.size.height - _footerHeight(media);
+    // At LOW the card sits ON the pay row (its frame ends at the pay
+    // card), above it the 8 pt the footer's clear top lends.
+    final floor = payLine + (slide < 0.02 ? _v38FooterTopGap : 0);
+    final ceiling = viewTop + moved + _v38ListTop;
+    if (bottomNext > floor) {
+      // Pushed up, stuck just above the pay row.
+      to += bottomNext - floor;
+    } else if (topNext < ceiling) {
+      // Opening: never under the title either.
+      to -= ceiling - topNext;
+    }
+    to = to.clamp(position.minScrollExtent, position.maxScrollExtent);
     if ((to - position.pixels).abs() > 0.01) position.jumpTo(to);
   }
 
@@ -850,6 +878,9 @@ class _SelectRideR5 {
 
   /// How far the glide has gone (0..1); it never runs back.
   double glideDone = 0;
+
+  /// The sheet's height at the last sync (the sticky row's prediction).
+  double? lastSheetPixels;
 
   /// The Personal / Business choice (shared with Wallet & Payments).
   bool business = false;

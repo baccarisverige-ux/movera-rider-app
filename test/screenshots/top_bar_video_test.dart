@@ -182,6 +182,80 @@ void main() {
     await frames(20);
     await v38Close(tester);
   });
+
+  // Owner: while the finger drags the sheet (any distance, every frame),
+  // the chosen ride is never hidden: it sticks just above the pay row.
+  for (final drag in const [10.0, 50.0, 150.0]) {
+    testWidgets('sticky chosen row: 5th ride, drag down ${drag.toInt()} pt '
+        'slowly, fully visible in every frame', (tester) async {
+      final selection = await pumpV38(
+        tester,
+        quotes: R5Quotes(fallbackEta: 6, tripSeconds: 20 * 60),
+      );
+      final handle = find.byKey(const ValueKey('select-ride-sheet-handle'));
+      await tester.drag(handle, const Offset(0, -420));
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 17));
+      }
+      final fifth = v38CardIds(tester)[4];
+      await tester.tap(find.byKey(ValueKey('select-ride-tile-$fifth')));
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 17));
+      }
+      expect(selection.selectedRideId, fifth);
+      final out = Platform.environment['RECORD_STICKY'];
+      var frame = 0;
+      void check(String when) {
+        final card = tester.getRect(
+          find.byKey(ValueKey('select-ride-card-$fifth')).first,
+        );
+        final pay = tester
+            .getRect(find.byKey(const ValueKey('select-ride-payment')))
+            .top;
+        final title = tester
+            .getRect(find.byKey(const ValueKey('select-ride-small-title')))
+            .bottom;
+        expect(card.bottom, lessThanOrEqualTo(pay + 8.5), reason: when);
+        expect(card.top, greaterThanOrEqualTo(title - 0.5), reason: when);
+      }
+
+      Future<void> shoot() async {
+        if (out == null || drag != 150) return;
+        final boundary =
+            tester.renderObject(find.byKey(v38Shot)) as RenderRepaintBoundary;
+        await tester.runAsync(() async {
+          final image = await boundary.toImage(pixelRatio: 2);
+          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+          File(
+            '$out/s${(frame++).toString().padLeft(4, '0')}.png',
+          ).writeAsBytesSync(bytes!.buffer.asUint8List());
+        });
+      }
+
+      final g = await tester.startGesture(tester.getCenter(handle));
+      final steps = (drag / 2).ceil();
+      for (var i = 0; i < steps; i++) {
+        await g.moveBy(Offset(0, drag / steps));
+        await tester.pump(const Duration(microseconds: 16667));
+        check('down ${i + 1}/$steps');
+        await shoot();
+      }
+      // Slowly back up while the finger stays down.
+      for (var i = 0; i < steps; i++) {
+        await g.moveBy(Offset(0, -drag / steps));
+        await tester.pump(const Duration(microseconds: 16667));
+        check('up ${i + 1}/$steps');
+        await shoot();
+      }
+      await g.up();
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(microseconds: 16667));
+        check('settle $i');
+        await shoot();
+      }
+      await v38Close(tester);
+    });
+  }
 }
 
 Future<ui.Image> _crop(ui.Image image, Rect pt) async {
