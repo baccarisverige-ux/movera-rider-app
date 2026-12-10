@@ -104,6 +104,8 @@ import 'package:movera_rider/features/safety/application/safety_controller.dart'
 import 'package:movera_rider/features/saved_places/application/saved_places_controller.dart';
 import 'package:movera_rider/features/saved_places/data/server_saved_places.dart';
 import 'package:movera_rider/features/support/application/support_controller.dart';
+import 'package:movera_rider/features/wallet/data/api_voucher_redeemer.dart';
+import 'package:movera_rider/features/wallet/domain/voucher_redeemer.dart';
 import 'package:movera_rider/features/wallet/application/wallet_controller.dart';
 import 'package:movera_rider/features/wallet/data/api_wallet_history.dart';
 import 'package:movera_rider/features/wallet/data/api_wallet_repository.dart';
@@ -240,6 +242,11 @@ class AppScope {
     walletHistory = release
         ? ApiWalletHistory(api: api)
         : LedgerWalletHistory(wallet);
+    // Owner 2026-12-09 (pay-in-car wallet, setting OFF): a voucher code
+    // is redeemed into the wallet on the server; the demo uses the fixture.
+    vouchers = release
+        ? ApiVoucherRedeemer(api: api)
+        : FixtureVoucherRedeemer();
     // Contract v0.18.17 Book later (owner 2026-11-03): release builds book
     // later on the server. Book later switched off: the fail-closed
     // stand-in (kept for that case).
@@ -433,6 +440,7 @@ class AppScope {
 
   /// The rider's wallet history (BQ-V41): the server's on live.
   late final WalletHistorySource walletHistory;
+  late final VoucherRedeemer vouchers;
   late final ReservationRepository reservationRepository;
 
   /// rider-u124: Book for later can book in this build. Off where it is

@@ -17,6 +17,10 @@ import 'package:movera_rider/core/api/idempotency.dart';
 import 'package:movera_rider/features/wallet/application/top_up_message.dart';
 import 'package:movera_rider/features/wallet/application/wallet_controller.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet_balances_line.dart';
+import 'package:movera_rider/features/wallet/presentation/wallet_pay_in_car_rows.dart';
+import 'package:movera_rider/features/wallet/domain/voucher_redeemer.dart';
+import 'package:movera_rider/features/wallet/domain/wallet_ride_choice.dart';
+import 'package:movera_rider/features/wallet/domain/ride_profile_choice.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet_balance_text.dart';
 import 'package:movera_rider/features/wallet/domain/wallet_history.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet_history_section.dart';
@@ -31,6 +35,27 @@ import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 part 'wallet_screen.dart';
+
+/// Owner 2026-12-09 (pay-in-car wallet, `walletPayInCarOnly`): the MOVERA
+/// balance card's graphite gradient (white text keeps >= 4.5:1).
+/// Replaced by the white card (owner 2026-12-10 option B); kept (Rule 21).
+const walletGraphiteGradient = [Color(0xFF374151), Color(0xFF6B7280)];
+
+/// Owner 2026-12-10, option B "White" (plan/mockups/wallet-card-options.png):
+/// a white card with a 1 pt #E5E5E5 border and a soft shadow, black text,
+/// light grey pills with the selected one black, and a light grey
+/// "Add funds unavailable" with dark text.
+const walletCardBorder = Color(0xFFE5E5E5);
+const walletCardInk = Color(0xFF11181D);
+const walletCardMuted = Color(0xFF5C656C);
+const walletCardPillGrey = Color(0xFFEFEFF0);
+const walletCardButtonGrey = Color(0xFFF2F2F3);
+
+/// Owner 2026-12-09: the Wallet tab picture (rider in the back seat) and
+/// the Payments tab picture (paying the driver at the car), both cut out
+/// with a transparent background.
+const walletBackseatAsset = 'assets/images/wallet_backseat.webp';
+const walletPayInCarAsset = 'assets/images/wallet_pay_in_car.webp';
 
 Future<void> showVoucherUnavailableSheet(BuildContext context) async {
   const ink = Color(0xFF11181D);
@@ -89,10 +114,27 @@ Future<void> showVoucherUnavailableSheet(BuildContext context) async {
 
 /// One destination for the wallet balance and ride payment preferences.
 class WalletAndPaymentsScreen extends StatefulWidget {
-  const WalletAndPaymentsScreen({super.key, this.initialTab = 0});
+  const WalletAndPaymentsScreen({
+    super.key,
+    this.initialTab = 0,
+    this.flags = FeatureFlags.current,
+    this.wallet,
+    this.rideChoice,
+    this.vouchers,
+    this.sheetHeader,
+  });
 
   /// 0 = wallet, 1 = payment preferences.
   final int initialTab;
+
+  /// Owner 2026-12-09 (pay-in-car wallet): passed on to both tabs.
+  final FeatureFlags flags;
+  final WalletController? wallet;
+  final WalletRideChoice? rideChoice;
+  final VoucherRedeemer? vouchers;
+
+  /// In the half sheet: its grab header in place of the back arrow row.
+  final Widget? sheetHeader;
 
   @override
   State<WalletAndPaymentsScreen> createState() =>
@@ -113,40 +155,43 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-              child: Row(
-                children: [
-                  IconButton(
-                    // On Home's tab layer the arrow goes Home; from the
-                    // menu (no scope) it pops the page as before.
-                    onPressed: () {
-                      final scope = RiderTabScope.maybeOf(context);
-                      if (scope != null) {
-                        scope.goHome();
-                      } else {
-                        Navigator.pop(context);
-                      }
-                    },
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    tooltip: context.l10n.back,
-                  ),
-                  Expanded(
-                    child: Text(
-                      context.l10n.walletAndPayments,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
+            if (widget.sheetHeader != null)
+              widget.sheetHeader!
+            else
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+                child: Row(
+                  children: [
+                    IconButton(
+                      // On Home's tab layer the arrow goes Home; from the
+                      // menu (no scope) it pops the page as before.
+                      onPressed: () {
+                        final scope = RiderTabScope.maybeOf(context);
+                        if (scope != null) {
+                          scope.goHome();
+                        } else {
+                          Navigator.pop(context);
+                        }
+                      },
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      tooltip: context.l10n.back,
+                    ),
+                    Expanded(
+                      child: Text(
+                        context.l10n.walletAndPayments,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 48),
-                ],
+                    const SizedBox(width: 48),
+                  ],
+                ),
               ),
-            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
@@ -186,12 +231,168 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
               child: IndexedStack(
                 index: _tab,
                 children: [
-                  const WalletHome(embedded: true),
-                  WalletScreen(embedded: true, refreshToken: _paymentsVisits),
+                  WalletHome(
+                    embedded: true,
+                    flags: widget.flags,
+                    wallet: widget.wallet,
+                    rideChoice: widget.rideChoice,
+                    vouchers: widget.vouchers,
+                  ),
+                  WalletScreen(
+                    embedded: true,
+                    refreshToken: _paymentsVisits,
+                    flags: widget.flags,
+                    wallet: widget.wallet,
+                  ),
                 ],
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Owner 2026-12-09: Wallet & Payments as a half sheet (reusable; the
+/// choose-ride pay row opens it once job 1 merges). It opens at about 70 %
+/// of the screen with the same full content scrolling inside; dragged up
+/// by its top it reaches full height, dragged down it closes.
+Future<void> showWalletAndPaymentsSheet(
+  BuildContext context, {
+  int initialTab = 0,
+  FeatureFlags flags = FeatureFlags.current,
+  WalletController? wallet,
+  WalletRideChoice? rideChoice,
+  VoucherRedeemer? vouchers,
+}) {
+  return MoveraSheet.show<void>(
+    context: context,
+    // The sheet's own top drags it (up to full height, down to close), so
+    // the scrolling content inside never closes it by accident.
+    swipeDismissible: false,
+    backgroundColor: Colors.transparent,
+    barrierColor: Colors.black.withValues(alpha: 0.28),
+    builder: (_) => WalletAndPaymentsSheet(
+      initialTab: initialTab,
+      flags: flags,
+      wallet: wallet,
+      rideChoice: rideChoice,
+      vouchers: vouchers,
+    ),
+  );
+}
+
+class WalletAndPaymentsSheet extends StatefulWidget {
+  const WalletAndPaymentsSheet({
+    super.key,
+    this.initialTab = 0,
+    this.flags = FeatureFlags.current,
+    this.wallet,
+    this.rideChoice,
+    this.vouchers,
+  });
+
+  /// The share of the screen the sheet opens at.
+  static const double openFraction = 0.7;
+
+  final int initialTab;
+  final FeatureFlags flags;
+  final WalletController? wallet;
+  final WalletRideChoice? rideChoice;
+  final VoucherRedeemer? vouchers;
+
+  @override
+  State<WalletAndPaymentsSheet> createState() => _WalletAndPaymentsSheetState();
+}
+
+class _WalletAndPaymentsSheetState extends State<WalletAndPaymentsSheet>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _size = AnimationController(
+    vsync: this,
+    value: WalletAndPaymentsSheet.openFraction,
+    duration: const Duration(milliseconds: 220),
+  );
+
+  @override
+  void dispose() {
+    _size.dispose();
+    super.dispose();
+  }
+
+  void _drag(DragUpdateDetails details, double screen) {
+    _size.value = (_size.value - details.delta.dy / screen).clamp(0.0, 1.0);
+  }
+
+  void _settle(DragEndDetails details) {
+    final v = details.primaryVelocity ?? 0;
+    final f = _size.value;
+    if (v > 700 || f < WalletAndPaymentsSheet.openFraction * 0.6) {
+      Navigator.of(context).maybePop();
+      return;
+    }
+    final full = v < -700 || f > (WalletAndPaymentsSheet.openFraction + 1) / 2;
+    _size.animateTo(
+      full ? 1.0 : WalletAndPaymentsSheet.openFraction,
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final screen = MediaQuery.sizeOf(context).height;
+    final grab = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragUpdate: (d) => _drag(d, screen),
+      onVerticalDragEnd: _settle,
+      child: Column(
+        children: [
+          Container(
+            key: const ValueKey('wallet-half-sheet-handle'),
+            margin: const EdgeInsets.only(top: 8, bottom: 10),
+            width: 38,
+            height: 4,
+            decoration: BoxDecoration(
+              color: const Color(0xFFD5D8DA),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              context.l10n.walletAndPayments,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+    return AnimatedBuilder(
+      animation: _size,
+      builder: (context, child) => SizedBox(
+        height: screen * _size.value,
+        width: double.infinity,
+        child: child,
+      ),
+      child: Material(
+        key: const ValueKey('wallet-half-sheet'),
+        color: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        child: MediaQuery.removePadding(
+          context: context,
+          removeTop: true,
+          child: WalletAndPaymentsScreen(
+            initialTab: widget.initialTab,
+            flags: widget.flags,
+            wallet: widget.wallet,
+            rideChoice: widget.rideChoice,
+            vouchers: widget.vouchers,
+            sheetHeader: grab,
+          ),
         ),
       ),
     );
@@ -204,9 +405,23 @@ class WalletHome extends StatefulWidget {
     this.wallet,
     this.history,
     this.embedded = false,
+    this.flags = FeatureFlags.current,
+    this.rideChoice,
+    this.vouchers,
   });
 
   final WalletController? wallet;
+
+  /// Wallet step a2: `walletPayInCarOnly` hides top-up (Rule D).
+  final FeatureFlags flags;
+
+  /// Owner 2026-12-09 (pay-in-car wallet only): the per-ride switch; the
+  /// app's [walletRideChoice] without.
+  final WalletRideChoice? rideChoice;
+
+  /// Owner 2026-12-09: where a voucher code is redeemed into the wallet;
+  /// the fixture until the promotions endpoint lands.
+  final VoucherRedeemer? vouchers;
 
   /// BQ-V41: where the history is read (AppScope's: the server on live).
   final WalletHistorySource? history;
@@ -227,7 +442,29 @@ class _WalletHomeState extends State<WalletHome> {
   /// zone's; the chips switch between the zones' currencies.
   String _currency = Money.defaultCurrency;
   WalletController get _wallet => _baseWallet.forCurrency(_currency);
-  bool get _demoPayments => DemoFeatures.on;
+  bool get _payInCarOnly => widget.flags.walletPayInCarOnly;
+  late final VoucherRedeemer _vouchers =
+      widget.vouchers ?? AppScope.instance.vouchers;
+
+  /// A redeemed voucher: the server's new balance when it sent one, else
+  /// the credit added to the shown balance (the fixture). Nothing moves
+  /// for a code the server had already credited.
+  void _voucherCredited(VoucherCredited outcome) {
+    final balance = outcome.balance;
+    if (balance != null) {
+      if (balance.currency == _currency) {
+        setState(() => _balance = balance.major);
+      }
+      return;
+    }
+    if (outcome.alreadyRedeemed || outcome.amount.currency != _currency) {
+      return;
+    }
+    setState(() => _balance += outcome.amount.major);
+  }
+
+  /// Rule D: no top-up while the wallet runs in pay-in-car mode.
+  bool get _demoPayments => DemoFeatures.on && !_payInCarOnly;
 
   /// Demo top-up amounts in whole units of the shown currency.
   static const _topUpAmounts = <String, List<int>>{
@@ -307,7 +544,11 @@ class _WalletHomeState extends State<WalletHome> {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: code == _currency
+                      color: _payInCarOnly
+                          ? (code == _currency
+                                ? walletCardInk
+                                : walletCardPillGrey)
+                          : code == _currency
                           ? Colors.white
                           : Colors.white.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(99),
@@ -317,7 +558,11 @@ class _WalletHomeState extends State<WalletHome> {
                       style: _style(
                         11,
                         weight: FontWeight.w700,
-                        color: code == _currency ? _ink : Colors.white,
+                        color: _payInCarOnly
+                            ? (code == _currency ? Colors.white : walletCardInk)
+                            : code == _currency
+                            ? _ink
+                            : Colors.white,
                       ),
                     ),
                   ),
@@ -552,7 +797,11 @@ class _WalletHomeState extends State<WalletHome> {
                 width: double.infinity,
                 child: Image.asset(
                   excludeFromSemantics: true,
-                  'assets/images/wallet_rider_3d.webp',
+                  // Owner 2026-12-09: the rider in the back seat (pay-in-car
+                  // wallet only; the old picture stays for OFF).
+                  _payInCarOnly
+                      ? walletBackseatAsset
+                      : 'assets/images/wallet_rider_3d.webp',
                   fit: BoxFit.contain,
                   cacheHeight: 400,
                 ),
@@ -600,21 +849,37 @@ class _WalletHomeState extends State<WalletHome> {
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(28),
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF11181D), Color(0xFF2D5878)],
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF11181D).withValues(alpha: 0.28),
-                        blurRadius: 28,
-                        offset: const Offset(0, 16),
-                      ),
-                    ],
-                  ),
+                  decoration: _payInCarOnly
+                      // Owner 2026-12-10: option B, the white card.
+                      ? BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(28),
+                          border: Border.all(color: walletCardBorder),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.06),
+                              blurRadius: 24,
+                              offset: const Offset(0, 10),
+                            ),
+                          ],
+                        )
+                      : BoxDecoration(
+                          borderRadius: BorderRadius.circular(28),
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFF11181D), Color(0xFF2D5878)],
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(
+                                0xFF11181D,
+                              ).withValues(alpha: 0.28),
+                              blurRadius: 28,
+                              offset: const Offset(0, 16),
+                            ),
+                          ],
+                        ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -625,14 +890,31 @@ class _WalletHomeState extends State<WalletHome> {
                             style: _style(
                               11,
                               weight: FontWeight.w700,
-                              color: Colors.white.withValues(alpha: 0.7),
+                              color: _payInCarOnly
+                                  ? walletCardInk
+                                  : Colors.white.withValues(alpha: 0.7),
                             ).copyWith(letterSpacing: 2.2),
                           ),
                           const Spacer(),
-                          Icon(
-                            Icons.contactless_rounded,
-                            color: Colors.white.withValues(alpha: 0.86),
-                          ),
+                          if (_payInCarOnly)
+                            Container(
+                              width: 26,
+                              height: 26,
+                              decoration: const BoxDecoration(
+                                color: walletCardInk,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.contactless_rounded,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                            )
+                          else
+                            Icon(
+                              Icons.contactless_rounded,
+                              color: Colors.white.withValues(alpha: 0.86),
+                            ),
                         ],
                       ),
                       const SizedBox(height: 8),
@@ -643,7 +925,9 @@ class _WalletHomeState extends State<WalletHome> {
                         style: _style(
                           12,
                           weight: FontWeight.w400,
-                          color: Colors.white.withValues(alpha: 0.72),
+                          color: _payInCarOnly
+                              ? walletCardMuted
+                              : Colors.white.withValues(alpha: 0.72),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -662,7 +946,7 @@ class _WalletHomeState extends State<WalletHome> {
                         style: _style(
                           34,
                           weight: FontWeight.w700,
-                          color: Colors.white,
+                          color: _payInCarOnly ? walletCardInk : Colors.white,
                         ),
                       ),
                       // Fix job 6 (owner Q4 / "Turn it on"): every balance in
@@ -672,7 +956,9 @@ class _WalletHomeState extends State<WalletHome> {
                         load: _wallet.loadBalances,
                         style: _style(
                           12,
-                          color: Colors.white.withValues(alpha: 0.72),
+                          color: _payInCarOnly
+                              ? walletCardMuted
+                              : Colors.white.withValues(alpha: 0.72),
                         ),
                       ),
                       const SizedBox(height: 22),
@@ -686,6 +972,14 @@ class _WalletHomeState extends State<WalletHome> {
                           style: FilledButton.styleFrom(
                             backgroundColor: Colors.white,
                             foregroundColor: _ink,
+                            // Owner 2026-12-10 option B: "Add funds
+                            // unavailable" light grey with dark text.
+                            disabledBackgroundColor: _payInCarOnly
+                                ? walletCardButtonGrey
+                                : null,
+                            disabledForegroundColor: _payInCarOnly
+                                ? walletCardInk
+                                : null,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
                             ),
@@ -709,28 +1003,46 @@ class _WalletHomeState extends State<WalletHome> {
                     ],
                   ),
                 ),
+              // Owner 2026-12-09: the per-ride switch right under the card,
+              // then the voucher code (pay-in-car wallet only).
+              if (_payInCarOnly && !_loading && !_failed) ...[
+                const SizedBox(height: 14),
+                WalletUseBalanceRow(
+                  key: const ValueKey('wallet-use-balance'),
+                  choice: widget.rideChoice ?? walletRideChoice,
+                  balance: walletBalanceMoney(_balance, _currency),
+                ),
+                const SizedBox(height: 10),
+                WalletVoucherRow(
+                  key: const ValueKey('wallet-voucher'),
+                  redeemer: _vouchers,
+                  currency: _currency,
+                  onCredited: _voucherCredited,
+                ),
+              ],
               const SizedBox(height: 14),
-              Semantics(
-                enabled: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.confirmation_number_outlined,
-                        color: _muted,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          context.l10n.vouchersUnavailable,
-                          style: _style(14, color: _muted),
+              if (!_payInCarOnly)
+                Semantics(
+                  enabled: false,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.confirmation_number_outlined,
+                          color: _muted,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            context.l10n.vouchersUnavailable,
+                            style: _style(14, color: _muted),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
               // BQ-V41 = BQ-V20: the server's wallet history (re-read
               // after a demo top-up changes the balance).
               if (_wallet.available) ...[

@@ -8,9 +8,14 @@ class WalletScreen extends StatefulWidget {
     this.flags = FeatureFlags.current,
     this.wallet,
     this.refunds,
+    this.rideProfile,
   });
 
   final bool embedded;
+
+  /// Owner 2026-12-08: the ride profile shared with Choose a ride; the
+  /// app's [rideProfileChoice] without.
+  final RideProfileChoice? rideProfile;
 
   /// BQ-V39: the rider's refunds (a waiting one shows a card on top); the
   /// app's without.
@@ -70,15 +75,35 @@ class _WalletScreenState extends State<WalletScreen> {
   /// v0.18.10 `paymentOptions` (owner G8 item 2): null from an older
   /// server.
   Map<String, String>? _paymentOptions;
+
+  /// Wallet step a2 (Rule D): pay in car is the only method listed; the
+  /// wallet is a balance used automatically, not a tile. Hidden, not removed.
+  bool get _payInCarOnly => widget.flags.walletPayInCarOnly;
+
+  RideProfileChoice get _profile => widget.rideProfile ?? rideProfileChoice;
+
+  /// Pay-in-car wallet: the RIDE PROFILE switch is shown (owner 2026-12-08),
+  /// one value with Choose a ride.
+  bool get _showProfile => widget.flags.businessProfile || _payInCarOnly;
+
+  void _profileChanged() {
+    if (!mounted || _profile.business == _businessProfile) return;
+    _profileEdits++;
+    setState(() => _businessProfile = _profile.business);
+    _wallet.saveBusiness(_profile.business);
+  }
+
   bool _offers(String method) =>
+      (!_payInCarOnly || method == 'cash') &&
       walletMethodState(method, _zoneMethods, _paymentOptions) !=
-      WalletMethodState.hidden;
+          WalletMethodState.hidden;
 
   /// On in admin but not taken by the server yet: shown "Kommer snart",
   /// never the default.
   bool _soon(String method) =>
+      !_payInCarOnly &&
       walletMethodState(method, _zoneMethods, _paymentOptions) ==
-      WalletMethodState.comingSoon;
+          WalletMethodState.comingSoon;
 
   Future<void> _loadZone() async {
     final zone = await currentRiderZone();
@@ -117,6 +142,7 @@ class _WalletScreenState extends State<WalletScreen> {
   void initState() {
     super.initState();
     _cards.addListener(_cardsChanged);
+    _profile.addListener(_profileChanged);
     _restorePaymentSettings();
     _loadCards();
     _loadZone();
@@ -137,6 +163,7 @@ class _WalletScreenState extends State<WalletScreen> {
   @override
   void dispose() {
     _cards.removeListener(_cardsChanged);
+    _profile.removeListener(_profileChanged);
     super.dispose();
   }
 
@@ -176,7 +203,10 @@ class _WalletScreenState extends State<WalletScreen> {
     setState(() {
       if (currency == _currency) _balance = balance;
       if (methodEdits == _methodEdits) _selectedMethod = saved.defaultMethod;
-      if (profileEdits == _profileEdits) _businessProfile = saved.business;
+      if (profileEdits == _profileEdits) {
+        _businessProfile = saved.business;
+        if (_payInCarOnly) _profile.set(saved.business);
+      }
       _extraMethods = saved.extraMethods;
     });
   }
@@ -201,6 +231,7 @@ class _WalletScreenState extends State<WalletScreen> {
     _profileEdits++;
     setState(() => _businessProfile = business);
     _wallet.saveBusiness(business);
+    if (_payInCarOnly) _profile.set(business);
   }
 
   Future<void> _openAddPaymentMethod() async {
@@ -300,6 +331,21 @@ class _WalletScreenState extends State<WalletScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Owner 2026-12-09: the pay-in-car picture, the same
+                    // size as the Wallet tab's (pay-in-car wallet only).
+                    if (_payInCarOnly) ...[
+                      SizedBox(
+                        height: 196,
+                        width: double.infinity,
+                        child: Image.asset(
+                          walletPayInCarAsset,
+                          excludeFromSemantics: true,
+                          fit: BoxFit.contain,
+                          cacheHeight: 400,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                    ],
                     Text(
                       context.l10n.howToPay,
                       style: _style(27, weight: FontWeight.w700, height: 1.18),
@@ -322,7 +368,17 @@ class _WalletScreenState extends State<WalletScreen> {
                       onChanged: _reloadBalance,
                     ),
                     // FLOW-11: hidden until Business does something.
-                    if (widget.flags.businessProfile) ...[
+                    if (_payInCarOnly) ...[
+                      _sectionLabel(context.l10n.rideProfileUpper),
+                      const SizedBox(height: 10),
+                      _profileSelector(),
+                      const SizedBox(height: 8),
+                      Text(
+                        context.l10n.rideProfileSharedNote,
+                        style: _style(11, color: _muted),
+                      ),
+                      const SizedBox(height: 22),
+                    ] else if (_showProfile) ...[
                       _profileSelector(),
                       const SizedBox(height: 25),
                     ] else
@@ -345,7 +401,7 @@ class _WalletScreenState extends State<WalletScreen> {
                       child: Column(
                         children: [
                           // Offered only when there is money in the wallet.
-                          if (_balance > 0) ...[
+                          if (_balance > 0 && !_payInCarOnly) ...[
                             _paymentTile(
                               id: 'wallet',
                               title: context.l10n.moveraWallet,
@@ -367,12 +423,15 @@ class _WalletScreenState extends State<WalletScreen> {
                               brand: 'apple',
                               comingSoon: _soon('apple_pay'),
                             ),
-                          const Divider(
-                            height: 1,
-                            indent: 62,
-                            endIndent: 16,
-                            color: _line,
-                          ),
+                          // Pay-in-car wallet: no Apple Pay row above, so
+                          // no line either.
+                          if (!_payInCarOnly)
+                            const Divider(
+                              height: 1,
+                              indent: 62,
+                              endIndent: 16,
+                              color: _line,
+                            ),
                           if (_offers('cash'))
                             _paymentTile(
                               id: 'cash',
@@ -380,7 +439,10 @@ class _WalletScreenState extends State<WalletScreen> {
                               detail: context.l10n.payDriverCash,
                               brand: 'cash',
                             ),
-                          for (final method in _extraMethods) ...[
+                          for (final method
+                              in _payInCarOnly
+                                  ? const <Map<String, String>>[]
+                                  : _extraMethods) ...[
                             const Divider(
                               height: 1,
                               indent: 62,
@@ -447,40 +509,44 @@ class _WalletScreenState extends State<WalletScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 25),
-                    _sectionLabel(context.l10n.vouchersUpper),
-                    const SizedBox(height: 10),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: _surface,
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Semantics(
-                        enabled: false,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 15,
-                            vertical: 15,
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.confirmation_number_outlined,
-                                color: _muted,
-                                size: 21,
-                              ),
-                              const SizedBox(width: 17),
-                              Expanded(
-                                child: Text(
-                                  context.l10n.vouchersUnavailable,
-                                  style: _style(12, color: _muted),
+                    // Pay-in-car wallet: the voucher code is on the Wallet
+                    // tab (owner 2026-12-09); "not available" is hidden.
+                    if (!_payInCarOnly) ...[
+                      const SizedBox(height: 25),
+                      _sectionLabel(context.l10n.vouchersUpper),
+                      const SizedBox(height: 10),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: _surface,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Semantics(
+                          enabled: false,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 15,
+                              vertical: 15,
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.confirmation_number_outlined,
+                                  color: _muted,
+                                  size: 21,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 17),
+                                Expanded(
+                                  child: Text(
+                                    context.l10n.vouchersUnavailable,
+                                    style: _style(12, color: _muted),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                     const SizedBox(height: 20),
                     Row(
                       children: [
@@ -580,6 +646,9 @@ class _WalletScreenState extends State<WalletScreen> {
     );
   }
 
+  Color _profileInk(bool selected) =>
+      selected ? (_payInCarOnly ? Colors.white : _ink) : _muted;
+
   Widget _profileOption({
     required String label,
     required IconData icon,
@@ -595,7 +664,9 @@ class _WalletScreenState extends State<WalletScreen> {
         child: Padding(
           padding: frame,
           child: Material(
-            color: selected ? Colors.white : Colors.transparent,
+            color: selected
+                ? (_payInCarOnly ? _ink : Colors.white)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(13),
             child: InkWell(
               onTap: onTap,
@@ -618,7 +689,7 @@ class _WalletScreenState extends State<WalletScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(icon, color: selected ? _ink : _muted, size: 16),
+                    Icon(icon, color: _profileInk(selected), size: 16),
                     const SizedBox(width: 7),
                     Flexible(
                       child: Text(
@@ -628,7 +699,7 @@ class _WalletScreenState extends State<WalletScreen> {
                         style: _style(
                           11.5,
                           weight: selected ? FontWeight.w600 : FontWeight.w500,
-                          color: selected ? _ink : _muted,
+                          color: _profileInk(selected),
                         ),
                       ),
                     ),
@@ -693,7 +764,7 @@ class _WalletScreenState extends State<WalletScreen> {
         ),
       );
     }
-    final selected = _selectedMethod == id;
+    final selected = (_payInCarOnly ? 'cash' : _selectedMethod) == id;
     return Material(
       key: ValueKey('wallet-method-$id'),
       color: Colors.transparent,

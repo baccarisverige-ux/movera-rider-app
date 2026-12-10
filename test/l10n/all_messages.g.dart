@@ -537,7 +537,12 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'completeRateBody': l.completeRateBody,
   'readyForFeedback': l.readyForFeedback,
   'completeDefaultBody': l.completeDefaultBody,
-  'droppedPinLabel': l.droppedPinLabel('<lat>', '<latSide>', '<lng>', '<lngSide>'),
+  'droppedPinLabel': l.droppedPinLabel(
+    '<lat>',
+    '<latSide>',
+    '<lng>',
+    '<lngSide>',
+  ),
   'compassNorth': l.compassNorth,
   'compassSouth': l.compassSouth,
   'compassEast': l.compassEast,
@@ -1811,7 +1816,11 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'scSearchingEdit': l.scSearchingEdit,
   'scSearchingCancel': l.scSearchingCancel,
   'scUpgradeCardTitle': l.scUpgradeCardTitle,
-  'scUpgradeCardLine': l.scUpgradeCardLine('<category>', '<price>', '<minutes>'),
+  'scUpgradeCardLine': l.scUpgradeCardLine(
+    '<category>',
+    '<price>',
+    '<minutes>',
+  ),
   'scUpgradeCardLineNoEta': l.scUpgradeCardLineNoEta('<category>', '<price>'),
   'scUpgradeSwitch': l.scUpgradeSwitch,
   'scUpgradeConfirmTitle': l.scUpgradeConfirmTitle('<category>'),
@@ -1974,7 +1983,10 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'supportExit': l.supportExit,
   'supportFailed': l.supportFailed,
   'supportPriceCancelled': l.supportPriceCancelled('<price>'),
-  'supportPriceCancelledExtra': l.supportPriceCancelledExtra('<price>', '<extra>'),
+  'supportPriceCancelledExtra': l.supportPriceCancelledExtra(
+    '<price>',
+    '<extra>',
+  ),
   'supportIssueAck': l.supportIssueAck,
   'supportFollowUp': l.supportFollowUp,
   'supportWelcomeRide': l.supportWelcomeRide,
@@ -2016,6 +2028,19 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'walletEntryFee': l.walletEntryFee,
   'walletEntryDebtPaid': l.walletEntryDebtPaid,
   'walletEntryOther': l.walletEntryOther,
+  'walletUseBalanceOnRide': l.walletUseBalanceOnRide,
+  'walletUseBalanceOnRideSub': l.walletUseBalanceOnRideSub,
+  'walletUseBalanceLockedSub': l.walletUseBalanceLockedSub('<amount>'),
+  'walletVoucherLabel': l.walletVoucherLabel,
+  'walletVoucherAdd': l.walletVoucherAdd,
+  'walletVoucherAdded': l.walletVoucherAdded('<amount>'),
+  'walletVoucherInvalid': l.walletVoucherInvalid,
+  'walletVoucherUsed': l.walletVoucherUsed,
+  'walletVoucherExpired': l.walletVoucherExpired,
+  'walletVoucherFailed': l.walletVoucherFailed,
+  'walletVoucherAlreadyAdded': l.walletVoucherAlreadyAdded('<amount>'),
+  'rideProfileUpper': l.rideProfileUpper,
+  'rideProfileSharedNote': l.rideProfileSharedNote,
 };
 
 /// The messages with a count, rendered with 1 for every count, so
@@ -2305,6 +2330,9 @@ const messagePlaceholders = <String, List<String>>{
   'supportPriceCancelled': ['price'],
   'supportPriceCancelledExtra': ['price', 'extra'],
   'supportAgentLine': ['name'],
+  'walletUseBalanceLockedSub': ['amount'],
+  'walletVoucherAdded': ['amount'],
+  'walletVoucherAlreadyAdded': ['amount'],
 };
 
 /// The count placeholders (rendered as 37) of each message, by key.
@@ -3399,7 +3427,12 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get completeDefaultBody => '';
   @override
-  String droppedPinLabel(String lat, String latSide, String lng, String lngSide) => '';
+  String droppedPinLabel(
+    String lat,
+    String latSide,
+    String lng,
+    String lngSide,
+  ) => '';
   @override
   String get compassNorth => '';
   @override
@@ -6356,4 +6389,30 @@ class _Exhaustive implements AppLocalizations {
   String get walletEntryDebtPaid => '';
   @override
   String get walletEntryOther => '';
+  @override
+  String get walletUseBalanceOnRide => '';
+  @override
+  String get walletUseBalanceOnRideSub => '';
+  @override
+  String walletUseBalanceLockedSub(String amount) => '';
+  @override
+  String get walletVoucherLabel => '';
+  @override
+  String get walletVoucherAdd => '';
+  @override
+  String walletVoucherAdded(String amount) => '';
+  @override
+  String get walletVoucherInvalid => '';
+  @override
+  String get walletVoucherUsed => '';
+  @override
+  String get walletVoucherExpired => '';
+  @override
+  String get walletVoucherFailed => '';
+  @override
+  String walletVoucherAlreadyAdded(String amount) => '';
+  @override
+  String get rideProfileUpper => '';
+  @override
+  String get rideProfileSharedNote => '';
 }

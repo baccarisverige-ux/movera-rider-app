@@ -136,18 +136,20 @@ void main() {
     // RIDER-CHOOSE-RIDE-V38 (Fable): + rideTimeFinding, rideSeatsSpoken.
     // ACTIVITY-TAB (owner 2026-12-08): + navActivityTab (+ @navScheduleTab
     // note "unused since ACTIVITY-TAB, kept by Rule 21").
+    // WALLET-R (owner 2026-12-09, pay-in-car wallet): + the wallet_pay_in_car
+    // area (14 texts: balance switch, voucher code, ride profile).
     const before = {
       'en': (
-        'c62bb8801e6433061a6b1377f833b3ce4e2fb5945055757474d005d23f69524d',
-        2709,
+        '014275e669021c0f1d54bb19846b210a30d82af21f5c5a1ded541f314f349226',
+        2735,
       ),
       'fr': (
-        '9ec99e5d7af199a7cc08a3aa24c5673014162bc52323c577d5881f99f9b3179a',
-        2011,
+        'a0e665e009319e55e6539c962dc2445f9321bde6392ec013be0e31c7b306a6ff',
+        2024,
       ),
       'sv': (
-        'f6d070475bbce2d32d55de51ceff5614d2d7a2e513980b677f5c726a25451315',
-        2011,
+        '11f5acde135abbd9cc419eafad661c94dc1c2e048eba7cf93f7c49cbf25d2cfd',
+        2024,
       ),
     };
     for (final lang in _langs) {
