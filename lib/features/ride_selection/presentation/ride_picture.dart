@@ -121,7 +121,12 @@ class RidePicture extends StatelessWidget {
   Widget build(BuildContext context) {
     final asset = v38AssetFor(rideId, imageKey);
     const carWidth = 68.0;
-    const carHeight = 34.0;
+    // Owner 2026-12-10 ("XL car looks small"): the XL van fills the full
+    // width like the sedans, so its box is as tall as its picture
+    // (720 x 456) at that width; every other car keeps 68 x 34.
+    final carHeight = asset == '$v38Dir/car_xl.webp'
+        ? carWidth * 456 / 720
+        : 34.0;
     final extra = extraFor(rideId, glyph);
     // v38: decoded at the drawn size only.
     final cacheWidth = (carWidth * MediaQuery.devicePixelRatioOf(context))
