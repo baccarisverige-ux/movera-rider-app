@@ -148,18 +148,20 @@ void main() {
     // RIDES-EXPAND mockup (owner 2026-12-10): + 13 rideHelp* (support area)
     // and rideCardGetHelp, rideCardExpand, rideCardCollapse (reservations
     // area); en 2735 -> 2767 with their @ notes, fr and sv 2024 -> 2040.
+    // TRIP END (owner 2026-12-10): + rideCardFinishedAt (reservations
+    // area; en 2767 -> 2769 with its @ note, fr and sv 2040 -> 2041).
     const before = {
       'en': (
-        '59f7b20d1878c646e36921b70126cda3d8166ded7a79c1916e566b9802e8316e',
-        2767,
+        'c610f3bc7732ff70fa13f8335c32542214e40c1df7be48ba01f61d381b8c71a3',
+        2769,
       ),
       'fr': (
-        '411f463853744e96c44d59ae86fb8f3ae486b37856d112f7a9327a577e1ab87f',
-        2040,
+        '9f719a6c9e7ee56db051d0af0ce882195f2cc9adef83dff1b9db3d9ab351008b',
+        2041,
       ),
       'sv': (
-        'a95b298584d530d26f4fb1679ed73e10bc9fc4ef9f4cc4ddb774a6c03c3e8ec9',
-        2040,
+        'f3ecc1bae0bbb6eb8157a8c3ff10f0a423fbec32e9e6c6aaf9721452bde3c458',
+        2041,
       ),
     };
     for (final lang in _langs) {

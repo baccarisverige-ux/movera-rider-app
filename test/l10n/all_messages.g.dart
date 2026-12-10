@@ -1160,6 +1160,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'scheduleForLaterChip': l.scheduleForLaterChip,
   'bookedDriverOnTheWay': l.bookedDriverOnTheWay,
   'rideCardGetHelp': l.rideCardGetHelp,
+  'rideCardFinishedAt': l.rideCardFinishedAt('<place>'),
   'rideCardExpand': l.rideCardExpand,
   'rideCardCollapse': l.rideCardCollapse,
   'findingDriver': l.findingDriver,
@@ -2240,6 +2241,7 @@ const messagePlaceholders = <String, List<String>>{
   'resErrChangeTooLate': [],
   'bookingFreeRule': ['time'],
   'bookingCancelCosts': ['min', 'fee'],
+  'rideCardFinishedAt': ['place'],
   'destinationLabel': ['address'],
   'stopNumber': ['number'],
   'routeSetFavourite': ['place'],
@@ -4689,6 +4691,8 @@ class _Exhaustive implements AppLocalizations {
   String get bookedDriverOnTheWay => '';
   @override
   String get rideCardGetHelp => '';
+  @override
+  String rideCardFinishedAt(String place) => '';
   @override
   String get rideCardExpand => '';
   @override

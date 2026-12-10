@@ -5,6 +5,7 @@ import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/history/application/trip_path.dart';
 import 'package:movera_rider/features/history/presentation/past_ride_route_map.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
+import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
@@ -263,6 +264,24 @@ class _ExpandableRideCardState extends State<ExpandableRideCard> {
             style: reservationText(13.5, weight: FontWeight.w500, height: 1.35),
           ),
         ),
+        // A cancelled ride was never driven to an end: no line for it.
+        if (widget.expanded && ride.status == ReservationStatus.completed) ...[
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Text(
+              _finished(context),
+              key: const ValueKey('ride-card-finished'),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: reservationText(
+                13.5,
+                weight: FontWeight.w500,
+                height: 1.35,
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 6),
         Row(
           children: [
@@ -290,6 +309,20 @@ class _ExpandableRideCardState extends State<ExpandableRideCard> {
         ),
       ],
     );
+  }
+
+  /// TRIP END (owner 2026-12-10): where the trip finished: the address the
+  /// server says it really ended at; else the drop-off, when it was not
+  /// ended early; else "Ended early" (never an invented address).
+  String _finished(BuildContext context) {
+    final ride = widget.ride;
+    final l10n = context.l10n;
+    final end = ride.endPlace?.label.trim() ?? '';
+    if (end.isNotEmpty) return l10n.rideCardFinishedAt(end);
+    if (!ride.endedEarly) {
+      return l10n.rideCardFinishedAt(ride.destination.label);
+    }
+    return l10n.endedEarly;
   }
 
   Widget _buttons(BuildContext context) {

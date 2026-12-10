@@ -127,7 +127,14 @@ class _PastRideRouteMapState extends State<PastRideRouteMap> {
     }
     final path = _path;
     final pickup = path?.pickup ?? _saved(widget.pickup);
-    final dropoff = path?.dropoff ?? _saved(widget.destination);
+    // TRIP END (owner 2026-12-10): the drop-off pin where the trip really
+    // finished: the server's end, else the driven line's last point, else
+    // the requested drop-off.
+    final dropoff =
+        path?.end ??
+        (path?.source == TripPathSource.driven ? path?.points.last : null) ??
+        path?.dropoff ??
+        _saved(widget.destination);
     if (pickup == null || dropoff == null) return const SizedBox.shrink();
     final line = path?.points ?? const <GeoPoint>[];
     final extent = [pickup, ...?path?.stops, ...line, dropoff];

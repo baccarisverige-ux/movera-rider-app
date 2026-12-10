@@ -1154,6 +1154,7 @@
   "scheduleForLaterChip": "Réserver une course pour plus tard",
   "bookedDriverOnTheWay": "Votre chauffeur réservé est en route",
   "rideCardGetHelp": "Obtenir de l’aide",
+  "rideCardFinishedAt": "Terminée à {place}",
   "rideCardExpand": "Afficher les détails de la course",
   "rideCardCollapse": "Masquer les détails de la course",
   "findingDriver": "Nous recherchons un chauffeur pour vous…",
