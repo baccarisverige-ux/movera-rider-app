@@ -91,9 +91,16 @@ extension _SelectRideSheetControl on _SelectRideState {
               _footerHeight(media))
           // Fable risk (320x568, text 2.0): the LOW card stays whole; the
           // map keeps a strip above it.
+          // Large text (x 1.6 and up, owner's badge line on the LOW card):
+          // the map strip shrinks to 100 so the card stays whole.
           .clamp(
             240.0,
-            math.max(240.0, media.size.height - media.padding.top - 140),
+            math.max(
+              240.0,
+              media.size.height -
+                  media.padding.top -
+                  (media.textScaler.scale(1) >= 1.6 ? 100 : 140),
+            ),
           );
 
   Future<void> _mountMapWhenRouteSettles() async {
