@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
@@ -32,7 +33,6 @@ void main() {
   final lens = find.byKey(const ValueKey('liquid-glass-lens'));
   final surface = find.byKey(const ValueKey('home-sheet-surface'));
   final barSurface = find.byKey(const ValueKey('home-tab-bar-surface'));
-  const ink = Color(0xFF1D252C);
 
   /// Where the sheet's content is cut off (global y).
   double contentEnd(WidgetTester tester) {
@@ -78,7 +78,9 @@ void main() {
     // Same glass as with the sheet down.
     final glass = tester.widget(lens) as dynamic;
     expect(glass.strength, 0);
-    // The selected tab stays black.
+    // TAB-BAR-ICONS (owner approved 2026-12-10, v8): the selected tab's
+    // label is blue #0A84FF, the same with the sheet open or down (was
+    // black).
     final item = tester.widget<PremiumBottomNavItem>(
       find.ancestor(
         of: find.text('Home').last,
@@ -94,8 +96,8 @@ void main() {
           DefaultTextStyle.of(
             tester.element(find.text('Home').last),
           ).style.color,
-      ink,
-      reason: open ? 'not teal with the sheet open' : 'black with it down',
+      NativeGlassTabBar.tabBlue,
+      reason: open ? 'not teal with the sheet open' : 'blue with it down',
     );
   }
 
