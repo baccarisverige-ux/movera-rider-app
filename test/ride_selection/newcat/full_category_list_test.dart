@@ -58,7 +58,14 @@ void main() {
     await pumpV38(tester, ids: fullList);
     await v38JumpTo(tester, 'low');
     final low = v38LowFit(tester);
-    expect(low.cardBottom, lessThanOrEqualTo(low.footerTop));
+    // COMBINED-TEST: #778's approved LOW rule (sheet_close_pins_selected_on
+    // _pay_line): the chosen card sits ON the pay row, 8 under the footer's
+    // clear top, never cut and never over the pay row (was <= footerTop).
+    final payTop = tester
+        .getRect(find.byKey(const ValueKey('select-ride-payment')))
+        .top;
+    expect(low.cardBottom, closeTo(payTop, 0.5));
+    expect(low.cardBottom, closeTo(low.footerTop + 8, 0.5));
     await v38JumpTo(tester, 'full');
     // The last row scrolls into view above the footer.
     await tester.scrollUntilVisible(

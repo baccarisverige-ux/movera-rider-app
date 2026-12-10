@@ -67,15 +67,15 @@ class RidePicture extends StatelessWidget {
     'electric': '$v38Dir/car_electric.webp',
     'xl': '$v38Dir/car_xl.webp',
     'van': '$v38Dir/car_xl.webp',
-    // COMBINED-TEST (owner after the combined shots, mockup v36): every
-    // new row is the Movera car at the same size and place; the type is
-    // told by a small black sign (or the pink panel for Women for women).
-    'women_for_women': '$v38Dir/car_women_movera.webp',
-    'women': '$v38Dir/car_women_movera.webp',
-    'wheelchair': v38Neutral,
-    'courier': v38Neutral,
-    'delivery': v38Neutral,
-    'transport': v38Neutral,
+    // COMBINED-TEST (owner, supervisor review of 015bc8a): each category
+    // its own picture, drawn at the Movera car's size and place.
+    'women_for_women': '$v38Dir/car_women.webp',
+    'women': '$v38Dir/car_women.webp',
+    'wheelchair': '$v38Dir/car_wheelchair.webp',
+    'courier': '$v38Dir/car_courier.webp',
+    'delivery': '$v38Dir/car_courier.webp',
+    // The van photo without its empty margin, so it is not drawn tiny.
+    'transport': '$v38Dir/car_transport_fit.webp',
   };
 
   static String v38AssetFor(String rideId, [String? imageKey]) =>
@@ -90,7 +90,7 @@ class RidePicture extends StatelessWidget {
   static const double height = 46;
 
   /// Types drawn as the van.
-  static const _vanIds = {'xl', 'van'};
+  static const _vanIds = {'xl', 'van', 'wheelchair'};
 
   /// NEW-CATEGORIES (plan/NEWCAT-STEPS-S1.md G): types with nothing beside
   /// the car: every type with its own v38 photo (the photo tells the type:
@@ -146,13 +146,6 @@ class RidePicture extends StatelessWidget {
       case 'kids':
       case 'child_seat':
         return RideExtra.babySeat;
-      case 'wheelchair':
-        return RideExtra.wheelchair;
-      case 'courier':
-      case 'delivery':
-        return RideExtra.box;
-      case 'transport':
-        return RideExtra.van;
     }
     if (_plainIds.contains(rideId)) return RideExtra.none;
     switch (glyph) {
