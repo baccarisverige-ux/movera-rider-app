@@ -140,6 +140,45 @@ extension _HomeSheetMechanics on _HomeState {
     });
   }
 
+  /// Owner 2026-12-10 ([Home.opensAtLow]): once both stops are measured on
+  /// opening (the sheet is launched at the down stop, where they are read),
+  /// the sheet moves to LOW in one frame. Once only; never under a finger,
+  /// never after the rider moved the sheet, never with a flow on top.
+  void _openAtLowOnce([int tries = 20]) {
+    if (_openedAtLow || !Home.opensAtLow) return;
+    if (_downContentPx == null || _lowContentPx == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _openedAtLow || !_homeSheetController.hasClient) return;
+      if (_destinationSheetOpen) return;
+      if (_sheetFingerDown || _pointersOnSheet > 0) {
+        // The rider has the sheet: leave it where they put it.
+        _openedAtLow = true;
+        return;
+      }
+      final offset = _homeSheetController.metrics?.offset;
+      final low = _sheetLowPixels;
+      // Only from the down stop, where Home launched it: while the sheet is
+      // still being seated there (its first measure), look again next frame.
+      if (offset == null ||
+          low == null ||
+          (offset - _sheetMinPixels).abs() > 1.5) {
+        if (tries > 0) _openAtLowOnce(tries - 1);
+        return;
+      }
+      _openedAtLow = true;
+      _mapPadStop = low;
+      unawaited(
+        _homeSheetController.animateTo(
+          SheetOffset.absolute(low),
+          duration: const Duration(milliseconds: 1),
+        ),
+      );
+    });
+    // The settled measure needs no new frame of its own: ask for one so the
+    // move runs now.
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
   /// Light haptic when the sheet settles on one of its three stops.
   void _trackSettledSnap(double offset) {
     if (_homeSheetController.metrics == null) return;

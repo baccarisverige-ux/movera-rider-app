@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
 import 'package:movera_rider/shared/widgets/slot_motion.dart';
 
@@ -9,5 +10,10 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   SlotMotion.enabled = false;
   // No map service answers in widget tests (see TopBarAddressLookup).
   TopBarAddressLookup.enabled = false;
+  // Owner 2026-12-10: Home opens at the LOW stop. The Home tests written for
+  // the down stop (its layout, goldens and the one-stop drags from it) still
+  // open there; test/home_low_stop/home_opens_at_low_test.dart switches the
+  // new opening on and pins it.
+  Home.opensAtLow = false;
   await testMain();
 }

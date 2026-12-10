@@ -122,6 +122,15 @@ class Home extends StatefulWidget {
   @visibleForTesting
   static double? debugFullSheetPixels;
 
+  /// Owner 2026-12-10 ("make the home page sheet like down by default"):
+  /// Home opens with its sheet at the LOW stop (grab line, the promotion
+  /// row, "Where to?"); dragging is the same. Off: it opens at the down
+  /// stop, as before (kept, Rule 21; tests of the down stop use it).
+  static bool opensAtLow = opensAtLowDefault;
+
+  /// The app's setting (tests may change [opensAtLow]).
+  static const bool opensAtLowDefault = true;
+
   /// Tests only: sees (and may replace) each down-stop content measure.
   @visibleForTesting
   static double Function(double contentPx)? debugDownMeasure;
@@ -860,6 +869,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// the stop the map padding was last settled for.
   double? _lowContentPx;
   double? _mapPadStop;
+
+  /// Home has made its one move to LOW on opening ([Home.opensAtLow]).
+  bool _openedAtLow = false;
   int _measureQuiet = 0;
   ModalRoute<Object?>? _flowRoute;
 
