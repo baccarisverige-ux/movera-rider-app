@@ -787,8 +787,12 @@ extension _SelectRideTiles on _SelectRideState {
           constraints: BoxConstraints(
             minHeight: MediaQuery.textScalerOf(context).scale(_v38LineBox),
           ),
+          // Owner: the seats sit on the name's baseline (when they show
+          // the name is never scaled down, so its baseline is its own).
           child: Row(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
             children: [
               Flexible(
                 child: FittedBox(
@@ -827,35 +831,49 @@ extension _SelectRideTiles on _SelectRideState {
     );
   }
 
-  /// Line 1: the blue seat icon (raised ~1 pt, ~2 pt after the name) and
-  /// the number in black. Fable a11y: spoken "4 seats", not "4".
-  Widget _seats(_RideOption ride) => Padding(
-    padding: const EdgeInsets.only(left: 6, bottom: 2),
-    child: Semantics(
-      key: ValueKey('select-ride-meta-seats-label-${ride.id}'),
-      label: context.l10n.rideSeatsSpoken(ride.seats),
-      excludeSemantics: true,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.person_rounded,
-            key: ValueKey('select-ride-meta-person-${ride.id}'),
-            // Exact-v2 mockup: 13 pt, the number 12 pt.
-            size: 13,
-            color: _v38Blue,
-          ),
-          const SizedBox(width: 1),
-          Text(
-            '${ride.seats}',
-            key: ValueKey('select-ride-meta-seats-${ride.id}'),
-            maxLines: 1,
-            style: _v38SeatsStyle,
-          ),
-        ],
+  /// Line 1: the blue seat icon and the number in black, after the name.
+  /// Owner 2026-12-10: the icon is exactly as tall as the name's small
+  /// letters (Inter's x-height) and stands on the name's baseline; the
+  /// number is a little smaller (85% of the icon), on the same baseline.
+  /// Fable a11y: spoken "4 seats", not "4".
+  Widget _seats(_RideOption ride) {
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final icon = _v38SeatIconSize * scale;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 6),
+      child: Semantics(
+        key: ValueKey('select-ride-meta-seats-label-${ride.id}'),
+        label: context.l10n.rideSeatsSpoken(ride.seats),
+        excludeSemantics: true,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            // The icon font's baseline is its box's bottom, and the person's
+            // ink ends 85/512 of the size above it: drawn that much lower so
+            // the ink stands on the baseline (layout unchanged).
+            Transform.translate(
+              offset: Offset(0, icon * _seatIconInkFoot),
+              child: Icon(
+                Icons.person_rounded,
+                key: ValueKey('select-ride-meta-person-${ride.id}'),
+                size: icon,
+                color: _v38Blue,
+              ),
+            ),
+            const SizedBox(width: 1),
+            Text(
+              '${ride.seats}',
+              key: ValueKey('select-ride-meta-seats-${ride.id}'),
+              maxLines: 1,
+              style: _v38SeatsStyle,
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   /// The first row is the chosen ride and shows its badge on the frame
   /// edge.
@@ -1022,16 +1040,30 @@ class _RenderBadgeGap extends RenderProxyBox {
   }
 }
 
+/// Inter's x-height and cap height (units per em 2048: 1118 and 1490).
+const double _interXHeight = 1118 / 2048, _interCapHeight = 1490 / 2048;
+
+/// Material Icons' person_rounded: its ink is 342/512 of the size tall and
+/// ends 85/512 of the size above the font's baseline.
+const double _seatIconInk = 342 / 512, _seatIconInkFoot = 85 / 512;
+
+/// The seat icon: its ink as tall as the name's x-height (16 pt: 13.1).
+const double _v38SeatIconSize = _v38NameSize * _interXHeight / _seatIconInk;
+
+/// The seats number: its digits 85% of the icon's ink (16 pt: 10.2).
+const double _v38SeatsSize =
+    0.85 * _v38NameSize * _interXHeight / _interCapHeight;
+
 /// The seats number's style (line 1, after the name).
 TextStyle get _v38SeatsStyle => _v38RowText(
-  12,
+  _v38SeatsSize,
   weight: FontWeight.w500,
   color: _v38Number,
-  height: 16 / 12,
+  height: 1.2,
 );
 
-/// The seat icon's room before the number: 6 padding + 13 icon + 1 gap.
-const double _seatsIconRoom = 20;
+/// The seat icon's room before the number: 6 padding + the icon + 1 gap.
+const double _seatsIconRoom = 7 + _v38SeatIconSize;
 
 /// Exact-v2 mockup: the name, price and time lines' box.
 const double _v38LineBox = 26;
