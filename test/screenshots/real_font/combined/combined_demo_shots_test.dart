@@ -2,7 +2,7 @@
 // pictures of the COMBINED_DEMO build, made from the demo's own fixtures
 // (CombinedDemo), so they show what the TestFlight shows.
 //
-//   flutter test --update-goldens test/screenshots/combined/
+//   flutter test --update-goldens test/screenshots/real_font/combined/
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -31,13 +31,14 @@ import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
 import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
 import 'package:movera_rider/features/ride_complete/presentation/server_receipt_lines.dart';
+import 'package:movera_rider/features/wallet/presentation/wallet.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../ride_selection/choose_ride_v38_harness.dart';
-import '../../ride_selection/choose_ride_v38_step0_goldens_test.dart'
+import '../../../ride_selection/choose_ride_v38_harness.dart';
+import '../../../ride_selection/choose_ride_v38_step0_goldens_test.dart'
     show precacheShownImages;
-import '../../ride_selection/real_fonts.dart';
+import '../../../ride_selection/real_fonts.dart';
 
 /// The demo's categories, as CombinedDemo adds them to a zone that serves
 /// Movera and Comfort.
@@ -127,7 +128,25 @@ void main() {
   setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
     await loadRealFonts();
+    // Home runs as iOS: its system text families drawn in Inter, never Ahem.
+    for (final family in const [
+      'CupertinoSystemText',
+      'CupertinoSystemDisplay',
+      '.SF Pro Text',
+      '.SF Pro Display',
+      '.SF UI Text',
+      '.SF UI Display',
+    ]) {
+      final loader = FontLoader(family);
+      for (final w in const [400, 500, 600, 700]) {
+        final bytes = File('test/fonts/inter_$w.ttf').readAsBytesSync();
+        loader.addFont(Future.value(ByteData.sublistView(bytes)));
+      }
+      await loader.load();
+    }
+    WidgetsApp.debugAllowBannerOverride = false;
   });
+  tearDownAll(() => WidgetsApp.debugAllowBannerOverride = true);
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{
       'movera_wallet_balance': CombinedDemo.walletStartKr,
@@ -184,7 +203,7 @@ void main() {
     );
     await expectLater(
       find.byKey(v38Shot),
-      matchesGoldenFile('choose_ride_middle.png'),
+      matchesGoldenFile('choose_ride_discount.png'),
     );
     await v38Close(tester);
     debugDisableShadows = true;
@@ -245,6 +264,48 @@ void main() {
     debugDisableShadows = true;
   });
 
+  testWidgets('wallet: voucher DEMO50 adds 50 kr to the 30 kr', (tester) async {
+    tester.view.physicalSize = const Size(402, 874);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 62, bottom: 34);
+    tester.view.viewPadding = const FakeViewPadding(top: 62, bottom: 34);
+    addTearDown(tester.view.reset);
+    const shot = ValueKey('combined-wallet');
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: shot,
+        child: MoveraScreenUtilInit(
+          builder: (_, _) => MaterialApp(
+            home: WalletAndPaymentsScreen(
+              flags: payInCar,
+              vouchers: CombinedDemo.vouchers(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final field = find.byType(TextField);
+    await tester.ensureVisible(field);
+    await tester.pumpAndSettle();
+    await tester.enterText(field, CombinedDemo.voucherCode);
+    await tester.pump();
+    await tester.tap(find.text('Add').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.textContaining('80'), findsWidgets);
+    await precacheShownImages(tester);
+    await tester.pump(const Duration(milliseconds: 100));
+    await expectLater(
+      find.byKey(shot),
+      matchesGoldenFile('wallet_voucher.png'),
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 4));
+  });
+
   testWidgets('home with the story card', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -288,14 +349,14 @@ void main() {
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    await expectLater(find.byKey(shot), matchesGoldenFile('home_story.png'));
+    await expectLater(find.byKey(shot), matchesGoldenFile('home_cards.png'));
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 2));
     debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('receipt with the discount and the wallet part', (tester) async {
-    tester.view.physicalSize = const Size(402, 520);
+    tester.view.physicalSize = const Size(402, 874);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final receipt = ServerReceipt.tryParse(
@@ -331,6 +392,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await expectLater(find.byKey(shot), matchesGoldenFile('receipt.png'));
+    await expectLater(
+      find.byKey(shot),
+      matchesGoldenFile('receipt_movera_credit.png'),
+    );
   });
 }
