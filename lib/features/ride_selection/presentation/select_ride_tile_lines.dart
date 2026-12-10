@@ -222,8 +222,11 @@ extension _SelectRideTileLines on _SelectRideState {
               color: _v38PayTint,
               borderRadius: BorderRadius.circular(13),
             )
+          : const BoxDecoration(color: Colors.white),
+      // Drawn over the row (no layout): the footer keeps its 142 pt.
+      foregroundDecoration: business
+          ? null
           : const BoxDecoration(
-              color: Colors.white,
               border: Border(top: BorderSide(color: _v38Divider)),
             ),
       child: Material(
