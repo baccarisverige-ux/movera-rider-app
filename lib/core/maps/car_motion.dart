@@ -377,6 +377,32 @@ class CarTrack {
     _fadeTo(to, heading ?? along, now);
   }
 
+  /// A server trail (the road just behind the new place, ending at it):
+  /// drives it from where the car is drawn when that is within [maxOff]
+  /// metres of the trail and returns true; else returns false (the caller
+  /// fades the car there, [fadeTo]).
+  bool followTrail(
+    CarPath trail,
+    double seconds,
+    double now, {
+    double maxOff = 30,
+  }) {
+    final here = pose(now).position;
+    final from = trail.project(here);
+    if ((trail.at(from).point - here).length > maxOff) return false;
+    _path = trail;
+    _from = from;
+    _to = math.max(from, trail.length);
+    _start = now;
+    _seconds = seconds;
+    _jumpTo = null;
+    return true;
+  }
+
+  /// Holds, fades out, and fades in at [to] (0.3 s each way).
+  void fadeTo(MeterPoint to, double now, {double? heading}) =>
+      _fadeTo(to, heading ?? _heading, now);
+
   void _fadeTo(MeterPoint to, double heading, double now) {
     _fadeOutAt = now;
     _jumpTo = (point: to, heading: heading);

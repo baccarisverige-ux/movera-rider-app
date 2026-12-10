@@ -1,4 +1,6 @@
 import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/core/maps/quoted_route.dart'
+    show decodeGooglePolyline;
 
 /// A free car near the rider (contract v0.5.2 §13): an opaque key that stays
 /// the same through the day, a rounded position and the heading when known.
@@ -9,7 +11,7 @@ class NearbyCar {
     required this.latitude,
     required this.longitude,
     this.heading,
-    this.path,
+    this.trail,
   });
 
   final String key;
@@ -19,11 +21,12 @@ class NearbyCar {
   /// Degrees clockwise from north, or null when the server did not know.
   final double? heading;
 
-  /// Owner 2026-12-10 (map cars): the short road path from the car's last
-  /// place to this one, when the server snapped it to the roads (`path`:
-  /// a list of `{lat, lng}` or `[lat, lng]`); the car drives it. Null when
-  /// the server sent none.
-  final List<GeoPoint>? path;
+  /// Owner 2026-12-10 (map cars, server field `trail`): the road just
+  /// behind the shown point, ending at it (an encoded polyline, precision
+  /// 5, 2 to 12 points), when the server snapped the car to the roads. The
+  /// car drives it when it is drawn within 30 m of it, else it fades there.
+  /// Null when the server sent none.
+  final List<GeoPoint>? trail;
 
   static NearbyCar? fromJson(Map<String, dynamic> json) {
     final key = json['key'];
@@ -48,25 +51,17 @@ class NearbyCar {
       heading: heading is num && heading.isFinite
           ? heading.toDouble() % 360
           : null,
-      path: _path(json['path']),
+      trail: _trail(json['trail']),
     );
   }
 
-  static List<GeoPoint>? _path(Object? raw) {
-    if (raw is! List || raw.length < 2 || raw.length > 200) return null;
-    final points = <GeoPoint>[];
-    for (final p in raw) {
-      final (lat, lng) = switch (p) {
-        {'lat': final num a, 'lng': final num b} => (a, b),
-        [final num a, final num b] => (a, b),
-        _ => (null, null),
-      };
-      if (lat == null || lng == null) return null;
-      final point = GeoPoint(lat.toDouble(), lng.toDouble());
-      if (!point.isValid) return null;
-      points.add(point);
+  static List<GeoPoint>? _trail(Object? raw) {
+    if (raw is! String || raw.isEmpty || raw.length > 400) return null;
+    final points = decodeGooglePolyline(raw);
+    if (points == null || points.length < 2 || points.length > 12) {
+      return null;
     }
-    return points;
+    return [for (final p in points) GeoPoint(p.latitude, p.longitude)];
   }
 }
 

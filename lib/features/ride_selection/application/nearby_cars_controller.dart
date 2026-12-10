@@ -225,10 +225,14 @@ class NearbyCarsController extends ChangeNotifier {
         _tracks[car.key] = CarTrack(to, heading: car.heading, now: now);
         continue;
       }
-      final path = car.path;
-      if (path != null) {
-        final road = CarPath([for (final p in path) frame.toMeters(p), to]);
-        track.driveAlong(road, road.length, seconds, now);
+      final trail = car.trail;
+      if (trail != null) {
+        // The server's trail ends at the new place: driven when the car is
+        // drawn within 30 m of it, else the car fades there.
+        final road = CarPath([for (final p in trail) frame.toMeters(p)]);
+        if (!track.followTrail(road, seconds, now)) {
+          track.fadeTo(to, now, heading: car.heading);
+        }
       } else {
         track.moveTo(to, now, heading: car.heading, seconds: seconds);
       }

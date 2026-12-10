@@ -62,6 +62,42 @@ void main() {
       expect(answer.refresh, const Duration(seconds: 5));
     });
 
+    test('reads the trail (encoded, precision 5, 2-12 points); never the '
+        'old `path`', () {
+      final car = NearbyCar.fromJson({
+        'key': 'k',
+        'lat': 59.3310,
+        'lng': 18.0620,
+        'heading': 90,
+        // 59.33,18.06 -> 59.331,18.06 -> 59.331,18.062
+        'trail': _encode(const [
+          [59.3300, 18.0600],
+          [59.3310, 18.0600],
+          [59.3310, 18.0620],
+        ]),
+      })!;
+      expect(car.trail, hasLength(3));
+      expect(car.trail!.last.latitude, closeTo(59.3310, 1e-5));
+      expect(car.trail!.last.longitude, closeTo(18.0620, 1e-5));
+      final broken = NearbyCar.fromJson({
+        'key': 'k',
+        'lat': 59.3,
+        'lng': 18.0,
+        'trail': '~~~',
+      })!;
+      expect(broken.trail, isNull);
+      final old = NearbyCar.fromJson({
+        'key': 'k',
+        'lat': 59.3,
+        'lng': 18.0,
+        'path': [
+          {'lat': 59.3, 'lng': 18.0},
+          {'lat': 59.31, 'lng': 18.0},
+        ],
+      })!;
+      expect(old.trail, isNull);
+    });
+
     test('drops broken cars and keeps the refresh between 3 and 30 s', () {
       final answer = NearbyCarsRepository.parse({
         'items': [
@@ -190,7 +226,7 @@ void main() {
       cars.dispose();
     });
 
-    testWidgets('a car with a road path from the server drives it', (
+    testWidgets('a car with a road trail from the server drives it', (
       tester,
     ) async {
       var now = DateTime(2026, 10, 25, 9);
@@ -213,7 +249,12 @@ void main() {
           latitude: 59.3310,
           longitude: 18.0620,
           heading: 90,
-          path: const [GeoPoint(59.3300, 18.0600), GeoPoint(59.3310, 18.0600)],
+          // The server's trail ends at the new place (contract: `trail`).
+          trail: const [
+            GeoPoint(59.3300, 18.0600),
+            GeoPoint(59.3310, 18.0600),
+            GeoPoint(59.3310, 18.0620),
+          ],
         ),
       ]);
       await tester.pump();
@@ -233,6 +274,41 @@ void main() {
       expect(f.latitude, closeTo(59.3310, 1e-6));
       expect(f.longitude, closeTo(18.0620, 1e-6));
       expect(f.heading, closeTo(90, 1));
+      cars.dispose();
+    });
+
+    testWidgets('a trail more than 30 m from where the car is drawn: the '
+        'car fades to its new place, no slide', (tester) async {
+      var now = DateTime(2026, 10, 25, 9);
+      final source = _FakeSource();
+      final cars = NearbyCarsController(
+        source: source,
+        clock: () => now,
+        glide: const Duration(seconds: 4),
+      );
+      cars.watch(_sergels);
+      source.answer([_car('a', 59.3300, 18.0600, heading: 0)]);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      now = now.add(const Duration(seconds: 5));
+      cars.frames();
+      // The trail starts 220 m east of the drawn car.
+      source.answer([
+        const NearbyCar(
+          key: 'a',
+          latitude: 59.3310,
+          longitude: 18.0660,
+          trail: [GeoPoint(59.3300, 18.0640), GeoPoint(59.3310, 18.0660)],
+        ),
+      ]);
+      await tester.pump();
+      now = now.add(const Duration(milliseconds: 150));
+      var f = cars.frames().single;
+      expect(f.longitude, closeTo(18.0600, 1e-9), reason: 'holds');
+      expect(f.alpha, lessThan(1), reason: 'fading out');
+      now = now.add(const Duration(milliseconds: 400));
+      f = cars.frames().single;
+      expect(f.longitude, closeTo(18.0660, 1e-9), reason: 'faded there');
       cars.dispose();
     });
 
@@ -367,4 +443,29 @@ void main() {
       },
     );
   });
+}
+
+/// Google encoded polyline, precision 5 (as the server sends `trail`).
+String _encode(List<List<double>> points) {
+  final out = StringBuffer();
+  var lat = 0;
+  var lng = 0;
+  void value(int v) {
+    var x = v < 0 ? ~(v << 1) : v << 1;
+    while (x >= 0x20) {
+      out.writeCharCode((0x20 | (x & 0x1f)) + 63);
+      x >>= 5;
+    }
+    out.writeCharCode(x + 63);
+  }
+
+  for (final p in points) {
+    final la = (p[0] * 1e5).round();
+    final ln = (p[1] * 1e5).round();
+    value(la - lat);
+    value(ln - lng);
+    lat = la;
+    lng = ln;
+  }
+  return out.toString();
 }

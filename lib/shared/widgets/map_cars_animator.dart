@@ -53,10 +53,14 @@ class MapCarsAnimator {
         _cars[car.key] = CarTrack(to, heading: car.heading, now: _time);
         continue;
       }
-      final path = car.path;
-      if (path != null) {
-        final road = CarPath([for (final p in path) frame.toMeters(p), to]);
-        track.driveAlong(road, road.length, seconds, _time);
+      final trail = car.trail;
+      if (trail != null) {
+        // The server's trail ends at the new place: driven when the car is
+        // drawn within 30 m of it, else the car fades there.
+        final road = CarPath([for (final p in trail) frame.toMeters(p)]);
+        if (!track.followTrail(road, seconds, _time)) {
+          track.fadeTo(to, _time, heading: car.heading);
+        }
       } else {
         track.moveTo(to, _time, heading: car.heading, seconds: seconds);
       }
