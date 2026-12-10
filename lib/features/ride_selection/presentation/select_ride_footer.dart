@@ -182,6 +182,13 @@ extension _SelectRideFooter on _SelectRideState {
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
                       key: const ValueKey('select-ride-book'),
+                      // Owner 2026-12-10: no splash, ripple or highlight;
+                      // only the 0.97 press scale and the light haptic.
+                      splashFactory: NoSplash.splashFactory,
+                      highlightColor: Colors.transparent,
+                      overlayColor: const WidgetStatePropertyAll(
+                        Colors.transparent,
+                      ),
                       onTap: _bookingInFlight
                           ? null
                           : () {
