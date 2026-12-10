@@ -955,6 +955,9 @@ class ApiRideRealtime implements RideRealtime {
           if (ride['finish'] case {'cashToCollect': final Map cash})
             cashToCollectKey: cash,
           if (ride['finish'] case {'endedEarly': true}) finishedEarlyKey: true,
+          // Lane B job 1 (v0.18.209 `TripProjection.moveraCredit`).
+          if (ride['moveraCredit'] is Map)
+            moveraCreditKey: ride['moveraCredit'],
           // Contract v0.4.0: when the driver accepted (Q12) and when the
           // waiting clock started (Q42), as the server stamped them.
           if (ride['acceptedAt'] is String) acceptedAtKey: ride['acceptedAt'],

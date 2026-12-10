@@ -17,7 +17,21 @@ class ServerReceipt {
     this.total,
     this.cashPaid,
     this.paymentMethod,
+    this.walletPaid,
+    this.moveraCredit,
   });
+
+  /// Lane B job 1 (contract 0.18.209 `contract.json#moveraCredit`): the
+  /// receipt's `walletPaid` (the part the Movera Wallet paid).
+  final Money? walletPaid;
+
+  /// Lane B job 1 (contract 0.18.209 `contract.json#moveraCredit`): what
+  /// Movera paid the driver for its discount on a pay-in-car trip = total −
+  /// walletPaid − cashPaid, only when the fare has a `discount` line
+  /// `paidBy: movera` (never above that discount). Null when there is none:
+  /// switch `money.moveraCredit.enabled` OFF (the rider paid the full fare),
+  /// a discount the rider pays, a card trip or an older server.
+  final Money? moveraCredit;
 
   /// G33 (contract v0.18.78 `finish.payInCarLine`): the receipt's
   /// `cashPaid`, what the rider paid the driver in the car; after a reload
@@ -56,6 +70,37 @@ class ServerReceipt {
       total: Money.fromWire(json['total']),
       cashPaid: Money.fromWire(json['cashPaid']),
       paymentMethod: method is String ? method : null,
+      walletPaid: Money.fromWire(json['walletPaid']),
+      moveraCredit: _moveraCredit(json),
+    );
+  }
+
+  /// The server's numbers only: the receipt's total, walletPaid and cashPaid
+  /// and its `discount` fare line paid by Movera.
+  static Money? _moveraCredit(Map<String, dynamic> json) {
+    if (json['paymentMethod'] != 'cash') return null;
+    final total = Money.fromWire(json['total']);
+    final cash = Money.fromWire(json['cashPaid']);
+    final lines = json['fareLines'];
+    if (total == null || cash == null || lines is! List) return null;
+    final wallet = Money.fromWire(json['walletPaid']);
+    var discount = 0;
+    for (final line in lines) {
+      if (line case {'code': 'discount', 'paidBy': 'movera'}) {
+        final amount = Money.fromWire(line['amount']);
+        if (amount == null || amount.currency != total.currency) continue;
+        discount += amount.amountMinor.abs();
+      }
+    }
+    if (discount <= 0 || cash.currency != total.currency) return null;
+    final walletMinor = wallet != null && wallet.currency == total.currency
+        ? wallet.amountMinor
+        : 0;
+    final paidByMovera = total.amountMinor - walletMinor - cash.amountMinor;
+    if (paidByMovera <= 0) return null;
+    return Money(
+      paidByMovera < discount ? paidByMovera : discount,
+      total.currency,
     );
   }
 

@@ -60,6 +60,10 @@ class DriverTrackingController {
   Money? cashToCollect;
   bool finishedEarly = false;
 
+  /// Lane B job 1 (contract 0.18.209 `TripProjection.moveraCredit`): the
+  /// discount Movera pays the driver, kept from the last event that said.
+  Money? moveraCredit;
+
   /// Q12: when the driver accepted, from the projection's `acceptedAt`.
   /// Null when the server has not said (the caller falls back to when it
   /// first saw the driver).
@@ -511,6 +515,7 @@ class DriverTrackingController {
                 _clearWaitingDeadlines();
               }
               fare = event.fare ?? fare;
+              moveraCredit = event.moveraCredit ?? moveraCredit;
               if (event.cashToCollect case final cash?) {
                 cashToCollect = cash;
                 finishedEarly = event.finishedEarly;

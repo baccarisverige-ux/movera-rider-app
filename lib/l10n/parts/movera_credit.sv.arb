@@ -1,0 +1,6 @@
+{
+  "receiptFullPrice": "Fullt pris",
+  "receiptMoveraDiscount": "Rabatt från Movera",
+  "receiptPaidInCar": "Betalt i bilen",
+  "receiptMoveraNote": "Movera betalade rabatten på {amount} till föraren."
+}

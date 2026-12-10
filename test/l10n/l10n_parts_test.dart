@@ -147,6 +147,9 @@ void main() {
     // WALLET-R (owner 2026-12-09, pay-in-car wallet): + the wallet_pay_in_car
     // area (11 texts: balance switch, voucher code).
     // WALLET-HOOK-R: + payInCarWalletUsed (wallet_pay_in_car area).
+    // Lane B job 1 (v0.18.209 Movera credit): + the movera_credit area
+    // (receiptFullPrice, receiptMoveraDiscount, receiptPaidInCar,
+    // receiptMoveraNote).
     const before = {
       'en': (
         'dbabfe0fd31adea7134c9f0ef75265f67e32d24d896000d32957a311e913af39',

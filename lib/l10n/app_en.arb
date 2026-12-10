@@ -2343,6 +2343,27 @@
   "@livePrivacyNote": {
     "description": "Consent / privacy line under the switch (v0.18.144, owner + legal OK pending)."
   },
+  "receiptFullPrice": "Full price",
+  "@receiptFullPrice": {
+    "description": "Lane B job 1 (contract 0.18.209 contract.json#moveraCredit, mockup plan/mockups/lane-b-rider-receipt.png): the receipt's first line, the trip's full price (Receipt.total) when Movera paid a discount"
+  },
+  "receiptMoveraDiscount": "Discount from Movera",
+  "@receiptMoveraDiscount": {
+    "description": "Lane B job 1 (contract 0.18.209 contract.json#moveraCredit, mockup plan/mockups/lane-b-rider-receipt.png): the receipt line of the discount Movera paid the driver (green, minus amount)"
+  },
+  "receiptPaidInCar": "Paid in car",
+  "@receiptPaidInCar": {
+    "description": "Lane B job 1 (contract 0.18.209 contract.json#moveraCredit, mockup plan/mockups/lane-b-rider-receipt.png): the receipt line of what the rider paid the driver in the car (Receipt.cashPaid)"
+  },
+  "receiptMoveraNote": "Movera paid the {amount} discount to the driver.",
+  "@receiptMoveraNote": {
+    "description": "Lane B job 1 (contract 0.18.209 contract.json#moveraCredit, mockup plan/mockups/lane-b-rider-receipt.png): the note under the receipt lines; {amount} = the discount Movera paid",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "priceUpdated": "Price updated",
   "priceUpdatedBody": "The price for this pickup is now {now} (was {was}).",
   "@priceUpdatedBody": {
