@@ -104,7 +104,8 @@ void main() {
     // Exact-v2: 561 (was 475). Owner after TestFlight 92: 564 (was 561).
     // Owner 2026-12-10 (no badge at LOW): 538 (was 564).
     // Owner final-set-v2.png: 336.3 + 227 = 563.3 (was 538).
-    expect(v38Sheet(tester).snapSizes!.first * 874, closeTo(563.3, 0.5));
+    // Owner 2026-12-10 (sheet top D): 309.3 + 227 = 536.3 (was 563.3).
+    expect(v38Sheet(tester).snapSizes!.first * 874, closeTo(536.3, 0.5));
     await v38Close(tester);
   });
 

@@ -810,14 +810,15 @@ void main() {
       for (final stop in ['low', 'full', 'middle']) {
         await v38JumpTo(tester, stop);
         final r = tester.getRect(shown);
-        // On screen, its 39 pt block whole, right under the 22 pt handle
-        // row (the sheet's top).
-        expect(r.height, closeTo(39, 0.5), reason: stop);
+        // On screen, its 26 pt block whole, right under the 16 pt handle
+        // row (the sheet's top). Owner 2026-12-10 (sheet top D): was 39
+        // under 22.
+        expect(r.height, closeTo(26, 0.5), reason: stop);
         expect(r.top, greaterThanOrEqualTo(0), reason: stop);
         expect(r.bottom, lessThanOrEqualTo(874), reason: stop);
         expect(
           r.top,
-          closeTo(874 - v38SheetPixels(tester) + 22, 0.5),
+          closeTo(874 - v38SheetPixels(tester) + 16, 0.5),
           reason: stop,
         );
       }
