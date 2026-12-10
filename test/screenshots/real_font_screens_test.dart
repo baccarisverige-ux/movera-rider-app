@@ -15,6 +15,7 @@ import '../ride_selection/choose_ride_v38_step0_goldens_test.dart'
     show precacheShownImages;
 import '../ride_selection/r5/r5_harness.dart';
 import '../ride_selection/real_fonts.dart';
+import 'top_bar_video_test.dart' show visibleCard;
 import '../ride_selection/v38/v38_kit.dart';
 
 void main() {
@@ -123,9 +124,8 @@ void lowRideSequence() {
     // Open to MIDDLE: the 5th ride is framed and in view.
     await tester.drag(handle, const Offset(0, -220));
     await v38Frames(tester, 20);
-    final card = tester.getRect(
-      find.byKey(ValueKey('select-ride-card-$fifth')),
-    );
+    // The card as the rider sees it (drawn over the list, or its own).
+    final card = visibleCard(tester, fifth);
     final title = tester
         .getRect(find.byKey(const ValueKey('select-ride-small-title')))
         .bottom;

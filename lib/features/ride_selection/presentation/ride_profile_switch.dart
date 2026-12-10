@@ -48,9 +48,9 @@ class RideProfileSwitch extends StatelessWidget {
           AnimatedAlign(
             duration: still ? Duration.zero : glide,
             curve: Curves.easeOut,
-            alignment: chosenBusiness
-                ? Alignment.centerRight
-                : Alignment.centerLeft,
+            // final-set-v2.png (Business): the chosen profile's icon is
+            // always first (left), on the tile.
+            alignment: Alignment.centerLeft,
             child: SizedBox(
               width: slot,
               height: slot,
@@ -77,17 +77,24 @@ class RideProfileSwitch extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (chosenBusiness)
+                _slot(
+                  key: const ValueKey('ride-profile-business'),
+                  icon: Icons.business_center_rounded,
+                  color: Colors.white,
+                  onTap: () => onChanged?.call(true),
+                ),
               _slot(
                 key: const ValueKey('ride-profile-personal'),
                 icon: Icons.person_rounded,
                 color: chosenBusiness ? muted : blue,
                 onTap: showBusiness ? () => onChanged?.call(false) : null,
               ),
-              if (showBusiness)
+              if (showBusiness && !chosenBusiness)
                 _slot(
                   key: const ValueKey('ride-profile-business'),
                   icon: Icons.business_center_rounded,
-                  color: chosenBusiness ? Colors.white : muted,
+                  color: muted,
                   onTap: () => onChanged?.call(true),
                 ),
             ],

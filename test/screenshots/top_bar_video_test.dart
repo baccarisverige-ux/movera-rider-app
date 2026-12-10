@@ -185,9 +185,7 @@ void main() {
     await frames(20);
     // Up to MIDDLE: the chosen row stays framed in view.
     await slide(-200, 18);
-    final card = tester.getRect(
-      find.byKey(ValueKey('select-ride-card-$fifth')).first,
-    );
+    final card = visibleCard(tester, fifth);
     final pay = tester.getRect(
       find.byKey(const ValueKey('select-ride-payment')),
     );
@@ -225,15 +223,11 @@ void main() {
       // Owner: the rows keep their place on screen while the sheet moves
       // (the list scrolls with it); a small drag does not move the chosen
       // row at all.
-      final restTop = tester
-          .getRect(find.byKey(ValueKey('select-ride-card-$fifth')).first)
-          .top;
+      final restTop = visibleCard(tester, fifth).top;
       final out = Platform.environment['RECORD_STICKY'];
       var frame = 0;
       void check(String when) {
-        final card = tester.getRect(
-          find.byKey(ValueKey('select-ride-card-$fifth')).first,
-        );
+        final card = visibleCard(tester, fifth);
         final pay = tester
             .getRect(find.byKey(const ValueKey('select-ride-payment')))
             .top;
@@ -299,5 +293,21 @@ Future<ui.Image> _crop(ui.Image image, Rect pt) async {
   return recorder.endRecording().toImage(
     (pt.width * s).round(),
     (pt.height * s).round(),
+  );
+}
+
+/// The chosen ride's card as the rider sees it: the one drawn over the list
+/// (pushed up / the LOW card) when it is on stage, else the list's own.
+Rect visibleCard(WidgetTester tester, String id) {
+  final over = find.descendant(
+    of: find.byKey(const ValueKey('select-ride-low-row-drag')),
+    matching: find.byKey(ValueKey('select-ride-card-$id')),
+  );
+  if (over.evaluate().isNotEmpty) return tester.getRect(over.first);
+  return tester.getRect(
+    find.descendant(
+      of: find.byKey(const ValueKey('select-ride-list')),
+      matching: find.byKey(ValueKey('select-ride-card-$id')),
+    ),
   );
 }

@@ -628,65 +628,19 @@ extension _SelectRideSheetControl on _SelectRideState {
     if (stop > 0) unawaited(_scrollSelectedIntoViewSoon());
   }
 
-  /// Owner (after TestFlight 92, "the categories push up, the sheet does
-  /// not hide them"): while the sheet moves (finger or snap), the list
-  /// scrolls by exactly the sheet's move, from the first pixel, so the rows
-  /// keep their place on screen and leave at the list's top; the sheet's
-  /// edge never slides over them. The chosen row is only nudged to stay
-  /// between the title and the pay row, and at LOW it ends exactly where
-  /// the LOW card sits (no swap, no jump). Opening runs the same way back.
+  /// Owner (after TestFlight 92, exact: "the selected category pushes up
+  /// and takes the other categories' place; when the sheet opens again it
+  /// goes back to its position"): the list does NOT scroll while the sheet
+  /// moves; the chosen row is drawn over it (see [_chosenOverlay]). This
+  /// only keeps R-5's list-to-top away while the sheet is below FULL, so
+  /// the chosen row finds its own slot again when the sheet opens.
   void _r5GlideSelected() {
-    final media = _media;
-    final scroll = _r5.scroll;
-    final sheetNow = _sheetController.isAttached
-        ? _sheetController.pixels
-        : null;
-    final sheetBefore = _r5.lastSheetPixels;
-    _r5.lastSheetPixels = sheetNow;
-    if (media == null || scroll == null || !scroll.hasClients) return;
     final slide = _sheetSlide.value;
-    // At FULL the list is the rider's own again.
     if (slide >= 0.999) {
       _r5.glide = null;
       return;
     }
-    // Marks a sheet move in progress (keeps R-5's list-to-top away).
     _r5.glide ??= (start: 0, target: 0, from: slide);
-    final position = scroll.positions.last;
-    final viewport = position.context.notificationContext;
-    if (viewport == null) return;
-    final moved = sheetBefore == null || sheetNow == null
-        ? 0.0
-        : sheetBefore - sheetNow;
-    // The rows keep their place on screen: scroll by the sheet's move.
-    var to = position.pixels + moved;
-    final id = _selection.selectedRideId;
-    final tile = _findKeyed(viewport, ValueKey('select-ride-tile-$id'));
-    final box = tile?.findRenderObject();
-    final viewBox = viewport.findRenderObject();
-    if (box is RenderBox && box.attached && viewBox is RenderBox) {
-      final rowTop = box.localToGlobal(Offset.zero).dy;
-      final rowBottom = rowTop + box.size.height;
-      final viewTop = viewBox.localToGlobal(Offset.zero).dy;
-      // The rows still sit where the last frame laid them out; the sheet
-      // has since moved by [moved], the list by (to - pixels).
-      final shift = to - position.pixels;
-      final topNext = rowTop + moved - shift;
-      final bottomNext = rowBottom + moved - shift;
-      final ceiling = viewTop + moved + _v38ListTop;
-      final payLine = media.size.height - _footerHeight(media);
-      final floor = payLine + (slide < 0.02 ? _v38FooterTopGap : 0);
-      if (slide < 0.005) {
-        // At LOW: exactly where the LOW card sits.
-        to += topNext - ceiling;
-      } else if (bottomNext > floor) {
-        to += bottomNext - floor;
-      } else if (topNext < ceiling) {
-        to -= ceiling - topNext;
-      }
-    }
-    to = to.clamp(position.minScrollExtent, position.maxScrollExtent);
-    if ((to - position.pixels).abs() > 0.01) position.jumpTo(to);
   }
 
   void _r5ListToTop() {
@@ -860,6 +814,16 @@ class _SelectRideR5 {
 
   /// The sheet's height at the last sync (the sticky row's prediction).
   double? lastSheetPixels;
+
+  /// The chosen row is drawn over the list (pushed up): its slot in the
+  /// list is then left empty.
+  final ValueNotifier<bool> overlayOn = ValueNotifier<bool>(false);
+
+  /// The drawn chosen row's height (last layout).
+  double? overlayHeight;
+
+  /// The chosen row's own slot in the list area (measured after layout).
+  final ValueNotifier<double?> slotTop = ValueNotifier<double?>(null);
 
   /// The Personal / Business choice (shared with Wallet & Payments).
   bool business = false;

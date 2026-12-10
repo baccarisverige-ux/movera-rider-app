@@ -72,6 +72,7 @@ extension _SelectRideTiles on _SelectRideState {
         ),
         Expanded(
           child: Stack(
+            key: const ValueKey('select-ride-list-stack'),
             children: [
               // Owner (sheet-close-classy.mp4): the list stays; only the
               // rows other than the chosen one fade towards LOW.
@@ -118,55 +119,27 @@ extension _SelectRideTiles on _SelectRideState {
                       // row's room at FULL, badge or not.
                       badgeSlot: index > 0,
                     );
-                    return chosen
-                        ? tile
-                        : FadeTransition(opacity: listReveal, child: tile);
+                    if (chosen) {
+                      // Its place is empty while the chosen row is drawn
+                      // pushed up over the list.
+                      return ValueListenableBuilder<bool>(
+                        valueListenable: _r5.overlayOn,
+                        builder: (context, on, child) =>
+                            Opacity(opacity: on ? 0 : 1, child: child),
+                        child: tile,
+                      );
+                    }
+                    return FadeTransition(opacity: listReveal, child: tile);
                   },
                 ),
               ),
               // CHOOSE-RIDE-REDESIGN 7's title over the list moved to the
               // sheet's fixed header (exact-v2 mockup).
-              // At the low stop only the chosen ride shows.
+              // Owner (after TestFlight 92): the chosen row pushes up over
+              // the list as the sheet closes and goes back to its slot as it
+              // opens; at LOW it is the LOW card on the pay card.
               if (selectedRide != null)
-                AnimatedBuilder(
-                  animation: listReveal,
-                  builder: (context, child) {
-                    final reveal = listReveal.value;
-                    return Positioned(
-                      left: _v38Inset,
-                      right: _v38Inset,
-                      top: _v38ListTop,
-                      // Owner (sheet-close-classy.mp4): the list's chosen row
-                      // glides here; the LOW card takes over only once the
-                      // sheet rests at LOW, at the same place (no flash).
-                      child: Offstage(offstage: reveal > 0.001, child: child),
-                    );
-                  },
-                  child: FadeTransition(
-                    opacity: kAlwaysCompleteAnimation,
-                    // Owner round 3: a swipe on the chosen ride moves the
-                    // sheet too.
-                    child: GestureDetector(
-                      key: const ValueKey('select-ride-low-row-drag'),
-                      onVerticalDragUpdate: (d) =>
-                          _onHeaderDragUpdate(d, media),
-                      onVerticalDragEnd: (d) => _onHeaderDragEnd(d, media),
-                      child: ColoredBox(
-                        color: Colors.white,
-                        // Owner v38 (mockup-middle-like-low-3stops): at LOW
-                        // the card shows its description, no badge row.
-                        child: _BarHeightProbe(
-                          onHeight: _onLowCardHeight,
-                          child: _rideTile(
-                            selectedRide,
-                            detail: const AlwaysStoppedAnimation<double>(0),
-                            lowCard: true,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                _chosenOverlay(media, selectedRide, listReveal, detail),
             ],
           ),
         ),
@@ -218,6 +191,109 @@ extension _SelectRideTiles on _SelectRideState {
           ),
       ],
     );
+  }
+
+  /// The chosen row drawn over the list: at its own slot while that fits
+  /// above the pay row, else pushed up to sit just on it (owner: it takes
+  /// the place of the rows above, never hidden, follows the finger); at
+  /// LOW it is the LOW card. The list itself never scrolls for it.
+  Widget _chosenOverlay(
+    MediaQueryData media,
+    _RideOption ride,
+    Animation<double> listReveal,
+    Animation<double> detail,
+  ) {
+    return LayoutBuilder(
+      builder: (context, constraints) => AnimatedBuilder(
+        animation: Listenable.merge([_sheetSlide, _r5.slotTop]),
+        builder: (context, _) {
+          // The slot is measured after layout (never during build); it only
+          // moves when the rider scrolls the list.
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            final now = _chosenSlotTop(context);
+            final was = _r5.slotTop.value;
+            if (now != null && (was == null || (now - was).abs() > 0.25)) {
+              _r5.slotTop.value = now;
+            }
+          });
+          final reveal = listReveal.value;
+          final stackHeight = constraints.maxHeight;
+          // The card's foot: on the pay card at LOW (the footer's clear 8
+          // pt), above the footer's line from MIDDLE up.
+          final floor =
+              stackHeight -
+              _footerHeight(media) +
+              _v38FooterTopGap * (1 - reveal);
+          final cardHeight = (_r5.overlayHeight ?? _SelectRideState._rowHeight)
+              .toDouble();
+          final slot = _r5.slotTop.value ?? _v38ListTop;
+          final pushed = floor - cardHeight;
+          final on = reveal < 0.001 || slot > pushed + 0.5;
+          final top = on ? (reveal < 0.001 ? _v38ListTop : pushed) : slot;
+          if (_r5.overlayOn.value != on) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _r5.overlayOn.value = on;
+            });
+          }
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: _v38Inset,
+                right: _v38Inset,
+                top: top,
+                child: Offstage(
+                  offstage: !on,
+                  child: GestureDetector(
+                    key: const ValueKey('select-ride-low-row-drag'),
+                    onVerticalDragUpdate: (d) => _onHeaderDragUpdate(d, media),
+                    onVerticalDragEnd: (d) => _onHeaderDragEnd(d, media),
+                    child: ColoredBox(
+                      color: Colors.white,
+                      child: _BarHeightProbe(
+                        onHeight: (h) {
+                          _r5.overlayHeight = h;
+                          // The LOW stop is measured at rest at LOW only.
+                          if (listReveal.value < 0.001) _onLowCardHeight(h);
+                        },
+                        child: _rideTile(
+                          ride,
+                          detail: detail,
+                          lowCard: true,
+                          // final-set-v2: 3.3 more at the foot at LOW only.
+                          lowFoot: 3.3 * (1 - reveal),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// Where the chosen row's own slot in the list starts, in the list
+  /// area's coordinates (null before it is laid out or off the list).
+  double? _chosenSlotTop(BuildContext context) {
+    final stack = _findKeyed(context, const ValueKey('select-ride-list-stack'));
+    final stackBox =
+        stack?.findRenderObject() ??
+        context.findAncestorRenderObjectOfType<RenderStack>();
+    final id = _selection.selectedRideId;
+    final scroll = _r5.scroll;
+    if (scroll == null || !scroll.hasClients) return null;
+    final viewport = scroll.positions.last.context.notificationContext;
+    if (viewport == null) return null;
+    final tile = _findKeyed(viewport, ValueKey('select-ride-tile-$id'));
+    final box = tile?.findRenderObject();
+    if (box is! RenderBox || !box.attached || stackBox is! RenderBox) {
+      return null;
+    }
+    return box.localToGlobal(Offset.zero, ancestor: stackBox).dy;
   }
 
   /// Exact-v2 mockup: "More options" (17 pt SemiBold, at the cards' left
@@ -415,6 +491,7 @@ extension _SelectRideTiles on _SelectRideState {
     bool divider = false,
     bool lowCard = false,
     bool badgeSlot = false,
+    double lowFoot = 3.3,
   }) {
     final selected = ride.id == _selection.selectedRideId;
     final price = _priceFor(ride);
@@ -448,7 +525,7 @@ extension _SelectRideTiles on _SelectRideState {
                 // foot (89.3; it sits on the pay card).
                 padding: lowCard
                     ? _v38ChosenPadding.copyWith(
-                        bottom: _v38ChosenPadding.bottom + 3.3,
+                        bottom: _v38ChosenPadding.bottom + lowFoot,
                       )
                     : selected
                     ? _v38ChosenPadding
