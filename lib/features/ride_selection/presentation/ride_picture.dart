@@ -161,25 +161,18 @@ class RidePicture extends StatelessWidget {
                 ),
               ),
             ),
-            // Owner 2026-12-10 (mockup): the Priority lightning sits at the
-            // car box's top-right corner, slightly over the car's edge; the
-            // other signs stay at the bottom left.
-            if (extra == RideExtra.priority)
+            // Owner 2026-12-10 (mockup): every sign sits at the car box's
+            // top-right corner, slightly over the car's edge, all in the
+            // same 22 pt box (the Priority lightning's size).
+            if (extra != RideExtra.none)
               Positioned(
                 right: -4,
                 bottom: 5 + carHeight - 14,
+                width: 22,
+                height: 22,
                 child: KeyedSubtree(
                   key: ValueKey('ride-extra-${extra.name}'),
-                  child: _extra(extra),
-                ),
-              )
-            else if (extra != RideExtra.none)
-              Positioned(
-                left: 0,
-                bottom: 4,
-                child: KeyedSubtree(
-                  key: ValueKey('ride-extra-${extra.name}'),
-                  child: _extra(extra),
+                  child: FittedBox(child: _extra(extra)),
                 ),
               ),
           ],
