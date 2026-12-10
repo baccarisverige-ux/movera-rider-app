@@ -13,6 +13,9 @@ import 'choose_ride_v38_step0_goldens_test.dart' show precacheShownImages;
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+  // The rows' arrival times are real digits now (bundled Roboto): pinned.
+  setUp(v38PinClock);
+  tearDown(v38UnpinClock);
   tearDown(() => debugDisableShadows = true);
 
   const cases = <(String, Size, double, double, String, double)>[

@@ -1,5 +1,6 @@
 // RIDER-CHOOSE-RIDE-V38: shared set-up for the v38 tests (not a test).
 import 'dart:convert';
+import 'dart:io' show HttpDate;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import 'package:http/testing.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
@@ -354,3 +356,19 @@ double v38FooterTopAlpha(WidgetTester tester) {
   }
   return alpha;
 }
+
+/// Pins the app's clock to 12:33:10 today (yesterday before 12:33, so it is
+/// never ahead of the phone and quotes stay fresh): the rows' arrival times
+/// are drawn in the bundled Roboto, so a golden must not show the minute
+/// it ran in. Call from setUp; [v38UnpinClock] from tearDown.
+void v38PinClock() {
+  final now = DateTime.now();
+  var pinned = DateTime(now.year, now.month, now.day, 12, 33, 10);
+  if (pinned.isAfter(now)) pinned = pinned.subtract(const Duration(days: 1));
+  ServerClock.observeDateHeader(
+    HttpDate.format(pinned.toUtc()),
+    receivedAt: now,
+  );
+}
+
+void v38UnpinClock() => ServerClock.reset();
