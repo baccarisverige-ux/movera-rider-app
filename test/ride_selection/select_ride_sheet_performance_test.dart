@@ -223,12 +223,14 @@ void main() {
     // row that came in towards FULL is gone; the chosen ride's badge sits
     // on its frame edge at MIDDLE and FULL alike (it no longer follows the
     // sheet, so no row grows during the drag).
-    final badge = find.byWidgetPredicate(
-      (w) =>
-          w.key is ValueKey<String> &&
-          (w.key! as ValueKey<String>).value.startsWith('select-ride-badge-'),
+    // Owner 2026-12-10: the badge line follows the sheet again: it grows in
+    // towards FULL with the chosen description (none at MIDDLE or LOW).
+    final badge = find.byKey(const ValueKey('select-ride-badge-economy'));
+    final badgeReveal = find.byKey(
+      const ValueKey('select-ride-badge-reveal-economy'),
     );
     double badgeHeight() => tester.getSize(badge.first).height;
+    double badgeRoom() => tester.getSize(badgeReveal.first).height;
     // Exact-v2 mockup (owner after TestFlight 92): the other rows show their
     // description at every stop; the chosen ride's (Movera, economy) grows
     // in with the sheet towards FULL: none at MIDDLE (was shown).
@@ -245,7 +247,8 @@ void main() {
     // Exact-v2 mockup (owner after TestFlight 92): the frame-edge badge is
     // 15 pt tall (was 20). Owner after TestFlight 92: the badge is the
     // chosen frame's last line, a 20 pt pill (was the 15 pt edge badge).
-    expect(badgeHeight(), RideBadge.height);
+    // Owner 2026-12-10: none at MIDDLE (was shown).
+    expect(badgeRoom(), 0);
     expect(
       find.byKey(const ValueKey('select-ride-low-row-drag')),
       findsNothing,
@@ -257,8 +260,10 @@ void main() {
     );
     await gesture.up();
     await settle(tester);
-    // Full: the same badge, same size; the chosen ride's description is in.
+    // Full: the chosen ride's description and its badge line are in (the
+    // 20 pt pill and 6 above it).
     expect(badgeHeight(), RideBadge.height);
+    expect(badgeRoom(), closeTo(RideBadge.height + 6, 0.5));
     expect(chosenNoteHeight(), greaterThan(10));
 
     final down = await dragSheet(tester, step: const Offset(0, 40), steps: 14);

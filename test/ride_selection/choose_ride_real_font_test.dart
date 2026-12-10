@@ -189,7 +189,10 @@ void main() {
       await v38Close(tester);
     });
 
-    testWidgets('real font @ $tag: no time = the label, never "min"', (
+    // Owner 2026-12-10 (approved top-bar-grey-full-screen.png): no time =
+    // the turning circle, then "min"; no "Finding time" / "Busy" word on the
+    // row (was: the label, never "min").
+    testWidgets('real font @ $tag: no time = the circle and "min", no word', (
       tester,
     ) async {
       await pumpV38(
@@ -208,8 +211,26 @@ void main() {
             .evaluate()
             .map((e) => (e.widget as Text).data ?? '')
             .toList();
-        expect(texts, isNot(contains('min')), reason: '$id: a lone "min"');
-        expect(texts, contains('Finding time'), reason: '$id: no label');
+        expect(texts, contains('min'), reason: '$id: "min"');
+        expect(texts, isNot(contains('Finding time')), reason: id);
+        expect(texts, isNot(contains('Busy')), reason: id);
+        final noTime = find.byKey(ValueKey('select-ride-no-time-$id'));
+        final spinner = find.descendant(
+          of: noTime,
+          matching: find.byKey(ValueKey('select-ride-no-time-spinner-$id')),
+        );
+        expect(spinner, findsWidgets, reason: '$id: the circle');
+        final min = find.descendant(of: noTime, matching: find.text('min'));
+        expect(
+          tester.getRect(spinner.first).right,
+          lessThanOrEqualTo(tester.getRect(min.first).left),
+          reason: '$id: the circle, then "min"',
+        );
+        // The circle and "min" fit in the row, nothing cut.
+        expect(
+          tester.getRect(min.first).right,
+          lessThanOrEqualTo(tester.getRect(row.first).right),
+        );
       }
       await v38Close(tester);
     });

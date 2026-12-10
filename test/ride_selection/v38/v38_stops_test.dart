@@ -30,7 +30,7 @@ void main() {
       final tag = '$name ${promo ? 'with' : 'without'} promo';
 
       testWidgets('LOW $tag: chosen card fully inside, its frame on the pay '
-          'row, not covered, badge line shown, description hidden', (t) async {
+          'row, not covered, no badge line, description hidden', (t) async {
         await open(t, size, top, bottom, promo);
         await v38JumpTo(t, 'full');
         final fullHeight = t.getSize(v38Card('economy').first).height;
@@ -64,6 +64,8 @@ void main() {
         // Exact-v2 mockup: the "Choose a ride" title block sits between the
         // handle row and the card. Owner after TestFlight 92: the badge is
         // the chosen frame's last line, inside the frame (was on its edge).
+        // Owner 2026-12-10: the badge line shows at FULL only (none at LOW,
+        // was shown).
         final title = t.getRect(
           find.byKey(const ValueKey('select-ride-small-title')),
         );
@@ -72,8 +74,7 @@ void main() {
           of: find.byKey(kLow),
           matching: find.byKey(const ValueKey('select-ride-badge-economy')),
         );
-        expect(v38ShownCount(badge), 1, reason: 'badge line at LOW');
-        expect(t.getRect(badge.first), v38Inside(r), reason: 'inside frame');
+        expect(v38ShownCount(badge), 0, reason: 'no badge line at LOW');
         expect(
           t.getRect(v38HandleBar.first).bottom,
           lessThanOrEqualTo(r.top + 0.5),
@@ -111,6 +112,14 @@ void main() {
         expect(t.getRect(v38Card(ids[1]).first), v38Inside(v38Viewport(t)));
         expect(t.getRect(v38Card(ids[0]).first), v38Inside(v38Viewport(t)));
         expect(v38ShownCount(v38AnyTag), 0, reason: 'no badges at MIDDLE');
+        // Owner 2026-12-10: the chosen ride's badge line only at FULL.
+        expect(
+          v38ShownCount(
+            find.byKey(const ValueKey('select-ride-badge-economy')),
+          ),
+          0,
+          reason: 'no badge line at MIDDLE',
+        );
         expect(
           v38ShownCount(find.byKey(ValueKey('select-ride-note-${ids[1]}'))),
           greaterThanOrEqualTo(1),
