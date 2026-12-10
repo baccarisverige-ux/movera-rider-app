@@ -304,10 +304,22 @@ void main() {
       expect(rows(selection), ['cash', 'apple (soon)', 'cards (soon)']);
 
       AppScope.instance.riderConfig = _Answers(config);
-      await pumpPhone(tester, const WalletScreen(flags: FeatureFlags.release));
+      // Release flags without the pay-in-car wallet (WALLET-R-TF turns it
+      // on in FeatureFlags.release; see below).
+      await pumpPhone(
+        tester,
+        const WalletScreen(flags: FeatureFlags(enableSavedCards: false)),
+      );
       expect(find.text('Pay in car'), findsOneWidget);
       expect(find.text('Apple Pay'), findsOneWidget);
       expect(find.text('Card'), findsOneWidget);
+
+      // WALLET-R-TF (owner 2026-12-10, Rule D): with the pay-in-car wallet
+      // ON (the TestFlight release flags) only pay in car is listed.
+      await pumpPhone(tester, const WalletScreen(flags: FeatureFlags.release));
+      expect(find.text('Pay in car'), findsOneWidget);
+      expect(find.text('Apple Pay'), findsNothing);
+      expect(find.text('Card'), findsNothing);
       debugDefaultTargetPlatformOverride = null;
     });
   });
