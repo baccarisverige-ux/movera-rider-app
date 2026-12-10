@@ -134,14 +134,16 @@ extension _SelectRideTiles on _SelectRideState {
                       badgeSlot: index > 0,
                       listFoot: foot,
                     );
-                    if (!chosen) return _swapSlot(index, row());
                     // final-set-v2: the chosen card's 3.3 pt foot at LOW.
+                    // Every row is built the same way, so choosing one keeps
+                    // its state (its price does not roll in again).
                     return _swapSlot(
                       index,
                       AnimatedBuilder(
                         animation: listReveal,
-                        builder: (context, _) =>
-                            row(foot: 3.3 * (1 - listReveal.value)),
+                        builder: (context, _) => row(
+                          foot: chosen ? 3.3 * (1 - listReveal.value) : 0,
+                        ),
                       ),
                     );
                   },
