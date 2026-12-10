@@ -189,12 +189,12 @@ extension _SelectRideFooter on _SelectRideState {
                       overlayColor: const WidgetStatePropertyAll(
                         Colors.transparent,
                       ),
-                      onTap: _bookingInFlight
-                          ? null
-                          : () {
-                              if (animated) HapticFeedback.lightImpact();
-                              _book();
-                            },
+                      onTap: _bookingInFlight ? null : _book,
+                      // The light haptic as the finger presses (with the
+                      // 0.97 scale), not on release.
+                      onTapDown: animated && !_bookingInFlight
+                          ? (_) => HapticFeedback.lightImpact()
+                          : null,
                       // CHOOSE-RIDE-REDESIGN 6: the text follows the ride.
                       child: Center(
                         child: _RollOnChange(
