@@ -638,7 +638,7 @@ extension _SelectRideSheetControl on _SelectRideState {
       Rect? place(int item) {
         final box = _findKeyed(
           viewport,
-          ValueKey('select-ride-slot-$item'),
+          ValueKey('select-ride-slot-${_r5.swapItems[item] ?? 'h$item'}'),
         )?.findRenderObject();
         if (box is! RenderBox || !box.attached || !box.hasSize) return null;
         return box.localToGlobal(Offset.zero) & box.size;

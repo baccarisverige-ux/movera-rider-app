@@ -130,6 +130,16 @@ extension _SelectRideTiles on _SelectRideState {
                       _footerHeight(media) + 8 + room,
                     ),
                     itemCount: items.length + 1,
+                    // Each ride keeps its own row (and its price's state)
+                    // when the chips reorder or filter the list.
+                    findChildIndexCallback: (key) {
+                      if (key is! ValueKey<String>) return null;
+                      final v = key.value;
+                      if (!v.startsWith('select-ride-row-')) return null;
+                      final id = v.substring(16);
+                      final i = items.indexWhere((e) => e.ride?.id == id);
+                      return i < 0 ? null : i + 1;
+                    },
                     itemBuilder: (context, index) {
                       // Exact-v2 mockup: towards FULL the list opens 28 pt
                       // more under the title (46 at FULL, 18 below).
@@ -160,17 +170,20 @@ extension _SelectRideTiles on _SelectRideState {
                       // final-set-v2: the chosen card's 3.3 pt foot at LOW.
                       // Every row is built the same way, so choosing one keeps
                       // its state (its price does not roll in again).
-                      return _swapSlot(
-                        index,
-                        AnimatedBuilder(
-                          // Only the chosen row follows the sheet (its LOW
-                          // foot); the others never rebuild on a drag tick.
-                          // Same widget either way, so choosing keeps state.
-                          animation: chosen
-                              ? _r5.foot
-                              : kAlwaysCompleteAnimation,
-                          builder: (context, _) =>
-                              row(foot: chosen ? _r5.foot.value : 0),
+                      return KeyedSubtree(
+                        key: ValueKey('select-ride-row-${ride.id}'),
+                        child: _swapSlot(
+                          index,
+                          AnimatedBuilder(
+                            // Only the chosen row follows the sheet (its LOW
+                            // foot); the others never rebuild on a drag tick.
+                            // Same widget either way, so choosing keeps state.
+                            animation: chosen
+                                ? _r5.foot
+                                : kAlwaysCompleteAnimation,
+                            builder: (context, _) =>
+                                row(foot: chosen ? _r5.foot.value : 0),
+                          ),
                         ),
                       );
                     },
@@ -304,7 +317,11 @@ extension _SelectRideTiles on _SelectRideState {
   Widget _swapSlot(int item, Widget child) {
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return KeyedSubtree(
-      key: ValueKey('select-ride-slot-$item'),
+      // By ride (a heading: its place), so a row keeps its state when the
+      // chips reorder the list.
+      key: ValueKey(
+        'select-ride-slot-${_r5.swapItems.elementAtOrNull(item) ?? 'h$item'}',
+      ),
       child: ValueListenableBuilder(
         valueListenable: _r5.swaps,
         builder: (context, swaps, row) => _SwapMove(

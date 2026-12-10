@@ -74,9 +74,13 @@ class _RidePriceRollState extends State<RidePriceRoll> {
   bool _digitsFadingOut = false;
   Timer? _idleTimer;
 
+  /// Built with a server price already there (no roll-in for it).
+  late final bool _bornWithPrice;
+
   @override
   void initState() {
     super.initState();
+    _bornWithPrice = widget.serverText != null;
     _digits = widget.serverText;
     _watchIdle();
   }
@@ -176,7 +180,14 @@ class _RidePriceRollState extends State<RidePriceRoll> {
                     setState(() => _digitsFadingOut = false);
                   }
                 },
-                child: RollingDigits(text: digits, style: widget.style),
+                // A row built with its price already known (scrolled back
+                // into view, or shown again by a chip) shows it as it is;
+                // only a price that arrives later rolls in.
+                child: RollingDigits(
+                  text: digits,
+                  style: widget.style,
+                  rollIn: !_bornWithPrice,
+                ),
               ),
             ),
           if (show == _Show.shimmer)
