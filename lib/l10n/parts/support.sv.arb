@@ -91,5 +91,18 @@
   "supportTopicPayment": "Betalning",
   "supportTopicAccount": "Konto och dokument",
   "supportTopicSafety": "Säkerhet",
-  "supportTopicOther": "Något annat"
+  "supportTopicOther": "Något annat",
+  "rideHelpWhatAbout": "Vad gäller det?",
+  "rideHelpPricePayment": "Pris eller betalning",
+  "rideHelpDriverCar": "Förare eller bil",
+  "rideHelpMessage": "Ditt meddelande",
+  "rideHelpLineType": "Resetyp: {value}",
+  "rideHelpLineWhen": "Datum och tid: {value}",
+  "rideHelpLineFrom": "Från: {value}",
+  "rideHelpLineTo": "Till: {value}",
+  "rideHelpLinePrice": "Pris: {value}",
+  "rideHelpLinePayment": "Betalning: {value}",
+  "rideHelpSend": "Skicka till Moveras support",
+  "rideHelpSent": "Skickat till Moveras support. Du hittar det under Supportmeddelanden.",
+  "rideHelpOpenMessages": "Öppna supportmeddelanden"
 }

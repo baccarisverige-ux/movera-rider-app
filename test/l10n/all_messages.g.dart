@@ -1159,6 +1159,9 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'bookingCancelCosts': l.bookingCancelCosts('<min>', '<fee>'),
   'scheduleForLaterChip': l.scheduleForLaterChip,
   'bookedDriverOnTheWay': l.bookedDriverOnTheWay,
+  'rideCardGetHelp': l.rideCardGetHelp,
+  'rideCardExpand': l.rideCardExpand,
+  'rideCardCollapse': l.rideCardCollapse,
   'findingDriver': l.findingDriver,
   'findingYourAddress': l.findingYourAddress,
   'destinationLabel': l.destinationLabel('<address>'),
@@ -2015,6 +2018,19 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'supportTopicAccount': l.supportTopicAccount,
   'supportTopicSafety': l.supportTopicSafety,
   'supportTopicOther': l.supportTopicOther,
+  'rideHelpWhatAbout': l.rideHelpWhatAbout,
+  'rideHelpPricePayment': l.rideHelpPricePayment,
+  'rideHelpDriverCar': l.rideHelpDriverCar,
+  'rideHelpMessage': l.rideHelpMessage,
+  'rideHelpLineType': l.rideHelpLineType('<value>'),
+  'rideHelpLineWhen': l.rideHelpLineWhen('<value>'),
+  'rideHelpLineFrom': l.rideHelpLineFrom('<value>'),
+  'rideHelpLineTo': l.rideHelpLineTo('<value>'),
+  'rideHelpLinePrice': l.rideHelpLinePrice('<value>'),
+  'rideHelpLinePayment': l.rideHelpLinePayment('<value>'),
+  'rideHelpSend': l.rideHelpSend,
+  'rideHelpSent': l.rideHelpSent,
+  'rideHelpOpenMessages': l.rideHelpOpenMessages,
   'walletHistoryTitle': l.walletHistoryTitle,
   'walletHistoryEmpty': l.walletHistoryEmpty,
   'walletHistoryEmptyBody': l.walletHistoryEmptyBody,
@@ -2325,6 +2341,12 @@ const messagePlaceholders = <String, List<String>>{
   'supportPriceCancelled': ['price'],
   'supportPriceCancelledExtra': ['price', 'extra'],
   'supportAgentLine': ['name'],
+  'rideHelpLineType': ['value'],
+  'rideHelpLineWhen': ['value'],
+  'rideHelpLineFrom': ['value'],
+  'rideHelpLineTo': ['value'],
+  'rideHelpLinePrice': ['value'],
+  'rideHelpLinePayment': ['value'],
 };
 
 /// The count placeholders (rendered as 37) of each message, by key.
@@ -4666,6 +4688,12 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get bookedDriverOnTheWay => '';
   @override
+  String get rideCardGetHelp => '';
+  @override
+  String get rideCardExpand => '';
+  @override
+  String get rideCardCollapse => '';
+  @override
   String get findingDriver => '';
   @override
   String get findingYourAddress => '';
@@ -6377,6 +6405,32 @@ class _Exhaustive implements AppLocalizations {
   String get supportTopicSafety => '';
   @override
   String get supportTopicOther => '';
+  @override
+  String get rideHelpWhatAbout => '';
+  @override
+  String get rideHelpPricePayment => '';
+  @override
+  String get rideHelpDriverCar => '';
+  @override
+  String get rideHelpMessage => '';
+  @override
+  String rideHelpLineType(String value) => '';
+  @override
+  String rideHelpLineWhen(String value) => '';
+  @override
+  String rideHelpLineFrom(String value) => '';
+  @override
+  String rideHelpLineTo(String value) => '';
+  @override
+  String rideHelpLinePrice(String value) => '';
+  @override
+  String rideHelpLinePayment(String value) => '';
+  @override
+  String get rideHelpSend => '';
+  @override
+  String get rideHelpSent => '';
+  @override
+  String get rideHelpOpenMessages => '';
   @override
   String get walletHistoryTitle => '';
   @override
