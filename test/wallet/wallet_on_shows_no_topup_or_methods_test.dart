@@ -44,9 +44,11 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  test('setting is OFF by default and in release', () {
-    expect(FeatureFlags.current.walletPayInCarOnly, isFalse);
-    expect(FeatureFlags.release.walletPayInCarOnly, isFalse);
+  test('the setting is OFF in a bare FeatureFlags; the TestFlight app '
+      'flags turn it ON (WALLET-R-TF)', () {
+    expect(const FeatureFlags().walletPayInCarOnly, isFalse);
+    expect(FeatureFlags.current.walletPayInCarOnly, isTrue);
+    expect(FeatureFlags.release.walletPayInCarOnly, isTrue);
   });
 
   testWidgets('wallet tab: setting ON, even in the demo, offers no top-up', (

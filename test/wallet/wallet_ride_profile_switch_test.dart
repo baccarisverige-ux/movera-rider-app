@@ -89,7 +89,7 @@ void main() {
   });
 
   testWidgets('setting OFF: no ride profile (today)', (tester) async {
-    await pump(tester, RideProfileChoice(), flags: FeatureFlags.current);
+    await pump(tester, RideProfileChoice(), flags: const FeatureFlags());
     expect(find.text(L10n.current.rideProfileUpper), findsNothing);
   });
 }

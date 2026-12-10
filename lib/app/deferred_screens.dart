@@ -1,5 +1,6 @@
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:flutter/widgets.dart';
+import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/history/presentation/ride_history.dart'
     deferred as ride_history;
 import 'package:movera_rider/features/messages/presentation/chat.dart'
@@ -15,7 +16,11 @@ import 'package:movera_rider/shared/widgets/deferred_screen.dart';
 /// first download (test/perf/deferred_screens_test.dart checks it).
 Widget walletAndPaymentsScreen({int initialTab = 0}) => DeferredScreen(
   load: wallet.loadLibrary,
-  builder: (_) => wallet.WalletAndPaymentsScreen(initialTab: initialTab),
+  builder: (_) => wallet.WalletAndPaymentsScreen(
+    initialTab: initialTab,
+    // WALLET-R-TF: the app's flags (the pay-in-car wallet is ON).
+    flags: AppScope.instance.flags,
+  ),
 );
 
 /// ACTIVITY-TAB: the defaults are today's page (menu, notifications);

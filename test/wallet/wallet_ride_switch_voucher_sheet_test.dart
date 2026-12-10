@@ -183,7 +183,7 @@ void main() {
   });
 
   testWidgets('setting OFF: no switch, no voucher row (today)', (tester) async {
-    await pumpHome(tester, balance: 15, flags: FeatureFlags.current);
+    await pumpHome(tester, balance: 15, flags: const FeatureFlags());
     expect(find.byKey(const ValueKey('wallet-use-balance')), findsNothing);
     expect(find.byKey(const ValueKey('wallet-voucher')), findsNothing);
   });

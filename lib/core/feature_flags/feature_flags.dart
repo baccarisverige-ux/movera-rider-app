@@ -71,7 +71,10 @@ class FeatureFlags {
   bool get businessProfile => enableBusinessProfile;
   bool get savedCards => enableSavedCards;
 
-  static const current = FeatureFlags();
+  /// WALLET-R-TF (owner 2026-12-10 "Switch on, and it works"): the app's
+  /// own flags turn the pay-in-car wallet ON; a widget built without flags
+  /// keeps the constructor's OFF.
+  static const current = FeatureFlags(enableWalletPayInCarOnly: true);
 
   /// Staging/production keep the features whose data still lives only on
   /// this device switched off until a server repository exists (ARCH-6,
@@ -80,7 +83,10 @@ class FeatureFlags {
   /// (`ApiReservationRepository`).
   /// Movera fix job 6 (owner 2026-11-04 "Turn it on"): the wallet is on,
   /// on the server (`ApiWalletRepository`, one balance per currency).
-  static const release = FeatureFlags(enableSavedCards: false);
+  static const release = FeatureFlags(
+    enableSavedCards: false,
+    enableWalletPayInCarOnly: true,
+  );
 
   static FeatureFlags forEnvironment(AppEnv environment) =>
       environment.isReleaseLike ? release : current;

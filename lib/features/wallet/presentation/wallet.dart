@@ -117,7 +117,7 @@ class WalletAndPaymentsScreen extends StatefulWidget {
   const WalletAndPaymentsScreen({
     super.key,
     this.initialTab = 0,
-    this.flags = FeatureFlags.current,
+    this.flags = const FeatureFlags(),
     this.wallet,
     this.rideChoice,
     this.vouchers,
@@ -261,7 +261,7 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
 Future<void> showWalletAndPaymentsSheet(
   BuildContext context, {
   int initialTab = 0,
-  FeatureFlags flags = FeatureFlags.current,
+  FeatureFlags flags = const FeatureFlags(),
   WalletController? wallet,
   WalletRideChoice? rideChoice,
   VoucherRedeemer? vouchers,
@@ -287,7 +287,7 @@ class WalletAndPaymentsSheet extends StatefulWidget {
   const WalletAndPaymentsSheet({
     super.key,
     this.initialTab = 0,
-    this.flags = FeatureFlags.current,
+    this.flags = const FeatureFlags(),
     this.wallet,
     this.rideChoice,
     this.vouchers,
@@ -405,7 +405,7 @@ class WalletHome extends StatefulWidget {
     this.wallet,
     this.history,
     this.embedded = false,
-    this.flags = FeatureFlags.current,
+    this.flags = const FeatureFlags(),
     this.rideChoice,
     this.vouchers,
   });

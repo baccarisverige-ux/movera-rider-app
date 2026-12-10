@@ -5,7 +5,7 @@ class WalletScreen extends StatefulWidget {
     super.key,
     this.embedded = false,
     this.refreshToken = 0,
-    this.flags = FeatureFlags.current,
+    this.flags = const FeatureFlags(),
     this.wallet,
     this.refunds,
     this.rideProfile,
