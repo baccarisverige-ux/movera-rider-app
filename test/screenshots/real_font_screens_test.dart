@@ -30,7 +30,7 @@ void main() {
   noTimeAndProfile();
   fullAddressTopBar();
 
-  for (final stop in const ['low', 'middle', 'full']) {
+  for (final stop in const ['low', 'middle', 'full', 'business']) {
     final name = stop == 'full' ? 'high' : stop;
     testWidgets('real-font screenshot 402x874 $name', (tester) async {
       debugDisableShadows = false;
@@ -49,9 +49,16 @@ void main() {
       addTearDown(ServerClock.reset);
       await pumpV38(
         tester,
+        // final-set-v2.png's addresses.
+        pickupAddress: 'Genetaleden 9, 151 32 Södertälje, Sweden',
+        destinationAddress: 'Södra Förstadsgatan 12, 211 43 Malmö, Sweden',
         quotes: R5Quotes(fallbackEta: 6, tripSeconds: 20 * 60),
       );
-      await v38JumpTo(tester, stop);
+      if (name == 'business') {
+        await tester.tap(find.byKey(const ValueKey('ride-profile-business')));
+        await v38Frames(tester, 6);
+      }
+      await v38JumpTo(tester, stop == 'business' ? 'middle' : stop);
       await precacheShownImages(tester);
       expect(tester.takeException(), isNull);
       await expectLater(

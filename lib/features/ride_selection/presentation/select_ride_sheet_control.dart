@@ -120,7 +120,9 @@ extension _SelectRideSheetControl on _SelectRideState {
   double _midSheet(MediaQueryData media) => math.min(
     // Exact-v2 mockup: two more rows with their descriptions (+205: the
     // sheet's top at 312 on 402 x 874).
-    _minSheet(media) + _v38RowPitch * 2 + 3,
+    // final-set-v2.png: MIDDLE is 227 above LOW (sheet top 310 on 402 x
+    // 874).
+    _minSheet(media) + _v38RowPitch * 2 + 25,
     _maxSheet(media) - 60,
   );
 

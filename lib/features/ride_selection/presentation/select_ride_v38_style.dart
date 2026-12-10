@@ -93,12 +93,12 @@ const double _v38TextLeft = 10 + RidePicture.width + _v38PictureGap;
 
 /// CHOOSE-RIDE-REDESIGN 1: the top bar address, SemiBold, +13 % over
 /// today's 16 pt; it shrinks down to 16 before it ends in "…".
-// Owner (TestFlight check after 92; approved exact-v2 mockup, measured at
-// 3 px/pt): the address is Inter 12 SemiBold (shrinks to 11), the small
-// line Inter 10 (was Poppins 18 / 12).
-const double _v38TopBarAddressSize = 12;
-const double _v38TopBarAddressMinSize = 11;
-const double _v38TopBarLineSize = 10;
+// Owner-approved final-set-v2.png (measured at 3 px/pt, the text's
+// width): the address Inter 14.8 SemiBold (shrinks to 12), the small line
+// Inter 11.6 (exact-v2 had 12 / 10).
+const double _v38TopBarAddressSize = 14.3;
+const double _v38TopBarAddressMinSize = 12;
+const double _v38TopBarLineSize = 11.6;
 
 /// CHOOSE-RIDE-REDESIGN 7: the small "Choose a ride" title row: 15 pt x 1.2
 /// + the 1 pt line.
@@ -151,7 +151,7 @@ TextStyle _v38RowText(
 
 /// Exact-v2 mockup (owner, after TestFlight 92): the ride name 18 Medium
 /// and the price 18 Regular, both black (was 21 Bold).
-// Owner (Uber reference): the name's and price's cap height is 13.3 pt
-// (±0.2) at 402 pt. Inter's capitals are 0.728 em, so 18.3 (cap 13.32;
-// 19 would be 13.8, 18 is 13.1).
-const double _v38NameSize = 18.3;
+// Owner-approved final-set-v2.png (measured at 3 px/pt): the name's "M"
+// is 14.0 pt tall and the price's digits 13.7: Inter 19 (was 18.3 from the
+// earlier Uber cap-height note).
+const double _v38NameSize = 19;

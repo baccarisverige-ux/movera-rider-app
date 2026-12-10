@@ -444,7 +444,15 @@ extension _SelectRideTiles on _SelectRideState {
                 constraints: const BoxConstraints(minHeight: 48),
                 // Exact-v2 mockup: an unselected row sits 2 pt higher in its
                 // box (23 above the name's capitals, rows 101 apart).
-                padding: selected ? _v38ChosenPadding : _v38RowPadding,
+                // final-set-v2.png: the LOW card is 3.3 pt taller at its
+                // foot (89.3; it sits on the pay card).
+                padding: lowCard
+                    ? _v38ChosenPadding.copyWith(
+                        bottom: _v38ChosenPadding.bottom + 3.3,
+                      )
+                    : selected
+                    ? _v38ChosenPadding
+                    : _v38RowPadding,
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(_v38Radius),

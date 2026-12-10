@@ -242,7 +242,7 @@ extension _SelectRideTileLines on _SelectRideState {
                       unawaited(RideProfileChoice.save(value));
                     },
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 6), // final-set-v2.png: texts at x 110
                   Expanded(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -256,7 +256,7 @@ extension _SelectRideTileLines on _SelectRideState {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: _v38RowText(
-                            12,
+                            10.5, // final-set-v2.png: 10.5 / 15.7 / 12.5
                             weight: FontWeight.w500,
                             color: _v38Blue,
                             height: 1.2,
@@ -268,7 +268,7 @@ extension _SelectRideTileLines on _SelectRideState {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: _v38RowText(
-                            17,
+                            15.7,
                             weight: FontWeight.w400,
                             height: 1.2,
                           ),
@@ -279,7 +279,11 @@ extension _SelectRideTileLines on _SelectRideState {
                           key: const ValueKey('select-ride-pay-subline'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: _v38RowText(15, color: _v38Grey, height: 1.2),
+                          style: _v38RowText(
+                            12.5,
+                            color: _v38Grey,
+                            height: 1.2,
+                          ),
                         ),
                       ],
                     ),

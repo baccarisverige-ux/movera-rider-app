@@ -240,10 +240,7 @@ extension _SelectRideHeader on _SelectRideState {
               if (line.rest case final rest?) ...[
                 // Reference: wider spaces around the dot (the text stays
                 // " · ").
-                TextSpan(
-                  text: ' · ',
-                  style: small.copyWith(letterSpacing: 2.5),
-                ),
+                TextSpan(text: ' · ', style: small),
                 TextSpan(
                   text: rest,
                   style: line.green
