@@ -71,6 +71,13 @@ class RidePicture extends StatelessWidget {
   /// Owner 2026-12-10: the signs on the car pictures are off.
   static const bool v38SignsOnCar = false;
 
+  /// Height / width of the pictures drawn taller than 68 x 34 (owner
+  /// 2026-12-10, the full-width vans).
+  static const _v38Tall = {
+    '$v38Dir/car_xl.webp': 456 / 720,
+    '$v38Dir/car_wheelchair.webp': 459 / 720,
+  };
+
   static const double width = 65;
   static const double height = 46;
 
@@ -121,12 +128,11 @@ class RidePicture extends StatelessWidget {
   Widget build(BuildContext context) {
     final asset = v38AssetFor(rideId, imageKey);
     const carWidth = 68.0;
-    // Owner 2026-12-10 ("XL car looks small"): the XL van fills the full
-    // width like the sedans, so its box is as tall as its picture
-    // (720 x 456) at that width; every other car keeps 68 x 34.
-    final carHeight = asset == '$v38Dir/car_xl.webp'
-        ? carWidth * 456 / 720
-        : 34.0;
+    // Owner 2026-12-10 ("XL car looks small", "Wheelchair bigger too"):
+    // the XL and Wheelchair vans fill the full width like the sedans, so
+    // their box is as tall as the picture at that width; every other car
+    // keeps 68 x 34.
+    final carHeight = carWidth * (_v38Tall[asset] ?? 34 / carWidth);
     final extra = extraFor(rideId, glyph);
     // v38: decoded at the drawn size only.
     final cacheWidth = (carWidth * MediaQuery.devicePixelRatioOf(context))
