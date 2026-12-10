@@ -82,71 +82,74 @@ extension _SelectRideTiles on _SelectRideState {
               // Owner (final): as the sheet closes, the chosen row swaps
               // places with the rows above it (each item is drawn moved by
               // [_SelectRideR5.swaps]); opening swaps them back.
-              // The list's view runs [_swapRoom] below the sheet (the stack
+              // While the chosen row is swapped up from below, the list's
+              // view runs [_SelectRideR5.swapRoom] below the sheet (the stack
               // clips it, and the same room at the list's end keeps its
-              // scroll range): rows are painted only inside the view, and a
-              // chosen row swapping up from below must be.
-              Positioned(
+              // scroll range): rows are painted only inside the view.
+              ValueListenableBuilder<double>(
                 key: const ValueKey('select-ride-list-layer'),
-                left: 0,
-                right: 0,
-                top: 0,
-                bottom: -_swapRoom,
-                child: ListView.builder(
-                  key: const ValueKey('select-ride-list'),
-                  controller: scroll,
-                  // Rows below the view are laid out, so the chosen one can
-                  // swap in from there.
-                  scrollCacheExtent: const ScrollCacheExtent.pixels(1200),
-                  padding: EdgeInsets.fromLTRB(
-                    _v38Inset,
-                    // Exact-v2 mockup: 18 under the title's line (room for
-                    // the edge badge's top half).
-                    _v38ListTop,
-                    _v38Inset,
-                    _footerHeight(media) + 8 + _swapRoom,
-                  ),
-                  itemCount: items.length + 1,
-                  itemBuilder: (context, index) {
-                    // Exact-v2 mockup: towards FULL the list opens 28 pt
-                    // more under the title (46 at FULL, 18 below).
-                    if (index == 0) {
-                      return SizeTransition(
-                        key: const ValueKey('select-ride-full-top-room'),
-                        sizeFactor: detail,
-                        child: const SizedBox(height: 28),
+                valueListenable: _r5.swapRoom,
+                builder: (context, room, _) => Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  bottom: -room,
+                  child: ListView.builder(
+                    key: const ValueKey('select-ride-list'),
+                    controller: scroll,
+                    // Rows below the view are laid out, so the chosen one can
+                    // swap in from there.
+                    scrollCacheExtent: const ScrollCacheExtent.pixels(1200),
+                    padding: EdgeInsets.fromLTRB(
+                      _v38Inset,
+                      // Exact-v2 mockup: 18 under the title's line (room for
+                      // the edge badge's top half).
+                      _v38ListTop,
+                      _v38Inset,
+                      _footerHeight(media) + 8 + room,
+                    ),
+                    itemCount: items.length + 1,
+                    itemBuilder: (context, index) {
+                      // Exact-v2 mockup: towards FULL the list opens 28 pt
+                      // more under the title (46 at FULL, 18 below).
+                      if (index == 0) {
+                        return SizeTransition(
+                          key: const ValueKey('select-ride-full-top-room'),
+                          sizeFactor: detail,
+                          child: const SizedBox(height: 28),
+                        );
+                      }
+                      index -= 1;
+                      final ride = items[index].ride;
+                      if (ride == null) {
+                        return _swapSlot(index, _moreOptionsHeading());
+                      }
+                      final chosen = ride.id == _selection.selectedRideId;
+                      Widget row({double foot = 0}) => _rideTile(
+                        ride,
+                        detail: detail,
+                        // Exact-v2 mockup: no lines between the rows.
+                        divider: false,
+                        // Owner v38 ("Same distance between cars except
+                        // first"): every card after the first keeps a badge
+                        // row's room at FULL, badge or not.
+                        badgeSlot: index > 0,
+                        listFoot: foot,
                       );
-                    }
-                    index -= 1;
-                    final ride = items[index].ride;
-                    if (ride == null) {
-                      return _swapSlot(index, _moreOptionsHeading());
-                    }
-                    final chosen = ride.id == _selection.selectedRideId;
-                    Widget row({double foot = 0}) => _rideTile(
-                      ride,
-                      detail: detail,
-                      // Exact-v2 mockup: no lines between the rows.
-                      divider: false,
-                      // Owner v38 ("Same distance between cars except
-                      // first"): every card after the first keeps a badge
-                      // row's room at FULL, badge or not.
-                      badgeSlot: index > 0,
-                      listFoot: foot,
-                    );
-                    // final-set-v2: the chosen card's 3.3 pt foot at LOW.
-                    // Every row is built the same way, so choosing one keeps
-                    // its state (its price does not roll in again).
-                    return _swapSlot(
-                      index,
-                      AnimatedBuilder(
-                        animation: listReveal,
-                        builder: (context, _) => row(
-                          foot: chosen ? 3.3 * (1 - listReveal.value) : 0,
+                      // final-set-v2: the chosen card's 3.3 pt foot at LOW.
+                      // Every row is built the same way, so choosing one keeps
+                      // its state (its price does not roll in again).
+                      return _swapSlot(
+                        index,
+                        AnimatedBuilder(
+                          animation: listReveal,
+                          builder: (context, _) => row(
+                            foot: chosen ? 3.3 * (1 - listReveal.value) : 0,
+                          ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
               ),
               // CHOOSE-RIDE-REDESIGN 7's title over the list moved to the
@@ -232,8 +235,6 @@ extension _SelectRideTiles on _SelectRideState {
 
   /// Exact-v2 mockup: "More options" (17 pt SemiBold, at the cards' left
   /// edge) before the second group of rides.
-  static const double _swapRoom = 1000;
-
   /// One list item, drawn moved by its swap offset (owner, final: the
   /// chosen row swaps places with the rows above it as the sheet closes).
   /// The key sits outside the move, so it gives the item's own place.

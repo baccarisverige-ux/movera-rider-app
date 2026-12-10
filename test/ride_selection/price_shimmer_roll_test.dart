@@ -252,8 +252,10 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('a re-quote answered in 600 ms fades to shimmer after 150 ms, '
-      'then only the changed digits roll', (tester) async {
+  testWidgets('a re-quote answered in 600 ms keeps the old price until the '
+      'answer, then only the changed digits roll', (tester) async {
+    // Owner (after TestFlight 92): the last price stays while a price
+    // refreshes (no fade to the shimmer, no blank digits).
     await open(tester);
     await frames(tester, 3000);
     final heightBefore = tester.getSize(tile).height;
@@ -261,18 +263,17 @@ void main() {
       ..delay = const Duration(milliseconds: 600)
       ..economyMinor = 31100;
     await requote(tester);
-    await frames(tester, 130, step: 10);
+    await frames(tester, 190, step: 10);
     expect(shimmer(), findsNothing);
-    await frames(tester, 60, step: 10);
-    expect(shimmer(), findsOneWidget);
+    expect(inTile(find.text(kr(28700))), findsOneWidget);
     // Booking during the re-quote reads the same price as today: the
     // held quote is still the one booked.
     expect(selection.quoteIsAvailable('economy'), isTrue);
     expect(selection.authoritativePriceFor('economy'), 287);
     expect(selection.priceFor('economy', 259), 287);
     await frames(tester, 300);
-    expect(shimmer(), findsOneWidget);
-    expect(find.text(kr(28700)), findsNothing);
+    expect(shimmer(), findsNothing);
+    expect(inTile(find.text(kr(28700))), findsOneWidget);
     expect(tester.getSize(tile).height, heightBefore);
     // The round ends: 287,00 kr -> 311,00 kr, only three places move.
     var slots = <RollingDigitSlot>[];
@@ -439,10 +440,11 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('1c: a re-quote with a fast and a slow ride: the fast one '
-      'never shimmers, the slow one fades and rolls on its own answer', (
+  testWidgets('1c: a re-quote with a fast and a slow ride: neither '
+      'shimmers, the slow one keeps its price and rolls on its own answer', (
     tester,
   ) async {
+    // Owner (after TestFlight 92): the last price stays while it refreshes.
     await open(tester, size: const Size(390, 2400));
     await frames(tester, 3000);
     quotes.economyMinor = 31100;
@@ -452,24 +454,14 @@ void main() {
       }
     }
     await requote(tester);
-    var priorityFaded = -1;
-    var priorityRolled = -1;
     var answered = -1;
     for (var t = 10; t <= 2000; t += 10) {
       await tester.pump(const Duration(milliseconds: 10));
       expect(shimmering('economy'), isFalse, reason: 'at $t ms');
-      if (priorityFaded < 0 && shimmering('priority')) priorityFaded = t;
+      expect(shimmering('priority'), isFalse, reason: 'at $t ms');
       if (answered < 0 && !selection.isQuoting('priority')) answered = t;
-      if (priorityFaded >= 0 &&
-          priorityRolled < 0 &&
-          !shimmering('priority') &&
-          rolling('priority')) {
-        priorityRolled = t;
-      }
     }
-    expect(priorityFaded, inInclusiveRange(150, 170));
-    expect(answered, greaterThan(priorityFaded));
-    expect(priorityRolled - answered, lessThanOrEqualTo(20));
+    expect(answered, greaterThan(500));
     await frames(tester, 600);
     expect(inTile(find.text(kr(31100))), findsOneWidget);
     await close(tester);
@@ -489,7 +481,7 @@ void main() {
         .widgetList(find.byType(RidePriceRoll, skipOffstage: false))
         .length;
     // Per price: the round start, one per answered batch (5), the round's
-    // end, the fade to shimmer and its end, and one spare: never one per
+    // end, and three spare: never one per
     // frame (~94 frames here).
     expect(
       RidePriceRoll.debugBuilds - before,
@@ -498,7 +490,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('a real tap on Book while the tile shimmers on a re-quote '
+  testWidgets('a real tap on Book while the tile refreshes on a re-quote '
       'books the held quote, as on main', (tester) async {
     final booking = _CaptureBooking();
     await open(tester, booking: booking);
@@ -510,7 +502,9 @@ void main() {
       ..economyMinor = 31100;
     await requote(tester);
     await frames(tester, 300);
-    expect(shimmer(), findsOneWidget);
+    // The tile keeps the held price while it refreshes.
+    expect(shimmer(), findsNothing);
+    expect(inTile(find.text(kr(28700))), findsOneWidget);
     // Set pickup prices the pin itself; it answers at once.
     quotes.delay = const Duration(milliseconds: 50);
     await tester.tap(find.byKey(const ValueKey('select-ride-book')));

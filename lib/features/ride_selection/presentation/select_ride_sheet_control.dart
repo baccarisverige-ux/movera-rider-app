@@ -616,6 +616,7 @@ extension _SelectRideSheetControl on _SelectRideState {
     if (!_sheetController.isAttached) return;
     var next = const <int, double>{};
     int? took;
+    var room = 0.0;
     final id = _selection.selectedRideId;
     final chosen = _r5.swapItems.indexOf(id);
     final atHigh = _sheetController.pixels >= _maxSheet(media) - 0.5;
@@ -657,6 +658,17 @@ extension _SelectRideSheetControl on _SelectRideState {
         final to = into == null ? null : place(into);
         if (into != null && to != null) {
           took = into;
+          // Its own place must be inside the view to be painted (the
+          // view's bottom without the room is the sheet's bottom).
+          if (listBox is RenderBox && listBox.attached) {
+            final sheetBottom =
+                listBox.localToGlobal(Offset.zero).dy +
+                listBox.size.height -
+                _r5.swapRoom.value;
+            final need = (math.max(0.0, own.bottom - sheetBottom) + 40)
+                .ceilToDouble();
+            room = math.max(_r5.swapRoom.value, need);
+          }
           next = {
             for (var i = into; i < chosen; i++) i: own.height,
             // Its bottom on that place's bottom, never past the pay row;
@@ -670,6 +682,7 @@ extension _SelectRideSheetControl on _SelectRideState {
     }
     // To 0.1 pt, so the look-again below settles.
     next = next.map((k, v) => MapEntry(k, (v * 10).roundToDouble() / 10));
+    if (room != _r5.swapRoom.value) _r5.swapRoom.value = room;
     final was = _r5.swaps.value;
     if (took != was.into || !mapEquals(next, was.moves)) {
       _r5.swaps.value = (into: took, moves: next);
@@ -860,6 +873,10 @@ class _SelectRideR5 {
   /// [into] is the place the chosen row took (a change animates).
   final ValueNotifier<({int? into, Map<int, double> moves})> swaps =
       ValueNotifier((into: null, moves: const {}));
+
+  /// How far the list's view runs below the sheet while the chosen row is
+  /// swapped up from below (0 otherwise: off-screen rows stay out of view).
+  final ValueNotifier<double> swapRoom = ValueNotifier(0);
 
   /// The list's items in order, by ride id (null: a heading).
   List<String?> swapItems = const [];
