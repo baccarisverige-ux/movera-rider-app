@@ -678,6 +678,8 @@
   "@rideSortRecommended": {"description": "Choose a ride at HIGH: the chip that keeps the list in its own order (chosen at first)."},
   "rideSortFastest": "Fastest",
   "@rideSortFastest": {"description": "Choose a ride at HIGH: the chip that puts the ride with the soonest pickup first."},
+  "rideStartJourney": "Start your journey",
+  "@rideStartJourney": {"description": "Choose a ride entry animation (owner 2026-12-10, mockup): the Select button's first words, before it shows Select <ride>."},
   "@rideMoreOptions": {"description": "Choose a ride, exact-v2 mockup (owner after TestFlight 92): the heading before the second group of rides in the list."},
   "payInCarSubline": "With cash, card or digital wallet",
   "@payInCarSubline": {"description": "CHOOSE-RIDE-REDESIGN R-4 (plan 5): line under \"Pay in car\" on the Choose a ride pay row. // Q4 owner wording (sv/fr to confirm)."},

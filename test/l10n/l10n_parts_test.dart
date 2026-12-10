@@ -145,18 +145,20 @@ void main() {
     // Owner 2026-12-10 (high top, sort chips): + rideSortRecommended,
     // rideSortDelivery, rideSortFastest (ride area; en 2729 -> 2735 with
     // their @ notes, fr and sv 2021 -> 2024).
+    // Owner 2026-12-10 (UNFOLD entry mockup): + rideStartJourney (ride area;
+    // en 2735 -> 2737 with its @ note, fr and sv 2024 -> 2025).
     const before = {
       'en': (
-        'fc060e3d2e20e7fe44348e7c04d6351ef51a86fe6ff1a86a9db0c9724c41ebdf',
-        2735,
+        '933781a83b748ba2fefc8c7babd134085c83b8352b40031a9a330a3dac1894e6',
+        2737,
       ),
       'fr': (
-        '176cab1194d859a9b257d87d0649ac99bfb7ef27ed3bdade884c0057f8340650',
-        2024,
+        'dc2d3435d39f0a693e47d69b982879f65605bc64c8647873f1ff91ed50384ece',
+        2025,
       ),
       'sv': (
-        '678ec22db2e559652d4f7ef5b2d516a15a027f89bfb0832a753d748b1224a332',
-        2024,
+        'f6e28fc06ee5e1c08ce7e4d99b31a411e42c4ddf8dd31d98f746c0701366fa7a',
+        2025,
       ),
     };
     for (final lang in _langs) {
