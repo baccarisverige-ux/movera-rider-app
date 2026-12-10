@@ -225,8 +225,10 @@ extension _SelectRideTiles on _SelectRideState {
               stackHeight -
               _footerHeight(media) +
               _v38FooterTopGap * (1 - reveal);
-          final cardHeight = (_r5.overlayHeight ?? _SelectRideState._rowHeight)
-              .toDouble();
+          // The card without its LOW foot (measured), plus this frame's foot.
+          final foot = 3.3 * (1 - reveal);
+          final cardHeight =
+              (_r5.overlayHeight ?? _SelectRideState._rowHeight - 1) + foot;
           final slot = _r5.slotTop.value ?? _v38ListTop;
           final pushed = floor - cardHeight;
           final on = reveal < 0.001 || slot > pushed + 0.5;
@@ -253,16 +255,19 @@ extension _SelectRideTiles on _SelectRideState {
                       color: Colors.white,
                       child: _BarHeightProbe(
                         onHeight: (h) {
-                          _r5.overlayHeight = h;
-                          // The LOW stop is measured at rest at LOW only.
-                          if (listReveal.value < 0.001) _onLowCardHeight(h);
+                          _r5.overlayHeight = h - foot;
+                          // The LOW stop: the card with its whole foot,
+                          // whatever this frame draws (stable while moving).
+                          _onLowCardHeight(
+                            ((h - foot + 3.3) * 10).roundToDouble() / 10,
+                          );
                         },
                         child: _rideTile(
                           ride,
                           detail: detail,
                           lowCard: true,
                           // final-set-v2: 3.3 more at the foot at LOW only.
-                          lowFoot: 3.3 * (1 - reveal),
+                          lowFoot: foot,
                         ),
                       ),
                     ),

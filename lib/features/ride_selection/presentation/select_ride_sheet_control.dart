@@ -149,27 +149,15 @@ extension _SelectRideSheetControl on _SelectRideState {
     // Reduce motion: the sheet is there at once (0 ms).
     if (MoveraMotion.reduced(context)) {
       _sheetController.jumpTo(_fractionOf(pixels, media));
-      _snappedTo(target);
       return;
     }
     unawaited(
-      _sheetController
-          .animateTo(
-            _fractionOf(pixels, media),
-            duration: MoveraMotion.of(context, selectRideSnapDuration),
-            curve: selectRideSnapCurve,
-          )
-          .then((_) => _snappedTo(target)),
+      _sheetController.animateTo(
+        _fractionOf(pixels, media),
+        duration: MoveraMotion.of(context, selectRideSnapDuration),
+        curve: selectRideSnapCurve,
+      ),
     );
-  }
-
-  /// Owner (TestFlight check after 92): when a snap lands above LOW the
-  /// chosen ride is brought into view (a snap by the controller sends no
-  /// scroll end).
-  void _snappedTo(double target) {
-    if (!mounted) return;
-    _r5.viewStop = target;
-    if (target > 0.02) unawaited(_scrollSelectedIntoViewSoon());
   }
 
   /// The fixed header is outside the list, so its drags move the sheet by
@@ -242,13 +230,6 @@ extension _SelectRideSheetControl on _SelectRideState {
     final v = _sheetSlide.value;
     final nearest = _nearestStop(v, media);
     if ((nearest - v).abs() > 0.02) return false;
-    // Owner (TestFlight check after 92): each time the sheet comes to rest
-    // on another stop above LOW, the chosen ride is brought into view
-    // (independent of the camera's rest bookkeeping below).
-    if (_r5.viewStop != nearest) {
-      _r5.viewStop = nearest;
-      if (nearest > 0.02) unawaited(_scrollSelectedIntoViewSoon());
-    }
     if (nearest == _settledStop &&
         _guessedStop == null &&
         _fitSlideTarget == null) {
@@ -339,11 +320,7 @@ extension _SelectRideSheetControl on _SelectRideState {
   bool _onSheetExtent(DraggableScrollableNotification n, MediaQueryData media) {
     // CHOOSE-RIDE-REDESIGN R-5: however the sheet reaches the low stop, the
     // hidden list goes back to its top (opening shows the first ride).
-    // Owner (after TestFlight 92): not while the close glide holds the
-    // chosen row at the list's top; opening glides back from there.
-    if (n.extent <= n.minExtent + 0.0005 && _r5.glide == null) {
-      _r5ListToTop();
-    }
+    if (n.extent <= n.minExtent + 0.0005) _r5ListToTop();
     if ((_guessedStop != null || _fitSlideTarget != null) &&
         !_sheetFingerDown) {
       // A move the list's own snap did not finish (another snap took the
@@ -554,9 +531,7 @@ extension _SelectRideSheetControl on _SelectRideState {
     }
     final before = r5.selectedId;
     r5.selectedId = ride.id;
-    // A switch, and the first chosen ride (a remembered one may sit low in
-    // the list): bring it into view.
-    if (before != ride.id) {
+    if (before != null && before != ride.id) {
       unawaited(_scrollSelectedIntoViewSoon());
     }
     final time = _rowTimeFor(ride);
@@ -620,12 +595,7 @@ extension _SelectRideSheetControl on _SelectRideState {
   void _r5RestedOn(double stop) {
     // New labels rebuild the screen with their pins (no rebuild otherwise).
     _syncTimePins();
-    // Not at LOW: the close glide left the chosen row at the list's top,
-    // and opening glides back from there (owner: it stays in view).
-    if (stop < 1 && _r5.glide == null) _r5ListToTop();
-    // Owner (TestFlight check after 92): at MIDDLE and FULL the chosen
-    // ride is always in view and framed (the list's top otherwise).
-    if (stop > 0) unawaited(_scrollSelectedIntoViewSoon());
+    if (stop < 1) _r5ListToTop();
   }
 
   /// Owner (after TestFlight 92, exact: "the selected category pushes up
@@ -635,12 +605,8 @@ extension _SelectRideSheetControl on _SelectRideState {
   /// only keeps R-5's list-to-top away while the sheet is below FULL, so
   /// the chosen row finds its own slot again when the sheet opens.
   void _r5GlideSelected() {
-    final slide = _sheetSlide.value;
-    if (slide >= 0.999) {
-      _r5.glide = null;
-      return;
-    }
-    _r5.glide ??= (start: 0, target: 0, from: slide);
+    // Owner ("sheet slide behaviour: no change"): the list's scrolling is
+    // as before; only the chosen row moves ([_chosenOverlay]).
   }
 
   void _r5ListToTop() {

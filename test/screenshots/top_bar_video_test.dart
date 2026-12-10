@@ -278,6 +278,99 @@ void main() {
       await v38Close(tester);
     });
   }
+
+  // Owner: the sheet behaves as before; only the chosen row moves: it
+  // slides up over the rows above it when it would be hidden and back to
+  // its own place when the sheet opens. Recorded from MIDDLE to LOW and
+  // back, slowly, at 60 fps.
+  testWidgets('chosen row slides up: MIDDLE -> LOW -> MIDDLE, recorded', (
+    tester,
+  ) async {
+    final selection = await pumpV38(
+      tester,
+      pickupAddress: 'Genetaleden 9, 151 32 Södertälje, Sweden',
+      destinationAddress: 'Södra Förstadsgatan 12, 211 43 Malmö, Sweden',
+      onAddStop: () {},
+      quotes: R5Quotes(fallbackEta: 6, tripSeconds: 20 * 60),
+    );
+    final out = Platform.environment['RECORD_SLIDE_UP'];
+    var frame = 0;
+    Future<void> shoot() async {
+      if (out == null) return;
+      final boundary =
+          tester.renderObject(find.byKey(v38Shot)) as RenderRepaintBoundary;
+      await tester.runAsync(() async {
+        final image = await boundary.toImage(pixelRatio: 2);
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        File(
+          '$out/m${(frame++).toString().padLeft(4, '0')}.png',
+        ).writeAsBytesSync(bytes!.buffer.asUint8List());
+      });
+    }
+
+    final handle = find.byKey(const ValueKey('select-ride-sheet-handle'));
+    final pay = find.byKey(const ValueKey('select-ride-payment'));
+    // Choose the 5th ride at FULL (where it can be tapped), then MIDDLE.
+    await tester.drag(handle, const Offset(0, -420));
+    await v38Frames(tester, 20);
+    final fifth = v38CardIds(tester)[4];
+    await tester.tap(find.byKey(ValueKey('select-ride-tile-$fifth')));
+    for (var i = 0; i < 120 && selection.isQuoting(fifth); i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 17));
+    }
+    await v38Frames(tester, 10);
+    await v38JumpTo(tester, 'middle');
+    await v38Frames(tester, 10);
+    void visible(String when) {
+      final card = visibleCard(tester, fifth);
+      final title = tester
+          .getRect(find.byKey(const ValueKey('select-ride-small-title')))
+          .bottom;
+      expect(card.top, greaterThanOrEqualTo(title - 0.5), reason: when);
+      expect(
+        card.bottom,
+        lessThanOrEqualTo(tester.getRect(pay).top + 0.5),
+        reason: when,
+      );
+    }
+
+    visible('middle');
+    for (var i = 0; i < 20; i++) {
+      await shoot();
+      await tester.pump(const Duration(microseconds: 16667));
+    }
+    // Slowly down to LOW (finger), then let it snap.
+    final down = v38SheetPixels(tester) - v38Sheet(tester).minChildSize * 874;
+    var g = await tester.startGesture(tester.getCenter(handle));
+    for (var i = 0; i < 60; i++) {
+      await g.moveBy(Offset(0, (down + 10) / 60));
+      await tester.pump(const Duration(microseconds: 16667));
+      visible('down $i');
+      await shoot();
+    }
+    await g.up();
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(microseconds: 16667));
+      visible('low $i');
+      await shoot();
+    }
+    // Slowly back up to MIDDLE.
+    g = await tester.startGesture(tester.getCenter(handle));
+    for (var i = 0; i < 60; i++) {
+      await g.moveBy(Offset(0, -down / 60));
+      await tester.pump(const Duration(microseconds: 16667));
+      visible('up $i');
+      await shoot();
+    }
+    await g.up();
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(microseconds: 16667));
+      visible('middle again $i');
+      await shoot();
+    }
+    await v38Close(tester);
+  });
 }
 
 Future<ui.Image> _crop(ui.Image image, Rect pt) async {
