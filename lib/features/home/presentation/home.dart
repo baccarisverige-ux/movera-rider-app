@@ -1225,6 +1225,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                 homeCardSlot(
                                   key: _planAheadKey,
                                   onOpenSchedule: _openSchedule,
+                                  // COMBINED-TEST: "Book a ride" = Where to?
+                                  onOpenPlanRide: () =>
+                                      unawaited(_handleDestinationTap()),
                                 ),
                                 SizedBox(height: HomeSheetLayout.sectionGap),
                                 HomeJourneySection(

@@ -1,7 +1,9 @@
+import 'package:flutter/painting.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/storage/preferences_store.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_cards/home_cards_config.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_cards/home_wide_card.dart';
 import 'package:movera_rider/features/wallet/data/wallet_repository.dart';
 import 'package:movera_rider/features/wallet/domain/voucher_redeemer.dart';
 
@@ -34,6 +36,7 @@ abstract final class CombinedDemo {
     if (!on) return;
     HomeCardsSettings.enabled = true;
     HomeCardsSettings.config.value = homeCards();
+    HomeCardImages.provider = cardPicture;
     await _seedWallet();
   }
 
@@ -58,6 +61,22 @@ abstract final class CombinedDemo {
     'fr': fr,
   };
 
+  /// The demo cards' pictures are app assets, named by a made-up https
+  /// address (the card only takes https pictures from the server).
+  static const pictureHost = 'demo.movera.invalid';
+  static String _picture(String asset) => 'https://$pictureHost/$asset';
+
+  static ImageProvider cardPicture(String url) {
+    final uri = Uri.tryParse(url);
+    if (uri != null && uri.host == pictureHost) {
+      return AssetImage(uri.path.substring(1));
+    }
+    return NetworkImage(url);
+  }
+
+  /// The approved story (plan/mockups/home-card-today-vs-new.png and
+  /// home-cards-banner-story-big.mp4): wide card, text and button left,
+  /// picture right, story bars above.
   static HomeCardsConfig homeCards() => HomeCardsConfig.fromJson({
     'serve': true,
     'storySeconds': 4,
@@ -67,43 +86,61 @@ abstract final class CombinedDemo {
         'id': 'demo-plan-ahead',
         'kind': 'plan_ahead',
         'order': 1,
-        'title': _l('Planera i förväg', 'Plan ahead', 'Planifiez'),
-        'body': _l(
-          'Boka din resa upp till 30 dagar innan.',
-          'Book your ride up to 30 days ahead.',
-          "Réservez jusqu'à 30 jours à l'avance.",
+        'title': _l(
+          'Planera i förväg. Res i tid.',
+          'Plan ahead. Ride on time.',
+          "Planifiez. Partez à l'heure.",
         ),
-        'button': _l('Boka senare', 'Book later', 'Plus tard'),
+        'body': _l(
+          'Boka din resa i förväg.',
+          'Book your ride in advance.',
+          "Réservez votre trajet à l'avance.",
+        ),
+        'button': _l('Boka en resa', 'Schedule a ride', 'Planifier'),
         'action': 'open_schedule',
         'colour': '#2D5878',
+        'imageUrl': _picture('assets/images/demo_card_plan.webp'),
+        'alt': _l('Resenär i en bil', 'Rider in a car', 'Passager en voiture'),
       },
       {
         'id': 'demo-promo',
         'kind': 'default',
         'order': 2,
-        'title': _l('-20 % på resor', '-20% on rides', '-20 % sur vos trajets'),
+        'title': _l(
+          '20 % rabatt på varje resa',
+          '20% off every ride',
+          '20 % sur chaque trajet',
+        ),
         'body': _l(
-          'Rabatten dras automatiskt i appen.',
+          'Rabatten dras automatiskt.',
           'The discount is applied automatically.',
           'La remise est appliquée automatiquement.',
         ),
-        'button': _l('Boka nu', 'Ride now', 'Réserver'),
+        'button': _l('Boka en resa', 'Book a ride', 'Réserver'),
         'action': 'open_plan_ride',
-        'colour': '#1F7A4D',
+        'colour': '#D6E4F6',
+        'imageUrl': _picture('assets/images/demo_card_promo.webp'),
+        'alt': _l('En Movera-bil', 'A Movera car', 'Une voiture Movera'),
       },
       {
         'id': 'demo-wallet',
         'kind': 'default',
         'order': 3,
-        'title': _l('Kod DEMO50', 'Code DEMO50', 'Code DEMO50'),
-        'body': _l(
-          'Lägg till 50 kr i Movera-plånboken.',
-          'Add 50 kr to your Movera wallet.',
-          'Ajoutez 50 kr à votre portefeuille.',
+        'title': _l(
+          'Koden DEMO50 ger 50 kr',
+          'Code DEMO50 adds 50 kr',
+          'Le code DEMO50 ajoute 50 kr',
         ),
-        'button': _l('Visa', 'Show', 'Voir'),
-        'action': 'open_promotion_details',
-        'colour': '#3A3A3C',
+        'body': _l(
+          'Lägg in koden i plånboken.',
+          'Enter the code in your wallet.',
+          'Saisissez le code dans le portefeuille.',
+        ),
+        'button': _l('Boka en resa', 'Book a ride', 'Réserver'),
+        'action': 'open_plan_ride',
+        'colour': '#3A3F4B',
+        'imageUrl': _picture('assets/images/demo_card_wallet.webp'),
+        'alt': _l('Movera-plånboken', 'The Movera wallet', 'Le portefeuille'),
       },
     ],
   })!;

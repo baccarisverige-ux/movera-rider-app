@@ -14,15 +14,17 @@ import 'package:movera_rider/l10n/l10n.dart';
 const _dir = 'assets/images/rides/v38';
 const _signs = 'assets/images/rides/v39';
 
-/// The new keys and their v38 photo.
+/// The new keys and their v38 photo. COMBINED-TEST (owner after the
+/// combined shots, mockup v36): the Movera car for every new row (same size
+/// and place), the pink-panel Movera car for Women for women.
 const _photos = {
-  'wheelchair': '$_dir/car_wheelchair.webp',
+  'wheelchair': '$_dir/car_economy.webp',
   'child_seat': '$_dir/car_economy.webp',
   'pet': '$_dir/car_economy.webp',
   'premium_electric': '$_dir/car_premium.webp',
-  'women_for_women': '$_dir/car_women.webp',
-  'courier': '$_dir/car_courier.webp',
-  'transport': '$_dir/car_transport.webp',
+  'women_for_women': '$_dir/car_women_movera.webp',
+  'courier': '$_dir/car_economy.webp',
+  'transport': '$_dir/car_economy.webp',
 };
 
 Future<void> _pump(WidgetTester tester, String id, {String? glyph}) =>
@@ -55,17 +57,18 @@ void main() {
       expect(RidePicture.extraFor('child_seat', 'child'), RideExtra.babySeat);
       expect(RidePicture.extraFor('pet', 'pets'), RideExtra.paw);
       expect(RidePicture.extraFor('premium_electric', 'bolt'), RideExtra.bolt);
-      // The server may send any glyph: the photo already tells the type.
-      for (final id in [
-        'wheelchair',
-        'women_for_women',
-        'courier',
-        'transport',
+      // COMBINED-TEST: the same Movera car, the type told by its sign
+      // whatever glyph the server sends; Women for women by its pink panel.
+      for (final (id, extra) in const [
+        ('wheelchair', RideExtra.wheelchair),
+        ('courier', RideExtra.box),
+        ('transport', RideExtra.van),
+        ('women_for_women', RideExtra.none),
       ]) {
         for (final glyph in [null, 'wheelchair', 'person', 'parcel', 'van']) {
           expect(
             RidePicture.extraFor(id, glyph),
-            RideExtra.none,
+            extra,
             reason: '$id / $glyph',
           );
         }
@@ -76,6 +79,9 @@ void main() {
       'child_seat': ('sign_seat', 'Booster seat for children'),
       'pet': ('sign_paw', 'Pets welcome'),
       'premium_electric': ('sign_bolt', 'Electric car'),
+      'wheelchair': ('sign_wheelchair', 'Wheelchair accessible'),
+      'courier': ('sign_box', 'Parcel delivery'),
+      'transport': ('sign_van', 'Van for goods'),
     };
     for (final entry in signFiles.entries) {
       testWidgets('${entry.key}: black ${entry.value.$1} sign top right, '

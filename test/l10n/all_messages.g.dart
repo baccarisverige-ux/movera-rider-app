@@ -1544,6 +1544,9 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rideSignSeatLabel': l.rideSignSeatLabel,
   'rideSignPawLabel': l.rideSignPawLabel,
   'rideSignBoltLabel': l.rideSignBoltLabel,
+  'rideSignWheelchairLabel': l.rideSignWheelchairLabel,
+  'rideSignBoxLabel': l.rideSignBoxLabel,
+  'rideSignVanLabel': l.rideSignVanLabel,
   'shareTrip': l.shareTrip,
   'safetyKit': l.safetyKit,
   'safetyKitRecording': l.safetyKitRecording,
@@ -5456,6 +5459,12 @@ class _Exhaustive implements AppLocalizations {
   String get rideSignPawLabel => '';
   @override
   String get rideSignBoltLabel => '';
+  @override
+  String get rideSignWheelchairLabel => '';
+  @override
+  String get rideSignBoxLabel => '';
+  @override
+  String get rideSignVanLabel => '';
   @override
   String get shareTrip => '';
   @override

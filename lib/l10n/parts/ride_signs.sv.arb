@@ -1,5 +1,8 @@
 {
   "rideSignSeatLabel": "Bälteskudde för barn",
   "rideSignPawLabel": "Husdjur välkomna",
-  "rideSignBoltLabel": "Elbil"
+  "rideSignBoltLabel": "Elbil",
+  "rideSignWheelchairLabel": "Rullstolsanpassad",
+  "rideSignBoxLabel": "Paketleverans",
+  "rideSignVanLabel": "Skåpbil för gods"
 }

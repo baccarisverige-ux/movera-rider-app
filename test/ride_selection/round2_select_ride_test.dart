@@ -65,7 +65,8 @@ void main() {
     test('the van for the big types, a longer car for Premium', () {
       expect(RidePicture.isVan('xl', null), isTrue);
       expect(RidePicture.isVan('van', null), isTrue);
-      expect(RidePicture.isVan('wheelchair', null), isTrue);
+      // COMBINED-TEST (mockup v36): Wheelchair is the Movera car + sign.
+      expect(RidePicture.isVan('wheelchair', null), isFalse);
       expect(RidePicture.isVan('taxi_plus', 'van'), isTrue);
       expect(RidePicture.isVan('economy', null), isFalse);
       expect(RidePicture.isLong('premium'), isTrue);
@@ -87,7 +88,11 @@ void main() {
       expect(RidePicture.extraFor('airport', 'plane'), RideExtra.icon);
       // NEW-CATEGORIES (plan/NEWCAT-STEPS-S1.md E): the v38 wheelchair photo
       // tells the type; nothing beside it (was RideExtra.icon).
-      expect(RidePicture.extraFor('wheelchair', 'wheelchair'), RideExtra.none);
+      // COMBINED-TEST (mockup v36): the Movera car with a wheelchair sign.
+      expect(
+        RidePicture.extraFor('wheelchair', 'wheelchair'),
+        RideExtra.wheelchair,
+      );
       expect(RidePicture.extraFor('new_type', null), RideExtra.none);
     });
 

@@ -198,10 +198,14 @@ void main() {
     );
     // NEW-CATEGORIES (v36): Premium Electric's black lightning sign.
     expect(RidePicture.extraFor('premium_electric', null), RideExtra.bolt);
-    expect(RidePicture.v38AssetFor('women_for_women'), '$dir/car_women.webp');
-    expect(RidePicture.v38AssetFor('wheelchair'), '$dir/car_wheelchair.webp');
-    expect(RidePicture.v38AssetFor('courier'), '$dir/car_courier.webp');
-    expect(RidePicture.v38AssetFor('transport'), '$dir/car_transport.webp');
+    // COMBINED-TEST (mockup v36): the Movera car for every new row.
+    expect(
+      RidePicture.v38AssetFor('women_for_women'),
+      '$dir/car_women_movera.webp',
+    );
+    expect(RidePicture.v38AssetFor('wheelchair'), '$dir/car_economy.webp');
+    expect(RidePicture.v38AssetFor('courier'), '$dir/car_economy.webp');
+    expect(RidePicture.v38AssetFor('transport'), '$dir/car_economy.webp');
     expect(RidePicture.v38AssetFor('new_kind', 'xl'), '$dir/car_xl.webp');
     expect(
       RidePicture.v38AssetFor('new_kind', 'nope'),

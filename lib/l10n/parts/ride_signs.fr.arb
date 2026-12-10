@@ -1,5 +1,8 @@
 {
   "rideSignSeatLabel": "Rehausseur pour enfants",
   "rideSignPawLabel": "Animaux acceptés",
-  "rideSignBoltLabel": "Voiture électrique"
+  "rideSignBoltLabel": "Voiture électrique",
+  "rideSignWheelchairLabel": "Accessible en fauteuil roulant",
+  "rideSignBoxLabel": "Livraison de colis",
+  "rideSignVanLabel": "Fourgon pour marchandises"
 }

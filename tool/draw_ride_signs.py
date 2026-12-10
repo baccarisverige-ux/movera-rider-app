@@ -3,6 +3,9 @@
   assets/images/rides/v39/sign_seat.png  booster seat (child_seat extra)
   assets/images/rides/v39/sign_paw.png   pet
   assets/images/rides/v39/sign_bolt.png  premium electric
+  assets/images/rides/v39/sign_wheelchair.png  wheelchair (COMBINED-TEST)
+  assets/images/rides/v39/sign_box.png   courier (COMBINED-TEST)
+  assets/images/rides/v39/sign_van.png   transport (COMBINED-TEST)
 
 72 x 72 px (24 logical px at 3x), transparent, solid black, drawn top-right of
 the v38 car photo. Drawn at 8x and scaled down for smooth edges.
@@ -64,7 +67,50 @@ def bolt():
     save(im, 'sign_bolt')
 
 
+def wheelchair():
+    """Wheelchair user, side view: head, back, seat, big wheel."""
+    im, d = canvas()
+    d.ellipse(s(22, 2, 34, 14), fill=INK)  # head
+    d.rounded_rectangle(s(22, 16, 32, 40), radius=4 * K, fill=INK)  # back
+    d.rounded_rectangle(s(22, 32, 50, 41), radius=4 * K, fill=INK)  # thigh
+    d.rounded_rectangle(s(44, 34, 53, 58), radius=4 * K, fill=INK)  # shin
+    d.rounded_rectangle(s(44, 54, 62, 62), radius=3 * K, fill=INK)  # foot
+    # big wheel: a thick ring
+    d.ellipse(s(6, 30, 44, 68), fill=INK)
+    d.ellipse(s(13, 37, 37, 61), fill=(0, 0, 0, 0))
+    save(im, 'sign_wheelchair')
+
+
+def box():
+    """A parcel: box with a tape line and lid edge."""
+    im, d = canvas()
+    d.rounded_rectangle(s(8, 18, 64, 64), radius=4 * K, fill=INK)
+    d.polygon(s(8, 22, 20, 8, 52, 8, 64, 22), fill=INK)
+    clear = (0, 0, 0, 0)
+    d.rectangle(s(10, 22, 62, 25), fill=clear)  # lid line
+    d.rectangle(s(32, 9, 40, 40), fill=clear)  # tape
+    d.rectangle(s(33, 9, 39, 38), fill=INK)
+    d.rectangle(s(30, 26, 42, 40), fill=clear)
+    save(im, 'sign_box')
+
+
+def van():
+    """A small van, side view: body, cab window, two wheels."""
+    im, d = canvas()
+    d.rounded_rectangle(s(4, 14, 50, 52), radius=5 * K, fill=INK)  # box
+    d.polygon(s(48, 24, 60, 24, 68, 38, 68, 52, 48, 52), fill=INK)  # cab
+    clear = (0, 0, 0, 0)
+    d.polygon(s(52, 28, 58, 28, 63, 38, 52, 38), fill=clear)  # window
+    for cx in (18, 56):
+        d.ellipse(s(cx - 9, 46, cx + 9, 64), fill=clear)
+        d.ellipse(s(cx - 7, 48, cx + 7, 62), fill=INK)
+    save(im, 'sign_van')
+
+
 if __name__ == '__main__':
     seat()
     paw()
     bolt()
+    wheelchair()
+    box()
+    van()

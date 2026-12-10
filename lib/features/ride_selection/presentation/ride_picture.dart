@@ -6,7 +6,18 @@ import 'package:movera_rider/l10n/l10n.dart';
 ///
 /// NEW-CATEGORIES: [bolt] is Premium Electric's black lightning sign; [paw],
 /// [babySeat] and [bolt] draw the v39 black signs top right of the car.
-enum RideExtra { none, priority, charger, paw, babySeat, icon, bolt }
+enum RideExtra {
+  none,
+  priority,
+  charger,
+  paw,
+  babySeat,
+  icon,
+  bolt,
+  wheelchair,
+  box,
+  van,
+}
 
 /// The picture of a ride row, like the other ride apps: the same white car
 /// for every type, the white van for the big ones, a slightly longer car for
@@ -56,12 +67,15 @@ class RidePicture extends StatelessWidget {
     'electric': '$v38Dir/car_electric.webp',
     'xl': '$v38Dir/car_xl.webp',
     'van': '$v38Dir/car_xl.webp',
-    'women_for_women': '$v38Dir/car_women.webp',
-    'women': '$v38Dir/car_women.webp',
-    'wheelchair': '$v38Dir/car_wheelchair.webp',
-    'courier': '$v38Dir/car_courier.webp',
-    'delivery': '$v38Dir/car_courier.webp',
-    'transport': '$v38Dir/car_transport.webp',
+    // COMBINED-TEST (owner after the combined shots, mockup v36): every
+    // new row is the Movera car at the same size and place; the type is
+    // told by a small black sign (or the pink panel for Women for women).
+    'women_for_women': '$v38Dir/car_women_movera.webp',
+    'women': '$v38Dir/car_women_movera.webp',
+    'wheelchair': v38Neutral,
+    'courier': v38Neutral,
+    'delivery': v38Neutral,
+    'transport': v38Neutral,
   };
 
   static String v38AssetFor(String rideId, [String? imageKey]) =>
@@ -76,7 +90,7 @@ class RidePicture extends StatelessWidget {
   static const double height = 46;
 
   /// Types drawn as the van.
-  static const _vanIds = {'xl', 'van', 'wheelchair'};
+  static const _vanIds = {'xl', 'van'};
 
   /// NEW-CATEGORIES (plan/NEWCAT-STEPS-S1.md G): types with nothing beside
   /// the car: every type with its own v38 photo (the photo tells the type:
@@ -90,16 +104,25 @@ class RidePicture extends StatelessWidget {
   static const signSeat = '$v39Dir/sign_seat.png';
   static const signPaw = '$v39Dir/sign_paw.png';
   static const signBolt = '$v39Dir/sign_bolt.png';
+  static const signWheelchair = '$v39Dir/sign_wheelchair.png';
+  static const signBox = '$v39Dir/sign_box.png';
+  static const signVan = '$v39Dir/sign_van.png';
 
   /// The v39 sign of [extra] and its spoken label, or null.
   static (String, String)? signFor(RideExtra extra) => switch (extra) {
     RideExtra.babySeat => (signSeat, L10n.current.rideSignSeatLabel),
     RideExtra.paw => (signPaw, L10n.current.rideSignPawLabel),
     RideExtra.bolt => (signBolt, L10n.current.rideSignBoltLabel),
+    RideExtra.wheelchair => (
+      signWheelchair,
+      L10n.current.rideSignWheelchairLabel,
+    ),
+    RideExtra.box => (signBox, L10n.current.rideSignBoxLabel),
+    RideExtra.van => (signVan, L10n.current.rideSignVanLabel),
     _ => null,
   };
 
-  /// The sign's size (24 logical px drawn at [v38Scale]).
+  /// The sign's size: about 14 pt as drawn (mockup v36), at [v38Scale].
   static const double signSize = 20;
 
   static bool isVan(String rideId, String? glyph) =>
@@ -123,6 +146,13 @@ class RidePicture extends StatelessWidget {
       case 'kids':
       case 'child_seat':
         return RideExtra.babySeat;
+      case 'wheelchair':
+        return RideExtra.wheelchair;
+      case 'courier':
+      case 'delivery':
+        return RideExtra.box;
+      case 'transport':
+        return RideExtra.van;
     }
     if (_plainIds.contains(rideId)) return RideExtra.none;
     switch (glyph) {
@@ -192,9 +222,11 @@ class RidePicture extends StatelessWidget {
             if (sign != null)
               // NEW-CATEGORIES (v36): the black sign top right of the car,
               // read aloud by the screen reader.
+              // COMBINED-TEST (mockup v36): past the roof's end, its top
+              // a little above the roof, never on the car.
               Positioned(
-                right: -2,
-                top: (height - 5 - carHeight) - signSize * 0.35,
+                right: -9,
+                top: (height - 5 - carHeight) - 19,
                 width: signSize,
                 height: signSize,
                 child: KeyedSubtree(
@@ -253,6 +285,9 @@ class RidePicture extends StatelessWidget {
         );
       case RideExtra.none:
       case RideExtra.bolt:
+      case RideExtra.wheelchair:
+      case RideExtra.box:
+      case RideExtra.van:
         return const SizedBox.shrink();
     }
   }

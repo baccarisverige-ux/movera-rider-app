@@ -150,19 +150,20 @@ void main() {
     // Lane B job 1 (v0.18.209 Movera credit): + the movera_credit area
     // (receiptFullPrice, receiptMoveraDiscount, receiptPaidInCar,
     // receiptMoveraNote).
-    // COMBINED-TEST: all of the above merged (en 2767, fr and sv 2040).
+    // COMBINED-TEST: all of the above merged + 3 ride sign labels
+    // (wheelchair, parcel, van): en 2773, fr and sv 2043.
     const before = {
       'en': (
-        '612d6dcfe4d46fc753572409b55d79a6672801a2c56323a5c9f4f277a1736485',
-        2767,
+        '46051b340cb127f7cc13ad3ddbc68b0d50cccb33dd9247e2c873408c373c536a',
+        2773,
       ),
       'fr': (
-        '4b23612c3a35e92d74a4eaf9dd87889e7eb391a475d0916de07e9a124e7a00f1',
-        2040,
+        'd0fd317c202e1370f16cfbba92a91c74d569e198abdf3315b70d402260a782e0',
+        2043,
       ),
       'sv': (
-        '326836cf18c7a07ade6be107a68210f88ffa7093b4b1e4a9dc1d5f8659eb4d57',
-        2040,
+        '3499634658fb3eb210dac0dc3ed7361cc7f7d06a8445895c2644a271dcdf4133',
+        2043,
       ),
     };
     for (final lang in _langs) {

@@ -12,9 +12,16 @@ export 'package:movera_rider/features/home/presentation/widgets/advance_booking_
 /// `homeCardSlot(`, same arguments). With the build switch OFF this IS
 /// today's card (same widget, same key: the tree does not change); with it
 /// ON, the slot.
-Widget homeCardSlot({Key? key, required VoidCallback onOpenSchedule}) =>
-    HomeCardsSettings.enabled
-    ? HomeCardSlot(key: key, onOpenSchedule: onOpenSchedule)
+Widget homeCardSlot({
+  Key? key,
+  required VoidCallback onOpenSchedule,
+  VoidCallback? onOpenPlanRide,
+}) => HomeCardsSettings.enabled
+    ? HomeCardSlot(
+        key: key,
+        onOpenSchedule: onOpenSchedule,
+        onOpenPlanRide: onOpenPlanRide,
+      )
     : AdvanceBookingCard(key: key, onOpenSchedule: onOpenSchedule);
 
 /// HOME CARDS H1/H5/H6 + K-R: the Plan ahead slot. Exactly today's space

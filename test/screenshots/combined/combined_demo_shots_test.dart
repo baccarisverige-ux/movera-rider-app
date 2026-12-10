@@ -3,9 +3,10 @@
 // (CombinedDemo), so they show what the TestFlight shows.
 //
 //   flutter test --update-goldens test/screenshots/combined/
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -14,12 +15,14 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_cards/home_card_story.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_cards/home_cards_config.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_cards/home_wide_card.dart';
 import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/data/catalog_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
@@ -106,6 +109,18 @@ class _DemoWireQuotes implements QuoteRepository {
   }
 }
 
+/// 12:33:10 local, so the rows' arrival clocks hold on every run.
+void _pinClock() {
+  final now = DateTime.now();
+  var target = DateTime(now.year, now.month, now.day, 12, 33, 10);
+  if (target.isAfter(now)) target = target.subtract(const Duration(days: 1));
+  ServerClock.observeDateHeader(
+    HttpDate.format(target.toUtc()),
+    receivedAt: now,
+  );
+  addTearDown(ServerClock.reset);
+}
+
 void main() {
   const payInCar = FeatureFlags(enableWalletPayInCarOnly: true);
 
@@ -152,6 +167,7 @@ void main() {
 
   testWidgets('choose ride, middle stop', (tester) async {
     debugDisableShadows = false;
+    _pinClock();
     await pumpV38(
       tester,
       ids: _ids,
@@ -176,6 +192,7 @@ void main() {
 
   testWidgets('choose ride, full stop, the new categories', (tester) async {
     debugDisableShadows = false;
+    _pinClock();
     await pumpV38(
       tester,
       ids: _ids,
@@ -187,6 +204,13 @@ void main() {
     final list = find.byKey(const ValueKey('select-ride-tile-wheelchair'));
     await tester.ensureVisible(list);
     await v38Frames(tester, 10);
+    // Owner: the chosen ride always has its black frame: choose a shown one.
+    await tester.tap(list);
+    await v38Frames(tester, 12);
+    expect(
+      find.byKey(const ValueKey('select-ride-book-text-wheelchair')),
+      findsOneWidget,
+    );
     await precacheShownImages(tester);
     expect(tester.takeException(), isNull);
     await expectLater(
@@ -199,6 +223,7 @@ void main() {
 
   testWidgets('wallet half sheet from the pay row', (tester) async {
     debugDisableShadows = false;
+    _pinClock();
     await pumpV38(
       tester,
       ids: _ids,
@@ -234,6 +259,9 @@ void main() {
     );
     HomeCardsSettings.enabled = true;
     HomeCardsSettings.config.value = CombinedDemo.homeCards();
+    HomeCardImages.provider = CombinedDemo.cardPicture;
+    AppScope.instance.promotion.value = null;
+    addTearDown(HomeCardImages.debugReset);
     tester.view.physicalSize = const Size(402, 874);
     tester.view.devicePixelRatio = 1;
     tester.view.padding = const FakeViewPadding(top: 62, bottom: 34);
@@ -256,6 +284,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.byType(HomeCardStory), findsOneWidget);
+    await precacheShownImages(tester);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     await expectLater(find.byKey(shot), matchesGoldenFile('home_story.png'));
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 2));

@@ -3942,6 +3942,18 @@
   "@rideSignBoltLabel": {
     "description": "NEW-CATEGORIES: screen-reader label of the small black lightning sign on the Premium Electric car (assets/images/rides/v39/sign_bolt.png)."
   },
+  "rideSignWheelchairLabel": "Wheelchair accessible",
+  "@rideSignWheelchairLabel": {
+    "description": "COMBINED-TEST: screen-reader label of the small black wheelchair sign on the Wheelchair car (assets/images/rides/v39/sign_wheelchair.png)."
+  },
+  "rideSignBoxLabel": "Parcel delivery",
+  "@rideSignBoxLabel": {
+    "description": "COMBINED-TEST: screen-reader label of the small black parcel sign on the Courier car (assets/images/rides/v39/sign_box.png)."
+  },
+  "rideSignVanLabel": "Van for goods",
+  "@rideSignVanLabel": {
+    "description": "COMBINED-TEST: screen-reader label of the small black van sign on the Transport car (assets/images/rides/v39/sign_van.png)."
+  },
   "shareTrip": "Share trip",
   "safetyKit": "Safety Kit",
   "safetyKitRecording": "Recording. It stops and is saved on this device when you tap Stop audio or close the Safety Kit.",
