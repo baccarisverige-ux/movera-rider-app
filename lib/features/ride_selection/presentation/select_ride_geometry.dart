@@ -257,3 +257,11 @@ class SelectRideRouteLabelsScope extends InheritedWidget {
   bool updateShouldNotify(SelectRideRouteLabelsScope oldWidget) =>
       labels != oldWidget.labels;
 }
+
+/// The Choose a ride top bar completes a short address ("Genetaleden 9")
+/// with its city from the map service. Widget tests switch it off
+/// (test/flutter_test_config.dart), as [SlotMotion] is: a lookup that no
+/// test answers would leave the service's timers running.
+abstract final class TopBarAddressLookup {
+  static bool enabled = true;
+}

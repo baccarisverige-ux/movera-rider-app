@@ -12,7 +12,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/shared/widgets/slot_motion.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../ride_selection/choose_ride_v38_harness.dart';
 import '../ride_selection/r5/r5_harness.dart';
 import '../ride_selection/real_fonts.dart';
 import '../ride_selection/v38/v38_kit.dart';

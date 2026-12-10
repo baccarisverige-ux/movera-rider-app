@@ -143,8 +143,12 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: SelectRide(
-          pickupAddress: 'Sergels torg',
-          destinationAddress: 'Odenplan',
+          // Full addresses (with the city): a short label makes the top
+          // bar ask the map service once (996ee2f), whose 6 s timeout timer
+          // would outlive these short tests; this file is not about the
+          // top bar.
+          pickupAddress: 'Sergels torg, Stockholm',
+          destinationAddress: 'Odenplan, Stockholm',
           pickupPosition: const LatLng(59.3326, 18.0649),
           destinationPosition: const LatLng(59.3429, 18.0496),
           pickupAlreadyConfirmed: true,
@@ -270,19 +274,44 @@ void main() {
     await down.up();
     await settle(tester);
     // Low stop: only the chosen ride, the list faded out under it.
+    // Owner (close glide, sheet-close-classy.mp4): the list is no longer
+    // faded as a whole; every row but the chosen one fades out, and the
+    // chosen row stays (it glides onto the pay line, where the LOW card
+    // takes over).
     expect(
       find.byKey(const ValueKey('select-ride-low-row-drag')),
       findsOneWidget,
     );
-    final fade = tester.widget<FadeTransition>(
-      find
-          .ancestor(
-            of: find.byKey(const ValueKey('select-ride-list')),
-            matching: find.byType(FadeTransition),
+    final list = find.byKey(const ValueKey('select-ride-list'));
+    Iterable<FadeTransition> rowFades(String id) =>
+        tester.widgetList<FadeTransition>(
+          find.descendant(
+            of: list,
+            matching: find.ancestor(
+              of: find.descendant(
+                of: list,
+                matching: find.byKey(ValueKey('select-ride-tile-$id')),
+              ),
+              matching: find.byType(FadeTransition),
+            ),
+          ),
+        );
+    expect(rowFades('economy'), isEmpty, reason: 'the chosen row stays');
+    var others = 0;
+    for (final id in ['comfort', 'priority', 'xl']) {
+      if (find
+          .descendant(
+            of: list,
+            matching: find.byKey(ValueKey('select-ride-tile-$id')),
           )
-          .first,
-    );
-    expect(fade.opacity.value, 0);
+          .evaluate()
+          .isEmpty) {
+        continue;
+      }
+      others++;
+      expect(rowFades(id).single.opacity.value, 0, reason: id);
+    }
+    expect(others, greaterThan(0));
   });
 
   testWidgets('no camera update while the finger moves; one when it settles', (

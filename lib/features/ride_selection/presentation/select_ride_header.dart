@@ -133,7 +133,7 @@ extension _SelectRideHeader on _SelectRideState {
   /// Home passes it) is completed once from the map service's address for
   /// the same point, when that address starts with the same street.
   String _topBarFull(String address, LatLng at, {required bool pickup}) {
-    if (address.contains(',')) return address;
+    if (address.contains(',') || !TopBarAddressLookup.enabled) return address;
     final r5 = _r5;
     final known = pickup ? r5.fullPickup : r5.fullDropoff;
     if (known != null && known.$1 == address) return known.$2;
@@ -144,12 +144,15 @@ extension _SelectRideHeader on _SelectRideState {
     } else {
       r5.askedDropoff = address;
     }
-    unawaited(() async {
+    // After this frame, never from build itself; the map service has its
+    // own timeout.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
       String? full;
       try {
-        full = await AppScope.instance.geocoding
-            .reverse(GeoPoint(at.latitude, at.longitude))
-            .timeout(const Duration(seconds: 6));
+        full = await AppScope.instance.geocoding.reverse(
+          GeoPoint(at.latitude, at.longitude),
+        );
       } catch (_) {
         return;
       }
@@ -168,7 +171,7 @@ extension _SelectRideHeader on _SelectRideState {
           r5.fullDropoff = value;
         }
       });
-    }());
+    });
     return address;
   }
 

@@ -274,8 +274,10 @@ void main() {
   // Owner after TestFlight 92: the LOW card sits on the pay row (- 8, was
   // + 15) and carries the chosen ride's RECOMMENDED line (86 + 26 = 112):
   // low = 61 + 18 + 112 - 8 + 142 = 325 (was 322); middle = low + 205.
+  // Owner 2026-12-10: the badge line shows at FULL only, so the LOW card is
+  // 86 again: low = 61 + 18 + 86 - 8 + 142 = 299 (was 325).
   const snap = selectRideSnapDuration;
-  const lowSheet = 61.0 + 18 + 112 - 8 + 142;
+  const lowSheet = 61.0 + 18 + 86 - 8 + 142;
   const midSheet = lowSheet + 205;
   const screenH = 844.0;
   const pickupLL = GeoPoint(59.3326, 18.0649);

@@ -11,13 +11,23 @@ void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('FLOW-11: the Business toggle is hidden while it does nothing', (
-    tester,
-  ) async {
+  // Owner 2026-12-10 approved the switch (was FLOW-11 hidden): Personal |
+  // Business shows by default, and it is one value shared with Choose a
+  // ride (the 'movera_payment_business' pref, RideProfileChoice).
+  testWidgets('FLOW-11: the Business toggle is shown and shares its value '
+      'with Choose a ride', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: WalletScreen()));
     await tester.pumpAndSettle();
-    expect(find.text('Business'), findsNothing);
-    expect(find.text('Personal'), findsNothing);
+    expect(find.text('Business'), findsOneWidget);
+    expect(find.text('Personal'), findsOneWidget);
+    expect(RideProfileChoice.key, 'movera_payment_business');
+    expect(await tester.runAsync(RideProfileChoice.load), isFalse);
+    await tester.tap(find.text('Business'));
+    await tester.pumpAndSettle();
+    expect(await tester.runAsync(RideProfileChoice.load), isTrue);
+    await tester.tap(find.text('Personal'));
+    await tester.pumpAndSettle();
+    expect(await tester.runAsync(RideProfileChoice.load), isFalse);
   });
 
   testWidgets('FLOW-11: the toggle returns once Business is switched on', (

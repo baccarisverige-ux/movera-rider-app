@@ -11,7 +11,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../ride_selection/choose_ride_v38_harness.dart';
 import '../ride_selection/choose_ride_v38_step0_goldens_test.dart'
     show precacheShownImages;
 import '../ride_selection/r5/r5_harness.dart';

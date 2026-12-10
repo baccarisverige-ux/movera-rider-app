@@ -238,9 +238,7 @@ void v38OwnerLowAndSpinner() {
   // the frame's edge). Owner 2026-12-10: it shows at FULL only, so the LOW
   // card has no badge line either (was shown at LOW).
   testWidgets('LOW card: no badge line, the description is hidden; both '
-      'at FULL', (
-    tester,
-  ) async {
+      'at FULL', (tester) async {
     await pumpV38(tester);
     final low = find.byKey(const ValueKey('select-ride-low-row-drag'));
     await v38JumpTo(tester, 'full');
