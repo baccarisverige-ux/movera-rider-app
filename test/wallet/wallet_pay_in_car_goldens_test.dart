@@ -18,7 +18,7 @@ class _MemWallet extends WalletStore {
 
 /// Owner 2026-12-09 (mockup plan/mockups/wallet-backseat-graphite.png):
 /// with the pay-in-car wallet setting ON, the Wallet tab shows the back
-/// seat picture, the graphite card and the lighter "Add funds unavailable";
+/// seat picture, the white card (owner 2026-12-10 option B) and the lighter "Add funds unavailable";
 /// the Payments tab shows the pay-in-car picture and pay in car only.
 void main() {
   const payInCar = FeatureFlags(enableWalletPayInCarOnly: true);
@@ -79,6 +79,56 @@ void main() {
       find.byKey(shot),
       matchesGoldenFile('goldens/wallet_pay_in_car_wallet_tab.png'),
     );
+  });
+
+  testWidgets('owner 2026-12-10 option B: the balance card is white', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      WalletHome(
+        wallet: WalletController(store: _MemWallet()),
+        flags: payInCar,
+      ),
+    );
+    final card = tester
+        .widgetList<Container>(
+          find.ancestor(
+            of: find.byKey(const ValueKey('wallet-balance')),
+            matching: find.byType(Container),
+          ),
+        )
+        .firstWhere(
+          (c) =>
+              c.decoration is BoxDecoration &&
+              (c.decoration! as BoxDecoration).borderRadius ==
+                  BorderRadius.circular(28),
+        );
+    final box = card.decoration! as BoxDecoration;
+    expect(box.color, Colors.white);
+    expect(box.gradient, isNull);
+    expect(box.border, Border.all(color: const Color(0xFFE5E5E5)));
+    final balance = tester.widget<Text>(
+      find.byKey(const ValueKey('wallet-balance')),
+    );
+    expect(balance.style!.color, walletCardInk);
+    // The selected currency pill is black with white text.
+    final sek = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(const ValueKey('wallet-currency-SEK')),
+        matching: find.byType(Text),
+      ),
+    );
+    expect(sek.style!.color, Colors.white);
+    final button = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Add funds unavailable'),
+    );
+    const disabled = {WidgetState.disabled};
+    expect(
+      button.style!.backgroundColor!.resolve(disabled),
+      walletCardButtonGrey,
+    );
+    expect(button.style!.foregroundColor!.resolve(disabled), walletCardInk);
   });
 
   testWidgets('payments tab, pay-in-car setting ON', (tester) async {
