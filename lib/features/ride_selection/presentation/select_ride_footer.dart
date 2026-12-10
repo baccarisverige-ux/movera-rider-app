@@ -98,9 +98,9 @@ extension _SelectRideFooter on _SelectRideState {
                 ),
               ),
             ),
-          // Owner 2026-12-10 (mockup "UNFOLD"): the pay row, the Select
+          // Owner 2026-12-10 (UNFOLD final): the pay row, the Select
           // button and the schedule square unfold once when the sheet first
-          // shows (off unless [SelectRideEntryUnfold.enabled]).
+          // shows ([SelectRideEntryUnfold.enabled]).
           _EntryUnfold(
             key: const ValueKey('select-ride-entry-unfold'),
             builder: (context, s, animated) => Column(
@@ -123,220 +123,106 @@ extension _SelectRideFooter on _SelectRideState {
     );
   }
 
-  /// The pay row: first a small "● Personal" chip
-  /// (from 0.25 s), which morphs (1.45-2.05 s) into the full row.
+  /// The pay row slides up and fades in, 80 ms after the button starts.
   Widget _unfoldPayRow(double s, bool animated) {
     final row = _paymentButton();
     if (!animated || s >= _EntryUnfold.length) return row;
-    final appear = _unfoldPhase(s, 0.25, 0.5);
-    final morph = Curves.easeInOutCubic.transform(_unfoldPhase(s, 1.45, 2.05));
-    final rowIn = _unfoldPhase(s, 1.75, 2.05);
-    final chipOut = 1 - _unfoldPhase(s, 1.45, 1.65);
-    final business = _r5.business && AppScope.instance.flags.businessProfile;
-    final chip = Padding(
-      key: const ValueKey('select-ride-unfold-chip'),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: const BoxDecoration(
-              color: _v38Blue,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 7),
-          Text(
-            business
-                ? context.l10n.rideProfileBusiness
-                : context.l10n.rideProfilePersonal,
-            maxLines: 1,
-            style: _v38RowText(14, weight: FontWeight.w500),
-          ),
-        ],
-      ),
-    );
+    final t = Curves.easeOutCubic.transform(_unfoldPhase(s, 0.08, 0.38));
     return Opacity(
-      opacity: appear,
-      child: Transform.translate(
-        offset: Offset(0, 8 * (1 - Curves.easeOut.transform(appear))),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final widthStart = math.min(1.0, 124 / constraints.maxWidth);
-            return ClipRRect(
-              borderRadius: BorderRadius.circular(
-                16 * (1 - morph) + 14 * morph,
-              ),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: _v38ScheduleFill.withValues(alpha: 1 - morph),
-                ),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  widthFactor: widthStart + (1 - widthStart) * morph,
-                  heightFactor: 0.6 + 0.4 * morph,
-                  child: Stack(
-                    children: [
-                      Opacity(opacity: rowIn, child: row),
-                      Positioned.fill(
-                        child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Opacity(opacity: chipOut, child: chip),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ),
+      opacity: t,
+      child: Transform.translate(offset: Offset(0, 16 * (1 - t)), child: row),
     );
   }
 
-  /// The Select button: rises 80 pt as a 55 % black pill, springs to full
-  /// width, settles to radius 12; "Start your journey" then, at 2.3 s,
-  /// "Select [ride]" with one light sheen.
+  /// The Select button: "Select [ride]" from the start and tappable at
+  /// once. On entry it rises 40 pt and springs from 70 % to full width while
+  /// its corners go from pill to 12 (0.5 s). A press scales it to 0.97 with
+  /// a light haptic. A new chosen ride rolls its name in (0.25 s).
   Widget _unfoldBook(_RideOption? selected, double s, bool animated) {
-    final done = !animated || s >= _EntryUnfold.length;
     final label = selected == null
         ? context.l10n.noRidesAvailable
         : _selection.bookingMode.ctaLabel(rideNameFor(selected.name));
-    final style = _v38RowText(19, weight: FontWeight.w500, color: Colors.white);
-    final selectText = Text(
+    final text = Text(
       key: ValueKey('select-ride-book-text-${selected?.id ?? ''}'),
       label,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: style,
+      // Exact-v2 mockup: 19 pt Medium.
+      style: _v38RowText(19, weight: FontWeight.w500, color: Colors.white),
     );
-    if (!animated) {
-      return Material(
-        // CHOOSE-RIDE-REDESIGN 6: pure black.
-        color: _SelectRideState._cta,
-        // Exact-v2 mockup: 55 tall, radius 7 (x 16..322).
-        borderRadius: BorderRadius.circular(7),
-        child: InkWell(
-          key: const ValueKey('select-ride-book'),
-          onTap: _bookingInFlight ? null : _book,
-          borderRadius: BorderRadius.circular(7),
-          child: SizedBox(
-            height: 55,
-            // CHOOSE-RIDE-REDESIGN 6: the text follows the ride (at once:
-            // the button never reads grey).
-            child: Center(
-              child: _FadeOnChange(
-                fadeKey: selected?.id ?? '',
-                child: selectText,
-              ),
-            ),
-          ),
-        ),
-      );
-    }
     const height = 55.0;
-    final rise = Curves.easeOutCubic.transform(_unfoldPhase(s, 0, 0.45));
-    final shown = _unfoldPhase(s, 0, 0.2);
-    final widen = const _UnfoldSpring().transform(_unfoldPhase(s, 0.15, 0.7));
-    final settle = Curves.easeInOut.transform(_unfoldPhase(s, 0.7, 1.0));
-    final radius = height / 2 + (12 - height / 2) * settle;
-    final startIn = _unfoldPhase(s, 0.45, 0.75);
-    final out = Curves.easeIn.transform(_unfoldPhase(s, 2.3, 2.5));
-    final swapIn = Curves.easeOutCubic.transform(_unfoldPhase(s, 2.42, 2.75));
-    final sheen = _unfoldPhase(s, 2.45, 3.0);
-    return Opacity(
-      opacity: shown,
-      child: Transform.translate(
-        offset: Offset(0, 80 * (1 - rise)),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final full = constraints.maxWidth;
-            final width = full * (0.55 + 0.45 * widen);
-            final shape = BorderRadius.circular(radius);
-            return SizedBox(
-              height: height,
-              width: full,
-              child: Center(
-                child: OverflowBox(
-                  maxWidth: full * 1.1,
-                  child: SizedBox(
-                    width: width,
-                    height: height,
-                    child: Material(
-                      color: _SelectRideState._cta,
-                      borderRadius: shape,
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        key: const ValueKey('select-ride-book'),
-                        onTap: _bookingInFlight || !done ? null : _book,
-                        child: ClipRRect(
-                          borderRadius: shape,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              // "Start your journey", up and out at 2.3 s.
-                              if (out < 1)
-                                Center(
-                                  child: Opacity(
-                                    opacity: startIn * (1 - out),
-                                    child: Transform.translate(
-                                      offset: Offset(0, -height * 0.8 * out),
-                                      child: Text(
-                                        context.l10n.rideStartJourney,
-                                        key: const ValueKey(
-                                          'select-ride-book-start',
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: style,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              if (swapIn > 0)
-                                Center(
-                                  child: Opacity(
-                                    opacity: swapIn,
-                                    child: Transform.translate(
-                                      offset: Offset(
-                                        0,
-                                        height * 0.8 * (1 - swapIn),
-                                      ),
-                                      child: selectText,
-                                    ),
-                                  ),
-                                ),
-                              if (sheen > 0 && sheen < 1)
-                                IgnorePointer(
-                                  child: CustomPaint(
-                                    painter: _UnfoldSheen(sheen),
-                                  ),
-                                ),
-                            ],
-                          ),
+    // Owner 2026-12-10 (UNFOLD final): radius 12 (was 7) with the unfold.
+    final endRadius = animated ? 12.0 : 7.0;
+    final t = !animated || s >= _EntryUnfold.length ? 1.0 : s / 0.5;
+    final phase = t.clamp(0.0, 1.0);
+    final rise = Curves.easeOutCubic.transform(phase);
+    final widen = const _UnfoldSpring().transform(phase);
+    final radius =
+        height / 2 +
+        (endRadius - height / 2) * Curves.easeInOut.transform(phase);
+    final shape = BorderRadius.circular(radius);
+    final button = LayoutBuilder(
+      builder: (context, constraints) {
+        final full = constraints.maxWidth;
+        return SizedBox(
+          height: height,
+          width: full,
+          child: Center(
+            child: OverflowBox(
+              maxWidth: full * 1.1,
+              child: SizedBox(
+                width: full * (0.7 + 0.3 * widen),
+                height: height,
+                child: _PressScale(
+                  enabled: animated,
+                  child: Material(
+                    // CHOOSE-RIDE-REDESIGN 6: pure black.
+                    color: _SelectRideState._cta,
+                    borderRadius: shape,
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      key: const ValueKey('select-ride-book'),
+                      onTap: _bookingInFlight
+                          ? null
+                          : () {
+                              if (animated) HapticFeedback.lightImpact();
+                              _book();
+                            },
+                      // CHOOSE-RIDE-REDESIGN 6: the text follows the ride.
+                      child: Center(
+                        child: _RollOnChange(
+                          rollKey: selected?.id ?? '',
+                          enabled: animated,
+                          child: text,
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-            );
-          },
-        ),
+            ),
+          ),
+        );
+      },
+    );
+    if (phase >= 1) return button;
+    return Opacity(
+      opacity: _unfoldPhase(s, 0, 0.15),
+      child: Transform.translate(
+        offset: Offset(0, 40 * (1 - rise)),
+        child: button,
       ),
     );
   }
 
-  /// The schedule square pops in at 0.75 s (0.4 to 1, a slight overshoot).
+  /// The schedule square pops in at 0.3 s (0.4 to 1, a slight overshoot);
+  /// its radius stays 7.
   Widget _unfoldSchedule(double s, bool animated) {
     final square = _scheduleSquare(7);
     if (!animated || s >= _EntryUnfold.length) return square;
-    final pop = _unfoldPhase(s, 0.75, 1.15);
+    final pop = _unfoldPhase(s, 0.3, 0.6);
     return Opacity(
-      opacity: _unfoldPhase(s, 0.75, 0.9),
+      opacity: _unfoldPhase(s, 0.3, 0.4),
       child: Transform.scale(
         scale: 0.4 + 0.6 * Curves.easeOutBack.transform(pop),
         child: square,
@@ -459,7 +345,9 @@ extension _SelectRideFooter on _SelectRideState {
 }
 
 /// CHOOSE-RIDE-REDESIGN 6: the Select text follows the chosen ride
-/// ([fadeKey]); one text in the tree at a time. Owner (after TestFlight
+/// ([fadeKey]); one text in the tree at a time. Kept (Rule 21): replaced by
+/// [_RollOnChange] (owner 2026-12-10).
+// ignore: unused_element Owner (after TestFlight
 /// 92): no fade any more, so the button never reads grey.
 class _FadeOnChange extends StatefulWidget {
   const _FadeOnChange({required this.fadeKey, required this.child});
@@ -505,14 +393,14 @@ class _FadeOnChangeState extends State<_FadeOnChange>
   );
 }
 
-/// Owner 2026-12-10 (mockup "UNFOLD", video for approval): the footer's
-/// one-time entry animation. Off by default: the app and its tests show the
-/// footer at once, as before.
+/// Owner 2026-12-10 (UNFOLD final, "Simple & classy"): the footer's entry
+/// animation (once, under 1 s), the Select name roll and the press scale.
 class SelectRideEntryUnfold {
   SelectRideEntryUnfold._();
 
-  /// Turns the entry animation on (the video turns it on).
-  static bool enabled = false;
+  /// On (owner 2026-12-10). Off gives the footer as before (radius 7, no
+  /// movement).
+  static bool enabled = true;
 }
 
 /// Where [s] (seconds) is between [from] and [to], from 0 to 1.
@@ -525,7 +413,7 @@ class _EntryUnfold extends StatefulWidget {
   const _EntryUnfold({super.key, required this.builder});
 
   /// The whole unfold, in seconds.
-  static const double length = 3.0;
+  static const double length = 0.7;
 
   /// Builds the footer at [seconds] into the unfold; [animated] is false
   /// when the unfold is off (the footer as before).
@@ -540,7 +428,7 @@ class _EntryUnfoldState extends State<_EntryUnfold>
     with SingleTickerProviderStateMixin {
   late final AnimationController _clock = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 3000),
+    duration: const Duration(milliseconds: 700),
   );
   final bool _animated = SelectRideEntryUnfold.enabled;
   bool _started = false;
@@ -581,31 +469,117 @@ class _UnfoldSpring extends Curve {
       1 - math.exp(-8 * t) * math.cos(8 * t) * (1 - t);
 }
 
-/// One soft light band across the Select button.
-class _UnfoldSheen extends CustomPainter {
-  _UnfoldSheen(this.progress);
+/// Owner 2026-12-10: when the chosen ride changes, the Select name rolls:
+/// the old text slides up and fades, the new one slides in from below
+/// (0.25 s). Off, or with reduce motion, the new text shows at once.
+class _RollOnChange extends StatefulWidget {
+  const _RollOnChange({
+    required this.rollKey,
+    required this.enabled,
+    required this.child,
+  });
 
-  final double progress;
+  final String rollKey;
+  final bool enabled;
+  final Widget child;
+
+  static const Duration duration = Duration(milliseconds: 250);
 
   @override
-  void paint(Canvas canvas, Size size) {
-    const band = 70.0;
-    final x = -band + (size.width + 2 * band) * progress;
-    final rect = Rect.fromLTWH(x - band / 2, 0, band, size.height);
-    canvas.save();
-    canvas.translate(x, size.height / 2);
-    canvas.skew(-0.35, 0);
-    canvas.translate(-x, -size.height / 2);
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = const LinearGradient(
-          colors: [Color(0x00FFFFFF), Color(0x40FFFFFF), Color(0x00FFFFFF)],
-        ).createShader(rect),
-    );
-    canvas.restore();
+  State<_RollOnChange> createState() => _RollOnChangeState();
+}
+
+class _RollOnChangeState extends State<_RollOnChange>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _roll = AnimationController(
+    vsync: this,
+    duration: _RollOnChange.duration,
+    value: 1,
+  );
+  Widget? _old;
+
+  @override
+  void didUpdateWidget(_RollOnChange oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.rollKey == widget.rollKey) return;
+    if (!widget.enabled || MediaQuery.disableAnimationsOf(context)) {
+      _old = null;
+      _roll.value = 1;
+      return;
+    }
+    _old = oldWidget.child;
+    _roll.forward(from: 0).whenComplete(() {
+      if (mounted) setState(() => _old = null);
+    });
   }
 
   @override
-  bool shouldRepaint(_UnfoldSheen old) => old.progress != progress;
+  void dispose() {
+    _roll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    child: AnimatedBuilder(
+      animation: _roll,
+      builder: (context, _) {
+        final t = Curves.easeOutCubic.transform(_roll.value);
+        final old = _old;
+        if (old == null || t >= 1) return widget.child;
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            FractionalTranslation(
+              translation: Offset(0, -t),
+              child: Opacity(opacity: 1 - t, child: old),
+            ),
+            FractionalTranslation(
+              translation: Offset(0, 1 - t),
+              child: Opacity(opacity: t, child: widget.child),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+/// Owner 2026-12-10: a press scales the Select button to 0.97, then back.
+/// Off, or with reduce motion, no movement.
+class _PressScale extends StatefulWidget {
+  const _PressScale({required this.enabled, required this.child});
+
+  final bool enabled;
+  final Widget child;
+
+  @override
+  State<_PressScale> createState() => _PressScaleState();
+}
+
+class _PressScaleState extends State<_PressScale> {
+  bool _down = false;
+
+  void _set(bool down) {
+    if (_down != down) setState(() => _down = down);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.enabled || MediaQuery.disableAnimationsOf(context)) {
+      return widget.child;
+    }
+    return Listener(
+      onPointerDown: (_) => _set(true),
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: AnimatedScale(
+        key: const ValueKey('select-ride-book-press'),
+        scale: _down ? 0.97 : 1,
+        duration: const Duration(milliseconds: 110),
+        curve: Curves.easeOut,
+        child: widget.child,
+      ),
+    );
+  }
 }

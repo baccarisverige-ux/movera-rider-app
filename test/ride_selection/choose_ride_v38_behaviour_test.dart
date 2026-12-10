@@ -87,7 +87,8 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(tile('wheelchair'));
-    await v38Frames(tester, 3);
+    // Owner 2026-12-10: the Select name rolls in (0.25 s) before it reads.
+    await v38Frames(tester, 6);
     expect(chosen(tester, 'wheelchair'), isTrue);
     final label = bookLabel(tester);
     await v38JumpTo(tester, 'low');

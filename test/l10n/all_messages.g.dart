@@ -1429,7 +1429,6 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rideSortDelivery': l.rideSortDelivery,
   'rideSortRecommended': l.rideSortRecommended,
   'rideSortFastest': l.rideSortFastest,
-  'rideStartJourney': l.rideStartJourney,
   'payInCarSubline': l.payInCarSubline,
   'rideProfilePersonal': l.rideProfilePersonal,
   'rideProfileBusiness': l.rideProfileBusiness,
@@ -5206,8 +5205,6 @@ class _Exhaustive implements AppLocalizations {
   String get rideSortRecommended => '';
   @override
   String get rideSortFastest => '';
-  @override
-  String get rideStartJourney => '';
   @override
   String get payInCarSubline => '';
   @override

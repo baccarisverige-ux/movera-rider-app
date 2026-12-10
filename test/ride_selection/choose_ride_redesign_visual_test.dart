@@ -1055,10 +1055,23 @@ void main() {
           .first,
     );
     await tester.pump();
-    final fade = tester.widget<FadeTransition>(
-      find.byKey(const ValueKey('select-ride-book-fade')),
+    // Owner 2026-12-10: the name roll does not move with reduce motion:
+    // only the new text, at once, and no press scale.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('select-ride-book')),
+        matching: find.byType(Text),
+      ),
+      findsOneWidget,
     );
-    expect(fade.opacity.value, 1);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('select-ride-book')),
+        matching: find.byType(FractionalTranslation),
+      ),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('select-ride-book-press')), findsNothing);
     // The top bar does not slide.
     expect(
       find.descendant(
