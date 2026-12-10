@@ -116,7 +116,12 @@ class ServerReceipt {
       if (client.contractWire) {
         try {
           served = await client.get(client.tripPath(tripId, 'receipt'));
-        } catch (_) {}
+        } catch (error) {
+          AppLog.warning(
+            'ride.receipt.demo_not_read',
+            extra: {'rideId': tripId, 'error': '$error'},
+          );
+        }
       }
       return tryParse(CombinedDemo.receipt(tripId, served));
     }
