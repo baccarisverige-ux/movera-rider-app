@@ -40,8 +40,16 @@ void main() {
     await tester.fling(handle, const Offset(0, 300), 1500);
     await v38Frames(tester, 20);
     final low = v38LowFit(tester);
-    expect(low.cardBottom, lessThanOrEqualTo(low.footerTop + 0.5));
-    expect(low.footerTop - low.cardBottom, lessThan(20));
+    // Owner after TestFlight 92 (sheet_close_pins_selected_on_pay_line):
+    // the frame sits right on the pay row, the footer's top strip clear
+    // (was: up to 20 pt above the footer's top).
+    final payTop = tester.getRect(find.byKey(kPay)).top;
+    expect(low.cardBottom, closeTo(payTop, 0.5));
+    expect(v38FooterTopAlpha(tester), 0);
+    expect(
+      find.byKey(const ValueKey('select-ride-book')).hitTestable(),
+      findsOneWidget,
+    );
     // Open again: the list starts at its top.
     await tester.tap(handle);
     await v38Frames(tester, 20);

@@ -98,8 +98,11 @@ void main() {
     await v38JumpTo(t, 'low');
     final before = v38LowFit(t);
     // Exact-v2 mockup (owner after TestFlight 92): 15 pt above the footer
-    // (was 12).
-    expect(before.cardBottom + 15, closeTo(before.footerTop, 0.5));
+    // (was 12). Owner after TestFlight 92 (sheet_close_pins_selected_on_
+    // pay_line): on the pay row, 8 under the footer's clear top (was 15
+    // above it).
+    double payTop() => t.getRect(find.byKey(kPay)).top;
+    expect(before.cardBottom, closeTo(payTop(), 0.5));
     final lowBefore = v38SheetPixels(t);
     final quote = await t.runAsync(
       () => V38DemoQuotes(
@@ -110,9 +113,9 @@ void main() {
     await v38Frames(t, 10);
     final after = v38LowFit(t);
     expect(
-      after.cardBottom + 15,
-      closeTo(after.footerTop, 0.5),
-      reason: 'the chosen card still sits 15 pt above the footer',
+      after.cardBottom,
+      closeTo(payTop(), 0.5),
+      reason: 'the chosen card still sits on the pay row',
     );
     expect(
       v38SheetPixels(t),

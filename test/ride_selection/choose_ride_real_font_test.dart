@@ -63,7 +63,11 @@ void _expectNameWhole(WidgetTester tester, String id, String name) {
 /// times ("12:59 · 6 min") hold in every time zone and on every day.
 void _pinClock() {
   final now = DateTime.now();
-  final target = DateTime(now.year, now.month, now.day, 12, 33, 10);
+  var target = DateTime(now.year, now.month, now.day, 12, 33, 10);
+  // Never a server clock ahead of the phone: before 12:33 local the quotes
+  // (which expire 5 min after the phone's now) read as expired by the
+  // server clock and the rows show no price; use yesterday's 12:33.
+  if (target.isAfter(now)) target = target.subtract(const Duration(days: 1));
   ServerClock.observeDateHeader(
     HttpDate.format(target.toUtc()),
     receivedAt: now,

@@ -243,8 +243,9 @@ void main() {
     );
     // Middle stop: the chosen ride's badge, the low row is off.
     // Exact-v2 mockup (owner after TestFlight 92): the frame-edge badge is
-    // 15 pt tall (was 20).
-    expect(badgeHeight(), RideBadge.edgeHeight);
+    // 15 pt tall (was 20). Owner after TestFlight 92: the badge is the
+    // chosen frame's last line, a 20 pt pill (was the 15 pt edge badge).
+    expect(badgeHeight(), RideBadge.height);
     expect(
       find.byKey(const ValueKey('select-ride-low-row-drag')),
       findsNothing,
@@ -257,7 +258,7 @@ void main() {
     await gesture.up();
     await settle(tester);
     // Full: the same badge, same size; the chosen ride's description is in.
-    expect(badgeHeight(), RideBadge.edgeHeight);
+    expect(badgeHeight(), RideBadge.height);
     expect(chosenNoteHeight(), greaterThan(10));
 
     final down = await dragSheet(tester, step: const Offset(0, 40), steps: 14);

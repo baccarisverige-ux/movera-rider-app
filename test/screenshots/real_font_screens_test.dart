@@ -30,10 +30,15 @@ void main() {
     testWidgets('real-font screenshot 402x874 $name', (tester) async {
       debugDisableShadows = false;
       final now = DateTime.now();
+      var pinned = DateTime(now.year, now.month, now.day, 12, 33, 10);
+      // Never a server clock ahead of the phone: before 12:33 local the
+      // quotes (which expire 5 min after the phone's now) read as expired by
+      // the server clock and the rows show no price; use yesterday's 12:33.
+      if (pinned.isAfter(now)) {
+        pinned = pinned.subtract(const Duration(days: 1));
+      }
       ServerClock.observeDateHeader(
-        HttpDate.format(
-          DateTime(now.year, now.month, now.day, 12, 33, 10).toUtc(),
-        ),
+        HttpDate.format(pinned.toUtc()),
         receivedAt: now,
       );
       addTearDown(ServerClock.reset);

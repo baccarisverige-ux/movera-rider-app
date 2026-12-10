@@ -271,8 +271,11 @@ void main() {
   // 39 "Choose a ride" title block) + 18 (list top) + 86 (the LOW card, no
   // description) + 15 + 142 (footer) = 322, middle = low + 205 (two rows
   // with their descriptions). Was 271 / low + 170.
+  // Owner after TestFlight 92: the LOW card sits on the pay row (- 8, was
+  // + 15) and carries the chosen ride's RECOMMENDED line (86 + 26 = 112):
+  // low = 61 + 18 + 112 - 8 + 142 = 325 (was 322); middle = low + 205.
   const snap = selectRideSnapDuration;
-  const lowSheet = 61.0 + 18 + 86 + 15 + 142;
+  const lowSheet = 61.0 + 18 + 112 - 8 + 142;
   const midSheet = lowSheet + 205;
   const screenH = 844.0;
   const pickupLL = GeoPoint(59.3326, 18.0649);

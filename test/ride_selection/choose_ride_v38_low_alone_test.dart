@@ -38,12 +38,17 @@ void main() {
       );
       expect(fade.opacity.value, closeTo(0, 1e-9));
       // The chosen card is fully inside the sheet, above the footer.
+      // Owner after TestFlight 92 (sheet_close_pins_selected_on_pay_line):
+      // its frame ends on the pay row (was: above the footer's top); the
+      // footer's top strip it overlaps is clear at LOW.
       final fit = v38LowFit(tester);
       final sheetTop = tester
           .getRect(find.byKey(const ValueKey('select-ride-sheet-handle')))
           .top;
       expect(tester.getRect(low).top, greaterThan(sheetTop));
-      expect(fit.cardBottom, lessThanOrEqualTo(fit.footerTop));
+      final payTop = tester.getRect(find.byKey(kPay)).top;
+      expect(fit.cardBottom, closeTo(payTop, 0.5));
+      expect(v38FooterTopAlpha(tester), 0);
       expect(offset, greaterThan(0));
       // CHOOSE-RIDE-REDESIGN R-5 (deliberate, was: the list kept its
       // offset): opening again shows the list from its top.

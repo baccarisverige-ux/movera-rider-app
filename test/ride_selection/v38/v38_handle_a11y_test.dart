@@ -144,8 +144,11 @@ void main() {
     // follow it; so the sheet stays on the (moved) MIDDLE stop instead of
     // keeping its pixels (was closeTo(px, 1)). Not toggled to FULL or LOW.
     expect(px, closeTo(stopPx(t, 'middle') - 26, 1));
-    expect(v38SheetPixels(t), closeTo(stopPx(t, 'middle'), 1),
-        reason: 'sheet not toggled');
+    expect(
+      v38SheetPixels(t),
+      closeTo(stopPx(t, 'middle'), 1),
+      reason: 'sheet not toggled',
+    );
     semantics.dispose();
     await v38Close(t);
   });

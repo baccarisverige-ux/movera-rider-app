@@ -30,9 +30,7 @@ void main() {
       final tag = '$name ${promo ? 'with' : 'without'} promo';
 
       testWidgets('LOW $tag: chosen card fully inside, its frame on the pay '
-          'row, not covered, badge line shown, description hidden', (
-        t,
-      ) async {
+          'row, not covered, badge line shown, description hidden', (t) async {
         await open(t, size, top, bottom, promo);
         await v38JumpTo(t, 'full');
         final fullHeight = t.getSize(v38Card('economy').first).height;
@@ -54,7 +52,10 @@ void main() {
         expect(r.bottom, closeTo(payTop, 0.5), reason: 'frame on the pay row');
         expect(v38FooterTopAlpha(t), 0, reason: 'nothing opaque over it');
         expect(find.byKey(kBook).hitTestable(), findsOneWidget);
-        expect(t.getRect(find.byKey(kBook)).bottom, lessThanOrEqualTo(size.height));
+        expect(
+          t.getRect(find.byKey(kBook)).bottom,
+          lessThanOrEqualTo(size.height),
+        );
         expect(
           r.top,
           greaterThanOrEqualTo(handleRowBottom - 0.5),
