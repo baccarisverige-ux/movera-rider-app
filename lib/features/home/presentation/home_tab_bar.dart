@@ -44,8 +44,9 @@ extension _HomeTabBar on _HomeState {
     _tabBarCacheKey = key;
     final entries = <LiquidGlassNavEntry>[
       LiquidGlassNavEntry(
-        iconAsset: AppAssets.solarHome,
-        selectedIconAsset: AppAssets.solarHomeSelected,
+        // TAB-BAR-ICONS mockup: a thin outline house.
+        iconAsset: AppAssets.navHomeOutline,
+        selectedIconAsset: AppAssets.navHomeOutline,
         label: context.l10n.navHome,
         onTap: () => _selectTab(HomeTabs.home),
       ),
@@ -64,8 +65,10 @@ extension _HomeTabBar on _HomeState {
         onTap: () => _selectTab(HomeTabs.activity),
       ),
       LiquidGlassNavEntry(
-        iconAsset: AppAssets.navAccountBlue,
-        tintIcon: false,
+        // TAB-BAR-ICONS mockup: a thin outline person, grey until chosen
+        // (was the always-blue filled circle).
+        iconAsset: AppAssets.navAccountOutline,
+        selectedIconAsset: AppAssets.navAccountOutline,
         label: context.l10n.navAccount,
         onTap: () => _selectTab(HomeTabs.account),
       ),

@@ -53,6 +53,13 @@ class AppAssets {
   /// Owner 2026-12-06: the tab bar's Account icon, a filled blue person in a
   /// light blue circle like WhatsApp "You" (the one blue exception).
   static const String navAccountBlue = 'assets/icons/nav_account_blue.svg';
+
+  /// TAB-BAR-ICONS mockup (owner 2026-12-10, payment-owner-ai-ref.png):
+  /// Home and Account as thin outlines, tinted like the other tabs (only
+  /// the selected tab coloured). The solar/blue ones are kept (Rule 21).
+  static const String navHomeOutline = 'assets/icons/nav_home_outline.svg';
+  static const String navAccountOutline =
+      'assets/icons/nav_account_outline.svg';
   static const String solarFamily = 'assets/icons/solar_family.svg';
   static const String solarGym = 'assets/icons/solar_gym.svg';
   static const String solarMall = 'assets/icons/solar_mall.svg';
