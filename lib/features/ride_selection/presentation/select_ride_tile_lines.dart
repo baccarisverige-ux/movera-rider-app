@@ -310,7 +310,11 @@ extension _SelectRideTileLines on _SelectRideState {
                             key: const ValueKey('select-ride-pay-subline'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: _v38RowText(15, color: _v38Grey, height: 1.2),
+                            style: _v38RowText(
+                              15,
+                              color: _v38Grey,
+                              height: 1.2,
+                            ),
                           );
                         },
                       ),
