@@ -837,7 +837,8 @@ void main() {
       );
       expect(text.data, 'Choose a ride');
       // Exact-v2 mockup (owner after TestFlight 92): 19 pt (was 15).
-      expect(text.style!.fontSize, 19);
+      // Owner 2026-12-10 (sheet top D, Uber-like): 16 pt (was 19).
+      expect(text.style!.fontSize, 16);
       expect(text.style!.fontWeight, FontWeight.w600);
       final rect = tester.getRect(
         find.descendant(of: title, matching: find.byType(Text)),

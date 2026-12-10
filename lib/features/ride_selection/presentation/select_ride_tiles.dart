@@ -280,10 +280,8 @@ extension _SelectRideTiles on _SelectRideState {
     key: const ValueKey('select-ride-small-title'),
     height: _v38TitleBlock,
     alignment: Alignment.center,
-    padding: const EdgeInsets.only(bottom: 8),
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: _v38Divider)),
-    ),
+    // Owner 2026-12-10 (sheet top D, Uber-like): tight, no line under it.
+    padding: const EdgeInsets.only(bottom: 2),
     // Large text: the title shrinks to its fixed block, never clipped.
     child: FittedBox(
       fit: BoxFit.scaleDown,
@@ -292,7 +290,7 @@ extension _SelectRideTiles on _SelectRideState {
         maxLines: 1,
         softWrap: false,
         textAlign: TextAlign.center,
-        style: _v38RowText(19, weight: FontWeight.w600, height: 1.2),
+        style: _v38RowText(16, weight: FontWeight.w600, height: 1.2),
       ),
     ),
   );

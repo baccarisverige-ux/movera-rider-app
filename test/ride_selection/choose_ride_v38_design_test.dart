@@ -86,7 +86,9 @@ void main() {
   // again (was 112).
   // Owner final-set-v2.png: the LOW card has 3.3 pt more at its foot (89.3,
   // was 86) and MIDDLE is LOW + 2 x 101 + 25 = LOW + 227 (was + 205).
-  testWidgets('MIDDLE is LOW + 227 at 402x874 (61 pt fixed header; 89.3 pt '
+  // Owner 2026-12-10 (sheet top D): the fixed header is 42 (16 handle row
+  // + 26 title block, no line) and the list 10 under it (was 61 and 18).
+  testWidgets('MIDDLE is LOW + 227 at 402x874 (42 pt fixed header; 89.3 pt '
       'LOW card, no badge line)', (tester) async {
     await pumpV38(tester);
     await v38JumpTo(tester, 'low');
@@ -94,7 +96,7 @@ void main() {
     // Owner (final): the chosen row in the list is the LOW card.
     final lowCard = tester.getRect(v38ListTile('economy')).height;
     expect(lowCard, closeTo(86 + 3.3, 0.5), reason: 'no description, badge');
-    expect(low, closeTo(22 + 39 + 18 + lowCard - 8 + 142 + 34, 0.5));
+    expect(low, closeTo(16 + 26 + 10 + lowCard - 8 + 142 + 34, 0.5));
     expect(
       v38Sheet(tester).snapSizes!.first * 874,
       closeTo(low + 2 * 101 + 25, 0.5),

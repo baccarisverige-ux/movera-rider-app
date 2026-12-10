@@ -109,8 +109,11 @@ const double _v38SmallTitleHeight = 19;
 /// Exact-v2 mockup: the sheet's fixed header is the grabber row (22) and
 /// the "Choose a ride" title block (38 + the 1 pt line): the line lies 60
 /// under the sheet's top; the list starts 18 under it.
-const double _v38TitleBlock = 39;
-const double _v38ListTop = 18;
+// Owner 2026-12-10 (sheet-top options, picked D, Uber-like): the title
+// block 26 (was 39) with no line, the list 10 under it (was 18); with the
+// 16 pt handle row the fixed header is 42 (was 61).
+const double _v38TitleBlock = 26;
+const double _v38ListTop = 10;
 
 /// Exact-v2 mockup: the footer's room above the pay row (its 1 pt line
 /// drawn over 8 pt of white), gone at LOW where the chosen card sits on the
