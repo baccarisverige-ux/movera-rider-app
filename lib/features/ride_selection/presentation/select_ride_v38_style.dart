@@ -156,4 +156,6 @@ TextStyle _v38RowText(
 // Owner-approved final-set-v2.png (measured at 3 px/pt): the name's "M"
 // is 14.0 pt tall and the price's digits 13.7: Inter 19 (was 18.3 from the
 // earlier Uber cap-height note).
-const double _v38NameSize = 19;
+// Owner 2026-12-10 (size options 19/17/16/15, big prices and long names):
+// 16 pt for the name and the price; the 26 pt line box stays.
+const double _v38NameSize = 16;

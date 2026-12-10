@@ -477,9 +477,10 @@ void main() {
         // Owner 2026-12-10: name and price Inter 18.3 Medium (cap height
         // 13.3); was 18 (price Regular, name Medium).
         // Owner final-set-v2.png: Inter 19 Medium (was 18.3).
+        // Owner 2026-12-10 (size options): 16 pt (was 19).
         expect(roll.style.fontWeight, FontWeight.w500);
         expect(roll.style.color, const Color(0xFF000000));
-        expect(roll.style.fontSize, 19);
+        expect(roll.style.fontSize, 16);
         // The tile height is fixed: the line box stays 26 pt.
         expect(roll.style.fontSize! * roll.style.height!, closeTo(26, 0.01));
         final name = tester.widget<Text>(
@@ -490,7 +491,7 @@ void main() {
               )
               .first,
         );
-        expect(name.style!.fontSize, 19);
+        expect(name.style!.fontSize, 16);
         expect(name.style!.fontWeight, FontWeight.w500);
         expect(name.style!.color, const Color(0xFF000000));
         expect(name.style!.fontSize! * name.style!.height!, closeTo(26, 0.01));
