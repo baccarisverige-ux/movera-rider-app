@@ -573,15 +573,16 @@ extension _SelectRideTiles on _SelectRideState {
     // price 21 pt Bold; the line box stays 23 pt so the tile height is fixed.
     // Exact-v2 mockup (owner after TestFlight 92): name 18 Medium, price
     // 18 Regular, both black, on a 22 pt line.
+    // Owner 2026-12-10 (weight options): name and price Roboto SemiBold.
     final titleStyle = _v38RideText(
       _v38NameSize,
-      weight: FontWeight.w500,
+      weight: FontWeight.w600,
       height: _v38LineBox / _v38NameSize,
     );
     final priceStyle = _v38RideText(
       _v38NameSize,
       // Owner (Uber reference): w500 like the name.
-      weight: FontWeight.w500,
+      weight: FontWeight.w600,
       color: _v38Price,
       height: _v38LineBox / _v38NameSize,
     );

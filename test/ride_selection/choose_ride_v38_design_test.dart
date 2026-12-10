@@ -133,7 +133,7 @@ void main() {
     // Owner final-set-v2.png: 19 Medium (was 18.3).
     // Owner 2026-12-10 (size options): 16 Medium (was 19).
     expect(title.style!.fontSize, 16);
-    expect(title.style!.fontWeight, FontWeight.w500);
+    expect(title.style!.fontWeight, FontWeight.w600);
     final note = tester.widget<Text>(
       find.byKey(const ValueKey('select-ride-note-economy')).first,
     );
