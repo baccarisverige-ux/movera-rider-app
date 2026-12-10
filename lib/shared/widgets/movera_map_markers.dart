@@ -631,9 +631,11 @@ extension RouteTimeCard on RouteTimeMarker {
       // Inter, as the sheet; wait until it is loaded so the first card is
       // not drawn in a fallback font.
       // Best effort: no network (or tests) draw in what is loaded.
-      try {
-        await GoogleFonts.pendingFonts([GoogleFonts.inter()]);
-      } catch (_) {}
+      if (GoogleFonts.config.allowRuntimeFetching) {
+        try {
+          await GoogleFonts.pendingFonts([GoogleFonts.inter()]);
+        } catch (_) {}
+      }
       const scale = 3.0;
       final color = pickup
           ? RiderRouteStyle.pickup

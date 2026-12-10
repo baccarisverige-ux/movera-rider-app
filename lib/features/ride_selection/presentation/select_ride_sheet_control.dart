@@ -773,6 +773,10 @@ class _SelectRideR5 {
 
   /// The stop the chosen ride was last brought into view at.
   double? viewStop;
+
+  /// The Personal / Business choice (shared with Wallet & Payments).
+  bool business = false;
+  bool profileLoaded = false;
   String? selectedId;
   ScrollController? scroll;
 }

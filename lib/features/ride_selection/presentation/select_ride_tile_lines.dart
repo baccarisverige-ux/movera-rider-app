@@ -193,74 +193,105 @@ extension _SelectRideTileLines on _SelectRideState {
   /// (14 pt regular black). Tap keeps today's action (the pay sheet).
   Widget _payInCarRowC() {
     final l10n = context.l10n;
-    // Exact-v2 mockup: a light blue card, 63 tall, radius 13, the switch
-    // 12 in; "Pay in car" 17, the sub-line 15 grey.
-    return Material(
-      color: _v38PayTint,
-      borderRadius: BorderRadius.circular(13),
-      child: InkWell(
-        key: const ValueKey('select-ride-payment'),
-        // rider-u189: Set pickup changes the method of a booking under way.
-        onTap: _bookingInFlight ? null : _showPaymentPicker,
+    final r5 = _r5;
+    if (!r5.profileLoaded) {
+      r5.profileLoaded = true;
+      unawaited(
+        RideProfileChoice.load().then((business) {
+          if (!mounted || r5.business == business) return;
+          // ignore: invalid_use_of_protected_member
+          setState(() => r5.business = business);
+        }),
+      );
+    }
+    final showBusiness = AppScope.instance.flags.businessProfile;
+    final business = showBusiness && r5.business;
+    // Exact-v2 mockup: a card 63 tall, radius 13, the switch 12 in; "Pay
+    // in car" 17, the sub-line 15 grey. Owner (pay row C): light blue ONLY
+    // for Business; Personal is a very light grey card.
+    return AnimatedContainer(
+      key: const ValueKey('select-ride-pay-card'),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : RideProfileSwitch.glide,
+      decoration: BoxDecoration(
+        color: business ? _v38PayTint : _v38PayPersonal,
         borderRadius: BorderRadius.circular(13),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 63),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(
-              children: [
-                const SizedBox(width: 12),
-                RideProfileSwitch(
-                  business: false,
-                  showBusiness: AppScope.instance.flags.businessProfile,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.rideProfilePersonal,
-                        key: const ValueKey('select-ride-pay-profile'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _v38RowText(
-                          12,
-                          weight: FontWeight.w500,
-                          color: _v38Blue,
-                          height: 1.2,
-                        ),
-                      ),
-                      Text(
-                        paymentNameFor('cash', l10n.payCash),
-                        key: const ValueKey('select-ride-pay-name'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _v38RowText(
-                          17,
-                          weight: FontWeight.w400,
-                          height: 1.2,
-                        ),
-                      ),
-                      Text(
-                        // Q4 owner wording (sv/fr to confirm).
-                        l10n.payInCarSubline,
-                        key: const ValueKey('select-ride-pay-subline'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _v38RowText(15, color: _v38Grey, height: 1.2),
-                      ),
-                    ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(13),
+        child: InkWell(
+          key: const ValueKey('select-ride-payment'),
+          // rider-u189: Set pickup changes the method of a booking under way.
+          onTap: _bookingInFlight ? null : _showPaymentPicker,
+          borderRadius: BorderRadius.circular(13),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 63),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  const SizedBox(width: 12),
+                  RideProfileSwitch(
+                    business: business,
+                    showBusiness: showBusiness,
+                    onChanged: (value) {
+                      // ignore: invalid_use_of_protected_member
+                      setState(() => r5.business = value);
+                      unawaited(RideProfileChoice.save(value));
+                    },
                   ),
-                ),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: _SelectRideState._ink,
-                  size: 22,
-                ),
-                const SizedBox(width: 12),
-              ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          business
+                              ? l10n.rideProfileBusiness
+                              : l10n.rideProfilePersonal,
+                          key: const ValueKey('select-ride-pay-profile'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _v38RowText(
+                            12,
+                            weight: FontWeight.w500,
+                            color: _v38Blue,
+                            height: 1.2,
+                          ),
+                        ),
+                        Text(
+                          paymentNameFor('cash', l10n.payCash),
+                          key: const ValueKey('select-ride-pay-name'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _v38RowText(
+                            17,
+                            weight: FontWeight.w400,
+                            height: 1.2,
+                          ),
+                        ),
+                        Text(
+                          // Q4 owner wording (sv/fr to confirm).
+                          l10n.payInCarSubline,
+                          key: const ValueKey('select-ride-pay-subline'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _v38RowText(15, color: _v38Grey, height: 1.2),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: _SelectRideState._ink,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 12),
+                ],
+              ),
             ),
           ),
         ),

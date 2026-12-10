@@ -521,7 +521,8 @@ extension _SelectRideTiles on _SelectRideState {
     );
     final priceStyle = _v38RowText(
       _v38NameSize,
-      weight: FontWeight.w400,
+      // Owner (Uber reference): w500 like the name.
+      weight: FontWeight.w500,
       color: _v38Price,
       height: _v38LineBox / _v38NameSize,
     );
@@ -644,8 +645,19 @@ extension _SelectRideTiles on _SelectRideState {
         // owner's note): the chosen ride's badge is a black pill on the LAST
         // line inside the frame, under the description when it shows (FULL),
         // else under the time line; the frame grows to hold it (LOW too).
+        // Owner: only at FULL (fades in with [detail]; LOW and MIDDLE keep
+        // the frame's normal height).
         if (selected)
-          if (_badgeOf(ride) case final badge?) _badgeLine(ride, badge),
+          if (_badgeOf(ride) case final badge?)
+            SizeTransition(
+              key: ValueKey('select-ride-badge-reveal-${ride.id}'),
+              sizeFactor: detail,
+              alignment: AlignmentDirectional.topStart,
+              child: FadeTransition(
+                opacity: detail,
+                child: _badgeLine(ride, badge),
+              ),
+            ),
         // CHOOSE-RIDE-REDESIGN 4: the old grey tag row is gone; the badge
         // shows only on the chosen ride (frame edge or before the
         // description), never under the price.
@@ -823,9 +835,10 @@ extension _SelectRideTiles on _SelectRideState {
     );
   }
 
-  /// A ride with no time (TestFlight 92, owner: never a lone "min" or a
-  /// circle with no number): the label only, the admin's Busy text when
-  /// [busy], else "Finding time"; screen readers hear the same words.
+  /// A ride with no time (owner, after TestFlight 92, approved mockup
+  /// top-bar-grey-full-screen.png): the turning circle, then "min"; no
+  /// "Busy" word on this screen. Screen readers hear the admin Busy text
+  /// when [busy], else "Finding time".
   Widget _noTimeMinutes(_RideOption ride, {required bool busy}) {
     final label = busy
         ? (_zoneConfig?.busyLabel.textIn(
@@ -833,22 +846,41 @@ extension _SelectRideTiles on _SelectRideState {
               ) ??
               context.l10n.busyCategoryPill)
         : context.l10n.rideTimeFinding;
+    final style = _v38RowText(
+      16,
+      weight: FontWeight.w400,
+      color: _v38Grey,
+      height: _v38LineBox / 16,
+    );
     return Semantics(
       key: ValueKey('select-ride-no-time-label-${ride.id}'),
       label: label,
       excludeSemantics: true,
-      child: Text(
-        label,
+      child: Row(
         key: ValueKey('select-ride-no-time-${ride.id}'),
-        maxLines: 1,
-        softWrap: false,
-        // Line 2's 16 pt on its 22 pt line, grey: no time yet.
-        style: _v38RowText(
-          16,
-          weight: FontWeight.w400,
-          color: _v38Grey,
-          height: _v38LineBox / 16,
-        ),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: SizedBox(
+              width: 11,
+              height: 11,
+              child: CircularProgressIndicator(
+                key: ValueKey('select-ride-no-time-spinner-${ride.id}'),
+                strokeWidth: 1.8,
+                color: _v38Grey,
+                backgroundColor: const Color(0xFFC7C7CC),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Text(
+            context.l10n.durMin('').trim(),
+            maxLines: 1,
+            softWrap: false,
+            style: style,
+          ),
+        ],
       ),
     );
   }
@@ -946,4 +978,5 @@ const double _seatsIconRoom = 20;
 const double _v38LineBox = 26;
 
 /// Exact-v2 mockup: the built-in RECOMMENDED / FASTER badge's fill.
-const Color _v38BuiltInBadge = Color(0xFF111111);
+// Owner (Uber "Item delivery" tag): light grey with dark text (was black).
+const Color _v38BuiltInBadge = Color(0xFFE8E8EA);

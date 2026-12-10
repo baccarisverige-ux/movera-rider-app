@@ -128,6 +128,9 @@ const Color _v38ScheduleFill = Color(0xFFF2F2F2);
 
 /// Exact-v2 mockup: the pay row's light blue card.
 const Color _v38PayTint = Color(0xFFEEF2FC);
+
+/// Owner (pay row C): Personal's card, very light grey (no blue).
+const Color _v38PayPersonal = Color(0xFFF6F6F7);
 // Exact-v2: 22 pt in a 55 x 55 square.
 const double _v38ScheduleIcon = 22;
 
@@ -148,4 +151,7 @@ TextStyle _v38RowText(
 
 /// Exact-v2 mockup (owner, after TestFlight 92): the ride name 18 Medium
 /// and the price 18 Regular, both black (was 21 Bold).
-const double _v38NameSize = 18;
+// Owner (Uber reference): the name's and price's cap height is 13.3 pt
+// (±0.2) at 402 pt. Inter's capitals are 0.728 em, so 18.3 (cap 13.32;
+// 19 would be 13.8, 18 is 13.1).
+const double _v38NameSize = 18.3;
