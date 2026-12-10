@@ -917,7 +917,7 @@ class _SelectRideR5 {
   /// notifies only when it changes, so above MIDDLE no row rebuilds.
   final ValueNotifier<double> foot = ValueNotifier(0);
 
-  /// Owner 2026-12-10: the HIGH chips' choice (Delivery / Recommended /
+  /// Owner 2026-12-10: the HIGH chips' choice (Recommended / Delivery /
   /// Fastest).
   _RideSort sort = _RideSort.recommended;
 
