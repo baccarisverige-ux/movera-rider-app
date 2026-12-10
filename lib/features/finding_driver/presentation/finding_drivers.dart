@@ -41,6 +41,7 @@ import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/app/router/home_history_observer.dart';
 import 'package:movera_rider/app/router/ride_navigator.dart';
 import 'package:movera_rider/features/booking/application/booking_controller.dart';
+import 'package:movera_rider/core/maps/car_motion.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/core/maps/map_camera_motion.dart';
 import 'package:movera_rider/core/maps/camera_tilt.dart';
@@ -57,7 +58,6 @@ import 'package:movera_rider/features/ride_booking/application/ride_restore_coor
 import 'package:movera_rider/features/ride_complete/presentation/ride_completed.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/api/rider_error_kind.dart';
-import 'package:movera_rider/features/finding_driver/domain/nearby_vehicle.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_ride_sheet.dart';
 import 'package:movera_rider/features/finding_driver/presentation/ride_details_sheet.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
@@ -278,6 +278,17 @@ class _FindingDriversState extends State<FindingDrivers>
   /// threshold mid-drag rebuilds only the chevron, never the screen.
   final ValueNotifier<bool> _sheetExpanded = ValueNotifier<bool>(false);
   int _nearbyPaintKey = 0;
+
+  /// Owner 2026-12-10 (map cars): the nearby cars move like real cars
+  /// ([CarTrack]) between the search's answers.
+  final Map<String, CarTrack> _searchCars = <String, CarTrack>{};
+
+  /// Seconds of car motion, advanced by the ticker (33 ms a tick), so the
+  /// motion follows the test clock too.
+  double _searchCarTime = 0;
+  MeterFrame? _searchCarFrame;
+  Timer? _searchCarTicker;
+  double? _searchCarLastFeed;
   final SheetController _sheetController = SheetController();
 
   /// job-rider-sheet-drag: the 1 s search tick bumps this; only the panel
@@ -454,6 +465,7 @@ class _FindingDriversState extends State<FindingDrivers>
         );
         if (nearbyKey != _nearbyPaintKey) {
           _nearbyPaintKey = nearbyKey;
+          _feedSearchCars();
           _loadMapBits();
           _mapBits.value++;
         }
@@ -1057,6 +1069,7 @@ class _FindingDriversState extends State<FindingDrivers>
 
   @override
   void dispose() {
+    _searchCarTicker?.cancel();
     _pulseTimer?.cancel();
     _popupTimer?.cancel();
     _routeFitTimer?.cancel();
