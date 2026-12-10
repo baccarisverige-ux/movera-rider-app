@@ -873,11 +873,15 @@ extension _SelectRideTiles on _SelectRideState {
               ),
             ),
             const SizedBox(width: 1),
-            Text(
-              '${ride.seats}',
-              key: ValueKey('select-ride-meta-seats-${ride.id}'),
-              maxLines: 1,
-              style: _v38SeatsStyle,
+            // Drawn as high as the name's letters (see [_seatDigitLift]).
+            Transform.translate(
+              offset: Offset(0, -_seatDigitLift * scale),
+              child: Text(
+                '${ride.seats}',
+                key: ValueKey('select-ride-meta-seats-${ride.id}'),
+                maxLines: 1,
+                style: _v38SeatsStyle,
+              ),
             ),
           ],
         ),
@@ -1064,6 +1068,11 @@ const double _seatIconInk = 342 / 512, _seatIconInkFoot = 85 / 512;
 /// letters as drawn.
 const double _seatIconLift = 0.69;
 
+/// The number (Roboto 10.1 on a 1.2 line) is drawn 0.3 pt under the computed
+/// baseline, the name 0.55 above it (8x render): lifted the difference so
+/// both stand on the same drawn baseline; layout (and row height) as is.
+const double _seatDigitLift = 0.85;
+
 /// The seat icon: its ink as tall as the name's x-height (16 pt: 12.7).
 const double _v38SeatIconSize = _v38NameSize * _rideXHeight / _seatIconInk;
 
@@ -1076,9 +1085,7 @@ TextStyle get _v38SeatsStyle => _v38RideText(
   _v38SeatsSize,
   weight: FontWeight.w500,
   color: _v38Number,
-  // The name's 26 pt line box: drawn on the same baseline as the name
-  // (a different box puts the digits a little off it).
-  height: _v38LineBox / _v38SeatsSize,
+  height: 1.2,
 );
 
 /// The seat icon's room before the number: 6 padding + the icon + 1 gap.

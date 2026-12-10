@@ -207,13 +207,16 @@ void main() {
     }
     expect(sawShimmer, isTrue);
     final pill = tester.getSize(shimmer());
+    // As wide as the price in the tile's own price style (Roboto 16 now).
+    final priceStyle = tester
+        .widget<RidePriceRoll>(inTile(find.byType(RidePriceRoll)))
+        .style;
     final painter = TextPainter(
       text: TextSpan(
         text: kr(25900),
-        style: GoogleFonts.poppins(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-        ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+        style: priceStyle.copyWith(
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
