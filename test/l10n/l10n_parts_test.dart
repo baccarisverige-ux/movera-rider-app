@@ -151,19 +151,21 @@ void main() {
     // (receiptFullPrice, receiptMoveraDiscount, receiptPaidInCar,
     // receiptMoveraNote).
     // COMBINED-TEST: all of the above merged + 3 ride sign labels
-    // (wheelchair, parcel, van): en 2773, fr and sv 2043.
+    // (wheelchair, parcel, van) + WALLET-R rideProfileUpper/SharedNote:
+    // en 2777, fr and sv 2045.
+    // area (14 texts: balance switch, voucher code, ride profile).
     const before = {
       'en': (
-        '46051b340cb127f7cc13ad3ddbc68b0d50cccb33dd9247e2c873408c373c536a',
-        2773,
+        '9c2672de66e7bf50ff0966389ac4a06cf4654be9d96fb8ba8487380d6728f3f3',
+        2777,
       ),
       'fr': (
-        'd0fd317c202e1370f16cfbba92a91c74d569e198abdf3315b70d402260a782e0',
-        2043,
+        'ce9a0f19039d8f88e8485a2f6aad1256a0d5a9d4a89417df9fad8469864c5681',
+        2045,
       ),
       'sv': (
-        '3499634658fb3eb210dac0dc3ed7361cc7f7d06a8445895c2644a271dcdf4133',
-        2043,
+        '80ddda750f85efb2381afea0bf153bee836b0754617ec4285c8b1fd854c73abd',
+        2045,
       ),
     };
     for (final lang in _langs) {

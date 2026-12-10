@@ -2041,5 +2041,7 @@
   "walletVoucherExpired": "Koden har gått ut",
   "walletVoucherFailed": "Det gick inte att lägga till koden. Försök igen.",
   "walletVoucherAlreadyAdded": "{amount} har redan lagts till i din plånbok",
-  "payInCarWalletUsed": "Plånbok −{amount}"
+  "payInCarWalletUsed": "Plånbok −{amount}",
+  "rideProfileUpper": "RESEPROFIL",
+  "rideProfileSharedNote": "Ändras även på Välj resa."
 }

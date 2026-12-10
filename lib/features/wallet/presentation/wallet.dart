@@ -20,6 +20,7 @@ import 'package:movera_rider/features/wallet/presentation/wallet_balances_line.d
 import 'package:movera_rider/features/wallet/presentation/wallet_pay_in_car_rows.dart';
 import 'package:movera_rider/features/wallet/domain/voucher_redeemer.dart';
 import 'package:movera_rider/features/wallet/domain/wallet_ride_choice.dart';
+import 'package:movera_rider/features/wallet/domain/ride_profile_choice.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet_balance_text.dart';
 import 'package:movera_rider/features/wallet/domain/wallet_history.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet_history_section.dart';
@@ -37,7 +38,18 @@ part 'wallet_screen.dart';
 
 /// Owner 2026-12-09 (pay-in-car wallet, `walletPayInCarOnly`): the MOVERA
 /// balance card's graphite gradient (white text keeps >= 4.5:1).
+/// Replaced by the white card (owner 2026-12-10 option B); kept (Rule 21).
 const walletGraphiteGradient = [Color(0xFF374151), Color(0xFF6B7280)];
+
+/// Owner 2026-12-10, option B "White" (plan/mockups/wallet-card-options.png):
+/// a white card with a 1 pt #E5E5E5 border and a soft shadow, black text,
+/// light grey pills with the selected one black, and a light grey
+/// "Add funds unavailable" with dark text.
+const walletCardBorder = Color(0xFFE5E5E5);
+const walletCardInk = Color(0xFF11181D);
+const walletCardMuted = Color(0xFF5C656C);
+const walletCardPillGrey = Color(0xFFEFEFF0);
+const walletCardButtonGrey = Color(0xFFF2F2F3);
 
 /// Owner 2026-12-09: the Wallet tab picture (rider in the back seat) and
 /// the Payments tab picture (paying the driver at the car), both cut out
@@ -532,7 +544,11 @@ class _WalletHomeState extends State<WalletHome> {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: code == _currency
+                      color: _payInCarOnly
+                          ? (code == _currency
+                                ? walletCardInk
+                                : walletCardPillGrey)
+                          : code == _currency
                           ? Colors.white
                           : Colors.white.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(99),
@@ -542,7 +558,11 @@ class _WalletHomeState extends State<WalletHome> {
                       style: _style(
                         11,
                         weight: FontWeight.w700,
-                        color: code == _currency ? _ink : Colors.white,
+                        color: _payInCarOnly
+                            ? (code == _currency ? Colors.white : walletCardInk)
+                            : code == _currency
+                            ? _ink
+                            : Colors.white,
                       ),
                     ),
                   ),
@@ -829,24 +849,37 @@ class _WalletHomeState extends State<WalletHome> {
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(28),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      // Owner 2026-12-09: graphite card (pay-in-car wallet).
-                      colors: _payInCarOnly
-                          ? walletGraphiteGradient
-                          : const [Color(0xFF11181D), Color(0xFF2D5878)],
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF11181D).withValues(alpha: 0.28),
-                        blurRadius: 28,
-                        offset: const Offset(0, 16),
-                      ),
-                    ],
-                  ),
+                  decoration: _payInCarOnly
+                      // Owner 2026-12-10: option B, the white card.
+                      ? BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(28),
+                          border: Border.all(color: walletCardBorder),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.06),
+                              blurRadius: 24,
+                              offset: const Offset(0, 10),
+                            ),
+                          ],
+                        )
+                      : BoxDecoration(
+                          borderRadius: BorderRadius.circular(28),
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFF11181D), Color(0xFF2D5878)],
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(
+                                0xFF11181D,
+                              ).withValues(alpha: 0.28),
+                              blurRadius: 28,
+                              offset: const Offset(0, 16),
+                            ),
+                          ],
+                        ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -857,14 +890,31 @@ class _WalletHomeState extends State<WalletHome> {
                             style: _style(
                               11,
                               weight: FontWeight.w700,
-                              color: Colors.white.withValues(alpha: 0.7),
+                              color: _payInCarOnly
+                                  ? walletCardInk
+                                  : Colors.white.withValues(alpha: 0.7),
                             ).copyWith(letterSpacing: 2.2),
                           ),
                           const Spacer(),
-                          Icon(
-                            Icons.contactless_rounded,
-                            color: Colors.white.withValues(alpha: 0.86),
-                          ),
+                          if (_payInCarOnly)
+                            Container(
+                              width: 26,
+                              height: 26,
+                              decoration: const BoxDecoration(
+                                color: walletCardInk,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.contactless_rounded,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                            )
+                          else
+                            Icon(
+                              Icons.contactless_rounded,
+                              color: Colors.white.withValues(alpha: 0.86),
+                            ),
                         ],
                       ),
                       const SizedBox(height: 8),
@@ -875,7 +925,9 @@ class _WalletHomeState extends State<WalletHome> {
                         style: _style(
                           12,
                           weight: FontWeight.w400,
-                          color: Colors.white.withValues(alpha: 0.72),
+                          color: _payInCarOnly
+                              ? walletCardMuted
+                              : Colors.white.withValues(alpha: 0.72),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -894,7 +946,7 @@ class _WalletHomeState extends State<WalletHome> {
                         style: _style(
                           34,
                           weight: FontWeight.w700,
-                          color: Colors.white,
+                          color: _payInCarOnly ? walletCardInk : Colors.white,
                         ),
                       ),
                       // Fix job 6 (owner Q4 / "Turn it on"): every balance in
@@ -904,7 +956,9 @@ class _WalletHomeState extends State<WalletHome> {
                         load: _wallet.loadBalances,
                         style: _style(
                           12,
-                          color: Colors.white.withValues(alpha: 0.72),
+                          color: _payInCarOnly
+                              ? walletCardMuted
+                              : Colors.white.withValues(alpha: 0.72),
                         ),
                       ),
                       const SizedBox(height: 22),
@@ -918,13 +972,13 @@ class _WalletHomeState extends State<WalletHome> {
                           style: FilledButton.styleFrom(
                             backgroundColor: Colors.white,
                             foregroundColor: _ink,
-                            // Owner 2026-12-09: "Add funds unavailable"
-                            // lighter, readable on the dark card.
+                            // Owner 2026-12-10 option B: "Add funds
+                            // unavailable" light grey with dark text.
                             disabledBackgroundColor: _payInCarOnly
-                                ? Colors.white.withValues(alpha: 0.9)
+                                ? walletCardButtonGrey
                                 : null,
                             disabledForegroundColor: _payInCarOnly
-                                ? _muted
+                                ? walletCardInk
                                 : null,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),

@@ -66,5 +66,13 @@
         "type": "String"
       }
     }
+  },
+  "rideProfileUpper": "RIDE PROFILE",
+  "@rideProfileUpper": {
+    "description": "Wallet pay-in-car (owner 2026-12-08, mockup wallet-payments-personal-business.png): section label above the Personal | Business switch on Payments."
+  },
+  "rideProfileSharedNote": "Also changes on Choose a ride.",
+  "@rideProfileSharedNote": {
+    "description": "Wallet pay-in-car (owner 2026-12-08, mockup wallet-payments-personal-business.png): line under the Personal | Business switch: the value is shared with Choose a ride."
   }
 }
