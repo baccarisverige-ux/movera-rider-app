@@ -266,6 +266,9 @@
   "topBarDropoff": "Avlämning",
   "rideRowArrivalAndMinutes": "{arrival} · {minutes} min",
   "rideMoreOptions": "Fler alternativ",
+  "rideSortRecommended": "Rekommenderad",
+  "rideSortFaster": "Snabbare",
+  "rideSortCheaper": "Billigare",
   "payInCarSubline": "Med kontant, kort eller digital plånbok",
   "rideProfilePersonal": "Privat",
   "rideProfileBusiness": "Företag"

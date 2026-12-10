@@ -84,22 +84,13 @@ extension _SelectRideTopBar on _SelectRideState {
 
   /// The top bar over the map (job 7 idea 2: measured for the camera).
   Widget _topBarLayer(MediaQueryData media, CategoriesSplit? split) {
-    // Owner round 2: the address bar slides up out of the way when
-    // the sheet is fully up, and comes back as it goes down.
-    return AnimatedBuilder(
-      animation: _sheetSlide,
-      builder: (context, child) {
-        final hide = ((_sheetSlide.value - 0.8) / 0.2).clamp(0.0, 1.0);
-        return Positioned(
-          top: media.padding.top + 8 - hide * (media.padding.top + 90),
-          left: 16,
-          right: 16,
-          child: IgnorePointer(
-            ignoring: hide > 0.5,
-            child: Opacity(opacity: 1 - hide, child: child),
-          ),
-        );
-      },
+    // Owner 2026-12-10 (competitor image 1): the address bar stays put at
+    // every stop (was: slid away at HIGH); at HIGH it is dimmed instead
+    // ([_searchBar]) and the sheet stops just under it.
+    return Positioned(
+      top: media.padding.top + 8,
+      left: 16,
+      right: 16,
       child: categoriesSplitHeader(
         split,
         media,

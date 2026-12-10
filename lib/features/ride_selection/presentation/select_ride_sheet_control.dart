@@ -113,8 +113,15 @@ extension _SelectRideSheetControl on _SelectRideState {
     setState(() => _mapReady = true);
   }
 
-  double _maxSheet(MediaQueryData media) =>
-      math.max(selectRideMaxSheetHeight(media), _minSheet(media) + 120);
+  // Owner 2026-12-10 (competitor image 1): HIGH stops 8 pt under the
+  // address bar, which stays (dimmed) above it.
+  double _maxSheet(MediaQueryData media) => math.max(
+    math.min(
+      selectRideMaxSheetHeight(media),
+      media.size.height - media.padding.top - 8 - (_searchBarHeight ?? 50) - 8,
+    ),
+    _minSheet(media) + 120,
+  );
 
   /// Middle stop: about three short rows.
   double _midSheet(MediaQueryData media) => math.min(
@@ -916,6 +923,9 @@ class _SelectRideR5 {
   /// The chosen row's LOW foot (0 at MIDDLE and above, 3.3 at LOW): it
   /// notifies only when it changes, so above MIDDLE no row rebuilds.
   final ValueNotifier<double> foot = ValueNotifier(0);
+
+  /// Owner 2026-12-10 (competitor image 1): the HIGH chips' sort.
+  _RideSort sort = _RideSort.recommended;
 
   /// The list's items in order, by ride id (null: a heading).
   List<String?> swapItems = const [];

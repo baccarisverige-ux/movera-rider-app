@@ -21,11 +21,17 @@ extension _SelectRideTiles on _SelectRideState {
       for (final e in _listEntries)
         if (e.ride != null) e,
     ];
-    final items = [
-      ...rides.take(3),
-      if (rides.length > 3) (heading: context.l10n.rideMoreOptions, ride: null),
-      ...rides.skip(3),
-    ];
+    // Owner 2026-12-10 (competitor image 1): at HIGH the chips sort the
+    // list; Faster and Cheaper have no "More options" heading.
+    final sort = _r5.sort;
+    final items = sort == _RideSort.recommended
+        ? [
+            ...rides.take(3),
+            if (rides.length > 3)
+              (heading: context.l10n.rideMoreOptions, ride: null),
+            ...rides.skip(3),
+          ]
+        : _sortedRides(rides, sort);
     // The swap reads the items' order after this frame's layout.
     _r5.swapItems = [for (final e in items) e.ride?.id];
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -47,13 +53,16 @@ extension _SelectRideTiles on _SelectRideState {
               SizedBox(
                 width: double.infinity,
                 height: _SelectRideState._handleHeight,
-                // Exact-v2 mockup: the grabber 48 x 5, 9 under the top.
-                child: Center(
+                // Owner 2026-12-10 (competitor image 2): only a light grey
+                // 36 x 5 handle, 8 under the sheet's top.
+                child: Align(
+                  alignment: Alignment.bottomCenter,
                   child: Container(
-                    width: 48,
+                    key: const ValueKey('select-ride-grabber'),
+                    width: 36,
                     height: 5,
                     decoration: BoxDecoration(
-                      color: _SelectRideState._line,
+                      color: _v38Grabber,
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
@@ -67,9 +76,17 @@ extension _SelectRideTiles on _SelectRideState {
                 label: context.l10n.chooseYourRide,
                 child: const SizedBox(width: double.infinity, height: 0.01),
               ),
-              // Exact-v2 mockup: "Choose a ride" in the fixed header at
-              // every stop, its line 60 under the sheet's top.
+              // Owner 2026-12-10 (competitor image 2): no visible title and
+              // no line (screen readers keep the heading above).
               ExcludeSemantics(child: _sheetTitle()),
+              // Owner 2026-12-10 (competitor image 1): at HIGH, the sort
+              // chips under the handle, in the fixed header.
+              SizeTransition(
+                key: const ValueKey('select-ride-sort-reveal'),
+                sizeFactor: detail,
+                alignment: Alignment.topCenter,
+                child: FadeTransition(opacity: detail, child: _sortChips()),
+              ),
             ],
           ),
         ),
@@ -111,10 +128,10 @@ extension _SelectRideTiles on _SelectRideState {
                       // Exact-v2 mockup: towards FULL the list opens 28 pt
                       // more under the title (46 at FULL, 18 below).
                       if (index == 0) {
-                        return SizeTransition(
-                          key: const ValueKey('select-ride-full-top-room'),
-                          sizeFactor: detail,
-                          child: const SizedBox(height: 28),
+                        // Owner 2026-12-10: the chips hold HIGH's room above
+                        // the list now (was 28 pt more here).
+                        return const SizedBox(
+                          key: ValueKey('select-ride-full-top-room'),
                         );
                       }
                       index -= 1;
@@ -148,6 +165,38 @@ extension _SelectRideTiles on _SelectRideState {
                               : kAlwaysCompleteAnimation,
                           builder: (context, _) =>
                               row(foot: chosen ? _r5.foot.value : 0),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              // Owner 2026-12-10 (competitor image 1): a soft shadow under
+              // the fixed header while the list is scrolled under it.
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: 10,
+                child: IgnorePointer(
+                  child: ListenableBuilder(
+                    listenable: scroll,
+                    builder: (context, _) {
+                      final scrolled =
+                          scroll.hasClients &&
+                          scroll.positions.last.pixels > 0.5;
+                      return AnimatedOpacity(
+                        key: const ValueKey('select-ride-header-shadow'),
+                        opacity: scrolled ? 1 : 0,
+                        duration: const Duration(milliseconds: 150),
+                        child: const DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [Color(0x1F000000), Color(0x00000000)],
+                            ),
+                          ),
                         ),
                       );
                     },
@@ -193,29 +242,37 @@ extension _SelectRideTiles on _SelectRideState {
         // Fable B, option (a): the handle's 44 pt touch area, transparent,
         // over the 22 pt handle row and the first card's top padding; the
         // card's own tap works below it.
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 0,
-          height: _SelectRideState._handleTouch,
-          child: AnimatedBuilder(
-            animation: _sheetSlide,
-            builder: (context, child) => Semantics(
+        // Owner 2026-12-10: towards HIGH it shrinks to the 22 pt above the
+        // sort chips (which start 23 under the sheet's top), so a tap on a
+        // chip sorts and does not close the sheet.
+        AnimatedBuilder(
+          animation: _sheetSlide,
+          builder: (context, child) => Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height:
+                _SelectRideState._handleTouch -
+                (_SelectRideState._handleTouch - 22) *
+                    _DetailReveal(
+                      _midValue(media),
+                    ).transform(_sheetSlide.value),
+            child: Semantics(
               button: true,
               label: _sheetSlide.value > 0.98
                   ? context.l10n.showFewerRides
                   : context.l10n.showAllRides,
               child: child,
             ),
-            child: GestureDetector(
-              key: const ValueKey('select-ride-sheet-handle'),
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _toggleSheet(media),
-              onVerticalDragUpdate: (details) =>
-                  _onHeaderDragUpdate(details, media),
-              onVerticalDragEnd: (details) => _onHeaderDragEnd(details, media),
-              child: const SizedBox.expand(),
-            ),
+          ),
+          child: GestureDetector(
+            key: const ValueKey('select-ride-sheet-handle'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _toggleSheet(media),
+            onVerticalDragUpdate: (details) =>
+                _onHeaderDragUpdate(details, media),
+            onVerticalDragEnd: (details) => _onHeaderDragEnd(details, media),
+            child: const SizedBox.expand(),
           ),
         ),
         // Fable A: when the busy retries ran out (R1), "Try again" sits at
@@ -276,24 +333,110 @@ extension _SelectRideTiles on _SelectRideState {
 
   /// Exact-v2 mockup: "Choose a ride", 19 pt SemiBold, centred in the
   /// sheet's fixed header, with its 1 pt line 60 under the sheet's top.
-  Widget _sheetTitle() => Container(
-    key: const ValueKey('select-ride-small-title'),
-    height: _v38TitleBlock,
-    alignment: Alignment.center,
-    // Owner 2026-12-10 (sheet top D, Uber-like): tight, no line under it.
-    padding: const EdgeInsets.only(bottom: 2),
-    // Large text: the title shrinks to its fixed block, never clipped.
-    child: FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Text(
-        context.l10n.supportChooseRide,
-        maxLines: 1,
-        softWrap: false,
-        textAlign: TextAlign.center,
-        style: _v38RowText(16, weight: FontWeight.w600, height: 1.2),
+  /// Owner 2026-12-10 (competitor image 1): a ride with no time (busy, or
+  /// no car to show) has its name, price and car at 45%.
+  double _busyFade(_RideOption ride) {
+    final time = _rowTimeFor(ride);
+    final none = time.minutes == null && time.scheduled == null;
+    // Not while it is being priced (no time yet is not busy).
+    return none && !_selection.isQuoting(ride.id) ? 0.45 : 1;
+  }
+
+  /// Owner 2026-12-10 (competitor image 2): the sheet's top is only the
+  /// handle; the visible "Choose a ride" title and its line are gone.
+  Widget _sheetTitle() =>
+      const SizedBox.shrink(key: ValueKey('select-ride-small-title'));
+
+  /// The rides in [sort]'s order (Faster: the soonest pickup first, rides
+  /// with no time last; Cheaper: the lowest price first), no headings.
+  List<({String? heading, _RideOption? ride})> _sortedRides(
+    List<({String? heading, _RideOption? ride})> rides,
+    _RideSort sort,
+  ) {
+    double key(_RideOption ride) => switch (sort) {
+      _RideSort.faster => (_rowTimeFor(ride).minutes ?? 1 << 20).toDouble(),
+      _RideSort.cheaper => _hasPrice(ride) ? _priceFor(ride) : double.infinity,
+      _RideSort.recommended => 0,
+    };
+    final indexed = [for (var i = 0; i < rides.length; i++) (i, rides[i])];
+    indexed.sort((a, b) {
+      final c = key(a.$2.ride!).compareTo(key(b.$2.ride!));
+      return c != 0 ? c : a.$1.compareTo(b.$1); // stable
+    });
+    return [for (final e in indexed) e.$2];
+  }
+
+  /// Owner 2026-12-10 (competitor image 1): Recommended / Faster / Cheaper,
+  /// 36 pt tall, 16 pt in, 8 pt apart; the chosen one white with a 2 pt
+  /// black frame, the others light grey.
+  Widget _sortChips() {
+    final l10n = context.l10n;
+    Widget chip(_RideSort value, String label, IconData? icon) {
+      final selected = _r5.sort == value;
+      return Semantics(
+        button: true,
+        selected: selected,
+        child: GestureDetector(
+          key: ValueKey('select-ride-sort-${value.name}'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            if (_r5.sort == value) return;
+            // ignore: invalid_use_of_protected_member
+            setState(() => _r5.sort = value);
+          },
+          child: Container(
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              color: selected ? Colors.white : _v38ScheduleFill,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: selected ? Colors.black : _v38ScheduleFill,
+                width: 2,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 16, color: Colors.black),
+                  const SizedBox(width: 6),
+                ],
+                Text(
+                  label,
+                  maxLines: 1,
+                  style: _v38RideText(
+                    14,
+                    weight: FontWeight.w500,
+                    color: Colors.black,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      key: const ValueKey('select-ride-sort-chips'),
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+      child: Row(
+        children: [
+          chip(_RideSort.recommended, l10n.rideSortRecommended, null),
+          const SizedBox(width: 8),
+          chip(_RideSort.faster, l10n.rideSortFaster, Icons.schedule_rounded),
+          const SizedBox(width: 8),
+          chip(
+            _RideSort.cheaper,
+            l10n.rideSortCheaper,
+            Icons.monetization_on_outlined,
+          ),
+        ],
       ),
-    ),
-  );
+    );
+  }
 
   /// v38: a line above a plain row whose row above is a plain ride too.
   // Kept (Rule 21): exact-v2 rows have no lines; the title no longer
@@ -512,11 +655,15 @@ extension _SelectRideTiles on _SelectRideState {
                     Transform.translate(
                       key: ValueKey('select-ride-car-${ride.id}'),
                       offset: const Offset(-_v38CarShiftLeft, 0),
-                      child: RidePicture(
-                        rideId: ride.id,
-                        glyph: ride.glyphKey,
-                        glyphIcon: ride.glyph,
-                        imageKey: ride.image,
+                      // Owner 2026-12-10: a busy ride's car faded too.
+                      child: Opacity(
+                        opacity: _busyFade(ride),
+                        child: RidePicture(
+                          rideId: ride.id,
+                          glyph: ride.glyphKey,
+                          glyphIcon: ride.glyph,
+                          imageKey: ride.image,
+                        ),
                       ),
                     ),
                     const SizedBox(width: _v38PictureGap),
@@ -587,53 +734,61 @@ extension _SelectRideTiles on _SelectRideState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // CHOOSE-RIDE-REDESIGN 2: the name, then the blue seat icon and
-            // the black number right after it.
-            // TestFlight 92: the name is never cut. It takes what the price
-            // leaves (the only flexible child, so no Spacer halves it); the
-            // seats show only when they fit after the full name.
-            Expanded(child: _nameAndSeats(ride, titleStyle)),
-            const SizedBox(width: 6),
-            if (discount > 0) ...[
-              const Padding(
-                padding: EdgeInsets.only(top: 5),
-                child: Icon(
-                  Icons.local_offer_rounded,
-                  size: 12,
-                  color: _v38Green,
+        // Owner 2026-12-10 (competitor image 1): a busy ride's name and
+        // price are faded (the circle and "min" stay as they are).
+        Opacity(
+          key: ValueKey('select-ride-busy-fade-${ride.id}'),
+          opacity: _busyFade(ride),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // CHOOSE-RIDE-REDESIGN 2: the name, then the blue seat icon and
+              // the black number right after it.
+              // TestFlight 92: the name is never cut. It takes what the price
+              // leaves (the only flexible child, so no Spacer halves it); the
+              // seats show only when they fit after the full name.
+              Expanded(child: _nameAndSeats(ride, titleStyle)),
+              const SizedBox(width: 6),
+              if (discount > 0) ...[
+                const Padding(
+                  padding: EdgeInsets.only(top: 5),
+                  child: Icon(
+                    Icons.local_offer_rounded,
+                    size: 12,
+                    color: _v38Green,
+                  ),
+                ),
+                const SizedBox(width: 4),
+              ],
+              _fitPrice(
+                context,
+                // Job 7 idea 1: a shimmer until the server prices the ride,
+                // then its digits roll in.
+                RidePriceRoll(
+                  key: ValueKey('select-ride-price-${ride.id}'),
+                  serverText: switch (_selection.authoritativePriceFor(
+                    ride.id,
+                  )) {
+                    final double server => _kr(server),
+                    null => null,
+                  },
+                  quoting: _selection.isQuoting(ride.id),
+                  stillQuoting: () => _selection.isQuoting(ride.id),
+                  failed: _selection.quoteFailed(ride.id),
+                  widthText: _kr(price > 0 ? price : 999),
+                  // Today's end state with no server price: no quote yet for
+                  // a pickup outside the list's currency: no price, not a
+                  // wrong one. A failed price: no loader (follow-up #641).
+                  fallbackText: _hasPrice(ride)
+                      ? _kr(price)
+                      : _selection.quoteFailed(ride.id)
+                      ? ''
+                      : '…',
+                  style: priceStyle,
                 ),
               ),
-              const SizedBox(width: 4),
             ],
-            _fitPrice(
-              context,
-              // Job 7 idea 1: a shimmer until the server prices the ride,
-              // then its digits roll in.
-              RidePriceRoll(
-                key: ValueKey('select-ride-price-${ride.id}'),
-                serverText: switch (_selection.authoritativePriceFor(ride.id)) {
-                  final double server => _kr(server),
-                  null => null,
-                },
-                quoting: _selection.isQuoting(ride.id),
-                stillQuoting: () => _selection.isQuoting(ride.id),
-                failed: _selection.quoteFailed(ride.id),
-                widthText: _kr(price > 0 ? price : 999),
-                // Today's end state with no server price: no quote yet for
-                // a pickup outside the list's currency: no price, not a
-                // wrong one. A failed price: no loader (follow-up #641).
-                fallbackText: _hasPrice(ride)
-                    ? _kr(price)
-                    : _selection.quoteFailed(ride.id)
-                    ? ''
-                    : '…',
-                style: priceStyle,
-              ),
-            ),
-          ],
+          ),
         ),
         Row(
           children: [
@@ -1160,3 +1315,6 @@ class _SwapMoveState extends State<_SwapMove>
     child: widget.child,
   );
 }
+
+/// Owner 2026-12-10 (competitor image 1): the HIGH sort chips.
+enum _RideSort { recommended, faster, cheaper }

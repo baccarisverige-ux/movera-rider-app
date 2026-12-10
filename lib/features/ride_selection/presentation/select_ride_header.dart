@@ -8,72 +8,94 @@ extension _SelectRideHeader on _SelectRideState {
   /// bar holds the back arrow, a grey rounded field with a magnifier and the
   /// short destination (and its stops), and a round grey "+".
   Widget _searchBar() {
-    return Material(
-      key: const ValueKey('select-ride-top-bar'),
-      color: Colors.white.withValues(alpha: 0.96),
-      borderRadius: BorderRadius.circular(22),
-      elevation: 0,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 50),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.96),
+    // Owner 2026-12-10 (competitor image 1): at HIGH the bar stays, dimmed:
+    // a light grey fill with the same texts, no white card (no line, no
+    // shadow); it turns back as the sheet comes down.
+    return AnimatedBuilder(
+      animation: _sheetSlide,
+      builder: (context, row) {
+        final dim = _topBarDim;
+        final fill = Color.lerp(
+          Colors.white.withValues(alpha: 0.96),
+          _v38TopBarDimmed,
+          dim,
+        )!;
+        return Material(
+          key: const ValueKey('select-ride-top-bar'),
+          color: fill,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: _SelectRideState._line),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF162C36).withValues(alpha: 0.08),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            IconButton(
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(
-                Icons.arrow_back_rounded,
-                color: _SelectRideState._ink,
+          elevation: 0,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 50),
+            decoration: BoxDecoration(
+              color: fill,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: Color.lerp(_SelectRideState._line, fill, dim)!,
               ),
-              tooltip: context.l10n.back,
-            ),
-            Expanded(
-              child: Container(
-                key: const ValueKey('select-ride-top-bar-field'),
-                // Fix 6: two lines in the measured 50 pt bar (76 obstruction).
-                margin: const EdgeInsets.symmetric(vertical: 4),
-                padding: const EdgeInsets.fromLTRB(14, 3, 12, 3),
-                constraints: const BoxConstraints(minHeight: 38),
-                decoration: BoxDecoration(
-                  // CHOOSE-RIDE-REDESIGN 1: light grey, no icon.
-                  color: _SelectRideState._fieldGrey,
-                  borderRadius: BorderRadius.circular(19),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(
+                    0xFF162C36,
+                  ).withValues(alpha: 0.08 * (1 - dim)),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
                 ),
-                child: _searchBarTexts(),
-              ),
+              ],
             ),
-            if (_stopsRetry)
-              TextButton(
-                key: const ValueKey('select-ride-stops-retry'),
-                onPressed: _retryStops,
-                child: Text(
-                  context.l10n.tryAgain,
-                  style: _text(
-                    13,
-                    weight: FontWeight.w600,
-                    color: _SelectRideState._ink,
-                  ),
+            child: row,
+          ),
+        );
+      },
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(
+              Icons.arrow_back_rounded,
+              color: _SelectRideState._ink,
+            ),
+            tooltip: context.l10n.back,
+          ),
+          Expanded(
+            child: Container(
+              key: const ValueKey('select-ride-top-bar-field'),
+              // Fix 6: two lines in the measured 50 pt bar (76 obstruction).
+              margin: const EdgeInsets.symmetric(vertical: 4),
+              padding: const EdgeInsets.fromLTRB(14, 3, 12, 3),
+              constraints: const BoxConstraints(minHeight: 38),
+              decoration: BoxDecoration(
+                // CHOOSE-RIDE-REDESIGN 1: light grey, no icon.
+                color: _SelectRideState._fieldGrey,
+                borderRadius: BorderRadius.circular(19),
+              ),
+              child: _searchBarTexts(),
+            ),
+          ),
+          if (_stopsRetry)
+            TextButton(
+              key: const ValueKey('select-ride-stops-retry'),
+              onPressed: _retryStops,
+              child: Text(
+                context.l10n.tryAgain,
+                style: _text(
+                  13,
+                  weight: FontWeight.w600,
+                  color: _SelectRideState._ink,
                 ),
               ),
-            if (_canAddStop)
-              _addStopButton()
-            else if (!_stopsRetry)
-              const SizedBox(width: 8),
-          ],
-        ),
+            ),
+          if (_canAddStop)
+            _addStopButton()
+          else if (!_stopsRetry)
+            const SizedBox(width: 8),
+        ],
       ),
     );
   }
+
+  /// 0 below the last fifth of the way to HIGH, 1 at HIGH.
+  double get _topBarDim => ((_sheetSlide.value - 0.8) / 0.2).clamp(0.0, 1.0);
 
   /// CHOOSE-RIDE-REDESIGN 1: the pickup and the drop-off (metro slide),
   /// then the stops the price includes and the stops notice.

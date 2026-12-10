@@ -112,7 +112,9 @@ const double _v38SmallTitleHeight = 19;
 // Owner 2026-12-10 (sheet-top options, picked D, Uber-like): the title
 // block 26 (was 39) with no line, the list 10 under it (was 18); with the
 // 16 pt handle row the fixed header is 42 (was 61).
-const double _v38TitleBlock = 26;
+// Owner 2026-12-10 (competitor image 2): no title block any more (the
+// sheet's top is only the handle).
+const double _v38TitleBlock = 0;
 const double _v38ListTop = 10;
 
 /// Exact-v2 mockup: the footer's room above the pay row (its 1 pt line
@@ -179,3 +181,9 @@ TextStyle _v38RideText(
 // Owner 2026-12-10 (size options 19/17/16/15, big prices and long names):
 // 16 pt for the name and the price; the 26 pt line box stays.
 const double _v38NameSize = 16;
+
+/// Owner 2026-12-10 (competitor image 2): the sheet's light grey handle.
+const Color _v38Grabber = Color(0xFFD9D9DC);
+
+/// Owner 2026-12-10 (competitor image 1): the address bar's fill at HIGH.
+const Color _v38TopBarDimmed = Color(0xFFE9E9EB);
