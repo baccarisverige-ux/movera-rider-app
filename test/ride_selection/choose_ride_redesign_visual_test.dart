@@ -665,11 +665,14 @@ void main() {
         final line = card().foregroundDecoration! as BoxDecoration;
         expect((line.border! as Border).top.width, 1);
         expect(
-          tester.getSize(find.byKey(const ValueKey('select-ride-pay-card'))).height,
+          tester
+              .getSize(find.byKey(const ValueKey('select-ride-pay-card')))
+              .height,
           63,
           reason: 'the line takes no room',
         );
       }
+
       personal();
       expect(
         _text(tester, find.byKey(const ValueKey('select-ride-pay-profile'))),
