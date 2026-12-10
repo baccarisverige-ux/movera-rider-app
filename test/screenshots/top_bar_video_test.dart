@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../ride_selection/choose_ride_v38_harness.dart';
 import '../ride_selection/r5/r5_harness.dart';
 import '../ride_selection/real_fonts.dart';
+import '../ride_selection/v38/v38_kit.dart';
 
 void main() {
   setUpAll(() async {
@@ -107,6 +108,78 @@ void main() {
       await tester.pump(const Duration(microseconds: 16667));
     }
     expect(find.text('Personal'), findsOneWidget);
+    await v38Close(tester);
+  });
+
+  testWidgets('close glide: 5th ride -> LOW -> MIDDLE, recorded', (
+    tester,
+  ) async {
+    final selection = await pumpV38(
+      tester,
+      quotes: R5Quotes(fallbackEta: 6, tripSeconds: 20 * 60),
+    );
+    final out = Platform.environment['RECORD_CLOSE_GLIDE'];
+    var frame = 0;
+    Future<void> shoot() async {
+      if (out == null) return;
+      final boundary =
+          tester.renderObject(find.byKey(v38Shot)) as RenderRepaintBoundary;
+      await tester.runAsync(() async {
+        final image = await boundary.toImage(pixelRatio: 2);
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        File(
+          '$out/g${(frame++).toString().padLeft(4, '0')}.png',
+        ).writeAsBytesSync(bytes!.buffer.asUint8List());
+      });
+    }
+
+    Future<void> frames(int n) async {
+      for (var i = 0; i < n; i++) {
+        await shoot();
+        await tester.pump(const Duration(microseconds: 16667));
+      }
+    }
+
+    // A finger drag on the handle over [steps] frames, then the snap.
+    Future<void> slide(double dy, int steps) async {
+      final handle = find.byKey(const ValueKey('select-ride-sheet-handle'));
+      final g = await tester.startGesture(tester.getCenter(handle));
+      for (var i = 0; i < steps; i++) {
+        await g.moveBy(Offset(0, dy / steps));
+        await shoot();
+        await tester.pump(const Duration(microseconds: 16667));
+      }
+      await g.up();
+      await frames(36);
+    }
+
+    await slide(-420, 18);
+    final ids = v38CardIds(tester);
+    final fifth = ids[4];
+    await tester.tap(find.byKey(ValueKey('select-ride-tile-$fifth')));
+    await frames(30);
+    expect(selection.selectedRideId, fifth);
+    // Down to LOW: the chosen row glides onto the pay line.
+    await slide(640, 24);
+    final low = find.byKey(const ValueKey('select-ride-low-row-drag'));
+    expect(
+      find.descendant(
+        of: low,
+        matching: find.byKey(ValueKey('select-ride-tile-$fifth')),
+      ),
+      findsOneWidget,
+    );
+    await frames(20);
+    // Up to MIDDLE: the chosen row stays framed in view.
+    await slide(-200, 18);
+    final card = tester.getRect(
+      find.byKey(ValueKey('select-ride-card-$fifth')).first,
+    );
+    final pay = tester.getRect(
+      find.byKey(const ValueKey('select-ride-payment')),
+    );
+    expect(card.bottom, lessThanOrEqualTo(pay.top + 0.5));
+    await frames(20);
     await v38Close(tester);
   });
 }

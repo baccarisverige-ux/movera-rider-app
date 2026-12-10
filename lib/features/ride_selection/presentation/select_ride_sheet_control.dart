@@ -337,7 +337,11 @@ extension _SelectRideSheetControl on _SelectRideState {
   bool _onSheetExtent(DraggableScrollableNotification n, MediaQueryData media) {
     // CHOOSE-RIDE-REDESIGN R-5: however the sheet reaches the low stop, the
     // hidden list goes back to its top (opening shows the first ride).
-    if (n.extent <= n.minExtent + 0.0005) _r5ListToTop();
+    // Owner (after TestFlight 92): not while the close glide holds the
+    // chosen row at the list's top; opening glides back from there.
+    if (n.extent <= n.minExtent + 0.0005 && _r5.glide == null) {
+      _r5ListToTop();
+    }
     if ((_guessedStop != null || _fitSlideTarget != null) &&
         !_sheetFingerDown) {
       // A move the list's own snap did not finish (another snap took the
@@ -614,10 +618,68 @@ extension _SelectRideSheetControl on _SelectRideState {
   void _r5RestedOn(double stop) {
     // New labels rebuild the screen with their pins (no rebuild otherwise).
     _syncTimePins();
-    if (stop < 1) _r5ListToTop();
+    // Not at LOW: the close glide left the chosen row at the list's top,
+    // and opening glides back from there (owner: it stays in view).
+    if (stop < 1 && _r5.glide == null) _r5ListToTop();
     // Owner (TestFlight check after 92): at MIDDLE and FULL the chosen
     // ride is always in view and framed (the list's top otherwise).
     if (stop > 0) unawaited(_scrollSelectedIntoViewSoon());
+  }
+
+  /// Owner (approved sheet-close-classy.mp4 / sheet-pin-classy.mp4): below
+  /// MIDDLE the list scrolls with the sheet so the chosen row glides down
+  /// onto the pay line (it ends exactly where the LOW card sits, so the
+  /// swap shows nothing); the other rows fade. Opening runs the same path
+  /// back, the chosen row staying in view. Follows the sheet frame by frame
+  /// (the sheet's own 420 ms ease-out, or the finger).
+  void _r5GlideSelected() {
+    final media = _media;
+    final scroll = _r5.scroll;
+    if (media == null || scroll == null || !scroll.hasClients) return;
+    final slide = _sheetSlide.value;
+    // At FULL the list is the rider's own again.
+    if (slide >= 0.999) {
+      _r5.glide = null;
+      _r5.glideDone = 0;
+      return;
+    }
+    final position = scroll.positions.last;
+    var glide = _r5.glide;
+    if (glide == null) {
+      final viewport = position.context.notificationContext;
+      final id = _selection.selectedRideId;
+      if (viewport == null) return;
+      final tile = _findKeyed(viewport, ValueKey('select-ride-tile-$id'));
+      final box = tile?.findRenderObject();
+      final viewBox = viewport.findRenderObject();
+      if (box is! RenderBox || !box.attached || viewBox is! RenderBox) return;
+      final rowTop = box.localToGlobal(Offset.zero).dy;
+      final viewTop = viewBox.localToGlobal(Offset.zero).dy;
+      // The room over the list at FULL is gone by LOW: not part of the
+      // target.
+      final room = _findKeyed(
+        viewport,
+        const ValueKey('select-ride-full-top-room'),
+      )?.findRenderObject();
+      final roomNow = room is RenderBox && room.hasSize ? room.size.height : 0;
+      glide = (
+        start: position.pixels,
+        target: position.pixels + rowTop - viewTop - _v38ListTop - roomNow,
+        from: slide,
+      );
+      _r5.glide = glide;
+      _r5.glideDone = 0;
+    }
+    // 0 where the move down began → 1 at LOW. Opening keeps the list where
+    // the glide left it (the chosen row stays framed in view).
+    final u = glide.from <= 0
+        ? 1.0
+        : ((glide.from - slide) / glide.from).clamp(0.0, 1.0);
+    if (u <= _r5.glideDone) return;
+    _r5.glideDone = u;
+    final want = glide.start + (glide.target - glide.start) * u;
+    final to = want.clamp(position.minScrollExtent, position.maxScrollExtent);
+    if ((to - position.pixels).abs() > 0.01) position.jumpTo(to);
   }
 
   void _r5ListToTop() {
@@ -780,6 +842,14 @@ class _SelectRideR5 {
   (String, String)? fullDropoff;
   String? askedPickup;
   String? askedDropoff;
+
+  /// The close glide (sheet-close-classy.mp4): the list's offset when the
+  /// sheet left MIDDLE and the offset that puts the chosen row at the
+  /// list's top (where the LOW card sits).
+  ({double start, double target, double from})? glide;
+
+  /// How far the glide has gone (0..1); it never runs back.
+  double glideDone = 0;
 
   /// The Personal / Business choice (shared with Wallet & Payments).
   bool business = false;

@@ -73,8 +73,10 @@ extension _SelectRideTiles on _SelectRideState {
         Expanded(
           child: Stack(
             children: [
-              FadeTransition(
-                opacity: listReveal,
+              // Owner (sheet-close-classy.mp4): the list stays; only the
+              // rows other than the chosen one fade towards LOW.
+              KeyedSubtree(
+                key: const ValueKey('select-ride-list-layer'),
                 child: ListView.builder(
                   key: const ValueKey('select-ride-list'),
                   controller: scroll,
@@ -99,8 +101,14 @@ extension _SelectRideTiles on _SelectRideState {
                     }
                     index -= 1;
                     final ride = items[index].ride;
-                    if (ride == null) return _moreOptionsHeading();
-                    return _rideTile(
+                    if (ride == null) {
+                      return FadeTransition(
+                        opacity: listReveal,
+                        child: _moreOptionsHeading(),
+                      );
+                    }
+                    final chosen = ride.id == _selection.selectedRideId;
+                    final tile = _rideTile(
                       ride,
                       detail: detail,
                       // Exact-v2 mockup: no lines between the rows.
@@ -110,6 +118,9 @@ extension _SelectRideTiles on _SelectRideState {
                       // row's room at FULL, badge or not.
                       badgeSlot: index > 0,
                     );
+                    return chosen
+                        ? tile
+                        : FadeTransition(opacity: listReveal, child: tile);
                   },
                 ),
               ),
@@ -125,17 +136,14 @@ extension _SelectRideTiles on _SelectRideState {
                       left: _v38Inset,
                       right: _v38Inset,
                       top: _v38ListTop,
-                      child: Offstage(
-                        offstage: reveal >= 0.999,
-                        child: IgnorePointer(
-                          ignoring: reveal > 0.5,
-                          child: child,
-                        ),
-                      ),
+                      // Owner (sheet-close-classy.mp4): the list's chosen row
+                      // glides here; the LOW card takes over only once the
+                      // sheet rests at LOW, at the same place (no flash).
+                      child: Offstage(offstage: reveal > 0.001, child: child),
                     );
                   },
                   child: FadeTransition(
-                    opacity: ReverseAnimation(listReveal),
+                    opacity: kAlwaysCompleteAnimation,
                     // Owner round 3: a swipe on the chosen ride moves the
                     // sheet too.
                     child: GestureDetector(

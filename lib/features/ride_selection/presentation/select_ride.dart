@@ -722,6 +722,7 @@ class _SelectRideState extends State<SelectRide>
       0.0,
       1.0,
     );
+    _r5GlideSelected();
   }
 
   /// Owner round 3: while the sheet snaps to a stop, the camera already
