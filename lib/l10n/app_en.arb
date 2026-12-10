@@ -5022,5 +5022,64 @@
   "walletEntryOther": "Wallet change",
   "@walletEntryOther": {
     "description": "BQ-V41: a WalletEntry kind this app version does not know yet."
+  },
+  "walletUseBalanceOnRide": "Use Movera balance on this ride",
+  "@walletUseBalanceOnRide": {
+    "description": "Wallet pay-in-car (owner 2026-12-09, plan WALLET-STEPS-S2): switch row under the balance card."
+  },
+  "walletUseBalanceOnRideSub": "Lowers what you pay in the car",
+  "@walletUseBalanceOnRideSub": {
+    "description": "Wallet pay-in-car (owner 2026-12-09, plan WALLET-STEPS-S2): the switch row's second line."
+  },
+  "walletUseBalanceLockedSub": "You owe {amount}. It is added to what you pay in the car",
+  "@walletUseBalanceLockedSub": {
+    "description": "Wallet pay-in-car (owner 2026-12-09, plan WALLET-STEPS-S2): the switch row's second line when the balance is negative (switch locked ON).",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "walletVoucherLabel": "Add voucher code",
+  "@walletVoucherLabel": {
+    "description": "Wallet pay-in-car (owner 2026-12-09, plan WALLET-STEPS-S2): the voucher field's label."
+  },
+  "walletVoucherAdd": "Add",
+  "@walletVoucherAdd": {
+    "description": "Wallet pay-in-car (owner 2026-12-09, plan WALLET-STEPS-S2): the voucher field's button."
+  },
+  "walletVoucherAdded": "{amount} added to your wallet",
+  "@walletVoucherAdded": {
+    "description": "Wallet pay-in-car (owner 2026-12-09, plan WALLET-STEPS-S2): toast after a voucher was redeemed into the wallet.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "walletVoucherInvalid": "This code is not valid",
+  "@walletVoucherInvalid": {
+    "description": "Wallet pay-in-car (owner 2026-12-09, plan WALLET-STEPS-S2): voucher error."
+  },
+  "walletVoucherUsed": "This code has already been used",
+  "@walletVoucherUsed": {
+    "description": "Wallet pay-in-car (owner 2026-12-09, plan WALLET-STEPS-S2): voucher error."
+  },
+  "walletVoucherExpired": "This code has expired",
+  "@walletVoucherExpired": {
+    "description": "Wallet pay-in-car (owner 2026-12-09, plan WALLET-STEPS-S2): voucher error."
+  },
+  "walletVoucherFailed": "Couldn't add the code. Try again.",
+  "@walletVoucherFailed": {
+    "description": "Wallet pay-in-car (owner 2026-12-09, plan WALLET-STEPS-S2): voucher error: network or server."
+  },
+  "walletVoucherAlreadyAdded": "{amount} was already added to your wallet",
+  "@walletVoucherAlreadyAdded": {
+    "description": "Wallet pay-in-car (owner 2026-12-09, plan WALLET-STEPS-S2): toast when the server says this code was already credited to this rider (alreadyRedeemed).",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   }
 }
