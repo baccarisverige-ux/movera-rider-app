@@ -976,9 +976,7 @@ extension _SelectRideTiles on _SelectRideState {
         final nameWidth = _lineWidth(name, style);
         final seatsWidth =
             _lineWidth('${ride.seats}', _v38SeatsStyle) +
-            (_seatsIconRoom +
-                    (_featureIcon(ride.id) == null ? 0 : _featureRoom)) *
-                MediaQuery.textScalerOf(context).scale(1);
+            _seatsIconRoom * MediaQuery.textScalerOf(context).scale(1);
         final showSeats = nameWidth + seatsWidth <= constraints.maxWidth;
         final text = Text(
           name,
@@ -1039,6 +1037,20 @@ extension _SelectRideTiles on _SelectRideState {
           )
         else
           Flexible(child: _timeLine(ride, time)),
+        // Owner 2026-12-10 (mockup): the 4 feature icons sit on the time
+        // line, right after "6 min", centred on its text.
+        if (_featureIcon(ride.id) case final feature?) ...[
+          const SizedBox(width: _featureGap),
+          Icon(
+            feature,
+            key: ValueKey('select-ride-feature-${ride.id}'),
+            size:
+                _v38SeatIconSize *
+                _featureSize *
+                MediaQuery.textScalerOf(context).scale(1),
+            color: _featureInk,
+          ),
+        ],
       ],
     );
   }
@@ -1088,31 +1100,15 @@ extension _SelectRideTiles on _SelectRideState {
                 style: _v38SeatsStyle,
               ),
             ),
-            if (_featureIcon(ride.id) case final feature?) ...[
-              const SizedBox(width: _featureGap),
-              Transform.translate(
-                offset: Offset(
-                  0,
-                  icon * _featureSize * _seatIconInkFoot -
-                      _seatIconLift * scale,
-                ),
-                child: Icon(
-                  feature,
-                  key: ValueKey('select-ride-feature-${ride.id}'),
-                  size: icon * _featureSize,
-                  color: _featureInk,
-                ),
-              ),
-            ],
           ],
         ),
       ),
     );
   }
 
-  /// Owner 2026-12-10 (new rule, mockup): only Priority, Business, Pet and
-  /// Wheelchair show a small icon on the name line, after the seats; every
-  /// other ride shows none.
+  /// Owner 2026-12-10 (mockup): only Priority, Business, Pet and Wheelchair
+  /// show a small icon, on the time line after "6 min"; every other ride
+  /// shows none.
   static IconData? _featureIcon(String rideId) => switch (rideId) {
     'priority' => Icons.bolt_rounded,
     // The pay row's business briefcase (ride_profile_switch.dart).
@@ -1324,12 +1320,11 @@ TextStyle get _v38SeatsStyle => _v38RideText(
 /// The seat icon's room before the number: 6 padding + the icon + 1 gap.
 const double _seatsIconRoom = 7 + _v38SeatIconSize;
 
-/// The name line's feature icon (owner 2026-12-10): a little bigger than the
-/// blue person (x 1.2), #1C1C1E, 6 pt after the seat number.
+/// The time line's feature icon (owner 2026-12-10): a little bigger than the
+/// blue person (x 1.2), #1C1C1E, 6 pt after "6 min".
 const double _featureSize = 1.2;
 const double _featureGap = 6;
 const Color _featureInk = Color(0xFF1C1C1E);
-const double _featureRoom = _featureGap + _v38SeatIconSize * _featureSize;
 
 /// Exact-v2 mockup: the name, price and time lines' box.
 const double _v38LineBox = 26;
