@@ -47,6 +47,7 @@ class NearbyCarsController extends ChangeNotifier {
     required NearbyCarsSource source,
     DateTime Function()? clock,
     this.glide,
+    this.roads,
   }) : _source = source,
        _clock = clock ?? DateTime.now {
     _epoch = _clock();
@@ -57,6 +58,10 @@ class NearbyCarsController extends ChangeNotifier {
 
   final NearbyCarsSource _source;
   final DateTime Function() _clock;
+
+  /// The lines the map draws (the route), for the heading of a car the
+  /// server sends without one ([carHeading]).
+  final List<List<GeoPoint>> Function()? roads;
 
   /// How long a car takes to its next place; null: the refresh interval.
   final Duration? glide;
@@ -216,25 +221,41 @@ class NearbyCarsController extends ChangeNotifier {
     );
     final now = _secs(_clock());
     final seconds = ((glide ?? _refresh).inMicroseconds / 1e6).clamp(0.3, 30.0);
+    final lines = [
+      for (final line in roads?.call() ?? const <List<GeoPoint>>[])
+        if (line.length > 1) [for (final p in line) frame.toMeters(p)],
+    ];
     final keys = <String>{};
     for (final car in cars) {
       keys.add(car.key);
       final to = frame.toMeters(GeoPoint(car.latitude, car.longitude));
       final track = _tracks[car.key];
+      final trail = car.trail;
+      final trailMeters = trail == null
+          ? null
+          : [for (final p in trail) frame.toMeters(p)];
+      // Owner TestFlight 2026-12-10: no server heading is never 0° (north);
+      // the trail's or the drawn road's direction, else unknown.
+      final heading = carHeading(
+        at: to,
+        reported: car.heading,
+        trail: trailMeters,
+        roads: lines,
+        last: track?.knownHeading,
+      );
       if (track == null) {
-        _tracks[car.key] = CarTrack(to, heading: car.heading, now: now);
+        _tracks[car.key] = CarTrack(to, heading: heading, now: now);
         continue;
       }
-      final trail = car.trail;
-      if (trail != null) {
+      if (trailMeters != null) {
         // The server's trail ends at the new place: driven when the car is
         // drawn within 30 m of it, else the car fades there.
-        final road = CarPath([for (final p in trail) frame.toMeters(p)]);
+        final road = CarPath(trailMeters);
         if (!track.followTrail(road, seconds, now)) {
-          track.fadeTo(to, now, heading: car.heading);
+          track.fadeTo(to, now, heading: heading);
         }
       } else {
-        track.moveTo(to, now, heading: car.heading, seconds: seconds);
+        track.moveTo(to, now, heading: heading, seconds: seconds);
       }
     }
     for (final entry in _tracks.entries) {

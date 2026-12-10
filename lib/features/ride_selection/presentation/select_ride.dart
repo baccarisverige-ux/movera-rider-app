@@ -308,6 +308,12 @@ class _SelectRideState extends State<SelectRide>
     source:
         widget.nearbyCars ??
         NearbyCarsController.apiSource(AppScope.instance.api),
+    // Owner TestFlight 2026-12-10: a car without a server heading faces
+    // along the route line it stands on.
+    roads: () => [
+      if (_roadRoutePoints case final points?)
+        [for (final p in points) GeoPoint(p.latitude, p.longitude)],
+    ],
   );
   Timer? _glideTicker;
 

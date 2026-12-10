@@ -101,7 +101,7 @@ void main() {
   });
 
   test('cars fade in and out in 0.3 s', () {
-    final car = CarTrack(const MeterPoint(0, 0), now: 0);
+    final car = CarTrack(const MeterPoint(0, 0), heading: 90, now: 0);
     expect(car.pose(0).alpha, 0);
     expect(car.pose(0.15).alpha, closeTo(0.5, 0.01));
     expect(car.pose(0.3).alpha, 1);

@@ -299,6 +299,62 @@ class CarPose {
   final double alpha;
 }
 
+/// The bearing of the road a car at [at] stands on, from the lines the map
+/// already draws ([lines], each a polyline in metres): the nearest segment
+/// within [within] metres. Of its two directions the one nearer [prefer]
+/// (the car's last known heading); with none, the line's own direction.
+/// Null when no line is that close.
+double? roadBearing(
+  MeterPoint at,
+  Iterable<List<MeterPoint>> lines, {
+  double within = 20,
+  double? prefer,
+}) {
+  double? best;
+  double bestOff = within;
+  for (final line in lines) {
+    for (var i = 1; i < line.length; i++) {
+      final a = line[i - 1];
+      final ab = line[i] - a;
+      final len2 = ab.dot(ab);
+      if (len2 < 0.25) continue;
+      final t = ((at - a).dot(ab) / len2).clamp(0.0, 1.0);
+      final off = (a + ab * t - at).length;
+      if (off <= bestOff) {
+        bestOff = off;
+        best = ab.bearing;
+      }
+    }
+  }
+  if (best == null) return null;
+  if (prefer != null && shortestTurn(prefer, best).abs() > 90) {
+    return (best + 180) % 360;
+  }
+  return best;
+}
+
+/// A free car's heading when the server sends none (owner TestFlight
+/// 2026-12-10): the direction its [trail] ends in, else the road line it
+/// stands on ([roadBearing] over [roads], the lines the map draws, within
+/// 20 m, the direction nearer its [last] known heading). Null: unknown (the
+/// car keeps its last heading, or waits hidden for one, [CarTrack]).
+double? carHeading({
+  required MeterPoint at,
+  double? reported,
+  List<MeterPoint>? trail,
+  Iterable<List<MeterPoint>> roads = const [],
+  double? last,
+}) {
+  if (reported != null) return reported;
+  if (trail != null) {
+    for (var i = trail.length - 1; i > 0; i--) {
+      final step = trail[i] - trail[i - 1];
+      if (step.length >= 0.5) return step.bearing;
+    }
+  }
+  return roadBearing(at, roads, prefer: last);
+}
+
 /// One car on the map: where it is drawn, where it is going and how.
 class CarTrack {
   CarTrack(MeterPoint start, {double? heading, required double now})
@@ -309,7 +365,15 @@ class CarTrack {
       _seconds = 0,
       _heading = heading ?? 0,
       _shownHeading = heading ?? 0,
-      _fadeInAt = now;
+      _known = heading != null,
+      _fadeInAt = heading != null || !hideUntilHeading ? now : double.infinity;
+
+  /// Owner TestFlight 2026-12-10 (Södertälje): a car whose heading is not
+  /// known yet (no server heading, no road line near it, not moved yet) was
+  /// drawn at 0°, pointing north across an east-west street. It now stays
+  /// hidden until its heading is known (a heading, a road line, or its next
+  /// move), then fades in. False brings back the 0° fallback (Rule 21).
+  static bool hideUntilHeading = true;
 
   /// A move longer than this fades to the new place.
   static const double snapMeters = 500;
@@ -329,10 +393,32 @@ class CarTrack {
   double _seconds;
   double _heading;
   double _shownHeading;
+  bool _known;
   double _fadeInAt;
   double? _fadeOutAt;
-  ({MeterPoint point, double heading})? _jumpTo;
+  ({MeterPoint point, double heading, bool known})? _jumpTo;
   double? _lastFrame;
+
+  /// Whether the car's heading is known (from the server, a road line or a
+  /// move).
+  bool get headingKnown => _known;
+
+  /// The car's heading when known.
+  double? get knownHeading => _known ? _heading : null;
+
+  /// Whether the car waits, hidden, for its heading.
+  bool get _hidden => _fadeInAt.isInfinite;
+
+  /// The car's heading is now [heading] (the server's, or its road's). A car
+  /// that waited for it turns up already facing it and fades in.
+  void setHeading(double heading, double now) {
+    _heading = heading % 360;
+    if (!_known) {
+      _known = true;
+      _shownHeading = _heading;
+      if (_hidden) _fadeInAt = now;
+    }
+  }
 
   /// Drives along [road] from where the car is to [toMeters] along it, in
   /// [seconds] (the assigned driver between two GPS fixes, projected on the
@@ -344,6 +430,7 @@ class CarTrack {
       _fadeTo(road.at(toMeters).point, road.at(toMeters).heading, now);
       return;
     }
+    if (!_known) setHeading(road.at(from).heading, now);
     _path = road;
     _from = from;
     _to = math.max(from, toMeters);
@@ -361,6 +448,7 @@ class CarTrack {
     double? heading,
     double seconds = 5,
   }) {
+    if (heading != null && !_known) setHeading(heading, now);
     final here = pose(now).position;
     final d = (to - here).length;
     if (d < 0.5) {
@@ -368,6 +456,17 @@ class CarTrack {
       return;
     }
     final along = (to - here).bearing;
+    if (!_known && hideUntilHeading) {
+      // Still hidden: the move gives the heading; the car turns up at its
+      // new place facing it.
+      _path = CarPath([to]);
+      _from = _to = 0;
+      _seconds = 0;
+      _jumpTo = null;
+      _fadeOutAt = null;
+      setHeading(along, now);
+      return;
+    }
     final turn = shortestTurn(_heading, along).abs();
     if (d <= straightGlideMeters && turn < 35) {
       driveAlong(CarPath([here, to]), d, seconds, now);
@@ -390,6 +489,7 @@ class CarTrack {
     final here = pose(now).position;
     final from = trail.project(here);
     if ((trail.at(from).point - here).length > maxOff) return false;
+    if (!_known) setHeading(trail.at(from).heading, now);
     _path = trail;
     _from = from;
     _to = math.max(from, trail.length);
@@ -401,11 +501,11 @@ class CarTrack {
 
   /// Holds, fades out, and fades in at [to] (0.3 s each way).
   void fadeTo(MeterPoint to, double now, {double? heading}) =>
-      _fadeTo(to, heading ?? _heading, now);
+      _fadeTo(to, heading ?? _heading, now, known: heading != null || _known);
 
-  void _fadeTo(MeterPoint to, double heading, double now) {
+  void _fadeTo(MeterPoint to, double heading, double now, {bool known = true}) {
     _fadeOutAt = now;
-    _jumpTo = (point: to, heading: heading);
+    _jumpTo = (point: to, heading: heading, known: known);
   }
 
   /// Starts the car's fade-out (it is leaving the map).
@@ -419,7 +519,7 @@ class CarTrack {
     return !driving &&
         _jumpTo == null &&
         _fadeOutAt == null &&
-        p.alpha >= 1 &&
+        (p.alpha >= 1 || _hidden) &&
         shortestTurn(_shownHeading, _heading).abs() < 0.5;
   }
 
@@ -438,7 +538,9 @@ class CarTrack {
       _heading = _shownHeading = jump.heading;
       _jumpTo = null;
       _fadeOutAt = null;
-      _fadeInAt = now;
+      if (jump.known) _known = true;
+      // A car still without a heading lands hidden and waits for it.
+      _fadeInAt = _known || !hideUntilHeading ? now : double.infinity;
     }
     final t = _seconds <= 0 ? 1.0 : ((now - _start) / _seconds).clamp(0.0, 1.0);
     final s = _path.distanceAtTimeFraction(_from, _to, t);

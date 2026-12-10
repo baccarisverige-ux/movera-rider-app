@@ -18,9 +18,13 @@ import 'package:movera_rider/shared/widgets/movera_map_markers.dart';
 /// The motion clock advances with the ticker, so tests on the fake clock
 /// see the same motion as a phone.
 class MapCarsAnimator {
-  MapCarsAnimator({this.idPrefix = 'map-car-'});
+  MapCarsAnimator({this.idPrefix = 'map-car-', this.roads});
 
   final String idPrefix;
+
+  /// The lines the map draws (a route), for the heading of a car the server
+  /// sends without one ([carHeading]).
+  final List<List<GeoPoint>> Function()? roads;
 
   /// The cars as map markers (top-view car, flat, rotation, opacity).
   final ValueNotifier<Set<Marker>> markers = ValueNotifier(const <Marker>{});
@@ -44,25 +48,41 @@ class MapCarsAnimator {
     final last = _lastFeed;
     _lastFeed = _time;
     final seconds = last == null ? 5.0 : (_time - last).clamp(1.0, 20.0);
+    final lines = [
+      for (final line in roads?.call() ?? const <List<GeoPoint>>[])
+        if (line.length > 1) [for (final p in line) frame.toMeters(p)],
+    ];
     final keys = <String>{};
     for (final car in cars) {
       keys.add(car.key);
       final to = frame.toMeters(GeoPoint(car.latitude, car.longitude));
       final track = _cars[car.key];
+      final trail = car.trail;
+      final trailMeters = trail == null
+          ? null
+          : [for (final p in trail) frame.toMeters(p)];
+      // Owner TestFlight 2026-12-10: no server heading is never 0° (north);
+      // the trail's or the drawn road's direction, else unknown.
+      final heading = carHeading(
+        at: to,
+        reported: car.heading,
+        trail: trailMeters,
+        roads: lines,
+        last: track?.knownHeading,
+      );
       if (track == null) {
-        _cars[car.key] = CarTrack(to, heading: car.heading, now: _time);
+        _cars[car.key] = CarTrack(to, heading: heading, now: _time);
         continue;
       }
-      final trail = car.trail;
-      if (trail != null) {
+      if (trailMeters != null) {
         // The server's trail ends at the new place: driven when the car is
         // drawn within 30 m of it, else the car fades there.
-        final road = CarPath([for (final p in trail) frame.toMeters(p)]);
+        final road = CarPath(trailMeters);
         if (!track.followTrail(road, seconds, _time)) {
-          track.fadeTo(to, _time, heading: car.heading);
+          track.fadeTo(to, _time, heading: heading);
         }
       } else {
-        track.moveTo(to, _time, heading: car.heading, seconds: seconds);
+        track.moveTo(to, _time, heading: heading, seconds: seconds);
       }
     }
     for (final entry in _cars.entries) {

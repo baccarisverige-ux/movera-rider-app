@@ -182,7 +182,7 @@ void main() {
       cars.watch(_sergels);
       source.answer([
         _car('a', 59.3300, 18.0600, heading: 0),
-        _car('b', 59.3300, 18.0600),
+        _car('b', 59.3300, 18.0600, heading: 0),
         _car('c', 59.3300, 18.0600, heading: 0),
       ]);
       await tester.pump();
@@ -319,7 +319,10 @@ void main() {
       final source = _FakeSource();
       final cars = NearbyCarsController(source: source, clock: () => now);
       cars.watch(_sergels);
-      source.answer([_car('a', 59.33, 18.06), _car('b', 59.34, 18.06)]);
+      source.answer([
+        _car('a', 59.33, 18.06, heading: 90),
+        _car('b', 59.34, 18.06, heading: 90),
+      ]);
       await tester.pump();
       await tester.pump(const Duration(seconds: 5));
       now = now.add(const Duration(seconds: 5));
