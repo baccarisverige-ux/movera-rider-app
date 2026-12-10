@@ -32,11 +32,21 @@ void main() {
     await v38Frames(tester, 2);
     expect(_list(tester).pixels, 120);
     final handle = find.byKey(const ValueKey('select-ride-sheet-handle'));
-    // Full -> middle by the handle: the list is back at its top.
+    // Full -> middle by the handle: the list is not sent to its top (owner's
+    // swap rule); the chosen ride, scrolled above the view, comes back to
+    // the view's top.
     await tester.tap(handle);
     await v38Frames(tester, 20);
-    expect(_list(tester).pixels, 0);
-    // Close by the handle area: the chosen ride sits on the pay line.
+    expect(_list(tester).pixels, inExclusiveRange(0, 120));
+    final listTop = tester
+        .getRect(find.byKey(const ValueKey('select-ride-list-stack')))
+        .top;
+    expect(
+      v38ListTileRect(tester, v38ChosenId(tester)).top,
+      greaterThanOrEqualTo(listTop - 0.5),
+    );
+    // Close by the handle area: the chosen ride sits on the pay line, and
+    // the list is at its top (only the chosen row shows at LOW).
     await tester.fling(handle, const Offset(0, 300), 1500);
     await v38Frames(tester, 20);
     final low = v38LowFit(tester);
@@ -45,6 +55,7 @@ void main() {
     // (was: up to 20 pt above the footer's top).
     final payTop = tester.getRect(find.byKey(kPay)).top;
     expect(low.cardBottom, closeTo(payTop, 0.5));
+    expect(_list(tester).pixels, 0);
     expect(v38FooterTopAlpha(tester), 0);
     expect(
       find.byKey(const ValueKey('select-ride-book')).hitTestable(),

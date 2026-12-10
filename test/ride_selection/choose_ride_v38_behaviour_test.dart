@@ -15,7 +15,19 @@ void main() {
 
   Finder tile(String id) => find.byKey(ValueKey('select-ride-tile-$id'));
   final handle = find.byKey(const ValueKey('select-ride-sheet-handle'));
-  final low = find.byKey(const ValueKey('select-ride-low-row-drag'));
+  // Owner (final): no LOW card over the list; at LOW the chosen ride is its
+  // own row in the list, drawn on the pay card, and the only row shown.
+  void shownAtLow(WidgetTester tester, String id) {
+    expect(v38ListTile(id), findsOneWidget);
+    expect(v38RowsSeen(tester), [id]);
+    expect(
+      tester.getRect(v38ListTile(id)).bottom,
+      closeTo(
+        tester.getRect(find.byKey(const ValueKey('select-ride-payment'))).top,
+        0.5,
+      ),
+    );
+  }
 
   bool chosen(WidgetTester tester, String id) =>
       tester
@@ -79,11 +91,7 @@ void main() {
     expect(chosen(tester, 'wheelchair'), isTrue);
     final label = bookLabel(tester);
     await v38JumpTo(tester, 'low');
-    expect(low, findsOneWidget);
-    expect(
-      find.descendant(of: low, matching: tile('wheelchair')),
-      findsOneWidget,
-    );
+    shownAtLow(tester, 'wheelchair');
     expect(bookLabel(tester), label);
     await v38Close(tester);
   });
@@ -129,7 +137,7 @@ void main() {
     await v38Frames(tester, 10);
     expect(chosen(tester, 'comfort'), isTrue);
     await v38JumpTo(tester, 'low');
-    expect(find.descendant(of: low, matching: tile('comfort')), findsOneWidget);
+    shownAtLow(tester, 'comfort');
     await v38Close(tester);
   });
 }

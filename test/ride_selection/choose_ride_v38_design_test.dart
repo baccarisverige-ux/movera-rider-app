@@ -82,23 +82,27 @@ void main() {
   // (142 + the safe area). Was 475.
   // Owner after TestFlight 92: the LOW card sits on the pay row (- 8, was
   // + 15) and carries Movera's RECOMMENDED line (86 + 26 = 112, was 86).
-  testWidgets('MIDDLE is LOW + 205 at 402x874 (61 pt fixed header; 112 pt '
-      'LOW card with its badge line)', (tester) async {
+  // Owner 2026-12-10: the badge shows at FULL only, so the LOW card is 86
+  // again (was 112).
+  // Owner final-set-v2.png: the LOW card has 3.3 pt more at its foot (89.3,
+  // was 86) and MIDDLE is LOW + 2 x 101 + 25 = LOW + 227 (was + 205).
+  testWidgets('MIDDLE is LOW + 227 at 402x874 (61 pt fixed header; 89.3 pt '
+      'LOW card, no badge line)', (tester) async {
     await pumpV38(tester);
     await v38JumpTo(tester, 'low');
     final low = v38Sheet(tester).minChildSize * 874;
-    final lowCard = tester
-        .getRect(find.byKey(const ValueKey('select-ride-low-row-drag')))
-        .height;
-    expect(
-      lowCard,
-      closeTo(86 + 26, 0.5),
-      reason: 'LOW card, no description, the badge line',
-    );
+    // Owner (final): the chosen row in the list is the LOW card.
+    final lowCard = tester.getRect(v38ListTile('economy')).height;
+    expect(lowCard, closeTo(86 + 3.3, 0.5), reason: 'no description, badge');
     expect(low, closeTo(22 + 39 + 18 + lowCard - 8 + 142 + 34, 0.5));
-    expect(v38Sheet(tester).snapSizes!.first * 874, closeTo(low + 205, 0.5));
+    expect(
+      v38Sheet(tester).snapSizes!.first * 874,
+      closeTo(low + 2 * 101 + 25, 0.5),
+    );
     // Exact-v2: 561 (was 475). Owner after TestFlight 92: 564 (was 561).
-    expect(v38Sheet(tester).snapSizes!.first * 874, closeTo(564, 0.5));
+    // Owner 2026-12-10 (no badge at LOW): 538 (was 564).
+    // Owner final-set-v2.png: 336.3 + 227 = 563.3 (was 538).
+    expect(v38Sheet(tester).snapSizes!.first * 874, closeTo(563.3, 0.5));
     await v38Close(tester);
   });
 
@@ -125,7 +129,9 @@ void main() {
     // Owner 2026-12-09 (deliberate): 21 pt Bold (was 18 SemiBold).
     // Exact-v2 mockup (owner after TestFlight 92): 18 pt Medium (was 21
     // Bold).
-    expect(title.style!.fontSize, 18);
+    // Owner 2026-12-10: 18.3 Medium, cap height 13.3 (was 18).
+    // Owner final-set-v2.png: 19 Medium (was 18.3).
+    expect(title.style!.fontSize, 19);
     expect(title.style!.fontWeight, FontWeight.w500);
     final note = tester.widget<Text>(
       find.byKey(const ValueKey('select-ride-note-economy')).first,
@@ -240,12 +246,14 @@ void v38OwnerLowAndSpinner() {
   // edge badge (was hidden) and hides the chosen ride's description (was
   // shown); the description grows in towards FULL.
   // Owner after TestFlight 92: the badge is the frame's last line (was on
-  // the frame's edge).
-  testWidgets('LOW card: the badge line shows, the description is hidden', (
-    tester,
-  ) async {
+  // the frame's edge). Owner 2026-12-10: it shows at FULL only, so the LOW
+  // card has no badge line either (was shown at LOW).
+  testWidgets('LOW card: no badge line, the description is hidden; both '
+      'at FULL', (tester) async {
     await pumpV38(tester);
-    final low = find.byKey(const ValueKey('select-ride-low-row-drag'));
+    // Owner (final): the chosen ride at LOW is its own row in the list (no
+    // LOW card over it).
+    final low = v38ListTile('economy');
     await v38JumpTo(tester, 'full');
     // CHOOSE-RIDE-REDESIGN 4 (deliberate): the chosen ride's badge (was the
     // grey tag row).
@@ -267,46 +275,67 @@ void v38OwnerLowAndSpinner() {
     );
     expect(lowNote, findsOneWidget);
     expect(tester.getSize(lowNote).height, 0, reason: 'no description');
-    final badge = find.descendant(
+    final badgeReveal = find.descendant(
       of: low,
-      matching: find.byKey(const ValueKey('select-ride-badge-economy')),
+      matching: find.byKey(const ValueKey('select-ride-badge-reveal-economy')),
     );
-    expect(badge, findsOneWidget);
-    final card = tester.getRect(
-      find.descendant(
-        of: low,
-        matching: find.byKey(const ValueKey('select-ride-card-economy')),
-      ),
+    expect(badgeReveal, findsOneWidget);
+    expect(tester.getSize(badgeReveal).height, 0, reason: 'no badge at LOW');
+    expect(
+      tester
+          .getSize(
+            find.descendant(
+              of: low,
+              matching: find.byKey(const ValueKey('select-ride-card-economy')),
+            ),
+          )
+          .height,
+      // Owner final-set-v2.png: + the LOW card's 3.3 pt foot (was 86).
+      closeTo(86 + 3.3, 0.5),
     );
-    final b = tester.getRect(badge);
-    final line2 = tester.getRect(
-      find.descendant(
-        of: low,
-        matching: find.byKey(const ValueKey('select-ride-meta-economy')),
-      ),
-    );
-    expect(b.top, greaterThanOrEqualTo(line2.bottom - 0.5));
-    expect(b.bottom, lessThanOrEqualTo(card.bottom));
     await v38Close(tester);
   });
 
   // TestFlight 92 (owner): no time = the label only, never a lone "min"
   // or a circle with no number (deliberate update of the v38 rule).
-  testWidgets('no ETA: the label "Finding time", never a lone "min"', (
+  // Owner 2026-12-10 (approved top-bar-grey-full-screen.png): no time =
+  // the turning circle, then "min"; no "Finding time" / "Busy" word on the
+  // row (screen readers still hear "Finding time"). Was the label only.
+  testWidgets('no ETA: the turning circle and "min", no label word', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
     await pumpV38(tester, quotes: _NoEtaQuotes());
-    final label = find.byKey(const ValueKey('select-ride-no-time-comfort'));
-    expect(label, findsOneWidget);
-    expect(tester.widget<Text>(label).data, 'Finding time');
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('select-ride-tile-comfort')),
-        matching: find.text('min'),
-      ),
-      findsNothing,
+    final row = find.byKey(const ValueKey('select-ride-no-time-comfort'));
+    expect(row, findsOneWidget);
+    final spinner = find.byKey(
+      const ValueKey('select-ride-no-time-spinner-comfort'),
     );
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.descendant(of: row, matching: spinner), findsOneWidget);
+    expect(tester.getSize(spinner), const Size(11, 11));
+    final min = find.descendant(of: row, matching: find.text('min'));
+    expect(min, findsOneWidget);
+    expect(
+      tester.getRect(spinner).right,
+      lessThanOrEqualTo(tester.getRect(min).left),
+      reason: 'the circle first',
+    );
+    final tile = find.byKey(const ValueKey('select-ride-tile-comfort'));
+    for (final word in ['Finding time', 'Busy']) {
+      expect(
+        find.descendant(of: tile, matching: find.text(word)),
+        findsNothing,
+      );
+    }
+    expect(
+      tester
+          .getSemantics(
+            find.byKey(const ValueKey('select-ride-no-time-label-comfort')),
+          )
+          .label,
+      contains('Finding time'),
+    );
+    semantics.dispose();
     await v38Close(tester);
   });
 }

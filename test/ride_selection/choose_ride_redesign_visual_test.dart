@@ -14,6 +14,7 @@ import 'package:movera_rider/features/ride_selection/presentation/ride_badge.dar
 import 'package:movera_rider/features/ride_selection/presentation/ride_price_roll.dart';
 import 'package:movera_rider/features/ride_selection/presentation/top_bar_address.dart';
 import 'package:movera_rider/features/ride_selection/presentation/top_bar_metro.dart';
+import 'package:movera_rider/features/wallet/application/ride_profile_choice.dart';
 import 'package:movera_rider/shared/widgets/slot_motion.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -194,36 +195,72 @@ void main() {
           ),
         ),
       );
+      // Owner (bffc319, "slow and soft"): the faces move by pixels
+      // (Transform.translate, 8 pt), no longer by a FractionalTranslation.
       double dy(int face) => tester
-          .widget<FractionalTranslation>(
+          .widget<Transform>(
             find
                 .ancestor(
                   of: find.byKey(ValueKey('top-bar-metro-face-$face')),
-                  matching: find.byType(FractionalTranslation),
+                  matching: find.byType(Transform),
                 )
                 .first,
           )
-          .translation
-          .dy;
+          .transform
+          .getTranslation()
+          .y;
+      double opacity(int face) => tester
+          .widget<Opacity>(
+            find
+                .ancestor(
+                  of: find.byKey(ValueKey('top-bar-metro-face-$face')),
+                  matching: find.byType(Opacity),
+                )
+                .first,
+          )
+          .opacity;
+      // Owner (after TestFlight 92, "calm and nice"): hold 4.5 s (was 1.6),
+      // slide 600 ms ease-in-out with a fade (was 350 ms, no fade), half
+      // cycle 5.1 s (was 1.95).
+      // Owner (bffc319, "slow and soft"): 6 s per side (was 4.5), a 900 ms
+      // change (was 600) on easeInOutCubic over 8 pt (was the whole line),
+      // the fades overlapping (out over 0..0.6, in over 0.4..1); half cycle
+      // 6.9 s (was 5.1).
+      const travel = 8.0;
       await pumpMetro();
       expect(dy(0), 0);
-      expect(dy(1), 1);
-      // Still after 1.5 s (hold 1.6 s).
-      await tester.pump(const Duration(milliseconds: 1500));
+      expect(opacity(0), 1);
+      expect(dy(1), travel);
+      expect(opacity(1), 0);
+      // Still after 5.9 s.
+      await tester.pump(const Duration(milliseconds: 5900));
       expect(dy(0), 0);
-      // Mid-slide at 1.775 s, then the drop-off at 1.95 s.
-      await tester.pump(const Duration(milliseconds: 275));
-      expect(dy(0), inExclusiveRange(-1, 0));
-      await tester.pump(const Duration(milliseconds: 175));
+      expect(opacity(0), 1);
+      // Half way through the change at 6.45 s (450 of 900 ms).
+      await tester.pump(const Duration(milliseconds: 550));
+      final e = Curves.easeInOutCubic.transform(0.5);
+      expect(dy(0), closeTo(-travel * e, 0.001));
+      expect(dy(1), closeTo(travel * (1 - e), 0.001));
+      expect(opacity(0), closeTo(1 - 0.5 / 0.6, 0.001));
+      expect(opacity(1), closeTo((0.5 - 0.4) / 0.6, 0.001));
+      // The drop-off at 6.9 s.
+      await tester.pump(const Duration(milliseconds: 450));
       expect(dy(1), closeTo(0, 0.001));
+      expect(opacity(1), closeTo(1, 0.001));
+      expect(opacity(0), closeTo(0, 0.001));
       // Back to the pickup after the full cycle.
-      await tester.pump(const Duration(milliseconds: 1950));
+      await tester.pump(const Duration(milliseconds: 6900));
       expect(dy(0), closeTo(0, 0.001));
-      expect(TopBarMetro.hold, const Duration(milliseconds: 1600));
-      expect(TopBarMetro.slide, const Duration(milliseconds: 350));
-      // Reduce motion: no slide, a cross-fade.
+      expect(opacity(0), closeTo(1, 0.001));
+      expect(TopBarMetro.hold, const Duration(milliseconds: 6000));
+      expect(TopBarMetro.slide, const Duration(milliseconds: 900));
+      expect(TopBarMetro.cycleHalf, const Duration(milliseconds: 6900));
+      expect(TopBarMetro.travel, travel);
+      // Reduce motion: no slide, a linear 300 ms cross-fade.
       await pumpMetro(reduce: true);
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpMetro(reduce: true);
+      await tester.pump(const Duration(milliseconds: 6150));
       final metro = find.byType(TopBarMetro);
       expect(
         find.descendant(
@@ -236,6 +273,10 @@ void main() {
         find.descendant(of: metro, matching: find.byType(Opacity)),
         findsNWidgets(2),
       );
+      expect(dy(0), 0);
+      expect(dy(1), 0);
+      expect(opacity(0), closeTo(0.5, 0.001));
+      expect(opacity(1), closeTo(0.5, 0.001));
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
@@ -433,9 +474,12 @@ void main() {
         // Exact-v2 mockup (owner after TestFlight 92): the price 18 Regular
         // (was 21 Bold), the name 18 Medium (was 21 Bold), both black, on
         // a 26 pt line box (was 23).
-        expect(roll.style.fontWeight, FontWeight.w400);
+        // Owner 2026-12-10: name and price Inter 18.3 Medium (cap height
+        // 13.3); was 18 (price Regular, name Medium).
+        // Owner final-set-v2.png: Inter 19 Medium (was 18.3).
+        expect(roll.style.fontWeight, FontWeight.w500);
         expect(roll.style.color, const Color(0xFF000000));
-        expect(roll.style.fontSize, 18);
+        expect(roll.style.fontSize, 19);
         // The tile height is fixed: the line box stays 26 pt.
         expect(roll.style.fontSize! * roll.style.height!, closeTo(26, 0.01));
         final name = tester.widget<Text>(
@@ -446,7 +490,7 @@ void main() {
               )
               .first,
         );
-        expect(name.style!.fontSize, 18);
+        expect(name.style!.fontSize, 19);
         expect(name.style!.fontWeight, FontWeight.w500);
         expect(name.style!.color, const Color(0xFF000000));
         expect(name.style!.fontSize! * name.style!.height!, closeTo(26, 0.01));
@@ -587,7 +631,9 @@ void main() {
   });
 
   group('pay row, buttons, title (points 5, 6, 7)', () {
-    testWidgets('pay_row_shows_only_personal_and_pay_in_car_test', (
+    // Owner 2026-12-10 approved the switch (was
+    // pay_row_shows_only_personal_and_pay_in_car_test).
+    testWidgets('pay_row_personal_business_switch_and_pay_in_car_test', (
       tester,
     ) async {
       await pumpV38(tester);
@@ -600,7 +646,60 @@ void main() {
         findsOneWidget,
       );
       // Rule D: the Business slot is not drawn at launch.
-      expect(find.byKey(const ValueKey('ride-profile-business')), findsNothing);
+      // Owner 2026-12-10 approved the switch: Personal | Business both shown
+      // (was: Business hidden), one value shared with Wallet & Payments.
+      final business = find.descendant(
+        of: row,
+        matching: find.byKey(const ValueKey('ride-profile-business')),
+      );
+      expect(business, findsOneWidget);
+      AnimatedContainer card() => tester.widget<AnimatedContainer>(
+        find.byKey(const ValueKey('select-ride-pay-card')),
+      );
+      Color tint() => (card().decoration! as BoxDecoration).color!;
+      // Owner (pay-row-options.png, option A): Personal is the row on white
+      // with a thin line over its top (no layout; was a #F6F6F7 card);
+      // Business keeps the light blue card, radius 13, no line.
+      void personal() {
+        expect(tint(), Colors.white);
+        final line = card().foregroundDecoration! as BoxDecoration;
+        expect((line.border! as Border).top.width, 1);
+        expect(
+          tester
+              .getSize(find.byKey(const ValueKey('select-ride-pay-card')))
+              .height,
+          63,
+          reason: 'the line takes no room',
+        );
+      }
+
+      personal();
+      expect(
+        _text(tester, find.byKey(const ValueKey('select-ride-pay-profile'))),
+        'Personal',
+      );
+      // Business: the light blue card and the word Business.
+      await tester.tap(business);
+      await v38Frames(tester, 5);
+      expect(tint(), const Color(0xFFEEF2FC));
+      expect(
+        (card().decoration! as BoxDecoration).borderRadius,
+        BorderRadius.circular(13),
+      );
+      expect(card().foregroundDecoration, isNull);
+      expect(
+        _text(tester, find.byKey(const ValueKey('select-ride-pay-profile'))),
+        'Business',
+      );
+      expect(await RideProfileChoice.load(), isTrue, reason: 'shared value');
+      await tester.tap(
+        find.descendant(
+          of: row,
+          matching: find.byKey(const ValueKey('ride-profile-personal')),
+        ),
+      );
+      await v38Frames(tester, 5);
+      personal();
       expect(
         _text(tester, find.byKey(const ValueKey('select-ride-pay-profile'))),
         'Personal',
@@ -793,10 +892,17 @@ void main() {
     // pill on the frame's LAST line, inside the frame, at the text column
     // (was badge_always_on_frame_edge_permanent_test: centred on the frame's
     // top line, 11 pt in).
+    // Owner 2026-12-10: the badge line shows only at FULL (it grows in with
+    // the sheet; none at MIDDLE or LOW), light grey #E8E8EA with dark text
+    // and no outline (was black #111 at every stop).
     testWidgets('badge_always_line_inside_frame_permanent_test', (
       tester,
     ) async {
       await pumpV38(tester);
+      final reveal = inList('select-ride-badge-reveal-economy');
+      expect(tester.getSize(reveal).height, 0, reason: 'none at MIDDLE');
+      await v38JumpTo(tester, 'full');
+      expect(tester.getSize(reveal).height, closeTo(26, 0.5));
       final badge = inList('select-ride-badge-economy');
       final widget = tester.widget<RideBadge>(
         find.descendant(of: badge, matching: find.byType(RideBadge)),
@@ -814,17 +920,18 @@ void main() {
                   )
                   .decoration
               as BoxDecoration;
-      expect(body.color, const Color(0xFF111111));
+      expect(body.color, const Color(0xFFE8E8EA));
+      expect(body.border, isNull, reason: 'no outline');
       expect(body.borderRadius, BorderRadius.circular(4));
       final card = tester.getRect(inList('select-ride-card-economy').first);
       final rect = tester.getRect(badge);
       expect(rect.height, RideBadge.height);
       final title = tester.getRect(inList('select-ride-title-economy').first);
       expect(rect.left, closeTo(title.left, 0.5), reason: 'text column');
-      // MIDDLE: the chosen description is hidden, so the badge line comes
-      // 6 pt under line 2 (the time line).
-      final line2 = tester.getRect(inList('select-ride-meta-economy').first);
-      expect(rect.top, closeTo(line2.bottom + 6, 0.5));
+      // FULL: the badge line comes 6 pt under the description, the frame's
+      // last line.
+      final note = tester.getRect(inList('select-ride-note-economy').first);
+      expect(rect.top, closeTo(note.bottom + 6, 0.5));
       expect(rect.top, greaterThan(card.top));
       expect(rect.bottom, lessThan(card.bottom), reason: 'inside the frame');
       // Still there long after the close time.
@@ -871,6 +978,8 @@ void main() {
 
     testWidgets('badge_never_under_price_test', (tester) async {
       await pumpV38(tester);
+      // Owner 2026-12-10: the badge shows at FULL only.
+      await v38JumpTo(tester, 'full');
       final price = tester.getRect(inList('select-ride-price-economy').first);
       final line = tester.getRect(inList('select-ride-badge-economy'));
       // Owner after TestFlight 92: on its own line under the texts, at the
@@ -878,7 +987,6 @@ void main() {
       // above the price).
       expect(line.top, greaterThanOrEqualTo(price.bottom));
       expect(line.right, lessThan(price.left));
-      await v38JumpTo(tester, 'full');
       await tester.tap(inList('select-ride-tile-priority').first);
       await tester.pump();
       final p = tester.getRect(inList('select-ride-price-priority').first);

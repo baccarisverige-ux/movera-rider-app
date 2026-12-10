@@ -87,12 +87,16 @@ extension _SelectRideHeader on _SelectRideState {
           _topBarFace(
             key: const ValueKey('select-ride-top-bar-pickup'),
             line: _topBarPickupLine(),
-            address: _pickupAddress,
+            address: _topBarFull(_pickupAddress, _pickupPosition, pickup: true),
           ),
           _topBarFace(
             key: const ValueKey('select-ride-top-bar-dropoff'),
             line: _topBarDropoffLine(),
-            address: widget.destinationAddress,
+            address: _topBarFull(
+              widget.destinationAddress,
+              widget.destinationPosition,
+              pickup: false,
+            ),
           ),
         ],
       ),
@@ -122,6 +126,54 @@ extension _SelectRideHeader on _SelectRideState {
         ),
     ],
   );
+
+  /// Owner (after TestFlight 92): the top bar shows the FULL address,
+  /// street + number + city ("Genetaleden 9, Södertälje"), only the
+  /// postcode removed. A short label with no city ("Genetaleden 9", as
+  /// Home passes it) is completed once from the map service's address for
+  /// the same point, when that address starts with the same street.
+  String _topBarFull(String address, LatLng at, {required bool pickup}) {
+    if (address.contains(',') || !TopBarAddressLookup.enabled) return address;
+    final r5 = _r5;
+    final known = pickup ? r5.fullPickup : r5.fullDropoff;
+    if (known != null && known.$1 == address) return known.$2;
+    final asked = pickup ? r5.askedPickup : r5.askedDropoff;
+    if (asked == address) return address;
+    if (pickup) {
+      r5.askedPickup = address;
+    } else {
+      r5.askedDropoff = address;
+    }
+    // After this frame, never from build itself; the map service has its
+    // own timeout.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      String? full;
+      try {
+        full = await AppScope.instance.geocoding.reverse(
+          GeoPoint(at.latitude, at.longitude),
+        );
+      } catch (_) {
+        return;
+      }
+      if (!mounted || full == null) return;
+      final street = address.trim().toLowerCase();
+      if (!full.contains(',') ||
+          !full.trim().toLowerCase().startsWith(street)) {
+        return;
+      }
+      final value = (address, full);
+      // ignore: invalid_use_of_protected_member
+      setState(() {
+        if (pickup) {
+          r5.fullPickup = value;
+        } else {
+          r5.fullDropoff = value;
+        }
+      });
+    });
+    return address;
+  }
 
   /// The top bar's small pickup line, from the SELECTED row's time only
   /// (plan section 4; owner 2026-12-09: no time in the row = no time here,
@@ -172,11 +224,11 @@ extension _SelectRideHeader on _SelectRideState {
     required ({String label, String? rest, bool green}) line,
     required String address,
   }) {
-    final small = _text(
-      12,
+    final small = _v38RowText(
+      _v38TopBarLineSize,
       weight: FontWeight.w400,
       color: _SelectRideState._muted,
-      height: 1.15,
+      height: 1.3,
     );
     final text = formatTopBarAddress(_compactAddress(address));
     return Column(
@@ -189,7 +241,9 @@ extension _SelectRideHeader on _SelectRideState {
             children: [
               TextSpan(text: line.label),
               if (line.rest case final rest?) ...[
-                const TextSpan(text: ' · '),
+                // Reference: wider spaces around the dot (the text stays
+                // " · ").
+                TextSpan(text: ' · ', style: small),
                 TextSpan(
                   text: rest,
                   style: line.green
@@ -210,11 +264,10 @@ extension _SelectRideHeader on _SelectRideState {
         _TopBarAddressText(
           text,
           key: ValueKey('${key.value}-address'),
-          style: _text(
+          style: _v38RowText(
             _v38TopBarAddressSize,
             weight: FontWeight.w600,
-            letterSpacing: -0.2,
-            height: 1.12,
+            height: 1.3,
           ),
           minSize: _v38TopBarAddressMinSize,
         ),

@@ -45,6 +45,12 @@ extension _SelectRideTopBar on _SelectRideState {
             (px - _midSheet(media0)).abs() < 0.5);
     // ignore: invalid_use_of_protected_member
     setState(change);
+    // The stops moved: the slide (0 at LOW .. 1 at FULL) is measured
+    // against them again, also when the sheet's pixels stay (a MIDDLE held
+    // under FULL does not move with LOW).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _syncSheetSlide();
+    });
     if (!atLow && !atMid) return;
     _stopRefitToLow = atLow;
     if (pending != null) return;

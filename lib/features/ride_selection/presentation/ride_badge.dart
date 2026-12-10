@@ -115,7 +115,10 @@ class _RideBadgeState extends State<RideBadge>
   @override
   Widget build(BuildContext context) {
     final ink = badgeInkFor(widget.colour);
-    final outline = badgeNeedsOutline(widget.colour, tile: widget.tileColour);
+    // The line pill (light grey on white, owner) has no outline.
+    final outline =
+        widget.variant != RideBadgeVariant.line &&
+        badgeNeedsOutline(widget.colour, tile: widget.tileColour);
     final radius = switch (widget.variant) {
       RideBadgeVariant.pill => RideBadge.height / 2,
       RideBadgeVariant.edge => RideBadge.edgeHeight / 2,

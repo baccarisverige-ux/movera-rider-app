@@ -1,6 +1,7 @@
 // CHOOSE-RIDE-REDESIGN R-5: shared set-up for the sheet/map tests (not a
 // test).
 import 'package:flutter/material.dart';
+import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/ride_booking/data/catalog_quote_repository.dart';
@@ -48,7 +49,8 @@ class R5Quotes implements QuoteRepository {
       rideType: q.rideType,
       totalMinor: q.totalMinor,
       currency: q.currency,
-      expiresAt: DateTime.now().add(const Duration(minutes: 30)),
+      // The app's clock (a test may pin it): fresh for 30 min.
+      expiresAt: ServerClock.now().add(const Duration(minutes: 30)),
       baseMinor: q.baseMinor,
       signedPayload: q.signedPayload,
       tripSeconds: tripSeconds ?? q.tripSeconds,

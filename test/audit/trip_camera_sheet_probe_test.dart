@@ -274,9 +274,13 @@ void main() {
   // Owner after TestFlight 92: the LOW card sits on the pay row (- 8, was
   // + 15) and carries the chosen ride's RECOMMENDED line (86 + 26 = 112):
   // low = 61 + 18 + 112 - 8 + 142 = 325 (was 322); middle = low + 205.
+  // Owner 2026-12-10: the badge line shows at FULL only, so the LOW card is
+  // 86 again: low = 61 + 18 + 86 - 8 + 142 = 299 (was 325).
   const snap = selectRideSnapDuration;
-  const lowSheet = 61.0 + 18 + 112 - 8 + 142;
-  const midSheet = lowSheet + 205;
+  // Owner final-set-v2.png: the LOW card's 3.3 pt foot (89.3, was 86) and
+  // MIDDLE = low + 2 x 101 + 25 = low + 227 (was + 205): 302.3 / 529.3.
+  const lowSheet = 61.0 + 18 + 89.3 - 8 + 142;
+  const midSheet = lowSheet + 227;
   const screenH = 844.0;
   const pickupLL = GeoPoint(59.3326, 18.0649);
   const destLL = GeoPoint(59.3429, 18.0496);
@@ -501,9 +505,9 @@ void main() {
     await t.pump(const Duration(seconds: 2));
   }
 
-  // At the low stop only the chosen ride shows and it is a header-style
-  // drag (select-ride-low-row-drag, step 2b); the list itself is dragged
-  // from the middle stop.
+  // At the low stop only the chosen ride shows (its own row in the list,
+  // drawn on the pay card; owner, final: no LOW card over the list); the
+  // list itself is dragged from the middle stop.
   for (final c in [
     (name: 'down from middle (to low)', low: false, dy: 150.0),
     (name: 'up from middle (to full: no command)', low: false, dy: -150.0),

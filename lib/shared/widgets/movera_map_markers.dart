@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/shared/styles/route_style.dart';
 
@@ -596,6 +598,141 @@ class RouteTimeMarker {
         imagePixelRatio: scale,
       );
     });
+  }
+}
+
+/// Owner (approved Choose a ride mockups, after TestFlight 92): the route's
+/// end as a white card: a small grey [title] ("Pickup" / "Drop-off") over
+/// the bold [time] ("6 min" / "12:33"), or the title alone (no time); a
+/// short stem down to the end's dot (pickup round, drop-off square).
+extension RouteTimeCard on RouteTimeMarker {
+  static final Map<String, Future<BitmapDescriptor>> _cards =
+      <String, Future<BitmapDescriptor>>{};
+
+  static Future<BitmapDescriptor> create({
+    required bool pickup,
+    required String title,
+    String? time,
+  }) {
+    return _cards.putIfAbsent('$pickup|$title|$time', () async {
+      final bytes = await pngBytes(pickup: pickup, title: title, time: time);
+      if (bytes == null) return RouteEndpointMarker.createIcon(pickup: pickup);
+      return BitmapDescriptor.bytes(bytes, imagePixelRatio: 3);
+    });
+  }
+
+  /// The card as PNG bytes at 3x (also for the screenshots).
+  static Future<Uint8List?> pngBytes({
+    required bool pickup,
+    required String title,
+    String? time,
+  }) async {
+    {
+      // Inter, as the sheet; wait until it is loaded so the first card is
+      // not drawn in a fallback font.
+      // Best effort: no network (or tests) draw in what is loaded.
+      if (GoogleFonts.config.allowRuntimeFetching) {
+        try {
+          await GoogleFonts.pendingFonts([GoogleFonts.inter()]);
+        } catch (_) {
+          // Safe to ignore: the card is drawn in the font that is loaded.
+        }
+      }
+      const scale = 3.0;
+      final color = pickup
+          ? RiderRouteStyle.pickup
+          : RiderRouteStyle.destination;
+      TextPainter paintText(String text, TextStyle style) => TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final hasTime = time != null && time.isNotEmpty;
+      final titlePainter = paintText(
+        title,
+        GoogleFonts.inter(
+          color: hasTime ? const Color(0xFF6C6C70) : const Color(0xFF111111),
+          fontSize: (hasTime ? 12 : 15) * scale,
+          fontWeight: hasTime ? FontWeight.w500 : FontWeight.w600,
+          height: 1.15,
+        ),
+      );
+      final timePainter = hasTime
+          ? paintText(
+              time,
+              GoogleFonts.inter(
+                color: const Color(0xFF111111),
+                fontSize: 18 * scale,
+                fontWeight: FontWeight.w700,
+                height: 1.1,
+              ),
+            )
+          : null;
+      final textW = [
+        titlePainter.width,
+        timePainter?.width ?? 0,
+      ].reduce((a, b) => a > b ? a : b);
+      final textH = titlePainter.height + (timePainter?.height ?? 0);
+      final cardW = textW + 24 * scale;
+      final cardH = textH + 14 * scale;
+      const stem = 10.0 * scale;
+      const dot = 7.0 * scale;
+      const pad = 8.0 * scale;
+      final width = cardW + pad * 2;
+      final height = pad + cardH + stem + dot * 2 + 4 * scale;
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      final cx = width / 2;
+      final card = RRect.fromRectAndRadius(
+        Rect.fromLTWH(cx - cardW / 2, pad, cardW, cardH),
+        const Radius.circular(10 * scale),
+      );
+      canvas.drawRRect(
+        card.shift(const Offset(0, 2 * scale)),
+        Paint()
+          ..color = const Color(0x2E000000)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6 * scale),
+      );
+      canvas.drawRRect(card, Paint()..color = Colors.white);
+      var y = pad + (cardH - textH) / 2;
+      final left = cx - cardW / 2 + 12 * scale;
+      titlePainter.paint(canvas, Offset(left, y));
+      y += titlePainter.height;
+      timePainter?.paint(canvas, Offset(left, y));
+      final stemTop = pad + cardH;
+      canvas.drawRect(
+        Rect.fromLTWH(cx - 1.5 * scale, stemTop, 3 * scale, stem),
+        Paint()..color = color,
+      );
+      final dotCenter = Offset(cx, stemTop + stem + dot);
+      if (pickup) {
+        canvas.drawCircle(dotCenter, dot, Paint()..color = color);
+        canvas.drawCircle(dotCenter, dot * 0.5, Paint()..color = Colors.white);
+      } else {
+        canvas.drawRect(
+          Rect.fromCenter(
+            center: dotCenter,
+            width: dot * 1.8,
+            height: dot * 1.8,
+          ),
+          Paint()..color = color,
+        );
+        canvas.drawRect(
+          Rect.fromCenter(
+            center: dotCenter,
+            width: dot * 0.8,
+            height: dot * 0.8,
+          ),
+          Paint()..color = Colors.white,
+        );
+      }
+      final image = await recorder.endRecording().toImage(
+        width.ceil(),
+        height.ceil(),
+      );
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      return data?.buffer.asUint8List();
+    }
   }
 }
 

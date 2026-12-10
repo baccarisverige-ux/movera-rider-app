@@ -10,7 +10,9 @@ class FeatureFlags {
     bool enableRidePin = false,
     bool enableSafetyShareTrip = true,
     this.enableBookingLater = true,
-    this.enableBusinessProfile = false,
+    // Owner (approved 2026-12-10): the Personal | Business switch is on
+    // (Choose a ride pay row and Wallet & Payments, one shared value).
+    this.enableBusinessProfile = true,
     this.enableSavedCards = true,
     this.enableWalletPayInCarOnly = false,
   }) : _enableWallet = enableWallet,

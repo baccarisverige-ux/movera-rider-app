@@ -93,8 +93,12 @@ const double _v38TextLeft = 10 + RidePicture.width + _v38PictureGap;
 
 /// CHOOSE-RIDE-REDESIGN 1: the top bar address, SemiBold, +13 % over
 /// today's 16 pt; it shrinks down to 16 before it ends in "…".
-const double _v38TopBarAddressSize = 18;
-const double _v38TopBarAddressMinSize = 16;
+// Owner-approved final-set-v2.png (measured at 3 px/pt, the text's
+// width): the address Inter 14.8 SemiBold (shrinks to 12), the small line
+// Inter 11.6 (exact-v2 had 12 / 10).
+const double _v38TopBarAddressSize = 14.3;
+const double _v38TopBarAddressMinSize = 12;
+const double _v38TopBarLineSize = 11.6;
 
 /// CHOOSE-RIDE-REDESIGN 7: the small "Choose a ride" title row: 15 pt x 1.2
 /// + the 1 pt line.
@@ -124,6 +128,11 @@ const Color _v38ScheduleFill = Color(0xFFF2F2F2);
 
 /// Exact-v2 mockup: the pay row's light blue card.
 const Color _v38PayTint = Color(0xFFEEF2FC);
+
+/// Owner (pay row C): Personal's card, very light grey (no blue).
+// Kept (Rule 21): option A (no card) replaced it.
+// ignore: unused_element
+const Color _v38PayPersonal = Color(0xFFF6F6F7);
 // Exact-v2: 22 pt in a 55 x 55 square.
 const double _v38ScheduleIcon = 22;
 
@@ -144,4 +153,7 @@ TextStyle _v38RowText(
 
 /// Exact-v2 mockup (owner, after TestFlight 92): the ride name 18 Medium
 /// and the price 18 Regular, both black (was 21 Bold).
-const double _v38NameSize = 18;
+// Owner-approved final-set-v2.png (measured at 3 px/pt): the name's "M"
+// is 14.0 pt tall and the price's digits 13.7: Inter 19 (was 18.3 from the
+// earlier Uber cap-height note).
+const double _v38NameSize = 19;

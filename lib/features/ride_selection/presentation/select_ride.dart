@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
@@ -15,6 +16,7 @@ import 'package:movera_rider/features/ride_selection/presentation/checking_area_
 import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/presentation/pay_with_page.dart';
+import 'package:movera_rider/features/wallet/application/ride_profile_choice.dart';
 import 'package:movera_rider/features/wallet/domain/rider_debt.dart';
 import 'package:movera_rider/features/wallet/domain/wallet_ride_choice.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet.dart'
@@ -723,6 +725,10 @@ class _SelectRideState extends State<SelectRide>
       0.0,
       1.0,
     );
+    final mid = _midValue(media);
+    final reveal = mid <= 0 ? 1.0 : (_sheetSlide.value / mid).clamp(0.0, 1.0);
+    _r5.foot.value = (3.3 * (1 - reveal) * 100).roundToDouble() / 100;
+    _r5GlideSelected();
   }
 
   /// Owner round 3: while the sheet snaps to a stop, the camera already

@@ -11,8 +11,6 @@ extension _SelectRideTiles on _SelectRideState {
   /// (docs/select-ride-sheet-performance.md).
   Widget _sheetBody(MediaQueryData media, ScrollController scroll) {
     final mid = _midValue(media);
-    // 0 at the low stop → 1 at the middle: the other rides come in.
-    final listReveal = _sheetSlide.drive(_ListReveal(mid));
     // 0 at the middle → 1 at full: descriptions and badges.
     final detail = _sheetSlide.drive(_DetailReveal(mid));
     final selectedRide = _selectedRideOrNull;
@@ -28,6 +26,11 @@ extension _SelectRideTiles on _SelectRideState {
       if (rides.length > 3) (heading: context.l10n.rideMoreOptions, ride: null),
       ...rides.skip(3),
     ];
+    // The swap reads the items' order after this frame's layout.
+    _r5.swapItems = [for (final e in items) e.ride?.id];
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _r5SwapSelected();
+    });
     final body = Column(
       children: [
         // Title, promotion and filters stay put while the rides scroll
@@ -72,88 +75,108 @@ extension _SelectRideTiles on _SelectRideState {
         ),
         Expanded(
           child: Stack(
+            key: const ValueKey('select-ride-list-stack'),
             children: [
-              FadeTransition(
-                opacity: listReveal,
-                child: ListView.builder(
-                  key: const ValueKey('select-ride-list'),
-                  controller: scroll,
-                  padding: EdgeInsets.fromLTRB(
-                    _v38Inset,
-                    // Exact-v2 mockup: 18 under the title's line (room for
-                    // the edge badge's top half).
-                    _v38ListTop,
-                    _v38Inset,
-                    _footerHeight(media) + 8,
-                  ),
-                  itemCount: items.length + 1,
-                  itemBuilder: (context, index) {
-                    // Exact-v2 mockup: towards FULL the list opens 28 pt
-                    // more under the title (46 at FULL, 18 below).
-                    if (index == 0) {
-                      return SizeTransition(
-                        key: const ValueKey('select-ride-full-top-room'),
-                        sizeFactor: detail,
-                        child: const SizedBox(height: 28),
+              // Owner (final): as the sheet closes, the chosen row swaps
+              // places with the rows above it (each item is drawn moved by
+              // [_SelectRideR5.swaps]); opening swaps them back.
+              // While the chosen row is swapped up from below, the list's
+              // view runs [_SelectRideR5.swapRoom] below the sheet (the stack
+              // clips it, and the same room at the list's end keeps its
+              // scroll range): rows are painted only inside the view.
+              ValueListenableBuilder<double>(
+                key: const ValueKey('select-ride-list-layer'),
+                valueListenable: _r5.swapRoom,
+                builder: (context, room, _) => Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  bottom: -room,
+                  child: ListView.builder(
+                    key: const ValueKey('select-ride-list'),
+                    controller: scroll,
+                    // Rows below the view are laid out, so the chosen one can
+                    // swap in from there.
+                    scrollCacheExtent: const ScrollCacheExtent.pixels(1200),
+                    padding: EdgeInsets.fromLTRB(
+                      _v38Inset,
+                      // Exact-v2 mockup: 18 under the title's line (room for
+                      // the edge badge's top half).
+                      _v38ListTop,
+                      _v38Inset,
+                      _footerHeight(media) + 8 + room,
+                    ),
+                    itemCount: items.length + 1,
+                    itemBuilder: (context, index) {
+                      // Exact-v2 mockup: towards FULL the list opens 28 pt
+                      // more under the title (46 at FULL, 18 below).
+                      if (index == 0) {
+                        return SizeTransition(
+                          key: const ValueKey('select-ride-full-top-room'),
+                          sizeFactor: detail,
+                          child: const SizedBox(height: 28),
+                        );
+                      }
+                      index -= 1;
+                      final ride = items[index].ride;
+                      if (ride == null) {
+                        return _swapSlot(index, _moreOptionsHeading());
+                      }
+                      final chosen = ride.id == _selection.selectedRideId;
+                      Widget row({double foot = 0}) => _rideTile(
+                        ride,
+                        detail: detail,
+                        // Exact-v2 mockup: no lines between the rows.
+                        divider: false,
+                        // Owner v38 ("Same distance between cars except
+                        // first"): every card after the first keeps a badge
+                        // row's room at FULL, badge or not.
+                        badgeSlot: index > 0,
+                        listFoot: foot,
                       );
-                    }
-                    index -= 1;
-                    final ride = items[index].ride;
-                    if (ride == null) return _moreOptionsHeading();
-                    return _rideTile(
-                      ride,
-                      detail: detail,
-                      // Exact-v2 mockup: no lines between the rows.
-                      divider: false,
-                      // Owner v38 ("Same distance between cars except
-                      // first"): every card after the first keeps a badge
-                      // row's room at FULL, badge or not.
-                      badgeSlot: index > 0,
-                    );
-                  },
+                      // final-set-v2: the chosen card's 3.3 pt foot at LOW.
+                      // Every row is built the same way, so choosing one keeps
+                      // its state (its price does not roll in again).
+                      return _swapSlot(
+                        index,
+                        AnimatedBuilder(
+                          // Only the chosen row follows the sheet (its LOW
+                          // foot); the others never rebuild on a drag tick.
+                          // Same widget either way, so choosing keeps state.
+                          animation: chosen
+                              ? _r5.foot
+                              : kAlwaysCompleteAnimation,
+                          builder: (context, _) =>
+                              row(foot: chosen ? _r5.foot.value : 0),
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
               // CHOOSE-RIDE-REDESIGN 7's title over the list moved to the
               // sheet's fixed header (exact-v2 mockup).
-              // At the low stop only the chosen ride shows.
+              // Owner (after TestFlight 92): the chosen row pushes up over
+              // the list as the sheet closes and goes back to its slot as it
+              // opens; at LOW it is the LOW card on the pay card.
               if (selectedRide != null)
-                AnimatedBuilder(
-                  animation: listReveal,
-                  builder: (context, child) {
-                    final reveal = listReveal.value;
-                    return Positioned(
-                      left: _v38Inset,
-                      right: _v38Inset,
-                      top: _v38ListTop,
-                      child: Offstage(
-                        offstage: reveal >= 0.999,
-                        child: IgnorePointer(
-                          ignoring: reveal > 0.5,
-                          child: child,
-                        ),
-                      ),
-                    );
-                  },
-                  child: FadeTransition(
-                    opacity: ReverseAnimation(listReveal),
-                    // Owner round 3: a swipe on the chosen ride moves the
-                    // sheet too.
-                    child: GestureDetector(
-                      key: const ValueKey('select-ride-low-row-drag'),
-                      onVerticalDragUpdate: (d) =>
-                          _onHeaderDragUpdate(d, media),
-                      onVerticalDragEnd: (d) => _onHeaderDragEnd(d, media),
-                      child: ColoredBox(
-                        color: Colors.white,
-                        // Owner v38 (mockup-middle-like-low-3stops): at LOW
-                        // the card shows its description, no badge row.
-                        child: _BarHeightProbe(
-                          onHeight: _onLowCardHeight,
-                          child: _rideTile(
-                            selectedRide,
-                            detail: const AlwaysStoppedAnimation<double>(0),
-                            lowCard: true,
-                          ),
+                // The LOW card, never shown: its height makes the LOW stop
+                // (in its LOW state only, so the stop never moves).
+                Positioned(
+                  // Positioned without a bottom: the card's own height,
+                  // not the list's.
+                  left: 0,
+                  top: 0,
+                  child: Offstage(
+                    child: _BarHeightProbe(
+                      onHeight: (h) =>
+                          _onLowCardHeight((h * 10).roundToDouble() / 10),
+                      child: SizedBox(
+                        width: media.size.width - 2 * _v38Inset,
+                        child: _rideTile(
+                          selectedRide,
+                          detail: const AlwaysStoppedAnimation<double>(0),
+                          lowCard: true,
                         ),
                       ),
                     ),
@@ -214,6 +237,28 @@ extension _SelectRideTiles on _SelectRideState {
 
   /// Exact-v2 mockup: "More options" (17 pt SemiBold, at the cards' left
   /// edge) before the second group of rides.
+  /// One list item, drawn moved by its swap offset (owner, final: the
+  /// chosen row swaps places with the rows above it as the sheet closes).
+  /// The key sits outside the move, so it gives the item's own place.
+  Widget _swapSlot(int item, Widget child) {
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return KeyedSubtree(
+      key: ValueKey('select-ride-slot-$item'),
+      child: ValueListenableBuilder(
+        valueListenable: _r5.swaps,
+        builder: (context, swaps, row) => _SwapMove(
+          dy: swaps.moves[item] ?? 0,
+          step: swaps.into,
+          duration: reduceMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 260),
+          child: row!,
+        ),
+        child: child,
+      ),
+    );
+  }
+
   Widget _moreOptionsHeading() => Padding(
     key: const ValueKey('select-ride-more-options'),
     // Exact-v2 mockup: a 49 pt block between the groups.
@@ -407,6 +452,10 @@ extension _SelectRideTiles on _SelectRideState {
     bool divider = false,
     bool lowCard = false,
     bool badgeSlot = false,
+    // final-set-v2: the LOW card's foot (3.3); the chosen list row grows
+    // it near LOW.
+    double lowFoot = 3.3,
+    double listFoot = 0,
   }) {
     final selected = ride.id == _selection.selectedRideId;
     final price = _priceFor(ride);
@@ -436,7 +485,17 @@ extension _SelectRideTiles on _SelectRideState {
                 constraints: const BoxConstraints(minHeight: 48),
                 // Exact-v2 mockup: an unselected row sits 2 pt higher in its
                 // box (23 above the name's capitals, rows 101 apart).
-                padding: selected ? _v38ChosenPadding : _v38RowPadding,
+                // final-set-v2.png: the LOW card is 3.3 pt taller at its
+                // foot (89.3; it sits on the pay card).
+                padding: lowCard
+                    ? _v38ChosenPadding.copyWith(
+                        bottom: _v38ChosenPadding.bottom + lowFoot,
+                      )
+                    : selected
+                    ? _v38ChosenPadding.copyWith(
+                        bottom: _v38ChosenPadding.bottom + listFoot,
+                      )
+                    : _v38RowPadding,
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(_v38Radius),
@@ -521,7 +580,8 @@ extension _SelectRideTiles on _SelectRideState {
     );
     final priceStyle = _v38RowText(
       _v38NameSize,
-      weight: FontWeight.w400,
+      // Owner (Uber reference): w500 like the name.
+      weight: FontWeight.w500,
       color: _v38Price,
       height: _v38LineBox / _v38NameSize,
     );
@@ -644,8 +704,19 @@ extension _SelectRideTiles on _SelectRideState {
         // owner's note): the chosen ride's badge is a black pill on the LAST
         // line inside the frame, under the description when it shows (FULL),
         // else under the time line; the frame grows to hold it (LOW too).
+        // Owner: only at FULL (fades in with [detail]; LOW and MIDDLE keep
+        // the frame's normal height).
         if (selected)
-          if (_badgeOf(ride) case final badge?) _badgeLine(ride, badge),
+          if (_badgeOf(ride) case final badge?)
+            SizeTransition(
+              key: ValueKey('select-ride-badge-reveal-${ride.id}'),
+              sizeFactor: detail,
+              alignment: AlignmentDirectional.topStart,
+              child: FadeTransition(
+                opacity: detail,
+                child: _badgeLine(ride, badge),
+              ),
+            ),
         // CHOOSE-RIDE-REDESIGN 4: the old grey tag row is gone; the badge
         // shows only on the chosen ride (frame edge or before the
         // description), never under the price.
@@ -823,9 +894,10 @@ extension _SelectRideTiles on _SelectRideState {
     );
   }
 
-  /// A ride with no time (TestFlight 92, owner: never a lone "min" or a
-  /// circle with no number): the label only, the admin's Busy text when
-  /// [busy], else "Finding time"; screen readers hear the same words.
+  /// A ride with no time (owner, after TestFlight 92, approved mockup
+  /// top-bar-grey-full-screen.png): the turning circle, then "min"; no
+  /// "Busy" word on this screen. Screen readers hear the admin Busy text
+  /// when [busy], else "Finding time".
   Widget _noTimeMinutes(_RideOption ride, {required bool busy}) {
     final label = busy
         ? (_zoneConfig?.busyLabel.textIn(
@@ -833,22 +905,41 @@ extension _SelectRideTiles on _SelectRideState {
               ) ??
               context.l10n.busyCategoryPill)
         : context.l10n.rideTimeFinding;
+    final style = _v38RowText(
+      16,
+      weight: FontWeight.w400,
+      color: _v38Grey,
+      height: _v38LineBox / 16,
+    );
     return Semantics(
       key: ValueKey('select-ride-no-time-label-${ride.id}'),
       label: label,
       excludeSemantics: true,
-      child: Text(
-        label,
+      child: Row(
         key: ValueKey('select-ride-no-time-${ride.id}'),
-        maxLines: 1,
-        softWrap: false,
-        // Line 2's 16 pt on its 22 pt line, grey: no time yet.
-        style: _v38RowText(
-          16,
-          weight: FontWeight.w400,
-          color: _v38Grey,
-          height: _v38LineBox / 16,
-        ),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: SizedBox(
+              width: 11,
+              height: 11,
+              child: CircularProgressIndicator(
+                key: ValueKey('select-ride-no-time-spinner-${ride.id}'),
+                strokeWidth: 1.8,
+                color: _v38Grey,
+                backgroundColor: const Color(0xFFC7C7CC),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Text(
+            context.l10n.durMin('').trim(),
+            maxLines: 1,
+            softWrap: false,
+            style: style,
+          ),
+        ],
       ),
     );
   }
@@ -946,4 +1037,69 @@ const double _seatsIconRoom = 20;
 const double _v38LineBox = 26;
 
 /// Exact-v2 mockup: the built-in RECOMMENDED / FASTER badge's fill.
-const Color _v38BuiltInBadge = Color(0xFF111111);
+// Owner (Uber "Item delivery" tag): light grey with dark text (was black).
+const Color _v38BuiltInBadge = Color(0xFFE8E8EA);
+
+/// Draws [child] moved down by [dy]. A swap (a new [step]: the chosen row
+/// took another place) animates; other changes, like the chosen row
+/// following the pay row as the sheet moves, follow at once (an animation
+/// restarted every frame would trail behind).
+class _SwapMove extends StatefulWidget {
+  const _SwapMove({
+    required this.dy,
+    required this.step,
+    required this.duration,
+    required this.child,
+  });
+
+  final double dy;
+  final int? step;
+  final Duration duration;
+  final Widget child;
+
+  @override
+  State<_SwapMove> createState() => _SwapMoveState();
+}
+
+class _SwapMoveState extends State<_SwapMove>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _run = AnimationController(
+    vsync: this,
+    duration: widget.duration,
+    value: 1,
+  );
+  late double _from = widget.dy, _to = widget.dy;
+
+  double get _now =>
+      _from + (_to - _from) * Curves.easeInOutCubic.transform(_run.value);
+
+  @override
+  void didUpdateWidget(_SwapMove old) {
+    super.didUpdateWidget(old);
+    _run.duration = widget.duration;
+    if (widget.dy == _to) return;
+    if (widget.step != old.step && widget.duration > Duration.zero) {
+      _from = _now;
+      _to = widget.dy;
+      _run.forward(from: 0);
+    } else {
+      // Follow: keep a running swap's progress, aim it at the new place.
+      if (!_run.isAnimating) _from = widget.dy;
+      _to = widget.dy;
+    }
+  }
+
+  @override
+  void dispose() {
+    _run.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _run,
+    builder: (context, child) =>
+        Transform.translate(offset: Offset(0, _now), child: child),
+    child: widget.child,
+  );
+}

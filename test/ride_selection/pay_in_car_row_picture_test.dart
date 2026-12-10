@@ -16,6 +16,10 @@
 //
 // Exact-v2 mockup (owner after TestFlight 92, deliberate): the row is a
 // light blue card, 63 pt tall, the arrow 12 pt from its right edge.
+//
+// Owner 2026-12-10 (deliberate): the Personal | Business switch shows both
+// icons; Personal is the row on white with a thin top line (option A),
+// Business the light blue card (#EEF2FC).
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -93,7 +97,29 @@ void _check(WidgetTester tester, String lang) {
     ),
     findsNothing,
   );
-  expect(find.byKey(const ValueKey('ride-profile-business')), findsNothing);
+  // Owner 2026-12-10 approved the switch: Personal | Business, both icons
+  // shown (was: Business hidden), on the very light grey Personal card.
+  expect(
+    find.descendant(
+      of: toggle,
+      matching: find.byKey(const ValueKey('ride-profile-personal')),
+    ),
+    findsOneWidget,
+  );
+  expect(
+    find.descendant(
+      of: toggle,
+      matching: find.byKey(const ValueKey('ride-profile-business')),
+    ),
+    findsOneWidget,
+  );
+  // Owner (pay-row-options.png, option A): Personal is the row on white
+  // with a thin line drawn over its top (was a #F6F6F7 card).
+  final card = tester.widget<AnimatedContainer>(
+    find.byKey(const ValueKey('select-ride-pay-card')),
+  );
+  expect((card.decoration! as BoxDecoration).color, Colors.white);
+  expect(card.foregroundDecoration, isNotNull, reason: 'the top line');
 
   // Texts: three lines, each on one line, and the same arrow.
   final (profile, title, line) = _texts[lang]!;

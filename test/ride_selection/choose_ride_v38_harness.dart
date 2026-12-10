@@ -67,6 +67,9 @@ Future<RideSelectionController> pumpV38(
   String language = 'en',
   List<String>? ids,
   Map<String, String> names = const {},
+  String pickupAddress = 'Genetaleden 9',
+  String destinationAddress = 'Alby centrum',
+  VoidCallback? onAddStop,
   bool promotion = false,
   bool reduceMotion = false,
   bool settle = true,
@@ -93,8 +96,9 @@ Future<RideSelectionController> pumpV38(
   addTearDown(selection.dispose);
   AppScope.instance.promotion.value = promotion ? v38Promotion : null;
   final page = SelectRide(
-    pickupAddress: 'Genetaleden 9',
-    destinationAddress: 'Alby centrum',
+    pickupAddress: pickupAddress,
+    destinationAddress: destinationAddress,
+    onAddStop: onAddStop,
     pickupPosition: const LatLng(59.2390, 17.8440),
     destinationPosition: const LatLng(59.2390, 17.8540),
     selection: selection,
@@ -159,11 +163,103 @@ Future<void> v38JumpTo(WidgetTester tester, String stop) async {
   await v38Frames(tester, 10);
 }
 
-/// The chosen card at the low stop and the footer's top line.
+/// Owner (final): the chosen ride is always its ordinary row in the list
+/// (no card drawn over it); below HIGH it may be drawn swapped up from
+/// below the view, so its own place can be off it: offstage widgets count.
+/// Only rows in the list match (not the hidden LOW-stop probe).
+Finder v38ListTile(String id) => find.descendant(
+  of: find.byKey(const ValueKey('select-ride-list')),
+  matching: find.byKey(ValueKey('select-ride-tile-$id'), skipOffstage: false),
+  skipOffstage: false,
+);
+
+/// The framed card of [id]'s row in the list (see [v38ListTile]).
+Finder v38ListCard(String id) => find.descendant(
+  of: find.byKey(const ValueKey('select-ride-list')),
+  matching: find.byKey(ValueKey('select-ride-card-$id'), skipOffstage: false),
+  skipOffstage: false,
+);
+
+/// The id of the chosen ride (the one whose row is marked selected).
+String v38ChosenId(WidgetTester tester) {
+  for (final e
+      in find
+          .descendant(
+            of: find.byKey(const ValueKey('select-ride-list')),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is Semantics &&
+                  (w.properties.selected ?? false) &&
+                  w.child is Material,
+              skipOffstage: false,
+            ),
+            skipOffstage: false,
+          )
+          .evaluate()) {
+    final tile = find.descendant(
+      of: find.byWidget(e.widget, skipOffstage: false),
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey &&
+            '${(w.key! as ValueKey).value}'.startsWith('select-ride-tile-'),
+        skipOffstage: false,
+      ),
+      skipOffstage: false,
+    );
+    for (final t in tile.evaluate()) {
+      return '${(t.widget.key! as ValueKey).value}'.substring(17);
+    }
+  }
+  throw StateError('no chosen ride');
+}
+
+/// Where the rider sees [id]'s row: its layout place moved by its swap
+/// (the Transform.translate between the slot and the row).
+Rect v38ListTileRect(WidgetTester tester, String id) =>
+    tester.getRect(v38ListTile(id));
+
+/// Ids of the list rows the rider sees at least 0.5 pt of: drawn (moved
+/// by their swap) inside the visible window, from the list's top (under
+/// the sheet's fixed header) down to the pay row's top.
+List<String> v38RowsSeen(WidgetTester tester) {
+  final top = tester
+      .getRect(find.byKey(const ValueKey('select-ride-list-stack')))
+      .top;
+  final bottom = tester
+      .getRect(find.byKey(const ValueKey('select-ride-payment')))
+      .top;
+  final seen = <String>[];
+  for (final e
+      in find
+          .descendant(
+            of: find.byKey(const ValueKey('select-ride-list')),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w.key is ValueKey &&
+                  '${(w.key! as ValueKey).value}'.startsWith(
+                    'select-ride-tile-',
+                  ),
+              skipOffstage: false,
+            ),
+            skipOffstage: false,
+          )
+          .evaluate()) {
+    final box = e.renderObject;
+    if (box is! RenderBox || !box.attached || !box.hasSize) continue;
+    final r = box.localToGlobal(Offset.zero) & box.size;
+    final shown =
+        (r.bottom < bottom ? r.bottom : bottom) - (r.top > top ? r.top : top);
+    if (shown > 0.5) {
+      seen.add('${(e.widget.key! as ValueKey).value}'.substring(17));
+    }
+  }
+  return seen;
+}
+
+/// The chosen card at the low stop (its row in the list, on the pay card)
+/// and the footer's top line.
 ({double cardBottom, double footerTop}) v38LowFit(WidgetTester tester) => (
-  cardBottom: tester
-      .getRect(find.byKey(const ValueKey('select-ride-low-row-drag')))
-      .bottom,
+  cardBottom: v38ListTileRect(tester, v38ChosenId(tester)).bottom,
   footerTop: tester
       .getRect(find.byKey(const ValueKey('select-ride-footer-drag')))
       .top,

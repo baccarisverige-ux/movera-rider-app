@@ -25,12 +25,17 @@ extension _SelectRideFooter on _SelectRideState {
         final media = MediaQuery.of(context);
         final mid = _midValue(media);
         final t = mid <= 0 ? 1.0 : (_sheetSlide.value / mid).clamp(0.0, 1.0);
+        // Option A: Personal's own line above the pay row is the divider;
+        // the footer's full-width line only goes with the Business card.
+        final line = (_r5.business && AppScope.instance.flags.businessProfile)
+            ? t
+            : 0.0;
         return DecoratedBox(
           key: const ValueKey('select-ride-footer-top'),
           decoration: BoxDecoration(
             border: Border(
               top: BorderSide(
-                color: _SelectRideState._line.withValues(alpha: t),
+                color: _SelectRideState._line.withValues(alpha: line),
               ),
             ),
             boxShadow: [
@@ -110,7 +115,7 @@ extension _SelectRideFooter on _SelectRideState {
                     child: SizedBox(
                       height: 55,
                       // CHOOSE-RIDE-REDESIGN 6: the text follows the ride
-                      // with a plain 200 ms fade.
+                      // (at once: the button never reads grey).
                       child: Center(
                         child: _FadeOnChange(
                           fadeKey: selected?.id ?? '',
@@ -256,9 +261,9 @@ extension _SelectRideFooter on _SelectRideState {
   }
 }
 
-/// CHOOSE-RIDE-REDESIGN 6: the Select text fades in (200 ms, plain) when
-/// [fadeKey] (the chosen ride) changes; one text in the tree at a time.
-/// Reduce motion: no fade.
+/// CHOOSE-RIDE-REDESIGN 6: the Select text follows the chosen ride
+/// ([fadeKey]); one text in the tree at a time. Owner (after TestFlight
+/// 92): no fade any more, so the button never reads grey.
 class _FadeOnChange extends StatefulWidget {
   const _FadeOnChange({required this.fadeKey, required this.child});
 
@@ -283,11 +288,10 @@ class _FadeOnChangeState extends State<_FadeOnChange>
   void didUpdateWidget(_FadeOnChange oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.fadeKey == widget.fadeKey) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _fade.value = 1;
-    } else {
-      _fade.forward(from: 0);
-    }
+    // Owner (after TestFlight 92): the button stays black with its text
+    // fully shown while the chosen ride changes (a fade from nothing read
+    // as a grey button): the new text shows at once.
+    _fade.value = 1;
   }
 
   @override
