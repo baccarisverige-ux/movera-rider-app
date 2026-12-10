@@ -30,13 +30,12 @@ void main() {
       await v38Frames(tester, 3);
       final offset = tester.state<ScrollableState>(scrollable).position.pixels;
       await v38JumpTo(tester, 'low');
-      final low = find.byKey(const ValueKey('select-ride-low-row-drag'));
-      expect(find.descendant(of: low, matching: tile), findsOneWidget);
-      // The list under it is faded out fully: no neighbour shows.
-      final fade = tester.widget<FadeTransition>(
-        find.ancestor(of: list, matching: find.byType(FadeTransition)).first,
-      );
-      expect(fade.opacity.value, closeTo(0, 1e-9));
+      // Owner (final): the chosen row itself is drawn on the pay card (it
+      // swaps places with the rows above it; no card over the list).
+      final low = v38ListTile(id);
+      expect(low, findsOneWidget);
+      // No neighbour shows: only the chosen row is in the visible window.
+      expect(v38RowsSeen(tester), [id]);
       // The chosen card is fully inside the sheet, above the footer.
       // Owner after TestFlight 92 (sheet_close_pins_selected_on_pay_line):
       // its frame ends on the pay row (was: above the footer's top); the

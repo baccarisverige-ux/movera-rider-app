@@ -609,7 +609,7 @@ extension _SelectRideSheetControl on _SelectRideState {
   /// Opening swaps them back; at HIGH every row is in its own place.
   void _r5GlideSelected() => _r5SwapSelected();
 
-  void _r5SwapSelected() {
+  void _r5SwapSelected({bool again = false}) {
     final media = _media;
     final scroll = _r5.scroll;
     if (media == null || scroll == null || !scroll.hasClients) return;
@@ -622,7 +622,19 @@ extension _SelectRideSheetControl on _SelectRideState {
     final atHigh = _sheetController.pixels >= _maxSheet(media) - 0.5;
     final atLow = _sheetController.pixels <= _minSheet(media) + 0.5;
     final viewport = scroll.positions.last.context.notificationContext;
-    if (!atHigh && chosen > 0 && viewport != null) {
+    final position = scroll.positions.last;
+    if (atLow && position.pixels > position.minScrollExtent + 0.5) {
+      // At LOW the list is at its top (R-5: only the chosen row shows, so
+      // nothing seen jumps; opening shows the list from its top). Between
+      // HIGH and MIDDLE the list keeps its scroll (no jump under the
+      // finger) and the chosen row swaps as needed.
+      position.jumpTo(position.minScrollExtent);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _r5SwapSelected();
+      });
+      return;
+    }
+    if (!atHigh && chosen >= 0 && viewport != null) {
       Rect? place(int item) {
         final box = _findKeyed(
           viewport,
@@ -642,6 +654,21 @@ extension _SelectRideSheetControl on _SelectRideState {
           ? listBox.localToGlobal(Offset.zero).dy - 0.5
           : 0.0;
       final own = place(chosen);
+      if (own != null && own.top < listTop - 0.5) {
+        // Scrolled above the view (the list was scrolled at HIGH): the
+        // list brings it back to the view's top (a row above the view is
+        // not drawn, so it cannot swap down).
+        position.jumpTo(
+          (position.pixels - (listTop - own.top)).clamp(
+            position.minScrollExtent,
+            position.maxScrollExtent,
+          ),
+        );
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _r5SwapSelected();
+        });
+        return;
+      }
       if (own != null && own.bottom > floor) {
         // The first row seen from the bottom: the lowest one that starts
         // in view (a sliver under 20 pt does not count).
@@ -679,18 +706,26 @@ extension _SelectRideSheetControl on _SelectRideState {
           };
         }
       }
+      // At LOW with no row to swap with (it is the list's first row): its
+      // bottom still on the pay card.
+      if (took == null && atLow && own != null) {
+        next = {chosen: floor - 0.5 - own.bottom};
+      }
     }
     // To 0.1 pt, so the look-again below settles.
     next = next.map((k, v) => MapEntry(k, (v * 10).roundToDouble() / 10));
     if (room != _r5.swapRoom.value) _r5.swapRoom.value = room;
     final was = _r5.swaps.value;
-    if (took != was.into || !mapEquals(next, was.moves)) {
-      _r5.swaps.value = (into: took, moves: next);
-      // Rows still settling (the LOW card's foot) move after this: look
-      // again once the next frame is laid out, until nothing changes.
+    final changed = took != was.into || !mapEquals(next, was.moves);
+    if (changed) _r5.swaps.value = (into: took, moves: next);
+    // Rows still settling (the LOW card's foot grows in the frame the sheet
+    // stops) move after this: look again once that frame is laid out, and
+    // again until nothing changes.
+    if (changed || !again) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _r5SwapSelected();
+        if (mounted) _r5SwapSelected(again: true);
       });
+      if (changed) WidgetsBinding.instance.scheduleFrame();
     }
   }
 
