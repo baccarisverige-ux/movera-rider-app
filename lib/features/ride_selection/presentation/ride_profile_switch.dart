@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/l10n/l10n.dart';
 
 /// CHOOSE-RIDE-REDESIGN point 5 (choose-ride-C-personal-seat-icon.png,
 /// choose-ride-C-business-selected.png, pay-switch-like-uber.mp4): the
@@ -34,6 +35,32 @@ class RideProfileSwitch extends StatelessWidget {
     final chosenBusiness = showBusiness && business;
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final width = showBusiness ? slot * 2 + 4 : slot + 4;
+    // Accessibility: one control for screen readers (named by the chosen
+    // profile; a tap switches), at least 44 pt tall within the pay row; the
+    // icons stay tappable for touch.
+    return Semantics(
+      container: true,
+      button: showBusiness,
+      toggled: showBusiness ? chosenBusiness : null,
+      label: chosenBusiness
+          ? context.l10n.rideProfileBusiness
+          : context.l10n.profilePersonal,
+      onTap: showBusiness ? () => onChanged?.call(!chosenBusiness) : null,
+      child: ExcludeSemantics(
+        child: SizedBox(
+          height: 44,
+          child: Center(child: _pill(context, chosenBusiness, still, width)),
+        ),
+      ),
+    );
+  }
+
+  Widget _pill(
+    BuildContext context,
+    bool chosenBusiness,
+    bool still,
+    double width,
+  ) {
     return Container(
       key: const ValueKey('ride-profile-switch'),
       width: width,
