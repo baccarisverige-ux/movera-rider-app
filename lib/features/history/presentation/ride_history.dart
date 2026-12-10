@@ -1,6 +1,8 @@
 import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
 import 'package:movera_rider/features/calls/presentation/call_window_gate.dart';
+import 'package:movera_rider/features/history/presentation/expandable_ride_card.dart';
 import 'package:movera_rider/features/history/presentation/past_ride_route_map.dart';
+import 'package:movera_rider/features/support/presentation/ride_help_screen.dart';
 import 'package:movera_rider/features/history/presentation/ride_history_result.dart';
 import 'package:movera_rider/features/ride_complete/presentation/server_receipt_lines.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -41,7 +43,21 @@ class RideHistory extends StatefulWidget {
     this.initialTab = 0,
     this.showBackButton = true,
     this.onStartBooking,
+    this.expandableCards = false,
+    this.onRebook,
+    this.summaryLoader,
   });
+
+  /// RIDES-EXPAND (owner mockup 2026-12-10): ride cards open in place (the
+  /// first of each list open) with the route, Rebook and Get help, instead
+  /// of the ride sheet. Off until the owner approves the mockup.
+  final bool expandableCards;
+
+  /// RIDES-EXPAND: "Rebook" on an open card (same pickup and drop-off).
+  final ValueChanged<Reservation>? onRebook;
+
+  /// RIDES-EXPAND: the trip's length and time for the map pill.
+  final Future<RideRouteSummary?> Function(String tripId)? summaryLoader;
 
   /// ACTIVITY-TAB (owner 2026-12-08): the inner tab shown first (0
   /// Upcoming, 1 Completed, 2 Cancelled). Home's Activity tab opens on
@@ -92,6 +108,10 @@ class _RideHistoryState extends State<RideHistory> {
   List<Reservation> _onDemand = const [];
   bool _onDemandLoading = true;
   bool _onDemandFailed = false;
+
+  /// RIDES-EXPAND: per tab, the cards the rider opened or closed (the
+  /// first card is open until closed).
+  final Map<int, Set<String>> _toggled = {};
 
   /// Cursor of the next older page; null when all pages are shown.
   String? _nextCursor;
@@ -640,6 +660,28 @@ class _RideHistoryState extends State<RideHistory> {
       itemBuilder: (context, index) {
         if (index == reservations.length) return _moreRow();
         final ride = reservations[index];
+        if (widget.expandableCards) {
+          final toggled = _toggled.putIfAbsent(_tab, () => <String>{});
+          return ExpandableRideCard(
+            key: ValueKey(
+              'history-ride-${ride.reservationId.replaceFirst('ondemand-', '')}',
+            ),
+            ride: ride,
+            expanded: (index == 0) != toggled.contains(ride.reservationId),
+            onToggle: () => setState(() {
+              if (!toggled.remove(ride.reservationId)) {
+                toggled.add(ride.reservationId);
+              }
+            }),
+            onRebook: () => widget.onRebook?.call(ride),
+            onGetHelp: () => guardedPush(
+              context,
+              RightToLeftTransition(RideHelpScreen(ride: ride)),
+            ),
+            pathLoader: widget.pathLoader,
+            summaryLoader: widget.summaryLoader,
+          );
+        }
         return ReservationHistoryCard(
           // Test name for the device suite: the server trip id.
           key: ValueKey(

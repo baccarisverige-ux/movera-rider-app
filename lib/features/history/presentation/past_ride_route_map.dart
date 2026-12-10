@@ -32,6 +32,7 @@ class PastRideRouteMap extends StatefulWidget {
     required this.destination,
     this.height = 132,
     this.loader,
+    this.onPath,
   });
 
   final String tripId;
@@ -41,6 +42,10 @@ class PastRideRouteMap extends StatefulWidget {
 
   /// `GET /trips/{tripId}/path` (tests give their own).
   final Future<TripPath?> Function(String tripId)? loader;
+
+  /// RIDES-EXPAND: the path once read (null when it could not be), so the
+  /// ride card measures the distance without a second request.
+  final ValueChanged<TripPath?>? onPath;
 
   /// Tests: true draws the live map, false the demo drawing. Null: the
   /// app's transport decides (the contract wire is live).
@@ -74,6 +79,7 @@ class _PastRideRouteMapState extends State<PastRideRouteMap> {
       _path = path;
       _loading = false;
     });
+    widget.onPath?.call(path);
   }
 
   Future<void> _loadPins() async {

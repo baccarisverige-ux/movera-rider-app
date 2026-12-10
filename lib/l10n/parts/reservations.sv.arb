@@ -118,5 +118,8 @@
   "bookingFreeRule": "Gratis ändring och avbokning mer än {time} före upphämtning",
   "bookingCancelCosts": "Avbokning mindre än {min} min före hämtning kostar {fee}",
   "scheduleForLaterChip": "Boka en resa till senare",
-  "bookedDriverOnTheWay": "Din bokade förare är på väg"
+  "bookedDriverOnTheWay": "Din bokade förare är på väg",
+  "rideCardGetHelp": "Få hjälp",
+  "rideCardExpand": "Visa resans detaljer",
+  "rideCardCollapse": "Dölj resans detaljer"
 }
