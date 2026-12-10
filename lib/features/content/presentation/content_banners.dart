@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/content/rider_content.dart';
 import 'package:movera_rider/core/content/rider_content_controller.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_cards/home_cards_config.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// The rider banners published from the admin's Content page (slots
@@ -15,13 +16,18 @@ class ContentBanners extends StatelessWidget {
 
   static const height = 112.0;
 
+  /// HOME CARDS K-R: while Home cards are served the ON banners are cards
+  /// in the Plan ahead slot, so this row is not drawn (widget and data
+  /// kept). OFF: exactly as before.
+  static bool get drawnOnHome => !HomeCardsSettings.serving;
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: controller,
+      listenable: Listenable.merge([controller, HomeCardsSettings.config]),
       builder: (context, _) {
         final banners = controller.banners;
-        if (banners.isEmpty) return const SizedBox.shrink();
+        if (banners.isEmpty || !drawnOnHome) return const SizedBox.shrink();
         return Padding(
           padding: const EdgeInsets.only(bottom: 14),
           child: SizedBox(
