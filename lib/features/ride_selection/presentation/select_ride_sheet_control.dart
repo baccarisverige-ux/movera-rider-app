@@ -599,104 +599,84 @@ extension _SelectRideSheetControl on _SelectRideState {
     // Owner's reference: the list keeps the scroll the sheet gave it.
   }
 
-  /// Owner's reference (competitor recordings, after TestFlight 92): as
-  /// the sheet goes down, the WHOLE list scrolls with it (same spacing, no
-  /// overlay, no fades) so the chosen row ends as the last row shown, just
-  /// above the pay row, at MIDDLE, and alone on the pay card at LOW; the
-  /// scroll follows the sheet every frame. Opening runs it back: the rows
-  /// come back above it and the list returns to where it was. The sheet's
-  /// stops, snap and speed are unchanged.
-  void _r5GlideSelected({bool settle = false}) {
+  /// Owner (final, after the reference videos): the sheet's stops, snap
+  /// and speed are unchanged, and so is the list's scroll. Below HIGH, if
+  /// the chosen row is not fully shown above the pay row, it takes the
+  /// place of the first row seen from the bottom (kept above the pay row),
+  /// and the rows from there down to its own place move down one place:
+  /// they swap, animated. As the sheet goes lower it keeps swapping with
+  /// the next row up; at LOW it is the one row shown, on the pay card.
+  /// Opening swaps them back; at HIGH every row is in its own place.
+  void _r5GlideSelected() => _r5SwapSelected();
+
+  void _r5SwapSelected() {
     final media = _media;
     final scroll = _r5.scroll;
-    final sheetNow = _sheetController.isAttached
-        ? _sheetController.pixels
-        : null;
-    final sheetBefore = _r5.lastSheetPixels;
-    _r5.lastSheetPixels = sheetNow;
     if (media == null || scroll == null || !scroll.hasClients) return;
-    if (sheetNow == null || sheetBefore == null) return;
-    final moved = sheetBefore - sheetNow; // > 0: the sheet goes down
-    if (moved.abs() < 0.001 && !settle) return;
-    final position = scroll.positions.last;
-    final viewport = position.context.notificationContext;
-    if (viewport == null) return;
+    if (!_sheetController.isAttached) return;
+    var next = const <int, double>{};
+    int? took;
     final id = _selection.selectedRideId;
-    final tile = _findKeyed(viewport, ValueKey('select-ride-tile-$id'));
-    final box = tile?.findRenderObject();
-    if (box is! RenderBox || !box.attached) return;
-    final minSheet = _minSheet(media);
-    final midSheet = _midSheet(media);
-    final maxSheet = _maxSheet(media);
-    final slide = _sheetSlide.value;
-    final mid = _midValue(media);
-    final reveal = mid <= 0 ? 1.0 : (slide / mid).clamp(0.0, 1.0);
-    // The row as the last frame laid it out; the sheet has moved since.
-    // (and the list was built with [builtShift]; a newer shift shows next
-    // frame).
-    final rowBottom =
-        box.localToGlobal(Offset.zero).dy +
-        box.size.height -
-        (_r5.listShift.value - _r5.builtShift);
-    final bottomNext = rowBottom + moved;
-    final payLine = media.size.height - _footerHeight(media);
-    // Its place: just above the pay row; at LOW on the pay card.
-    final floor = payLine + _v38FooterTopGap * (1 - reveal);
-    // The list as shown: its scroll plus the reference shift.
-    final shift = _r5.listShift.value;
-    final shown = position.pixels + shift;
-    var to = shown;
-    if (moved > 0) {
-      _r5.glide ??= (start: shown, target: 0, from: slide);
-      final excess = bottomNext - floor;
-      if (excess > 0) {
-        if (sheetNow <= midSheet + 0.5) {
-          to += excess; // MIDDLE to LOW: it stays on the pay row
-        } else {
-          // HIGH to MIDDLE: close the gap in step with the sheet, so the row
-          // reaches its place when the sheet reaches MIDDLE.
-          final left = sheetBefore - midSheet;
-          to += excess * (left <= 0 ? 1.0 : (moved / left).clamp(0.0, 1.0));
+    final chosen = _r5.swapItems.indexOf(id);
+    final atHigh = _sheetController.pixels >= _maxSheet(media) - 0.5;
+    final atLow = _sheetController.pixels <= _minSheet(media) + 0.5;
+    final viewport = scroll.positions.last.context.notificationContext;
+    if (!atHigh && chosen > 0 && viewport != null) {
+      Rect? place(int item) {
+        final box = _findKeyed(
+          viewport,
+          ValueKey('select-ride-slot-$item'),
+        )?.findRenderObject();
+        if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+        return box.localToGlobal(Offset.zero) & box.size;
+      }
+
+      final mid = _midValue(media);
+      final reveal = mid <= 0 ? 1.0 : (_sheetSlide.value / mid).clamp(0.0, 1.0);
+      final payLine = media.size.height - _footerHeight(media);
+      // Fully shown: above the pay row (at LOW, on the pay card).
+      final floor = payLine + _v38FooterTopGap * (1 - reveal) + 0.5;
+      final listBox = viewport.findRenderObject();
+      final listTop = listBox is RenderBox && listBox.attached
+          ? listBox.localToGlobal(Offset.zero).dy - 0.5
+          : 0.0;
+      final own = place(chosen);
+      if (own != null && own.bottom > floor) {
+        // The first row seen from the bottom: the lowest one that starts
+        // in view (a sliver under 20 pt does not count).
+        int? into;
+        for (var i = chosen - 1; i >= 0; i--) {
+          if (_r5.swapItems[i] == null) continue; // a heading
+          final at = place(i);
+          if (at == null) continue;
+          if (at.top >= listTop && at.top < floor - 20) {
+            into = i;
+            break;
+          }
+        }
+        final to = into == null ? null : place(into);
+        if (into != null && to != null) {
+          took = into;
+          next = {
+            for (var i = into; i < chosen; i++) i: own.height,
+            // Its bottom on that place's bottom, never past the pay row;
+            // at LOW, its bottom on the pay card.
+            chosen: atLow
+                ? floor - 0.5 - own.bottom
+                : math.min(to.bottom - own.bottom, floor - 0.5 - own.bottom),
+          };
         }
       }
-    } else {
-      final up = -moved;
-      final start = _r5.glide?.start ?? position.pixels;
-      if (sheetNow <= midSheet + 0.5) {
-        // LOW to MIDDLE: the rows come back above it as it rises.
-        final excess = bottomNext - floor;
-        to -= excess < 0 ? math.min(up, -excess) : 0;
-      } else {
-        // MIDDLE to HIGH: back to where the list was, in step.
-        final left = maxSheet - sheetBefore;
-        final back = shown - start;
-        to -= back * (left <= 0 ? 1.0 : (up / left).clamp(0.0, 1.0));
-      }
     }
-    if (sheetNow <= minSheet + 0.5) {
-      // At LOW exactly on the pay card.
-      to += bottomNext - floor;
-    }
-    var next = math.max(0.0, to - position.pixels);
-    if (sheetNow >= maxSheet - 0.5) {
-      // Back at HIGH: the shift goes back into the list's own scroll.
-      _r5.glide = null;
-      if (next > 0.01) {
-        final into = (position.pixels + next).clamp(
-          position.minScrollExtent,
-          position.maxScrollExtent,
-        );
-        position.jumpTo(into);
-        next = 0;
-      }
-    }
-    final changed = (next - shift).abs() > 0.01;
-    if (changed) _r5.listShift.value = next;
-    // At LOW the row's foot can still be growing: check again once the
-    // next frame has laid it out (only while the shift still moves).
-    if (sheetNow <= minSheet + 0.5 && (!settle || changed)) {
+    // To 0.1 pt, so the look-again below settles.
+    next = next.map((k, v) => MapEntry(k, (v * 10).roundToDouble() / 10));
+    final was = _r5.swaps.value;
+    if (took != was.into || !mapEquals(next, was.moves)) {
+      _r5.swaps.value = (into: took, moves: next);
+      // Rows still settling (the LOW card's foot) move after this: look
+      // again once the next frame is laid out, until nothing changes.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _r5GlideSelected(settle: true);
+        if (mounted) _r5SwapSelected();
       });
     }
   }
@@ -875,14 +855,14 @@ class _SelectRideR5 {
   /// The sheet's height at the last sync (the sticky row's prediction).
   double? lastSheetPixels;
 
-  /// The owner's reference scroll, drawn as a shift of the whole list (in
-  /// points, up). It is not the list's scroll position: the sheet's drag
-  /// reads that one (a list not at its top takes a downward drag itself),
-  /// so moving it under the finger stalled the sheet.
-  final ValueNotifier<double> listShift = ValueNotifier<double>(0);
+  /// Owner (final): each list item's drawn move (item index -> dy) while
+  /// the chosen row has swapped places with the rows above it.
+  /// [into] is the place the chosen row took (a change animates).
+  final ValueNotifier<({int? into, Map<int, double> moves})> swaps =
+      ValueNotifier((into: null, moves: const {}));
 
-  /// The shift the list was last built with (its layout shows that one).
-  double builtShift = 0;
+  /// The list's items in order, by ride id (null: a heading).
+  List<String?> swapItems = const [];
 
   /// The chosen row is drawn over the list (pushed up): its slot in the
   /// list is then left empty.

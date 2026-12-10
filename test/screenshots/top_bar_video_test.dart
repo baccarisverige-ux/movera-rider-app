@@ -356,7 +356,12 @@ void main() {
       Rect card(String id) => tester.getRect(
         find.descendant(
           of: find.byKey(const ValueKey('select-ride-list')),
-          matching: find.byKey(ValueKey('select-ride-card-$id')),
+          // Swapped up from below the view: its own place is off it.
+          matching: find.byKey(
+            ValueKey('select-ride-card-$id'),
+            skipOffstage: false,
+          ),
+          skipOffstage: false,
         ),
       );
 
