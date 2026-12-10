@@ -165,7 +165,9 @@ jobs:
             --dart-define=GOOGLE_CLIENT_ID_IOS="${GOOGLE_CLIENT_ID_IOS:-}" \
             --dart-define=GOOGLE_SERVER_CLIENT_ID="${GOOGLE_SERVER_CLIENT_ID:-}" \
             --dart-define=APPLE_SERVICE_ID="${APPLE_SERVICE_ID:-}" \
-            --dart-define=APPLE_REDIRECT_URI="${APPLE_REDIRECT_URI:-}"
+            --dart-define=APPLE_REDIRECT_URI="${APPLE_REDIRECT_URI:-}" \
+            --dart-define=COMBINED_DEMO=true
+          # ^ COMBINED-TEST branch only (claude/combined-test-20261210): demo fixtures ON. Never on main.
           rm -f ios/Flutter/Secrets.xcconfig
           plist=build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app/Info.plist
           echo "Built: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist") $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist") ($(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist"))"
