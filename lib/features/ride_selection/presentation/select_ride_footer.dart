@@ -408,6 +408,10 @@ class SelectRideEntryUnfold {
   /// On (owner 2026-12-10). Off gives the footer as before (radius 7, no
   /// movement).
   static bool enabled = true;
+
+  /// Owner 2026-12-10 (final): the opening entry is off (the footer is there
+  /// at once and still); the name roll and the press stay ([enabled]).
+  static bool playsOnOpen = false;
 }
 
 /// Where [s] (seconds) is between [from] and [to], from 0 to 1.
@@ -445,7 +449,13 @@ class _EntryUnfoldState extends State<_EntryUnfold>
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    if (!_animated || MediaQuery.disableAnimationsOf(context)) {
+    // Owner 2026-12-10 (final): no opening animation. The Select button,
+    // the pay row and the schedule square are there at once and still; the
+    // name roll on a ride change and the press stay. The entry is kept
+    // behind [SelectRideEntryUnfold.playsOnOpen] (Rule 21).
+    if (!_animated ||
+        !SelectRideEntryUnfold.playsOnOpen ||
+        MediaQuery.disableAnimationsOf(context)) {
       _clock.value = 1;
     } else {
       _clock.forward();

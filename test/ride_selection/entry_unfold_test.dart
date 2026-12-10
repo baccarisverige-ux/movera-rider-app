@@ -24,26 +24,29 @@ void main() {
     expect(SelectRideEntryUnfold.enabled, isTrue);
   });
 
-  testWidgets('entry: Select <ride> from the first frame, tappable; done in '
-      'under 1 s with radius 12; plays once', (t) async {
+  // Owner 2026-12-10 (final): no opening animation: the Select button,
+  // the pay row and the schedule square are there at once and still.
+  testWidgets('opening: Select <ride>, the pay row and the schedule square '
+      'are there at once and still; radius 12; tappable', (t) async {
     await pumpV38(t, settle: false);
     await t.pump();
     expect(economy, findsOneWidget);
     expect(find.text('Start your journey'), findsNothing);
     expect(t.widget<InkWell>(book).onTap, isNotNull);
-    final early = t.getRect(book);
-    await t.pump(const Duration(milliseconds: 900));
-    await t.pump();
-    final done = t.getRect(book);
-    expect(early.top, greaterThan(done.top), reason: 'it rose');
+    final pay = find.byKey(const ValueKey('select-ride-payment')).first;
+    final later = find.byKey(const ValueKey('select-ride-book-later-square'));
+    final first = (t.getRect(book), t.getRect(pay), t.getRect(later));
+    for (var i = 0; i < 12; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+      expect((t.getRect(book), t.getRect(pay), t.getRect(later)), first);
+    }
     expect(radiusOf(t), 12);
-    await v38Frames(t, 20);
-    expect(t.getRect(book), done, reason: 'it stays');
-    // Plays once: moving the sheet does not move the button again.
-    await v38JumpTo(t, 'full');
-    await v38JumpTo(t, 'middle');
-    await t.pump(const Duration(milliseconds: 16));
-    expect(t.getRect(book), done);
+    // No fade either: nothing in the footer is see-through.
+    for (final o in t.widgetList<Opacity>(
+      find.ancestor(of: book, matching: find.byType(Opacity)),
+    )) {
+      expect(o.opacity, 1);
+    }
     await v38Close(t);
   });
 
