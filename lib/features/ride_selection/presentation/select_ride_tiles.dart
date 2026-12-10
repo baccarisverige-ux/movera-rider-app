@@ -1024,34 +1024,41 @@ extension _SelectRideTiles on _SelectRideState {
   /// only (TestFlight 92). The seats moved to line 1.
   Widget _metaLine(_RideOption ride) {
     final time = _rowTimeFor(ride);
-    return Row(
-      key: ValueKey('select-ride-meta-${ride.id}'),
-      children: [
-        // Fable risk (320 pt, text 2.0): the parts shrink, never overflow.
-        if (time.none)
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: _noTimeMinutes(ride, busy: time.busy),
+    // The line keeps its 22 pt box (scaled) when a narrow phone shrinks the
+    // time to make room for a feature icon, so every row keeps its height.
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        minHeight: MediaQuery.textScalerOf(context).scale(_v38LineBox),
+      ),
+      child: Row(
+        key: ValueKey('select-ride-meta-${ride.id}'),
+        children: [
+          // Fable risk (320 pt, text 2.0): the parts shrink, never overflow.
+          if (time.none)
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: _noTimeMinutes(ride, busy: time.busy),
+              ),
+            )
+          else
+            Flexible(child: _timeLine(ride, time)),
+          // Owner 2026-12-10 (mockup): the 4 feature icons sit on the time
+          // line, right after "6 min", centred on its text.
+          if (_featureIcon(ride.id) case final feature?) ...[
+            const SizedBox(width: _featureGap),
+            Icon(
+              feature,
+              key: ValueKey('select-ride-feature-${ride.id}'),
+              size:
+                  _v38SeatIconSize *
+                  _featureSize *
+                  MediaQuery.textScalerOf(context).scale(1),
+              color: _featureInk,
             ),
-          )
-        else
-          Flexible(child: _timeLine(ride, time)),
-        // Owner 2026-12-10 (mockup): the 4 feature icons sit on the time
-        // line, right after "6 min", centred on its text.
-        if (_featureIcon(ride.id) case final feature?) ...[
-          const SizedBox(width: _featureGap),
-          Icon(
-            feature,
-            key: ValueKey('select-ride-feature-${ride.id}'),
-            size:
-                _v38SeatIconSize *
-                _featureSize *
-                MediaQuery.textScalerOf(context).scale(1),
-            color: _featureInk,
-          ),
+          ],
         ],
-      ],
+      ),
     );
   }
 
