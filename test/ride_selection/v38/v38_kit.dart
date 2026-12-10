@@ -101,11 +101,12 @@ final v38HandleBar = find.byWidgetPredicate(
 const kHandle = ValueKey('select-ride-sheet-handle');
 const kPromo = ValueKey('select-ride-promotion-line');
 const kFooter = ValueKey('select-ride-footer-drag');
-const kLow = ValueKey('select-ride-low-row-drag');
 const kBook = ValueKey('select-ride-book');
 
 Finder v38Card(String id) => find.byKey(ValueKey('select-ride-card-$id'));
 Finder v38Tile(String id) => find.byKey(ValueKey('select-ride-tile-$id'));
+// Owner (final): no LOW card over the list any more; the chosen ride at LOW
+// is its own row in the list ([v38ListTile], from the harness).
 
 /// The visible window of the rides: from below the sheet top to the footer.
 Rect v38Viewport(WidgetTester tester) {

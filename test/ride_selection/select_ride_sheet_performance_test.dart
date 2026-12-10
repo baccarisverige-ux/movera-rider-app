@@ -16,6 +16,7 @@ import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/features/ride_selection/application/live_eta_poller.dart';
 import 'package:movera_rider/features/ride_selection/domain/live_pickup_eta.dart';
 import '../zone_config/zone_config_fakes.dart';
+import 'choose_ride_v38_harness.dart' show v38ListTile, v38RowsSeen;
 
 /// Owner (iPhone PWA): the categories sheet was slow to slide. The sheet
 /// moves over the map, which on the web is a platform view, so every frame
@@ -253,10 +254,10 @@ void main() {
     // chosen frame's last line, a 20 pt pill (was the 15 pt edge badge).
     // Owner 2026-12-10: none at MIDDLE (was shown).
     expect(badgeRoom(), 0);
-    expect(
-      find.byKey(const ValueKey('select-ride-low-row-drag')),
-      findsNothing,
-    );
+    // Owner (final): no LOW card over the list; at MIDDLE the other rides
+    // show with the chosen one.
+    expect(v38RowsSeen(tester), contains('economy'));
+    expect(v38RowsSeen(tester).length, greaterThan(1));
     final gesture = await dragSheet(
       tester,
       step: const Offset(0, -30),
@@ -273,45 +274,18 @@ void main() {
     final down = await dragSheet(tester, step: const Offset(0, 40), steps: 14);
     await down.up();
     await settle(tester);
-    // Low stop: only the chosen ride, the list faded out under it.
-    // Owner (close glide, sheet-close-classy.mp4): the list is no longer
-    // faded as a whole; every row but the chosen one fades out, and the
-    // chosen row stays (it glides onto the pay line, where the LOW card
-    // takes over).
+    // Low stop: only the chosen ride.
+    // Owner (final): no LOW card over the list and no fade; the chosen row
+    // itself is drawn on the pay card (it swaps places with the rows above
+    // it) and no other row shows above the pay row.
+    expect(v38RowsSeen(tester), ['economy']);
     expect(
-      find.byKey(const ValueKey('select-ride-low-row-drag')),
-      findsOneWidget,
+      tester.getRect(v38ListTile('economy')).bottom,
+      closeTo(
+        tester.getRect(find.byKey(const ValueKey('select-ride-payment'))).top,
+        0.5,
+      ),
     );
-    final list = find.byKey(const ValueKey('select-ride-list'));
-    Iterable<FadeTransition> rowFades(String id) =>
-        tester.widgetList<FadeTransition>(
-          find.descendant(
-            of: list,
-            matching: find.ancestor(
-              of: find.descendant(
-                of: list,
-                matching: find.byKey(ValueKey('select-ride-tile-$id')),
-              ),
-              matching: find.byType(FadeTransition),
-            ),
-          ),
-        );
-    expect(rowFades('economy'), isEmpty, reason: 'the chosen row stays');
-    var others = 0;
-    for (final id in ['comfort', 'priority', 'xl']) {
-      if (find
-          .descendant(
-            of: list,
-            matching: find.byKey(ValueKey('select-ride-tile-$id')),
-          )
-          .evaluate()
-          .isEmpty) {
-        continue;
-      }
-      others++;
-      expect(rowFades(id).single.opacity.value, 0, reason: id);
-    }
-    expect(others, greaterThan(0));
   });
 
   testWidgets('no camera update while the finger moves; one when it settles', (

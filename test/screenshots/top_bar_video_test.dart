@@ -439,18 +439,13 @@ Future<ui.Image> _crop(ui.Image image, Rect pt) async {
   );
 }
 
-/// The chosen ride's card as the rider sees it: the one drawn over the list
-/// (pushed up / the LOW card) when it is on stage, else the list's own.
-Rect visibleCard(WidgetTester tester, String id) {
-  final over = find.descendant(
-    of: find.byKey(const ValueKey('select-ride-low-row-drag')),
-    matching: find.byKey(ValueKey('select-ride-card-$id')),
-  );
-  if (over.evaluate().isNotEmpty) return tester.getRect(over.first);
-  return tester.getRect(
-    find.descendant(
-      of: find.byKey(const ValueKey('select-ride-list')),
-      matching: find.byKey(ValueKey('select-ride-card-$id')),
-    ),
-  );
-}
+/// The chosen ride's card as the rider sees it: its row in the list, drawn
+/// moved by its swap (its own place may be off the view, so offstage
+/// widgets count; the hidden LOW-stop probe is outside the list).
+Rect visibleCard(WidgetTester tester, String id) => tester.getRect(
+  find.descendant(
+    of: find.byKey(const ValueKey('select-ride-list')),
+    matching: find.byKey(ValueKey('select-ride-card-$id'), skipOffstage: false),
+    skipOffstage: false,
+  ),
+);

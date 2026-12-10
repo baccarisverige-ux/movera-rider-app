@@ -14,7 +14,7 @@ import 'package:movera_rider/features/ride_selection/presentation/ride_badge.dar
 import 'package:movera_rider/features/ride_selection/presentation/ride_price_roll.dart';
 import 'package:movera_rider/features/ride_selection/presentation/top_bar_address.dart';
 import 'package:movera_rider/features/ride_selection/presentation/top_bar_metro.dart';
-import 'package:movera_rider/features/wallet/data/wallet_repository.dart';
+import 'package:movera_rider/features/wallet/application/ride_profile_choice.dart';
 import 'package:movera_rider/shared/widgets/slot_motion.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

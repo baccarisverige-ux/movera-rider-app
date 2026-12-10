@@ -634,7 +634,9 @@ extension RouteTimeCard on RouteTimeMarker {
       if (GoogleFonts.config.allowRuntimeFetching) {
         try {
           await GoogleFonts.pendingFonts([GoogleFonts.inter()]);
-        } catch (_) {}
+        } catch (_) {
+          // Safe to ignore: the card is drawn in the font that is loaded.
+        }
       }
       const scale = 3.0;
       final color = pickup

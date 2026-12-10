@@ -108,14 +108,11 @@ void lowRideSequence() {
     // Close to LOW: the chosen 5th ride sits alone on the pay line.
     await tester.drag(handle, const Offset(0, 700));
     await v38Frames(tester, 20);
-    final low = find.byKey(const ValueKey('select-ride-low-row-drag'));
-    expect(
-      find.descendant(
-        of: low,
-        matching: find.byKey(ValueKey('select-ride-tile-$fifth')),
-      ),
-      findsOneWidget,
-    );
+    // Owner (final): the chosen row itself, swapped onto the pay card (no
+    // LOW card over the list), alone in view.
+    final low = v38ListTile(fifth);
+    expect(low, findsOneWidget);
+    expect(v38RowsSeen(tester), [fifth]);
     expect(tester.getRect(low).bottom, closeTo(tester.getRect(pay).top, 0.5));
     await expectLater(
       find.byKey(v38Shot),
@@ -124,7 +121,7 @@ void lowRideSequence() {
     // Open to MIDDLE: the 5th ride is framed and in view.
     await tester.drag(handle, const Offset(0, -220));
     await v38Frames(tester, 20);
-    // The card as the rider sees it (drawn over the list, or its own).
+    // The card as the rider sees it (its row, moved by its swap).
     final card = visibleCard(tester, fifth);
     final title = tester
         .getRect(find.byKey(const ValueKey('select-ride-small-title')))

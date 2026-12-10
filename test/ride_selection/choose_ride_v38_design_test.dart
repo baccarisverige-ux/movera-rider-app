@@ -91,9 +91,8 @@ void main() {
     await pumpV38(tester);
     await v38JumpTo(tester, 'low');
     final low = v38Sheet(tester).minChildSize * 874;
-    final lowCard = tester
-        .getRect(find.byKey(const ValueKey('select-ride-low-row-drag')))
-        .height;
+    // Owner (final): the chosen row in the list is the LOW card.
+    final lowCard = tester.getRect(v38ListTile('economy')).height;
     expect(lowCard, closeTo(86 + 3.3, 0.5), reason: 'no description, badge');
     expect(low, closeTo(22 + 39 + 18 + lowCard - 8 + 142 + 34, 0.5));
     expect(
@@ -247,7 +246,9 @@ void v38OwnerLowAndSpinner() {
   testWidgets('LOW card: no badge line, the description is hidden; both '
       'at FULL', (tester) async {
     await pumpV38(tester);
-    final low = find.byKey(const ValueKey('select-ride-low-row-drag'));
+    // Owner (final): the chosen ride at LOW is its own row in the list (no
+    // LOW card over it).
+    final low = v38ListTile('economy');
     await v38JumpTo(tester, 'full');
     // CHOOSE-RIDE-REDESIGN 4 (deliberate): the chosen ride's badge (was the
     // grey tag row).

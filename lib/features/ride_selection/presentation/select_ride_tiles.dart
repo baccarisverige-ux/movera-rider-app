@@ -11,8 +11,6 @@ extension _SelectRideTiles on _SelectRideState {
   /// (docs/select-ride-sheet-performance.md).
   Widget _sheetBody(MediaQueryData media, ScrollController scroll) {
     final mid = _midValue(media);
-    // 0 at the low stop → 1 at the middle: the other rides come in.
-    final listReveal = _sheetSlide.drive(_ListReveal(mid));
     // 0 at the middle → 1 at full: descriptions and badges.
     final detail = _sheetSlide.drive(_DetailReveal(mid));
     final selectedRide = _selectedRideOrNull;
@@ -142,10 +140,14 @@ extension _SelectRideTiles on _SelectRideState {
                       return _swapSlot(
                         index,
                         AnimatedBuilder(
-                          animation: listReveal,
-                          builder: (context, _) => row(
-                            foot: chosen ? 3.3 * (1 - listReveal.value) : 0,
-                          ),
+                          // Only the chosen row follows the sheet (its LOW
+                          // foot); the others never rebuild on a drag tick.
+                          // Same widget either way, so choosing keeps state.
+                          animation: chosen
+                              ? _r5.foot
+                              : kAlwaysCompleteAnimation,
+                          builder: (context, _) =>
+                              row(foot: chosen ? _r5.foot.value : 0),
                         ),
                       );
                     },
@@ -487,11 +489,11 @@ extension _SelectRideTiles on _SelectRideState {
                 // foot (89.3; it sits on the pay card).
                 padding: lowCard
                     ? _v38ChosenPadding.copyWith(
-                        bottom: _v38ChosenPadding.bottom + listFoot,
+                        bottom: _v38ChosenPadding.bottom + lowFoot,
                       )
                     : selected
                     ? _v38ChosenPadding.copyWith(
-                        bottom: _v38ChosenPadding.bottom + lowFoot,
+                        bottom: _v38ChosenPadding.bottom + listFoot,
                       )
                     : _v38RowPadding,
                 decoration: BoxDecoration(

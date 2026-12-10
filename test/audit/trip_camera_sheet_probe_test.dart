@@ -505,9 +505,9 @@ void main() {
     await t.pump(const Duration(seconds: 2));
   }
 
-  // At the low stop only the chosen ride shows and it is a header-style
-  // drag (select-ride-low-row-drag, step 2b); the list itself is dragged
-  // from the middle stop.
+  // At the low stop only the chosen ride shows (its own row in the list,
+  // drawn on the pay card; owner, final: no LOW card over the list); the
+  // list itself is dragged from the middle stop.
   for (final c in [
     (name: 'down from middle (to low)', low: false, dy: 150.0),
     (name: 'up from middle (to full: no command)', low: false, dy: -150.0),

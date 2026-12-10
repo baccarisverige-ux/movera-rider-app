@@ -913,6 +913,10 @@ class _SelectRideR5 {
   /// swapped up from below (0 otherwise: off-screen rows stay out of view).
   final ValueNotifier<double> swapRoom = ValueNotifier(0);
 
+  /// The chosen row's LOW foot (0 at MIDDLE and above, 3.3 at LOW): it
+  /// notifies only when it changes, so above MIDDLE no row rebuilds.
+  final ValueNotifier<double> foot = ValueNotifier(0);
+
   /// The list's items in order, by ride id (null: a heading).
   List<String?> swapItems = const [];
 

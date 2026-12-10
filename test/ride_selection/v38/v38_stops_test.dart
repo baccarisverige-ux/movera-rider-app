@@ -36,7 +36,7 @@ void main() {
         final fullHeight = t.getSize(v38Card('economy').first).height;
         await v38JumpTo(t, 'low');
         final card = find.descendant(
-          of: find.byKey(kLow),
+          of: v38ListTile('economy'),
           matching: v38Card('economy'),
         );
         expect(card, findsOneWidget);
@@ -71,7 +71,7 @@ void main() {
         );
         expect(r.top, greaterThanOrEqualTo(title.bottom - 0.5));
         final badge = find.descendant(
-          of: find.byKey(kLow),
+          of: v38ListTile('economy'),
           matching: find.byKey(const ValueKey('select-ride-badge-economy')),
         );
         expect(v38ShownCount(badge), 0, reason: 'no badge line at LOW');
@@ -93,7 +93,7 @@ void main() {
         expect(
           v38ShownCount(
             find.descendant(
-              of: find.byKey(kLow),
+              of: v38ListTile('economy'),
               matching: find.byKey(const ValueKey('select-ride-note-economy')),
             ),
           ),

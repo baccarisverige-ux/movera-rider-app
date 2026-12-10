@@ -45,7 +45,7 @@ void main() {
       );
       await v38JumpTo(t, 'low');
       final card = find.descendant(
-        of: find.byKey(kLow),
+        of: v38ListTile('economy'),
         matching: v38Card('economy'),
       );
       expect(card, findsOneWidget);
