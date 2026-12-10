@@ -24,6 +24,8 @@ import 'literal_scanner.dart';
 /// server's), the country list (checked below), zone names (written in
 /// English, French and Swedish there), a map style and a web script.
 const _dataFiles = {
+  // COMBINED-TEST branch only: demo fixtures in sv/en/fr (server-shaped data).
+  'lib/app/config/combined_demo.dart',
   // v0.18.192: the contract's default card texts in sv/fr/en (data).
   'lib/core/config/searching_sheet_settings.dart',
   'lib/core/api/in_process_mock_client.dart',

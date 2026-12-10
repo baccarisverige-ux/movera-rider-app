@@ -1,3 +1,4 @@
+import 'package:movera_rider/app/config/combined_demo.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
@@ -117,7 +118,13 @@ import 'package:movera_rider/core/preview/preview_mode.dart';
 
 class AppScope {
   AppScope._(this.environment)
-    : flags = FeatureFlags.forEnvironment(environment),
+    : flags = CombinedDemo.on
+          // COMBINED-TEST branch only: pay-in-car wallet ON in the demo build.
+          ? FeatureFlags(
+              enableSavedCards: !environment.isReleaseLike,
+              enableWalletPayInCarOnly: true,
+            )
+          : FeatureFlags.forEnvironment(environment),
       maps = GoogleMapProvider(),
       mapLifecycle = MapLifecycleController(),
       markers = MarkerStore(),
@@ -229,7 +236,7 @@ class AppScope {
     // builds read the wallet from the server, one balance per currency.
     // Owner 2026-11-10 "Yes, fix": built always and switched per call, so
     // an admin switch takes effect mid-session (no restart).
-    walletBalances = !release
+    walletBalances = !release || CombinedDemo.on
         ? LocalWalletRepository()
         : SwitchedWalletRepository(
             on: ApiWalletRepository(api: api),
@@ -244,7 +251,9 @@ class AppScope {
         : LedgerWalletHistory(wallet);
     // Owner 2026-12-09 (pay-in-car wallet, setting OFF): a voucher code
     // is redeemed into the wallet on the server; the demo uses the fixture.
-    vouchers = release
+    vouchers = CombinedDemo.on
+        ? CombinedDemo.vouchers()
+        : release
         ? ApiVoucherRedeemer(api: api)
         : FixtureVoucherRedeemer();
     // Contract v0.18.17 Book later (owner 2026-11-03): release builds book

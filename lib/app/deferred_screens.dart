@@ -1,3 +1,5 @@
+import 'package:movera_rider/app/config/combined_demo.dart';
+import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:flutter/widgets.dart';
 import 'package:movera_rider/features/history/presentation/ride_history.dart'
@@ -15,7 +17,13 @@ import 'package:movera_rider/shared/widgets/deferred_screen.dart';
 /// first download (test/perf/deferred_screens_test.dart checks it).
 Widget walletAndPaymentsScreen({int initialTab = 0}) => DeferredScreen(
   load: wallet.loadLibrary,
-  builder: (_) => wallet.WalletAndPaymentsScreen(initialTab: initialTab),
+  // COMBINED-TEST branch only: the Wallet tab follows the demo flags too.
+  builder: (_) => CombinedDemo.on
+      ? wallet.WalletAndPaymentsScreen(
+          initialTab: initialTab,
+          flags: AppScope.instance.flags,
+        )
+      : wallet.WalletAndPaymentsScreen(initialTab: initialTab),
 );
 
 /// ACTIVITY-TAB: the defaults are today's page (menu, notifications);

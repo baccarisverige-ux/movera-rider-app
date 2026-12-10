@@ -1,3 +1,4 @@
+import 'package:movera_rider/app/config/combined_demo.dart';
 import 'dart:async';
 
 import 'package:movera_rider/features/auth/presentation/biometric/biometric_screens.dart';
@@ -131,6 +132,8 @@ Future<void> bootstrap() async {
   // L-a R1/R3 (owner Q5 A): a live build shows no sample zones or prices.
   LiveDataOnly.on = !AppEnv.current.allowsMockTransport;
   PreviewMode.readFromUrl();
+  // COMBINED-TEST branch only: demo fixtures (no-op unless COMBINED_DEMO).
+  await CombinedDemo.start();
   // Fast start (REMINDERS 144/145): position search and map loading start
   // with the intro, in parallel with every boot step (lib/app/app_start.dart).
   await runAppStart(

@@ -1,3 +1,4 @@
+import 'package:movera_rider/app/config/combined_demo.dart';
 import 'dart:async';
 
 import 'package:movera_rider/app/di.dart';
@@ -516,6 +517,10 @@ class DriverTrackingController {
               }
               fare = event.fare ?? fare;
               moveraCredit = event.moveraCredit ?? moveraCredit;
+              // COMBINED-TEST branch only: the demo discount as credit.
+              if (CombinedDemo.on && moveraCredit == null) {
+                moveraCredit = CombinedDemo.tripCredit(fare);
+              }
               if (event.cashToCollect case final cash?) {
                 cashToCollect = cash;
                 finishedEarly = event.finishedEarly;

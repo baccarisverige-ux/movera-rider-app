@@ -1,3 +1,4 @@
+import 'package:movera_rider/app/config/combined_demo.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -329,7 +330,10 @@ class ApiQuoteRepository implements QuoteRepository {
       // contract.json#headers: every mutation names its own key.
       idempotencyKey: newIdempotencyKey('quote'),
     );
-    final raw = json['quotes'];
+    // COMBINED-TEST branch only: -20 % demo promotion + demo categories.
+    final raw = CombinedDemo.on
+        ? CombinedDemo.quotes(json['quotes'])
+        : json['quotes'];
     if (raw is! List) throw const FormatException('malformed quote list');
     final quotes = <String, RideQuote>{};
     final warning = SamePointWarning.fromQuoteList(json['warnings']);

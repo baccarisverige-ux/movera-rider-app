@@ -1,3 +1,4 @@
+import 'package:movera_rider/app/config/combined_demo.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/core/api/api_client.dart';
@@ -108,6 +109,17 @@ class ServerReceipt {
   /// on the mock transport, or on any failure (the local details stay).
   static Future<ServerReceipt?> load(String tripId, {ApiClient? api}) async {
     final client = api ?? AppScope.instance.api;
+    if (CombinedDemo.on && tripId.trim().isNotEmpty) {
+      // COMBINED-TEST branch only: the server's receipt (when any) shown
+      // as a pay-in-car trip with the demo discount and wallet part.
+      Map<String, dynamic>? served;
+      if (client.contractWire) {
+        try {
+          served = await client.get(client.tripPath(tripId, 'receipt'));
+        } catch (_) {}
+      }
+      return tryParse(CombinedDemo.receipt(tripId, served));
+    }
     if (!client.contractWire || tripId.trim().isEmpty) return null;
     try {
       return tryParse(await client.get(client.tripPath(tripId, 'receipt')));

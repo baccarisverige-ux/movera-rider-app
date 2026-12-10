@@ -1,3 +1,4 @@
+import 'package:movera_rider/app/config/combined_demo.dart';
 import 'package:movera_rider/core/contracts/category_ids.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:flutter/foundation.dart';
@@ -108,7 +109,10 @@ class RideCatalogController extends ChangeNotifier {
     try {
       final config = await configSource!();
       final items = fromConfig(
-        config.categories,
+        // COMBINED-TEST branch only: + the new demo categories.
+        CombinedDemo.on
+            ? CombinedDemo.categories(config.categories)
+            : config.categories,
         _builtIn,
         currency: config.currency,
       );
