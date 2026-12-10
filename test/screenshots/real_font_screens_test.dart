@@ -97,9 +97,20 @@ void lowRideSequence() {
     await v38Frames(tester, 15);
     final ids = v38CardIds(tester);
     final fifth = ids[4];
-    await tester.tap(find.byKey(ValueKey('select-ride-tile-$fifth')));
-    await v38Frames(tester, 10);
+    // Scroll it above the pay row to tap it, then the list back to its top
+    // (the chosen ride below the view, as in the owner's swap video).
+    final list = tester
+        .widget<ListView>(find.byKey(const ValueKey('select-ride-list')))
+        .controller!
+        .positions
+        .last;
+    list.jumpTo(220);
+    await v38Frames(tester, 2);
+    await tester.tap(v38ListTile(fifth));
+    await v38Frames(tester, 40);
     expect(selection.selectedRideId, fifth);
+    list.jumpTo(0);
+    await v38Frames(tester, 10);
     await precacheShownImages(tester);
     await expectLater(
       find.byKey(v38Shot),
