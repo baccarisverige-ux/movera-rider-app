@@ -84,7 +84,9 @@ void main() {
   // + 15) and carries Movera's RECOMMENDED line (86 + 26 = 112, was 86).
   // Owner 2026-12-10: the badge shows at FULL only, so the LOW card is 86
   // again (was 112).
-  testWidgets('MIDDLE is LOW + 205 at 402x874 (61 pt fixed header; 86 pt '
+  // Owner final-set-v2.png: the LOW card has 3.3 pt more at its foot (89.3,
+  // was 86) and MIDDLE is LOW + 2 x 101 + 25 = LOW + 227 (was + 205).
+  testWidgets('MIDDLE is LOW + 227 at 402x874 (61 pt fixed header; 89.3 pt '
       'LOW card, no badge line)', (tester) async {
     await pumpV38(tester);
     await v38JumpTo(tester, 'low');
@@ -92,12 +94,16 @@ void main() {
     final lowCard = tester
         .getRect(find.byKey(const ValueKey('select-ride-low-row-drag')))
         .height;
-    expect(lowCard, closeTo(86, 0.5), reason: 'no description, no badge');
+    expect(lowCard, closeTo(86 + 3.3, 0.5), reason: 'no description, badge');
     expect(low, closeTo(22 + 39 + 18 + lowCard - 8 + 142 + 34, 0.5));
-    expect(v38Sheet(tester).snapSizes!.first * 874, closeTo(low + 205, 0.5));
+    expect(
+      v38Sheet(tester).snapSizes!.first * 874,
+      closeTo(low + 2 * 101 + 25, 0.5),
+    );
     // Exact-v2: 561 (was 475). Owner after TestFlight 92: 564 (was 561).
     // Owner 2026-12-10 (no badge at LOW): 538 (was 564).
-    expect(v38Sheet(tester).snapSizes!.first * 874, closeTo(538, 0.5));
+    // Owner final-set-v2.png: 336.3 + 227 = 563.3 (was 538).
+    expect(v38Sheet(tester).snapSizes!.first * 874, closeTo(563.3, 0.5));
     await v38Close(tester);
   });
 
@@ -125,7 +131,8 @@ void main() {
     // Exact-v2 mockup (owner after TestFlight 92): 18 pt Medium (was 21
     // Bold).
     // Owner 2026-12-10: 18.3 Medium, cap height 13.3 (was 18).
-    expect(title.style!.fontSize, 18.3);
+    // Owner final-set-v2.png: 19 Medium (was 18.3).
+    expect(title.style!.fontSize, 19);
     expect(title.style!.fontWeight, FontWeight.w500);
     final note = tester.widget<Text>(
       find.byKey(const ValueKey('select-ride-note-economy')).first,
@@ -277,7 +284,8 @@ void v38OwnerLowAndSpinner() {
             ),
           )
           .height,
-      closeTo(86, 0.5),
+      // Owner final-set-v2.png: + the LOW card's 3.3 pt foot (was 86).
+      closeTo(86 + 3.3, 0.5),
     );
     await v38Close(tester);
   });

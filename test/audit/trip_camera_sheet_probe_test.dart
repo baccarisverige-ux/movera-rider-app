@@ -277,8 +277,10 @@ void main() {
   // Owner 2026-12-10: the badge line shows at FULL only, so the LOW card is
   // 86 again: low = 61 + 18 + 86 - 8 + 142 = 299 (was 325).
   const snap = selectRideSnapDuration;
-  const lowSheet = 61.0 + 18 + 86 - 8 + 142;
-  const midSheet = lowSheet + 205;
+  // Owner final-set-v2.png: the LOW card's 3.3 pt foot (89.3, was 86) and
+  // MIDDLE = low + 2 x 101 + 25 = low + 227 (was + 205): 302.3 / 529.3.
+  const lowSheet = 61.0 + 18 + 89.3 - 8 + 142;
+  const midSheet = lowSheet + 227;
   const screenH = 844.0;
   const pickupLL = GeoPoint(59.3326, 18.0649);
   const destLL = GeoPoint(59.3429, 18.0496);

@@ -18,8 +18,8 @@
 // light blue card, 63 pt tall, the arrow 12 pt from its right edge.
 //
 // Owner 2026-12-10 (deliberate): the Personal | Business switch shows both
-// icons; Personal is a very light grey card (#F6F6F7), Business light blue
-// (#EEF2FC).
+// icons; Personal is the row on white with a thin top line (option A),
+// Business the light blue card (#EEF2FC).
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -113,14 +113,13 @@ void _check(WidgetTester tester, String lang) {
     ),
     findsOneWidget,
   );
-  final card =
-      tester
-              .widget<AnimatedContainer>(
-                find.byKey(const ValueKey('select-ride-pay-card')),
-              )
-              .decoration!
-          as BoxDecoration;
-  expect(card.color, const Color(0xFFF6F6F7), reason: 'Personal tint');
+  // Owner (pay-row-options.png, option A): Personal is the row on white
+  // with a thin line drawn over its top (was a #F6F6F7 card).
+  final card = tester.widget<AnimatedContainer>(
+    find.byKey(const ValueKey('select-ride-pay-card')),
+  );
+  expect((card.decoration! as BoxDecoration).color, Colors.white);
+  expect(card.foregroundDecoration, isNotNull, reason: 'the top line');
 
   // Texts: three lines, each on one line, and the same arrow.
   final (profile, title, line) = _texts[lang]!;

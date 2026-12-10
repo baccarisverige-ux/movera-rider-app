@@ -653,16 +653,24 @@ void main() {
         matching: find.byKey(const ValueKey('ride-profile-business')),
       );
       expect(business, findsOneWidget);
-      Color tint() =>
-          (tester
-                      .widget<AnimatedContainer>(
-                        find.byKey(const ValueKey('select-ride-pay-card')),
-                      )
-                      .decoration!
-                  as BoxDecoration)
-              .color!;
-      // Personal: a very light grey card.
-      expect(tint(), const Color(0xFFF6F6F7));
+      AnimatedContainer card() => tester.widget<AnimatedContainer>(
+        find.byKey(const ValueKey('select-ride-pay-card')),
+      );
+      Color tint() => (card().decoration! as BoxDecoration).color!;
+      // Owner (pay-row-options.png, option A): Personal is the row on white
+      // with a thin line over its top (no layout; was a #F6F6F7 card);
+      // Business keeps the light blue card, radius 13, no line.
+      void personal() {
+        expect(tint(), Colors.white);
+        final line = card().foregroundDecoration! as BoxDecoration;
+        expect((line.border! as Border).top.width, 1);
+        expect(
+          tester.getSize(find.byKey(const ValueKey('select-ride-pay-card'))).height,
+          63,
+          reason: 'the line takes no room',
+        );
+      }
+      personal();
       expect(
         _text(tester, find.byKey(const ValueKey('select-ride-pay-profile'))),
         'Personal',
@@ -671,6 +679,11 @@ void main() {
       await tester.tap(business);
       await v38Frames(tester, 5);
       expect(tint(), const Color(0xFFEEF2FC));
+      expect(
+        (card().decoration! as BoxDecoration).borderRadius,
+        BorderRadius.circular(13),
+      );
+      expect(card().foregroundDecoration, isNull);
       expect(
         _text(tester, find.byKey(const ValueKey('select-ride-pay-profile'))),
         'Business',
@@ -683,7 +696,7 @@ void main() {
         ),
       );
       await v38Frames(tester, 5);
-      expect(tint(), const Color(0xFFF6F6F7));
+      personal();
       expect(
         _text(tester, find.byKey(const ValueKey('select-ride-pay-profile'))),
         'Personal',
