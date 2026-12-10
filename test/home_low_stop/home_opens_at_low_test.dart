@@ -91,6 +91,52 @@ void main() {
     await unmount(t);
   });
 
+  // Owner 2026-12-10: LOW -> MIDDLE moves the map with the sheet, frame by
+  // frame (like MIDDLE -> full), and the camera never moves after the stop.
+  testWidgets('dragging up from LOW: the map moves during the drag, with the '
+      'sheet; the camera padding never changes', (t) async {
+    await pumpHome(t);
+    // The map slot: the live map, or (no location fix in this test) the
+    // locating surface in its place; both move the same way.
+    final live = find.byKey(const ValueKey('home-map-layer'));
+    final map = live.evaluate().isNotEmpty
+        ? live
+        : find.byKey(const ValueKey('home-map-locating'));
+    EdgeInsets? padding() => live.evaluate().isEmpty
+        ? null
+        : (t.widget(live) as dynamic).padding as EdgeInsets;
+    final pad = padding();
+    final startMap = t.getRect(map).top;
+    final startSheet = t.getRect(sheet).top;
+    final g = await t.startGesture(
+      Offset(t.getRect(sheet).left + 30, t.getRect(sheet).top + 12),
+    );
+    final mapTops = <double>[];
+    final sheetTops = <double>[];
+    for (var i = 0; i < 8; i++) {
+      await g.moveBy(const Offset(0, -20));
+      await t.pump(const Duration(milliseconds: 16));
+      mapTops.add(t.getRect(map).top);
+      sheetTops.add(t.getRect(sheet).top);
+      expect(padding(), pad, reason: 'no camera move during the drag');
+    }
+    // While the finger is still down the map has already moved, step by
+    // step, a third as far as the sheet.
+    for (var i = 1; i < mapTops.length; i++) {
+      expect(mapTops[i], lessThan(mapTops[i - 1]), reason: 'step $i');
+    }
+    final sheetMoved = startSheet - sheetTops.last;
+    final mapMoved = startMap - mapTops.last;
+    expect(sheetMoved, greaterThan(100));
+    expect(mapMoved, closeTo(sheetMoved / 3, 2));
+    await g.up();
+    for (var i = 0; i < 15; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+      expect(padding(), pad, reason: 'no camera move after the stop');
+    }
+    await unmount(t);
+  });
+
   testWidgets('off: Home opens at the down stop, as before', (t) async {
     Home.opensAtLow = false;
     await pumpHome(t);

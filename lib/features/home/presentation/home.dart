@@ -131,6 +131,11 @@ class Home extends StatefulWidget {
   /// The app's setting (tests may change [opensAtLow]).
   static const bool opensAtLowDefault = true;
 
+  /// Owner 2026-12-10: from LOW to MIDDLE the map moves with the sheet,
+  /// frame by frame, as it does from MIDDLE to full (no camera move after
+  /// the stop). Off: the camera re-pads after a settle, as before (Rule 21).
+  static bool mapFollowsLow = true;
+
   /// Tests only: sees (and may replace) each down-stop content measure.
   @visibleForTesting
   static double Function(double contentPx)? debugDownMeasure;
@@ -1065,10 +1070,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                         child: Stack(
                           children: [
                             Positioned(
-                              top: 0,
+                              // Taller at the top by how much lower the map
+                              // sits at LOW ([_mapLowExtra]).
+                              top: -_mapLowExtra,
                               left: 0,
                               right: 0,
-                              height: mapHeight,
+                              height: mapHeight + _mapLowExtra,
                               // Owner round 3: the map rises a little (a third of
                               // the way) as the sheet goes up, like the other ride
                               // apps, so the rider's spot stays above the sheet.
@@ -1080,12 +1087,24 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                 ),
                                 child: RepaintBoundary(
                                   child: _startCamera == null
-                                      ? _locatingSurface(context)
+                                      // The extra top part (see
+                                      // [_mapLowExtra]) in the same colour,
+                                      // the surface itself where it was.
+                                      ? ColoredBox(
+                                          color: const Color(0xFFEEF1E8),
+                                          child: Padding(
+                                            padding: EdgeInsets.only(
+                                              top: _mapLowExtra,
+                                            ),
+                                            child: _locatingSurface(context),
+                                          ),
+                                        )
                                       : HomeMapLayer(
                                           key: const ValueKey('home-map-layer'),
                                           location: _locationCtl,
                                           parked: _mapParked,
                                           padding: EdgeInsets.only(
+                                            top: _mapLowExtra,
                                             bottom: _mapPadBottom,
                                           ),
                                           initialPosition: _startCamera!,

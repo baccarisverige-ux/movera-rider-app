@@ -14,6 +14,7 @@ import 'package:movera_rider/core/maps/map_owners.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_map_layer.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
@@ -329,20 +330,23 @@ void main() {
       'and follows a new layout', (tester) async {
     await pumpHome(tester);
     final map = find.byKey(const ValueKey('home-map-layer'));
-    expect(tester.getSize(map).height, 932);
+    // Owner 2026-12-10: the map is taller at the top by its top padding (it
+    // sits that much lower at LOW); the visible map is the screen's height.
+    double extra() => tester.widget<HomeMapLayer>(map).padding.top;
+    expect(tester.getSize(map).height - extra(), closeTo(932, 1e-6));
 
     // A mobile browser's bars come in during a sheet drag.
     tester.view.physicalSize = const Size(430, 860);
     await frames(tester, 2);
-    expect(tester.getSize(map).height, 932);
+    expect(tester.getSize(map).height - extra(), closeTo(932, 1e-6));
     tester.view.physicalSize = const Size(430, 932);
     await frames(tester, 2);
-    expect(tester.getSize(map).height, 932);
+    expect(tester.getSize(map).height - extra(), closeTo(932, 1e-6));
 
     // A new width (a rotation, a resized window) is a new layout.
     tester.view.physicalSize = const Size(390, 844);
     await frames(tester, 2);
-    expect(tester.getSize(map).height, 844);
+    expect(tester.getSize(map).height - extra(), closeTo(844, 1e-6));
     await tearDownHome(tester);
   });
 }

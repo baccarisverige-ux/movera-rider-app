@@ -197,8 +197,24 @@ extension _HomeMapControls on _HomeState {
     final offset = _homeSheetController.metrics?.offset;
     if (offset == null || !offset.isFinite) return 0;
     final rise = offset - _sheetMinPixels;
+    if (Home.mapFollowsLow) {
+      // Owner 2026-12-10: between LOW and MIDDLE the map follows the sheet
+      // frame by frame too, the same third of the way (it sits lower at
+      // LOW, by [_mapLowExtra]), so nothing moves after a stop.
+      return (rise / 3).clamp(-_mapLowExtra, mapHeight / 4);
+    }
     if (rise <= 0) return 0;
     return (rise / 3).clamp(0.0, mapHeight / 4);
+  }
+
+  /// How much lower the map sits at LOW ([Home.mapFollowsLow]): a third of
+  /// the way from MIDDLE down to LOW. The map is that much taller at the
+  /// top (and padded there), so moving it down never shows a gap.
+  double get _mapLowExtra {
+    if (!Home.mapFollowsLow) return 0;
+    final low = _sheetLowPixels;
+    if (low == null) return 0;
+    return math.max(0.0, (_sheetMinPixels - low) / 3);
   }
 
   /// Owner round 1: the map's height is read once per layout (a new width:
@@ -253,6 +269,10 @@ extension _HomeLowStopMap on _HomeState {
 
   /// The camera padding: the stop the sheet last settled on (never during a
   /// drag; owner 2026-12-03, no map jump), at most MIDDLE.
-  double get _mapPadBottom =>
-      math.min(_mapPadStop ?? _sheetMinPixels, _sheetMinPixels);
+  double get _mapPadBottom => Home.mapFollowsLow
+      // Owner 2026-12-10: the camera keeps MIDDLE's padding at every stop;
+      // the map itself follows the sheet ([_mapLift]), so the camera never
+      // moves after a stop.
+      ? _sheetMinPixels
+      : math.min(_mapPadStop ?? _sheetMinPixels, _sheetMinPixels);
 }
