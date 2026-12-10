@@ -80,13 +80,15 @@ void main() {
     await v38Close(t);
   });
 
-  testWidgets('LOW clamp: the low stop is at most height - top - 140', (
-    t,
-  ) async {
+  // Owner after TestFlight 92: with the badge line on the LOW card, the
+  // map strip is 100 at large text (x 1.6 and up; was 140) so the card
+  // stays whole.
+  testWidgets('LOW clamp: the low stop is at most height - top - 100 at '
+      'large text', (t) async {
     const size = Size(320, 568);
     await pumpV38(t, size: size, top: 20, bottom: 0, textScale: 2);
     final low = v38Sheet(t).minChildSize * size.height;
-    expect(low, lessThanOrEqualTo(size.height - 20 - 140 + 0.5));
+    expect(low, lessThanOrEqualTo(size.height - 20 - 100 + 0.5));
     expect(low, greaterThanOrEqualTo(240 - 0.5));
     await v38Close(t);
   });
