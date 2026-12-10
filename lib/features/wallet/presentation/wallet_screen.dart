@@ -389,12 +389,15 @@ class _WalletScreenState extends State<WalletScreen> {
                               brand: 'apple',
                               comingSoon: _soon('apple_pay'),
                             ),
-                          const Divider(
-                            height: 1,
-                            indent: 62,
-                            endIndent: 16,
-                            color: _line,
-                          ),
+                          // Pay-in-car wallet: no Apple Pay row above, so
+                          // no line either.
+                          if (!_payInCarOnly)
+                            const Divider(
+                              height: 1,
+                              indent: 62,
+                              endIndent: 16,
+                              color: _line,
+                            ),
                           if (_offers('cash'))
                             _paymentTile(
                               id: 'cash',
