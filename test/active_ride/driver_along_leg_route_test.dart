@@ -18,7 +18,6 @@ import 'package:movera_rider/core/maps/routing_service.dart';
 import 'package:movera_rider/core/realtime/leg_route_hub.dart';
 import 'package:movera_rider/core/realtime/mock_ride_realtime.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
-import 'package:movera_rider/features/auth/application/user_data_wipe.dart';
 import 'package:movera_rider/features/driver_arriving/application/driver_tracking_controller.dart';
 import 'package:movera_rider/features/finding_driver/domain/driver_eta.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
@@ -41,7 +40,6 @@ void main() {
   );
 
   late GoogleMapsFlutterPlatform previousMaps;
-  late int routeCalls;
   Completer<void>? postGate;
 
   setUp(() {
@@ -49,7 +47,6 @@ void main() {
     previousMaps = GoogleMapsFlutterPlatform.instance;
     GoogleMapsFlutterPlatform.instance = FakeMapsPlatform();
     CustomGoogleMap.debugWaitForMaps = false;
-    routeCalls = 0;
     postGate = null;
     final routing = RoutingService(
       api: ApiClient(
@@ -57,7 +54,6 @@ void main() {
         client: MockClient((request) async {
           if (request.method == 'POST' &&
               request.url.path.endsWith('/routes')) {
-            routeCalls++;
             final gate = postGate;
             if (gate != null) await gate.future;
           }
@@ -119,12 +115,6 @@ void main() {
         ),
       ),
     );
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
-
-  Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
