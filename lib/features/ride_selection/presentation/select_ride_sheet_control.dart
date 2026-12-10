@@ -774,6 +774,13 @@ class _SelectRideR5 {
   /// The stop the chosen ride was last brought into view at.
   double? viewStop;
 
+  /// Owner: the top bar's full addresses (label, full) and the labels
+  /// already asked for.
+  (String, String)? fullPickup;
+  (String, String)? fullDropoff;
+  String? askedPickup;
+  String? askedDropoff;
+
   /// The Personal / Business choice (shared with Wallet & Payments).
   bool business = false;
   bool profileLoaded = false;

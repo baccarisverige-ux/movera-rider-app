@@ -28,6 +28,7 @@ void main() {
 
   lowRideSequence();
   noTimeAndProfile();
+  fullAddressTopBar();
 
   for (final stop in const ['low', 'middle', 'full']) {
     final name = stop == 'full' ? 'high' : stop;
@@ -163,6 +164,49 @@ void noTimeAndProfile() {
     await expectLater(
       find.byKey(v38Shot),
       matchesGoldenFile('real_font/business_selected.png'),
+    );
+    await v38Close(tester);
+    debugDisableShadows = true;
+  });
+}
+
+/// Owner: the top bar shows street + number + city, only the postcode
+/// (and the map service's country) removed.
+void fullAddressTopBar() {
+  testWidgets('top bar: full address without postcode', (tester) async {
+    debugDisableShadows = false;
+    final now = DateTime.now();
+    ServerClock.observeDateHeader(
+      HttpDate.format(
+        DateTime(now.year, now.month, now.day, 12, 33, 10).toUtc(),
+      ),
+      receivedAt: now,
+    );
+    addTearDown(ServerClock.reset);
+    await pumpV38(
+      tester,
+      pickupAddress: 'Genetaleden 9, 151 32 Södertälje, Sweden',
+      destinationAddress: 'Södra Förstadsgatan 12, 211 43 Malmö, Sweden',
+      quotes: R5Quotes(fallbackEta: 6, tripSeconds: 20 * 60),
+    );
+    final pickup = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(const ValueKey('select-ride-top-bar-pickup-address')),
+        matching: find.byType(Text),
+      ),
+    );
+    expect(pickup.data, 'Genetaleden 9, Södertälje');
+    final dropoff = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(const ValueKey('select-ride-top-bar-dropoff-address')),
+        matching: find.byType(Text),
+      ),
+    );
+    expect(dropoff.data, 'Södra Förstadsgatan 12, Malmö');
+    await precacheShownImages(tester);
+    await expectLater(
+      find.byKey(v38Shot),
+      matchesGoldenFile('real_font/top_bar_full_address.png'),
     );
     await v38Close(tester);
     debugDisableShadows = true;

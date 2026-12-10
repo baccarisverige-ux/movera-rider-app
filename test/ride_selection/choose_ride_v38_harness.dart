@@ -67,6 +67,8 @@ Future<RideSelectionController> pumpV38(
   String language = 'en',
   List<String>? ids,
   Map<String, String> names = const {},
+  String pickupAddress = 'Genetaleden 9',
+  String destinationAddress = 'Alby centrum',
   bool promotion = false,
   bool reduceMotion = false,
   bool settle = true,
@@ -92,8 +94,8 @@ Future<RideSelectionController> pumpV38(
   addTearDown(selection.dispose);
   AppScope.instance.promotion.value = promotion ? v38Promotion : null;
   final page = SelectRide(
-    pickupAddress: 'Genetaleden 9',
-    destinationAddress: 'Alby centrum',
+    pickupAddress: pickupAddress,
+    destinationAddress: destinationAddress,
     pickupPosition: const LatLng(59.2390, 17.8440),
     destinationPosition: const LatLng(59.2390, 17.8540),
     selection: selection,
