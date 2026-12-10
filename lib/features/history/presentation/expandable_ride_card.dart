@@ -92,11 +92,10 @@ class ExpandableRideCard extends StatefulWidget {
   /// shows the length measured along the route only.
   final Future<RideRouteSummary?> Function(String tripId)? summaryLoader;
 
-  /// The owner's HQ car of the ride's category, on white (no grey square).
-  static String carAsset(Reservation ride) {
-    final v38 = RidePicture.v38AssetFor(ride.categoryId);
-    return 'assets/images/rides/hq/${v38.split('/').last}';
-  }
+  /// The owner's car of the ride's category (v38), on white (no grey
+  /// square).
+  static String carAsset(Reservation ride) =>
+      RidePicture.v38AssetFor(ride.categoryId);
 
   @override
   State<ExpandableRideCard> createState() => _ExpandableRideCardState();

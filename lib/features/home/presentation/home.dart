@@ -14,6 +14,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart'
     show HapticFeedback, SystemUiOverlayStyle;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/di.dart';
@@ -1426,6 +1427,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                       initialTab: 1,
                       showBackButton: false,
                       onStartBooking: _startBookingFromActivity,
+                      // RIDES-EXPAND (owner approved 2026-12-10).
+                      expandableCards: true,
+                      onRebook: _rebookFromActivity,
                     ),
                     _ => const AccountHomePage(),
                   },
