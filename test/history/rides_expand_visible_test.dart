@@ -8,11 +8,16 @@
 // its space white. Same cause as RIDE-DETAILS (the past-ride sheet). The
 // tab layer keeps the interceptor on the web only.
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart'
     show GoogleMapsFlutterPlatform;
 import 'package:movera_rider/features/history/presentation/past_ride_route_map.dart';
+import 'package:movera_rider/features/history/presentation/ride_history.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_tab_page.dart';
+import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
+import 'package:movera_rider/features/reservations/data/local_reservation_repository.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -76,4 +81,130 @@ void main() {
     expect(next, findsOneWidget);
     expect(t.getRect(next).top, greaterThan(rebook.bottom));
   });
+
+  /// The Activity tab on Home's tab layer, with the tab in the test's hand.
+  Future<ValueNotifier<int>> pumpLayer(WidgetTester t) async {
+    t.view.physicalSize = const Size(402, 874);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final tab = ValueNotifier<int>(HomeTabs.home);
+    await t.pumpWidget(
+      ScreenUtilInit(
+        designSize: const Size(390, 844),
+        builder: (_, __) => MaterialApp(
+          home: Stack(
+            children: [
+              HomeTabLayer(
+                tab: tab,
+                onSelect: (_) {},
+                pageFor: (_) => RideHistory(
+                  reservations: ReservationController(
+                    store: LocalReservationRepository(
+                      storage: MemoryReservationStorage(),
+                    ),
+                  ),
+                  onDemandReader: () async => [...completedRides],
+                  receiptLoader: (_) async => null,
+                  pathLoader: sketchPath,
+                  summaryLoader: sketchSummary,
+                  initialTab: 1,
+                  showBackButton: false,
+                  expandableCards: true,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return tab;
+  }
+
+  /// Whether the tab layer's interceptor (around the page) intercepts now.
+  bool layerIntercepts(WidgetTester t) => t
+      .widgetList<PointerInterceptor>(
+        find.descendant(
+          of: find.byType(HomeTabLayer),
+          matching: find.byType(PointerInterceptor),
+        ),
+      )
+      .first
+      .intercepting;
+
+  testWidgets('the tab layer intercepts while it fades (Home -> tab, tab -> '
+      'Home), not once the tab covers Home', (t) async {
+    final tab = await pumpLayer(t);
+    tab.value = HomeTabs.activity;
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 40));
+    expect(layerIntercepts(t), isTrue, reason: 'fading in');
+    await t.pumpAndSettle();
+    expect(layerIntercepts(t), isFalse, reason: 'the tab covers Home');
+    tab.value = HomeTabs.home;
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 40));
+    expect(layerIntercepts(t), isTrue, reason: 'fading out');
+    // Back to the tab mid-fade: intercepts until it covers Home again.
+    tab.value = HomeTabs.activity;
+    await t.pump();
+    expect(layerIntercepts(t), isTrue, reason: 'fading in again');
+    await t.pumpAndSettle();
+    expect(layerIntercepts(t), isFalse);
+  });
+
+  testWidgets('the page keeps its state when the interceptor turns on and '
+      'off: the card toggle and the scroll offset', (t) async {
+    // As on iOS: an intercepting PointerInterceptor wraps its child in a
+    // Stack over a (here plain) native view, so turning it on or off
+    // changes the tree around the tab pages.
+    final previous = PointerInterceptorPlatform.instance;
+    PointerInterceptorPlatform.instance = _IosLikeInterceptor();
+    addTearDown(() => PointerInterceptorPlatform.instance = previous);
+    final tab = await pumpLayer(t);
+    tab.value = HomeTabs.activity;
+    await t.pumpAndSettle();
+    final first = completedRides.first.reservationId;
+    // Close the first (open) card, then scroll the list a little.
+    await t.tap(find.byKey(ValueKey('ride-card-chevron-$first')));
+    await t.pumpAndSettle();
+    expect(find.byKey(ValueKey('ride-card-rebook-$first')), findsNothing);
+    final list = find.byType(Scrollable).last;
+    await t.drag(list, const Offset(0, -60));
+    await t.pumpAndSettle();
+    final offset = t.state<ScrollableState>(list).position.pixels;
+    expect(offset, greaterThan(0));
+    // Towards Home (the interceptor turns on), then back (it turns off).
+    tab.value = HomeTabs.home;
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 40));
+    expect(layerIntercepts(t), isTrue);
+    tab.value = HomeTabs.activity;
+    await t.pumpAndSettle();
+    expect(layerIntercepts(t), isFalse);
+    expect(
+      find.byKey(ValueKey('ride-card-rebook-$first')),
+      findsNothing,
+      reason: 'the card is still closed',
+    );
+    expect(
+      t.state<ScrollableState>(find.byType(Scrollable).last).position.pixels,
+      offset,
+      reason: 'the list kept its place',
+    );
+  });
+}
+
+/// The iOS plugin's shape (pointer_interceptor_ios): a Stack with the
+/// native view under the child; a plain box stands in for the UiKitView.
+class _IosLikeInterceptor extends PointerInterceptorPlatform {
+  @override
+  Widget buildWidget({required Widget child, bool debug = false, Key? key}) =>
+      Stack(
+        key: key,
+        alignment: Alignment.center,
+        children: [
+          const Positioned.fill(child: ColoredBox(color: Color(0x00000000))),
+          child,
+        ],
+      );
 }
