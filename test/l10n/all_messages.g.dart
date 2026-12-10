@@ -537,12 +537,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'completeRateBody': l.completeRateBody,
   'readyForFeedback': l.readyForFeedback,
   'completeDefaultBody': l.completeDefaultBody,
-  'droppedPinLabel': l.droppedPinLabel(
-    '<lat>',
-    '<latSide>',
-    '<lng>',
-    '<lngSide>',
-  ),
+  'droppedPinLabel': l.droppedPinLabel('<lat>', '<latSide>', '<lng>', '<lngSide>'),
   'compassNorth': l.compassNorth,
   'compassSouth': l.compassSouth,
   'compassEast': l.compassEast,
@@ -1424,6 +1419,16 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rideSeatsSpoken': l.rideSeatsSpoken(37),
   'rideTimeFinding': l.rideTimeFinding,
   'busyCategoryPill': l.busyCategoryPill,
+  'topBarPickupIn': l.topBarPickupIn(37),
+  'topBarDropoffArriveIn': l.topBarDropoffArriveIn(37),
+  'topBarPickupAt': l.topBarPickupAt('<time>'),
+  'topBarPickup': l.topBarPickup,
+  'topBarDropoff': l.topBarDropoff,
+  'rideRowArrivalAndMinutes': l.rideRowArrivalAndMinutes('<arrival>', 37),
+  'rideMoreOptions': l.rideMoreOptions,
+  'payInCarSubline': l.payInCarSubline,
+  'rideProfilePersonal': l.rideProfilePersonal,
+  'rideProfileBusiness': l.rideProfileBusiness,
   'rcYes': l.rcYes,
   'rcNo': l.rcNo,
   'rcNotSure': l.rcNotSure,
@@ -1816,11 +1821,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'scSearchingEdit': l.scSearchingEdit,
   'scSearchingCancel': l.scSearchingCancel,
   'scUpgradeCardTitle': l.scUpgradeCardTitle,
-  'scUpgradeCardLine': l.scUpgradeCardLine(
-    '<category>',
-    '<price>',
-    '<minutes>',
-  ),
+  'scUpgradeCardLine': l.scUpgradeCardLine('<category>', '<price>', '<minutes>'),
   'scUpgradeCardLineNoEta': l.scUpgradeCardLineNoEta('<category>', '<price>'),
   'scUpgradeSwitch': l.scUpgradeSwitch,
   'scUpgradeConfirmTitle': l.scUpgradeConfirmTitle('<category>'),
@@ -1983,10 +1984,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'supportExit': l.supportExit,
   'supportFailed': l.supportFailed,
   'supportPriceCancelled': l.supportPriceCancelled('<price>'),
-  'supportPriceCancelledExtra': l.supportPriceCancelledExtra(
-    '<price>',
-    '<extra>',
-  ),
+  'supportPriceCancelledExtra': l.supportPriceCancelledExtra('<price>', '<extra>'),
   'supportIssueAck': l.supportIssueAck,
   'supportFollowUp': l.supportFollowUp,
   'supportWelcomeRide': l.supportWelcomeRide,
@@ -2063,6 +2061,9 @@ Map<String, String> allMessagesWithOne(AppLocalizations l) => {
   'driverTripsCompleted': l.driverTripsCompleted(1),
   'tripSharingStarted': l.tripSharingStarted(1),
   'rideSeatsSpoken': l.rideSeatsSpoken(1),
+  'topBarPickupIn': l.topBarPickupIn(1),
+  'topBarDropoffArriveIn': l.topBarDropoffArriveIn(1),
+  'rideRowArrivalAndMinutes': l.rideRowArrivalAndMinutes('<arrival>', 1),
   'safetyContactsCount': l.safetyContactsCount(1),
   'homeRideCount': l.homeRideCount(1),
 };
@@ -2281,6 +2282,10 @@ const messagePlaceholders = <String, List<String>>{
   'g7MaxStopsShown': ['max'],
   'pickupSpotApproximate': ['name'],
   'rideSeatsSpoken': [],
+  'topBarPickupIn': [],
+  'topBarDropoffArriveIn': [],
+  'topBarPickupAt': ['time'],
+  'rideRowArrivalAndMinutes': ['arrival'],
   'rcReasonFromPlace': ['place'],
   'rcHeaderCapsWith': ['heading'],
   'rcRecordingClock': ['clock'],
@@ -2354,6 +2359,9 @@ const messageCounts = <String, List<String>>{
   'driverTripsCompleted': ['count'],
   'tripSharingStarted': ['count'],
   'rideSeatsSpoken': ['count'],
+  'topBarPickupIn': ['minutes'],
+  'topBarDropoffArriveIn': ['minutes'],
+  'rideRowArrivalAndMinutes': ['minutes'],
   'safetyContactsCount': ['count'],
   'homeRideCount': ['count'],
 };
@@ -3427,12 +3435,7 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get completeDefaultBody => '';
   @override
-  String droppedPinLabel(
-    String lat,
-    String latSide,
-    String lng,
-    String lngSide,
-  ) => '';
+  String droppedPinLabel(String lat, String latSide, String lng, String lngSide) => '';
   @override
   String get compassNorth => '';
   @override
@@ -5195,6 +5198,26 @@ class _Exhaustive implements AppLocalizations {
   String get rideTimeFinding => '';
   @override
   String get busyCategoryPill => '';
+  @override
+  String topBarPickupIn(int minutes) => '';
+  @override
+  String topBarDropoffArriveIn(int minutes) => '';
+  @override
+  String topBarPickupAt(String time) => '';
+  @override
+  String get topBarPickup => '';
+  @override
+  String get topBarDropoff => '';
+  @override
+  String rideRowArrivalAndMinutes(String arrival, int minutes) => '';
+  @override
+  String get rideMoreOptions => '';
+  @override
+  String get payInCarSubline => '';
+  @override
+  String get rideProfilePersonal => '';
+  @override
+  String get rideProfileBusiness => '';
   @override
   String get rcYes => '';
   @override

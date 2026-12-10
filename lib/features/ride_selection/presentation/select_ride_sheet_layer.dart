@@ -33,28 +33,38 @@ extension _SelectRideSheetLayer on _SelectRideState {
                 context,
                 selectRideSnapDuration,
               ),
-              builder: (context, scroll) => Listener(
-                onPointerDown: (_) => _onSheetPointerDown(),
-                onPointerUp: (_) => _onSheetPointerUp(),
-                onPointerCancel: (_) => _onSheetPointerUp(),
-                child: PointerInterceptor(
-                  child: Material(
-                    elevation: 18,
-                    shadowColor: const Color(
-                      0xFF162C36,
-                    ).withValues(alpha: 0.16),
-                    color: Colors.white,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(28),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: NotificationListener<ScrollNotification>(
-                      onNotification: (n) => _onSheetScroll(n, media),
-                      child: _sheetBody(media, scroll),
+              builder: (context, scroll) {
+                // CHOOSE-RIDE-REDESIGN R-5: the list's controller (the
+                // sheet's own, disposed with it) for the list top on open
+                // and the chosen ride on a switch.
+                _r5.scroll = scroll;
+                return Listener(
+                  onPointerDown: (_) => _onSheetPointerDown(),
+                  onPointerUp: (_) => _onSheetPointerUp(),
+                  onPointerCancel: (_) => _onSheetPointerUp(),
+                  child: PointerInterceptor(
+                    child: Material(
+                      elevation: 18,
+                      shadowColor: const Color(
+                        0xFF162C36,
+                      ).withValues(alpha: 0.16),
+                      color: Colors.white,
+                      // CHOOSE-RIDE-REDESIGN R-5: over the promo band the
+                      // white sheet's corners are 20 pt.
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(
+                          _promoBandPercent == null ? 28 : _promoSheetRadius,
+                        ),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: NotificationListener<ScrollNotification>(
+                        onNotification: (n) => _onSheetScroll(n, media),
+                        child: _sheetBody(media, scroll),
+                      ),
                     ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ),
         ),
@@ -104,19 +114,24 @@ extension _SelectRideSheetLayer on _SelectRideState {
     final open = promotion == null
         ? null
         : () => _openPromotionDetails(promotion);
-    const shown = _SelectRideState._promoBandShown;
+    // CHOOSE-RIDE-REDESIGN R-5: 32 pt of band above the sheet, its lower
+    // 20 pt under the sheet's 20 pt corners; the 44 pt tap area ends at the
+    // sheet's top.
+    const shown = _promoBandVisible;
+    const under = _promoSheetRadius;
+    const ink = Color(0xFFF4F4F2);
     final band = SizedBox(
-      height: 44 + 10,
+      height: 44 + under,
       child: Stack(
         children: [
-          // The black band; its lower 10 pt sit behind the sheet's rounded
-          // corners.
+          // The black band.
           const Positioned(
             top: 44 - shown,
             left: 0,
             right: 0,
-            height: shown + 10,
+            height: shown + under,
             child: DecoratedBox(
+              key: ValueKey('select-ride-promo-band'),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
                 gradient: LinearGradient(
@@ -127,8 +142,7 @@ extension _SelectRideSheetLayer on _SelectRideState {
               ),
             ),
           ),
-          // The 44 pt tap area, above the sheet's top (16 of air above the
-          // 28 pt the band shows).
+          // The 44 pt tap area, above the sheet's top.
           Positioned(
             top: 0,
             left: 0,
@@ -144,17 +158,15 @@ extension _SelectRideSheetLayer on _SelectRideState {
                 behavior: HitTestBehavior.opaque,
                 onTap: open,
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 44 - shown + 6),
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    // Fable 7: icons, as the old promotion line had.
+                  padding: const EdgeInsets.only(top: 44 - shown),
+                  child: Center(
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
-                          Icons.check_rounded,
-                          size: 15,
-                          color: Color(0xFFF4F4F2),
+                        const CustomPaint(
+                          key: ValueKey('select-ride-promo-check'),
+                          size: Size(12, 12),
+                          painter: _PromoCheckPainter(color: ink),
                         ),
                         const SizedBox(width: 6),
                         Flexible(
@@ -164,10 +176,10 @@ extension _SelectRideSheetLayer on _SelectRideState {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: _text(
-                              13,
-                              weight: FontWeight.w400,
-                              color: const Color(0xFFF4F4F2),
-                              letterSpacing: 0.8,
+                              16,
+                              weight: FontWeight.w600,
+                              color: ink,
+                              height: 1.2,
                             ),
                           ),
                         ),
@@ -175,7 +187,7 @@ extension _SelectRideSheetLayer on _SelectRideState {
                         const Icon(
                           Icons.keyboard_arrow_down_rounded,
                           size: 17,
-                          color: Color(0xFFF4F4F2),
+                          color: ink,
                         ),
                       ],
                     ),
@@ -215,7 +227,7 @@ extension _SelectRideSheetLayer on _SelectRideState {
 
   /// How far the band shows above the sheet (0 without one).
   double get _promoBandRise =>
-      _promoBandPercent == null ? 0 : _SelectRideState._promoBandShown;
+      _promoBandPercent == null ? 0 : _promoBandVisible;
 
   /// The band's percent: the rider's promotion's, while a shown ride's
   /// quote carries a discount (as the quote line does, no price maths of
@@ -227,4 +239,39 @@ extension _SelectRideSheetLayer on _SelectRideState {
     );
     return discounted ? _promotion?.percentOff : null;
   }
+}
+
+/// CHOOSE-RIDE-REDESIGN R-5: how far the promo band shows above the sheet
+/// (32 pt: v38's 28 + 4), and the white sheet's corner radius over it.
+const double _promoBandVisible = _SelectRideState._promoBandShown + 4;
+const double _promoSheetRadius = 20;
+
+/// CHOOSE-RIDE-REDESIGN R-5: the promo band's 12 pt check, a 1.8 pt
+/// stroke.
+class _PromoCheckPainter extends CustomPainter {
+  const _PromoCheckPainter({required this.color});
+
+  final Color color;
+  final double stroke = 1.8;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(size.width * 0.16, size.height * 0.54)
+      ..lineTo(size.width * 0.41, size.height * 0.78)
+      ..lineTo(size.width * 0.86, size.height * 0.26);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PromoCheckPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

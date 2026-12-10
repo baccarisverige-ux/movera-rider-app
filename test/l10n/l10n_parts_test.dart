@@ -136,20 +136,26 @@ void main() {
     // RIDER-CHOOSE-RIDE-V38 (Fable): + rideTimeFinding, rideSeatsSpoken.
     // ACTIVITY-TAB (owner 2026-12-08): + navActivityTab (+ @navScheduleTab
     // note "unused since ACTIVITY-TAB, kept by Rule 21").
+    // CHOOSE-RIDE-REDESIGN R-4 (job 1): + topBarPickupIn, topBarDropoffArriveIn,
+    // topBarPickupAt, topBarPickup, topBarDropoff, rideRowArrivalAndMinutes,
+    // payInCarSubline, rideProfilePersonal, rideProfileBusiness (ride area);
+    // en dropoffAround "Dropoff" -> "Drop-off".
+    // Exact-v2 mockup (owner after TestFlight 92): + rideMoreOptions (ride
+    // area; en 2727 -> 2729 with its @ note, fr and sv 2020 -> 2021).
     // WALLET-R (owner 2026-12-09, pay-in-car wallet): + the wallet_pay_in_car
     // area (14 texts: balance switch, voucher code, ride profile).
     const before = {
       'en': (
-        '014275e669021c0f1d54bb19846b210a30d82af21f5c5a1ded541f314f349226',
-        2735,
+        '299f7914229ba819e2169a33c410c3aeb1cf05dc6a509675042e8aa9d059aa61',
+        2755,
       ),
       'fr': (
-        'a0e665e009319e55e6539c962dc2445f9321bde6392ec013be0e31c7b306a6ff',
-        2024,
+        '8f3d60a97fe7430b1c382f0a4754fac8d133feb97e99d4f62efc86c42908dcaa',
+        2034,
       ),
       'sv': (
-        '11f5acde135abbd9cc419eafad661c94dc1c2e048eba7cf93f7c49cbf25d2cfd',
-        2024,
+        '01e6b9e13345792bdf413aa5f0f4a91d7d754e066593fb15e6184b0eaf7a143d',
+        2034,
       ),
     };
     for (final lang in _langs) {

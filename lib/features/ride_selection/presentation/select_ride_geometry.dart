@@ -3,10 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:movera_rider/core/maps/fit_in_rect.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/l10n/l10n.dart';
 
 /// The strip of map above the fully opened sheet, under the status bar.
 // RIDER-CHOOSE-RIDE-V38: 108 (was 52): FULL = H - status bar - 108 (704 at 402x874).
-const double selectRideFullTopGap = 108;
+/// Exact-v2 mockup (owner, after TestFlight 92): fully up, the sheet's
+/// top is 4 pt above the safe area's top (58 on a 402 x 874 iPhone).
+const double selectRideFullTopGap = -4;
 
 /// The expanded ride sheet's height. D-009 kept a third of the map above it;
 /// owner round 2 asked for it near the top instead, with the address bar
@@ -120,7 +123,145 @@ String clockTime(DateTime time) =>
 double selectRideTopObstruction(double? barHeight) =>
     barHeight == null ? 76 : 8 + barHeight + 18;
 
-/// RIDER-CHOOSE-RIDE-V38: the sheet's snap (mockup v38: 300 ms,
-/// cubic-bezier(.22,.61,.36,1)). Local: the shared Home motion is unchanged.
-const Duration selectRideSnapDuration = Duration(milliseconds: 300);
-const Cubic selectRideSnapCurve = Cubic(0.22, 0.61, 0.36, 1.0);
+/// RIDER-CHOOSE-RIDE-V38: the sheet's snap. CHOOSE-RIDE-REDESIGN R-5:
+/// 420 ms (was 300), an ease-out cubic that never overshoots. The sheet's
+/// snap and the camera move that goes with it both read these two, so they
+/// land together. Local: the shared Home motion is unchanged.
+const Duration selectRideSnapDuration = Duration(milliseconds: 420);
+const Cubic selectRideSnapCurve = Curves.easeOutCubic;
+
+/// CHOOSE-RIDE-REDESIGN R-5: what the route's two pins and the top bar's
+/// two small lines say. One source: the selected row's time
+/// ([_SelectRideTileLines._rowTimeFor]); owner rule: a row with no time
+/// means no time on the map and in the top bar, the label only.
+@immutable
+class SelectRideRouteLabels {
+  const SelectRideRouteLabels({
+    required this.pickupPin,
+    required this.dropoffPin,
+    required this.pickupPinIsWord,
+    required this.dropoffPinIsWord,
+    required this.topBarPickup,
+    required this.topBarDropoff,
+  });
+
+  /// The pickup pin's text ("6\nmin", "06:55" or the word "Pickup").
+  final String pickupPin;
+
+  /// The drop-off pin's text ("Arrive by 23:48" or the word "Drop-off").
+  final String dropoffPin;
+
+  /// The pin carries the label only (no time).
+  final bool pickupPinIsWord;
+  final bool dropoffPinIsWord;
+
+  /// The top bar's small line over the pickup / drop-off address.
+  final String topBarPickup;
+  final String topBarDropoff;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SelectRideRouteLabels &&
+      other.pickupPin == pickupPin &&
+      other.dropoffPin == dropoffPin &&
+      other.pickupPinIsWord == pickupPinIsWord &&
+      other.dropoffPinIsWord == dropoffPinIsWord &&
+      other.topBarPickup == topBarPickup &&
+      other.topBarDropoff == topBarDropoff;
+
+  @override
+  int get hashCode => Object.hash(
+    pickupPin,
+    dropoffPin,
+    pickupPinIsWord,
+    dropoffPinIsWord,
+    topBarPickup,
+    topBarDropoff,
+  );
+
+  @override
+  String toString() =>
+      'SelectRideRouteLabels(pins: ${pickupPin.replaceAll('\n', ' ')} / '
+      '$dropoffPin, top bar: $topBarPickup / $topBarDropoff)';
+}
+
+/// CHOOSE-RIDE-REDESIGN R-5: the labels for the selected row's time.
+/// [minutes]: the row's pickup minutes (a ride now); [scheduledClock]: the
+/// scheduled pickup's clock; neither: the row shows no time, so nothing
+/// else does. [arrival] / [tripMinutes] only add the drop-off's time when
+/// the row has one. [sheetDown]: the sheet rests at its low stop, so the
+/// pins carry the words (the top bar keeps the time).
+SelectRideRouteLabels selectRideRouteLabels(
+  AppLocalizations l10n, {
+  int? minutes,
+  String? scheduledClock,
+  String? arrival,
+  int? tripMinutes,
+  bool sheetDown = false,
+}) {
+  final pickupWord = l10n.topBarPickup;
+  final dropoffWord = l10n.topBarDropoff;
+  final hasTime = minutes != null || scheduledClock != null;
+  final String topPickup;
+  final String topDropoff;
+  String? pickupTime;
+  String? dropoffTime;
+  if (scheduledClock != null) {
+    topPickup = l10n.topBarPickupAt(scheduledClock);
+    topDropoff = dropoffWord;
+    pickupTime = scheduledClock;
+    dropoffTime = arrival == null ? null : l10n.arriveBy(arrival);
+  } else if (minutes != null) {
+    topPickup = l10n.topBarPickupIn(minutes);
+    topDropoff = tripMinutes == null
+        ? dropoffWord
+        : l10n.topBarDropoffArriveIn(minutes + tripMinutes);
+    pickupTime = '$minutes\nmin';
+    dropoffTime = arrival == null ? null : l10n.arriveBy(arrival);
+  } else {
+    topPickup = pickupWord;
+    topDropoff = dropoffWord;
+  }
+  if (!hasTime || sheetDown) {
+    pickupTime = null;
+    dropoffTime = null;
+  }
+  return SelectRideRouteLabels(
+    pickupPin: pickupTime ?? pickupWord,
+    dropoffPin: dropoffTime ?? dropoffWord,
+    pickupPinIsWord: pickupTime == null,
+    dropoffPinIsWord: dropoffTime == null,
+    topBarPickup: topPickup,
+    topBarDropoff: topDropoff,
+  );
+}
+
+/// CHOOSE-RIDE-REDESIGN R-5: carries the labels Choose your ride shows
+/// now over its map (the pins and the top bar read the same value), so a
+/// test or a widget under it reads exactly what the rider sees.
+class SelectRideRouteLabelsScope extends InheritedWidget {
+  const SelectRideRouteLabelsScope({
+    super.key,
+    required this.labels,
+    required super.child,
+  });
+
+  /// Null before a ride is chosen.
+  final SelectRideRouteLabels? labels;
+
+  static SelectRideRouteLabels? of(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<SelectRideRouteLabelsScope>()
+      ?.labels;
+
+  @override
+  bool updateShouldNotify(SelectRideRouteLabelsScope oldWidget) =>
+      labels != oldWidget.labels;
+}
+
+/// The Choose a ride top bar completes a short address ("Genetaleden 9")
+/// with its city from the map service. Widget tests switch it off
+/// (test/flutter_test_config.dart), as [SlotMotion] is: a lookup that no
+/// test answers would leave the service's timers running.
+abstract final class TopBarAddressLookup {
+  static bool enabled = true;
+}

@@ -8,6 +8,7 @@ import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 
 import 'v38_kit.dart';
+import '../real_fonts.dart';
 
 /// Every price refused busy (503 server_busy), as test/load/r1 does.
 class _BusyServer implements QuoteRepository {
@@ -31,6 +32,8 @@ class _BusyServer implements QuoteRepository {
 }
 
 void main() {
+  // TestFlight 92: the real fonts, so a name's width is the phone's.
+  setUpAll(loadRealFonts);
   v38SetUp();
   final handle = find.byKey(kHandle);
 
@@ -114,9 +117,17 @@ void main() {
     await t.tap(v38Tile(ids[1]).first);
     await v38Frames(t, 3);
     final card = t.getRect(v38Card(first).first);
-    expect(card.top, lessThan(layer.bottom), reason: 'the layer overlaps it');
+    // Exact-v2 mockup (owner after TestFlight 92): the "Choose a ride" title
+    // block now lies between the 44 pt layer and the first card, so the
+    // layer no longer overlaps the card (it used to cover its top padding).
+    expect(
+      card.top,
+      greaterThanOrEqualTo(layer.bottom - 0.5),
+      reason: 'the layer stays above the card',
+    );
     final px = v38SheetPixels(t);
-    await t.tapAt(Offset(card.center.dx, layer.bottom + 2));
+    // The card's first 2 pt under its top: the nearest point to the layer.
+    await t.tapAt(Offset(card.center.dx, card.top + 2));
     await v38Frames(t, 10);
     expect(
       t
@@ -128,7 +139,11 @@ void main() {
       isTrue,
       reason: 'the first card is chosen',
     );
+    // Owner 2026-12-10: the badge shows at FULL only, so choosing a ride
+    // no longer changes the LOW card's height or the stops: the sheet keeps
+    // its pixels again, on the MIDDLE stop.
     expect(v38SheetPixels(t), closeTo(px, 1), reason: 'sheet not toggled');
+    expect(v38SheetPixels(t), closeTo(stopPx(t, 'middle'), 1));
     semantics.dispose();
     await v38Close(t);
   });
@@ -221,7 +236,7 @@ void main() {
       expect(ids, isNotEmpty);
       for (final id in ids) {
         final mins = find.byKey(ValueKey('select-ride-minutes-$id'));
-        final spin = find.byKey(ValueKey('select-ride-no-time-spinner-$id'));
+        final spin = find.byKey(ValueKey('select-ride-no-time-$id'));
         expect(
           mins.evaluate().length + spin.evaluate().length,
           1,

@@ -80,13 +80,15 @@ void main() {
     await v38Close(t);
   });
 
-  testWidgets('LOW clamp: the low stop is at most height - top - 140', (
-    t,
-  ) async {
+  // Owner after TestFlight 92: with the badge line on the LOW card, the
+  // map strip is 100 at large text (x 1.6 and up; was 140) so the card
+  // stays whole.
+  testWidgets('LOW clamp: the low stop is at most height - top - 100 at '
+      'large text', (t) async {
     const size = Size(320, 568);
     await pumpV38(t, size: size, top: 20, bottom: 0, textScale: 2);
     final low = v38Sheet(t).minChildSize * size.height;
-    expect(low, lessThanOrEqualTo(size.height - 20 - 140 + 0.5));
+    expect(low, lessThanOrEqualTo(size.height - 20 - 100 + 0.5));
     expect(low, greaterThanOrEqualTo(240 - 0.5));
     await v38Close(t);
   });
@@ -97,7 +99,12 @@ void main() {
     final selection = await pumpV38(t);
     await v38JumpTo(t, 'low');
     final before = v38LowFit(t);
-    expect(before.cardBottom + 12, closeTo(before.footerTop, 0.5));
+    // Exact-v2 mockup (owner after TestFlight 92): 15 pt above the footer
+    // (was 12). Owner after TestFlight 92 (sheet_close_pins_selected_on_
+    // pay_line): on the pay row, 8 under the footer's clear top (was 15
+    // above it).
+    double payTop() => t.getRect(find.byKey(kPay)).top;
+    expect(before.cardBottom, closeTo(payTop(), 0.5));
     final lowBefore = v38SheetPixels(t);
     final quote = await t.runAsync(
       () => V38DemoQuotes(
@@ -108,9 +115,9 @@ void main() {
     await v38Frames(t, 10);
     final after = v38LowFit(t);
     expect(
-      after.cardBottom + 12,
-      closeTo(after.footerTop, 0.5),
-      reason: 'the chosen card still sits 12 pt above the footer',
+      after.cardBottom,
+      closeTo(payTop(), 0.5),
+      reason: 'the chosen card still sits on the pay row',
     );
     expect(
       v38SheetPixels(t),
