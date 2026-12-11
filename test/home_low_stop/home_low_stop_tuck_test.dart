@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:movera_rider/features/promotions/presentation/promo_tab.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
@@ -37,6 +38,10 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() {
+    // The old promotion row on Home's sheet (off in the app since the
+    // promotion tab, owner 2026-12-11; kept behind HomePromotionRow).
+    HomePromotionRow.enabled = true;
+    addTearDown(() => HomePromotionRow.enabled = false);
     SharedPreferences.setMockInitialValues({});
     LocationRepository.noteSessionFix(const GeoPoint(59.3293, 18.0686));
     FindingDriverController.active = null;

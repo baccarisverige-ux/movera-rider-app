@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/features/promotions/presentation/promo_tab.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/screen_scale.dart';
@@ -27,6 +28,10 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() {
+    // The old promotion row on Home's sheet (off in the app since the
+    // promotion tab, owner 2026-12-11; kept behind HomePromotionRow).
+    HomePromotionRow.enabled = true;
+    addTearDown(() => HomePromotionRow.enabled = false);
     SharedPreferences.setMockInitialValues({});
     FindingDriverController.active = null;
     AppScope.instance.ride

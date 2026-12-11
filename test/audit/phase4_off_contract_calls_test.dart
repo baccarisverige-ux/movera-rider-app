@@ -9,8 +9,8 @@ import 'package:movera_rider/features/ride_selection/data/ride_catalog_cache.dar
 import 'package:movera_rider/features/ride_selection/data/ride_selection_repository.dart';
 
 /// Audit Phase 4: on the contract wire (staging, production) the rider app
-/// no longer calls `GET /ride-types` and `GET /rider/promotions/active`,
-/// which are not in the contract and which movera-server answers with 404.
+/// no longer calls `GET /ride-types`, which is not in the contract.
+/// `GET /rider/promotions/active` is asked again since 2026-12-11.
 /// The demo's in-process mock keeps serving both.
 void main() {
   const live = AppEnv(
@@ -50,7 +50,28 @@ void main() {
     },
   );
 
-  test('live: no promotion and no request', () async {
+  // Owner 2026-12-11 (Home promotion tab): the server now serves the active
+  // promotion; the live wire asks, and a 404 (a server without it) is none.
+  test('live: asks for the active promotion; a 404 is no promotion', () async {
+    final r = recording(live);
+    await RiderPromotionRepository(r.api).fetchActive();
+    expect(r.paths, ['/api/v1/rider/promotions/active']);
+    final missing = ApiClient(
+      env: live,
+      client: MockClient(
+        (request) async => http.Response(
+          '{"code":"NOT_FOUND"}',
+          404,
+          headers: {'content-type': 'application/json'},
+        ),
+      ),
+    );
+    expect(await RiderPromotionRepository(missing).fetchActive(), isNull);
+  });
+
+  test('live: the old no-request rule is kept behind its flag', () async {
+    RiderPromotionRepository.askOnContractWire = false;
+    addTearDown(() => RiderPromotionRepository.askOnContractWire = true);
     final r = recording(live);
     expect(await RiderPromotionRepository(r.api).fetchActive(), isNull);
     expect(r.paths, isEmpty);

@@ -36,6 +36,11 @@ extension _HomeSheetMechanics on _HomeState {
     return false;
   }
 
+  /// The promotion the sheet's row shows: none while [PromoTab] replaces
+  /// the row (owner 2026-12-11, [HomePromotionRow]).
+  RiderPromotion? get _sheetPromotion =>
+      HomePromotionRow.enabled ? AppScope.instance.promotion.active : null;
+
   void _onPromotionChanged() {
     if (!mounted) return;
     // Only re-seat a sheet resting at its low stop; never pull back a sheet
@@ -60,7 +65,7 @@ extension _HomeSheetMechanics on _HomeState {
     if (!wasLow && _homeSheetController.hasClient) return;
     final firstSeat = _lastSettledSnap == null;
     // ignore: invalid_use_of_protected_member
-    setState(() => _promotion = AppScope.instance.promotion.active);
+    setState(() => _promotion = _sheetPromotion);
     if (!wasLow) return;
     // HOME-LOW-STOP-TUCK (PLAN OK 1): a sheet at LOW stays at LOW; the LOW
     // measure re-seats it at the new LOW (_measureLowStop).
@@ -244,8 +249,7 @@ extension _HomeSheetMechanics on _HomeState {
       // Not on the very first seat at launch: only a sheet the rider moved.
       if (last != null || _hadFirstSeat) HapticFeedback.selectionClick();
       _hadFirstSeat = true;
-      if (snap == _sheetMinPixels &&
-          _promotion != AppScope.instance.promotion.active) {
+      if (snap == _sheetMinPixels && _promotion != _sheetPromotion) {
         _onPromotionChanged();
       }
       return;

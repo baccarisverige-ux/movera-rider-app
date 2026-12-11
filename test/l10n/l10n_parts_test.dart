@@ -150,18 +150,21 @@ void main() {
     // area); en 2735 -> 2767 with their @ notes, fr and sv 2024 -> 2040.
     // TRIP END (owner 2026-12-10): + rideCardFinishedAt (reservations
     // area; en 2767 -> 2769 with its @ note, fr and sv 2040 -> 2041).
+    // PROMOTION TAB (owner 2026-12-11): + promoTabName, promoTabLabel,
+    // promoTabNone, promoTabComingSoon, promoTabRidesLeft (general area;
+    // en 2769 -> 2779 with their @ notes, fr and sv 2041 -> 2046).
     const before = {
       'en': (
-        'c610f3bc7732ff70fa13f8335c32542214e40c1df7be48ba01f61d381b8c71a3',
-        2769,
+        'e93fd436aefee88b118c90c370434fbcadae4f1099efa1a92ade93889e0ebc50',
+        2779,
       ),
       'fr': (
-        '9f719a6c9e7ee56db051d0af0ce882195f2cc9adef83dff1b9db3d9ab351008b',
-        2041,
+        '156c7bdc98246660b6798dae4d56a11eb6b8ff21307f07376840dc846c086584',
+        2046,
       ),
       'sv': (
-        'f3ecc1bae0bbb6eb8157a8c3ff10f0a423fbec32e9e6c6aaf9721452bde3c458',
-        2041,
+        'af542659d1726198d88306287d31695a558264383652b94b1801010797409ef3',
+        2046,
       ),
     };
     for (final lang in _langs) {
