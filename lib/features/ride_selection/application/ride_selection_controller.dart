@@ -248,6 +248,14 @@ class RideSelectionController {
   /// Contract v0.18.17 Book later: a ride for later is priced as a booked
   /// ride by the server (`POST /quotes` kind scheduled, its pickup
   /// instant), so the price shown is the price booked.
+  /// PROMOTIONS wire (0.18.213, 409 `discount_not_available`): the server
+  /// did not book at the quoted price, so the next prices are asked from
+  /// it, never taken from the answers kept for a few seconds (as R2).
+  void forgetQuoteAnswers() {
+    final quotes = _quotes;
+    if (quotes is ApiQuoteRepository) quotes.forgetAnswers();
+  }
+
   QuoteRepository? _priceForMode(GeoPoint? pickupPoint) {
     final quotes = _quotes;
     if (quotes is! ApiQuoteRepository) return null;

@@ -1033,6 +1033,8 @@
   "priceUpdatedRecalculated": "Uppdaterat efter din upphämtningsplats och aktuell trafik.",
   "bookCategoryForPrice": "Boka {category} · {price}",
   "priceUpdatedClose": "Stäng",
+  "ridePriceNowWas": "Nu {price}, tidigare {oldPrice}",
+  "promotionOfferEnded": "Erbjudandet har precis upphört. Här är det nya priset.",
   "scheduleForLater": "Boka till senare",
   "later": "Senare",
   "scheduleARide": "Boka en resa i förväg",

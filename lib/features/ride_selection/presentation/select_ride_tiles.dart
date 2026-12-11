@@ -290,13 +290,11 @@ extension _SelectRideTiles on _SelectRideState {
     for (final ride in _allRides) {
       final quote = _selection.authoritativeQuotes[ride.id];
       if (quote == null) continue;
-      final discounted = Money(quote.totalMinor, quote.currency).major;
+      // PROMOTIONS wire: with the server's appliedDiscount the total is the
+      // full price; without one these are the same numbers as before.
       prices[ride.id] = (
-        original: Money(
-          quote.totalMinor + quote.discountMinor,
-          quote.currency,
-        ).major,
-        discounted: discounted,
+        original: Money(quote.fullMinor, quote.currency).major,
+        discounted: Money(quote.payMinor, quote.currency).major,
       );
     }
     return prices;
@@ -323,6 +321,18 @@ extension _SelectRideTiles on _SelectRideState {
     return Money(quote.discountMinor, quote.currency).major;
   }
 
+  /// PROMOTIONS wire (contract 0.18.213 `Quote.appliedDiscount`): what the
+  /// server's applied discount takes off [ride]'s quoted total, in kr. The
+  /// total stays the full price and the row shows it crossed out next to
+  /// what the rider pays. 0 without one, or while the row does not show
+  /// the quote's own price (then the row is as before).
+  double _appliedDiscountFor(_RideOption ride) {
+    final quote = _selection.authoritativeQuotes[ride.id];
+    if (quote == null || quote.appliedOffMinor <= 0) return 0;
+    if (_selection.authoritativePriceFor(ride.id) == null) return 0;
+    return Money(quote.appliedOffMinor, quote.currency).major;
+  }
+
   /// RIDER-CHOOSE-RIDE-V38 step 2: one ride row. The chosen ride is a card
   /// (2 px green outline, radius 12, 16 pt from the screen edge, no
   /// shadow); the others are plain rows with a 1 px line from the text
@@ -336,7 +346,10 @@ extension _SelectRideTiles on _SelectRideState {
   }) {
     final selected = ride.id == _selection.selectedRideId;
     final price = _priceFor(ride);
-    final discount = _discountFor(ride);
+    final applied = _appliedDiscountFor(ride);
+    // One discount per row: the server's applied discount when the quote
+    // has one, else the quote's own discount line (as before).
+    final discount = applied > 0 ? applied : _discountFor(ride);
     // rider-u191: the category that will be booked is announced.
     return Semantics(
       button: true,
@@ -384,6 +397,7 @@ extension _SelectRideTiles on _SelectRideState {
                         selected,
                         price,
                         discount,
+                        applied,
                       ),
                     ),
                   ],
@@ -417,12 +431,47 @@ extension _SelectRideTiles on _SelectRideState {
     bool selected,
     double price,
     double discount,
+    double applied,
   ) {
     final titleStyle = _text(
       18,
       weight: FontWeight.w600,
       height: 23 / 18,
       letterSpacing: -0.2,
+    );
+    // PROMOTIONS wire: [price] is the quote's total. With the server's
+    // applied discount ([applied] > 0) that is the full price and the
+    // rider pays [pay]; without one [pay] is [price], as before.
+    final pay = applied > 0 ? price - applied : price;
+    final priceRoll = RidePriceRoll(
+      key: ValueKey('select-ride-price-${ride.id}'),
+      serverText: switch (_selection.authoritativePriceFor(ride.id)) {
+        final double server => _kr(applied > 0 ? server - applied : server),
+        null => null,
+      },
+      quoting: _selection.isQuoting(ride.id),
+      stillQuoting: () => _selection.isQuoting(ride.id),
+      failed: _selection.quoteFailed(ride.id),
+      widthText: _kr(pay > 0 ? pay : 999),
+      // Today's end state with no server price: no quote yet for
+      // a pickup outside the list's currency: no price, not a
+      // wrong one. A failed price: no loader (follow-up #641).
+      fallbackText: _hasPrice(ride)
+          ? _kr(pay)
+          : _selection.quoteFailed(ride.id)
+          ? ''
+          : '…',
+      style: titleStyle,
+    );
+    final oldPrice = Text(
+      _kr(pay + discount),
+      key: ValueKey('select-ride-old-price-${ride.id}'),
+      style: _text(
+        14,
+        weight: FontWeight.w400,
+        color: _v38Grey,
+        height: 20 / 14,
+      ).copyWith(decoration: TextDecoration.lineThrough),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -455,26 +504,19 @@ extension _SelectRideTiles on _SelectRideState {
               context,
               // Job 7 idea 1: a shimmer until the server prices the ride,
               // then its digits roll in.
-              RidePriceRoll(
-                key: ValueKey('select-ride-price-${ride.id}'),
-                serverText: switch (_selection.authoritativePriceFor(ride.id)) {
-                  final double server => _kr(server),
-                  null => null,
-                },
-                quoting: _selection.isQuoting(ride.id),
-                stillQuoting: () => _selection.isQuoting(ride.id),
-                failed: _selection.quoteFailed(ride.id),
-                widthText: _kr(price > 0 ? price : 999),
-                // Today's end state with no server price: no quote yet for
-                // a pickup outside the list's currency: no price, not a
-                // wrong one. A failed price: no loader (follow-up #641).
-                fallbackText: _hasPrice(ride)
-                    ? _kr(price)
-                    : _selection.quoteFailed(ride.id)
-                    ? ''
-                    : '…',
-                style: titleStyle,
-              ),
+              // PROMOTIONS wire: a screen reader hears both prices in one
+              // sentence ("Now 230 kr, was 259 kr"), not two bare numbers.
+              applied > 0
+                  ? Semantics(
+                      key: ValueKey('select-ride-price-spoken-${ride.id}'),
+                      label: context.l10n.ridePriceNowWas(
+                        _kr(pay),
+                        _kr(pay + discount),
+                      ),
+                      excludeSemantics: true,
+                      child: priceRoll,
+                    )
+                  : priceRoll,
             ),
           ],
         ),
@@ -484,16 +526,8 @@ extension _SelectRideTiles on _SelectRideState {
             if (discount > 0)
               _fitPrice(
                 context,
-                Text(
-                  _kr(price + discount),
-                  key: ValueKey('select-ride-old-price-${ride.id}'),
-                  style: _text(
-                    14,
-                    weight: FontWeight.w400,
-                    color: _v38Grey,
-                    height: 20 / 14,
-                  ).copyWith(decoration: TextDecoration.lineThrough),
-                ),
+                // The spoken price above already says the old price.
+                applied > 0 ? ExcludeSemantics(child: oldPrice) : oldPrice,
               ),
           ],
         ),

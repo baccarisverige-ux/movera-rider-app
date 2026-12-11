@@ -17,6 +17,7 @@ import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/presentation/pay_with_page.dart';
 import 'package:movera_rider/features/wallet/domain/rider_debt.dart';
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
+import 'package:movera_rider/features/promotions/domain/applied_discount.dart';
 import 'package:movera_rider/features/promotions/presentation/promotion_details_sheet.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';

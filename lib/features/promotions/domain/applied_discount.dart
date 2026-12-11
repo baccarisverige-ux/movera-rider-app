@@ -1,4 +1,13 @@
+import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/contracts/money.dart';
+
+/// PROMOTIONS wire (contract 0.18.213): `POST /trips` answers 409 with reason
+/// `discount_not_available` when the booked quote carried an applied
+/// discount that can no longer be given (the promotion was paused or ended,
+/// its budget or the rider's rides are used). Nothing is booked: the rider
+/// never books at a price they were not shown; new quotes are asked.
+bool isDiscountNotAvailable(Object error) =>
+    error is ApiError && error.reason == 'discount_not_available';
 
 /// Where the one discount of a quote comes from (contract 0.18.213 draft
 /// `Quote.appliedDiscount.source`). One discount per ride, never stacked.
@@ -26,6 +35,7 @@ class AppliedDiscount {
     required this.id,
     required this.amount,
     this.paidByMovera = true,
+    this.percentOff,
   });
 
   final DiscountSource source;
@@ -38,6 +48,10 @@ class AppliedDiscount {
 
   /// Movera pays the discount (the driver is credited); `paidBy: movera`.
   final bool paidByMovera;
+
+  /// PROMOTIONS wire (0.18.213 `appliedDiscount.percentOff`): the promotion's
+  /// percent, for the "N % promotion applied" band; null when not sent.
+  final int? percentOff;
 
   /// The wire object, or null when absent or malformed (an older server or
   /// a quote without a discount).
@@ -53,6 +67,10 @@ class AppliedDiscount {
       id: id.trim(),
       amount: Money(amount.amountMinor.abs(), amount.currency),
       paidByMovera: raw['paidBy'] == null || raw['paidBy'] == 'movera',
+      percentOff: switch (raw['percentOff']) {
+        final num p when p > 0 && p <= 100 => p.round(),
+        _ => null,
+      },
     );
   }
 }

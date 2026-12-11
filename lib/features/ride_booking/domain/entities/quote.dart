@@ -100,6 +100,27 @@ class RideQuote {
   /// from an older server or when none applies.
   final AppliedDiscount? appliedDiscount;
 
+  /// PROMOTIONS wire (0.18.213): with an [appliedDiscount] the server's
+  /// `total` ([totalMinor]) stays the FULL price and the rider pays it less
+  /// the discount. What that discount takes off, never more than the total;
+  /// 0 without one.
+  int get appliedOffMinor {
+    final off = appliedDiscount?.amount.amountMinor ?? 0;
+    if (off <= 0) return 0;
+    return off > totalMinor ? totalMinor : off;
+  }
+
+  /// What the rider pays for this quote: [totalMinor] less the server's
+  /// [appliedDiscount]; [totalMinor] itself without one (as before).
+  int get payMinor => totalMinor - appliedOffMinor;
+
+  /// The price before any discount. With an [appliedDiscount] that is the
+  /// server's full `total`; without one it is the total plus the quote's
+  /// own discount line ([discountMinor]), as before. Never both: the
+  /// server's applied discount is the one discount shown.
+  int get fullMinor =>
+      appliedDiscount != null ? totalMinor : totalMinor + discountMinor;
+
   /// Busy = no free driver of the category now. A ride booked for later
   /// ([pickupAt] set) is never busy; `unknown` and null are not busy.
   bool get isBusy => availability == QuoteAvailability.busy && pickupAt == null;
