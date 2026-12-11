@@ -2364,6 +2364,10 @@
       }
     }
   },
+  "receiptNumberLabel": "Receipt number",
+  "@receiptNumberLabel": {
+    "description": "Contract v0.18.209 moveraCredit.receiptNumber (owner 2026-12-11): label of the running receipt number (CC-YYYY-NNNNNN) on the receipt. Verbatim contract moveraCredit.receiptNumber.texts.label."
+  },
   "priceUpdated": "Price updated",
   "priceUpdatedBody": "The price for this pickup is now {now} (was {was}).",
   "@priceUpdatedBody": {

@@ -152,6 +152,14 @@ class _ServerReceiptLinesState extends State<ServerReceiptLines> {
               key: const ValueKey('receipt-total'),
             ),
         ],
+        // v0.18.209 (contract.json#moveraCredit.receiptNumber): printed on
+        // the receipt when the server sent one (absent on older trips).
+        if (receipt.receiptNumber case final number?)
+          _line(
+            l10n.receiptNumberLabel,
+            number,
+            key: const ValueKey('receipt-number'),
+          ),
         if (receipt.moveraCredit case final credit?)
           ..._moveraCreditLines(receipt, credit),
         if (receipt.endedEarly && widget.showEndedEarly)

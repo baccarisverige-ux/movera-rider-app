@@ -903,6 +903,7 @@
   "receiptMoveraPromotion": "Movera-kampanj",
   "receiptPaidToDriver": "Betalt till föraren",
   "receiptMoveraPromotionNote": "Kampanj betald av Movera för resenärens räkning, del av priset för resa {trip}",
+  "receiptNumberLabel": "Kvittonummer",
   "priceUpdated": "Priset har uppdaterats",
   "priceUpdatedBody": "Priset för den här upphämtningen är nu {now} (var {was}).",
   "priceUnavailableRefreshing": "Priset är inte tillgängligt. Uppdaterar…",

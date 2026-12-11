@@ -2,5 +2,6 @@
   "receiptFareInclVat": "Prix TTC",
   "receiptMoveraPromotion": "Promotion Movera",
   "receiptPaidToDriver": "Payé au chauffeur",
-  "receiptMoveraPromotionNote": "Promotion payée par Movera pour le compte du passager, partie du prix de la course {trip}"
+  "receiptMoveraPromotionNote": "Promotion payée par Movera pour le compte du passager, partie du prix de la course {trip}",
+  "receiptNumberLabel": "Numéro de reçu"
 }

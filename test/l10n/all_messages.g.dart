@@ -909,6 +909,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'receiptMoveraPromotion': l.receiptMoveraPromotion,
   'receiptPaidToDriver': l.receiptPaidToDriver,
   'receiptMoveraPromotionNote': l.receiptMoveraPromotionNote('<trip>'),
+  'receiptNumberLabel': l.receiptNumberLabel,
   'priceUpdated': l.priceUpdated,
   'priceUpdatedBody': l.priceUpdatedBody('<now>', '<was>'),
   'priceUnavailableRefreshing': l.priceUnavailableRefreshing,
@@ -4194,6 +4195,8 @@ class _Exhaustive implements AppLocalizations {
   String get receiptPaidToDriver => '';
   @override
   String receiptMoveraPromotionNote(String trip) => '';
+  @override
+  String get receiptNumberLabel => '';
   @override
   String get priceUpdated => '';
   @override

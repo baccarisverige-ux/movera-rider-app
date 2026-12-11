@@ -2,5 +2,6 @@
   "receiptFareInclVat": "Pris inkl. moms",
   "receiptMoveraPromotion": "Movera-kampanj",
   "receiptPaidToDriver": "Betalt till föraren",
-  "receiptMoveraPromotionNote": "Kampanj betald av Movera för resenärens räkning, del av priset för resa {trip}"
+  "receiptMoveraPromotionNote": "Kampanj betald av Movera för resenärens räkning, del av priset för resa {trip}",
+  "receiptNumberLabel": "Kvittonummer"
 }

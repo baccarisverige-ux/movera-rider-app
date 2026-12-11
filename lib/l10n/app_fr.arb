@@ -903,6 +903,7 @@
   "receiptMoveraPromotion": "Promotion Movera",
   "receiptPaidToDriver": "Payé au chauffeur",
   "receiptMoveraPromotionNote": "Promotion payée par Movera pour le compte du passager, partie du prix de la course {trip}",
+  "receiptNumberLabel": "Numéro de reçu",
   "priceUpdated": "Prix mis à jour",
   "priceUpdatedBody": "Le tarif pour cette prise en charge est désormais de {now}, contre {was} précédemment.",
   "priceUnavailableRefreshing": "Tarif momentanément indisponible. Nouvelle estimation en cours…",

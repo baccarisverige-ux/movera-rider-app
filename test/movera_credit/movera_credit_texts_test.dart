@@ -93,6 +93,8 @@ void main() {
         'receiptMoveraPromotion',
         'receiptPaidToDriver',
         'receiptMoveraPromotionNote',
+        // Owner 2026-12-11 (contract moveraCredit.receiptNumber.texts.label).
+        'receiptNumberLabel',
       }, reason: lang);
       final l10n = lookupAppLocalizations(Locale(lang));
       final shown = [
@@ -102,6 +104,7 @@ void main() {
         l10n.receiptMoveraPromotion,
         l10n.receiptPaidToDriver,
         l10n.receiptMoveraPromotionNote('trp_1'),
+        l10n.receiptNumberLabel,
         // The trip screen's line and the wallet row reuse older texts.
         l10n.payDriverInCar('135,00 kr'),
         l10n.moveraWallet,

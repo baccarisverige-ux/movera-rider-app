@@ -159,18 +159,21 @@ void main() {
     // VAT"), receiptMoveraPromotion ("Movera promotion"),
     // receiptPaidToDriver ("Paid to driver") and receiptMoveraPromotionNote
     // (texts.ledgerLine); same counts.
+    // Receipt number (contract 0.18.209 moveraCredit.receiptNumber, owner
+    // 2026-12-11): receiptNumberLabel (+ its description in en): en 2777 ->
+    // 2779, fr and sv 2045 -> 2046.
     const before = {
       'en': (
-        'c322f9689cc4fe5396751e91ba82923d455165b9c773035cad27de7c681f8e81',
-        2777,
+        'be5cb112a1a35f33e742356596fe678983674389546f4d6521986e345fdcc20e',
+        2779,
       ),
       'fr': (
-        'a6d38c8d9efb9b5f9a1255dd33441f7ca3b217140fb0e488451b555060cdabac',
-        2045,
+        '5d870aa073745037e3d28c86a2ae1da91875b7fc7fbf1414df12bc4de36e60d3',
+        2046,
       ),
       'sv': (
-        '48372868f507344bcaeb80ee6694e8ff84e47856a2ac4f0963832bfa114c3900',
-        2045,
+        'd568c574d39cd2f376add07dd4d7b3f21277665904ee832be918312a1d334d81',
+        2046,
       ),
     };
     for (final lang in _langs) {

@@ -19,7 +19,13 @@ class ServerReceipt {
     this.paymentMethod,
     this.walletPaid,
     this.moveraCredit,
+    this.receiptNumber,
   });
+
+  /// Contract v0.18.209 `moveraCredit.receiptNumber` (owner 2026-12-11):
+  /// the running receipt number of the paid end (`SE-2027-000123`), as
+  /// sent when it has the contract's form; null on an older trip or server.
+  final String? receiptNumber;
 
   /// Lane B job 1 (contract 0.18.209 `contract.json#moveraCredit`): the
   /// receipt's `walletPaid` (the part the Movera Wallet paid).
@@ -73,8 +79,16 @@ class ServerReceipt {
       paymentMethod: method is String ? method : null,
       walletPaid: Money.fromWire(json['walletPaid']),
       moveraCredit: _moveraCredit(json),
+      receiptNumber: receiptNumberOf(json['receiptNumber']),
     );
   }
+
+  /// Contract v0.18.209 `moveraCredit.receiptNumber.pattern`.
+  static final RegExp _receiptNumber = RegExp(r'^[A-Z]{2}-[0-9]{4}-[0-9]{6,}$');
+
+  /// The number as sent when it has the contract's form, else null.
+  static String? receiptNumberOf(Object? raw) =>
+      raw is String && _receiptNumber.hasMatch(raw) ? raw : null;
 
   /// The receipt's `discount` fare line(s) `paidBy: movera`, as sent. The
   /// receipt gets its Movera rows only when its own numbers agree with that
