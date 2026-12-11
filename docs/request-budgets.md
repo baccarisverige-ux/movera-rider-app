@@ -16,7 +16,7 @@ What runs in each state (the code the harness drives):
 
 | State | Request owners |
 |---|---|
-| homeIdle | config watch (`lib/core/config/api_rider_config_repository.dart`), trip watch on Home (`lib/features/ride_booking/application/rider_trip_watch.dart`, 8 s), presence ping (`lib/features/home/application/home_presence.dart`, 45 s) |
+| homeIdle | config watch (`lib/core/config/api_rider_config_repository.dart`), trip watch on Home (`lib/features/ride_booking/application/rider_trip_watch.dart`, 8 s), presence ping (`lib/features/home/application/home_presence.dart`, 15 s; its answer also moves the free cars on Home's map, owner 2026-12-10, was 45 s) |
 | quoting | config watch, trip watch on Home, cars near the pickup (`lib/features/ride_selection/application/nearby_cars_controller.dart`, server `refreshSeconds`, the fake server answers the contract's 5 s, contract.json#riderNearby); presence stops (Home covered) |
 | searching | config watch, trip watch (ride on screen: booked-driver check, 8 s, only when the rider has a booked ride — R09 N5; measured with one), trip follow (`lib/core/realtime/api_ride_realtime.dart`: one read + SSE) |
 | driverArriving / onTrip | as searching + unread badge poll (`lib/features/messages/application/messages_controller.dart`, 10 s, started in `waiting_for_driver.dart:237`) |
@@ -31,7 +31,7 @@ What runs in each state (the code the harness drives):
 |---|---|---|---|---|
 | homeIdle | `GET /api/v1/rider/config` | 0 | 0.00 | 1 |
 | homeIdle | `GET /api/v1/rider/config/stream (SSE open)` | 0 | 0.00 | 1 |
-| homeIdle | `GET /api/v1/rider/nearby-vehicles` | 1.4 | 1.30 | 1 |
+| homeIdle | `GET /api/v1/rider/nearby-vehicles` | 4.0 | 4.00 | 1 |
 | homeIdle | `GET /api/v1/rider/trips/active` | 7.5 | 7.50 | 0 |
 | homeIdle | `GET /api/v1/rider/trips?kind=scheduled` | 0 | 0.00 | 1 |
 | quoting | `GET /api/v1/rider/config` | 0 | 0.00 | 1 |
@@ -69,7 +69,7 @@ What runs in each state (the code the harness drives):
 | background | `GET /api/v1/rider/config/stream (SSE open)` | 0 | 0.00 | 1 |
 | homeConfigStreamDown | `GET /api/v1/rider/config` | 1.1 | 1.10 | 1 |
 | homeConfigStreamDown | `GET /api/v1/rider/config/stream (SSE open)` | 1.1 | 1.10 | 1 |
-| homeConfigStreamDown | `GET /api/v1/rider/nearby-vehicles` | 1.4 | 1.30 | 1 |
+| homeConfigStreamDown | `GET /api/v1/rider/nearby-vehicles` | 4.0 | 4.00 | 1 |
 | homeConfigStreamDown | `GET /api/v1/rider/trips/active` | 7.5 | 7.50 | 0 |
 | homeConfigStreamDown | `GET /api/v1/rider/trips?kind=scheduled` | 0 | 0.00 | 1 |
 | arrivingTripStreamDown | `GET /api/v1/rider/config` | 0 | 0.00 | 1 |
@@ -84,17 +84,31 @@ What runs in each state (the code the harness drives):
 
 | State | Requests /min |
 |---|---|
-| homeIdle | 8.80 |
+| homeIdle | 11.50 |
 | quoting | 19.50 |
 | searching | 7.50 |
 | driverArriving | 13.50 |
 | onTrip | 13.50 |
 | tripFinished | 7.50 |
 | background | 0.00 |
-| homeConfigStreamDown | 11.00 |
+| homeConfigStreamDown | 13.70 |
 | arrivingTripStreamDown | 20.50 |
 
 ## Notes
+
+- **Owner 2026-12-10 (map cars): Home `nearby-vehicles` 1.4 -> 4.0 a minute.**
+  Home now draws the free cars nearby and moves them like real cars; the owner
+  chose one request every 15 s while Home's map is on screen (it stops when
+  Home is covered or in the background), and the presence ping rides on it
+  (one request, no second one). The car motion between answers is local only.
+
+- **Choose a ride top bar: `POST /api/v1/locations/reverse-geocode`, at most 2
+  per opening** (one for the pickup, one for the destination, and only when the
+  short address has no city yet; `select_ride_header.dart:136`, each asked once
+  per opening). Answers are cached 10 minutes (`app_geocoding.dart`,
+  `cacheTtl`), so reopening the same trip within that time asks nothing. Not
+  timed (one-off on entry). The addresses come from Google through the server;
+  accepted by the owner (2026-12-11).
 
 - The booked-driver check (`GET /rider/trips?kind=scheduled&status=…`) runs every
   8 s for the whole ride (searching, arriving, on trip, receipt):

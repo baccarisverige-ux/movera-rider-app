@@ -136,18 +136,32 @@ void main() {
     // RIDER-CHOOSE-RIDE-V38 (Fable): + rideTimeFinding, rideSeatsSpoken.
     // ACTIVITY-TAB (owner 2026-12-08): + navActivityTab (+ @navScheduleTab
     // note "unused since ACTIVITY-TAB, kept by Rule 21").
+    // CHOOSE-RIDE-REDESIGN R-4 (job 1): + topBarPickupIn, topBarDropoffArriveIn,
+    // topBarPickupAt, topBarPickup, topBarDropoff, rideRowArrivalAndMinutes,
+    // payInCarSubline, rideProfilePersonal, rideProfileBusiness (ride area);
+    // en dropoffAround "Dropoff" -> "Drop-off".
+    // Exact-v2 mockup (owner after TestFlight 92): + rideMoreOptions (ride
+    // area; en 2727 -> 2729 with its @ note, fr and sv 2020 -> 2021).
+    // Owner 2026-12-10 (high top, sort chips): + rideSortRecommended,
+    // rideSortDelivery, rideSortFastest (ride area; en 2729 -> 2735 with
+    // their @ notes, fr and sv 2021 -> 2024).
+    // RIDES-EXPAND mockup (owner 2026-12-10): + 13 rideHelp* (support area)
+    // and rideCardGetHelp, rideCardExpand, rideCardCollapse (reservations
+    // area); en 2735 -> 2767 with their @ notes, fr and sv 2024 -> 2040.
+    // TRIP END (owner 2026-12-10): + rideCardFinishedAt (reservations
+    // area; en 2767 -> 2769 with its @ note, fr and sv 2040 -> 2041).
     const before = {
       'en': (
-        'c62bb8801e6433061a6b1377f833b3ce4e2fb5945055757474d005d23f69524d',
-        2709,
+        'c610f3bc7732ff70fa13f8335c32542214e40c1df7be48ba01f61d381b8c71a3',
+        2769,
       ),
       'fr': (
-        '9ec99e5d7af199a7cc08a3aa24c5673014162bc52323c577d5881f99f9b3179a',
-        2011,
+        '9f719a6c9e7ee56db051d0af0ce882195f2cc9adef83dff1b9db3d9ab351008b',
+        2041,
       ),
       'sv': (
-        'f6d070475bbce2d32d55de51ceff5614d2d7a2e513980b677f5c726a25451315',
-        2011,
+        'f3ecc1bae0bbb6eb8157a8c3ff10f0a423fbec32e9e6c6aaf9721452bde3c458',
+        2041,
       ),
     };
     for (final lang in _langs) {

@@ -1,9 +1,13 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/shared/styles/route_style.dart';
 
@@ -285,7 +289,33 @@ class MoveraVehicleMarker {
 
   static Future<BitmapDescriptor> createIcon({double scale = 0.65}) {
     final cacheKey = (scale * 1000).round();
-    return _iconCache.putIfAbsent(cacheKey, () => _createIcon(scale, 0));
+    return _iconCache.putIfAbsent(
+      cacheKey,
+      () => forgetOnError(
+        _createIcon(scale, 0),
+        (failed) => _iconCache.remove(cacheKey),
+      ),
+    );
+  }
+
+  /// Merge review L2: a picture that failed to load is not kept: [forget]
+  /// drops it from its cache, so the next ask loads it again (it used to
+  /// stay failed until the app restarted). Returns [future] unchanged.
+  static Future<T> forgetOnError<T>(
+    Future<T> future,
+    void Function(Future<T> failed) forget,
+  ) {
+    unawaited(
+      future.then<void>(
+        (_) {},
+        onError: (Object _) {
+          // Nothing returned: the cache's remove() hands back the failed
+          // future, which would raise its error again here.
+          forget(future);
+        },
+      ),
+    );
+    return future;
   }
 
   /// rider-u61: the web turns the car in this many degrees per bitmap.
@@ -321,7 +351,77 @@ class MoveraVehicleMarker {
     return (icon: car, rotation: 0);
   }
 
+  /// Owner 2026-12-10 (map cars): the owner's top-view Movera car, nose
+  /// up, 22 x 44 pt with a soft shadow, centred in a [topBox] square (so it
+  /// turns on the map without being cut). The same car for every category:
+  /// free cars, the search and the assigned driver.
+  static const String topCarAsset = 'assets/images/car_top_movera.png';
+  static const double topBox = 52;
+  static const double topCarWidth = 22;
+  static const double topCarHeight = 44;
+  static Future<ui.Image>? _topCar;
+
   static Future<BitmapDescriptor> _createIcon(
+    double scale,
+    double heading,
+  ) async {
+    final car = await (_topCar ??= forgetOnError(
+      () async {
+        final data = await rootBundle.load(topCarAsset);
+        final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+        return (await codec.getNextFrame()).image;
+      }(),
+      (failed) {
+        if (identical(_topCar, failed)) _topCar = null;
+      },
+    ));
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)
+      ..scale(markerPixelRatio, markerPixelRatio)
+      ..translate(topBox / 2, topBox / 2);
+    if (heading != 0) canvas.rotate(heading * math.pi / 180);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: const Offset(1, 2),
+          width: topCarWidth - 2,
+          height: topCarHeight - 2,
+        ),
+        const Radius.circular(8),
+      ),
+      Paint()
+        ..color = const Color(0x47000000)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5),
+    );
+    canvas.drawImageRect(
+      car,
+      Rect.fromLTWH(0, 0, car.width.toDouble(), car.height.toDouble()),
+      Rect.fromCenter(
+        center: Offset.zero,
+        width: topCarWidth,
+        height: topCarHeight,
+      ),
+      Paint()..filterQuality = FilterQuality.high,
+    );
+    final image = await recorder.endRecording().toImage(
+      (topBox * markerPixelRatio).round(),
+      (topBox * markerPixelRatio).round(),
+    );
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    if (data == null) {
+      return BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen);
+    }
+    return BitmapDescriptor.bytes(
+      data.buffer.asUint8List(),
+      width: topBox,
+      height: topBox,
+    );
+  }
+
+  /// The drawn car before the owner's top-view picture (kept, Rule 21).
+  // ignore: unused_element
+  static Future<BitmapDescriptor> _createDrawnIcon(
     double scale,
     double heading,
   ) async {
@@ -496,15 +596,21 @@ class RouteTimeMarker {
   /// Where the pin's point sits in the image (bottom centre), for `anchor`.
   static const Offset anchor = Offset(0.5, 0.94);
 
+  /// [word]: CHOOSE-RIDE-REDESIGN R-5, a label with no time ("Pickup",
+  /// "Drop-off"): the pill of the destination pin, at its text size, for
+  /// either end.
   static Future<BitmapDescriptor> createIcon({
     required bool pickup,
     required String label,
+    bool word = false,
   }) {
-    return _cache.putIfAbsent('$pickup|$label', () async {
+    return _cache.putIfAbsent('$pickup|$word|$label', () async {
       const scale = 3.0;
       final color = pickup
           ? RiderRouteStyle.pickup
           : RiderRouteStyle.destination;
+      // The round "6 min" bubble is the pickup's time only.
+      final round = pickup && !word;
       final lines = label.split('\n');
       final painters = [
         for (var i = 0; i < lines.length; i++)
@@ -513,8 +619,8 @@ class RouteTimeMarker {
               text: lines[i],
               style: TextStyle(
                 color: Colors.white,
-                fontSize: (pickup && i == 0 ? 17 : 12.5) * scale,
-                fontWeight: pickup && i > 0 ? FontWeight.w500 : FontWeight.w700,
+                fontSize: (round && i == 0 ? 17 : 12.5) * scale,
+                fontWeight: round && i > 0 ? FontWeight.w500 : FontWeight.w700,
                 height: 1.05,
               ),
             ),
@@ -526,10 +632,10 @@ class RouteTimeMarker {
         (w, p) => w > p.width ? w : p.width,
       );
       final textH = painters.fold<double>(0, (h, p) => h + p.height);
-      final bubbleW = pickup
+      final bubbleW = round
           ? (textH + 18 * scale).clamp(textW + 14 * scale, double.infinity)
           : textW + 26 * scale;
-      final bubbleH = pickup ? bubbleW : textH + 16 * scale;
+      final bubbleH = round ? bubbleW : textH + 16 * scale;
       const stem = 12.0 * scale;
       const dot = 7.0 * scale;
       final width = bubbleW + 8 * scale;
@@ -593,6 +699,141 @@ class RouteTimeMarker {
   }
 }
 
+/// Owner (approved Choose a ride mockups, after TestFlight 92): the route's
+/// end as a white card: a small grey [title] ("Pickup" / "Drop-off") over
+/// the bold [time] ("6 min" / "12:33"), or the title alone (no time); a
+/// short stem down to the end's dot (pickup round, drop-off square).
+extension RouteTimeCard on RouteTimeMarker {
+  static final Map<String, Future<BitmapDescriptor>> _cards =
+      <String, Future<BitmapDescriptor>>{};
+
+  static Future<BitmapDescriptor> create({
+    required bool pickup,
+    required String title,
+    String? time,
+  }) {
+    return _cards.putIfAbsent('$pickup|$title|$time', () async {
+      final bytes = await pngBytes(pickup: pickup, title: title, time: time);
+      if (bytes == null) return RouteEndpointMarker.createIcon(pickup: pickup);
+      return BitmapDescriptor.bytes(bytes, imagePixelRatio: 3);
+    });
+  }
+
+  /// The card as PNG bytes at 3x (also for the screenshots).
+  static Future<Uint8List?> pngBytes({
+    required bool pickup,
+    required String title,
+    String? time,
+  }) async {
+    {
+      // Inter, as the sheet; wait until it is loaded so the first card is
+      // not drawn in a fallback font.
+      // Best effort: no network (or tests) draw in what is loaded.
+      if (GoogleFonts.config.allowRuntimeFetching) {
+        try {
+          await GoogleFonts.pendingFonts([GoogleFonts.inter()]);
+        } catch (_) {
+          // Safe to ignore: the card is drawn in the font that is loaded.
+        }
+      }
+      const scale = 3.0;
+      final color = pickup
+          ? RiderRouteStyle.pickup
+          : RiderRouteStyle.destination;
+      TextPainter paintText(String text, TextStyle style) => TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final hasTime = time != null && time.isNotEmpty;
+      final titlePainter = paintText(
+        title,
+        GoogleFonts.inter(
+          color: hasTime ? const Color(0xFF6C6C70) : const Color(0xFF111111),
+          fontSize: (hasTime ? 12 : 15) * scale,
+          fontWeight: hasTime ? FontWeight.w500 : FontWeight.w600,
+          height: 1.15,
+        ),
+      );
+      final timePainter = hasTime
+          ? paintText(
+              time,
+              GoogleFonts.inter(
+                color: const Color(0xFF111111),
+                fontSize: 18 * scale,
+                fontWeight: FontWeight.w700,
+                height: 1.1,
+              ),
+            )
+          : null;
+      final textW = [
+        titlePainter.width,
+        timePainter?.width ?? 0,
+      ].reduce((a, b) => a > b ? a : b);
+      final textH = titlePainter.height + (timePainter?.height ?? 0);
+      final cardW = textW + 24 * scale;
+      final cardH = textH + 14 * scale;
+      const stem = 10.0 * scale;
+      const dot = 7.0 * scale;
+      const pad = 8.0 * scale;
+      final width = cardW + pad * 2;
+      final height = pad + cardH + stem + dot * 2 + 4 * scale;
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      final cx = width / 2;
+      final card = RRect.fromRectAndRadius(
+        Rect.fromLTWH(cx - cardW / 2, pad, cardW, cardH),
+        const Radius.circular(10 * scale),
+      );
+      canvas.drawRRect(
+        card.shift(const Offset(0, 2 * scale)),
+        Paint()
+          ..color = const Color(0x2E000000)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6 * scale),
+      );
+      canvas.drawRRect(card, Paint()..color = Colors.white);
+      var y = pad + (cardH - textH) / 2;
+      final left = cx - cardW / 2 + 12 * scale;
+      titlePainter.paint(canvas, Offset(left, y));
+      y += titlePainter.height;
+      timePainter?.paint(canvas, Offset(left, y));
+      final stemTop = pad + cardH;
+      canvas.drawRect(
+        Rect.fromLTWH(cx - 1.5 * scale, stemTop, 3 * scale, stem),
+        Paint()..color = color,
+      );
+      final dotCenter = Offset(cx, stemTop + stem + dot);
+      if (pickup) {
+        canvas.drawCircle(dotCenter, dot, Paint()..color = color);
+        canvas.drawCircle(dotCenter, dot * 0.5, Paint()..color = Colors.white);
+      } else {
+        canvas.drawRect(
+          Rect.fromCenter(
+            center: dotCenter,
+            width: dot * 1.8,
+            height: dot * 1.8,
+          ),
+          Paint()..color = color,
+        );
+        canvas.drawRect(
+          Rect.fromCenter(
+            center: dotCenter,
+            width: dot * 0.8,
+            height: dot * 0.8,
+          ),
+          Paint()..color = Colors.white,
+        );
+      }
+      final image = await recorder.endRecording().toImage(
+        width.ceil(),
+        height.ceil(),
+      );
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      return data?.buffer.asUint8List();
+    }
+  }
+}
+
 /// Owner round 2: the free cars around the pickup, drawn with the same white
 /// car as the ride list. The picture faces right; a car heading west uses the
 /// mirrored one, and each is tilted a little toward its heading.
@@ -630,6 +871,23 @@ class NearbyCarMarker {
       );
       return (right: right, left: left);
     }();
+  }
+
+  /// Owner 2026-12-10 (map cars): one top-view Movera car for every
+  /// category ([MoveraVehicleMarker]), drawn flat on the map, rotated to
+  /// the heading, anchored at its centre.
+
+  static Future<BitmapDescriptor>? _top;
+
+  static Future<BitmapDescriptor> top() {
+    // The same top-view car as the search and the assigned driver
+    // ([MoveraVehicleMarker]): one picture everywhere.
+    return _top ??= MoveraVehicleMarker.forgetOnError(
+      MoveraVehicleMarker.createIcon(),
+      (failed) {
+        if (identical(_top, failed)) _top = null;
+      },
+    );
   }
 
   /// Which picture a [heading] uses (null: facing right), and how much to

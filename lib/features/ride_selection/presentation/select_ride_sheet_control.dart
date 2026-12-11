@@ -60,13 +60,17 @@ extension _SelectRideSheetControl on _SelectRideState {
 
   // RIDER-CHOOSE-RIDE-V38: 131 (was 134), the v38 footer's height.
   // Fable risk: never less than the footer as measured (large text).
+  // Exact-v2 mockup: 142 (line 1, 7, pay row 63, 10, button 55, 6) + the
+  // safe area (176 on a 402 x 874 iPhone).
   double _footerHeight(MediaQueryData media) =>
-      math.max(131 + media.padding.bottom, _footerMeasured ?? 0);
+      math.max(142 + media.padding.bottom, _footerMeasured ?? 0);
 
   // Owner v38 (IMG_9651): the 22 pt handle row only (its 44 pt touch area overlaps); "Try again" (R1) sits in
   // the handle row at the right, so the sheet never changes height for it
   // or for the promo (Fable C).
-  double _headerHeight() => _SelectRideState._handleHeight;
+  // Exact-v2 mockup: + the "Choose a ride" title block (its line 60 under
+  // the sheet's top).
+  double _headerHeight() => _SelectRideState._handleHeight + _v38TitleBlock;
 
   /// Low stop: only the chosen ride above the payment block.
   double _minSheet(MediaQueryData media) =>
@@ -76,15 +80,27 @@ extension _SelectRideSheetControl on _SelectRideState {
               // above the footer. Fable F: the card as measured (a debt or
               // fee line, large text), until then the plain card (the old
               // row + 2 lines, padding 16/10: 78 + 17).
-              2 +
-              (_lowCardHeight ?? _SelectRideState._rowHeight + 17) +
-              12 +
+              // Exact-v2 mockup: the list's 18 pt top and the LOW card (86,
+              // no description). Owner (sheet_close_pins_selected_on_pay_line,
+              // after TestFlight 92): the card's frame sits ON the pay row,
+              // no gap and no line: it ends 7 under the footer's top, where
+              // the pay card starts.
+              _v38ListTop +
+              (_lowCardHeight ?? _SelectRideState._rowHeight - 1) -
+              _v38FooterTopGap +
               _footerHeight(media))
           // Fable risk (320x568, text 2.0): the LOW card stays whole; the
           // map keeps a strip above it.
+          // Large text (x 1.6 and up, owner's badge line on the LOW card):
+          // the map strip shrinks to 100 so the card stays whole.
           .clamp(
             240.0,
-            math.max(240.0, media.size.height - media.padding.top - 140),
+            math.max(
+              240.0,
+              media.size.height -
+                  media.padding.top -
+                  (media.textScaler.scale(1) >= 1.6 ? 100 : 140),
+            ),
           );
 
   Future<void> _mountMapWhenRouteSettles() async {
@@ -102,8 +118,11 @@ extension _SelectRideSheetControl on _SelectRideState {
 
   /// Middle stop: about three short rows.
   double _midSheet(MediaQueryData media) => math.min(
-    // v38: -4 keeps MIDDLE at 470 (402x874) with the 44 pt handle.
-    _minSheet(media) + _SelectRideState._rowHeight * 2 - 4,
+    // Exact-v2 mockup: two more rows with their descriptions (+205: the
+    // sheet's top at 312 on 402 x 874).
+    // final-set-v2.png: MIDDLE is 227 above LOW (sheet top 310 on 402 x
+    // 874).
+    _minSheet(media) + _v38RowPitch * 2 + 25,
     _maxSheet(media) - 60,
   );
 
@@ -233,7 +252,9 @@ extension _SelectRideSheetControl on _SelectRideState {
     _sheetRest?.cancel();
     _sheetRest = null;
     _guessedStop = null;
+    final moved = _settledStop != stop;
     _settledStop = stop;
+    if (moved) _r5RestedOn(stop);
     if (_fitSlideTarget == null) return;
     _fitSlideTarget = stop;
     _slideFitStarted = true;
@@ -297,6 +318,10 @@ extension _SelectRideSheetControl on _SelectRideState {
   /// stop in that direction, at the sheet's speed. A snap the screen made
   /// itself ([_snapSheetTo]) already chose its stop.
   bool _onSheetExtent(DraggableScrollableNotification n, MediaQueryData media) {
+    // CHOOSE-RIDE-REDESIGN R-5: however the sheet reaches the low stop, the
+    // hidden list goes back to its top (opening shows the first ride).
+    // (Owner's reference: no list-to-top at LOW; the list scrolled with
+    // the sheet.)
     if ((_guessedStop != null || _fitSlideTarget != null) &&
         !_sheetFingerDown) {
       // A move the list's own snap did not finish (another snap took the
@@ -383,7 +408,9 @@ extension _SelectRideSheetControl on _SelectRideState {
     // clock and the minutes change in the same frame.
     final pickup = pickupMinutes ?? _pickupMinutes(ride);
     if (pickup == null) return null;
-    return clockTime(DateTime.now().add(Duration(minutes: pickup + trip)));
+    // TestFlight 92: the server's clock, as the quote's freshness reads it
+    // (the device clock when no offset is known).
+    return clockTime(ServerClock.now().add(Duration(minutes: pickup + trip)));
   }
 
   /// Row line under the ride name: "23:48 · 8 min" now, or
@@ -487,48 +514,288 @@ extension _SelectRideSheetControl on _SelectRideState {
     config: _zoneConfig,
   );
 
+  /// CHOOSE-RIDE-REDESIGN R-5: this screen's sheet and map state that
+  /// select_ride.dart does not hold.
+  _SelectRideR5 get _r5 => _selectRideR5[this] ??= _SelectRideR5();
+
   /// Pins carry the chosen ride's times; rebuilt when the choice changes.
+  /// CHOOSE-RIDE-REDESIGN R-5: the time is the selected row's own
+  /// ([_rowTimeFor]); a row with no time gives pins with the label only
+  /// (owner rule), and so does the sheet at its low stop (the top bar
+  /// keeps the time).
   void _syncTimePins() {
     final ride = _selectedRideOrNull;
-    if (ride == null) return;
-    final scheduled = _scheduledPickup;
-    final pickupMinutes = _pickupMinutes(ride);
-    // route-eta-2026-12-01 (Fable review): a pin carries a time only from
-    // the server's numbers; without them it is the plain pin (no bubble).
-    final pickupLabel = scheduled != null
-        ? clockTime(scheduled)
-        : pickupMinutes == null
-        ? null
-        : '$pickupMinutes\nmin';
-    final arrival = _arrivalFor(ride);
-    final key = '${ride.id}|$pickupLabel|$arrival';
-    if (key == _timePinKey) return;
-    _timePinKey = key;
-    if (pickupLabel == null && arrival == null) {
-      // ignore: invalid_use_of_protected_member
-      setState(() {
-        _pickupTimePin = null;
-        _destinationTimePin = null;
-      });
+    final r5 = _r5;
+    if (ride == null) {
+      r5.labels = null;
       return;
     }
+    final before = r5.selectedId;
+    r5.selectedId = ride.id;
+    if (before != null && before != ride.id) {
+      unawaited(_scrollSelectedIntoViewSoon());
+    }
+    final time = _rowTimeFor(ride);
+    final scheduled = _scheduledPickup;
+    final scheduledClock = time.scheduled != null && scheduled != null
+        ? clockTime(scheduled)
+        : null;
+    final labels = selectRideRouteLabels(
+      context.l10n,
+      minutes: time.minutes,
+      scheduledClock: scheduledClock,
+      arrival: time.minutes != null
+          ? time.arrival
+          : scheduledClock != null
+          ? _arrivalFor(ride)
+          : null,
+      tripMinutes: _serverTripMinutes(ride.id),
+      sheetDown: _settledStop == 0,
+    );
+    r5.labels = labels;
+    final pickupCardTime =
+        scheduledClock ??
+        (time.minutes == null ? null : context.l10n.durMin('${time.minutes}'));
+    final dropoffCardTime = time.minutes != null
+        ? time.arrival
+        : scheduledClock != null
+        ? _arrivalFor(ride)
+        : null;
+    final key = '${ride.id}|$labels|$pickupCardTime|$dropoffCardTime';
+    if (key == _timePinKey) return;
+    _timePinKey = key;
     unawaited(() async {
       final pins = await Future.wait([
-        if (pickupLabel != null)
-          RouteTimeMarker.createIcon(pickup: true, label: pickupLabel),
-        if (arrival != null)
-          RouteTimeMarker.createIcon(
-            pickup: false,
-            label: context.l10n.arriveBy(arrival),
-          ),
+        // Owner (approved mockups): white cards, a small grey "Pickup" /
+        // "Drop-off" over the time ("6 min" / "12:33"); the label alone
+        // when the row has no time.
+        RouteTimeCard.create(
+          pickup: true,
+          title: context.l10n.topBarPickup,
+          time: labels.pickupPinIsWord ? null : pickupCardTime,
+        ),
+        RouteTimeCard.create(
+          pickup: false,
+          title: context.l10n.topBarDropoff,
+          time: labels.dropoffPinIsWord ? null : dropoffCardTime,
+        ),
       ]);
       if (!mounted || key != _timePinKey) return;
       // ignore: invalid_use_of_protected_member
       setState(() {
-        _pickupTimePin = pickupLabel == null ? null : pins.first;
-        _destinationTimePin = arrival == null ? null : pins.last;
+        _pickupTimePin = pins.first;
+        _destinationTimePin = pins.last;
       });
     }());
+  }
+
+  /// CHOOSE-RIDE-REDESIGN R-5: the sheet rests on [stop]. The pins follow
+  /// (words at the low stop), and below the full stop the list is back at
+  /// its top, so opening again starts with the first ride; at the low stop
+  /// the chosen ride sits on the pay line.
+  void _r5RestedOn(double stop) {
+    // New labels rebuild the screen with their pins (no rebuild otherwise).
+    _syncTimePins();
+    // Owner's reference: the list keeps the scroll the sheet gave it.
+  }
+
+  /// Owner (final, after the reference videos): the sheet's stops, snap
+  /// and speed are unchanged, and so is the list's scroll. Below HIGH, if
+  /// the chosen row is not fully shown above the pay row, it takes the
+  /// place of the first row seen from the bottom (kept above the pay row),
+  /// and the rows from there down to its own place move down one place:
+  /// they swap, animated. As the sheet goes lower it keeps swapping with
+  /// the next row up; at LOW it is the one row shown, on the pay card.
+  /// Opening swaps them back; at HIGH every row is in its own place.
+  void _r5GlideSelected() => _r5SwapSelected();
+
+  void _r5SwapSelected({bool again = false}) {
+    final media = _media;
+    final scroll = _r5.scroll;
+    if (media == null || scroll == null || !scroll.hasClients) return;
+    if (!_sheetController.isAttached) return;
+    var next = const <int, double>{};
+    int? took;
+    var room = 0.0;
+    final id = _selection.selectedRideId;
+    final chosen = _r5.swapItems.indexOf(id);
+    final atHigh = _sheetController.pixels >= _maxSheet(media) - 0.5;
+    final atLow = _sheetController.pixels <= _minSheet(media) + 0.5;
+    final viewport = scroll.positions.last.context.notificationContext;
+    final position = scroll.positions.last;
+    if (atLow && position.pixels > position.minScrollExtent + 0.5) {
+      // At LOW the list is at its top (R-5: only the chosen row shows, so
+      // nothing seen jumps; opening shows the list from its top). Between
+      // HIGH and MIDDLE the list keeps its scroll (no jump under the
+      // finger) and the chosen row swaps as needed.
+      position.jumpTo(position.minScrollExtent);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _r5SwapSelected();
+      });
+      return;
+    }
+    if (!atHigh && chosen >= 0 && viewport != null) {
+      Rect? place(int item) {
+        final box = _findKeyed(
+          viewport,
+          ValueKey('select-ride-slot-${_r5.swapItems[item] ?? 'h$item'}'),
+        )?.findRenderObject();
+        if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+        return box.localToGlobal(Offset.zero) & box.size;
+      }
+
+      final mid = _midValue(media);
+      final reveal = mid <= 0 ? 1.0 : (_sheetSlide.value / mid).clamp(0.0, 1.0);
+      final payLine = media.size.height - _footerHeight(media);
+      // Fully shown: above the pay row (at LOW, on the pay card).
+      final floor = payLine + _v38FooterTopGap * (1 - reveal) + 0.5;
+      final listBox = viewport.findRenderObject();
+      final listTop = listBox is RenderBox && listBox.attached
+          ? listBox.localToGlobal(Offset.zero).dy - 0.5
+          : 0.0;
+      final own = place(chosen);
+      if (own != null && own.top < listTop - 0.5) {
+        // Scrolled above the view (the list was scrolled at HIGH): the
+        // list brings it back to the view's top (a row above the view is
+        // not drawn, so it cannot swap down).
+        position.jumpTo(
+          (position.pixels - (listTop - own.top)).clamp(
+            position.minScrollExtent,
+            position.maxScrollExtent,
+          ),
+        );
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _r5SwapSelected();
+        });
+        return;
+      }
+      if (own != null && own.bottom > floor) {
+        // The first row seen from the bottom: the lowest one that starts
+        // in view (a sliver under 20 pt does not count).
+        int? into;
+        for (var i = chosen - 1; i >= 0; i--) {
+          if (_r5.swapItems[i] == null) continue; // a heading
+          final at = place(i);
+          if (at == null) continue;
+          if (at.top >= listTop && at.top < floor - 20) {
+            into = i;
+            break;
+          }
+        }
+        final to = into == null ? null : place(into);
+        if (into != null && to != null) {
+          took = into;
+          // Its own place must be inside the view to be painted (the
+          // view's bottom without the room is the sheet's bottom).
+          if (listBox is RenderBox && listBox.attached) {
+            final sheetBottom =
+                listBox.localToGlobal(Offset.zero).dy +
+                listBox.size.height -
+                _r5.swapRoom.value;
+            final need = (math.max(0.0, own.bottom - sheetBottom) + 40)
+                .ceilToDouble();
+            room = math.max(_r5.swapRoom.value, need);
+          }
+          next = {
+            for (var i = into; i < chosen; i++) i: own.height,
+            // Its bottom on that place's bottom, never past the pay row;
+            // at LOW, its bottom on the pay card.
+            chosen: atLow
+                ? floor - 0.5 - own.bottom
+                : math.min(to.bottom - own.bottom, floor - 0.5 - own.bottom),
+          };
+        }
+      }
+      // At LOW with no row to swap with (it is the list's first row): its
+      // bottom still on the pay card.
+      if (took == null && atLow && own != null) {
+        next = {chosen: floor - 0.5 - own.bottom};
+      }
+    }
+    // To 0.1 pt, so the look-again below settles.
+    next = next.map((k, v) => MapEntry(k, (v * 10).roundToDouble() / 10));
+    if (room != _r5.swapRoom.value) _r5.swapRoom.value = room;
+    final was = _r5.swaps.value;
+    final changed = took != was.into || !mapEquals(next, was.moves);
+    if (changed) _r5.swaps.value = (into: took, moves: next);
+    // Rows still settling (the LOW card's foot grows in the frame the sheet
+    // stops) move after this: look again once that frame is laid out, and
+    // again until nothing changes.
+    if (changed || !again) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _r5SwapSelected(again: true);
+      });
+      if (changed) WidgetsBinding.instance.scheduleFrame();
+    }
+  }
+
+  // Kept (Rule 21): the owner's reference keeps the list's scroll at LOW.
+  // ignore: unused_element
+  void _r5ListToTop() {
+    final scroll = _r5.scroll;
+    if (scroll == null || !scroll.hasClients) return;
+    final position = scroll.positions.last;
+    if (position.pixels != position.minScrollExtent) {
+      position.jumpTo(position.minScrollExtent);
+    }
+  }
+
+  /// The switch re-measures the low card, and the sheet's new stops
+  /// restart its scroll position a few frames later (which stops a list
+  /// animation): wait for that, and go again once if it was cut short.
+  Future<void> _scrollSelectedIntoViewSoon() async {
+    for (var i = 0; i < 3; i++) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+    }
+    final id = _selection.selectedRideId;
+    await _scrollSelectedIntoView();
+    if (!mounted || id != _selection.selectedRideId) return;
+    await _scrollSelectedIntoView();
+  }
+
+  /// CHOOSE-RIDE-REDESIGN R-5: after a switch, the chosen ride shows whole
+  /// between the list's top and the pay line (no move when it already
+  /// does; none under reduce motion's animation).
+  Future<void> _scrollSelectedIntoView() async {
+    final media = _media;
+    final scroll = _r5.scroll;
+    final id = _selection.selectedRideId;
+    if (!mounted || media == null) return;
+    // At the low stop the list is hidden and kept at its top.
+    if (_sheetSlide.value < 0.02 || _settledStop == 0) return;
+    if (scroll == null || !scroll.hasClients) return;
+    final position = scroll.positions.last;
+    final viewport = position.context.notificationContext;
+    if (viewport == null) return;
+    final tile = _findKeyed(viewport, ValueKey('select-ride-tile-$id'));
+    final box = tile?.findRenderObject();
+    final viewBox = viewport.findRenderObject();
+    if (box is! RenderBox || !box.attached || viewBox is! RenderBox) return;
+    final rowTop = box.localToGlobal(Offset.zero).dy;
+    final rowBottom = rowTop + box.size.height;
+    final viewTop = viewBox.localToGlobal(Offset.zero).dy;
+    final payLine = media.size.height - _footerHeight(media);
+    double delta = 0;
+    if (rowBottom > payLine) {
+      delta = rowBottom - payLine + 8;
+    } else if (rowTop < viewTop) {
+      delta = rowTop - viewTop;
+    }
+    if (delta.abs() < 0.5) return;
+    final target = (position.pixels + delta).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if (MoveraMotion.reduced(context)) {
+      position.jumpTo(target);
+      return;
+    }
+    await position.animateTo(
+      target,
+      duration: MoveraMotion.of(context, selectRideSnapDuration),
+      curve: selectRideSnapCurve,
+    );
   }
 
   RouteFitPlan? _routeFitPlan() {
@@ -607,4 +874,89 @@ extension _SelectRideSheetControl on _SelectRideState {
       ),
     );
   }
+}
+
+/// CHOOSE-RIDE-REDESIGN R-5: what the sheet and the map keep between
+/// builds (the labels shown, the chosen ride they were for, the sheet's
+/// list controller, owned and disposed by the sheet).
+class _SelectRideR5 {
+  SelectRideRouteLabels? labels;
+
+  /// The stop the chosen ride was last brought into view at.
+  double? viewStop;
+
+  /// Owner: the top bar's full addresses (label, full) and the labels
+  /// already asked for.
+  (String, String)? fullPickup;
+  (String, String)? fullDropoff;
+  String? askedPickup;
+  String? askedDropoff;
+
+  /// The close glide (sheet-close-classy.mp4): the list's offset when the
+  /// sheet left MIDDLE and the offset that puts the chosen row at the
+  /// list's top (where the LOW card sits).
+  ({double start, double target, double from})? glide;
+
+  /// How far the glide has gone (0..1); it never runs back.
+  double glideDone = 0;
+
+  /// The sheet's height at the last sync (the sticky row's prediction).
+  double? lastSheetPixels;
+
+  /// Owner (final): each list item's drawn move (item index -> dy) while
+  /// the chosen row has swapped places with the rows above it.
+  /// [into] is the place the chosen row took (a change animates).
+  final ValueNotifier<({int? into, Map<int, double> moves})> swaps =
+      ValueNotifier((into: null, moves: const {}));
+
+  /// How far the list's view runs below the sheet while the chosen row is
+  /// swapped up from below (0 otherwise: off-screen rows stay out of view).
+  final ValueNotifier<double> swapRoom = ValueNotifier(0);
+
+  /// The chosen row's LOW foot (0 at MIDDLE and above, 3.3 at LOW): it
+  /// notifies only when it changes, so above MIDDLE no row rebuilds.
+  final ValueNotifier<double> foot = ValueNotifier(0);
+
+  /// Owner 2026-12-10: the HIGH chips' choice (Recommended / Delivery /
+  /// Fastest).
+  _RideSort sort = _RideSort.recommended;
+
+  /// The list's items in order, by ride id (null: a heading).
+  List<String?> swapItems = const [];
+
+  /// The chosen row is drawn over the list (pushed up): its slot in the
+  /// list is then left empty.
+  final ValueNotifier<bool> overlayOn = ValueNotifier<bool>(false);
+
+  /// The drawn chosen row's height (last layout).
+  double? overlayHeight;
+
+  /// The chosen row's own slot in the list area (measured after layout).
+  final ValueNotifier<double?> slotTop = ValueNotifier<double?>(null);
+
+  /// The Personal / Business choice (shared with Wallet & Payments).
+  bool business = false;
+  bool profileLoaded = false;
+  String? selectedId;
+  ScrollController? scroll;
+}
+
+final Expando<_SelectRideR5> _selectRideR5 = Expando<_SelectRideR5>(
+  'select-ride-r5',
+);
+
+/// The element under [root] whose widget has [key] (null: not built).
+Element? _findKeyed(BuildContext root, Key key) {
+  Element? found;
+  void visit(Element e) {
+    if (found != null) return;
+    if (e.widget.key == key) {
+      found = e;
+      return;
+    }
+    e.visitChildElements(visit);
+  }
+
+  (root as Element).visitChildElements(visit);
+  return found;
 }

@@ -141,6 +141,12 @@ class NativeGlassTabBar extends StatefulWidget {
   static const Color selectedInk = Color(0xFF007AFF);
   static const Color unselectedInk = MoveraTokens.subtle;
 
+  /// TAB-BAR-ICONS (owner approved 2026-12-10, v8): the selected tab's
+  /// blue and the other tabs' black, on both bars. Used when the entries
+  /// carry coloured selected icons ([LiquidGlassNavEntry.selectedIconInColor]).
+  static const Color tabBlue = Color(0xFF0A84FF);
+  static const Color tabBlack = Color(0xFF000000);
+
   static const MethodChannel _support = MethodChannel('movera/glass_tab_bar');
 
   static bool? _supported;
@@ -324,13 +330,22 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
       () => _params = _paramsFor(
         icons,
         selected: selected,
+        // TAB-BAR-ICONS: a coloured selected icon is baked (blue fill,
+        // white details); a one-colour one stays a template.
         selectedTemplate: selected == null
             ? null
-            : [for (final e in widget.entries) e.selectedIconAsset != null],
+            : [
+                for (final e in widget.entries)
+                  e.selectedIconAsset != null && !e.selectedIconInColor,
+              ],
         scale: 3,
       ),
     );
   }
+
+  bool get _coloured =>
+      widget.nativeIcons == null &&
+      widget.entries.any((e) => e.selectedIconInColor);
 
   Map<String, Object?> _paramsFor(
     List<Uint8List> icons, {
@@ -357,9 +372,17 @@ class _NativeGlassTabBarState extends State<NativeGlassTabBar> {
     'selected': widget.selectedIndex,
     // Blue only on the tab under the bubble: UIKit's own systemBlue for
     // the selected title (tintColor); #007AFF is that blue in light mode.
-    'selectedInkSystemBlue': true,
-    'selectedInk': NativeGlassTabBar.selectedInk.toARGB32(),
-    'unselectedInk': NativeGlassTabBar.unselectedInk.toARGB32(),
+    // TAB-BAR-ICONS: with coloured selected icons the label is the same
+    // #0A84FF and the other tabs black.
+    'selectedInkSystemBlue': !_coloured,
+    'selectedInk':
+        (_coloured ? NativeGlassTabBar.tabBlue : NativeGlassTabBar.selectedInk)
+            .toARGB32(),
+    'unselectedInk':
+        (_coloured
+                ? NativeGlassTabBar.tabBlack
+                : NativeGlassTabBar.unselectedInk)
+            .toARGB32(),
   };
 
   void _created(int id) {

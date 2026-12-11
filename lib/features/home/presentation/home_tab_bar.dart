@@ -43,29 +43,35 @@ extension _HomeTabBar on _HomeState {
     if (_tabBarCache != null && _tabBarCacheKey == key) return _tabBarCache!;
     _tabBarCacheKey = key;
     final entries = <LiquidGlassNavEntry>[
+      // TAB-BAR-ICONS (owner approved 2026-12-10, v8): thin black outlines;
+      // the selected tab filled #0A84FF with a blue label, on both bars.
       LiquidGlassNavEntry(
-        iconAsset: AppAssets.solarHome,
-        selectedIconAsset: AppAssets.solarHomeSelected,
+        iconAsset: AppAssets.navHomeOutline,
+        selectedIconAsset: AppAssets.navHomeFilled,
+        selectedIconInColor: true,
         label: context.l10n.navHome,
         onTap: () => _selectTab(HomeTabs.home),
       ),
       LiquidGlassNavEntry(
-        iconAsset: AppAssets.solarWalletTab,
-        selectedIconAsset: AppAssets.solarWalletTabSelected,
+        iconAsset: AppAssets.navCardOutline,
+        selectedIconAsset: AppAssets.navCardFilled,
+        selectedIconInColor: true,
         label: context.l10n.navPayment,
         onTap: () => _selectTab(HomeTabs.payment),
       ),
       // ACTIVITY-TAB (owner 2026-12-08): was Schedule; scheduling stays on
       // Home (Later, Schedule card).
       LiquidGlassNavEntry(
-        iconAsset: AppAssets.solarActivity,
-        selectedIconAsset: AppAssets.solarActivitySelected,
+        iconAsset: AppAssets.navActivityClock,
+        selectedIconAsset: AppAssets.navActivityClockFilled,
+        selectedIconInColor: true,
         label: context.l10n.navActivityTab,
         onTap: () => _selectTab(HomeTabs.activity),
       ),
       LiquidGlassNavEntry(
-        iconAsset: AppAssets.navAccountBlue,
-        tintIcon: false,
+        iconAsset: AppAssets.navAccountOutline,
+        selectedIconAsset: AppAssets.navAccountFilled,
+        selectedIconInColor: true,
         label: context.l10n.navAccount,
         onTap: () => _selectTab(HomeTabs.account),
       ),
@@ -88,6 +94,8 @@ extension _HomeTabBar on _HomeState {
             valueListenable: _tab,
             builder: (context, tab, _) => LiquidGlassNavRow(
               selectedIndex: tab,
+              selectedInk: NativeGlassTabBar.tabBlue,
+              unselectedInk: NativeGlassTabBar.tabBlack,
               floatingFraction: 1,
               hitSlop: ResSize.h * 5,
               itemHeight: ResSize.h * 52,

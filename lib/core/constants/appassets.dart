@@ -53,6 +53,21 @@ class AppAssets {
   /// Owner 2026-12-06: the tab bar's Account icon, a filled blue person in a
   /// light blue circle like WhatsApp "You" (the one blue exception).
   static const String navAccountBlue = 'assets/icons/nav_account_blue.svg';
+
+  /// TAB-BAR-ICONS (owner approved 2026-12-10, Rules
+  /// plan/screens-job1/real/apple_tab_all_selected_v8.png): thin 1.5
+  /// outlines (templates, black) and the same shapes filled #0A84FF for
+  /// the selected tab. The solar/blue icons are kept (Rule 21).
+  static const String navHomeOutline = 'assets/icons/nav_home_outline.svg';
+  static const String navHomeFilled = 'assets/icons/nav_home_filled.svg';
+  static const String navCardOutline = 'assets/icons/nav_card_outline.svg';
+  static const String navCardFilled = 'assets/icons/nav_card_filled.svg';
+  static const String navActivityClock = 'assets/icons/nav_activity_clock.svg';
+  static const String navActivityClockFilled =
+      'assets/icons/nav_activity_clock_filled.svg';
+  static const String navAccountOutline =
+      'assets/icons/nav_account_outline.svg';
+  static const String navAccountFilled = 'assets/icons/nav_account_filled.svg';
   static const String solarFamily = 'assets/icons/solar_family.svg';
   static const String solarGym = 'assets/icons/solar_gym.svg';
   static const String solarMall = 'assets/icons/solar_mall.svg';

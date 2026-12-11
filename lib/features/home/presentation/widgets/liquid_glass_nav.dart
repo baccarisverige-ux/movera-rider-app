@@ -22,7 +22,13 @@ class LiquidGlassNavEntry {
     this.canOpen,
     this.tintIcon = true,
     this.selectedIconAsset,
+    this.selectedIconInColor = false,
   });
+
+  /// TAB-BAR-ICONS: [selectedIconAsset] is drawn in its own colours (blue
+  /// fill, white details) on both bars: Flutter draws it untinted for the
+  /// selected tab, UIKit gets it baked (not a template).
+  final bool selectedIconInColor;
 
   /// APPLEBAR icons v2: the system bar's picture for this tab while it is
   /// selected (a one-colour template). Null: UIKit uses [iconAsset].
@@ -75,10 +81,20 @@ class LiquidGlassNavRow extends StatefulWidget {
     this.floatingFraction = 0,
     this.hitSlop = 0,
     this.itemHeight = 52,
+    this.selectedInk,
+    this.unselectedInk,
   });
 
   final List<LiquidGlassNavEntry> entries;
   final int selectedIndex;
+
+  /// TAB-BAR-ICONS: the selected tab's label (and its icon when the entry
+  /// has no coloured selected icon), in the tab and in the lens. Null:
+  /// today's ink.
+  final Color? selectedInk;
+
+  /// TAB-BAR-ICONS: the other tabs' icons and labels. Null: today's grey.
+  final Color? unselectedInk;
 
   /// 1 = sheet down (floating pill bar), 0 = sheet up (docked bar).
   final double floatingFraction;
@@ -620,7 +636,11 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
                   Expanded(
                     child: Padding(
                       padding: EdgeInsets.symmetric(vertical: widget.hitSlop),
-                      child: _LensItem(entry: entry, height: widget.itemHeight),
+                      child: _LensItem(
+                        entry: entry,
+                        height: widget.itemHeight,
+                        ink: widget.selectedInk ?? LiquidGlassNavRow.lensInk,
+                      ),
                     ),
                   ),
               ],
@@ -767,6 +787,12 @@ class LiquidGlassNavRowState extends State<LiquidGlassNavRow>
                               ),
                               child: PremiumBottomNavItem(
                                 iconAsset: widget.entries[i].iconAsset,
+                                selectedIconAsset:
+                                    widget.entries[i].selectedIconInColor
+                                    ? widget.entries[i].selectedIconAsset
+                                    : null,
+                                activeInk: widget.selectedInk,
+                                inactiveInk: widget.unselectedInk,
                                 tintIcon: widget.entries[i].tintIcon,
                                 label: widget.entries[i].label,
                                 active: (pos - i).abs() < 0.5,
@@ -972,10 +998,17 @@ class _InnerLight extends CustomPainter {
 /// [PremiumBottomNavItem], bold and dark ([LiquidGlassNavRow.lensInk]). Its
 /// label is a [RichText], so finders for the tab's [Text] see only the tab.
 class _LensItem extends StatelessWidget {
-  const _LensItem({required this.entry, required this.height});
+  const _LensItem({
+    required this.entry,
+    required this.height,
+    this.ink = LiquidGlassNavRow.lensInk,
+  });
 
   final LiquidGlassNavEntry entry;
   final double height;
+
+  /// TAB-BAR-ICONS: the selected ink (blue) when the bar sets one.
+  final Color ink;
 
   @override
   Widget build(BuildContext context) {
@@ -989,11 +1022,17 @@ class _LensItem extends StatelessWidget {
               height: ResSize.h * 30,
               width: ResSize.w * 30,
               child: Center(
-                child: AppIconAsset(
-                  entry.iconAsset,
-                  size: ResSize.w * 22,
-                  color: entry.tintIcon ? LiquidGlassNavRow.lensInk : null,
-                ),
+                child:
+                    entry.selectedIconInColor && entry.selectedIconAsset != null
+                    ? AppIconAsset(
+                        entry.selectedIconAsset!,
+                        size: ResSize.w * 22,
+                      )
+                    : AppIconAsset(
+                        entry.iconAsset,
+                        size: ResSize.w * 22,
+                        color: entry.tintIcon ? ink : null,
+                      ),
               ),
             ),
           ),
@@ -1008,7 +1047,7 @@ class _LensItem extends StatelessWidget {
               text: TextSpan(
                 text: entry.label,
                 style: DefaultTextStyle.of(context).style.copyWith(
-                  color: LiquidGlassNavRow.lensInk,
+                  color: ink,
                   fontSize: ResSize.setSp(9.5),
                   fontWeight: FontWeight.w700,
                 ),

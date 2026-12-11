@@ -64,9 +64,21 @@ class RidePicture extends StatelessWidget {
       v38ById[rideId] ?? v38ById[imageKey] ?? v38Neutral;
 
   /// v38: the car (and its badge) drawn at 0.84.
-  static const double v38Scale = 0.84;
+  /// Exact-v2 mockup: the car 59 pt wide (68 x 0.868), centred in a 65 pt
+  /// box (x 30..89 in the row).
+  static const double v38Scale = 59 / 68;
 
-  static const double width = 90;
+  /// Owner 2026-12-10: the signs on the car pictures are off.
+  static const bool v38SignsOnCar = false;
+
+  /// Height / width of the pictures drawn taller than 68 x 34 (owner
+  /// 2026-12-10, the full-width vans).
+  static const _v38Tall = {
+    '$v38Dir/car_xl.webp': 456 / 720,
+    '$v38Dir/car_wheelchair.webp': 459 / 720,
+  };
+
+  static const double width = 65;
   static const double height = 46;
 
   /// Types drawn as the van.
@@ -116,7 +128,11 @@ class RidePicture extends StatelessWidget {
   Widget build(BuildContext context) {
     final asset = v38AssetFor(rideId, imageKey);
     const carWidth = 68.0;
-    const carHeight = 34.0;
+    // Owner 2026-12-10 ("XL car looks small", "Wheelchair bigger too"):
+    // the XL and Wheelchair vans fill the full width like the sedans, so
+    // their box is as tall as the picture at that width; every other car
+    // keeps 68 x 34.
+    final carHeight = carWidth * (_v38Tall[asset] ?? 34 / carWidth);
     final extra = extraFor(rideId, glyph);
     // v38: decoded at the drawn size only.
     final cacheWidth = (carWidth * MediaQuery.devicePixelRatioOf(context))
@@ -159,13 +175,22 @@ class RidePicture extends StatelessWidget {
                 ),
               ),
             ),
-            if (extra != RideExtra.none)
+            // Owner 2026-12-10 (mockup): every sign sits at the car box's
+            // top-right corner, slightly over the car's edge, all in the
+            // same 22 pt box (the Priority lightning's size).
+            // Owner 2026-12-10 (new rule, mockup): no sign on or beside any
+            // car; Priority, Business, Pet and Wheelchair show a small icon
+            // on the name line instead (select_ride_tiles.dart). The car
+            // signs are kept behind [v38SignsOnCar] (Rule 21).
+            if (v38SignsOnCar && extra != RideExtra.none)
               Positioned(
-                left: 0,
-                bottom: 4,
+                right: -4,
+                bottom: 5 + carHeight - 14,
+                width: 22,
+                height: 22,
                 child: KeyedSubtree(
                   key: ValueKey('ride-extra-${extra.name}'),
-                  child: _extra(extra),
+                  child: FittedBox(child: _extra(extra)),
                 ),
               ),
           ],

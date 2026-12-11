@@ -18,6 +18,9 @@ void main() {
   // Owner 2026-12-07: the pictures show the sheet's real soft shadow
   // (flutter_test draws shadows as solid bands unless this is off). Each
   // test turns it back on before its end (the binding checks it).
+  // The rows' arrival times are real digits now (bundled Roboto): pinned.
+  setUp(v38PinClock);
+  tearDown(v38UnpinClock);
   tearDown(() => debugDisableShadows = true);
 
   const phones = <(String, Size, double, double)>[

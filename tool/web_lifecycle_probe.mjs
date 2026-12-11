@@ -460,6 +460,15 @@ const UI = {
   // so Where to? sits at y 438; 708 is now that card's Schedule a ride
   // button (the probe opened the Schedule flow and never reached Finding).
   whereTo: [190, 438],
+  // Home opens LOW (owner 2026-12-10, Home.opensAtLow, PR #783): on its
+  // first opening the sheet shows only the offer row and Where to?, which
+  // then sits at y 715 (438 is the map there). Back from a ride Home is at
+  // the down stop again (Where to? at 438, and 715 is Schedule a ride), so
+  // [openAddress] tries 438 first and 715 only when Home is still shown.
+  whereToLow: [190, 715],
+  // The Home tab of the tab bar: the same picture at every stop of Home's
+  // sheet, and not on Plan your ride.
+  homeTabClip: { x: 60, y: 765, width: 70, height: 40 },
   destinationField: [200, 145],
   firstSuggestion: [200, 220],
   next: [195, 804],
@@ -522,13 +531,26 @@ async function waitAnyOwner(expected, timeout = 30000) {
   return ev('read owner', () => window.moveraMapOwner || '');
 }
 
+// Opens Plan your ride from Home at either stop of Home's sheet (see
+// UI.whereToLow). Home is "still shown" when its tab bar looks the same
+// after the first tap.
+async function openAddress() {
+  const tabBar = () => withTimeout(at('tab bar picture'), page.screenshot({ clip: UI.homeTabClip }), callMs);
+  const before = await tabBar();
+  const how = await press('Where to', UI.whereTo, { exact: false });
+  await page.waitForTimeout(1200);
+  if (how === 'tap' && before.equals(await tabBar())) {
+    await tap(...UI.whereToLow);
+    await page.waitForTimeout(1200);
+  }
+}
+
 // Home -> Plan your ride -> Select ride (categories) -> Set pickup
 // ("Confirm and search") -> Finding. The order is read from the map owner,
 // so a build that skips or reorders a step still gets measured.
 async function book(cycle) {
   await snapshot('home', cycle);
-  await press('Where to', UI.whereTo, { exact: false });
-  await page.waitForTimeout(1200);
+  await openAddress();
   await snapshot('address', cycle);
   phase = `book c${cycle}`;
   await press('Where to?', UI.destinationField).catch(() => tap(...UI.destinationField));

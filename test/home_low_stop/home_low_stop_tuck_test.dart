@@ -523,9 +523,12 @@ void main() {
   });
 
   // g. Map.
-  testWidgets('g. the map padding changes only when the sheet settles: '
-      'LOW at LOW, never during the drag; the location notice follows the '
-      'live sheet top between LOW and MIDDLE', (t) async {
+  // Owner 2026-12-10: from LOW to MIDDLE the map moves with the sheet,
+  // frame by frame (Home.mapFollowsLow); the camera padding stays MIDDLE's
+  // at every stop (it used to switch to LOW's after the settle).
+  testWidgets('g. the map padding never changes (MIDDLE\'s, at LOW too), '
+      'never during the drag; the location notice follows the live sheet top '
+      'between LOW and MIDDLE', (t) async {
     // A located rider who panned the map away: the recenter button shows.
     final original = GeolocatorPlatform.instance;
     GeolocatorPlatform.instance = _Gps();
@@ -561,7 +564,7 @@ void main() {
     expect(top(t), closeTo(middleTop, 0.6), reason: 'back at MIDDLE');
     final recenterGap = middleTop - t.getRect(recenter).bottom;
     await toLow(t);
-    expect(pad(), closeTo(size.height - top(t), 0.6), reason: 'LOW padding');
+    expect(pad(), middlePad, reason: 'MIDDLE padding at LOW too');
     expect(
       top(t) - t.getRect(recenter).bottom,
       closeTo(recenterGap, 0.6),
@@ -583,7 +586,7 @@ void main() {
       t.widget<HomeLocationNotice>(notice).bottom,
       closeTo(size.height - top(t), 1),
     );
-    expect(pad(), closeTo(size.height - low, 0.6), reason: 'no map jump');
+    expect(pad(), middlePad, reason: 'no map jump');
     await h.up();
     await frames(t, 30);
     expect(pad(), closeTo(middlePad, 0.6), reason: 'MIDDLE padding');

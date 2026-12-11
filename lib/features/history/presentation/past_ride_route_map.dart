@@ -32,6 +32,7 @@ class PastRideRouteMap extends StatefulWidget {
     required this.destination,
     this.height = 132,
     this.loader,
+    this.onPath,
   });
 
   final String tripId;
@@ -41,6 +42,10 @@ class PastRideRouteMap extends StatefulWidget {
 
   /// `GET /trips/{tripId}/path` (tests give their own).
   final Future<TripPath?> Function(String tripId)? loader;
+
+  /// RIDES-EXPAND: the path once read (null when it could not be), so the
+  /// ride card measures the distance without a second request.
+  final ValueChanged<TripPath?>? onPath;
 
   /// Tests: true draws the live map, false the demo drawing. Null: the
   /// app's transport decides (the contract wire is live).
@@ -74,6 +79,7 @@ class _PastRideRouteMapState extends State<PastRideRouteMap> {
       _path = path;
       _loading = false;
     });
+    widget.onPath?.call(path);
   }
 
   Future<void> _loadPins() async {
@@ -121,7 +127,14 @@ class _PastRideRouteMapState extends State<PastRideRouteMap> {
     }
     final path = _path;
     final pickup = path?.pickup ?? _saved(widget.pickup);
-    final dropoff = path?.dropoff ?? _saved(widget.destination);
+    // TRIP END (owner 2026-12-10): the drop-off pin where the trip really
+    // finished: the server's end, else the driven line's last point, else
+    // the requested drop-off.
+    final dropoff =
+        path?.end ??
+        (path?.source == TripPathSource.driven ? path?.points.last : null) ??
+        path?.dropoff ??
+        _saved(widget.destination);
     if (pickup == null || dropoff == null) return const SizedBox.shrink();
     final line = path?.points ?? const <GeoPoint>[];
     final extent = [pickup, ...?path?.stops, ...line, dropoff];

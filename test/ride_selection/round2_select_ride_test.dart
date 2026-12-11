@@ -120,10 +120,11 @@ void main() {
           findsOneWidget,
         );
       }
-      expect(find.byKey(const ValueKey('ride-extra-charger')), findsNothing);
-      expect(find.byKey(const ValueKey('ride-extra-babySeat')), findsOneWidget);
-      expect(find.byKey(const ValueKey('ride-extra-priority')), findsOneWidget);
-      expect(find.byKey(const ValueKey('ride-extra-paw')), findsOneWidget);
+      // Owner 2026-12-10: no sign on or beside any car picture (Priority,
+      // Business, Pet and Wheelchair show an icon on the time line instead).
+      for (final extra in ['charger', 'babySeat', 'priority', 'paw', 'icon']) {
+        expect(find.byKey(ValueKey('ride-extra-$extra')), findsNothing);
+      }
       final image = tester.widget<Image>(
         find.byKey(const ValueKey('ride-picture-$dir/car_xl.webp')),
       );

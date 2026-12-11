@@ -1,5 +1,6 @@
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:flutter/widgets.dart';
+import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/history/presentation/ride_history.dart'
     deferred as ride_history;
 import 'package:movera_rider/features/messages/presentation/chat.dart'
@@ -25,12 +26,16 @@ Widget rideHistoryScreen({
   int initialTab = 0,
   bool showBackButton = true,
   VoidCallback? onStartBooking,
+  bool expandableCards = false,
+  ValueChanged<Reservation>? onRebook,
 }) => DeferredScreen(
   load: ride_history.loadLibrary,
   builder: (_) => ride_history.RideHistory(
     initialTab: initialTab,
     showBackButton: showBackButton,
     onStartBooking: onStartBooking,
+    expandableCards: expandableCards,
+    onRebook: onRebook,
   ),
 );
 

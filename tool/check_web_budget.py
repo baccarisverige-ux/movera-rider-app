@@ -35,6 +35,14 @@ pickup box and the upgrade card on every cancel sheet.
   Measured 2026-11-30, ci.yml production build: 6,756,156 / 1,930,616
   (376 gzip bytes over the old budget).
   New budget: raw 6,891,520, gzip 1,970,176 (ci.yml and publish-web-live.yml).
+
+Raised on purpose 2026-12-11 (same rule). Reason: the TestFlight 96-108 set
+(owner 2026-12-10/11, PR #783): map cars seen from above that move like real
+cars (car_motion, car_fleet), the Choose a ride redesign, the Ride help
+screen, the expandable ride cards, the Personal | Business switch.
+  Measured 2026-12-11, ci.yml production build: 6,945,604 / 1,992,194
+  (54,084 / 22,018 bytes over the old budget).
+  New budget: raw 7,085,056, gzip 2,032,640 (ci.yml and publish-web-live.yml).
 """
 import argparse
 import gzip

@@ -6,6 +6,12 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 /// native SDKs both top out at 67.5°).
 const double maxMapTilt = 67.5;
 
+/// Owner 2026-12-10: every rider map is flat, straight from the top, at
+/// every zoom: no tilt that follows the zoom, no tilt gesture, no 3D
+/// buildings (CustomGoogleMap reads this too). The tilt-with-zoom curve
+/// below is kept (Rule 21): false brings it back.
+bool riderMapsFlat = true;
+
 /// Zoom at or below which every rider map is flat (the city overview, and
 /// Home's opening zoom 11.7), and the zoom from which the camera leans the
 /// full [maxMapTilt] towards the horizon. Same as the driver app.
@@ -31,7 +37,7 @@ double maxTiltForZoom(double zoom) {
 /// web/rider_map_camera.js applies the same curve live while the rider
 /// pinches; keep both in step.
 double tiltForZoom(double zoom) {
-  if (!zoom.isFinite) return 0;
+  if (riderMapsFlat || !zoom.isFinite) return 0;
   final t = ((zoom - tiltStartZoom) / (tiltFullZoom - tiltStartZoom)).clamp(
     0.0,
     1.0,

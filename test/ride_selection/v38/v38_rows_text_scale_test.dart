@@ -45,17 +45,22 @@ void main() {
       );
       await v38JumpTo(t, 'low');
       final card = find.descendant(
-        of: find.byKey(kLow),
+        of: v38ListTile('economy'),
         matching: v38Card('economy'),
       );
       expect(card, findsOneWidget);
       final r = t.getRect(card);
-      final footerTop = t.getRect(find.byKey(kFooter)).top;
+      // Owner after TestFlight 92 (sheet_close_pins_selected_on_pay_line):
+      // the card's frame ends on the pay row's top (was: above the footer's
+      // top); the 8 pt it shares with the footer is the footer's strip,
+      // transparent at LOW, so nothing opaque covers the card.
+      final payTop = t.getRect(find.byKey(kPay)).top;
       expect(
         r.bottom,
-        lessThanOrEqualTo(footerTop + 0.5),
-        reason: 'card above the footer',
+        lessThanOrEqualTo(payTop + 0.5),
+        reason: 'card not under the pay row',
       );
+      expect(v38FooterTopAlpha(t), 0, reason: 'the footer strip is clear');
       expect(
         r.top,
         // Sheet top + the 22 pt visible handle row (not the 44 pt hit area).

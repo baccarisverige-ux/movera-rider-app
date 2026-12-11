@@ -14,6 +14,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart'
     show HapticFeedback, SystemUiOverlayStyle;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/di.dart';
@@ -78,6 +79,7 @@ import 'package:movera_rider/features/destination_search/presentation/route_pick
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
 import 'package:movera_rider/features/promotions/presentation/promotion_ticket.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_route_location_badge.dart';
+import 'package:movera_rider/shared/widgets/map_cars_animator.dart';
 import 'package:movera_rider/shared/widgets/movera_map_markers.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_sheet_physics.dart';
@@ -119,6 +121,24 @@ class Home extends StatefulWidget {
   /// depend on it).
   @visibleForTesting
   static double? debugFullSheetPixels;
+
+  /// Owner 2026-12-10 ("make the home page sheet like down by default"):
+  /// Home opens with its sheet at the LOW stop (grab line, the promotion
+  /// row, "Where to?"); dragging is the same. Off: it opens at the down
+  /// stop, as before (kept, Rule 21; tests of the down stop use it).
+  static bool opensAtLow = opensAtLowDefault;
+
+  /// The app's setting (tests may change [opensAtLow]).
+  static const bool opensAtLowDefault = true;
+
+  /// Owner TestFlight 2026-12-10: unpainted until LOW (see [_untilLow]).
+  static bool hideUntilLow = true;
+  static const Duration lowRevealTimeout = Duration(milliseconds: 900);
+
+  /// Owner 2026-12-10: from LOW to MIDDLE the map moves with the sheet,
+  /// frame by frame, as it does from MIDDLE to full (no camera move after
+  /// the stop). Off: the camera re-pads after a settle, as before (Rule 21).
+  static bool mapFollowsLow = true;
 
   /// Tests only: sees (and may replace) each down-stop content measure.
   @visibleForTesting
@@ -190,8 +210,17 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   /// Live test 2026-10-30 (contract v0.18.4 `driverHome.ridersOnline`): a
   /// rider on Home is counted online in his zone by the server.
+  /// Owner 2026-12-10 (map cars): the free cars on Home's map, moved by
+  /// the presence ping's answers (no request of their own).
+  final MapCarsAnimator _homeCars = MapCarsAnimator(idPrefix: 'home-car-');
+
   late final HomePresence _presence = HomePresence(
-    ping: HomePresence.nearbyCars(AppScope.instance.api),
+    ping: HomePresence.nearbyCars(
+      AppScope.instance.api,
+      onCars: (cars) {
+        if (mounted) _homeCars.feed(cars);
+      },
+    ),
     position: () {
       final at = _currentLatLng;
       return at == null ? null : GeoPoint(at.latitude, at.longitude);
@@ -374,6 +403,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _armLowReveal();
     _initStartCamera();
     reportHomeBuilt();
     _homeSheetController.addListener(_syncHomeSheetState);
@@ -557,10 +587,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final session = _tabSession;
     if (session != null && !session.isCompleted) session.complete();
     _settleTimer?.cancel();
+    _lowRevealTimer?.cancel();
     _routeFlowResumeTimer?.cancel();
     _detectRetryTimer?.cancel();
     _savedPlacesSubscription?.cancel();
     _presence.dispose();
+    _homeCars.dispose();
     _sheetCtl.dispose();
     _locationCtl.dispose();
     _mapParked.dispose();
@@ -848,6 +880,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// the stop the map padding was last settled for.
   double? _lowContentPx;
   double? _mapPadStop;
+
+  /// Home has made its one move to LOW on opening ([Home.opensAtLow]).
+  bool _openedAtLow = false;
+  late bool _hiddenUntilLow = Home.opensAtLow && Home.hideUntilLow;
+  Timer? _lowRevealTimer; // [_untilLow]
   int _measureQuiet = 0;
   ModalRoute<Object?>? _flowRoute;
 
@@ -1030,7 +1067,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                     offstage: covered,
                     child: TickerMode(
                       enabled: !covered,
-                      child: ExcludeSemantics(excluding: covered, child: home),
+                      child: ExcludeSemantics(
+                        excluding: covered,
+                        child: _untilLow(home),
+                      ),
                     ),
                   ),
                   child: Stack(
@@ -1041,10 +1081,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                         child: Stack(
                           children: [
                             Positioned(
-                              top: 0,
+                              // Taller at the top by how much lower the map
+                              // sits at LOW ([_mapLowExtra]).
+                              top: -_mapLowExtra,
                               left: 0,
                               right: 0,
-                              height: mapHeight,
+                              height: mapHeight + _mapLowExtra,
                               // Owner round 3: the map rises a little (a third of
                               // the way) as the sheet goes up, like the other ride
                               // apps, so the rider's spot stays above the sheet.
@@ -1056,12 +1098,24 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                 ),
                                 child: RepaintBoundary(
                                   child: _startCamera == null
-                                      ? _locatingSurface(context)
+                                      // The extra top part (see
+                                      // [_mapLowExtra]) in the same colour,
+                                      // the surface itself where it was.
+                                      ? ColoredBox(
+                                          color: const Color(0xFFEEF1E8),
+                                          child: Padding(
+                                            padding: EdgeInsets.only(
+                                              top: _mapLowExtra,
+                                            ),
+                                            child: _locatingSurface(context),
+                                          ),
+                                        )
                                       : HomeMapLayer(
                                           key: const ValueKey('home-map-layer'),
                                           location: _locationCtl,
                                           parked: _mapParked,
                                           padding: EdgeInsets.only(
+                                            top: _mapLowExtra,
                                             bottom: _mapPadBottom,
                                           ),
                                           initialPosition: _startCamera!,
@@ -1074,6 +1128,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                           onCameraMove: _handleMapCameraMove,
                                           onMapCreated: _onHomeMapCreated,
                                           onMapResumed: _onHomeMapResumed,
+                                          cars: _homeCars.markers,
                                         ),
                                 ),
                               ),
@@ -1426,6 +1481,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                       initialTab: 1,
                       showBackButton: false,
                       onStartBooking: _startBookingFromActivity,
+                      // RIDES-EXPAND (owner approved 2026-12-10).
+                      expandableCards: true,
+                      onRebook: _rebookFromActivity,
                     ),
                     _ => const AccountHomePage(),
                   },

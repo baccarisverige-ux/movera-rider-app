@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
@@ -288,8 +289,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(durations, isNotEmpty, reason: 'the snap moved the camera');
-    // RIDER-CHOOSE-RIDE-V38: the v38 snap is 300 ms.
-    expect(durations.last, const Duration(milliseconds: 300));
+    // RIDER-CHOOSE-RIDE-V38: the sheet's snap (CHOOSE-RIDE-REDESIGN R-5:
+    // 420 ms, was 300).
+    expect(durations.last, selectRideSnapDuration);
     durations.clear();
 
     // The road answers after the rest.

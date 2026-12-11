@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
@@ -15,6 +16,7 @@ import 'package:movera_rider/features/ride_selection/presentation/checking_area_
 import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/presentation/pay_with_page.dart';
+import 'package:movera_rider/features/wallet/application/ride_profile_choice.dart';
 import 'package:movera_rider/features/wallet/domain/rider_debt.dart';
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
 import 'package:movera_rider/features/promotions/presentation/promotion_details_sheet.dart';
@@ -61,6 +63,13 @@ import 'package:movera_rider/features/ride_selection/application/live_eta_poller
 import 'package:movera_rider/features/ride_selection/domain/live_pickup_eta.dart';
 import 'package:movera_rider/features/ride_selection/domain/nearby_car.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
+// CHOOSE-RIDE-REDESIGN R-4: the new top bar, address and pay row widgets.
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:movera_rider/features/ride_selection/presentation/ride_profile_switch.dart';
+import 'package:movera_rider/features/ride_selection/presentation/ride_badge.dart';
+import 'package:movera_rider/shared/styles/contrast.dart';
+import 'package:movera_rider/features/ride_selection/presentation/top_bar_address.dart';
+import 'package:movera_rider/features/ride_selection/presentation/top_bar_metro.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_fit_scheduler.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_map_owner.dart';
@@ -269,7 +278,8 @@ class _SelectRideState extends State<SelectRide>
   static const Color _accent = Color(0xFF2D5878);
   static const Color _accentSoft = Color(0xFFEAF2F8);
 
-  static const Color _cta = Color(0xFF11181D);
+  // CHOOSE-RIDE-REDESIGN 6: the Select button, pure black.
+  static const Color _cta = Color(0xFF000000);
 
   /// Owner round 2: the chosen ride's strong outline.
   // Kept (Rule 21): v38 draws the chosen outline in _v38Green.
@@ -298,6 +308,12 @@ class _SelectRideState extends State<SelectRide>
     source:
         widget.nearbyCars ??
         NearbyCarsController.apiSource(AppScope.instance.api),
+    // Owner TestFlight 2026-12-10: a car without a server heading faces
+    // along the route line it stands on.
+    roads: () => [
+      if (_roadRoutePoints case final points?)
+        [for (final p in points) GeoPoint(p.latitude, p.longitude)],
+    ],
   );
   Timer? _glideTicker;
 
@@ -324,6 +340,9 @@ class _SelectRideState extends State<SelectRide>
     value: 1,
   );
   ({BitmapDescriptor right, BitmapDescriptor left})? _carIcons;
+
+  /// Owner 2026-12-10 (map cars): the top-view car every nearby car uses.
+  BitmapDescriptor? _carTopIcon;
   bool _appInForeground = true;
   late final bool _ownsSelection = widget.selection == null;
   late final RiderZonesController _zones =
@@ -672,7 +691,8 @@ class _SelectRideState extends State<SelectRide>
     'child_seat',
   };
 
-  static const double _rowHeight = 78;
+  // CHOOSE-RIDE-REDESIGN 2: today x 1.12 (78 -> 87.4, rounded).
+  static const double _rowHeight = 87;
 
   /// The sheet's fixed top: the handle (22), the promotion line or the
   /// title, and the line under them.
@@ -686,7 +706,13 @@ class _SelectRideState extends State<SelectRide>
 
   /// Mockup v3: a 22 pt handle row; Fable B (a): its 44 pt touch area
   /// overlaps the first card's top padding.
-  static const double _handleHeight = 22, _handleTouch = 44;
+  // Owner 2026-12-10 (competitor image 2): the handle row 13: the 5 pt
+  // handle 8 under the sheet's top (was 16).
+  static const double _handleHeight = 13;
+  // Kept (Rule 21): the handle's touch area is the 23 pt strip above the
+  // first card now (owner 2026-12-10).
+  // ignore: unused_field
+  static const double _handleTouch = 44;
 
   /// Fable D: how much of the promo band shows above the sheet.
   static const double _promoBandShown = 28;
@@ -707,10 +733,21 @@ class _SelectRideState extends State<SelectRide>
     final minSheet = _minSheet(media);
     final range = _maxSheet(media) - minSheet;
     if (range <= 0) return;
-    _sheetSlide.value = ((_sheetController.pixels - minSheet) / range).clamp(
+    final slide = ((_sheetController.pixels - minSheet) / range).clamp(
       0.0,
       1.0,
     );
+    // At a stop exactly 0 or 1 (rounding left 2e-16 at LOW: the footer's
+    // strip was not fully clear).
+    _sheetSlide.value = slide < 1e-9
+        ? 0
+        : slide > 1 - 1e-9
+        ? 1
+        : slide;
+    final mid = _midValue(media);
+    final reveal = mid <= 0 ? 1.0 : (_sheetSlide.value / mid).clamp(0.0, 1.0);
+    _r5.foot.value = (3.3 * (1 - reveal) * 100).roundToDouble() / 100;
+    _r5GlideSelected();
   }
 
   /// Owner round 3: while the sheet snaps to a stop, the camera already

@@ -86,25 +86,29 @@ class V38Quotes implements QuoteRepository {
   }
 }
 
-/// The visible handle row (owner option a): 22 pt. The 44 pt touch area
-/// keyed [kHandle] overlaps the first card's top padding on purpose.
-const double v38HandleRow = 22;
+/// The visible handle row: 13 pt (owner 2026-12-10, handle-only top: the
+/// 5 pt handle 8 under the sheet's top; was 22). The touch area keyed
+/// [kHandle] is that row and the 10 pt under it, above the first card.
+const double v38HandleRow = 13;
 
-/// The 38x4 grey handle bar.
+/// The grey handle bar.
+// Exact-v2 mockup (owner after TestFlight 92): 48x5, was 38x4.
+// Owner 2026-12-10 (handle-only top): 36x5, light grey.
 final v38HandleBar = find.byWidgetPredicate(
   (w) =>
       w is Container &&
-      w.constraints == const BoxConstraints.tightFor(width: 38, height: 4),
+      w.constraints == const BoxConstraints.tightFor(width: 36, height: 5),
 );
 
 const kHandle = ValueKey('select-ride-sheet-handle');
 const kPromo = ValueKey('select-ride-promotion-line');
 const kFooter = ValueKey('select-ride-footer-drag');
-const kLow = ValueKey('select-ride-low-row-drag');
 const kBook = ValueKey('select-ride-book');
 
 Finder v38Card(String id) => find.byKey(ValueKey('select-ride-card-$id'));
 Finder v38Tile(String id) => find.byKey(ValueKey('select-ride-tile-$id'));
+// Owner (final): no LOW card over the list any more; the chosen ride at LOW
+// is its own row in the list ([v38ListTile], from the harness).
 
 /// The visible window of the rides: from below the sheet top to the footer.
 Rect v38Viewport(WidgetTester tester) {

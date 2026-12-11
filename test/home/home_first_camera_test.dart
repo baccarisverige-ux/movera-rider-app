@@ -192,8 +192,12 @@ void main() {
     final layer = tester.widget<HomeMapLayer>(find.byType(HomeMapLayer));
     expect(layer.padding.bottom, closeTo(screen - sheetTop, 0.5));
     final map = tester.getRect(find.byType(HomeMapLayer));
-    // The camera target sits in the middle of the padded map.
-    final pointY = map.top + (map.height - layer.padding.bottom) / 2;
+    // The camera target sits in the middle of the padded map (owner
+    // 2026-12-10: the map is taller at the top by its top padding).
+    final pointY =
+        map.top +
+        layer.padding.top +
+        (map.height - layer.padding.top - layer.padding.bottom) / 2;
     final capsule = tester.getRect(find.byType(PremiumTopActions));
     expect(pointY, greaterThan(capsule.bottom));
     expect(pointY, lessThan(sheetTop));

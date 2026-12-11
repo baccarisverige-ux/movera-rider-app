@@ -41,6 +41,8 @@ import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/app/router/home_history_observer.dart';
 import 'package:movera_rider/app/router/ride_navigator.dart';
 import 'package:movera_rider/features/booking/application/booking_controller.dart';
+import 'package:movera_rider/core/maps/car_motion.dart';
+import 'package:movera_rider/core/maps/car_fleet.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/core/maps/map_camera_motion.dart';
 import 'package:movera_rider/core/maps/camera_tilt.dart';
@@ -57,7 +59,6 @@ import 'package:movera_rider/features/ride_booking/application/ride_restore_coor
 import 'package:movera_rider/features/ride_complete/presentation/ride_completed.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/api/rider_error_kind.dart';
-import 'package:movera_rider/features/finding_driver/domain/nearby_vehicle.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_ride_sheet.dart';
 import 'package:movera_rider/features/finding_driver/presentation/ride_details_sheet.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
@@ -278,6 +279,12 @@ class _FindingDriversState extends State<FindingDrivers>
   /// threshold mid-drag rebuilds only the chevron, never the screen.
   final ValueNotifier<bool> _sheetExpanded = ValueNotifier<bool>(false);
   int _nearbyPaintKey = 0;
+
+  /// Owner 2026-12-10 (map cars): the cars move like real cars.
+  late final CarFleet _searchFleet = CarFleet(
+    onFrame: _paintSearchCars,
+    firstMoveSeconds: 3,
+  );
   final SheetController _sheetController = SheetController();
 
   /// job-rider-sheet-drag: the 1 s search tick bumps this; only the panel
@@ -449,14 +456,7 @@ class _FindingDriversState extends State<FindingDrivers>
           : null,
       onTick: (_) {
         if (!mounted) return;
-        final nearbyKey = Object.hashAll(
-          _match.nearby.map((vehicle) => '${vehicle.id}:${vehicle.latitude}'),
-        );
-        if (nearbyKey != _nearbyPaintKey) {
-          _nearbyPaintKey = nearbyKey;
-          _loadMapBits();
-          _mapBits.value++;
-        }
+        _nearbyOnTick();
         // job-rider-sheet-drag: the tick no longer rebuilds the whole screen
         // (one hitch per second while dragging); the panel body listens to
         // [_tick], the screen rebuilds only when its shape changes.
@@ -1057,6 +1057,7 @@ class _FindingDriversState extends State<FindingDrivers>
 
   @override
   void dispose() {
+    _searchFleet.dispose();
     _pulseTimer?.cancel();
     _popupTimer?.cancel();
     _routeFitTimer?.cancel();

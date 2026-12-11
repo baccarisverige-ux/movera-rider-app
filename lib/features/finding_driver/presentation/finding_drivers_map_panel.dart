@@ -16,20 +16,52 @@ bool _sameStopPlaces(List<RouteStop> a, List<RouteStop> b) {
 }
 
 extension _FindingDriversMapPanel on _FindingDriversState {
+  /// Owner 2026-12-10 (map cars): a new answer of nearby cars: each car
+  /// drives (or fades) to its new place over the time since the last one;
+  /// new cars fade in, gone cars fade out ([CarFleet]).
+  void _feedSearchCars() => _searchFleet.feed([
+    for (final vehicle in _match.nearby)
+      (
+        key: vehicle.id,
+        at: GeoPoint(vehicle.latitude, vehicle.longitude),
+        heading: vehicle.bearing,
+        trail: null,
+      ),
+  ], origin: GeoPoint(_pickupPosition.latitude, _pickupPosition.longitude));
+
+  /// The search tick: new nearby cars move on the map.
+  void _nearbyOnTick() {
+    final nearbyKey = Object.hashAll(
+      _match.nearby.map((vehicle) => '${vehicle.id}:${vehicle.latitude}'),
+    );
+    if (nearbyKey == _nearbyPaintKey) return;
+    _nearbyPaintKey = nearbyKey;
+    _feedSearchCars();
+    _loadMapBits();
+    _mapBits.value++;
+  }
+
+  void _paintSearchCars() {
+    if (!mounted) return;
+    _loadMapBits();
+    _mapBits.value++;
+  }
+
   /// rider-u61: on the web the car bitmap comes turned (the plugin ignores
   /// rotation there).
-  Marker _nearbyMarker(NearbyVehicle vehicle) {
+  Marker _nearbyMarker(String id, GeoPoint at, CarPose pose) {
     final look = MoveraVehicleMarker.look(
       _driverCar,
-      vehicle.bearing,
+      pose.heading,
       onReady: () {
         if (mounted) setState(_loadMapBits);
       },
     );
     return Marker(
-      markerId: MarkerId('nearby-${vehicle.id}'),
-      position: LatLng(vehicle.latitude, vehicle.longitude),
+      markerId: MarkerId('nearby-$id'),
+      position: LatLng(at.latitude, at.longitude),
       rotation: look.rotation,
+      alpha: pose.alpha,
       flat: true,
       anchor: const Offset(0.5, 0.5),
       icon:
@@ -63,7 +95,8 @@ extension _FindingDriversMapPanel on _FindingDriversState {
             BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
         anchor: _pinAnchor,
       ),
-      for (final vehicle in _match.nearby) _nearbyMarker(vehicle),
+      for (final car in _searchFleet.poses())
+        _nearbyMarker(car.key, car.at, car.pose),
       ?rider,
       ?adjust,
     };

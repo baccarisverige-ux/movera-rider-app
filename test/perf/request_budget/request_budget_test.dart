@@ -14,7 +14,9 @@ import 'request_budget_harness.dart';
 const Map<RiderState, Map<String, double>> budgets = {
   RiderState.homeIdle: {
     'GET /api/v1/rider/trips/active': 7.5,
-    'GET /api/v1/rider/nearby-vehicles': 1.4,
+    // Owner 2026-12-10 (map cars): Home draws the free cars; the presence
+    // ping every 15 s (was 45 s) both counts the rider and moves the cars.
+    'GET /api/v1/rider/nearby-vehicles': 4.0,
   },
   RiderState.quoting: {
     'GET /api/v1/rider/trips/active': 7.5,
@@ -43,7 +45,7 @@ const Map<RiderState, Map<String, double>> budgets = {
     'GET /api/v1/rider/config': 1.1,
     'GET /api/v1/rider/config/stream (SSE open)': 1.1,
     'GET /api/v1/rider/trips/active': 7.5,
-    'GET /api/v1/rider/nearby-vehicles': 1.4,
+    'GET /api/v1/rider/nearby-vehicles': 4.0,
   },
   RiderState.arrivingTripStreamDown: {
     'GET /api/v1/rider/trips?kind=scheduled&status=driver_to_pickup,arrived':

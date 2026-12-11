@@ -155,9 +155,18 @@ class _HomeTabLayerState extends State<HomeTabLayer>
 
   void _report(bool covering) {
     if (_covering == covering) return;
-    _covering = covering;
+    // The interceptor below follows [_covering] (see build).
+    if (mounted) {
+      setState(() => _covering = covering);
+    } else {
+      _covering = covering;
+    }
     widget.onCovering?.call(covering);
   }
+
+  /// Keeps the tab pages (and their state) when the interceptor around them
+  /// turns on or off (the plugin adds or drops a wrapper around its child).
+  final GlobalKey _pagesKey = GlobalKey(debugLabel: 'home-tab-layer-pages');
 
   @override
   Widget build(BuildContext context) {
@@ -174,7 +183,19 @@ class _HomeTabLayerState extends State<HomeTabLayer>
         child: FadeTransition(
           opacity: _fade,
           child: PointerInterceptor(
+            // Owner TestFlight 102 (Activity > Rides): on iOS the interceptor
+            // is a native view under the whole tab page; the expanded ride
+            // card's Google map (a second native view) inside it made iOS
+            // drop everything painted after the map (the ride's details,
+            // Rebook / Get help, the next cards), leaving their space white.
+            // Same cause as the past-ride sheet (RIDE-DETAILS, 72eea36).
+            // Fable's fix: the web keeps it (over the HTML map); elsewhere it
+            // intercepts only while the layer fades in or out (Home's map
+            // still under it), not once the tab fully covers Home (Home is
+            // then offstage and the opaque Listener keeps it untouched).
+            intercepting: kIsWeb || !_covering,
             child: Listener(
+              key: _pagesKey,
               // Nothing of Home below can be touched while a tab shows.
               behavior: HitTestBehavior.opaque,
               child: Material(

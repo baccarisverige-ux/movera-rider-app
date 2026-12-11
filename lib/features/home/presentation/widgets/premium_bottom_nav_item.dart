@@ -18,7 +18,18 @@ class PremiumBottomNavItem extends StatelessWidget {
     this.hitSlop = 0,
     this.drawActiveBackground = true,
     this.tintIcon = true,
+    this.selectedIconAsset,
+    this.activeInk,
+    this.inactiveInk,
   });
+
+  /// TAB-BAR-ICONS: drawn in its own colours instead of [iconAsset] while
+  /// [active].
+  final String? selectedIconAsset;
+
+  /// TAB-BAR-ICONS: the selected / other tabs' ink. Null: today's.
+  final Color? activeInk;
+  final Color? inactiveInk;
 
   static const Color _premiumInk = MoveraTokens.ink;
 
@@ -48,7 +59,10 @@ class PremiumBottomNavItem extends StatelessWidget {
         ? _premiumInk
         : Color.lerp(const Color(0xFF2A7A84), _premiumInk, floatingFraction)!;
     // UI-6: the inactive grey was 0xFF899197 (3.20:1 on white).
-    final color = active ? activeColor : MoveraTokens.subtle;
+    final color = active
+        ? (activeInk ?? activeColor)
+        : (inactiveInk ?? MoveraTokens.subtle);
+    final coloured = active && selectedIconAsset != null;
 
     return MoveraHitArea(
       label: label,
@@ -91,11 +105,16 @@ class PremiumBottomNavItem extends StatelessWidget {
                       height: ResSize.h * 30,
                       width: ResSize.w * 30,
                       child: Center(
-                        child: AppIconAsset(
-                          iconAsset,
-                          size: ResSize.w * 22,
-                          color: tintIcon ? color : null,
-                        ),
+                        child: coloured
+                            ? AppIconAsset(
+                                selectedIconAsset!,
+                                size: ResSize.w * 22,
+                              )
+                            : AppIconAsset(
+                                iconAsset,
+                                size: ResSize.w * 22,
+                                color: tintIcon ? color : null,
+                              ),
                       ),
                     ),
                   ),

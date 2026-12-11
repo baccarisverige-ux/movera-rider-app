@@ -345,7 +345,13 @@ class Reservation {
     this.stops = const <ReservationPlace>[],
     this.cancelPreview,
     this.assignedByServer = false,
+    this.endPlace,
   });
+
+  /// TRIP END (owner 2026-12-10): where the trip really finished, from the
+  /// server's optional `endLocation {lat, lng, address?}` (an ended-early
+  /// trip stops short of [destination]); null when the server sent none.
+  final ReservationPlace? endPlace;
 
   /// v0.18.152 (contract.json#bookLater.liveFixes.driverShown): the
   /// server's `TripProjection.driverAssigned` — a list driver holds this
@@ -487,6 +493,7 @@ class Reservation {
     String? timeZone,
     List<ReservationPlace>? stops,
     bool? assignedByServer,
+    ReservationPlace? endPlace,
   }) {
     return Reservation(
       reservationId: reservationId,
@@ -520,6 +527,7 @@ class Reservation {
       timeZone: timeZone ?? this.timeZone,
       stops: stops ?? this.stops,
       assignedByServer: assignedByServer ?? this.assignedByServer,
+      endPlace: endPlace ?? this.endPlace,
       // BQ-M22: the server's preview holds for this pickup time, price and
       // state only; a copy that changes one of them waits for the next read.
       cancelPreview:
@@ -565,7 +573,24 @@ class Reservation {
     if (timeZone != null) 'timeZone': timeZone,
     if (stops.isNotEmpty) 'stops': [for (final stop in stops) stop.toJson()],
     if (assignedByServer) 'driverAssigned': true,
+    if (endPlace != null) 'endPlace': endPlace!.toJson(),
   };
+
+  /// A stored [endPlace]: the label may be empty (no address, a point).
+  static ReservationPlace? _endPlace(Object? raw) {
+    if (raw is! Map) return null;
+    final lat = raw['lat'];
+    final lng = raw['lng'];
+    final label = raw['label'];
+    if (lat is! num && lng is! num && (label is! String || label.isEmpty)) {
+      return null;
+    }
+    return ReservationPlace(
+      label: label is String ? label : '',
+      lat: lat is num ? lat.toDouble() : null,
+      lng: lng is num ? lng.toDouble() : null,
+    );
+  }
 
   static Reservation? tryParse(dynamic raw) {
     if (raw is! Map) return null;
@@ -628,6 +653,7 @@ class Reservation {
         paymentFailed: map['paymentFailed'] == true,
         timeZone: map['timeZone'] as String?,
         assignedByServer: map['driverAssigned'] == true,
+        endPlace: _endPlace(map['endPlace']),
         stops: [
           if (map['stops'] case final List stops)
             ...stops

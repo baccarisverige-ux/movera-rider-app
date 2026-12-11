@@ -169,6 +169,15 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
   double _driverHeadingFrom = 0;
   double _driverHeadingTo = 0;
 
+  /// Owner 2026-12-10 (map cars): between two fixes the car drives the
+  /// stored route line (legRoute) from where it is drawn to the new fix
+  /// projected on it, corners rounded, heading along the road; null when
+  /// no line is known or the fix is off it (then a straight ease, as before).
+  ({CarPath road, MeterFrame frame, double to})? _driverRoad;
+
+  /// A fix this far from the route line is not on it.
+  static const double _driverOffRouteMeters = 40;
+
   // M-08: last point the camera was fit to, so a fix that hasn't moved the
   // driver meaningfully doesn't re-trigger animateCamera every paint.
   /// Rider job 3: the framing last flown (driver point, leg, framed sheet);
@@ -382,10 +391,15 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
       _driverHeadingTo = heading;
       return;
     }
-    _driverAnimFrom = _currentDriverPosition() ?? previousTo;
-    _driverAnimTo = next;
+    final from = _currentDriverPosition() ?? previousTo;
     _driverHeadingFrom = _currentDriverHeading();
-    _driverHeadingTo = _bearingDegrees(previousTo, next) ?? _driverHeadingFrom;
+    _driverRoad = _roadBetween(from, next);
+    _driverAnimFrom = from;
+    _driverAnimTo = next;
+    final road = _driverRoad;
+    _driverHeadingTo = road != null
+        ? road.road.at(road.to).heading
+        : _bearingDegrees(previousTo, next) ?? _driverHeadingFrom;
     _driverAnim
       ..stop()
       ..duration = driverEaseDuration(
@@ -394,11 +408,38 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
       ..forward(from: 0);
   }
 
+  /// The stored route line from [from] to the fix [next] projected on it,
+  /// or null (no line, or the fix is off it).
+  ({CarPath road, MeterFrame frame, double to})? _roadBetween(
+    LatLng from,
+    LatLng next,
+  ) {
+    final line = _storedLine(GeoPoint(from.latitude, from.longitude));
+    if (line == null || line.length < 2) return null;
+    final frame = MeterFrame(GeoPoint(from.latitude, from.longitude));
+    final road = CarPath([
+      frame.toMeters(GeoPoint(from.latitude, from.longitude)),
+      for (final p in line) frame.toMeters(GeoPoint(p.latitude, p.longitude)),
+    ]);
+    final fix = frame.toMeters(GeoPoint(next.latitude, next.longitude));
+    final to = road.project(fix);
+    if ((road.at(to).point - fix).length > _driverOffRouteMeters) return null;
+    if (to <= 0.5) return null;
+    return (road: road, frame: frame, to: to);
+  }
+
   LatLng? _currentDriverPosition() {
     final from = _driverAnimFrom;
     final to = _driverAnimTo;
     if (from == null || to == null) return to;
     final t = _driverAnim.value;
+    final road = _driverRoad;
+    if (road != null) {
+      // Along the road: slower through the turns, steady on straights.
+      final s = road.road.distanceAtTimeFraction(0, road.to, t);
+      final p = road.frame.toGeo(road.road.at(s).point);
+      return LatLng(p.latitude, p.longitude);
+    }
     return LatLng(
       from.latitude + (to.latitude - from.latitude) * t,
       from.longitude + (to.longitude - from.longitude) * t,
@@ -407,6 +448,11 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
 
   double _currentDriverHeading() {
     if (_driverAnimFrom == null) return _driverHeadingTo;
+    final road = _driverRoad;
+    if (road != null) {
+      final s = road.road.distanceAtTimeFraction(0, road.to, _driverAnim.value);
+      return road.road.at(s).heading;
+    }
     return lerpHeading(_driverHeadingFrom, _driverHeadingTo, _driverAnim.value);
   }
 

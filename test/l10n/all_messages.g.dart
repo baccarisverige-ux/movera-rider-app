@@ -1159,6 +1159,10 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'bookingCancelCosts': l.bookingCancelCosts('<min>', '<fee>'),
   'scheduleForLaterChip': l.scheduleForLaterChip,
   'bookedDriverOnTheWay': l.bookedDriverOnTheWay,
+  'rideCardGetHelp': l.rideCardGetHelp,
+  'rideCardFinishedAt': l.rideCardFinishedAt('<place>'),
+  'rideCardExpand': l.rideCardExpand,
+  'rideCardCollapse': l.rideCardCollapse,
   'findingDriver': l.findingDriver,
   'findingYourAddress': l.findingYourAddress,
   'destinationLabel': l.destinationLabel('<address>'),
@@ -1419,6 +1423,19 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rideSeatsSpoken': l.rideSeatsSpoken(37),
   'rideTimeFinding': l.rideTimeFinding,
   'busyCategoryPill': l.busyCategoryPill,
+  'topBarPickupIn': l.topBarPickupIn(37),
+  'topBarDropoffArriveIn': l.topBarDropoffArriveIn(37),
+  'topBarPickupAt': l.topBarPickupAt('<time>'),
+  'topBarPickup': l.topBarPickup,
+  'topBarDropoff': l.topBarDropoff,
+  'rideRowArrivalAndMinutes': l.rideRowArrivalAndMinutes('<arrival>', 37),
+  'rideMoreOptions': l.rideMoreOptions,
+  'rideSortDelivery': l.rideSortDelivery,
+  'rideSortRecommended': l.rideSortRecommended,
+  'rideSortFastest': l.rideSortFastest,
+  'payInCarSubline': l.payInCarSubline,
+  'rideProfilePersonal': l.rideProfilePersonal,
+  'rideProfileBusiness': l.rideProfileBusiness,
   'rcYes': l.rcYes,
   'rcNo': l.rcNo,
   'rcNotSure': l.rcNotSure,
@@ -2002,6 +2019,19 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'supportTopicAccount': l.supportTopicAccount,
   'supportTopicSafety': l.supportTopicSafety,
   'supportTopicOther': l.supportTopicOther,
+  'rideHelpWhatAbout': l.rideHelpWhatAbout,
+  'rideHelpPricePayment': l.rideHelpPricePayment,
+  'rideHelpDriverCar': l.rideHelpDriverCar,
+  'rideHelpMessage': l.rideHelpMessage,
+  'rideHelpLineType': l.rideHelpLineType('<value>'),
+  'rideHelpLineWhen': l.rideHelpLineWhen('<value>'),
+  'rideHelpLineFrom': l.rideHelpLineFrom('<value>'),
+  'rideHelpLineTo': l.rideHelpLineTo('<value>'),
+  'rideHelpLinePrice': l.rideHelpLinePrice('<value>'),
+  'rideHelpLinePayment': l.rideHelpLinePayment('<value>'),
+  'rideHelpSend': l.rideHelpSend,
+  'rideHelpSent': l.rideHelpSent,
+  'rideHelpOpenMessages': l.rideHelpOpenMessages,
   'walletHistoryTitle': l.walletHistoryTitle,
   'walletHistoryEmpty': l.walletHistoryEmpty,
   'walletHistoryEmptyBody': l.walletHistoryEmptyBody,
@@ -2038,6 +2068,9 @@ Map<String, String> allMessagesWithOne(AppLocalizations l) => {
   'driverTripsCompleted': l.driverTripsCompleted(1),
   'tripSharingStarted': l.tripSharingStarted(1),
   'rideSeatsSpoken': l.rideSeatsSpoken(1),
+  'topBarPickupIn': l.topBarPickupIn(1),
+  'topBarDropoffArriveIn': l.topBarDropoffArriveIn(1),
+  'rideRowArrivalAndMinutes': l.rideRowArrivalAndMinutes('<arrival>', 1),
   'safetyContactsCount': l.safetyContactsCount(1),
   'homeRideCount': l.homeRideCount(1),
 };
@@ -2208,6 +2241,7 @@ const messagePlaceholders = <String, List<String>>{
   'resErrChangeTooLate': [],
   'bookingFreeRule': ['time'],
   'bookingCancelCosts': ['min', 'fee'],
+  'rideCardFinishedAt': ['place'],
   'destinationLabel': ['address'],
   'stopNumber': ['number'],
   'routeSetFavourite': ['place'],
@@ -2256,6 +2290,10 @@ const messagePlaceholders = <String, List<String>>{
   'g7MaxStopsShown': ['max'],
   'pickupSpotApproximate': ['name'],
   'rideSeatsSpoken': [],
+  'topBarPickupIn': [],
+  'topBarDropoffArriveIn': [],
+  'topBarPickupAt': ['time'],
+  'rideRowArrivalAndMinutes': ['arrival'],
   'rcReasonFromPlace': ['place'],
   'rcHeaderCapsWith': ['heading'],
   'rcRecordingClock': ['clock'],
@@ -2305,6 +2343,12 @@ const messagePlaceholders = <String, List<String>>{
   'supportPriceCancelled': ['price'],
   'supportPriceCancelledExtra': ['price', 'extra'],
   'supportAgentLine': ['name'],
+  'rideHelpLineType': ['value'],
+  'rideHelpLineWhen': ['value'],
+  'rideHelpLineFrom': ['value'],
+  'rideHelpLineTo': ['value'],
+  'rideHelpLinePrice': ['value'],
+  'rideHelpLinePayment': ['value'],
 };
 
 /// The count placeholders (rendered as 37) of each message, by key.
@@ -2326,6 +2370,9 @@ const messageCounts = <String, List<String>>{
   'driverTripsCompleted': ['count'],
   'tripSharingStarted': ['count'],
   'rideSeatsSpoken': ['count'],
+  'topBarPickupIn': ['minutes'],
+  'topBarDropoffArriveIn': ['minutes'],
+  'rideRowArrivalAndMinutes': ['minutes'],
   'safetyContactsCount': ['count'],
   'homeRideCount': ['count'],
 };
@@ -4643,6 +4690,14 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get bookedDriverOnTheWay => '';
   @override
+  String get rideCardGetHelp => '';
+  @override
+  String rideCardFinishedAt(String place) => '';
+  @override
+  String get rideCardExpand => '';
+  @override
+  String get rideCardCollapse => '';
+  @override
   String get findingDriver => '';
   @override
   String get findingYourAddress => '';
@@ -5162,6 +5217,32 @@ class _Exhaustive implements AppLocalizations {
   String get rideTimeFinding => '';
   @override
   String get busyCategoryPill => '';
+  @override
+  String topBarPickupIn(int minutes) => '';
+  @override
+  String topBarDropoffArriveIn(int minutes) => '';
+  @override
+  String topBarPickupAt(String time) => '';
+  @override
+  String get topBarPickup => '';
+  @override
+  String get topBarDropoff => '';
+  @override
+  String rideRowArrivalAndMinutes(String arrival, int minutes) => '';
+  @override
+  String get rideMoreOptions => '';
+  @override
+  String get rideSortDelivery => '';
+  @override
+  String get rideSortRecommended => '';
+  @override
+  String get rideSortFastest => '';
+  @override
+  String get payInCarSubline => '';
+  @override
+  String get rideProfilePersonal => '';
+  @override
+  String get rideProfileBusiness => '';
   @override
   String get rcYes => '';
   @override
@@ -6328,6 +6409,32 @@ class _Exhaustive implements AppLocalizations {
   String get supportTopicSafety => '';
   @override
   String get supportTopicOther => '';
+  @override
+  String get rideHelpWhatAbout => '';
+  @override
+  String get rideHelpPricePayment => '';
+  @override
+  String get rideHelpDriverCar => '';
+  @override
+  String get rideHelpMessage => '';
+  @override
+  String rideHelpLineType(String value) => '';
+  @override
+  String rideHelpLineWhen(String value) => '';
+  @override
+  String rideHelpLineFrom(String value) => '';
+  @override
+  String rideHelpLineTo(String value) => '';
+  @override
+  String rideHelpLinePrice(String value) => '';
+  @override
+  String rideHelpLinePayment(String value) => '';
+  @override
+  String get rideHelpSend => '';
+  @override
+  String get rideHelpSent => '';
+  @override
+  String get rideHelpOpenMessages => '';
   @override
   String get walletHistoryTitle => '';
   @override

@@ -4,6 +4,9 @@ import 'package:movera_rider/core/maps/marker_store.dart';
 import 'package:movera_rider/shared/widgets/movera_map_markers.dart';
 
 void main() {
+  // The car picture comes from the asset bundle (owner 2026-12-10).
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('MarkerStore ignores sub-threshold GPS and heading jitter', () {
     final store = MarkerStore(minimumMoveMeters: 5, minimumHeadingDegrees: 5);
     const start = GeoPoint(59.329300, 18.068600);

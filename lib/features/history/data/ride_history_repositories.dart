@@ -88,6 +88,21 @@ class ApiRideHistoryRepository
     return cancellation is Map ? cancellation['at'] : null;
   }
 
+  /// TRIP END (owner 2026-12-10): the server's optional `endLocation
+  /// {lat, lng, address?}`, where the trip really finished.
+  static ReservationPlace? _endLocation(Object? raw) {
+    if (raw is! Map) return null;
+    final lat = raw['lat'];
+    final lng = raw['lng'];
+    if (lat is! num || lng is! num) return null;
+    final address = raw['address'];
+    return ReservationPlace(
+      label: address is String ? address.trim() : '',
+      lat: lat.toDouble(),
+      lng: lng.toDouble(),
+    );
+  }
+
   Reservation? _record(Map<String, dynamic> trip) {
     // v0.18.205 guest booking R6: memory only.
     GuestNames.instance.readTrip(trip);
@@ -128,6 +143,7 @@ class ApiRideHistoryRepository
       cancellationFee: RideProjection.cancellationFee(trip),
       noShowReversed: reversal.reversed,
       refundedToWallet: reversal.refunded,
+      endPlace: _endLocation(trip['endLocation']),
     );
   }
 }

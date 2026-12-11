@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/core/web/rider_map_bridge.dart';
@@ -26,6 +27,7 @@ class HomeMapLayer extends StatefulWidget {
     required this.onCameraMove,
     required this.onMapCreated,
     this.onMapResumed,
+    this.cars,
     this.birthCamera,
   });
 
@@ -39,6 +41,10 @@ class HomeMapLayer extends StatefulWidget {
 
   /// G25: the map kept while parked is shown again (native only).
   final void Function(GoogleMapController)? onMapResumed;
+
+  /// Owner 2026-12-10 (map cars): the free cars nearby, drawn with the
+  /// location's own markers. Null: none.
+  final ValueListenable<Set<Marker>>? cars;
 
   /// Owner decision "Home map start" (2026-11-07): read each time a new map
   /// is made (the first one, and again after being parked), so the map is
@@ -92,6 +98,16 @@ class HomeMapLayerState extends State<HomeMapLayer> {
     super.initState();
     widget.location.addListener(_onChange);
     widget.parked.addListener(_onParkedChange);
+    widget.cars?.addListener(_onChange);
+  }
+
+  Set<Marker>? _carMarkers;
+
+  /// The location's markers with the free cars.
+  Set<Marker> _allMarkers() {
+    final cars = widget.cars?.value;
+    if (cars == null || cars.isEmpty) return widget.location.markers;
+    return {...widget.location.markers, ...cars};
   }
 
   bool get _hasLiveMap => _cached != null && _parked == false;
@@ -127,6 +143,10 @@ class HomeMapLayerState extends State<HomeMapLayer> {
     if (oldWidget.parked != widget.parked) {
       oldWidget.parked.removeListener(_onParkedChange);
       widget.parked.addListener(_onParkedChange);
+    }
+    if (oldWidget.cars != widget.cars) {
+      oldWidget.cars?.removeListener(_onChange);
+      widget.cars?.addListener(_onChange);
     }
   }
 
@@ -211,6 +231,7 @@ class HomeMapLayerState extends State<HomeMapLayer> {
     _redrawTimer?.cancel();
     widget.location.removeListener(_onChange);
     widget.parked.removeListener(_onParkedChange);
+    widget.cars?.removeListener(_onChange);
     super.dispose();
   }
 
@@ -239,6 +260,7 @@ class HomeMapLayerState extends State<HomeMapLayer> {
     if (_cached != null &&
         _parked == false &&
         identical(_markers, widget.location.markers) &&
+        identical(_carMarkers, widget.cars?.value) &&
         identical(_circles, widget.location.locationCircles) &&
         identical(_polygons, widget.location.locationDirection) &&
         _padding == widget.padding) {
@@ -252,13 +274,14 @@ class HomeMapLayerState extends State<HomeMapLayer> {
     }
     _parked = false;
     _markers = widget.location.markers;
+    _carMarkers = widget.cars?.value;
     _circles = widget.location.locationCircles;
     _polygons = widget.location.locationDirection;
     _padding = widget.padding;
     _cached = CustomGoogleMap(
       key: const ValueKey('home-map'),
       initialPosition: _bornWith,
-      markers: widget.location.markers,
+      markers: _allMarkers(),
       circles: widget.location.locationCircles,
       polygons: widget.location.locationDirection,
       padding: widget.padding,
