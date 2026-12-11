@@ -303,6 +303,35 @@ extension _SelectRideQuotes on _SelectRideState {
 
   /// The nearby cars as map markers, under the route's pins.
   Set<Marker> _nearbyCarMarkers() {
+    // Owner 2026-12-10 (map cars): the top-view car, flat on the map,
+    // nose along its heading, fading in and out.
+    final top = _carTopIcon;
+    if (top != null) {
+      return {
+        for (final car in _nearby.frames())
+          () {
+            // On the web the map ignores rotation: the car comes turned.
+            final look = MoveraVehicleMarker.look(
+              top,
+              car.heading ?? 0,
+              onReady: () {
+                if (mounted) _carTick.value++;
+              },
+            );
+            return Marker(
+              markerId: MarkerId('nearby-car-${car.key}'),
+              position: LatLng(car.latitude, car.longitude),
+              icon: look.icon ?? top,
+              rotation: look.rotation,
+              flat: true,
+              alpha: car.alpha,
+              anchor: const Offset(0.5, 0.5),
+              zIndexInt: 1,
+              consumeTapEvents: true,
+            );
+          }(),
+      };
+    }
     final icons = _carIcons;
     if (icons == null) return const <Marker>{};
     return {

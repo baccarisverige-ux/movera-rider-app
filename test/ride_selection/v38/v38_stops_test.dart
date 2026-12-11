@@ -29,30 +29,52 @@ void main() {
     for (final promo in [false, true]) {
       final tag = '$name ${promo ? 'with' : 'without'} promo';
 
-      testWidgets('LOW $tag: chosen card fully inside, 12 pt above the '
-          'footer, green frame not cut, no badges, description shown', (
-        t,
-      ) async {
+      testWidgets('LOW $tag: chosen card fully inside, its frame on the pay '
+          'row, not covered, no badge line, description hidden', (t) async {
         await open(t, size, top, bottom, promo);
         await v38JumpTo(t, 'full');
         final fullHeight = t.getSize(v38Card('economy').first).height;
         await v38JumpTo(t, 'low');
         final card = find.descendant(
-          of: find.byKey(kLow),
+          of: v38ListTile('economy'),
           matching: v38Card('economy'),
         );
         expect(card, findsOneWidget);
         final r = t.getRect(card);
-        final footerTop = t.getRect(find.byKey(kFooter)).top;
         // The visible handle row is 22 pt; the 44 pt hit area overlaps the
         // card's top padding on purpose (owner option a).
         final handleRowBottom = size.height - v38SheetPixels(t) + v38HandleRow;
-        expect(r.bottom + 12, closeTo(footerTop, 0.5), reason: '12 pt gap');
+        // Owner after TestFlight 92 (sheet_close_pins_selected_on_pay_line):
+        // the card's frame sits directly on the pay row, no gap and no line
+        // (was 15, and 12 before that, above the footer's top). The 8 pt it
+        // shares with the footer is the footer's strip, transparent at LOW.
+        final payTop = t.getRect(find.byKey(kPay)).top;
+        expect(r.bottom, closeTo(payTop, 0.5), reason: 'frame on the pay row');
+        expect(v38FooterTopAlpha(t), 0, reason: 'nothing opaque over it');
+        expect(find.byKey(kBook).hitTestable(), findsOneWidget);
+        expect(
+          t.getRect(find.byKey(kBook)).bottom,
+          lessThanOrEqualTo(size.height),
+        );
         expect(
           r.top,
           greaterThanOrEqualTo(handleRowBottom - 0.5),
           reason: 'frame top under the 22 pt handle row, not cut',
         );
+        // Exact-v2 mockup: the "Choose a ride" title block sits between the
+        // handle row and the card. Owner after TestFlight 92: the badge is
+        // the chosen frame's last line, inside the frame (was on its edge).
+        // Owner 2026-12-10: the badge line shows at FULL only (none at LOW,
+        // was shown).
+        final title = t.getRect(
+          find.byKey(const ValueKey('select-ride-small-title')),
+        );
+        expect(r.top, greaterThanOrEqualTo(title.bottom - 0.5));
+        final badge = find.descendant(
+          of: v38ListTile('economy'),
+          matching: find.byKey(const ValueKey('select-ride-badge-economy')),
+        );
+        expect(v38ShownCount(badge), 0, reason: 'no badge line at LOW');
         expect(
           t.getRect(v38HandleBar.first).bottom,
           lessThanOrEqualTo(r.top + 0.5),
@@ -65,16 +87,18 @@ void main() {
         // badge row).
         expect(r.height, greaterThan(44));
         expect(r.height, lessThanOrEqualTo(fullHeight + 0.5));
-        expect(v38ShownCount(v38AnyTag), 0, reason: 'no badges at LOW');
+        expect(v38ShownCount(v38AnyTag), 0, reason: 'no grey tags at LOW');
+        // Exact-v2 mockup (owner after TestFlight 92): the chosen ride's
+        // description is hidden at LOW (was shown); it grows in towards FULL.
         expect(
           v38ShownCount(
             find.descendant(
-              of: find.byKey(kLow),
+              of: v38ListTile('economy'),
               matching: find.byKey(const ValueKey('select-ride-note-economy')),
             ),
           ),
-          1,
-          reason: 'description at LOW',
+          0,
+          reason: 'no description on the chosen card at LOW',
         );
         await v38Close(t);
       });
@@ -88,6 +112,14 @@ void main() {
         expect(t.getRect(v38Card(ids[1]).first), v38Inside(v38Viewport(t)));
         expect(t.getRect(v38Card(ids[0]).first), v38Inside(v38Viewport(t)));
         expect(v38ShownCount(v38AnyTag), 0, reason: 'no badges at MIDDLE');
+        // Owner 2026-12-10: the chosen ride's badge line only at FULL.
+        expect(
+          v38ShownCount(
+            find.byKey(const ValueKey('select-ride-badge-economy')),
+          ),
+          0,
+          reason: 'no badge line at MIDDLE',
+        );
         expect(
           v38ShownCount(find.byKey(ValueKey('select-ride-note-${ids[1]}'))),
           greaterThanOrEqualTo(1),
@@ -110,15 +142,22 @@ void main() {
         final sheet = v38Sheet(t);
         expect(v38SheetPixels(t), closeTo(sheet.maxChildSize * size.height, 1));
         final handle = t.getRect(find.byKey(kHandle));
+        // Exact-v2 mockup (owner after TestFlight 92): fully up, the sheet's
+        // top is 4 pt above the safe area's top (was under the status bar,
+        // 108 pt lower).
         expect(
           handle.top,
-          greaterThanOrEqualTo(top - 0.5),
-          reason: 'sheet top under the status bar',
+          closeTo(top - 4, 0.5),
+          reason: 'sheet top 4 pt above the safe area',
         );
+        // CHOOSE-RIDE-REDESIGN 4 (deliberate): the chosen ride's badge
+        // (was the grey tag row at FULL).
         expect(
-          v38ShownCount(find.byKey(const ValueKey('select-ride-tag-economy'))),
+          v38ShownCount(
+            find.byKey(const ValueKey('select-ride-badge-economy')),
+          ),
           1,
-          reason: 'badges at FULL',
+          reason: 'badge at FULL',
         );
         final ids = v38CardIds(t);
         final heights = [
@@ -132,7 +171,10 @@ void main() {
         // Cards without a badge are exactly the minimum, never shorter.
         final noBadge = [
           for (final id in ids.skip(1))
-            if (find.byKey(ValueKey('select-ride-tag-$id')).evaluate().isEmpty)
+            if (find
+                .byKey(ValueKey('select-ride-badge-$id'))
+                .evaluate()
+                .isEmpty)
               t.getSize(v38Card(id).first).height,
         ];
         for (final h in noBadge) {

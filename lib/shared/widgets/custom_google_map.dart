@@ -209,7 +209,12 @@ class _CustomGoogleMapState extends State<CustomGoogleMap> {
     return controller == null ? null : mapViewOf(controller);
   }
 
-  bool get _tiltsWithZoom => widget.tiltWithZoom;
+  bool get _tiltsWithZoom => !riderMapsFlat && widget.tiltWithZoom;
+
+  /// Owner 2026-12-10 ([riderMapsFlat]): no map tilts by hand or shows 3D
+  /// buildings, whatever the screen asks for.
+  bool get _tiltGestures => !riderMapsFlat && widget.tiltGesturesEnabled;
+  bool get _buildings => !riderMapsFlat && widget.buildingsEnabled;
 
   void _syncView() {
     final controller = _mapController;
@@ -225,7 +230,7 @@ class _CustomGoogleMapState extends State<CustomGoogleMap> {
         scroll: widget.scrollGesturesEnabled,
         zoom: widget.zoomGesturesEnabled,
         rotate: widget.rotateGesturesEnabled,
-        tilt: widget.tiltGesturesEnabled,
+        tilt: _tiltGestures,
       );
       RiderMapBridge.tiltFollowsZoom(id, _tiltsWithZoom);
     }
@@ -350,6 +355,12 @@ class _CustomGoogleMapState extends State<CustomGoogleMap> {
     if (controller == null || view == null || pose == null) return;
     if (view.movedByHandAt == null || view.easing) return;
     _syncTiltSupport(view);
+    if (riderMapsFlat) {
+      // A flat map that somehow leans (a pose from before the rule) lies
+      // back down to the top view.
+      if (pose.tilt.abs() >= 1) unawaited(easeTiltTo(controller, 0));
+      return;
+    }
     if (!view.tiltWithZoom || !view.supportsTilt) return;
     final tilt = view.tiltFor(pose.zoom);
     if ((tilt - pose.tilt).abs() < 1) return;
@@ -412,7 +423,13 @@ class _CustomGoogleMapState extends State<CustomGoogleMap> {
     // The map opens with the tilt of its zoom, so the first frame is
     // already the pose the camera keeps (no tilt correction afterwards).
     final requested = widget.initialPosition ?? _defaultPosition;
-    final initial = _tiltsWithZoom && (!kIsWeb || hasMapId)
+    final initial = riderMapsFlat
+        ? CameraPosition(
+            target: requested.target,
+            zoom: requested.zoom,
+            bearing: requested.bearing,
+          )
+        : _tiltsWithZoom && (!kIsWeb || hasMapId)
         ? withZoomTilt(requested)
         : requested;
     final map = GoogleMap(
@@ -431,11 +448,11 @@ class _CustomGoogleMapState extends State<CustomGoogleMap> {
       // cloud Map ID is the only styling on every map.
       trafficEnabled: false,
       minMaxZoomPreference: kMapZoomPreference,
-      buildingsEnabled: widget.buildingsEnabled,
+      buildingsEnabled: _buildings,
       indoorViewEnabled: widget.indoorViewEnabled,
       scrollGesturesEnabled: widget.scrollGesturesEnabled,
       zoomGesturesEnabled: widget.zoomGesturesEnabled,
-      tiltGesturesEnabled: widget.tiltGesturesEnabled,
+      tiltGesturesEnabled: _tiltGestures,
       rotateGesturesEnabled: widget.rotateGesturesEnabled,
       mapType: widget.mapType,
       padding: widget.padding,

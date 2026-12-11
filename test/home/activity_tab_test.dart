@@ -101,15 +101,21 @@ void main() {
       [for (final x in e) x.label],
       ['Home', 'Payment', 'Activity', 'Account'],
     );
-    // Owner 2026-12-09: Payment uses the tab-only 1.07x wallet pictures.
-    expect(e[1].iconAsset, AppAssets.solarWalletTab);
-    expect(e[1].selectedIconAsset, AppAssets.solarWalletTabSelected);
-    expect(e[2].iconAsset, AppAssets.solarActivity);
-    expect(e[2].selectedIconAsset, AppAssets.solarActivitySelected);
+    // TAB-BAR-ICONS (owner approved 2026-12-10, v8): thin outlines, the
+    // selected tab filled blue (coloured pictures on both bars).
+    expect(e[0].iconAsset, AppAssets.navHomeOutline);
+    expect(e[0].selectedIconAsset, AppAssets.navHomeFilled);
+    expect(e[1].iconAsset, AppAssets.navCardOutline);
+    expect(e[1].selectedIconAsset, AppAssets.navCardFilled);
+    expect(e[2].iconAsset, AppAssets.navActivityClock);
+    expect(e[2].selectedIconAsset, AppAssets.navActivityClockFilled);
     expect(e[2].selects, isTrue);
-    expect(e[2].tintIcon, isTrue);
-    expect(e[3].iconAsset, AppAssets.navAccountBlue);
-    expect(e[3].tintIcon, isFalse);
+    expect(e[3].iconAsset, AppAssets.navAccountOutline);
+    expect(e[3].selectedIconAsset, AppAssets.navAccountFilled);
+    for (final x in e) {
+      expect(x.tintIcon, isTrue, reason: x.label);
+      expect(x.selectedIconInColor, isTrue, reason: x.label);
+    }
     expect(inBar('Schedule'), findsNothing);
     await done(t);
   });
@@ -177,7 +183,10 @@ void main() {
         await frames(t, 40);
       }
       final all = find.byWidgetPredicate(
-        (w) => w is AppIconAsset && w.asset == AppAssets.navAccountBlue,
+        (w) =>
+            w is AppIconAsset &&
+            (w.asset == AppAssets.navAccountOutline ||
+                w.asset == AppAssets.navAccountFilled),
         skipOffstage: false,
       );
       final inside = find.descendant(

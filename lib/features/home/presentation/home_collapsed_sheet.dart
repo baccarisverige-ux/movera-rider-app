@@ -532,7 +532,11 @@ extension _HomeDownStop on _HomeState {
       // ignore: invalid_use_of_protected_member
       setState(() => _downContentPx = end);
       _reseatLowFrom(oldLow);
+      return;
     }
+    // The down stop read the same again: it is settled, so Home can now
+    // make its one move to LOW (owner 2026-12-10, [Home.opensAtLow]).
+    _openAtLowOnce();
   }
 }
 

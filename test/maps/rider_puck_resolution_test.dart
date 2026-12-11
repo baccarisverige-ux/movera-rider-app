@@ -29,7 +29,10 @@ void main() {
 
   test('the car and the route pins are painted at 3x too', () async {
     final car = await decode(await MoveraVehicleMarker.createIcon());
-    expect(car.width, (48 * 0.65 * 3).round());
+    // Owner 2026-12-10 (map cars): the top-view car, 22 x 44 pt in a
+    // 52 pt square (so it turns without being cut), at 3x.
+    expect(car.width, (MoveraVehicleMarker.topBox * 3).round());
+    expect(car.height, (MoveraVehicleMarker.topBox * 3).round());
     final pin = await decode(
       await RouteEndpointMarker.createIcon(pickup: true),
     );

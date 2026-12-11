@@ -136,21 +136,36 @@ void main() {
     // RIDER-CHOOSE-RIDE-V38 (Fable): + rideTimeFinding, rideSeatsSpoken.
     // ACTIVITY-TAB (owner 2026-12-08): + navActivityTab (+ @navScheduleTab
     // note "unused since ACTIVITY-TAB, kept by Rule 21").
+    // CHOOSE-RIDE-REDESIGN R-4 (job 1): + topBarPickupIn, topBarDropoffArriveIn,
+    // topBarPickupAt, topBarPickup, topBarDropoff, rideRowArrivalAndMinutes,
+    // payInCarSubline, rideProfilePersonal, rideProfileBusiness (ride area);
+    // en dropoffAround "Dropoff" -> "Drop-off".
+    // Exact-v2 mockup (owner after TestFlight 92): + rideMoreOptions (ride
+    // area; en 2727 -> 2729 with its @ note, fr and sv 2020 -> 2021).
+    // Owner 2026-12-10 (high top, sort chips): + rideSortRecommended,
+    // rideSortDelivery, rideSortFastest (ride area; en 2729 -> 2735 with
+    // their @ notes, fr and sv 2021 -> 2024).
+    // RIDES-EXPAND mockup (owner 2026-12-10): + 13 rideHelp* (support area)
+    // and rideCardGetHelp, rideCardExpand, rideCardCollapse (reservations
+    // area); en 2735 -> 2767 with their @ notes, fr and sv 2024 -> 2040.
+    // TRIP END (owner 2026-12-10): + rideCardFinishedAt (reservations
+    // area; en 2767 -> 2769 with its @ note, fr and sv 2040 -> 2041).
     // Lane B job 1 (v0.18.209 Movera credit): + the movera_credit area
     // (receiptFullPrice, receiptMoveraDiscount, receiptPaidInCar,
     // receiptMoveraNote).
+    // (Merged with main d70ecd5: en 2769 -> 2777, fr and sv 2041 -> 2045.)
     const before = {
       'en': (
-        'ae0ccd39838fb1b8b1ef4dd5d07857c9bb2b7680e9cb1f055ccfc5528b94d99e',
-        2717,
+        '184a23eeed32446ccb3be1e7bfa5dfbebbffcf04a1c008caf0283becc7f7784b',
+        2777,
       ),
       'fr': (
-        '92e56f487e94138f23924b42401a9b1f6d1179deeb1f045cacb320ca6deb8f07',
-        2015,
+        '146eca10da0fa821a4dcdd21e100b7809bdd6344bdd15b8fe4210e33e026d2f3',
+        2045,
       ),
       'sv': (
-        'dfa98df26e85bd69e270b56be5d1c3d0bbc240e0c357c27395958f067f32b5ec',
-        2015,
+        '6727b4c2e9f94c1cecb036feccb612ad995705a720b19f29d3c3577aecafa9d8',
+        2045,
       ),
     };
     for (final lang in _langs) {

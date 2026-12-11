@@ -64,6 +64,44 @@ extension _HomeRouteFlow on _HomeState {
         }
       });
 
+  /// RIDES-EXPAND (owner approved 2026-12-10): Rebook on a past ride in
+  /// Activity > Rides. Home shows again, then Choose a ride opens with that
+  /// ride's pickup and drop-off as a new ride now. A ride without saved
+  /// points starts the usual Where to? flow.
+  void _rebookFromActivity(Reservation ride) {
+    _selectTab(HomeTabs.home);
+    unawaited(() async {
+      await Future<void>.delayed(HomeTabLayer.fade);
+      if (!mounted) return;
+      await _homeUncovered();
+      if (!mounted) return;
+      final from = ride.pickup;
+      final to = ride.destination;
+      if (from.lat == null ||
+          from.lng == null ||
+          to.lat == null ||
+          to.lng == null ||
+          from.label.trim().isEmpty ||
+          to.label.trim().isEmpty) {
+        await _handleDestinationTap();
+        return;
+      }
+      await _runRouteFlow(
+        () => _openCategoriesFromPicker(
+          pickup: from.label,
+          destination: to.label,
+          pickupPosition: LatLng(from.lat!, from.lng!),
+          pickupIsFallback: false,
+          destinationPosition: LatLng(to.lat!, to.lng!),
+          stops: const <String>[],
+          stopPoints: const <GeoPoint?>[],
+          scheduledAt: null,
+          scheduled: false,
+        ),
+      );
+    }());
+  }
+
   /// Long-press on Home / Work / a custom place: change its address.
   Future<void> _editSavedPlace(String target, {String? customType}) =>
       _showAddressPicker(target: target, customType: customType);

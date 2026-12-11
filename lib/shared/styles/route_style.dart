@@ -16,6 +16,14 @@ abstract final class RiderRouteStyle {
   /// The route colour at [t] (0 = pickup, 1 = destination).
   static Color at(double t) => Color.lerp(pickup, destination, t.clamp(0, 1))!;
 
+  /// CHOOSE-RIDE-REDESIGN R-5: the colour the line ends in on Choose your
+  /// ride only (every other map keeps [destination]).
+  static const Color chooseRideEnd = Color(0xFF111111);
+
+  /// Choose your ride's route colour at [t] (0 = pickup, 1 = its end).
+  static Color chooseRideAt(double t) =>
+      Color.lerp(pickup, chooseRideEnd, t.clamp(0, 1))!;
+
   /// v0.18.169 (contract.json#riderTripRouteLine): the Movera colours of
   /// the Finding driver trip line, never blue: the dark edge and the green
   /// line on it.

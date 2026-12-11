@@ -119,6 +119,10 @@ extension _SelectRideTileLines on _SelectRideState {
             name: item.name,
             detail: item.detail,
           );
+    // CHOOSE-RIDE-REDESIGN 5 (Rule D): pay in car shows the Personal
+    // switch, "Personal" / "Pay in car" / "With cash, card or digital
+    // wallet". Other methods (hidden at launch) keep their row.
+    if (method.brand == 'cash') return _payInCarRowC();
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(14),
@@ -177,6 +181,133 @@ extension _SelectRideTileLines on _SelectRideState {
               ),
               const SizedBox(width: 2),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// CHOOSE-RIDE-REDESIGN 5, pay row C: the profile switch (Personal only
+  /// at launch; Business behind `FeatureFlags.enableBusinessProfile`), a
+  /// small blue "Personal", "Pay in car" (16 pt w500 black) and the sub-line
+  /// (14 pt regular black). Tap keeps today's action (the pay sheet).
+  Widget _payInCarRowC() {
+    final l10n = context.l10n;
+    final r5 = _r5;
+    if (!r5.profileLoaded) {
+      r5.profileLoaded = true;
+      unawaited(
+        RideProfileChoice.load().then((business) {
+          if (!mounted || r5.business == business) return;
+          // ignore: invalid_use_of_protected_member
+          setState(() => r5.business = business);
+        }),
+      );
+    }
+    final showBusiness = AppScope.instance.flags.businessProfile;
+    final business = showBusiness && r5.business;
+    // Exact-v2 mockup: a card 63 tall, radius 13, the switch 12 in; "Pay
+    // in car" 17, the sub-line 15 grey. Owner (pay row C): light blue ONLY
+    // for Business; Personal is a very light grey card.
+    return AnimatedContainer(
+      key: const ValueKey('select-ride-pay-card'),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : RideProfileSwitch.glide,
+      // Owner (pay-row-options.png, option A "No card"): Personal is the
+      // row on white with one thin light line above it; Business keeps the
+      // light blue card.
+      decoration: business
+          ? BoxDecoration(
+              color: _v38PayTint,
+              borderRadius: BorderRadius.circular(13),
+            )
+          : const BoxDecoration(color: Colors.white),
+      // Drawn over the row (no layout): the footer keeps its 142 pt.
+      foregroundDecoration: business
+          ? null
+          : const BoxDecoration(
+              border: Border(top: BorderSide(color: _v38Divider)),
+            ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(13),
+        child: InkWell(
+          key: const ValueKey('select-ride-payment'),
+          // rider-u189: Set pickup changes the method of a booking under way.
+          onTap: _bookingInFlight ? null : _showPaymentPicker,
+          borderRadius: BorderRadius.circular(13),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 63),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  const SizedBox(width: 12),
+                  RideProfileSwitch(
+                    business: business,
+                    showBusiness: showBusiness,
+                    onChanged: (value) {
+                      // ignore: invalid_use_of_protected_member
+                      setState(() => r5.business = value);
+                      unawaited(RideProfileChoice.save(value));
+                    },
+                  ),
+                  const SizedBox(width: 6), // final-set-v2.png: texts at x 110
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          business
+                              ? l10n.rideProfileBusiness
+                              : l10n.rideProfilePersonal,
+                          key: const ValueKey('select-ride-pay-profile'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _v38RowText(
+                            10.5, // final-set-v2.png: 10.5 / 15.7 / 12.5
+                            weight: FontWeight.w500,
+                            color: _v38Blue,
+                            height: 1.2,
+                          ),
+                        ),
+                        Text(
+                          paymentNameFor('cash', l10n.payCash),
+                          key: const ValueKey('select-ride-pay-name'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _v38RowText(
+                            15.7,
+                            weight: FontWeight.w400,
+                            height: 1.2,
+                          ),
+                        ),
+                        Text(
+                          // Q4 owner wording (sv/fr to confirm).
+                          l10n.payInCarSubline,
+                          key: const ValueKey('select-ride-pay-subline'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _v38RowText(
+                            12.5,
+                            color: _v38Grey,
+                            height: 1.2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: _SelectRideState._ink,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 12),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -245,16 +376,16 @@ extension _SelectRideTileLines on _SelectRideState {
     return _RowTime.minutes(pickup, _arrivalFor(ride, pickupMinutes: pickup));
   }
 
-  /// The line under the ride name: plain grey "N min" (owner v38: "Time
-  /// color is bad put time first"), or the scheduled pickup time. The
-  /// clock is not on the row; screen readers hear plain words.
+  /// The line under the ride name: grey "12:39 · 6 min" (arrival clock ·
+  /// pickup minutes, CHOOSE-RIDE-REDESIGN 2), or the scheduled pickup
+  /// time; screen readers hear plain words.
   Widget _timeLine(_RideOption ride, _RowTime time) {
-    // RIDER-CHOOSE-RIDE-V38 step 2: the meta line's 14 pt grey.
-    final style = _text(
-      14,
-      color: _v38Grey,
+    // Exact-v2 mockup: line 2 is 16 pt Regular BLACK on a 22 pt line.
+    final style = _v38RideText(
+      16,
+      color: _v38Price,
       weight: FontWeight.w400,
-      height: 20 / 14,
+      height: _v38LineBox / 16,
     );
     final pickup = time.minutes;
     if (pickup == null) {
@@ -272,14 +403,72 @@ extension _SelectRideTileLines on _SelectRideState {
           ? l10n.etaPickupInMin('$pickup')
           : '${l10n.arriveBy(arrival)}, ${l10n.etaPickupInMin('$pickup')}',
       excludeSemantics: true,
-      child: Text(
-        l10n.durMin('$pickup'),
-        key: ValueKey('select-ride-minutes-${ride.id}'),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: style,
+      // CHOOSE-RIDE-REDESIGN 2: "12:39 · 6 min" = the arrival clock, then
+      // the minutes as their own text (the live ETA changes only it);
+      // "6 min" alone when the trip time is not known (never a made-up
+      // clock).
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final minutes = Text(
+            l10n.durMin('$pickup'),
+            key: ValueKey('select-ride-minutes-${ride.id}'),
+            maxLines: 1,
+            softWrap: false,
+            style: style,
+          );
+          final prefix = _clockPrefix(arrival, pickup);
+          // Narrow screens, large text: the clock goes first; the minutes
+          // then shrink, never cut and never past the row.
+          final fits =
+              prefix != null &&
+              _lineWidth('$prefix${l10n.durMin('$pickup')}', style) <=
+                  constraints.maxWidth;
+          return FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (fits)
+                  Text(
+                    prefix,
+                    key: ValueKey('select-ride-arrival-${ride.id}'),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: style,
+                  ),
+                minutes,
+              ],
+            ),
+          );
+        },
       ),
     );
+  }
+
+  /// The laid-out width of [text] at [style] on one line.
+  double _lineWidth(String text, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      maxLines: 1,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+
+  /// "12:39 · " of "12:39 · 6 min" (rideRowArrivalAndMinutes without its
+  /// minutes), or null with no arrival clock.
+  String? _clockPrefix(String? arrival, int pickup) {
+    if (arrival == null) return null;
+    final l10n = context.l10n;
+    final full = l10n.rideRowArrivalAndMinutes(arrival, pickup);
+    final minutes = l10n.durMin('$pickup');
+    return full.endsWith(minutes)
+        ? full.substring(0, full.length - minutes.length)
+        : '$arrival · ';
   }
 }
 

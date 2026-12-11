@@ -552,7 +552,7 @@
       }
     }
   },
-  "dropoffAround": "Dropoff around {time}",
+  "dropoffAround": "Drop-off around {time}",
   "@dropoffAround": {
     "placeholders": {
       "time": {

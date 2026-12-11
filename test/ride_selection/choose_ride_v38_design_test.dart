@@ -14,6 +14,7 @@ import 'package:movera_rider/features/ride_selection/presentation/select_ride_ge
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'choose_ride_v38_harness.dart';
+import 'real_fonts.dart';
 
 double _lum(Color c) {
   double ch(double v) =>
@@ -23,68 +24,129 @@ double _lum(Color c) {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  // TestFlight 92: the real fonts, so a name's width is the phone's.
+  setUpAll(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    await loadRealFonts();
+  });
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
   v38OwnerLowAndSpinner();
 
-  test('snap: 300 ms, cubic-bezier(.22,.61,.36,1), never past 1', () {
-    expect(selectRideSnapDuration, const Duration(milliseconds: 300));
-    expect(selectRideSnapCurve, const Cubic(0.22, 0.61, 0.36, 1.0));
+  // CHOOSE-RIDE-REDESIGN R-5 (deliberate): 420 ms (was 300), an ease-out
+  // cubic with no overshoot (was cubic-bezier(.22,.61,.36,1)).
+  test('snap: 420 ms, ease-out cubic, never past 1', () {
+    expect(selectRideSnapDuration, const Duration(milliseconds: 420));
+    expect(selectRideSnapCurve, Curves.easeOutCubic);
     for (var t = 0.0; t <= 1.0; t += 0.01) {
       expect(selectRideSnapCurve.transform(t), lessThanOrEqualTo(1.0));
     }
   });
 
+  // Exact-v2 mockup (owner after TestFlight 92): fully up, the sheet's top
+  // is 4 pt above the safe area's top: H - top + 4, capped at the screen
+  // (was 704 and 460, H - top - 108).
   for (final (name, size, top, bottom, full) in const [
-    ('402x874', Size(402, 874), 62.0, 34.0, 704.0),
-    ('320x568', Size(320, 568), 0.0, 0.0, 460.0),
+    ('402x874', Size(402, 874), 62.0, 34.0, 816.0),
+    ('320x568', Size(320, 568), 0.0, 0.0, 568.0),
   ]) {
-    testWidgets('stops @ $name: LOW card bottom = footer top, FULL $full', (
+    testWidgets('stops @ $name: LOW card bottom = pay row top, FULL $full', (
       tester,
     ) async {
       await pumpV38(tester, size: size, top: top, bottom: bottom);
       expect(v38Sheet(tester).maxChildSize * size.height, closeTo(full, 0.5));
+      expect(
+        full,
+        math.min(size.height, size.height - top - selectRideFullTopGap),
+      );
       await v38JumpTo(tester, 'low');
       final fit = v38LowFit(tester);
-      // Owner: the LOW card fully shown, 12 pt above the footer line.
-      expect(fit.cardBottom + 12, closeTo(fit.footerTop, 0.5));
+      // Owner: the LOW card fully shown, 15 pt above the footer line.
+      // Exact-v2 mockup (owner after TestFlight 92): was 12.
+      // Owner after TestFlight 92 (sheet_close_pins_selected_on_pay_line):
+      // the frame sits on the pay row, 8 under the footer's (now clear) top
+      // (was 15 above it).
+      final payTop = tester
+          .getRect(find.byKey(const ValueKey('select-ride-payment')))
+          .top;
+      expect(fit.cardBottom, closeTo(payTop, 0.5));
+      expect(fit.cardBottom, closeTo(fit.footerTop + 8, 0.5));
       await v38Close(tester);
     });
   }
 
-  testWidgets('MIDDLE is 448 at 402x874 (mockup v3: 22 pt handle row)', (
-    tester,
-  ) async {
+  // CHOOSE-RIDE-REDESIGN fix 5 (deliberate): rows x 1.12 (78 -> 87, the LOW
+  // card 95 -> 104) move MIDDLE 448 -> 475 (+9 LOW card, +2 x 9 rows).
+  // Exact-v2 mockup (owner after TestFlight 92): MIDDLE = LOW + two rows
+  // with their descriptions (+205); LOW = the 61 pt fixed header (22 handle
+  // row + 39 title block), the list's 18, the LOW card, 15 and the footer
+  // (142 + the safe area). Was 475.
+  // Owner after TestFlight 92: the LOW card sits on the pay row (- 8, was
+  // + 15) and carries Movera's RECOMMENDED line (86 + 26 = 112, was 86).
+  // Owner 2026-12-10: the badge shows at FULL only, so the LOW card is 86
+  // again (was 112).
+  // Owner final-set-v2.png: the LOW card has 3.3 pt more at its foot (89.3,
+  // was 86) and MIDDLE is LOW + 2 x 101 + 25 = LOW + 227 (was + 205).
+  // Owner 2026-12-10 (sheet top D): the fixed header is 42 (16 handle row
+  // + 26 title block, no line) and the list 10 under it (was 61 and 18).
+  testWidgets('MIDDLE is LOW + 227 at 402x874 (42 pt fixed header; 89.3 pt '
+      'LOW card, no badge line)', (tester) async {
     await pumpV38(tester);
-    expect(v38Sheet(tester).snapSizes!.first * 874, closeTo(448, 0.5));
+    await v38JumpTo(tester, 'low');
+    final low = v38Sheet(tester).minChildSize * 874;
+    // Owner (final): the chosen row in the list is the LOW card.
+    final lowCard = tester.getRect(v38ListTile('economy')).height;
+    expect(lowCard, closeTo(86 + 3.3, 0.5), reason: 'no description, badge');
+    // Owner 2026-12-10 (handle-only top): 13 pt handle row, no title
+    // block, the list 10 under it.
+    expect(low, closeTo(13 + 0 + 10 + lowCard - 8 + 142 + 34, 0.5));
+    expect(
+      v38Sheet(tester).snapSizes!.first * 874,
+      closeTo(low + 2 * 101 + 25, 0.5),
+    );
+    // Exact-v2: 561 (was 475). Owner after TestFlight 92: 564 (was 561).
+    // Owner 2026-12-10 (no badge at LOW): 538 (was 564).
+    // Owner final-set-v2.png: 336.3 + 227 = 563.3 (was 538).
+    // Owner 2026-12-10 (sheet top D): 309.3 + 227 = 536.3 (was 563.3).
+    // Owner 2026-12-10 (handle-only top): 280.3 + 227 = 507.3.
+    expect(v38Sheet(tester).snapSizes!.first * 874, closeTo(507.3, 0.5));
     await v38Close(tester);
   });
 
-  testWidgets('chosen card: inset 16, radius 12, 2 px #3b8f5f, no shadow; '
-      'texts and meta line as v38', (tester) async {
+  // CHOOSE-RIDE-REDESIGN 4b + 2 (deliberate): the frame is black 3 pt (was
+  // 2 px #3b8f5f) and the seats moved from the meta line to line 1.
+  // Exact-v2 mockup (owner after TestFlight 92): inset 17 (was 16), radius
+  // 13 (was 12), frame 2.6 pt (was 3).
+  testWidgets('chosen card: inset 17, radius 13, 2.6 pt black, no shadow; '
+      'texts and seats on line 1', (tester) async {
     await pumpV38(tester);
     final card = find.byKey(const ValueKey('select-ride-card-economy')).first;
     final rect = tester.getRect(card);
-    expect(rect.left, 16);
-    expect(rect.right, 402 - 16);
+    expect(rect.left, 17);
+    expect(rect.right, 402 - 17);
     final box =
         tester.widget<AnimatedContainer>(card).decoration! as BoxDecoration;
-    expect(box.borderRadius, BorderRadius.circular(12));
-    expect((box.border! as Border).top.color, const Color(0xFF3B8F5F));
-    expect((box.border! as Border).top.width, 2);
+    expect(box.borderRadius, BorderRadius.circular(13));
+    expect((box.border! as Border).top.color, const Color(0xFF000000));
+    expect((box.border! as Border).top.width, 2.6);
     expect(box.boxShadow, isNull);
     final title = tester.widget<Text>(
       find.byKey(const ValueKey('select-ride-title-economy')).first,
     );
-    expect(title.style!.fontSize, 18);
+    // Owner 2026-12-09 (deliberate): 21 pt Bold (was 18 SemiBold).
+    // Exact-v2 mockup (owner after TestFlight 92): 18 pt Medium (was 21
+    // Bold).
+    // Owner 2026-12-10: 18.3 Medium, cap height 13.3 (was 18).
+    // Owner final-set-v2.png: 19 Medium (was 18.3).
+    // Owner 2026-12-10 (size options): 16 Medium (was 19).
+    expect(title.style!.fontSize, 16);
     expect(title.style!.fontWeight, FontWeight.w600);
     final note = tester.widget<Text>(
       find.byKey(const ValueKey('select-ride-note-economy')).first,
     );
     expect(note.style!.fontSize, 14);
     expect(note.style!.color, const Color(0xFF6C6C70));
-    // Meta line: time, "•", blue person, seats, in this order.
-    final meta = find.byKey(const ValueKey('select-ride-meta-comfort'));
+    // Line 1: name, blue person, seats, in this order.
+    final meta = find.byKey(const ValueKey('select-ride-tile-comfort')).first;
     double x(String k) => tester
         .getRect(find.descendant(of: meta, matching: find.byKey(ValueKey(k))))
         .left;
@@ -96,7 +158,22 @@ void main() {
       find.byKey(const ValueKey('select-ride-meta-person-comfort')),
     );
     expect(person.color, const Color(0xFF1A4FD6));
-    expect(person.size, 15);
+    // Exact-v2 mockup (owner after TestFlight 92): was 15.
+    // Owner 2026-12-10: the icon's ink as tall as the 16 pt name's
+    // x-height (Roboto 1082/2048; the person's ink is 342/512 of the size).
+    expect(person.size, closeTo(16 * (1082 / 2048) / (342 / 512), 0.01));
+    final seatsText = tester.widget<Text>(
+      find.descendant(
+        of: meta,
+        matching: find.byKey(const ValueKey('select-ride-meta-seats-comfort')),
+      ),
+    );
+    // The number's digits 85% of the icon's ink (Roboto cap 1456/2048).
+    expect(
+      seatsText.style!.fontSize,
+      closeTo(0.85 * 16 * (1082 / 2048) / (1456 / 2048), 0.01),
+    );
+    expect(seatsText.style!.fontFamily, contains('Roboto'));
     // Tap target and the chosen card's semantics.
     expect(tester.getSize(card).height, greaterThanOrEqualTo(44));
     expect(
@@ -113,13 +190,24 @@ void main() {
     await v38Close(tester);
   });
 
-  testWidgets('a divider starts at the text column', (tester) async {
+  // Exact-v2 mockup (owner after TestFlight 92): no lines between the rows
+  // (a divider used to start at the text column); the text column starts
+  // at x 104 (inset 17 + 10 + the 65 pt picture + 12).
+  testWidgets('no dividers between rows; the text column starts at 104', (
+    tester,
+  ) async {
     await pumpV38(tester);
     await v38JumpTo(tester, 'full');
-    final line = find.byKey(const ValueKey('select-ride-divider-xl'));
-    expect(line, findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey &&
+            '${(w.key! as ValueKey).value}'.startsWith('select-ride-divider-'),
+      ),
+      findsNothing,
+    );
     final title = find.byKey(const ValueKey('select-ride-title-xl'));
-    expect(tester.getRect(line).left, tester.getRect(title).left);
+    expect(tester.getRect(title).left, closeTo(104, 0.5));
     await v38Close(tester);
   });
 
@@ -170,48 +258,100 @@ class _NoEtaQuotes implements QuoteRepository {
 }
 
 void v38OwnerLowAndSpinner() {
-  testWidgets('LOW card: the description shows, the badge row only at LOW '
-      'is hidden', (tester) async {
+  // Exact-v2 mockup (owner after TestFlight 92): the LOW card shows the
+  // edge badge (was hidden) and hides the chosen ride's description (was
+  // shown); the description grows in towards FULL.
+  // Owner after TestFlight 92: the badge is the frame's last line (was on
+  // the frame's edge). Owner 2026-12-10: it shows at FULL only, so the LOW
+  // card has no badge line either (was shown at LOW).
+  testWidgets('LOW card: no badge line, the description is hidden; both '
+      'at FULL', (tester) async {
     await pumpV38(tester);
-    final low = find.byKey(const ValueKey('select-ride-low-row-drag'));
+    // Owner (final): the chosen ride at LOW is its own row in the list (no
+    // LOW card over it).
+    final low = v38ListTile('economy');
     await v38JumpTo(tester, 'full');
+    // CHOOSE-RIDE-REDESIGN 4 (deliberate): the chosen ride's badge (was the
+    // grey tag row).
     expect(
-      find.byKey(const ValueKey('select-ride-tag-economy')),
+      find.byKey(const ValueKey('select-ride-badge-economy')),
       findsOneWidget,
+    );
+    expect(
+      tester
+          .getSize(find.byKey(const ValueKey('select-ride-note-economy')).first)
+          .height,
+      greaterThan(0),
+      reason: 'description at FULL',
     );
     await v38JumpTo(tester, 'low');
-    expect(
-      find.descendant(
-        of: low,
-        matching: find.byKey(const ValueKey('select-ride-note-economy')),
-      ),
-      findsOneWidget,
+    final lowNote = find.descendant(
+      of: low,
+      matching: find.byKey(const ValueKey('select-ride-note-reveal-economy')),
     );
+    expect(lowNote, findsOneWidget);
+    expect(tester.getSize(lowNote).height, 0, reason: 'no description');
+    final badgeReveal = find.descendant(
+      of: low,
+      matching: find.byKey(const ValueKey('select-ride-badge-reveal-economy')),
+    );
+    expect(badgeReveal, findsOneWidget);
+    expect(tester.getSize(badgeReveal).height, 0, reason: 'no badge at LOW');
     expect(
-      find.descendant(
-        of: low,
-        matching: find.byKey(const ValueKey('select-ride-tag-economy')),
-      ),
-      findsNothing,
+      tester
+          .getSize(
+            find.descendant(
+              of: low,
+              matching: find.byKey(const ValueKey('select-ride-card-economy')),
+            ),
+          )
+          .height,
+      // Owner final-set-v2.png: + the LOW card's 3.3 pt foot (was 86).
+      closeTo(86 + 3.3, 0.5),
     );
     await v38Close(tester);
   });
 
-  testWidgets('no ETA: a turning circle in place of the number, then "min"', (
+  // TestFlight 92 (owner): no time = the label only, never a lone "min"
+  // or a circle with no number (deliberate update of the v38 rule).
+  // Owner 2026-12-10 (approved top-bar-grey-full-screen.png): no time =
+  // the turning circle, then "min"; no "Finding time" / "Busy" word on the
+  // row (screen readers still hear "Finding time"). Was the label only.
+  testWidgets('no ETA: the turning circle and "min", no label word', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
     await pumpV38(tester, quotes: _NoEtaQuotes());
+    final row = find.byKey(const ValueKey('select-ride-no-time-comfort'));
+    expect(row, findsOneWidget);
     final spinner = find.byKey(
       const ValueKey('select-ride-no-time-spinner-comfort'),
     );
-    expect(spinner, findsOneWidget);
+    expect(find.descendant(of: row, matching: spinner), findsOneWidget);
+    expect(tester.getSize(spinner), const Size(11, 11));
+    final min = find.descendant(of: row, matching: find.text('min'));
+    expect(min, findsOneWidget);
     expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('select-ride-no-time-comfort')),
-        matching: find.text('min'),
-      ),
-      findsOneWidget,
+      tester.getRect(spinner).right,
+      lessThanOrEqualTo(tester.getRect(min).left),
+      reason: 'the circle first',
     );
+    final tile = find.byKey(const ValueKey('select-ride-tile-comfort'));
+    for (final word in ['Finding time', 'Busy']) {
+      expect(
+        find.descendant(of: tile, matching: find.text(word)),
+        findsNothing,
+      );
+    }
+    expect(
+      tester
+          .getSemantics(
+            find.byKey(const ValueKey('select-ride-no-time-label-comfort')),
+          )
+          .label,
+      contains('Finding time'),
+    );
+    semantics.dispose();
     await v38Close(tester);
   });
 }

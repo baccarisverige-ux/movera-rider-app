@@ -14,7 +14,8 @@ import 'package:movera_rider/shared/widgets/rolling_digits.dart';
 ///   wide as the price will be (never the list price first).
 /// * A server price: its digits roll in; later, only changed digits roll.
 /// * A server price while a new round prices the ride: the old price stays
-///   for [fadeDelay]; a round that takes longer fades it into the shimmer.
+///   until the new one lands (owner, after TestFlight 92: no blank digits
+///   while a price refreshes), then only changed digits roll.
 /// * No server price and nothing on its way (failed, retry waiting, no
 ///   server): [fallbackText], today's end state, by a crossfade.
 /// * Otherwise the shimmer stays until a server price or a failure; a
@@ -38,9 +39,9 @@ class RidePriceRoll extends StatefulWidget {
   /// The ride is being priced by the current round.
   final bool quoting;
 
-  /// Asked when [fadeDelay] has passed: whether the ride is still being
-  /// priced (its answer may have landed before the screen rebuilt). Null
-  /// means [quoting] as built.
+  /// Whether the ride is still being priced, asked late (its answer may
+  /// have landed before the screen rebuilt). Kept for callers; the old
+  /// price no longer fades, so nothing asks it now.
   final bool Function()? stillQuoting;
 
   /// The price failed and nothing is on its way: no shimmer at all.
@@ -70,16 +71,17 @@ enum _Show { digits, shimmer, fallback }
 class _RidePriceRollState extends State<RidePriceRoll> {
   String? _digits;
   bool _capped = false;
-  bool _faded = false;
   bool _digitsFadingOut = false;
-  Timer? _fadeTimer;
   Timer? _idleTimer;
+
+  /// Built with a server price already there (no roll-in for it).
+  late final bool _bornWithPrice;
 
   @override
   void initState() {
     super.initState();
+    _bornWithPrice = widget.serverText != null;
     _digits = widget.serverText;
-    if (widget.serverText != null && widget.quoting) _startFadeTimer();
     _watchIdle();
   }
 
@@ -101,30 +103,12 @@ class _RidePriceRollState extends State<RidePriceRoll> {
     });
   }
 
-  void _startFadeTimer() {
-    _fadeTimer?.cancel();
-    _fadeTimer = Timer(RidePriceRoll.fadeDelay, () {
-      if (!mounted || !widget.quoting) return;
-      if (!(widget.stillQuoting?.call() ?? true)) return;
-      setState(() {
-        _faded = true;
-        _digitsFadingOut = true;
-      });
-    });
-  }
-
   @override
   void didUpdateWidget(RidePriceRoll old) {
     super.didUpdateWidget(old);
     final before = _show;
     if (widget.serverText != null) _digits = widget.serverText;
     _watchIdle();
-    if (!widget.quoting) {
-      _fadeTimer?.cancel();
-      _faded = false;
-    } else if (!old.quoting && widget.serverText != null) {
-      _startFadeTimer();
-    }
     if (_show == _Show.digits) {
       _digitsFadingOut = false;
     } else if (before == _Show.digits) {
@@ -134,15 +118,14 @@ class _RidePriceRollState extends State<RidePriceRoll> {
 
   @override
   void dispose() {
-    _fadeTimer?.cancel();
     _idleTimer?.cancel();
     super.dispose();
   }
 
   _Show get _show {
-    if (widget.serverText != null) {
-      return _faded ? _Show.shimmer : _Show.digits;
-    }
+    if (widget.serverText != null) return _Show.digits;
+    // A refresh that cleared the price: the last one stays meanwhile.
+    if (widget.quoting && _digits != null) return _Show.digits;
     if (widget.failed) return _Show.fallback;
     return _capped ? _Show.fallback : _Show.shimmer;
   }
@@ -197,7 +180,14 @@ class _RidePriceRollState extends State<RidePriceRoll> {
                     setState(() => _digitsFadingOut = false);
                   }
                 },
-                child: RollingDigits(text: digits, style: widget.style),
+                // A row built with its price already known (scrolled back
+                // into view, or shown again by a chip) shows it as it is;
+                // only a price that arrives later rolls in.
+                child: RollingDigits(
+                  text: digits,
+                  style: widget.style,
+                  rollIn: !_bornWithPrice,
+                ),
               ),
             ),
           if (show == _Show.shimmer)

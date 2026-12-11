@@ -8,6 +8,7 @@ import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 
 import 'v38_kit.dart';
+import '../real_fonts.dart';
 
 /// Every price refused busy (503 server_busy), as test/load/r1 does.
 class _BusyServer implements QuoteRepository {
@@ -31,6 +32,8 @@ class _BusyServer implements QuoteRepository {
 }
 
 void main() {
+  // TestFlight 92: the real fonts, so a name's width is the phone's.
+  setUpAll(loadRealFonts);
   v38SetUp();
   final handle = find.byKey(kHandle);
 
@@ -46,16 +49,23 @@ void main() {
   }
 
   for (final (name, size, top, bottom) in v38Phones) {
-    testWidgets('$name: the handle has a 44 pt touch area', (t) async {
+    // Owner 2026-12-10 (high top, handle only): the first card starts 23 pt
+    // under the sheet top at MIDDLE, and the sort chips at FULL, so the
+    // handle's touch area is a full-width 23 pt strip (it was 44 pt tall,
+    // which covered the first card and the chips). Trade-off accepted for
+    // the owner's design; the strip spans the whole sheet width.
+    testWidgets('$name: the handle has a full-width 23 pt touch strip', (
+      t,
+    ) async {
       await pumpV38(t, size: size, top: top, bottom: bottom);
       for (final stop in ['low', 'middle', 'full']) {
         await v38JumpTo(t, stop);
         expect(
           t.getSize(handle).height,
-          greaterThanOrEqualTo(44),
-          reason: '44 pt tall at $stop',
+          closeTo(23, 0.5),
+          reason: '23 pt tall at $stop',
         );
-        expect(t.getSize(handle).width, greaterThanOrEqualTo(44));
+        expect(t.getSize(handle).width, greaterThanOrEqualTo(size.width - 1));
       }
       await v38Close(t);
     });
@@ -102,7 +112,7 @@ void main() {
     });
   }
 
-  testWidgets('a tap on the first card just below the 44 pt layer chooses '
+  testWidgets('a tap on the first card just below the handle strip chooses '
       'the ride', (t) async {
     final semantics = t.ensureSemantics();
     await pumpV38(t);
@@ -114,9 +124,16 @@ void main() {
     await t.tap(v38Tile(ids[1]).first);
     await v38Frames(t, 3);
     final card = t.getRect(v38Card(first).first);
-    expect(card.top, lessThan(layer.bottom), reason: 'the layer overlaps it');
+    // Owner 2026-12-10 (high top): no title; the 23 pt handle strip ends
+    // where the first card starts, so it never covers the card.
+    expect(
+      card.top,
+      greaterThanOrEqualTo(layer.bottom - 0.5),
+      reason: 'the layer stays above the card',
+    );
     final px = v38SheetPixels(t);
-    await t.tapAt(Offset(card.center.dx, layer.bottom + 2));
+    // The card's first 2 pt under its top: the nearest point to the layer.
+    await t.tapAt(Offset(card.center.dx, card.top + 2));
     await v38Frames(t, 10);
     expect(
       t
@@ -128,12 +145,16 @@ void main() {
       isTrue,
       reason: 'the first card is chosen',
     );
+    // Owner 2026-12-10: the badge shows at FULL only, so choosing a ride
+    // no longer changes the LOW card's height or the stops: the sheet keeps
+    // its pixels again, on the MIDDLE stop.
     expect(v38SheetPixels(t), closeTo(px, 1), reason: 'sheet not toggled');
+    expect(v38SheetPixels(t), closeTo(stopPx(t, 'middle'), 1));
     semantics.dispose();
     await v38Close(t);
   });
 
-  testWidgets('a tap inside the 44 pt layer (over the card padding) toggles '
+  testWidgets('a tap inside the handle strip toggles '
       'the sheet', (t) async {
     await pumpV38(t);
     await v38JumpTo(t, 'middle');
@@ -221,7 +242,7 @@ void main() {
       expect(ids, isNotEmpty);
       for (final id in ids) {
         final mins = find.byKey(ValueKey('select-ride-minutes-$id'));
-        final spin = find.byKey(ValueKey('select-ride-no-time-spinner-$id'));
+        final spin = find.byKey(ValueKey('select-ride-no-time-$id'));
         expect(
           mins.evaluate().length + spin.evaluate().length,
           1,

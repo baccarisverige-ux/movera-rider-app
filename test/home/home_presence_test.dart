@@ -10,7 +10,9 @@ import 'package:movera_rider/features/home/application/home_presence.dart';
 void main() {
   const stockholm = GeoPoint(59.3326, 18.0649);
 
-  test('on screen and signed in: asks at once, then every 45 s, inside the '
+  // Owner 2026-12-10 (map cars): every 15 s (was 45 s): the same request
+  // also moves the free cars on Home's map.
+  test('on screen and signed in: asks at once, then every 15 s, inside the '
       'server\'s 120 s window', () {
     fakeAsync((time) {
       final asked = <GeoPoint>[];
@@ -22,11 +24,11 @@ void main() {
       presence.start();
       time.flushMicrotasks();
       expect(asked, [stockholm]);
-      time.elapse(const Duration(seconds: 44));
+      time.elapse(const Duration(seconds: 14));
       expect(asked, hasLength(1));
       time.elapse(const Duration(seconds: 1));
       expect(asked, hasLength(2));
-      time.elapse(const Duration(minutes: 3));
+      time.elapse(const Duration(minutes: 1));
       expect(asked, hasLength(6));
       expect(HomePresence.defaultEvery.inSeconds, lessThan(120));
       presence.dispose();

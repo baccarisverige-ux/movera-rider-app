@@ -68,7 +68,13 @@ Future<void> _frames(
 }
 
 void main() {
-  tearDown(() => MapView.now = DateTime.now);
+  // These cover the tilt-with-zoom curve kept behind the flat rule (owner
+  // 2026-12-10, test/maps/flat_rider_maps_test.dart): the rule is off here.
+  setUp(() => riderMapsFlat = false);
+  tearDown(() {
+    MapView.now = DateTime.now;
+    riderMapsFlat = true;
+  });
 
   group('tilt is proportional to zoom (driver curve)', () {
     test('0° at zoom 12, linear to 67.5° at zoom 15.5', () {

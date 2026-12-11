@@ -118,5 +118,9 @@
   "bookingFreeRule": "Modification et annulation gratuites plus de {time} avant la prise en charge",
   "bookingCancelCosts": "Annuler moins de {min} min avant la prise en charge coûte {fee}",
   "scheduleForLaterChip": "Réserver une course pour plus tard",
-  "bookedDriverOnTheWay": "Votre chauffeur réservé est en route"
+  "bookedDriverOnTheWay": "Votre chauffeur réservé est en route",
+  "rideCardGetHelp": "Obtenir de l’aide",
+  "rideCardFinishedAt": "Terminée à {place}",
+  "rideCardExpand": "Afficher les détails de la course",
+  "rideCardCollapse": "Masquer les détails de la course"
 }

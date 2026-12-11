@@ -24,6 +24,7 @@ class TripPath {
     required this.pickup,
     required this.dropoff,
     this.stops = const <GeoPoint>[],
+    this.end,
   });
 
   final TripPathSource source;
@@ -31,6 +32,10 @@ class TripPath {
   final GeoPoint pickup;
   final GeoPoint dropoff;
   final List<GeoPoint> stops;
+
+  /// TRIP END (owner 2026-12-10): where the trip really finished (optional
+  /// `end {lat, lng}`); an ended-early trip stops short of [dropoff].
+  final GeoPoint? end;
 
   /// A contract `TripPath`; null when it is not one (an unknown source,
   /// fewer than two valid points, a missing pickup or drop-off).
@@ -63,6 +68,7 @@ class TripPath {
         if (rawStops is List)
           for (final item in rawStops) ?_point(item),
       ]),
+      end: _point(json['end']),
     );
   }
 

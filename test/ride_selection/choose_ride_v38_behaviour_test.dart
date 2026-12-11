@@ -15,7 +15,19 @@ void main() {
 
   Finder tile(String id) => find.byKey(ValueKey('select-ride-tile-$id'));
   final handle = find.byKey(const ValueKey('select-ride-sheet-handle'));
-  final low = find.byKey(const ValueKey('select-ride-low-row-drag'));
+  // Owner (final): no LOW card over the list; at LOW the chosen ride is its
+  // own row in the list, drawn on the pay card, and the only row shown.
+  void shownAtLow(WidgetTester tester, String id) {
+    expect(v38ListTile(id), findsOneWidget);
+    expect(v38RowsSeen(tester), [id]);
+    expect(
+      tester.getRect(v38ListTile(id)).bottom,
+      closeTo(
+        tester.getRect(find.byKey(const ValueKey('select-ride-payment'))).top,
+        0.5,
+      ),
+    );
+  }
 
   bool chosen(WidgetTester tester, String id) =>
       tester
@@ -75,20 +87,19 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(tile('wheelchair'));
-    await v38Frames(tester, 3);
+    // Owner 2026-12-10: the Select name rolls in (0.25 s) before it reads.
+    await v38Frames(tester, 6);
     expect(chosen(tester, 'wheelchair'), isTrue);
     final label = bookLabel(tester);
     await v38JumpTo(tester, 'low');
-    expect(low, findsOneWidget);
-    expect(
-      find.descendant(of: low, matching: tile('wheelchair')),
-      findsOneWidget,
-    );
+    shownAtLow(tester, 'wheelchair');
     expect(bookLabel(tester), label);
     await v38Close(tester);
   });
 
-  testWidgets('(3) back up from LOW: the list scroll is kept and the card '
+  // CHOOSE-RIDE-REDESIGN R-5 (deliberate, was: the list scroll is kept):
+  // opening from LOW shows the list from its top.
+  testWidgets('(3) back up from LOW: the list starts at its top and the card '
       'stays chosen', (tester) async {
     await pumpV38(tester);
     await v38JumpTo(tester, 'full');
@@ -106,10 +117,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(tile('wheelchair'));
     await v38Frames(tester, 3);
-    final offset = tester.state<ScrollableState>(scrollable).position.pixels;
+    expect(
+      tester.state<ScrollableState>(scrollable).position.pixels,
+      greaterThan(0),
+    );
     await v38JumpTo(tester, 'low');
     await v38JumpTo(tester, 'full');
-    expect(tester.state<ScrollableState>(scrollable).position.pixels, offset);
+    expect(tester.state<ScrollableState>(scrollable).position.pixels, 0);
     expect(chosen(tester, 'wheelchair'), isTrue);
     await v38Close(tester);
   });
@@ -124,7 +138,7 @@ void main() {
     await v38Frames(tester, 10);
     expect(chosen(tester, 'comfort'), isTrue);
     await v38JumpTo(tester, 'low');
-    expect(find.descendant(of: low, matching: tile('comfort')), findsOneWidget);
+    shownAtLow(tester, 'comfort');
     await v38Close(tester);
   });
 }

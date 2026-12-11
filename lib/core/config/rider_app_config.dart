@@ -20,6 +20,7 @@ class RiderConfigCategory {
     required this.seats,
     required this.sort,
     this.line,
+    this.badge,
   });
 
   final String id;
@@ -29,6 +30,65 @@ class RiderConfigCategory {
 
   /// Contract v0.7.1: the admin's sub-line per language (`sv`, `fr`, `en`).
   final Map<String, String>? line;
+
+  /// Contract 0.18.208: the admin's badge; null when the server sent no
+  /// badge object (the app then shows its built-in badge, if any).
+  final RiderConfigBadge? badge;
+}
+
+/// Contract 0.18.208 `catalog.categories[].badge` (optional, additive):
+/// `{ on, always, preset?, text { sv, en, fr }, colour "#RRGGBB" }`.
+///
+/// An object is the server's word on the badge: `on: false` means no
+/// badge at all, never the built-in one (Fable round 3, fix 3).
+class RiderConfigBadge {
+  const RiderConfigBadge({
+    required this.on,
+    required this.always,
+    this.preset,
+    this.text,
+    this.colour,
+  });
+
+  final bool on;
+
+  /// true = on the frame's top edge for as long as the ride is selected;
+  /// false = before the description, closes to the left after 1.6 s.
+  final bool always;
+
+  /// A key of `contract.json#categoryBadge.readyList`, when the admin
+  /// picked a ready word.
+  final String? preset;
+
+  /// The word per language (`sv`, `en`, `fr`); null when none is set.
+  final Map<String, String>? text;
+
+  /// Upper-case `#RRGGBB`; null when missing or not a valid hex (the
+  /// app then draws the default blue).
+  final String? colour;
+
+  static final _hex = RegExp(r'^#[0-9A-Fa-f]{6}$');
+
+  /// The badge object of a category row, or null when [raw] is not one.
+  /// A missing or non-boolean `on` reads as off.
+  static RiderConfigBadge? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final on = raw['on'];
+    final always = raw['always'];
+    final preset = raw['preset'];
+    final colour = raw['colour'];
+    return RiderConfigBadge(
+      on: on is bool && on,
+      always: always is bool && always,
+      preset: preset is String && preset.trim().isNotEmpty
+          ? preset.trim()
+          : null,
+      text: RiderAppConfig._line(raw['text']),
+      colour: colour is String && _hex.hasMatch(colour.trim())
+          ? colour.trim().toUpperCase()
+          : null,
+    );
+  }
 }
 
 /// The rider's fixed pickup fee of one category (`RiderAppConfig.pickupFee`,
@@ -601,6 +661,7 @@ class RiderAppConfig {
           seats: seats is int && seats > 0 ? seats : 4,
           sort: sort is int ? sort : out.length + 1,
           line: _line(row['line']),
+          badge: RiderConfigBadge.tryParse(row['badge']),
         ),
       );
     }

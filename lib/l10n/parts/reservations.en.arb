@@ -308,5 +308,13 @@
   },
   "scheduleForLaterChip": "Book a ride for later",
   "bookedDriverOnTheWay": "Your booked driver is on the way",
-  "@bookedDriverOnTheWay": {"description": "v0.18.32 owner Q1: banner on a live ride while a booked ride's driver drives to the rider."}
+  "@bookedDriverOnTheWay": {"description": "v0.18.32 owner Q1: banner on a live ride while a booked ride's driver drives to the rider."},
+  "rideCardGetHelp": "Get help",
+  "@rideCardGetHelp": {"description": "RIDES-EXPAND (owner 2026-12-10): the expandable ride card in Activity > Rides."},
+  "rideCardFinishedAt": "Finished at {place}",
+  "@rideCardFinishedAt": {"description": "TRIP END (owner 2026-12-10): the open ride card in Activity > Rides, where the trip finished (the address where it really ended, else the drop-off).", "placeholders": {"place": {"type": "String"}}},
+  "rideCardExpand": "Show ride details",
+  "@rideCardExpand": {"description": "RIDES-EXPAND (owner 2026-12-10): the expandable ride card in Activity > Rides."},
+  "rideCardCollapse": "Hide ride details",
+  "@rideCardCollapse": {"description": "RIDES-EXPAND (owner 2026-12-10): the expandable ride card in Activity > Rides."}
 }

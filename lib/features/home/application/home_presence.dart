@@ -4,6 +4,7 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/ride_selection/data/nearby_cars_repository.dart';
+import 'package:movera_rider/features/ride_selection/domain/nearby_car.dart';
 
 /// Contract v0.18.4 §29 `driverHome.ridersOnline` (owner G3-R4 "Real
 /// numbers only"; live test 2026-10-30: a rider with the app open on Home
@@ -23,16 +24,26 @@ class HomePresence {
        _position = position,
        _signedIn = signedIn;
 
-  /// The server's `GET /rider/nearby-vehicles` at the rider's position
-  /// (the answer, the cars, is not drawn on Home).
-  static Future<void> Function(GeoPoint point) nearbyCars(ApiClient api) {
+  /// The server's `GET /rider/nearby-vehicles` at the rider's position.
+  /// Owner 2026-12-10 (map cars): the answer, the free cars, is handed to
+  /// [onCars] and drawn on Home's map (the same request, no other).
+  static Future<void> Function(GeoPoint point) nearbyCars(
+    ApiClient api, {
+    void Function(List<NearbyCar> cars)? onCars,
+  }) {
     final cars = NearbyCarsRepository(api);
-    return (point) => cars.near(point);
+    return (point) async {
+      final answer = await cars.near(point);
+      onCars?.call(answer.cars);
+    };
   }
 
-  /// Inside `ridersOnline.windowSeconds` (120 s) with room for a slow
-  /// answer; the server writes at most once per 30 s per rider.
-  static const defaultEvery = Duration(seconds: 45);
+  /// Owner 2026-12-10 (map cars, "Home = every 15 s while the map is
+  /// visible, the presence ping riding on it"): one request every 15 s
+  /// both counts the rider online and moves the cars on Home's map (was
+  /// 45 s, presence only). Inside `ridersOnline.windowSeconds` (120 s);
+  /// the server writes at most once per 30 s per rider.
+  static const defaultEvery = Duration(seconds: 15);
 
   /// No position yet: asked again this soon, not a whole [every] later.
   static const defaultNoFixRetry = Duration(seconds: 5);
