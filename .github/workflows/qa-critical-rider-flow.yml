@@ -308,9 +308,22 @@ jobs:
             // (Google Pay removed); the row under the categories opens the
             // 'Pay with' sheet and picking a method closes it. Switch away
             // first so choosing Pay in car is a real change, then pick it.
-            const paymentRow = /^(Pay in car|Card|Apple Pay)\b/;
+            // Choose a ride redesign (#783): with Pay in car the row starts
+            // with the Personal | Business switch, so it is a group
+            // named "Personal Pay in car With cash, card or digital wallet"
+            // (the switch is its own control), not a button named "Pay in
+            // car ...". Card and Apple Pay keep the button row.
+            function paymentRowOf(methods) {
+              const buttons = page.getByRole('button', { name: new RegExp(`^(${methods})\\b`) });
+              if (!/Pay in car/.test(methods)) return buttons;
+              return buttons.or(page.getByRole('group', { name: /^Personal Pay in car\b/ }));
+            }
             async function pickPayment(method, tag) {
-              await tapNamed(page, paymentRow, 'Payment: Select ride payment row');
+              const open = paymentRowOf('Pay in car|Card|Apple Pay');
+              await open.first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {
+                throw new Error('Payment: Select ride payment row: no row named Pay in car, Card or Apple Pay');
+              });
+              await open.first().click();
               await page.waitForTimeout(900);
               await page.screenshot({ path: `qa-critical-payment-picker-${tag}.png`, fullPage: true });
               await tapNamed(page, new RegExp(`^${method}\\b`), `Payment: Pay with ${method}`);
@@ -321,7 +334,7 @@ jobs:
                 .waitFor({ state: 'visible', timeout: 5000 }).catch(() => {
                   throw new Error(`Payment: 'Pay with' sheet did not close after ${method}`);
                 });
-              const row = page.getByRole('button', { name: new RegExp(`^${method}\\b`) });
+              const row = paymentRowOf(method);
               await row.first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {
                 throw new Error(`Payment: Select ride row did not switch to ${method}`);
               });
