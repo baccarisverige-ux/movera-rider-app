@@ -124,6 +124,10 @@ class PromoServer {
         'dropoff': body['dropoff'],
         'stops': body['stops'],
         'fare': {'amountMinor': promoFull, 'currency': 'SEK'},
+        // The discount is held at booking: the trip carries its line.
+        'fareLines': [
+          if ('${body['quoteId']}'.endsWith('_promo')) promoFareLine(),
+        ],
         'paymentMethod': body['paymentMethod'],
       }, 201);
     }

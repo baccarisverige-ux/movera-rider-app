@@ -51,11 +51,7 @@ extension _WaitingStages on _WaitingForDriverState {
       // PROMOTIONS price: what the rider saw for this trip (the fare less
       // its Movera discount), so the new price is compared like with like.
       fare: Money.fromLegacyMajor(
-        TripDiscount.payMajor(
-          _farePrice,
-          widget.moveraDiscountMinor,
-          widget.currency,
-        ),
+        TripDiscount.payMajor(_farePrice, _discountMinor, widget.currency),
         widget.currency,
       ),
     );
@@ -168,7 +164,17 @@ extension _WaitingStages on _WaitingForDriverState {
             if (priceAsk > 0 || !isPriceChangedAsk(error) || !mounted) {
               rethrow;
             }
-            final fresh = priceChangedAskFresh(error) ?? next;
+            // PROMOTIONS price: the server's fresh amount is a full total;
+            // the rider is asked what they pay for this quote.
+            final fresh = switch (priceChangedAskFresh(error)) {
+              final Money asked => priceAskPay(
+                asked,
+                totalMinor: quote.totalMinor,
+                offMinor: quote.appliedOffMinor,
+                currency: quote.currency,
+              ),
+              null => next,
+            };
             if (!await showRebookPriceDialog(
               context,
               shown: next,

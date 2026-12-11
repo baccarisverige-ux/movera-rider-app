@@ -842,7 +842,8 @@ class _FindingDriversState extends State<FindingDrivers>
         // rider-u36: the server's difference, as the sheet showed it.
         differenceKr: lastRouteDifferenceKr ?? updated.price - ride.price,
         currency: updated.currency,
-        newPrice: updated.price,
+        // PROMOTIONS price: the new price the rider pays.
+        newPrice: updated.payPrice,
       );
     }
     if (_match.matchCount == 1) _matchedPending = true;
@@ -1299,7 +1300,7 @@ class _FindingDriversState extends State<FindingDrivers>
                 bottom: media.padding.bottom + 24,
                 child: PointerInterceptor(
                   child: UpgradePopupCard(
-                    quote: _upgrade!,
+                    quote: _upgrade!.paying(_match.moveraDiscountMinor),
                     categoryName: upgradeCategoryName(_upgrade!.toCategoryId!),
                     until: _popupUntil!,
                     seconds: _popupSeconds,

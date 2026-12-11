@@ -45,11 +45,7 @@ extension _WaitingChanges on _WaitingForDriverState {
   /// out twice. Without a discount it is [_farePrice] in every phase.
   double get _price => _isInTrip
       ? _farePrice
-      : TripDiscount.payMajor(
-          _farePrice,
-          widget.moveraDiscountMinor,
-          widget.currency,
-        );
+      : TripDiscount.payMajor(_farePrice, _discountMinor, widget.currency);
 
   /// v0.18.7 (item 4): the pickup moves on the server (`PATCH
   /// /trips/{tripId}`) on the contract wire, where the demo's route
@@ -132,7 +128,7 @@ extension _WaitingChanges on _WaitingForDriverState {
         stops: _stops,
         price: _farePrice,
         currency: widget.currency,
-        moveraDiscountMinor: widget.moveraDiscountMinor,
+        moveraDiscountMinor: _discountMinor,
       );
     }
     if (rideId == null || rideId.trim().isEmpty) return null;
@@ -147,7 +143,7 @@ extension _WaitingChanges on _WaitingForDriverState {
       destinationLng: _destinationPosition.longitude,
       rideType: widget.rideType,
       price: _farePrice,
-      moveraDiscountMinor: widget.moveraDiscountMinor,
+      moveraDiscountMinor: _discountMinor,
       currency: widget.currency,
       paymentMethod: widget.paymentMethod,
       rideId: rideId,

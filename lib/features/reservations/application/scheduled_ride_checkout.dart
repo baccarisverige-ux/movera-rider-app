@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
@@ -54,6 +55,9 @@ class ScheduledRideCheckout {
       categoryImage: ride.image,
       passengerCount: ride.seats,
       price: price ?? ScheduledRideBooking.quotedPrice(selection, ride.id),
+      // PROMOTIONS price (0.18.213): the quote's applied discount.
+      moveraDiscountMinor:
+          selection.authoritativeQuotes[ride.id]?.appliedOffMinor ?? 0,
       currency: selection.currency,
       paymentMethod: payment.name,
       note: note,
@@ -120,10 +124,17 @@ class ScheduledRideCheckout {
       var price = draft.price;
       final ride = selection.selectedRideId;
       if (requote != null && selection.authoritativePriceFor(ride) == null) {
-        final next = await requote(price);
+        // PROMOTIONS price (0.18.213): the price reviewed and the new one
+        // are compared as what the rider pays (a discount that is gone is
+        // a rise).
+        final next = await requote(draft.payPrice);
         if (next == null || !context.mounted) return null;
+        final fresh = selection.authoritativeQuotes[ride];
+        final payNext = fresh == null
+            ? next
+            : Money(fresh.payMinor, fresh.currency).major;
         // v0.18.174: only a rise is asked, so a higher price was accepted.
-        if (next > price) priceAccepted = true;
+        if (payNext > draft.payPrice) priceAccepted = true;
         price = next;
       }
       return ScheduledRideBooking.confirm(

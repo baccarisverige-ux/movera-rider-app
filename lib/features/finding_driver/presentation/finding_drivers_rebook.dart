@@ -114,7 +114,17 @@ extension _FindingDriversRebook on _FindingDriversState {
           final shown = Money(quote.payMinor, quote.currency);
           final yes = await _acceptNewPrice(
             shown,
-            priceChangedAskFresh(error) ?? shown,
+            // PROMOTIONS price: the server's fresh amount is a full
+            // total; the rider is asked what they pay for this quote.
+            switch (priceChangedAskFresh(error)) {
+              final Money asked => priceAskPay(
+                asked,
+                totalMinor: quote.totalMinor,
+                offMinor: quote.appliedOffMinor,
+                currency: quote.currency,
+              ),
+              null => shown,
+            },
             ended.categoryId,
           );
           if (!mounted) return _Rebook.failed;

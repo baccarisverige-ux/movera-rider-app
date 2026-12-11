@@ -70,10 +70,14 @@ RideQuote _quote(String id, {required bool promotion}) => RideQuote(
 /// when [refuseFirst]. Every other booking stops there (the new search is
 /// not under test).
 class _Booking extends BookingController {
-  _Booking(this.quotes, {this.refuseFirst = false});
+  _Booking(this.quotes, {this.refuseFirst = false, this.askFirstFresh});
 
   final List<RideQuote> quotes;
   bool refuseFirst;
+
+  /// The first booking answers 409 `price_changed_ask` with this fresh
+  /// total (a full total, as the server sends it).
+  int? askFirstFresh;
   int quotesAsked = 0;
   final List<String?> quoteIds = [];
   final List<int?> totals = [];
@@ -132,6 +136,17 @@ class _Booking extends BookingController {
         message: 'The discount is no longer available.',
         statusCode: 409,
         reason: 'discount_not_available',
+      );
+    }
+    final ask = askFirstFresh;
+    if (ask != null) {
+      askFirstFresh = null;
+      throw ApiError(
+        code: 'conflict',
+        message: 'The price went up.',
+        statusCode: 409,
+        reason: 'price_changed_ask',
+        details: ['fresh:$ask SEK', 'agreed:$promoFull SEK'],
       );
     }
     throw StateError('stop here');
@@ -370,6 +385,48 @@ void main() {
       expect(find.byType(PriceUpdatedDialog), findsNothing);
       expect(booking.quoteIds, ['q_promo']);
       expect(booking.accepted, [false]);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('409 price_changed_ask: the server\'s fresh amount is a full '
+        'total; for the quote booked the rider is asked what they pay '
+        '(200 kr), not the full 250 kr', (tester) async {
+      final booking = _Booking([
+        _quote('q_promo', promotion: true),
+      ], askFirstFresh: promoFull);
+      await searching(
+        tester,
+        discountMinor: promoOff,
+        booking: booking,
+        ended: true,
+      );
+      await tester.tap(find.text(L10n.current.searchAgain));
+      await _pumpUntil(tester, () => _dialog.evaluate().isNotEmpty);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(booking.quoteIds, ['q_promo']);
+      _expectAsked(promoFull - promoOff);
+      await tester.tap(_accept);
+      await _pumpUntil(tester, () => booking.quoteIds.length > 1);
+      expect(booking.quoteIds, ['q_promo', 'q_promo']);
+      expect(booking.accepted, [false, true]);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('409 price_changed_ask with another amount than the quote\'s '
+        'total: shown as the server sent it (never less)', (tester) async {
+      final booking = _Booking([
+        _quote('q_promo', promotion: true),
+      ], askFirstFresh: 27000);
+      await searching(
+        tester,
+        discountMinor: promoOff,
+        booking: booking,
+        ended: true,
+      );
+      await tester.tap(find.text(L10n.current.searchAgain));
+      await _pumpUntil(tester, () => _dialog.evaluate().isNotEmpty);
+      await tester.pump(const Duration(milliseconds: 300));
+      _expectAsked(27000);
       await tester.pumpWidget(const SizedBox());
     });
 
