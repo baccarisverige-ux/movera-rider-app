@@ -1,6 +1,6 @@
 {
-  "receiptFullPrice": "Prix normal",
-  "receiptMoveraDiscount": "Remise de Movera",
-  "receiptPaidInCar": "Payé dans la voiture",
-  "receiptMoveraNote": "Movera a payé la remise de {amount} au chauffeur."
+  "receiptFareInclVat": "Prix TTC",
+  "receiptMoveraPromotion": "Promotion Movera",
+  "receiptPaidToDriver": "Payé au chauffeur",
+  "receiptMoveraPromotionNote": "Promotion payée par Movera pour le compte du passager, partie du prix de la course {trip}"
 }

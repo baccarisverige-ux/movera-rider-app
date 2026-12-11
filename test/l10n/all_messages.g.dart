@@ -905,10 +905,10 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'liveShareSwitch': l.liveShareSwitch,
   'liveRiderShareBody': l.liveRiderShareBody('<driver>'),
   'livePrivacyNote': l.livePrivacyNote,
-  'receiptFullPrice': l.receiptFullPrice,
-  'receiptMoveraDiscount': l.receiptMoveraDiscount,
-  'receiptPaidInCar': l.receiptPaidInCar,
-  'receiptMoveraNote': l.receiptMoveraNote('<amount>'),
+  'receiptFareInclVat': l.receiptFareInclVat,
+  'receiptMoveraPromotion': l.receiptMoveraPromotion,
+  'receiptPaidToDriver': l.receiptPaidToDriver,
+  'receiptMoveraPromotionNote': l.receiptMoveraPromotionNote('<trip>'),
   'priceUpdated': l.priceUpdated,
   'priceUpdatedBody': l.priceUpdatedBody('<now>', '<was>'),
   'priceUnavailableRefreshing': l.priceUnavailableRefreshing,
@@ -2197,7 +2197,7 @@ const messagePlaceholders = <String, List<String>>{
   'termsPickupMove': ['meters'],
   'liveAdjustPickupTitle': ['meters'],
   'liveRiderShareBody': ['driver'],
-  'receiptMoveraNote': ['amount'],
+  'receiptMoveraPromotionNote': ['trip'],
   'priceUpdatedBody': ['now', 'was'],
   'cardExpires': ['date'],
   'walletWrongCurrency': ['wallet', 'ride'],
@@ -4187,13 +4187,13 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get livePrivacyNote => '';
   @override
-  String get receiptFullPrice => '';
+  String get receiptFareInclVat => '';
   @override
-  String get receiptMoveraDiscount => '';
+  String get receiptMoveraPromotion => '';
   @override
-  String get receiptPaidInCar => '';
+  String get receiptPaidToDriver => '';
   @override
-  String receiptMoveraNote(String amount) => '';
+  String receiptMoveraPromotionNote(String trip) => '';
   @override
   String get priceUpdated => '';
   @override

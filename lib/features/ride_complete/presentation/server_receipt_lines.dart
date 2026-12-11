@@ -43,10 +43,13 @@ class _ServerReceiptLinesState extends State<ServerReceiptLines> {
     setState(() => _receipt = receipt);
   }
 
-  /// Lane B job 1 (contract 0.18.209 `contract.json#moveraCredit`, approved
-  /// mockup plan/mockups/lane-b-rider-receipt.png): Full price, Discount
-  /// from Movera −X, the wallet part −Y (if any) and Paid in car Z, all the
-  /// server's numbers. Only when Movera paid a credit on this trip; with
+  /// Lane B job 1 (contract 0.18.209 `contract.json#moveraCredit.labels`,
+  /// tax labels 2026-12-11): the receipt is in the driver's name and reads
+  /// "Fare incl. VAT" (the full fare, `Receipt.total`), "Movera promotion"
+  /// −credit (the receipt's discount line paid by Movera), the wallet part
+  /// −Y on its own row (if any) and "Paid to driver" (`Receipt.cashPaid`),
+  /// all the server's numbers. Under them the long label (`texts.ledgerLine`).
+  /// Only when Movera paid a part of this trip; with
   /// `money.moveraCredit.enabled` OFF the receipt is today's.
   List<Widget> _moveraCreditLines(ServerReceipt receipt, Money credit) {
     final l10n = context.l10n;
@@ -57,14 +60,14 @@ class _ServerReceiptLinesState extends State<ServerReceiptLines> {
     const green = Color(0xFF1E7F4F);
     return [
       _line(
-        l10n.receiptFullPrice,
+        l10n.receiptFareInclVat,
         formatMoney(total),
-        key: const ValueKey('receipt-full-price'),
+        key: const ValueKey('receipt-fare-incl-vat'),
       ),
       _line(
-        l10n.receiptMoveraDiscount,
+        l10n.receiptMoveraPromotion,
         '−${formatMoney(credit)}',
-        key: const ValueKey('receipt-movera-discount'),
+        key: const ValueKey('receipt-movera-promotion'),
         color: green,
       ),
       if (wallet != null && wallet.amountMinor > 0)
@@ -74,15 +77,15 @@ class _ServerReceiptLinesState extends State<ServerReceiptLines> {
           key: const ValueKey('receipt-wallet-paid'),
         ),
       _line(
-        l10n.receiptPaidInCar,
+        l10n.receiptPaidToDriver,
         formatMoney(cash),
-        key: const ValueKey('receipt-paid-in-car'),
+        key: const ValueKey('receipt-paid-to-driver'),
         strong: true,
       ),
       Padding(
         padding: const EdgeInsets.only(top: 6),
         child: Text(
-          l10n.receiptMoveraNote(formatMoney(credit)),
+          l10n.receiptMoveraPromotionNote(widget.rideId),
           key: const ValueKey('receipt-movera-note'),
           style: const TextStyle(fontSize: 12, color: Color(0xFF6F7B82)),
         ),

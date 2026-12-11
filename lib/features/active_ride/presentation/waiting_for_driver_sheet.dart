@@ -159,6 +159,7 @@ extension _WaitingSheet on _WaitingForDriverState {
         stopPaused: _tracking.stopAway,
         // Lane B job 1 (v0.18.209): the amount to pay in the car.
         moveraCredit: _tracking.moveraCredit,
+        payInCar: _tracking.payInCar,
         onCancel: _confirmCancel,
       );
     }

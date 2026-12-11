@@ -154,17 +154,22 @@ void main() {
     // (receiptFullPrice, receiptMoveraDiscount, receiptPaidInCar,
     // receiptMoveraNote).
     // (Merged with main d70ecd5: en 2769 -> 2777, fr and sv 2041 -> 2045.)
+    // Tax labels (contract 0.18.209 moveraCredit.labels, 2026-12-11): the
+    // four texts became the contract's receiptFareInclVat ("Fare incl.
+    // VAT"), receiptMoveraPromotion ("Movera promotion"),
+    // receiptPaidToDriver ("Paid to driver") and receiptMoveraPromotionNote
+    // (texts.ledgerLine); same counts.
     const before = {
       'en': (
-        '184a23eeed32446ccb3be1e7bfa5dfbebbffcf04a1c008caf0283becc7f7784b',
+        'c322f9689cc4fe5396751e91ba82923d455165b9c773035cad27de7c681f8e81',
         2777,
       ),
       'fr': (
-        '146eca10da0fa821a4dcdd21e100b7809bdd6344bdd15b8fe4210e33e026d2f3',
+        'a6d38c8d9efb9b5f9a1255dd33441f7ca3b217140fb0e488451b555060cdabac',
         2045,
       ),
       'sv': (
-        '6727b4c2e9f94c1cecb036feccb612ad995705a720b19f29d3c3577aecafa9d8',
+        '48372868f507344bcaeb80ee6694e8ff84e47856a2ac4f0963832bfa114c3900',
         2045,
       ),
     };

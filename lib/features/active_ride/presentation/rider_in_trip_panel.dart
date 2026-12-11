@@ -37,22 +37,35 @@ class RiderInTripPanel extends StatelessWidget {
     this.stopNote,
     this.stopPaused = false,
     this.moveraCredit,
+    this.payInCar,
   });
 
   /// Lane B job 1 (contract 0.18.209 `TripProjection.moveraCredit`, fixed
   /// when the trip starts; only when `money.moveraCredit.enabled` was ON in
-  /// the trip's country): the discount Movera pays the driver. Null = none,
-  /// and the panel is today's.
+  /// the trip's country): the part of the fare Movera pays the driver. The
+  /// server may lower it (weekly cap, owner D6). Null = none, and the panel
+  /// is today's.
   final Money? moveraCredit;
 
-  /// "Pay the driver {amount} in the car" with a Movera credit on a
-  /// pay-in-car trip: fare − wallet part − credit (contract.json
-  /// #moveraCredit.cashDue, the same number the driver collects).
+  /// Lane B job 1 (owner D4, wallet first): the server's pay-in-car amount
+  /// (`TripProjection.cashToCollect`), shown as it is. Null when the
+  /// projection does not carry it.
+  final Money? payInCar;
+
+  /// "Pay the driver {amount} in the car" on a pay-in-car trip with a
+  /// Movera credit. The amount is the server's [payInCar]; only when the
+  /// projection does not carry one it is the contract's cashDue (fare −
+  /// wallet part − [moveraCredit], never below 0; contract.json
+  /// #moveraCredit.cashDue). The credit itself is never worked out here.
   String? get _payInCarLine {
     final credit = moveraCredit;
     if (credit == null || credit.amountMinor <= 0) return null;
     if (credit.currency != currency || !isCashPayment(paymentMethod)) {
       return null;
+    }
+    final server = payInCar;
+    if (server != null && server.currency == currency) {
+      return L10n.current.payDriverInCar(formatMoney(server));
     }
     final fare = Money.fromLegacyMajor(price, currency).amountMinor;
     final due = fare - walletAmountMinor - credit.amountMinor;

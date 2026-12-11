@@ -25,12 +25,13 @@ class ServerReceipt {
   /// receipt's `walletPaid` (the part the Movera Wallet paid).
   final Money? walletPaid;
 
-  /// Lane B job 1 (contract 0.18.209 `contract.json#moveraCredit`): what
-  /// Movera paid the driver for its discount on a pay-in-car trip = total −
-  /// walletPaid − cashPaid, only when the fare has a `discount` line
-  /// `paidBy: movera` (never above that discount). Null when there is none:
-  /// switch `money.moveraCredit.enabled` OFF (the rider paid the full fare),
-  /// a discount the rider pays, a card trip or an older server.
+  /// Lane B job 1 (contract 0.18.209 `contract.json#moveraCredit.views` /
+  /// `labels`): the part of the fare Movera paid the driver on a pay-in-car
+  /// trip ("Movera promotion"). It is the server's number: the receipt's
+  /// `discount` fare line `paidBy: movera`, never worked out here. Null
+  /// when there is none: switch `money.moveraCredit.enabled` OFF (the rider
+  /// paid the full fare and the line is ignored for money), a discount the
+  /// rider pays, a card trip or an older server.
   final Money? moveraCredit;
 
   /// G33 (contract v0.18.78 `finish.payInCarLine`): the receipt's
@@ -75,33 +76,35 @@ class ServerReceipt {
     );
   }
 
-  /// The server's numbers only: the receipt's total, walletPaid and cashPaid
-  /// and its `discount` fare line paid by Movera.
+  /// The receipt's `discount` fare line(s) `paidBy: movera`, as sent. The
+  /// receipt gets its Movera rows only when its own numbers agree with that
+  /// line: cashPaid + walletPaid + the line = total to the minor unit
+  /// (contract `moveraCredit.cashDue`). With the switch OFF the line is
+  /// ignored for money (the rider paid the full fare), so they do not agree
+  /// and the receipt stays today's. This is a check of the server's rows,
+  /// not a price worked out on the phone.
   static Money? _moveraCredit(Map<String, dynamic> json) {
     if (json['paymentMethod'] != 'cash') return null;
     final total = Money.fromWire(json['total']);
     final cash = Money.fromWire(json['cashPaid']);
     final lines = json['fareLines'];
     if (total == null || cash == null || lines is! List) return null;
-    final wallet = Money.fromWire(json['walletPaid']);
-    var discount = 0;
-    for (final line in lines) {
-      if (line case {'code': 'discount', 'paidBy': 'movera'}) {
-        final amount = Money.fromWire(line['amount']);
-        if (amount == null || amount.currency != total.currency) continue;
-        discount += amount.amountMinor.abs();
+    if (cash.currency != total.currency) return null;
+    var line = 0;
+    for (final fareLine in lines) {
+      if (fareLine case {'code': 'discount', 'paidBy': 'movera'}) {
+        final amount = Money.fromWire(fareLine['amount']);
+        if (amount == null || amount.currency != total.currency) return null;
+        line += amount.amountMinor.abs();
       }
     }
-    if (discount <= 0 || cash.currency != total.currency) return null;
-    final walletMinor = wallet != null && wallet.currency == total.currency
-        ? wallet.amountMinor
-        : 0;
-    final paidByMovera = total.amountMinor - walletMinor - cash.amountMinor;
-    if (paidByMovera <= 0) return null;
-    return Money(
-      paidByMovera < discount ? paidByMovera : discount,
-      total.currency,
-    );
+    if (line <= 0) return null;
+    final wallet = Money.fromWire(json['walletPaid']);
+    if (wallet != null && wallet.currency != total.currency) return null;
+    final rowsAgree =
+        cash.amountMinor + (wallet?.amountMinor ?? 0) + line ==
+        total.amountMinor;
+    return rowsAgree ? Money(line, total.currency) : null;
   }
 
   /// Reads the receipt; null when there is none yet (`receipt_not_ready`),

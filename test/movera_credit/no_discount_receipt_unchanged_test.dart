@@ -1,6 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
+import 'package:movera_rider/features/ride_complete/presentation/server_receipt_lines.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 import 'receipt_discount_line_test.dart' as receipt;
@@ -29,6 +31,37 @@ void main() {
     'older server (no fareLines)': {...receipt.receiptBody(cash: 15000)}
       ..remove('fareLines'),
   };
+
+  /// Every widget of the receipt with its text and style, in order.
+  List<String> screen(WidgetTester tester) => [
+    for (final widget in tester.widgetList(
+      find.descendant(
+        of: find.byType(ServerReceiptLines),
+        matching: find.byWidgetPredicate((_) => true),
+      ),
+    ))
+      widget is Text
+          ? 'Text(${widget.data}, ${widget.key}, ${widget.style})'
+          : '${widget.runtimeType}(${widget.key})',
+  ];
+
+  testWidgets('switch OFF: the whole receipt is widget for widget the one '
+      'of a server that knows no Movera credit (today)', (tester) async {
+    // Today's wire: no `paidBy`, no Movera line, the rider paid the fare.
+    final today = receipt.receiptBody(discount: 0, cash: 15000)
+      ..['tip'] = {
+        'amount': {'amountMinor': 1000, 'currency': 'SEK'},
+        'method': 'cash',
+      };
+    await receipt.pumpLines(tester, today);
+    final before = screen(tester);
+    expect(before.where((w) => w.startsWith('Text(')), isNotEmpty);
+
+    await tester.pumpWidget(const SizedBox());
+    final off = receipt.receiptBody(cash: 15000)..['tip'] = today['tip'];
+    await receipt.pumpLines(tester, off);
+    expect(screen(tester), before);
+  });
 
   for (final MapEntry(key: name, value: body) in cases.entries) {
     test('$name: no Movera credit on the receipt', () {
