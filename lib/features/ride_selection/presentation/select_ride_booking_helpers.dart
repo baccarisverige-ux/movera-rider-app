@@ -23,6 +23,22 @@ extension _SelectRideBookingHelpers on _SelectRideState {
     return mounted ? bookable.price : null;
   }
 
+  /// PROMOTIONS wire (0.18.213, 409 `discount_not_available`): says the
+  /// offer ended and prices Choose your ride again; the quotes that held
+  /// the discount are not kept.
+  void _offerEnded() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        key: const ValueKey('booking-offer-ended'),
+        content: Text(context.l10n.promotionOfferEnded),
+      ),
+    );
+    _selection.forgetQuoteAnswers();
+    // ignore: invalid_use_of_protected_member
+    setState(() {});
+    unawaited(_loadQuotes());
+  }
+
   String? _driverNote(String? extra) {
     final parts = <String>[
       if (extra != null && extra.trim().isNotEmpty) extra.trim(),

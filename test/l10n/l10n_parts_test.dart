@@ -136,18 +136,21 @@ void main() {
     // RIDER-CHOOSE-RIDE-V38 (Fable): + rideTimeFinding, rideSeatsSpoken.
     // ACTIVITY-TAB (owner 2026-12-08): + navActivityTab (+ @navScheduleTab
     // note "unused since ACTIVITY-TAB, kept by Rule 21").
+    // PROMOTIONS wire (0.18.213 Quote.appliedDiscount): + the promotions
+    // area: ridePriceNowWas (the spoken new and old price of a ride row)
+    // and promotionOfferEnded (409 discount_not_available at booking).
     const before = {
       'en': (
-        'c62bb8801e6433061a6b1377f833b3ce4e2fb5945055757474d005d23f69524d',
-        2709,
+        '7583dff498586c495e2f80c5d0841b5cc5c189b0dd883d70e0417f4f112005da',
+        2713,
       ),
       'fr': (
-        '9ec99e5d7af199a7cc08a3aa24c5673014162bc52323c577d5881f99f9b3179a',
-        2011,
+        '0eaa6d025d844fc41e30d54033612cafd896eb5ee9e2c74791a1d759bd7bfebc',
+        2013,
       ),
       'sv': (
-        'f6d070475bbce2d32d55de51ceff5614d2d7a2e513980b677f5c726a25451315',
-        2011,
+        'b64167319c06dae64fd11b563d993e250b0e5484d4ef7214f04481d6065396b0',
+        2013,
       ),
     };
     for (final lang in _langs) {

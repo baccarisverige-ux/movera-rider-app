@@ -226,6 +226,13 @@ extension _SelectRideBookNow on _SelectRideState {
           await _openRideAlreadyGoing();
           return;
         }
+        // PROMOTIONS wire (0.18.213): the quote's discount can no longer
+        // be given. Nothing was booked; the rider is told and Choose your
+        // ride is priced again, so the next booking is at a price shown.
+        if (isDiscountNotAvailable(error)) {
+          _offerEnded();
+          return;
+        }
         // v0.18.10 (owner G8 item 2): a payment method the server does
         // not take is said plainly, then back to the payment choice;
         // never a silent return to Select Ride.
