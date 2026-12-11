@@ -1,7 +1,5 @@
 // Owner 2026-12-10: every rider map is flat, straight from the top. No
 // tilt follows the zoom, the rider cannot tilt by hand, no 3D buildings.
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -79,25 +77,6 @@ void main() {
     });
   }
 
-  test('every map in the app is a CustomGoogleMap', () {
-    final direct = <String>[];
-    final screens = <String>[];
-    for (final file in Directory('lib').listSync(recursive: true)) {
-      if (file is! File || !file.path.endsWith('.dart')) continue;
-      final source = file.readAsStringSync();
-      final path = file.path.replaceAll(r'\', '/');
-      if (RegExp(r'(?<![\w.])GoogleMap\(').hasMatch(source) &&
-          !path.endsWith('shared/widgets/custom_google_map.dart')) {
-        direct.add(path);
-      }
-      if (source.contains('CustomGoogleMap(') &&
-          !path.endsWith('shared/widgets/custom_google_map.dart')) {
-        screens.add(path);
-      }
-    }
-    expect(direct, isEmpty, reason: 'a GoogleMap outside CustomGoogleMap');
-    // The screens with a map (Home, pickup, confirm pickup, select ride,
-    // finding drivers, waiting/trip, past ride, schedule ride).
-    expect(screens.length, greaterThanOrEqualTo(8));
-  });
+  // 'every map in the app is a CustomGoogleMap' reads the source, so it is a
+  // source guard in tool/tests/test_flat_rider_maps.py (run by CI gate).
 }
