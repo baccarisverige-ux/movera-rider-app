@@ -83,6 +83,7 @@ extension _SelectRideBookingHelpers on _SelectRideState {
     if (!mounted) return null;
     final quote = _selection.authoritativeQuotes[ride.id];
     final promotion = _promotion;
+    final applied = _appliedDiscountFor(ride);
     SetPickupPayment paymentLine() {
       final item = _selection.selectedPaymentItem();
       return SetPickupPayment(
@@ -107,11 +108,17 @@ extension _SelectRideBookingHelpers on _SelectRideState {
         tripMinutes: _tripMinutes(),
         pickupMinutes: _pickupMinutes(ride),
       ),
+      // PROMOTIONS price (0.18.213): with the server's applied discount
+      // the box shows the full price, the discount and what the rider
+      // pays, the same numbers as the ride row; without one it is as
+      // before.
       fare: SetPickupFare(
-        totalKr: _priceFor(ride),
-        walletKr: _selection.walletAppliedKr(_priceFor(ride)),
-        discountKr: _discountFor(ride),
-        promotionPercent: quote != null && quote.discountMinor > 0
+        totalKr: _priceFor(ride) - applied,
+        walletKr: _selection.walletAppliedKr(_priceFor(ride) - applied),
+        discountKr: applied > 0 ? applied : _discountFor(ride),
+        promotionPercent: applied > 0
+            ? quote?.appliedDiscount?.percentOff ?? promotion?.percentOff
+            : quote != null && quote.discountMinor > 0
             ? promotion?.percentOff
             : null,
         currency: _selection.currency,

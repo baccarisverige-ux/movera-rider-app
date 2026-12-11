@@ -302,8 +302,10 @@ extension _FindingDriversMapPanel on _FindingDriversState {
     final l10n = context.l10n;
     final sheet = _zoneConfig?.searchingSheet ?? const SearchingSheetSettings();
     final lang = Localizations.localeOf(context).languageCode;
+    // PROMOTIONS price (0.18.213): what the rider pays, the trip's fare
+    // less its Movera discount; the fare itself without one (as before).
     final price = formatMoney(
-      Money.fromLegacyMajor(_match.currentPrice, _match.currency),
+      Money.fromLegacyMajor(_match.payPrice, _match.currency),
     );
     _syncGameActive();
     return SingleChildScrollView(

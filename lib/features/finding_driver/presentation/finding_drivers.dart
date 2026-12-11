@@ -23,6 +23,8 @@ import 'package:movera_rider/features/active_ride/application/route_change_contr
     show RouteChangeQuote;
 import 'package:movera_rider/core/app_update/ride_live_signal.dart';
 import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/features/promotions/domain/applied_discount.dart';
+import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -105,6 +107,7 @@ part 'finding_drivers_map_panel.dart';
 part 'finding_drivers_pickup_edit.dart';
 part 'finding_drivers_upgrade_cancel.dart';
 part 'finding_drivers_sheet_stops.dart';
+part 'finding_drivers_rebook.dart';
 
 class FindingDrivers extends StatefulWidget {
   const FindingDrivers({
@@ -115,6 +118,7 @@ class FindingDrivers extends StatefulWidget {
     required this.destinationPosition,
     required this.rideType,
     required this.price,
+    this.moveraDiscountMinor = 0,
     this.currency = Money.defaultCurrency,
     required this.paymentMethod,
     this.paymentMethodId,
@@ -183,6 +187,11 @@ class FindingDrivers extends StatefulWidget {
 
   /// The fare in whole units of [currency].
   final double price;
+
+  /// PROMOTIONS price (0.18.213): what Movera takes off [price], from the
+  /// trip's own discount fare line, in minor units; the screen shows
+  /// [price] less it. 0: none.
+  final int moveraDiscountMinor;
 
   /// Q7: the trip's currency (its pickup's zone).
   final String currency;
@@ -386,6 +395,7 @@ class _FindingDriversState extends State<FindingDrivers>
     unawaited(_readRiderFix());
     _startMatching(
       price: widget.price,
+      discountMinor: widget.moveraDiscountMinor,
       searchStartedAt: widget.searchStartedAt,
       createdAt: widget.createdAt,
     );
@@ -419,9 +429,16 @@ class _FindingDriversState extends State<FindingDrivers>
     DateTime? createdAt,
     int? maxOfferMinor,
     int? bookedFareMinor,
+    int? discountMinor,
   }) {
     final effectivePrice =
         price ?? (_match.currentPrice > 0 ? _match.currentPrice : widget.price);
+    // PROMOTIONS price: the discount of the trip this search is for.
+    final effectiveDiscount =
+        discountMinor ??
+        (_match.currentPrice > 0
+            ? _match.moveraDiscountMinor
+            : widget.moveraDiscountMinor);
     _match.startFrom(
       pickupAddress: _pickupAddress,
       destinationAddress: _destinationAddress,
@@ -440,6 +457,7 @@ class _FindingDriversState extends State<FindingDrivers>
       createdAt: createdAt,
       maxOfferMinor: maxOfferMinor,
       bookedFareMinor: bookedFareMinor,
+      moveraDiscountMinor: effectiveDiscount,
       // v0.18.169: only while the places are the ones it was read for.
       routePolyline:
           _pickupPosition == widget.pickupPosition &&
@@ -476,6 +494,7 @@ class _FindingDriversState extends State<FindingDrivers>
             _match.offerConfirmation,
             _match.showRaiseEntry,
             _match.currentPrice,
+            _match.moveraDiscountMinor,
             _match.maxOfferPrice,
             _match.editInFlight,
             _match.searchStep,
@@ -601,6 +620,7 @@ class _FindingDriversState extends State<FindingDrivers>
     // A new dispatch round: its own "still looking" mark.
     _startMatching(
       price: effectivePrice,
+      discountMinor: current?.moveraDiscountMinor,
       searchStartedAt: DateTime.now(),
       maxOfferMinor: maxOfferMinor,
       bookedFareMinor: bookedFareMinor,
@@ -654,155 +674,6 @@ class _FindingDriversState extends State<FindingDrivers>
     if (!mounted) return;
     RideNavigator.home(context, status: status);
   }
-
-  /// Requests the same route, category and payment again as a new booking
-  /// (a new ride, so a new idempotency key; a retry after an uncertain
-  /// answer reuses it).
-  Future<_Rebook> _requestAgain(RideSnapshot ended) async {
-    String rideId;
-    final booking = widget.booking ?? BookingController();
-    // rider-u107: price the route again first. A price other than the one
-    // the rider last saw (a surge, or their raise from the last search) is
-    // booked only once they accept it, as on Select Ride.
-    var quote = _rebookQuote;
-    if (quote == null) {
-      setState(() => _rebooking = true);
-      try {
-        quote = await booking.freshQuote(
-          rideType: ended.categoryId!,
-          pickupAddress: ended.pickupAddress,
-          destinationAddress: ended.destinationAddress,
-          pickupLat: ended.pickupLat,
-          pickupLng: ended.pickupLng,
-          destinationLat: ended.destinationLat,
-          destinationLng: ended.destinationLng,
-          stops: ended.stops,
-        );
-      } catch (_) {
-        _showCancelNotice(L10n.current.rebookFailed);
-        return _Rebook.failed;
-      } finally {
-        if (mounted) setState(() => _rebooking = false);
-      }
-      if (!mounted) return _Rebook.failed;
-      final next = Money(quote.totalMinor, quote.currency);
-      // v0.18.174: only a rise is asked; a drop searches at the lower price.
-      final rise = priceChangeNeedsAsk(ended.fare, next);
-      if (rise && !await _acceptNewPrice(ended.fare, next, ended.categoryId)) {
-        return _Rebook.declined;
-      }
-      if (!mounted) return _Rebook.failed;
-      _rebookQuote = quote;
-      _rebookPriceAccepted = rise;
-    }
-    setState(() => _rebooking = true);
-    // v0.18.174 (contract.json#priceChangeAsk): the booking names the quote
-    // the rider saw; a 409 price_changed_ask shows the server's price in the
-    // v8 popup and a yes sends it again with priceAccepted (asked once).
-    // v0.18.174 (contract.json#priceChangeAsk): the quote whose price the
-    // rider SAW: the popup's after a yes, else the one the ended ride was
-    // booked on. It stays the same on a resend after a 409.
-    final seenQuoteId = _rebookPriceAccepted
-        ? quote.id
-        : (ended.quoteId ?? AppScope.instance.ride.bookedQuoteId);
-    for (var priceAsk = 0; ; priceAsk++) {
-      try {
-        rideId = await booking.submitFinding(
-          pickupAddress: ended.pickupAddress,
-          destinationAddress: ended.destinationAddress,
-          pickupLat: ended.pickupLat,
-          pickupLng: ended.pickupLng,
-          destinationLat: ended.destinationLat,
-          destinationLng: ended.destinationLng,
-          rideType: ended.categoryId!,
-          price: Money(quote.totalMinor, quote.currency).major,
-          quoteId: quote.id,
-          quoteSignedPayload: quote.signedPayload,
-          quoteExpiresAt: quote.expiresAt,
-          quoteTotalMinor: quote.totalMinor,
-          quoteCurrency: quote.currency,
-          paymentMethod: ended.paymentMethodId!,
-          rideTypeLabel: widget.rideType,
-          paymentMethodLabel: widget.paymentMethod,
-          notes: widget.notes,
-          stops: ended.stops,
-          // J10 (v0.18.84 debtModel.walletSwitch): on while the rider owes.
-          useWalletFirst:
-              widget.walletAmountMinor > 0 ||
-              RiderOutstanding.current.value.inCurrency(quote.currency) != null,
-          walletAmountMinor: widget.walletAmountMinor,
-          agreedQuoteId: seenQuoteId,
-          priceAccepted: _rebookPriceAccepted,
-        );
-        break;
-      } catch (error) {
-        if (priceAsk == 0 && isPriceChangedAsk(error) && mounted) {
-          setState(() => _rebooking = false);
-          final shown = Money(quote.totalMinor, quote.currency);
-          final yes = await _acceptNewPrice(
-            shown,
-            priceChangedAskFresh(error) ?? shown,
-            ended.categoryId,
-          );
-          if (!mounted) return _Rebook.failed;
-          if (!yes) {
-            _rebookQuote = null;
-            _rebookPriceAccepted = false;
-            return _Rebook.declined;
-          }
-          _rebookPriceAccepted = true;
-          setState(() => _rebooking = true);
-          continue;
-        }
-        // RC-09: a timeout or dropped connection may still have booked it.
-        if (BookingController.mayHaveBooked(error)) return _Rebook.uncertain;
-        _rebookQuote = null;
-        // J10 (v0.18.84): 409 rider_debt_above_max says what is owed.
-        _showCancelNotice(
-          RiderDebtRefusal.messageOf(error) ?? L10n.current.rebookFailed,
-        );
-        return _Rebook.failed;
-      } finally {
-        if (mounted) setState(() => _rebooking = false);
-      }
-    }
-    _rebookQuote = null;
-    _rebookPriceAccepted = false;
-    if (rideId.trim().isEmpty) return _Rebook.failed;
-    if (!mounted) {
-      // The new ride exists on the server: it gets a screen now.
-      await RideRestoreCoordinator.instance.recoverCreatedFinding(
-        rideId,
-        realtime: widget.realtime,
-      );
-      return _Rebook.started;
-    }
-    final booked = await _match.storedRide(rideId: rideId);
-    if (!mounted) return _Rebook.failed;
-    if (booked != null) _adoptRoute(booked);
-    _leaving = false;
-    _terminalPending = null;
-    _matchedPending = false;
-    _driverMatched.value = false;
-    _nearbyPaintKey = 0;
-    setState(() {});
-    _startMatching(
-      price: booked?.price ?? ended.price,
-      searchStartedAt: booked?.searchStart,
-      createdAt: booked?.createdAt,
-    );
-    _loadMapBits();
-    return _Rebook.started;
-  }
-
-  /// rider-u107: the same "Price updated" question Select Ride asks.
-  Future<bool> _acceptNewPrice(Money shown, Money next, String? categoryId) =>
-      showRebookPriceDialog(
-        context,
-        shown: shown,
-        next: next,
-        categoryName: rebookCategoryName(widget.rideType, categoryId),
-      );
 
   /// Takes over [ride]'s route on this screen (without telling the server,
   /// which already has it).
@@ -910,6 +781,7 @@ class _FindingDriversState extends State<FindingDrivers>
           destinationPosition: _destinationPosition,
           rideType: widget.rideType,
           price: _match.currentPrice,
+          moveraDiscountMinor: _match.moveraDiscountMinor,
           currency: _match.currency,
           paymentMethod: widget.paymentMethod,
           walletAmountMinor: widget.walletAmountMinor,
@@ -1031,7 +903,14 @@ class _FindingDriversState extends State<FindingDrivers>
         destinationAddress: _destinationAddress,
         stops: _stops,
         rideType: widget.rideType,
-        price: _match.currentPrice > 0 ? _match.currentPrice : widget.price,
+        // PROMOTIONS price: what the rider pays (fare less the discount).
+        price: _match.currentPrice > 0
+            ? _match.payPrice
+            : TripDiscount.payMajor(
+                widget.price,
+                widget.moveraDiscountMinor,
+                widget.currency,
+              ),
         currency: _match.currency,
         paymentMethod: widget.paymentMethod,
         notes: widget.notes,

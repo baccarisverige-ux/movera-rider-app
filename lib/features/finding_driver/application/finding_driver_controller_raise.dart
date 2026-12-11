@@ -128,13 +128,25 @@ extension _FindingDriverRaise on FindingDriverController {
         return true;
       }
       _priceUpdated = true;
+      // PROMOTIONS price (0.18.213): the rider reads what they pay, the
+      // new fare less the trip's Movera discount (the response's own when
+      // it carries the fare lines, else the one last read).
+      final discountMinor =
+          _serverDiscountMinor(response, serverPrice) ??
+          snapshot.moveraDiscountMinor;
       offerConfirmation = L10n.current.offerUpdatedTo(
-        formatMoney(Money.fromLegacyMajor(serverPrice, currency)),
+        formatMoney(
+          Money.fromLegacyMajor(
+            TripDiscount.payMajor(serverPrice, discountMinor, currency),
+            currency,
+          ),
+        ),
       );
       editFeedback = offerConfirmation;
       _snapshot = snapshot.copyWith(
         status: ride.status,
         price: serverPrice,
+        moveraDiscountMinor: discountMinor,
         savedAt: DateTime.now(),
         maxOfferMinor: FindingDriverController._serverMaxOfferMinor(response),
         bookedFareMinor: _serverBookedFareMinor(response),

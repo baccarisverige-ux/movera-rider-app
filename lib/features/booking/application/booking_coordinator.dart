@@ -32,6 +32,7 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:movera_rider/core/maps/quoted_route.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
+import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_projection.dart';
 
 class BookingCoordinator {
@@ -976,6 +977,18 @@ class BookingCoordinator {
         walletAmountMinor: _walletMinorFrom(json) ?? walletAmountMinor,
         // v0.18.174: the quote booked, for a later rebook's agreedQuoteId.
         quoteId: quoteId,
+        // PROMOTIONS price (0.18.213): from here on the discount is the
+        // created trip's own Movera-paid discount fare line.
+        moveraDiscountMinor: createdRide == null
+            ? 0
+            : TripDiscount.minorOf(
+                createdRide,
+                currency: quoteCurrency,
+                fareMinor: Money.fromLegacyMajor(
+                  price,
+                  quoteCurrency,
+                ).amountMinor,
+              ),
         // v0.18.169 (contract.json#riderTripRouteLine): the trip view's
         // line, else the Google line of the quote it was booked on.
         routePolyline:

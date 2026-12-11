@@ -1,5 +1,20 @@
 part of 'select_ride.dart';
 
+/// PROMOTIONS price (contract 0.18.213): what the rider pays for [quote],
+/// in whole units of its currency: its total less the server's applied
+/// discount; the total itself without one. The prices the rider is shown
+/// after Choose your ride, and the "price went up" checks, use this, so a
+/// discount that is gone is a rise and one that appeared is not.
+double _quotePay(RideQuote quote) =>
+    Money(quote.payMinor, quote.currency).major;
+
+/// What comes off [quote]'s full price, in whole units: the server's
+/// applied discount, else the quote's own discount line (as before).
+double _quoteOff(RideQuote quote) => Money(
+  quote.appliedDiscount != null ? quote.appliedOffMinor : quote.discountMinor,
+  quote.currency,
+).major;
+
 extension _SelectRideQuotes on _SelectRideState {
   /// rider-r4-29: [requoteSpent] (a booking flow just released the lock)
   /// prices again right away when a quote ran out meanwhile: the expiry
@@ -80,14 +95,17 @@ extension _SelectRideQuotes on _SelectRideState {
   }
 
   SetPickupFare _fareFor(RideQuote quote) {
-    final total = Money(quote.totalMinor, quote.currency).major;
-    final discount = Money(quote.discountMinor, quote.currency).major;
+    // PROMOTIONS price: the total is what the rider pays.
+    final total = _quotePay(quote);
+    final discount = _quoteOff(quote);
     return SetPickupFare(
       totalKr: total,
       discountKr: discount,
-      promotionPercent: discount > 0 ? _promotion?.percentOff : null,
+      promotionPercent: discount > 0
+          ? quote.appliedDiscount?.percentOff ?? _promotion?.percentOff
+          : null,
       walletKr: Money(
-        _selection.walletSplitFor(quote.totalMinor).walletMinor,
+        _selection.walletSplitFor(quote.payMinor).walletMinor,
         quote.currency,
       ).major,
       currency: quote.currency,
