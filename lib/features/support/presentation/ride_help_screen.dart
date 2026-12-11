@@ -10,6 +10,7 @@ import 'package:movera_rider/features/support/application/support_ticket_reposit
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 
 /// Opens a support ticket (`POST /support/tickets`).
@@ -189,6 +190,10 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
                   ),
                   const SizedBox(height: 10),
                   TextField(
+                    keyboardAppearance: MoveraKeyboard.appearance,
+                    autocorrect: MoveraKeyboard.autocorrect,
+                    enableSuggestions: MoveraKeyboard.enableSuggestions,
+                    textInputAction: MoveraKeyboard.action,
                     key: const ValueKey('ride-help-message'),
                     controller: _message,
                     enabled: !_sent,
