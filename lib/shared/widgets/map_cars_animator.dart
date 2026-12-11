@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show Offset;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:movera_rider/core/maps/car_fleet.dart';
 import 'package:movera_rider/core/maps/car_motion.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/ride_selection/domain/nearby_car.dart';
@@ -13,10 +14,10 @@ import 'package:movera_rider/shared/widgets/movera_map_markers.dart';
 /// request of its own). Each answer moves the cars: along the server's road
 /// path when it sends one, else a short glide along the heading or a hold
 /// and fade; new cars fade in, gone cars fade out. While anything moves the
-/// markers are rebuilt about 30 times a second, then the ticker stops.
+/// markers are rebuilt about 30 times a second ([CarFleet]).
 ///
-/// The motion clock advances with the ticker, so tests on the fake clock
-/// see the same motion as a phone.
+/// The motion clock is Timer-driven, so tests on the fake clock see the
+/// same motion as a phone.
 class MapCarsAnimator {
   MapCarsAnimator({this.idPrefix = 'map-car-', this.roads});
 
@@ -29,11 +30,9 @@ class MapCarsAnimator {
   /// The cars as map markers (top-view car, flat, rotation, opacity).
   final ValueNotifier<Set<Marker>> markers = ValueNotifier(const <Marker>{});
 
-  final Map<String, CarTrack> _cars = <String, CarTrack>{};
-  MeterFrame? _frame;
-  double _time = 0;
-  double? _lastFeed;
-  Timer? _ticker;
+  /// The cars' motion (merge review M1: each move spreads over the time
+  /// between answers, [CarFleet]).
+  late final CarFleet _fleet = CarFleet(onFrame: _paint, roads: roads);
   BitmapDescriptor? _icon;
   bool _disposed = false;
 
@@ -41,61 +40,20 @@ class MapCarsAnimator {
   void feed(List<NearbyCar> cars) {
     if (_disposed) return;
     unawaited(_loadIcon());
-    if (cars.isEmpty && _cars.isEmpty) return;
-    final frame = _frame ??= MeterFrame(
-      GeoPoint(cars.first.latitude, cars.first.longitude),
-    );
-    final last = _lastFeed;
-    _lastFeed = _time;
-    final seconds = last == null ? 5.0 : (_time - last).clamp(1.0, 20.0);
-    final lines = [
-      for (final line in roads?.call() ?? const <List<GeoPoint>>[])
-        if (line.length > 1) [for (final p in line) frame.toMeters(p)],
-    ];
-    final keys = <String>{};
-    for (final car in cars) {
-      keys.add(car.key);
-      final to = frame.toMeters(GeoPoint(car.latitude, car.longitude));
-      final track = _cars[car.key];
-      final trail = car.trail;
-      final trailMeters = trail == null
-          ? null
-          : [for (final p in trail) frame.toMeters(p)];
-      // Owner TestFlight 2026-12-10: no server heading is never 0° (north);
-      // the trail's or the drawn road's direction, else unknown.
-      final heading = carHeading(
-        at: to,
-        reported: car.heading,
-        trail: trailMeters,
-        roads: lines,
-        last: track?.knownHeading,
-      );
-      if (track == null) {
-        _cars[car.key] = CarTrack(to, heading: heading, now: _time);
-        continue;
-      }
-      if (trailMeters != null) {
-        // The server's trail ends at the new place: driven when the car is
-        // drawn within 30 m of it, else the car fades there.
-        final road = CarPath(trailMeters);
-        if (!track.followTrail(road, seconds, _time)) {
-          track.fadeTo(to, _time, heading: heading);
-        }
-      } else {
-        track.moveTo(to, _time, heading: heading, seconds: seconds);
-      }
-    }
-    for (final entry in _cars.entries) {
-      if (!keys.contains(entry.key)) entry.value.leave(_time);
-    }
-    _start();
+    _fleet.feed([
+      for (final car in cars)
+        (
+          key: car.key,
+          at: GeoPoint(car.latitude, car.longitude),
+          heading: car.heading,
+          trail: car.trail,
+        ),
+    ]);
   }
 
   /// Drops every car at once (the screen left its area).
   void clear() {
-    _cars.clear();
-    _frame = null;
-    _lastFeed = null;
+    _fleet.clear();
     markers.value = const <Marker>{};
   }
 
@@ -105,47 +63,27 @@ class MapCarsAnimator {
       _icon = await NearbyCarMarker.top();
       if (!_disposed) _paint();
     } catch (_) {
-      // No picture: no cars drawn (the map stays as it was).
+      // No picture: no cars drawn this time (the next answer asks again).
     }
-  }
-
-  void _start() {
-    _ticker ??= Timer.periodic(const Duration(milliseconds: 33), (timer) {
-      if (_disposed) {
-        timer.cancel();
-        return;
-      }
-      _time += 0.033;
-      _cars.removeWhere((_, car) => car.gone(_time));
-      _paint();
-      if (_cars.values.every((car) => car.settled(_time))) {
-        timer.cancel();
-        _ticker = null;
-      }
-    });
-    _paint();
   }
 
   void _paint() {
     final icon = _icon;
-    final frame = _frame;
-    if (icon == null || frame == null) return;
+    if (icon == null || _disposed) return;
     markers.value = {
-      for (final entry in _cars.entries)
+      for (final car in _fleet.poses())
         () {
-          final pose = entry.value.pose(_time);
-          final at = frame.toGeo(pose.position);
           final look = MoveraVehicleMarker.look(
             icon,
-            pose.heading,
+            car.pose.heading,
             onReady: _paint,
           );
           return Marker(
-            markerId: MarkerId('$idPrefix${entry.key}'),
-            position: LatLng(at.latitude, at.longitude),
+            markerId: MarkerId('$idPrefix${car.key}'),
+            position: LatLng(car.at.latitude, car.at.longitude),
             icon: look.icon ?? icon,
             rotation: look.rotation,
-            alpha: pose.alpha,
+            alpha: car.pose.alpha,
             flat: true,
             anchor: const Offset(0.5, 0.5),
             zIndexInt: 1,
@@ -157,8 +95,7 @@ class MapCarsAnimator {
 
   void dispose() {
     _disposed = true;
-    _ticker?.cancel();
-    _ticker = null;
+    _fleet.dispose();
     markers.dispose();
   }
 }

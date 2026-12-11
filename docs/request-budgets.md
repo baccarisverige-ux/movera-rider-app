@@ -102,6 +102,14 @@ What runs in each state (the code the harness drives):
   Home is covered or in the background), and the presence ping rides on it
   (one request, no second one). The car motion between answers is local only.
 
+- **Choose a ride top bar: `POST /api/v1/locations/reverse-geocode`, at most 2
+  per opening** (one for the pickup, one for the destination, and only when the
+  short address has no city yet; `select_ride_header.dart:136`, each asked once
+  per opening). Answers are cached 10 minutes (`app_geocoding.dart`,
+  `cacheTtl`), so reopening the same trip within that time asks nothing. Not
+  timed (one-off on entry). The addresses come from Google through the server;
+  accepted by the owner (2026-12-11).
+
 - The booked-driver check (`GET /rider/trips?kind=scheduled&status=…`) runs every
   8 s for the whole ride (searching, arriving, on trip, receipt):
   `rider_trip_watch.dart:91` + `:128`. It is the largest steady cost of a ride.

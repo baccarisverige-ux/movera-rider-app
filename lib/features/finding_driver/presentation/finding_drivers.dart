@@ -42,6 +42,7 @@ import 'package:movera_rider/app/router/home_history_observer.dart';
 import 'package:movera_rider/app/router/ride_navigator.dart';
 import 'package:movera_rider/features/booking/application/booking_controller.dart';
 import 'package:movera_rider/core/maps/car_motion.dart';
+import 'package:movera_rider/core/maps/car_fleet.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/core/maps/map_camera_motion.dart';
 import 'package:movera_rider/core/maps/camera_tilt.dart';
@@ -279,16 +280,11 @@ class _FindingDriversState extends State<FindingDrivers>
   final ValueNotifier<bool> _sheetExpanded = ValueNotifier<bool>(false);
   int _nearbyPaintKey = 0;
 
-  /// Owner 2026-12-10 (map cars): the nearby cars move like real cars
-  /// ([CarTrack]) between the search's answers.
-  final Map<String, CarTrack> _searchCars = <String, CarTrack>{};
-
-  /// Seconds of car motion, advanced by the ticker (33 ms a tick), so the
-  /// motion follows the test clock too.
-  double _searchCarTime = 0;
-  MeterFrame? _searchCarFrame;
-  Timer? _searchCarTicker;
-  double? _searchCarLastFeed;
+  /// Owner 2026-12-10 (map cars): the cars move like real cars.
+  late final CarFleet _searchFleet = CarFleet(
+    onFrame: _paintSearchCars,
+    firstMoveSeconds: 3,
+  );
   final SheetController _sheetController = SheetController();
 
   /// job-rider-sheet-drag: the 1 s search tick bumps this; only the panel
@@ -460,15 +456,7 @@ class _FindingDriversState extends State<FindingDrivers>
           : null,
       onTick: (_) {
         if (!mounted) return;
-        final nearbyKey = Object.hashAll(
-          _match.nearby.map((vehicle) => '${vehicle.id}:${vehicle.latitude}'),
-        );
-        if (nearbyKey != _nearbyPaintKey) {
-          _nearbyPaintKey = nearbyKey;
-          _feedSearchCars();
-          _loadMapBits();
-          _mapBits.value++;
-        }
+        _nearbyOnTick();
         // job-rider-sheet-drag: the tick no longer rebuilds the whole screen
         // (one hitch per second while dragging); the panel body listens to
         // [_tick], the screen rebuilds only when its shape changes.
@@ -1069,7 +1057,7 @@ class _FindingDriversState extends State<FindingDrivers>
 
   @override
   void dispose() {
-    _searchCarTicker?.cancel();
+    _searchFleet.dispose();
     _pulseTimer?.cancel();
     _popupTimer?.cancel();
     _routeFitTimer?.cancel();

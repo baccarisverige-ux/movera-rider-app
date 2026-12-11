@@ -247,6 +247,8 @@ class NearbyCarsController extends ChangeNotifier {
         _tracks[car.key] = CarTrack(to, heading: heading, now: now);
         continue;
       }
+      // Merge review L1: back in the answer while fading out: it stays.
+      track.stay(now);
       if (trailMeters != null) {
         // The server's trail ends at the new place: driven when the car is
         // drawn within 30 m of it, else the car fades there.

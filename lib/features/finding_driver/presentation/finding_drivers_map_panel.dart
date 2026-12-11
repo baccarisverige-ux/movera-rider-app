@@ -18,55 +18,38 @@ bool _sameStopPlaces(List<RouteStop> a, List<RouteStop> b) {
 extension _FindingDriversMapPanel on _FindingDriversState {
   /// Owner 2026-12-10 (map cars): a new answer of nearby cars: each car
   /// drives (or fades) to its new place over the time since the last one;
-  /// new cars fade in, gone cars fade out.
-  void _feedSearchCars() {
-    final now = _searchCarTime;
-    final frame = _searchCarFrame ??= MeterFrame(
-      GeoPoint(_pickupPosition.latitude, _pickupPosition.longitude),
+  /// new cars fade in, gone cars fade out ([CarFleet]).
+  void _feedSearchCars() => _searchFleet.feed([
+    for (final vehicle in _match.nearby)
+      (
+        key: vehicle.id,
+        at: GeoPoint(vehicle.latitude, vehicle.longitude),
+        heading: vehicle.bearing,
+        trail: null,
+      ),
+  ], origin: GeoPoint(_pickupPosition.latitude, _pickupPosition.longitude));
+
+  /// The search tick: new nearby cars move on the map.
+  void _nearbyOnTick() {
+    final nearbyKey = Object.hashAll(
+      _match.nearby.map((vehicle) => '${vehicle.id}:${vehicle.latitude}'),
     );
-    final last = _searchCarLastFeed;
-    _searchCarLastFeed = now;
-    final seconds = last == null ? 3.0 : (now - last).clamp(1.0, 8.0);
-    final ids = <String>{};
-    for (final vehicle in _match.nearby) {
-      ids.add(vehicle.id);
-      final to = frame.toMeters(GeoPoint(vehicle.latitude, vehicle.longitude));
-      final car = _searchCars[vehicle.id];
-      if (car == null) {
-        _searchCars[vehicle.id] = CarTrack(
-          to,
-          heading: vehicle.bearing,
-          now: now,
-        );
-      } else {
-        car.moveTo(to, now, heading: vehicle.bearing, seconds: seconds);
-      }
-    }
-    for (final entry in _searchCars.entries) {
-      if (!ids.contains(entry.key)) entry.value.leave(now);
-    }
-    _searchCarTicker ??= Timer.periodic(const Duration(milliseconds: 33), (
-      timer,
-    ) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      final at = _searchCarTime += 0.033;
-      _searchCars.removeWhere((_, car) => car.gone(at));
-      final still = _searchCars.values.every((car) => car.settled(at));
-      _loadMapBits();
-      _mapBits.value++;
-      if (still) {
-        timer.cancel();
-        _searchCarTicker = null;
-      }
-    });
+    if (nearbyKey == _nearbyPaintKey) return;
+    _nearbyPaintKey = nearbyKey;
+    _feedSearchCars();
+    _loadMapBits();
+    _mapBits.value++;
+  }
+
+  void _paintSearchCars() {
+    if (!mounted) return;
+    _loadMapBits();
+    _mapBits.value++;
   }
 
   /// rider-u61: on the web the car bitmap comes turned (the plugin ignores
   /// rotation there).
-  Marker _nearbyMarker(String id, CarPose pose) {
+  Marker _nearbyMarker(String id, GeoPoint at, CarPose pose) {
     final look = MoveraVehicleMarker.look(
       _driverCar,
       pose.heading,
@@ -74,7 +57,6 @@ extension _FindingDriversMapPanel on _FindingDriversState {
         if (mounted) setState(_loadMapBits);
       },
     );
-    final at = _searchCarFrame!.toGeo(pose.position);
     return Marker(
       markerId: MarkerId('nearby-$id'),
       position: LatLng(at.latitude, at.longitude),
@@ -113,9 +95,8 @@ extension _FindingDriversMapPanel on _FindingDriversState {
             BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
         anchor: _pinAnchor,
       ),
-      if (_searchCarFrame != null)
-        for (final entry in _searchCars.entries)
-          _nearbyMarker(entry.key, entry.value.pose(_searchCarTime)),
+      for (final car in _searchFleet.poses())
+        _nearbyMarker(car.key, car.at, car.pose),
       ?rider,
       ?adjust,
     };

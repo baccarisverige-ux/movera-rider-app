@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -288,7 +289,33 @@ class MoveraVehicleMarker {
 
   static Future<BitmapDescriptor> createIcon({double scale = 0.65}) {
     final cacheKey = (scale * 1000).round();
-    return _iconCache.putIfAbsent(cacheKey, () => _createIcon(scale, 0));
+    return _iconCache.putIfAbsent(
+      cacheKey,
+      () => forgetOnError(
+        _createIcon(scale, 0),
+        (failed) => _iconCache.remove(cacheKey),
+      ),
+    );
+  }
+
+  /// Merge review L2: a picture that failed to load is not kept: [forget]
+  /// drops it from its cache, so the next ask loads it again (it used to
+  /// stay failed until the app restarted). Returns [future] unchanged.
+  static Future<T> forgetOnError<T>(
+    Future<T> future,
+    void Function(Future<T> failed) forget,
+  ) {
+    unawaited(
+      future.then<void>(
+        (_) {},
+        onError: (Object _) {
+          // Nothing returned: the cache's remove() hands back the failed
+          // future, which would raise its error again here.
+          forget(future);
+        },
+      ),
+    );
+    return future;
   }
 
   /// rider-u61: the web turns the car in this many degrees per bitmap.
@@ -338,11 +365,16 @@ class MoveraVehicleMarker {
     double scale,
     double heading,
   ) async {
-    final car = await (_topCar ??= () async {
-      final data = await rootBundle.load(topCarAsset);
-      final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
-      return (await codec.getNextFrame()).image;
-    }());
+    final car = await (_topCar ??= forgetOnError(
+      () async {
+        final data = await rootBundle.load(topCarAsset);
+        final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+        return (await codec.getNextFrame()).image;
+      }(),
+      (failed) {
+        if (identical(_topCar, failed)) _topCar = null;
+      },
+    ));
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder)
       ..scale(markerPixelRatio, markerPixelRatio)
@@ -850,7 +882,12 @@ class NearbyCarMarker {
   static Future<BitmapDescriptor> top() {
     // The same top-view car as the search and the assigned driver
     // ([MoveraVehicleMarker]): one picture everywhere.
-    return _top ??= MoveraVehicleMarker.createIcon();
+    return _top ??= MoveraVehicleMarker.forgetOnError(
+      MoveraVehicleMarker.createIcon(),
+      (failed) {
+        if (identical(_top, failed)) _top = null;
+      },
+    );
   }
 
   /// Which picture a [heading] uses (null: facing right), and how much to

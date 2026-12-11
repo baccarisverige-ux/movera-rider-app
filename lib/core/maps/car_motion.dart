@@ -488,11 +488,30 @@ class CarTrack {
   }) {
     final here = pose(now).position;
     final from = trail.project(here);
-    if ((trail.at(from).point - here).length > maxOff) return false;
+    final off = (trail.at(from).point - here).length;
+    if (off > maxOff) return false;
     if (!_known) setHeading(trail.at(from).heading, now);
-    _path = trail;
-    _from = from;
-    _to = math.max(from, trail.length);
+    var road = trail;
+    var start = from;
+    if (off > 0.5) {
+      // Merge review M2: a car beside the trail no longer jumps onto it in
+      // one frame; it drives from where it is drawn and joins the trail a
+      // little further on.
+      final join = from + math.max(5.0, 1.5 * off);
+      if (join < trail.length) {
+        road = CarPath([
+          here,
+          for (var i = 0; i < trail.points.length; i++)
+            if (trail.distances[i] >= join) trail.points[i],
+        ]);
+      } else {
+        road = CarPath([here, trail.at(trail.length).point]);
+      }
+      start = 0;
+    }
+    _path = road;
+    _from = start;
+    _to = math.max(start, road.length);
     _start = now;
     _seconds = seconds;
     _jumpTo = null;
@@ -510,6 +529,20 @@ class CarTrack {
 
   /// Starts the car's fade-out (it is leaving the map).
   void leave(double now) => _fadeOutAt ??= now;
+
+  /// Merge review L1: the car is in the answer again while it fades out
+  /// ([leave]): it stays, fading back in from where its fade-out reached,
+  /// instead of blinking out for a poll. A fade to a new place goes on.
+  void stay(double now) {
+    final out = _fadeOutAt;
+    if (out == null || _jumpTo != null) return;
+    final shown = math.min(
+      ((now - _fadeInAt) / fade).clamp(0.0, 1.0),
+      1 - ((now - out) / fade).clamp(0.0, 1.0),
+    );
+    _fadeOutAt = null;
+    if (!_hidden) _fadeInAt = now - shown * fade;
+  }
 
   /// True when nothing about the car changes any more (not driving, not
   /// fading, the drawn heading caught up): the map can stop redrawing it.
