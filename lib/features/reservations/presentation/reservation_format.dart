@@ -14,9 +14,17 @@ abstract final class ReservationFormat {
   /// ended-early trip), else the booked price.
   static String price(Reservation ride) {
     final charged = ride.chargedFare;
-    return charged != null
-        ? formatMoney(charged)
-        : formatMajor(ride.price, ride.currency);
+    if (charged != null) return formatMoney(charged);
+    // PROMOTIONS price (0.18.213): before boarding, the fare less the
+    // booked trip's Movera discount. From boarding on and in History the
+    // price is as before (the pay-in-car line and the receipt are Movera
+    // credit batch 1's).
+    final beforeBoarding =
+        ride.status.isUpcoming && ride.status != ReservationStatus.inProgress;
+    return formatMajor(
+      beforeBoarding ? ride.payPrice : ride.price,
+      ride.currency,
+    );
   }
 
   /// UI-06: the chip on a finished ride in History. Driver-dispatch badges

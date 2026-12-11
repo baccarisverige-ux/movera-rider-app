@@ -192,6 +192,7 @@ class LocalReservationRepository implements ReservationRepository {
         categoryImage: draft.categoryImage,
         passengerCount: draft.passengerCount,
         price: draft.price,
+        moveraDiscountMinor: draft.moveraDiscountMinor,
         currency: draft.currency,
         paymentMethod: draft.paymentMethod,
         status: ReservationStatus.scheduled,
@@ -242,6 +243,9 @@ class LocalReservationRepository implements ReservationRepository {
         passengerCount: patch.passengerCount,
         paymentMethod: patch.paymentMethod,
         price: patch.price,
+        moveraDiscountMinor: patch.price == null
+            ? null
+            : patch.moveraDiscountMinor ?? 0,
         currency: patch.currency,
         note: patch.note,
         status: status,

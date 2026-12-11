@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/core/config/zone_clock.dart';
 import 'package:movera_rider/core/contracts/cancel_preview.dart';
@@ -169,7 +170,18 @@ class ReservationDraft {
     this.agreedQuoteId,
     this.priceAccepted = false,
     this.guestName,
+    this.moveraDiscountMinor = 0,
   });
+
+  /// PROMOTIONS price (contract 0.18.213): what the server's applied
+  /// discount takes off [price] on the quote the rider saw, in minor units
+  /// of [currency]. [price] stays the quote's full total; the rider is
+  /// shown [payPrice]. 0: none.
+  final int moveraDiscountMinor;
+
+  /// What the rider pays: [price] less [moveraDiscountMinor].
+  double get payPrice =>
+      TripDiscount.payMajor(price, moveraDiscountMinor, currency);
 
   /// v0.18.205 (contract.json#guestBooking): who rides when not the
   /// account holder, sent as `guestName`; null = the holder.
@@ -273,7 +285,12 @@ class ReservationPatch {
     this.stops,
     this.agreedQuoteId,
     this.priceAccepted = false,
+    this.moveraDiscountMinor,
   });
+
+  /// PROMOTIONS price (0.18.213): the applied discount of the quote
+  /// [price] comes from, in minor units; it changes with [price].
+  final int? moveraDiscountMinor;
 
   /// v0.18.174 (contract.json#priceChangeAsk): the quote whose price the
   /// rider saw, sent as `agreedQuoteId`; null sends none (older behaviour).
@@ -345,7 +362,19 @@ class Reservation {
     this.stops = const <ReservationPlace>[],
     this.cancelPreview,
     this.assignedByServer = false,
+    this.moveraDiscountMinor = 0,
   });
+
+  /// PROMOTIONS price (contract 0.18.213): what Movera takes off this
+  /// booked ride's fare, from the trip's own Movera-paid `discount` fare
+  /// line (held at booking), in minor units of [currency]. [price] stays
+  /// the full fare (cancel fees count from it). 0: none.
+  final int moveraDiscountMinor;
+
+  /// What the rider pays: [price] less [moveraDiscountMinor]; [price]
+  /// itself without a discount.
+  double get payPrice =>
+      TripDiscount.payMajor(price, moveraDiscountMinor, currency);
 
   /// v0.18.152 (contract.json#bookLater.liveFixes.driverShown): the
   /// server's `TripProjection.driverAssigned` — a list driver holds this
@@ -466,6 +495,7 @@ class Reservation {
     String? categoryImage,
     int? passengerCount,
     double? price,
+    int? moveraDiscountMinor,
     String? currency,
     String? paymentMethod,
     ReservationStatus? status,
@@ -500,6 +530,7 @@ class Reservation {
       categoryImage: categoryImage ?? this.categoryImage,
       passengerCount: passengerCount ?? this.passengerCount,
       price: price ?? this.price,
+      moveraDiscountMinor: moveraDiscountMinor ?? this.moveraDiscountMinor,
       currency: currency ?? this.currency,
       paymentMethod: paymentMethod ?? this.paymentMethod,
       status: status ?? this.status,
@@ -544,6 +575,7 @@ class Reservation {
     'categoryImage': categoryImage,
     'passengerCount': passengerCount,
     'price': price,
+    if (moveraDiscountMinor > 0) 'moveraDiscountMinor': moveraDiscountMinor,
     'currency': currency,
     'paymentMethod': paymentMethod,
     'status': status.name,
@@ -607,6 +639,10 @@ class Reservation {
             'assets/images/rides/movera.webp',
         passengerCount: (map['passengerCount'] as num?)?.toInt() ?? 4,
         price: (map['price'] as num?)?.toDouble() ?? 0,
+        moveraDiscountMinor: switch (map['moveraDiscountMinor']) {
+          final num off when off > 0 => off.round(),
+          _ => 0,
+        },
         currency: (map['currency'] as String?) ?? 'SEK',
         paymentMethod: (map['paymentMethod'] as String?) ?? 'Apple Pay',
         status: status,

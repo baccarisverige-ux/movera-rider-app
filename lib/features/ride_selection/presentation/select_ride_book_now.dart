@@ -203,7 +203,17 @@ extension _SelectRideBookNow on _SelectRideState {
         break;
       } catch (error) {
         if (priceAsk == 0 && isPriceChangedAsk(error) && mounted) {
-          final fresh = priceChangedAskFresh(error);
+          // PROMOTIONS price: the server's fresh amount is a full total;
+          // the rider is asked what they pay for the quote booked.
+          final fresh = switch (priceChangedAskFresh(error)) {
+            final Money asked => priceAskPay(
+              asked,
+              totalMinor: quote.totalMinor,
+              offMinor: quote.appliedOffMinor,
+              currency: quote.currency,
+            ),
+            null => null,
+          };
           if (await _acceptNewPrice(
             _quotePay(quote),
             fresh?.major ?? _quotePay(quote),

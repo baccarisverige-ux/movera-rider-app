@@ -74,3 +74,27 @@ class AppliedDiscount {
     );
   }
 }
+
+/// PROMOTIONS price (contract 0.18.213): the price to show for a 409
+/// `price_changed_ask`. The server's `fresh:` amount is a full total (a
+/// discount only ever comes in `appliedDiscount` / the discount fare
+/// line), while every price the rider is shown and asked about is what
+/// they pay. [fresh] is the server's amount; [totalMinor] and [offMinor]
+/// are the total and the applied discount of the quote being booked. When
+/// [fresh] is that quote's total, the rider pays it less the quote's
+/// discount; any other amount is shown as it is (never less than the
+/// server said).
+Money priceAskPay(
+  Money fresh, {
+  required int totalMinor,
+  required int offMinor,
+  required String currency,
+}) {
+  if (offMinor <= 0 ||
+      fresh.currency != currency ||
+      fresh.amountMinor != totalMinor) {
+    return fresh;
+  }
+  final pay = totalMinor - offMinor;
+  return Money(pay < 0 ? 0 : pay, currency);
+}

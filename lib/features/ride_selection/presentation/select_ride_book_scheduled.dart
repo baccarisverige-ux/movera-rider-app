@@ -242,7 +242,18 @@ extension _SelectRideBookScheduled on _SelectRideState {
               failed(error, stack);
               return;
             }
-            final fresh = priceChangedAskFresh(error);
+            // PROMOTIONS price: the server's fresh amount is a full total;
+            // the rider is asked what they pay for the quote held here.
+            final held = _selection.authoritativeQuotes[booked.id];
+            final fresh = switch (priceChangedAskFresh(error)) {
+              final Money asked when held != null => priceAskPay(
+                asked,
+                totalMinor: held.totalMinor,
+                offMinor: held.appliedOffMinor,
+                currency: held.currency,
+              ),
+              final asked => asked,
+            };
             final next = fresh?.major ?? agreed;
             if (!await _acceptNewPrice(agreed, next, booked)) {
               if (!mounted) return;

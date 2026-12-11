@@ -82,6 +82,7 @@ extension _WaitingTrip on _WaitingForDriverState {
     );
     _stops = List<RouteStop>.from(updated.stops);
     _changedPrice = updated.price;
+    _changedDiscountMinor = updated.moveraDiscountMinor;
     _tracking
       ..pickupLat = _pickupPosition.latitude
       ..pickupLng = _pickupPosition.longitude

@@ -129,11 +129,19 @@ extension _FindingDriverRaise on FindingDriverController {
       }
       _priceUpdated = true;
       // PROMOTIONS price (0.18.213): the rider reads what they pay, the
-      // new fare less the trip's Movera discount (the response's own when
-      // it carries the fare lines, else the one last read).
-      final discountMinor =
-          _serverDiscountMinor(response, serverPrice) ??
-          snapshot.moveraDiscountMinor;
+      // new fare less the trip's Movera discount: the answer's own
+      // discount line, else the trip read again at once; none when the
+      // fresh trip has no discount line (never an old one).
+      final answered = response['ride'];
+      final discountMinor = await TripDiscountRefresh.after(
+        lastMinor: snapshot.moveraDiscountMinor,
+        tripId: id,
+        currency: currency,
+        fareMajor: serverPrice,
+        answer: answered is Map ? answered : response,
+        api: api,
+      );
+      if (_appliedEditDropped(editToken)) return false;
       offerConfirmation = L10n.current.offerUpdatedTo(
         formatMoney(
           Money.fromLegacyMajor(

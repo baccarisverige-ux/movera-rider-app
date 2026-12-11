@@ -18,6 +18,7 @@ import 'package:movera_rider/core/api/rider_error_kind.dart';
 import 'package:movera_rider/core/contracts/cancel_reasons.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
+import 'package:movera_rider/features/promotions/data/trip_discount_refresh.dart';
 import 'package:movera_rider/core/contracts/raise_limit.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/core/contracts/trip_projection_wire.dart';

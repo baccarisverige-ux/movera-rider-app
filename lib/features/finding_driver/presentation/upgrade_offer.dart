@@ -51,6 +51,30 @@ class UpgradeQuote {
 
   bool get isRaise => kind == 'raise';
 
+  /// PROMOTIONS price (0.18.213): this offer counted from what the rider
+  /// pays: the new [fare] less the trip's Movera discount [discountMinor]
+  /// (never below 0); [difference] is the server's, unchanged. The offer
+  /// itself without a discount. Only what is shown: the switch is asked by
+  /// [upgradeQuoteId].
+  UpgradeQuote paying(int discountMinor) {
+    final full = fare;
+    if (discountMinor <= 0 || full == null) return this;
+    final pay = full.amountMinor - discountMinor;
+    return UpgradeQuote(
+      kind: kind,
+      fromCategoryId: fromCategoryId,
+      toCategoryId: toCategoryId,
+      upgradeQuoteId: upgradeQuoteId,
+      fare: Money(pay < 0 ? 0 : pay, full.currency),
+      difference: difference,
+      etaMinutes: etaMinutes,
+      expiresAt: expiresAt,
+      validitySeconds: validitySeconds,
+      popupSeconds: popupSeconds,
+      popupSound: popupSound,
+    );
+  }
+
   static Money? _money(Object? raw) {
     if (raw is! Map) return null;
     return Money.tryMinor(raw['amountMinor'], raw['currency']);

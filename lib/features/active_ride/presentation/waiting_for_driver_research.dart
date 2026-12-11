@@ -83,7 +83,7 @@ extension _WaitingResearch on _WaitingForDriverState {
       destinationPosition: _destinationPosition,
       rideType: widget.rideType,
       price: _farePrice,
-      moveraDiscountMinor: widget.moveraDiscountMinor,
+      moveraDiscountMinor: _discountMinor,
       currency: widget.currency,
       paymentMethod: widget.paymentMethod,
       walletAmountMinor: widget.walletAmountMinor,
