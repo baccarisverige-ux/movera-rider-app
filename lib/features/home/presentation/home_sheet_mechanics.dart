@@ -190,6 +190,22 @@ extension _HomeSheetMechanics on _HomeState {
     WidgetsBinding.instance.scheduleFrame();
   }
 
+  /// Owner TestFlight 2026-12-10: Home opened at MIDDLE and then slid to
+  /// LOW. Until the sheet stands at LOW, Home's map and sheet are not
+  /// painted (opacity 0, the screen's own colour shows); then they show at
+  /// once, already at LOW: no frame at MIDDLE, no slide.
+  Widget _untilLow(Widget? home) => Opacity(
+    key: const ValueKey('home-until-low'),
+    opacity: _hiddenUntilLow ? 0 : 1,
+    child: home,
+  );
+
+  /// Shows Home anyway if LOW cannot be reached in [Home.lowRevealTimeout].
+  void _armLowReveal() {
+    if (!_hiddenUntilLow) return;
+    _lowRevealTimer = Timer(Home.lowRevealTimeout, _revealAtLow);
+  }
+
   /// Paints Home (it waited, unpainted, for the sheet to stand at LOW).
   void _revealAtLow() {
     _lowRevealTimer?.cancel();

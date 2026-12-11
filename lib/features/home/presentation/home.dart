@@ -131,11 +131,8 @@ class Home extends StatefulWidget {
   /// The app's setting (tests may change [opensAtLow]).
   static const bool opensAtLowDefault = true;
 
-  /// Owner TestFlight 2026-12-10: Home stays unpainted until the sheet is
-  /// at LOW (no MIDDLE frame, no slide). False: the old visible move.
+  /// Owner TestFlight 2026-12-10: unpainted until LOW (see [_untilLow]).
   static bool hideUntilLow = true;
-
-  /// The longest Home stays unpainted waiting for LOW.
   static const Duration lowRevealTimeout = Duration(milliseconds: 900);
 
   /// Owner 2026-12-10: from LOW to MIDDLE the map moves with the sheet,
@@ -406,9 +403,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (_hiddenUntilLow) {
-      _lowRevealTimer = Timer(Home.lowRevealTimeout, _revealAtLow);
-    }
+    _armLowReveal();
     _initStartCamera();
     reportHomeBuilt();
     _homeSheetController.addListener(_syncHomeSheetState);
@@ -888,15 +883,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   /// Home has made its one move to LOW on opening ([Home.opensAtLow]).
   bool _openedAtLow = false;
-
-  /// Owner TestFlight 2026-12-10: Home opened at MIDDLE and then slid to
-  /// LOW. Until the sheet stands at LOW, Home's map and sheet are not
-  /// painted (opacity 0, the screen's own colour shows); then they show at
-  /// once, already at LOW: no frame at MIDDLE, no slide.
   late bool _hiddenUntilLow = Home.opensAtLow && Home.hideUntilLow;
-
-  /// Shows Home anyway if LOW cannot be reached by then.
-  Timer? _lowRevealTimer;
+  Timer? _lowRevealTimer; // [_untilLow]
   int _measureQuiet = 0;
   ModalRoute<Object?>? _flowRoute;
 
@@ -1081,12 +1069,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                       enabled: !covered,
                       child: ExcludeSemantics(
                         excluding: covered,
-                        // Not painted until the sheet stands at LOW.
-                        child: Opacity(
-                          key: const ValueKey('home-until-low'),
-                          opacity: _hiddenUntilLow ? 0 : 1,
-                          child: home,
-                        ),
+                        child: _untilLow(home),
                       ),
                     ),
                   ),
