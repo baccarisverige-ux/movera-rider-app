@@ -48,7 +48,16 @@ extension _WaitingStages on _WaitingForDriverState {
       destinationAddress: _destinationAddress,
       destination: _destinationPosition,
       stops: List<RouteStop>.from(_stops),
-      fare: Money.fromLegacyMajor(_price, widget.currency),
+      // PROMOTIONS price: what the rider saw for this trip (the fare less
+      // its Movera discount), so the new price is compared like with like.
+      fare: Money.fromLegacyMajor(
+        TripDiscount.payMajor(
+          _farePrice,
+          widget.moveraDiscountMinor,
+          widget.currency,
+        ),
+        widget.currency,
+      ),
     );
   }
 
@@ -56,7 +65,7 @@ extension _WaitingStages on _WaitingForDriverState {
   /// asked first, as after "No driver found"), and opens the search. False
   /// when it did not happen; the caller then goes Home.
   Future<bool> _searchAgain(_SearchAgainTrip trip) async {
-    final booking = BookingController();
+    final booking = widget.booking ?? BookingController();
     final navigator =
         moveraNavigatorKey.currentState ??
         Navigator.of(context, rootNavigator: true);
@@ -68,92 +77,125 @@ extension _WaitingStages on _WaitingForDriverState {
           GeoPoint(p.latitude, p.longitude),
         ),
       );
-      final quote = await booking.freshQuote(
-        rideType: trip.categoryId,
-        pickupAddress: pickupAddress,
-        destinationAddress: trip.destinationAddress,
-        pickupLat: trip.pickup.latitude,
-        pickupLng: trip.pickup.longitude,
-        destinationLat: trip.destination.latitude,
-        destinationLng: trip.destination.longitude,
-        stops: trip.stops,
-      );
-      final next = Money(quote.totalMinor, quote.currency);
-      if (!mounted) return false;
-      // v0.18.174: only a rise is asked; a drop searches at the lower price.
+      // PROMOTIONS price (0.18.213): prices are compared like with like,
+      // what the rider pays ([trip.fare] is the ended trip's fare less its
+      // discount; a quote's total less its applied discount). A discount
+      // that is gone is a rise the rider is asked about.
       final categoryName = rebookCategoryName(widget.rideType, trip.categoryId);
-      var priceAccepted = priceChangeNeedsAsk(trip.fare, next);
-      if (priceAccepted &&
-          !await showRebookPriceDialog(
-            context,
-            shown: trip.fare,
-            next: next,
-            categoryName: categoryName,
-          )) {
-        return false;
-      }
-      // v0.18.174 (contract.json#priceChangeAsk): the booking names the
-      // quote the rider saw; a 409 price_changed_ask shows the server's
-      // price in the v8 popup and a yes sends it again with priceAccepted.
-      var searchPrice = next;
-      // v0.18.174: the quote whose price the rider SAW: the popup's after a
-      // yes, else the one this trip was booked on.
-      final seenQuoteId = priceAccepted
-          ? quote.id
-          : AppScope.instance.ride.bookedQuoteId;
-      for (var priceAsk = 0; ; priceAsk++) {
-        try {
-          await booking.submitFinding(
-            pickupAddress: pickupAddress,
-            destinationAddress: trip.destinationAddress,
-            pickupLat: trip.pickup.latitude,
-            pickupLng: trip.pickup.longitude,
-            destinationLat: trip.destination.latitude,
-            destinationLng: trip.destination.longitude,
-            rideType: trip.categoryId,
-            price: next.major,
-            quoteId: quote.id,
-            quoteSignedPayload: quote.signedPayload,
-            quoteExpiresAt: quote.expiresAt,
-            quoteTotalMinor: quote.totalMinor,
-            quoteCurrency: quote.currency,
-            paymentMethod: trip.paymentMethodId,
-            rideTypeLabel: widget.rideType,
-            paymentMethodLabel: widget.paymentMethod,
-            notes: widget.notes,
-            stops: trip.stops,
-            // J10 (v0.18.84 debtModel.walletSwitch): on while the rider owes.
-            useWalletFirst:
-                widget.walletAmountMinor > 0 ||
-                RiderOutstanding.current.value.inCurrency(quote.currency) !=
-                    null,
-            walletAmountMinor: widget.walletAmountMinor,
-            agreedQuoteId: seenQuoteId,
-            priceAccepted: priceAccepted,
-          );
-          break;
-        } catch (error) {
-          if (priceAsk > 0 || !isPriceChangedAsk(error) || !mounted) rethrow;
-          final fresh = priceChangedAskFresh(error) ?? next;
-          if (!await showRebookPriceDialog(
-            context,
-            shown: next,
-            next: fresh,
-            categoryName: categoryName,
-          )) {
-            return false;
+      var shown = trip.fare;
+      var offerEnded = false;
+      late RideQuote quote;
+      late Money searchPrice;
+      late String rideId;
+      booking:
+      while (true) {
+        quote = await booking.freshQuote(
+          rideType: trip.categoryId,
+          pickupAddress: pickupAddress,
+          destinationAddress: trip.destinationAddress,
+          pickupLat: trip.pickup.latitude,
+          pickupLng: trip.pickup.longitude,
+          destinationLat: trip.destination.latitude,
+          destinationLng: trip.destination.longitude,
+          stops: trip.stops,
+        );
+        final next = Money(quote.payMinor, quote.currency);
+        if (!mounted) return false;
+        // v0.18.174: only a rise is asked; a drop searches at the lower
+        // price.
+        var priceAccepted = priceChangeNeedsAsk(shown, next);
+        if (priceAccepted &&
+            !await showRebookPriceDialog(
+              context,
+              shown: shown,
+              next: next,
+              categoryName: categoryName,
+            )) {
+          return false;
+        }
+        // v0.18.174 (contract.json#priceChangeAsk): the booking names the
+        // quote the rider saw; a 409 price_changed_ask shows the server's
+        // price in the v8 popup and a yes sends it again with
+        // priceAccepted.
+        searchPrice = Money(quote.totalMinor, quote.currency);
+        // v0.18.174: the quote whose price the rider SAW: the popup's after
+        // a yes, else the one this trip was booked on.
+        final seenQuoteId = priceAccepted
+            ? quote.id
+            : AppScope.instance.ride.bookedQuoteId;
+        for (var priceAsk = 0; ; priceAsk++) {
+          try {
+            rideId = await booking.submitFinding(
+              pickupAddress: pickupAddress,
+              destinationAddress: trip.destinationAddress,
+              pickupLat: trip.pickup.latitude,
+              pickupLng: trip.pickup.longitude,
+              destinationLat: trip.destination.latitude,
+              destinationLng: trip.destination.longitude,
+              rideType: trip.categoryId,
+              price: Money(quote.totalMinor, quote.currency).major,
+              quoteId: quote.id,
+              quoteSignedPayload: quote.signedPayload,
+              quoteExpiresAt: quote.expiresAt,
+              quoteTotalMinor: quote.totalMinor,
+              quoteCurrency: quote.currency,
+              paymentMethod: trip.paymentMethodId,
+              rideTypeLabel: widget.rideType,
+              paymentMethodLabel: widget.paymentMethod,
+              notes: widget.notes,
+              stops: trip.stops,
+              // J10 (v0.18.84 debtModel.walletSwitch): on while the rider
+              // owes.
+              useWalletFirst:
+                  widget.walletAmountMinor > 0 ||
+                  RiderOutstanding.current.value.inCurrency(quote.currency) !=
+                      null,
+              walletAmountMinor: widget.walletAmountMinor,
+              agreedQuoteId: seenQuoteId,
+              priceAccepted: priceAccepted,
+            );
+            break booking;
+          } catch (error) {
+            // PROMOTIONS price (0.18.213): the quote's discount can no
+            // longer be given. Nothing was booked: the rider is told, the
+            // route is priced again and the new price asked (once).
+            if (isDiscountNotAvailable(error) && !offerEnded && mounted) {
+              offerEnded = true;
+              shown = next;
+              MoveraToast.show(context, context.l10n.promotionOfferEnded);
+              continue booking;
+            }
+            if (priceAsk > 0 || !isPriceChangedAsk(error) || !mounted) {
+              rethrow;
+            }
+            final fresh = priceChangedAskFresh(error) ?? next;
+            if (!await showRebookPriceDialog(
+              context,
+              shown: next,
+              next: fresh,
+              categoryName: categoryName,
+            )) {
+              return false;
+            }
+            priceAccepted = true;
+            if (priceChangedAskFresh(error) case final asked?) {
+              searchPrice = asked;
+            }
           }
-          priceAccepted = true;
-          searchPrice = fresh;
         }
       }
+      // The new trip as the booking saved it: its fare and its own Movera
+      // discount (none when the trip has no discount line).
+      final saved = await RouteChangeController.storedRide();
+      final booked = saved != null && saved.rideId == rideId ? saved : null;
       final finding = FindingDrivers(
         pickupAddress: pickupAddress,
         destinationAddress: trip.destinationAddress,
         pickupPosition: trip.pickup,
         destinationPosition: trip.destination,
         rideType: widget.rideType,
-        price: searchPrice.major,
+        price: booked?.price ?? searchPrice.major,
+        moveraDiscountMinor: booked?.moveraDiscountMinor ?? 0,
         currency: searchPrice.currency,
         paymentMethod: widget.paymentMethod,
         walletAmountMinor: widget.walletAmountMinor,
@@ -362,7 +404,7 @@ extension _WaitingStages on _WaitingForDriverState {
       final preview = LiveCancelFeePreview.of(
         config,
         categoryId: category,
-        fare: Money.fromLegacyMajor(_price, widget.currency),
+        fare: Money.fromLegacyMajor(_farePrice, widget.currency),
         acceptedAt: _acceptedAt,
         now: WaitingForDriver.cancelFeeClock(),
       );
@@ -396,7 +438,7 @@ extension _WaitingStages on _WaitingForDriverState {
     if (_tracking.chainCancelFree(now)) return L10n.current.cancelFreeChained;
     final elapsed = now.difference(_acceptedAt);
     final minutes = elapsed.isNegative ? 0 : elapsed.inMinutes;
-    final fare = Money.fromLegacyMajor(_price, widget.currency);
+    final fare = Money.fromLegacyMajor(_farePrice, widget.currency);
     final free = rule == null ? 0 : rule.freeMin;
     if (minutes < free) {
       final left = free - minutes;
@@ -436,7 +478,7 @@ extension _WaitingStages on _WaitingForDriverState {
   String _bookedCancelNote(TripTerms terms, DateTime pickupAt, DateTime now) {
     final rule = terms.cancelRule;
     if (rule == null) return L10n.current.noFeeToCancel;
-    final fare = Money.fromLegacyMajor(_price, widget.currency);
+    final fare = Money.fromLegacyMajor(_farePrice, widget.currency);
     // Minutes before the booked pickup time (negative once it has passed,
     // so after the driver arrived at or after it the rule's fee applies).
     final fee = CancelFeeCalculator.reservation(

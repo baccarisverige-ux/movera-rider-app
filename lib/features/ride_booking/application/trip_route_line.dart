@@ -83,3 +83,11 @@ Future<String?> savedTripRouteLine(String rideId) async {
   final saved = await RideSnapshotStore.read();
   return saved?.rideId == rideId ? saved?.routePolyline : null;
 }
+
+/// PROMOTIONS price (contract 0.18.213): the Movera discount the booking
+/// saved with ride [rideId] (the created trip's own discount fare line), in
+/// minor units; 0 when the saved ride is another one or has none.
+Future<int> savedTripDiscountMinor(String rideId) async {
+  final saved = await RideSnapshotStore.read();
+  return saved?.rideId == rideId ? saved?.moveraDiscountMinor ?? 0 : 0;
+}

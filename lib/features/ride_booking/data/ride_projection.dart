@@ -6,6 +6,7 @@ import 'package:movera_rider/core/contracts/raise_limit.dart';
 import 'package:movera_rider/core/contracts/trip_status.dart';
 import 'package:movera_rider/core/contracts/wire_time.dart';
 import 'package:movera_rider/core/maps/quoted_route.dart';
+import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
@@ -111,6 +112,13 @@ abstract final class RideProjection {
         final Map<dynamic, dynamic> quote => _string(quote['quoteId']),
         _ => null,
       },
+      // PROMOTIONS price (0.18.213): the trip's own Movera-paid discount
+      // line; `fare` stays the full fare.
+      moveraDiscountMinor: TripDiscount.minorOf(
+        ride,
+        currency: fare.currency,
+        fareMinor: fare.amountMinor,
+      ),
     );
   }
 

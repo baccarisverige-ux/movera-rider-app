@@ -6,6 +6,7 @@ import 'package:movera_rider/core/api/idempotency.dart';
 import 'package:movera_rider/core/api/rider_error_kind.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/core/contracts/on_trip.dart';
 import 'package:movera_rider/core/contracts/wire_time.dart';
 import 'package:movera_rider/core/location/geocoding_repository.dart';
@@ -582,6 +583,19 @@ class RouteChangeController {
       destinationLng: quote.destinationPoint.longitude,
       stops: quote.stops,
       price: newPrice,
+      // PROMOTIONS price (0.18.213): the changed trip's own Movera
+      // discount when the answer carries its fare lines; else the one
+      // last read is kept.
+      moveraDiscountMinor: serverRide is Map && serverRide['fareLines'] is List
+          ? TripDiscount.minorOf(
+              serverRide,
+              currency: ride.currency,
+              fareMinor: Money.fromLegacyMajor(
+                newPrice,
+                ride.currency,
+              ).amountMinor,
+            )
+          : null,
       // ARCH-20: a new route has a new offer ceiling.
       maxOfferMinor: serverMax is num && serverMax > 0
           ? serverMax.round()
