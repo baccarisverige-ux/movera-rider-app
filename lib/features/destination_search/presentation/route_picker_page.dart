@@ -325,6 +325,15 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
   @override
   void initState() {
     super.initState();
+    // Sentry MOVERA-RIDER-4: the per-stop lists are built now, from the
+    // stops as they come in. Built lazily, the first read could come after
+    // a stop was already removed, and the lists then disagreed (a
+    // RangeError on removing the last stop, or the wrong stop's point).
+    // (A real read, not an assert: asserts are gone in release builds.)
+    if (_stopFocus.length != _stops.length ||
+        _stopPoints.length != _stops.length) {
+      throw StateError('Route picker: the stop lists are out of step');
+    }
     _pickupPoint = widget.here;
     unawaited(_loadMaxStops());
     // Step 5e: the road km priced per place (prefs only, no network).
@@ -522,13 +531,32 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) => focus.requestFocus());
   }
 
+  /// Sentry MOVERA-RIDER-4 (fatal, build +97): two quick taps on a stop's
+  /// x reached this twice before the rows were built again, with the old
+  /// index: `removeAt` threw a RangeError, or took the next stop. The x
+  /// now names its stop by its controller ([index] is looked up again from
+  /// it), a stop already gone is skipped, the lists change in a
+  /// [setState], and the stop's controller and focus are disposed after
+  /// the frame that drops its row.
   void _removeStop(int index) {
-    final controller = _stops.removeAt(index);
-    _fullAddress.remove(controller);
-    final focus = _stopFocus.removeAt(index);
-    _stopPoints.removeAt(index);
-    controller.dispose();
-    focus.dispose();
+    if (index < 0 ||
+        index >= _stops.length ||
+        index >= _stopFocus.length ||
+        index >= _stopPoints.length) {
+      return;
+    }
+    final controller = _stops[index];
+    final focus = _stopFocus[index];
+    setState(() {
+      _stops.removeAt(index);
+      _stopFocus.removeAt(index);
+      _stopPoints.removeAt(index);
+      _fullAddress.remove(controller);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      controller.dispose();
+      focus.dispose();
+    });
     _activate('destination');
     _destinationFocus.requestFocus();
   }
