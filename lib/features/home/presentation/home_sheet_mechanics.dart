@@ -15,9 +15,13 @@ extension _HomeSheetMechanics on _HomeState {
       // touch slop and drops that distance; give it back to the sheet once,
       // so the finger keeps its grab point.
       final down = _pointerDownY;
-      // Not while the content scrolls (large text at full): there the
-      // scroll view drives the drag and owns the slop.
-      if (down != null && !_glideCaught && !_sheetScrolls) {
+      // Not while the content scrolls (large text at full), nor on the
+      // capped Recent list: there the scroll view drives the drag and owns
+      // the slop.
+      if (down != null &&
+          !_glideCaught &&
+          !_sheetScrolls &&
+          !_onRecentList(down)) {
         final lost = down - n.dragDetails.globalPosition.dy;
         if (lost.abs() <= 48) _homeSheetPhysics.carryOnce(lost);
       }

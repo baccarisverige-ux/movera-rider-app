@@ -11,6 +11,7 @@ class HomeRecentPlaces extends StatelessWidget {
     required this.addresses,
     required this.onTap,
     this.rowsKey,
+    this.listKey,
     this.listMaxHeight,
   });
 
@@ -22,7 +23,12 @@ class HomeRecentPlaces extends StatelessWidget {
     defaultValue: true,
   );
 
-  static const int maxShown = 3;
+  /// Owner 2026-12-12 ("The recent can be more than 3 and can scroll
+  /// down", button "10"): up to ten, as many as the controller keeps.
+  static const int maxShown = 10;
+
+  /// How often Home changed the rows' cap (tests: it settles, no loop).
+  static int debugCapChanges = 0;
 
   /// The rows shown for [recent] (newest first): blanks left out, at most
   /// [maxShown].
@@ -37,6 +43,10 @@ class HomeRecentPlaces extends StatelessWidget {
 
   /// Measures the rows at their natural height (also while capped).
   final Key? rowsKey;
+
+  /// On the capped area, so Home can tell a drag that starts on it (the
+  /// list then drives the drag, as the page scroll does at large text).
+  final Key? listKey;
 
   /// Owner 2026-12-12 (short phones, "scroll only the addresses"): when set,
   /// the rows sit in an area of this height and scroll there; the Home page
@@ -125,10 +135,13 @@ class HomeRecentPlaces extends StatelessWidget {
   Widget _rowsArea(Widget rows) {
     final max = listMaxHeight;
     if (max == null) return rows;
-    return SizedBox(
-      key: const ValueKey('home-recent-list'),
-      height: max,
-      child: _ScrollingRows(child: rows),
+    return KeyedSubtree(
+      key: listKey,
+      child: SizedBox(
+        key: const ValueKey('home-recent-list'),
+        height: max,
+        child: _ScrollingRows(child: rows),
+      ),
     );
   }
 
@@ -197,40 +210,33 @@ class HomeRecentPlaces extends StatelessWidget {
   }
 }
 
-/// The rows scrolling inside their own area, with a thin scroll bar that
-/// shows while they move (its own controller: never the page's).
-class _ScrollingRows extends StatefulWidget {
+/// The rows scrolling inside their own area. They use the sheet's own
+/// scroll controller (the page never scrolls while they do), so the sheet
+/// hands drags over as it does for its content: a drag down with the list
+/// at its top moves the sheet down, a drag up below full moves the sheet up
+/// first. The thin bar shows only while the list moves.
+class _ScrollingRows extends StatelessWidget {
   const _ScrollingRows({required this.child});
 
   final Widget child;
 
   @override
-  State<_ScrollingRows> createState() => _ScrollingRowsState();
-}
-
-class _ScrollingRowsState extends State<_ScrollingRows> {
-  final ScrollController _scroll = ScrollController();
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
+    final controller = PrimaryScrollController.maybeOf(context);
+    final list = SingleChildScrollView(
+      key: const ValueKey('home-recent-list-scroll'),
+      primary: controller != null,
+      physics: const ClampingScrollPhysics(),
+      child: child,
+    );
+    if (controller == null) return list;
     return RawScrollbar(
-      controller: _scroll,
+      controller: controller,
       thickness: 3,
       radius: const Radius.circular(2),
       thumbColor: const Color(0x33000000),
       padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-      child: SingleChildScrollView(
-        key: const ValueKey('home-recent-list-scroll'),
-        controller: _scroll,
-        primary: false,
-        child: widget.child,
-      ),
+      child: list,
     );
   }
 }

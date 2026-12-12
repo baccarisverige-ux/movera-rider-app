@@ -343,14 +343,22 @@ extension _HomeSheetFitting on _HomeState {
     final hideBanners =
         normalText && bannerRow > 0 && baseNatural + bannerRow - room > avail;
     final neededNatural = baseNatural + (hideBanners ? 0 : bannerRow);
-    // Short phones ("scroll only the addresses"): the rows take what is
-    // left and scroll inside it. Large text keeps the page scroll.
-    final recent = normalText
-        ? _recentCap(neededNatural - room - avail)
-        : (cap: null, saved: 0.0);
+    // HOME-RECENT (owner: only the Recent card scrolls, never the page, at
+    // every text size): the rows take what is left and scroll inside it.
+    var recent = _recentCap(neededNatural - room - avail);
+    // A cap within 2 pt of the one shown is kept (the picture's measure
+    // lags a frame; without this the cap would swing 1 pt back and forth).
+    final shownCap = _recentListMax;
+    final newCap = recent.cap;
+    if (shownCap != null && newCap != null && (newCap - shownCap).abs() <= 2) {
+      recent = (cap: shownCap, saved: recent.saved + newCap - shownCap);
+    }
+    if (recent.cap != _recentListMax) HomeRecentPlaces.debugCapChanges++;
     final needed = neededNatural - recent.saved;
-    final shrink = ((needed - avail) / room).clamp(0.0, 1.0);
-    final overflows = needed - room > avail + 0.5;
+    // With the rows capped, the picture is at its floor and the page fits.
+    final capped = recent.cap != null;
+    final shrink = capped ? 1.0 : ((needed - avail) / room).clamp(0.0, 1.0);
+    final overflows = !capped && needed - room > avail + 0.5;
     if (hideBanners != _hideBanners) {
       AppLog.info(
         hideBanners

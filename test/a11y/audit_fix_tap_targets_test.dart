@@ -84,6 +84,7 @@ void main() {
     'Home · Recent on, 3': () => const Home(),
     'Home expanded · Recent on, 0': () => const Home(),
     'Home expanded · Recent on, 3': () => const Home(),
+    'Home expanded · Recent on, 10': () => const Home(),
     'Route picker': () => RoutePickerPage(
       pickupAddress: 'Sergels torg 1, 111 57 Stockholm',
       destinationAddress: 'Odenplan 2, 113 22 Stockholm',
@@ -131,6 +132,10 @@ void main() {
         if (recentOn) {
           HomeRecentPlaces.enabled = true;
           SharedPreferences.setMockInitialValues({
+            if (entry.key.endsWith(', 10'))
+              'movera_recent_addresses': [
+                for (var i = 1; i <= 10; i++) 'Place $i, Street $i, Stockholm',
+              ],
             if (entry.key.endsWith(', 3'))
               'movera_recent_addresses': const [
                 'Arlanda Airport, 190 45 Stockholm-Arlanda',
@@ -165,7 +170,7 @@ void main() {
             }
             expect(
               find.byKey(const ValueKey('home-recent-places')),
-              entry.key.endsWith(', 3') ? findsOneWidget : findsNothing,
+              entry.key.endsWith(', 0') ? findsNothing : findsOneWidget,
             );
           }
           if (entry.key.startsWith('Home expanded')) {

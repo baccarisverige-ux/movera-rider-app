@@ -27,6 +27,7 @@ extension _HomeRecentSection on _HomeState {
         addresses: recent,
         onTap: _useRecentAsDestination,
         rowsKey: _recentRowsKey,
+        listKey: _recentListKey,
         listMaxHeight: _recentListMax,
       ),
     ];
@@ -44,27 +45,28 @@ extension _HomeRecentSection on _HomeState {
         alreadyNormalised: true,
       );
 
-  /// Owner 2026-12-12 ("A but scroll only the addresses"): at normal text
-  /// size, when the page would not fit at full even with the Plan ahead
-  /// picture at its floor, the Recent rows get the height that is left and
-  /// scroll there; the page does not. [base] is the content at its largest
-  /// sizes, measured with the rows as they are shown now; [over] is how far
-  /// it would pass the room given the rows at their natural height. Returns
-  /// the new cap (null: no cap) and the height it takes off [base].
+  /// Owner 2026-12-12 ("only the Recent card scrolls, never the whole
+  /// Home screen", all phones, large text too): when the page would not fit
+  /// at full even with the Plan ahead picture at its floor, the Recent rows
+  /// get the height that is left (1 pt to spare) and scroll inside it.
+  /// [over] is how far the page would pass its room with the rows at their
+  /// natural height. Returns the cap (null: none) and the height it saves.
+  ///
+  /// Never two scroll areas: when less than one row would be left (only
+  /// with very large text on the smallest phones, where Plan ahead itself
+  /// does not fit), the rows are not capped and the page scrolls as before.
   ({double? cap, double saved}) _recentCap(double over) {
     final rows = _recentRowsKey.currentContext?.findRenderObject();
     if (!HomeRecentPlaces.enabled || rows is! RenderBox || !rows.hasSize) {
       return (cap: null, saved: 0);
     }
-    final natural = rows.size.height;
     if (over <= 0.5) return (cap: null, saved: 0);
+    final natural = rows.size.height;
     final count = HomeRecentPlaces.shown(_places.recentAddresses).length;
-    // At least one and a half rows show, so the list reads as one.
-    final floor = count == 0 ? natural : natural / count * 1.5;
-    // 1 pt to spare, so rounding never lets the area pass the content end.
-    final cap = math.max(floor, natural - over - 1).floorToDouble();
-    if (cap >= natural) return (cap: null, saved: 0);
-    return (cap: cap, saved: natural - cap);
+    if (count == 0) return (cap: null, saved: 0);
+    final left = (natural - over - 1).floorToDouble();
+    if (left < natural / count) return (cap: null, saved: 0);
+    return (cap: left, saved: natural - left);
   }
 
   /// The rows' natural height minus what they take on screen now.
@@ -73,5 +75,15 @@ extension _HomeRecentSection on _HomeState {
     final max = _recentListMax;
     if (max == null || rows is! RenderBox || !rows.hasSize) return 0;
     return math.max(0, rows.size.height - max);
+  }
+
+  /// True when [y] (global) is inside the capped Recent list: a drag that
+  /// starts there is driven by the list's scroll view.
+  bool _onRecentList(double y) {
+    if (_recentListMax == null) return false;
+    final box = _recentListKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize || !box.attached) return false;
+    final top = box.localToGlobal(Offset.zero).dy;
+    return y >= top && y <= top + box.size.height;
   }
 }
