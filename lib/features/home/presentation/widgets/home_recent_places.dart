@@ -22,12 +22,19 @@ class HomeRecentPlaces extends StatelessWidget {
 
   static const int maxShown = 3;
 
+  /// MOCKUP (owner 2026-12-12, iPhone SE choice): fewer rows / tighter rows,
+  /// set only by the screenshot test. Null / false in the app.
+  @visibleForTesting
+  static int? debugMaxShown;
+  @visibleForTesting
+  static bool debugTight = false;
+
   /// The rows shown for [recent] (newest first): blanks left out, at most
   /// [maxShown].
   static List<String> shown(List<String> recent) => [
     for (final a in recent)
       if (a.trim().isNotEmpty) a,
-  ].take(maxShown).toList();
+  ].take(debugMaxShown ?? maxShown).toList();
 
   /// The recent destinations, newest first (already cut to [maxShown]).
   final List<String> addresses;
@@ -69,7 +76,7 @@ class HomeRecentPlaces extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.only(bottom: 6),
+          padding: EdgeInsets.only(bottom: debugTight ? 4 : 6),
           child: Semantics(
             header: true,
             child: Text(context.l10n.recent, style: _t(16, strong: true)),
@@ -121,12 +128,15 @@ class HomeRecentPlaces extends StatelessWidget {
         key: ValueKey('home-recent-$i'),
         onTap: () => onTap(address),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 14),
+          padding: EdgeInsets.symmetric(
+            vertical: debugTight ? 6 : 11,
+            horizontal: 14,
+          ),
           child: Row(
             children: [
               Container(
-                width: 32,
-                height: 32,
+                width: debugTight ? 28 : 32,
+                height: debugTight ? 28 : 32,
                 decoration: const BoxDecoration(
                   color: wash,
                   shape: BoxShape.circle,
@@ -147,7 +157,7 @@ class HomeRecentPlaces extends StatelessWidget {
                     Text(
                       p.name,
                       key: ValueKey('home-recent-name-$i'),
-                      maxLines: 2,
+                      maxLines: debugTight ? 1 : 2,
                       overflow: TextOverflow.ellipsis,
                       style: _t(15),
                     ),
