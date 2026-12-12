@@ -34,12 +34,71 @@ extension _FindingDriversCompactSheet on _FindingDriversState {
     _ => L10n.current.findingDriver,
   };
 
-  /// The raise row's label without the price (mockup text).
+  /// The raise row's label without the price (owner 2026-12-12:
+  /// "Need faster pickup" with the down chevron; mockup text).
   String get _fasterPickup => switch (_languageCode) {
-    'sv' => 'Snabbare upphämtning',
-    'fr' => 'Prise en charge plus rapide',
-    _ => 'Faster pickup',
+    'sv' => 'Behöver du snabbare upphämtning',
+    'fr' => 'Besoin d\'une prise en charge plus rapide',
+    _ => 'Need faster pickup',
   };
+
+  /// Owner 2026-12-12: the picture cards BIG, one under the other: full
+  /// card width, a tall picture (300), a bold short title and one line, a
+  /// light card background, rounded corners. Mockup: replaces the stack.
+  List<Widget> _bigCards(List<SearchingCardSettings> cards, String lang) => [
+    for (final card in cards) ...[
+      const SizedBox(height: 14),
+      Container(
+        key: ValueKey('finding-big-card-${card.id}'),
+        decoration: BoxDecoration(
+          color: _cWash,
+          borderRadius: BorderRadius.circular(22),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: 300,
+              child: searchingImage(
+                card.image,
+                Image.asset(
+                  SearchingCardStack.builtInImages[card.id] ??
+                      SearchingCardStack.builtInImages['safety']!,
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    card.titleIn(lang),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                      color: _cInk,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    card.textIn(lang),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _c(14, color: _cGrey),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
+  ];
 
   TextStyle _c(double size, {bool strong = false, Color color = _cInk}) =>
       GoogleFonts.roboto(

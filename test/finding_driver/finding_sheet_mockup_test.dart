@@ -118,16 +118,21 @@ void main() {
   const rideId = 'mockup-search';
   final shot = GlobalKey();
 
-  for (final (name, look, code) in <(String, SearchingSheetLook?, String)>[
-    ('before', null, 'en'),
-    ('A', SearchingSheetLook.a, 'en'),
-    ('B', SearchingSheetLook.b, 'en'),
-    // Owner 2026-12-12: same design, only less text (en, sv, fr).
-    for (final code in ['en', 'sv', 'fr']) ...[
-      ('before_$code', null, code),
-      ('short_$code', SearchingSheetLook.shortText, code),
-    ],
-  ]) {
+  for (final (name, look, code, up)
+      in <(String, SearchingSheetLook?, String, bool)>[
+        ('before', null, 'en', false),
+        ('A', SearchingSheetLook.a, 'en', false),
+        ('B', SearchingSheetLook.b, 'en', false),
+        // Owner 2026-12-12: same design, only less text (en, sv, fr).
+        for (final code in ['en', 'sv', 'fr']) ...[
+          ('before_$code', null, code, false),
+          ('short_$code', SearchingSheetLook.shortText, code, false),
+        ],
+        // Owner 2026-12-12: "Need faster pickup", big picture cards; the
+        // sheet at today's height and fully up.
+        ('before_up_en', null, 'en', true),
+        ('short_up_en', SearchingSheetLook.shortText, 'en', true),
+      ]) {
     testWidgets('finding sheet mockup: $name', skip: _poppins == null, (
       tester,
     ) async {
@@ -205,6 +210,34 @@ void main() {
       );
       for (var i = 0; i < 30; i++) {
         await tester.pump(const Duration(milliseconds: 100));
+      }
+      if (up) {
+        // Drag the sheet to its top stop (one stop per drag: small ->
+        // half -> full), without scrolling the content after it.
+        for (var d = 0; d < 3; d++) {
+          await tester.timedDragFrom(
+            const Offset(201, 640),
+            const Offset(0, -700),
+            const Duration(milliseconds: 300),
+          );
+          for (var i = 0; i < 15; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+        }
+      }
+      if (up) {
+        // Fully up shows the sheet's top: the content scrolled back to 0.
+        for (final state in tester.stateList<ScrollableState>(
+          find.descendant(
+            of: find.byKey(const ValueKey('finding-sheet-card')),
+            matching: find.byType(Scrollable),
+          ),
+        )) {
+          if (state.position.axis == Axis.vertical) state.position.jumpTo(0);
+        }
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
       }
       // The banner reads the app-wide link: connected, so no
       // "Connection lost" in the shots.
