@@ -279,11 +279,12 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
   ];
   final FocusNode _pickupFocus = FocusNode();
   final FocusNode _destinationFocus = FocusNode();
-  late final List<FocusNode> _stopFocus = [for (final _ in _stops) FocusNode()];
-  late final List<GeoPoint?> _stopPoints = [
-    for (var i = 0; i < _stops.length; i++)
-      i < widget.stopPoints.length ? widget.stopPoints[i] : null,
-  ];
+
+  /// One focus node and one point per stop, built in [initState] from the
+  /// stops as they come in (Sentry MOVERA-RIDER-4: built lazily, the first
+  /// read could come after a stop was already removed).
+  late final List<FocusNode> _stopFocus;
+  late final List<GeoPoint?> _stopPoints;
 
   late String _active = widget.initialField;
   int _activeStop = -1;
@@ -325,6 +326,16 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
   @override
   void initState() {
     super.initState();
+    // Sentry MOVERA-RIDER-4: the per-stop lists are built now, from the
+    // stops as they come in, so they always match the stops. Built lazily,
+    // the first read could come after a stop was already removed, and the
+    // lists then disagreed (a RangeError on removing the last stop, or the
+    // wrong stop's point).
+    _stopFocus = [for (final _ in _stops) FocusNode()];
+    _stopPoints = [
+      for (var i = 0; i < _stops.length; i++)
+        i < widget.stopPoints.length ? widget.stopPoints[i] : null,
+    ];
     _pickupPoint = widget.here;
     unawaited(_loadMaxStops());
     // Step 5e: the road km priced per place (prefs only, no network).
@@ -522,13 +533,32 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) => focus.requestFocus());
   }
 
+  /// Sentry MOVERA-RIDER-4 (fatal, build +97): two quick taps on a stop's
+  /// x reached this twice before the rows were built again, with the old
+  /// index: `removeAt` threw a RangeError, or took the next stop. The x
+  /// now names its stop by its controller ([index] is looked up again from
+  /// it), a stop already gone is skipped, the lists change in a
+  /// [setState], and the stop's controller and focus are disposed after
+  /// the frame that drops its row.
   void _removeStop(int index) {
-    final controller = _stops.removeAt(index);
-    _fullAddress.remove(controller);
-    final focus = _stopFocus.removeAt(index);
-    _stopPoints.removeAt(index);
-    controller.dispose();
-    focus.dispose();
+    if (index < 0 ||
+        index >= _stops.length ||
+        index >= _stopFocus.length ||
+        index >= _stopPoints.length) {
+      return;
+    }
+    final controller = _stops[index];
+    final focus = _stopFocus[index];
+    setState(() {
+      _stops.removeAt(index);
+      _stopFocus.removeAt(index);
+      _stopPoints.removeAt(index);
+      _fullAddress.remove(controller);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      controller.dispose();
+      focus.dispose();
+    });
     _activate('destination');
     _destinationFocus.requestFocus();
   }
