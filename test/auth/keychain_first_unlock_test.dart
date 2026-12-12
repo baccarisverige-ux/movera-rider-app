@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/app/config/env.dart';
@@ -25,13 +26,16 @@ class FakeKeychain implements SecureKeyValue {
   final Map<String, String> items;
   bool locked = false;
   bool failWrites = false;
+  bool failDeletes = false;
 
   /// Held open until completed, to interleave a read with a save.
   Completer<void>? readGate;
 
+  /// As flutter_secure_storage_darwin reports it (handleResponse).
   Never _deny() => throw PlatformException(
-    code: '-25308',
-    message: 'errSecInteractionNotAllowed',
+    code: 'Unexpected security result code',
+    message: 'Code: -25308, Message: User interaction is not allowed.',
+    details: -25308,
   );
 
   @override
@@ -49,7 +53,16 @@ class FakeKeychain implements SecureKeyValue {
   }
 
   @override
-  Future<void> delete(String key) async => items.remove(key);
+  Future<void> delete(String key) async {
+    if (failDeletes) {
+      throw PlatformException(
+        code: 'Unexpected security result code',
+        message: 'Code: -34018, Message: A required entitlement is missing.',
+        details: -34018,
+      );
+    }
+    items.remove(key);
+  }
 }
 
 const _old = '{"access":"a0","refresh":"r0"}';
@@ -63,6 +76,18 @@ NativeSecureTokenStore _ios(FakeKeychain fresh, FakeKeychain old) =>
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(NativeSecureTokenStore.debugReset);
+  // An iPhone with the app in the background (the phone can be locked)
+  // unless a test says otherwise.
+  var lifecycle = AppLifecycleState.paused;
+  setUp(() {
+    lifecycle = AppLifecycleState.paused;
+    SecureTokenStore.debugLifecycle = () => lifecycle;
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+  });
+  tearDown(() {
+    SecureTokenStore.debugLifecycle = null;
+    debugDefaultTargetPlatformOverride = null;
+  });
 
   group('the move to the first-unlock item (iOS)', () {
     test('old item only: read, written to the new item, read back, then '
@@ -216,10 +241,10 @@ void main() {
       );
       final first = await coordinator.root();
       expect(first, isA<SignIn>());
-      expect(coordinator.signInWhileUnreadable, isTrue);
       coordinator
         ..authRootShowing = true
         ..onReplaceRoot = (page) => replaced = page;
+      expect(coordinator.signInWhileUnreadable, isTrue);
       // Still locked on resume: Sign in stays.
       await coordinator.resumeIfNeeded();
       expect(replaced, isNull);
@@ -305,6 +330,139 @@ void main() {
       unreadable = false;
       expect(await id(), isNull);
     });
+  });
+
+  group('Fable on #799: "unreadable" has an end', () {
+    SecureTokenStore iosStore(
+      FakeKeychain fresh,
+      FakeKeychain old,
+      SignedOutMark mark,
+    ) => SecureTokenStore(override: _ios(fresh, old), signedOut: mark);
+
+    test('only the locked code counts as locked', () {
+      expect(
+        SecureTokenStore.isLockedError(
+          PlatformException(
+            code: 'Unexpected security result code',
+            message: 'Code: -25308, Message: User interaction is not allowed.',
+            details: -25308,
+          ),
+        ),
+        isTrue,
+      );
+      expect(
+        SecureTokenStore.isLockedError(
+          PlatformException(
+            code: 'Unexpected security result code',
+            message:
+                'Code: -34018, Message: A required entitlement is missing.',
+            details: -34018,
+          ),
+        ),
+        isFalse,
+      );
+      expect(SecureTokenStore.isLockedError(StateError('x')), isFalse);
+    });
+
+    test(
+      '(b) iOS in front, still failing twice: a real fault, no session '
+      '(the session ends as before); the old item is not trusted again; '
+      '(d) a fresh sign-in then works while the Keychain keeps refusing',
+      () async {
+        final fresh = FakeKeychain({_fu: _new})..locked = true;
+        final old = FakeKeychain();
+        final mark = MemorySignedOutMark();
+        final store = iosStore(fresh, old, mark);
+        lifecycle = AppLifecycleState.resumed;
+        expect(await store.readAccess(), isNull);
+        expect(store.unreadable, isTrue, reason: 'once, right after unlock');
+        expect(await store.readAccess(), isNull);
+        expect(store.unreadable, isFalse, reason: 'twice in front: a fault');
+        // The app ends the session (ApiClient: no refresh token -> expire).
+        await store.clear();
+        expect(mark.value, isTrue);
+        // The Keychain comes back with the old item: never read back in.
+        fresh.locked = false;
+        expect(await store.readAccess(), isNull);
+        expect(fresh.items, isEmpty, reason: 'the left-over is deleted');
+        // (d) a new sign-in while the Keychain refuses writes.
+        fresh.failWrites = true;
+        await store.save(access: 'a9', refresh: 'r9');
+        expect(mark.value, isFalse);
+        expect(await store.readAccess(), 'a9');
+        expect(await store.readRefresh(), 'r9');
+        fresh.failWrites = false;
+        expect(await store.readRefresh(), 'r9');
+        expect(fresh.items[_fu], '{"access":"a9","refresh":"r9"}');
+      },
+    );
+
+    test('Android: a failing read is never "unreadable"', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final failing = FakeKeychain({_v1: _new})..locked = true;
+      final store = SecureTokenStore(
+        override: NativeSecureTokenStore(failing),
+        signedOut: MemorySignedOutMark(),
+      );
+      expect(await store.readAccess(), isNull);
+      expect(store.unreadable, isFalse);
+    });
+
+    test(
+      'point 3: a hand sign-in on the keychain_unreadable Sign in wins; '
+      'the old item is never moved over it; the flag ends with Sign in',
+      () async {
+        final fresh = FakeKeychain()..locked = true;
+        final old = FakeKeychain({_v1: _old})..locked = true;
+        final store = iosStore(fresh, old, MemorySignedOutMark());
+        expect(await store.readAccess(), isNull);
+        expect(store.unreadable, isTrue);
+        // The rider signs in by hand: the Keychain still refuses the write.
+        await store.save(access: 'a5', refresh: 'r5');
+        expect(await store.readAccess(), 'a5');
+        // Unlocked: the first read writes the new pair; the old one goes.
+        fresh.locked = false;
+        old.locked = false;
+        expect(await store.readRefresh(), 'r5');
+        expect(fresh.items[_fu], '{"access":"a5","refresh":"r5"}');
+        expect(old.items, isEmpty, reason: 'deleted, never moved');
+        expect(await store.readRefresh(), 'r5');
+
+        final gate = RideRestoreCoordinator(
+          reader: () async => null,
+          skipRestore: () => false,
+          authRequired: () => true,
+          authPreview: () => false,
+          hasSession: () async => false,
+          sessionUnreadable: () => true,
+          serverActiveTrip: () async => null,
+          pendingCancel: (_) async => null,
+        );
+        await gate.root();
+        gate.authRootShowing = true;
+        expect(gate.signInWhileUnreadable, isTrue);
+        gate.authRootShowing = false; // signed in: Sign in is gone
+        expect(gate.signInWhileUnreadable, isFalse);
+      },
+    );
+
+    test(
+      'point 4: a sign-out is final even when the old item cannot be '
+      'deleted: it is deleted at the next read, never moved back in',
+      () async {
+        final fresh = FakeKeychain({_fu: _new});
+        final old = FakeKeychain({_v1: _old})..failDeletes = true;
+        final mark = MemorySignedOutMark();
+        final store = iosStore(fresh, old, mark);
+        await store.clear();
+        expect(mark.value, isTrue);
+        expect(old.items[_v1], _old, reason: 'the delete failed');
+        old.failDeletes = false;
+        expect(await store.readAccess(), isNull);
+        expect(fresh.items, isEmpty, reason: 'not moved in');
+        expect(old.items, isEmpty, reason: 'deleted now');
+      },
+    );
   });
 }
 

@@ -2,20 +2,69 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:movera_rider/core/auth/token_store.dart';
 import 'package:movera_rider/core/auth/web_session_token_store.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// iOS Keychain / Android Keystore via flutter_secure_storage.
 /// Web: localStorage (see [webSessionTokenStore]) so a reload or a closed
 /// tab keeps the session (G1-D1); not equivalent to Keychain/Keystore.
 /// Tests and Linux CI: memory only.
 class SecureTokenStore implements TokenStore, TokenReadability {
-  SecureTokenStore({TokenStore? override}) : _override = override;
+  SecureTokenStore({TokenStore? override, SignedOutMark? signedOut})
+    : _override = override,
+      _signedOut = signedOut ?? const PrefsSignedOutMark();
 
   final TokenStore? _override;
+  final SignedOutMark _signedOut;
+
+  /// Reads that failed with the Keychain's "locked" code while the app was
+  /// in front, in a row (Fable on #799: the phone is unlocked then; a
+  /// second one is a real fault).
+  int _lockedInFront = 0;
+
+  /// Tests: the app's lifecycle as this store sees it (null: the binding's).
+  @visibleForTesting
+  static AppLifecycleState? Function()? debugLifecycle;
+
+  static AppLifecycleState? get _lifecycle {
+    final seam = debugLifecycle;
+    if (seam != null) return seam();
+    try {
+      return WidgetsBinding.instance.lifecycleState;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// iOS's errSecInteractionNotAllowed (-25308): the Keychain is locked.
+  /// The plugin reports Keychain failures as `PlatformException(code:
+  /// 'Unexpected security result code', message: 'Code: STATUS, Message:
+  /// ...', details: STATUS)` (flutter_secure_storage_darwin 0.3.2,
+  /// FlutterSecureStorageDarwinPlugin.swift handleResponse).
+  static bool isLockedError(Object error) {
+    if (error is! PlatformException) return false;
+    if (error.details == -25308 || error.code == '-25308') return true;
+    return (error.message ?? '').contains('-25308');
+  }
+
+  /// "Unreadable" protects the session only while the phone can really be
+  /// locked: iOS, the locked code, and the app not in front (a first such
+  /// failure right as the app comes to the front is let through once). Any
+  /// other failure, and every failure on Android, is a real fault: no
+  /// session, as before RIDER-KEYCHAIN (the session expires, Sign in).
+  bool _countsAsLocked(Object error) {
+    if (defaultTargetPlatform != TargetPlatform.iOS) return false;
+    if (!isLockedError(error)) return false;
+    if (_lifecycle != AppLifecycleState.resumed) return true;
+    _lockedInFront++;
+    return _lockedInFront < 2;
+  }
+
   final MemoryTokenStore _memory = MemoryTokenStore();
 
   /// RIDER-KEYCHAIN: a rotated pair the Keychain refused to take (locked).
@@ -119,13 +168,30 @@ class SecureTokenStore implements TokenStore, TokenReadability {
       // Still refused: the unsaved pair is the session, never the old one.
       return pick(_unsaved ?? waiting);
     }
+    if (await _signedOut.isSet()) {
+      // Signed out: a left-over item (one a sign-out could not delete) is
+      // deleted, never read or moved back in.
+      _unreadable = false;
+      try {
+        await _active.clear();
+      } catch (_) {
+        // Tried again on the next read.
+      }
+      return null;
+    }
     try {
       final value = await read(_active);
       _unreadable = false;
+      _lockedInFront = 0;
       return value;
     } catch (error, stackTrace) {
-      _unreadable = true;
-      AppLog.error(failedEvent, error: error, stackTrace: stackTrace);
+      _unreadable = _countsAsLocked(error);
+      AppLog.error(
+        failedEvent,
+        error: error,
+        stackTrace: stackTrace,
+        extra: {'locked': _unreadable},
+      );
       final waiting = _unsaved;
       if (waiting != null) return pick(waiting);
       // Unreadable is not "no session" ([TokenReadability]); no pair kept
@@ -144,6 +210,7 @@ class SecureTokenStore implements TokenStore, TokenReadability {
       );
     }
     _unsaved = null;
+    await _signedOut.set(false);
     try {
       await _active.save(access: access, refresh: refresh);
     } catch (error, stackTrace) {
@@ -180,6 +247,10 @@ class SecureTokenStore implements TokenStore, TokenReadability {
   @override
   Future<void> clear() async {
     _unsaved = null;
+    _unreadable = false;
+    _lockedInFront = 0;
+    // A sign-out is final, also when the Keychain cannot delete now.
+    await _signedOut.set(true);
     try {
       await _active.clear();
     } catch (error, stackTrace) {
@@ -191,6 +262,55 @@ class SecureTokenStore implements TokenStore, TokenReadability {
       await _memory.clear();
     }
   }
+}
+
+/// RIDER-KEYCHAIN (Fable on #799): "signed out" outlives a Keychain that
+/// could not delete, so a left-over session is never read back in.
+abstract class SignedOutMark {
+  Future<bool> isSet();
+  Future<void> set(bool value);
+}
+
+/// [SignedOutMark] in the app's normal preferences (no secret in it).
+class PrefsSignedOutMark implements SignedOutMark {
+  const PrefsSignedOutMark();
+
+  static const key = 'movera_session_signed_out';
+
+  @override
+  Future<bool> isSet() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(key) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> set(bool value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (value) {
+        await prefs.setBool(key, true);
+      } else if (prefs.containsKey(key)) {
+        await prefs.remove(key);
+      }
+    } catch (_) {
+      // Not stored: a sign-out still deleted what it could.
+    }
+  }
+}
+
+/// [SignedOutMark] in memory (tests).
+class MemorySignedOutMark implements SignedOutMark {
+  bool value = false;
+
+  @override
+  Future<bool> isSet() async => value;
+
+  @override
+  Future<void> set(bool value) async => this.value = value;
 }
 
 /// The few calls [NativeSecureTokenStore] makes on Keychain/Keystore.
@@ -255,6 +375,9 @@ class NativeSecureTokenStore implements TokenStore {
   static Completer<void>? _running;
 
   /// Set once the old items are known gone in this run (not a token cache).
+  /// Process-wide, like [_running]; only [_dropOld] sets it, so a sign-out
+  /// (clear deletes the old items too) keeps it true, and a later move is
+  /// still checked under [_serial] by reading the new item first.
   static bool _oldGone = false;
 
   @visibleForTesting

@@ -1,6 +1,8 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -9,6 +11,7 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/auth/secure_token_store.dart';
 import 'package:movera_rider/core/auth/token_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// RIDER-KEYCHAIN (investigation, 2026-12-12): what the rider app does TODAY
 /// when the iOS Keychain is locked. The session item uses
@@ -34,9 +37,11 @@ class LockableKeychain implements TokenStore {
   String? refresh;
   bool locked = false;
 
+  /// As flutter_secure_storage_darwin reports it (handleResponse).
   Never _deny() => throw PlatformException(
-    code: '-25308',
-    message: 'errSecInteractionNotAllowed',
+    code: 'Unexpected security result code',
+    message: 'Code: -25308, Message: User interaction is not allowed.',
+    details: -25308,
   );
 
   @override
@@ -60,7 +65,17 @@ class LockableKeychain implements TokenStore {
 }
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  final binding = TestWidgetsFlutterBinding.ensureInitialized();
+  // An iPhone, the app in the background (the phone can be locked then).
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+  });
+  tearDown(() {
+    debugDefaultTargetPlatformOverride = null;
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  });
 
   test('a locked read is caught and reads as "no session" (null): no '
       'crash, the tokens stay in the Keychain', () async {
@@ -165,5 +180,23 @@ void main() {
     expect(await store.readRefresh(), 'r2');
     expect(keychain.refresh, 'r2');
     expect(keychain.access, 'a2');
+  });
+
+  test('Android: a read that fails is no session, exactly as before '
+      'RIDER-KEYCHAIN: the 401 ends the session (Sign in)', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final keychain = LockableKeychain(access: 'a1', refresh: 'r1');
+    var expired = 0;
+    final api = ApiClient(
+      env: env,
+      tokens: SecureTokenStore(override: keychain),
+      onSessionExpired: () async => expired++,
+      client: MockClient((request) async {
+        keychain.locked = true;
+        return http.Response(jsonEncode({'code': 'UNAUTHORIZED'}), 401);
+      }),
+    );
+    await expectLater(api.get('/api/v1/rides/ride_1'), throwsA(anything));
+    expect(expired, 1, reason: 'the session ended, as on main');
   });
 }

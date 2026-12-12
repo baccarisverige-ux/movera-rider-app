@@ -74,7 +74,12 @@ class RideRestoreCoordinator {
   /// be read (iOS, locked before the first unlock, e.g. a push woke the
   /// app). On the next return to the front the gate looks again and, when
   /// the session reads, opens the app as a cold start would.
-  bool signInWhileUnreadable = false;
+  bool get signInWhileUnreadable => _signInWhileUnreadable && authRootShowing;
+  set signInWhileUnreadable(bool value) => _signInWhileUnreadable = value;
+
+  /// Only while Sign in is the root: a rider who signs in by hand on it
+  /// leaves Sign in, which ends it (Fable on #799, point 3).
+  bool _signInWhileUnreadable = false;
 
   /// The no-session Sign in root, noting when it is only an unreadable
   /// Keychain.
