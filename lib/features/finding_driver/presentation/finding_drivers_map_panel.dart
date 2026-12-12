@@ -352,7 +352,8 @@ extension _FindingDriversMapPanel on _FindingDriversState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (FindingDrivers.debugSheetLook case final look?) ...[
+          if (FindingDrivers.debugSheetLook case final look?
+              when look != SearchingSheetLook.shortText) ...[
             ..._compactSheetTop(
               look,
               headline: headline,
@@ -365,7 +366,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
-                headline,
+                _shortText ? _shortTitle : headline,
                 style: GoogleFonts.poppins(
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
@@ -377,7 +378,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
-                subtitle,
+                _shortText ? l10n.searchCheckingNearby : subtitle,
                 style: GoogleFonts.poppins(
                   fontSize: 13.5,
                   color: const Color(0xFF666666),
@@ -409,6 +410,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
             if (_match.showPriceBump || _match.showRaiseEntry) ...[
               RaiseBidRow(
                 priceText: price,
+                shortLabel: _shortText ? _fasterPickup : null,
                 steps: _raiseSteps(_match.currency),
                 stepLabel: (step) =>
                     '+${formatMoney(Money.fromLegacyMajor(step, _match.currency))}',
@@ -421,7 +423,9 @@ extension _FindingDriversMapPanel on _FindingDriversState {
             ],
             SearchAddressCard(
               category: rideNameFor(widget.rideType),
-              meetAt: l10n.meetAt(_shortPlace(_pickupAddress)),
+              meetAt: _shortText
+                  ? _shortPickup
+                  : l10n.meetAt(_shortPlace(_pickupAddress)),
               payLine: l10n.searchPayInCarLine(price),
               onAddStop: () =>
                   unawaited(_changeRoute(null, RouteChangeEntry.newStop)),

@@ -6,7 +6,14 @@ part of 'finding_drivers.dart';
 /// reachable: add money, add a stop, the trip menu. The app draws the sheet
 /// as it was. Texts not in the app yet ("Faster pickup", "Add money") are
 /// English mockup text.
-enum SearchingSheetLook { a, b }
+enum SearchingSheetLook {
+  a,
+  b,
+
+  /// Owner 2026-12-12: "same design, only less text". Today's rows, cards
+  /// and sizes, with shorter words.
+  shortText,
+}
 
 const Color _cInk = Color(0xFF111111);
 const Color _cGrey = Color(0xFF6E6E73);
@@ -15,6 +22,25 @@ const Color _cWash = Color(0xFFF5F5F7);
 const Color _cAccent = Color(0xFF1A4FD6);
 
 extension _FindingDriversCompactSheet on _FindingDriversState {
+  bool get _shortText =>
+      FindingDrivers.debugSheetLook == SearchingSheetLook.shortText;
+
+  String get _languageCode => L10n.code;
+
+  /// The steady title. en and sv use the app's own text; fr gets a shorter
+  /// one than "Nous recherchons un chauffeur pour vous…" (mockup text).
+  String get _shortTitle => switch (_languageCode) {
+    'fr' => 'Recherche de votre chauffeur',
+    _ => L10n.current.findingDriver,
+  };
+
+  /// The raise row's label without the price (mockup text).
+  String get _fasterPickup => switch (_languageCode) {
+    'sv' => 'Snabbare upphämtning',
+    'fr' => 'Prise en charge plus rapide',
+    _ => 'Faster pickup',
+  };
+
   TextStyle _c(double size, {bool strong = false, Color color = _cInk}) =>
       GoogleFonts.roboto(
         fontSize: size,
@@ -177,6 +203,9 @@ extension _FindingDriversCompactSheet on _FindingDriversState {
             ),
           ],
         ];
+      case SearchingSheetLook.shortText:
+        // Drawn by the map panel itself (today's rows, shorter words).
+        return const [];
       case SearchingSheetLook.b:
         return [
           Padding(

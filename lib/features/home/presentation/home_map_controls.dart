@@ -277,11 +277,24 @@ extension _HomeLowStopMap on _HomeState {
   Widget _promoTabLayer() => Positioned.fill(
     child: ValueListenableBuilder<RiderPromotion?>(
       valueListenable: AppScope.instance.promotion,
-      builder: (context, _, _) => PromoTab(
-        promotion: AppScope.instance.promotion.active,
-        onOpenSearch: _handleDestinationTap,
-        imageOrigin: AppScope.instance.environment.apiBaseUrl,
-      ),
+      builder: (context, _, _) {
+        // Build 116 bug (owner 2026-12-12): the OFFERS tab showed over the
+        // Finding your driver title. Home draws no tab while another screen
+        // covers it or a ride is booked.
+        final status = AppScope.instance.ride.status;
+        // Booked, searching, matched or on the trip; not after it ends.
+        final rideBooked =
+            status.index >= RideStatus.bookingRequested.index &&
+            status.index <= RideStatus.approachingDropoff.index;
+        if (rideBooked || !(ModalRoute.of(context)?.isCurrent ?? true)) {
+          return const SizedBox.shrink();
+        }
+        return PromoTab(
+          promotion: AppScope.instance.promotion.active,
+          onOpenSearch: _handleDestinationTap,
+          imageOrigin: AppScope.instance.environment.apiBaseUrl,
+        );
+      },
     ),
   );
 

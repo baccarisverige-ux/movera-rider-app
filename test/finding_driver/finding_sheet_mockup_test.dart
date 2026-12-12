@@ -18,6 +18,7 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/in_process_mock_client.dart';
 import 'package:movera_rider/core/realtime/mock_ride_realtime.dart';
 import 'package:movera_rider/core/realtime/realtime_connection.dart';
+import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
@@ -109,15 +110,23 @@ void main() {
     RideSnapshotStore.epoch = 0;
     FindingDriverController.active = null;
   });
-  tearDown(() => FindingDrivers.debugSheetLook = null);
+  tearDown(() {
+    FindingDrivers.debugSheetLook = null;
+    L10n.use('en');
+  });
 
   const rideId = 'mockup-search';
   final shot = GlobalKey();
 
-  for (final (name, look) in <(String, SearchingSheetLook?)>[
-    ('before', null),
-    ('A', SearchingSheetLook.a),
-    ('B', SearchingSheetLook.b),
+  for (final (name, look, code) in <(String, SearchingSheetLook?, String)>[
+    ('before', null, 'en'),
+    ('A', SearchingSheetLook.a, 'en'),
+    ('B', SearchingSheetLook.b, 'en'),
+    // Owner 2026-12-12: same design, only less text (en, sv, fr).
+    for (final code in ['en', 'sv', 'fr']) ...[
+      ('before_$code', null, code),
+      ('short_$code', SearchingSheetLook.shortText, code),
+    ],
   ]) {
     testWidgets('finding sheet mockup: $name', skip: _poppins == null, (
       tester,
@@ -125,6 +134,7 @@ void main() {
       debugDisableShadows = false;
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       FindingDrivers.debugSheetLook = look;
+      L10n.use(code);
       CustomGoogleMap.debugStandIn = (_) =>
           const CustomPaint(painter: _MapStandIn(), child: SizedBox.expand());
       tester.view.physicalSize = const Size(402, 874);

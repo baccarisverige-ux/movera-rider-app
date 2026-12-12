@@ -38,9 +38,14 @@ class RaiseBidRow extends StatefulWidget {
     this.maxIncrease,
     this.busy = false,
     this.initiallyOpen = false,
+    this.shortLabel,
   });
 
   final String priceText;
+
+  /// MOCKUP (owner 2026-12-12, "less text"): when set, the row reads only
+  /// this label, with no price. Null draws the row as it is today.
+  final String? shortLabel;
 
   /// Whole units of the trip currency (default +20/+40/+60).
   final List<int> steps;
@@ -102,16 +107,17 @@ class _RaiseBidRowState extends State<RaiseBidRow> {
                     TextSpan(
                       children: [
                         TextSpan(
-                          text: l10n.searchRaiseBid,
+                          text: widget.shortLabel ?? l10n.searchRaiseBid,
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
-                        TextSpan(
-                          text: '  ·  ${widget.priceText}',
-                          style: const TextStyle(
-                            color: Color(0xFF666666),
-                            fontSize: 12.5,
+                        if (widget.shortLabel == null)
+                          TextSpan(
+                            text: '  ·  ${widget.priceText}',
+                            style: const TextStyle(
+                              color: Color(0xFF666666),
+                              fontSize: 12.5,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                     style: GoogleFonts.poppins(
