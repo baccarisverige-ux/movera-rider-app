@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -28,7 +29,17 @@ class HomeRecentPlaces extends StatelessWidget {
   static const int maxShown = 10;
 
   /// How often Home changed the rows' cap (tests: it settles, no loop).
+  /// Counted only inside an `assert` (never in a release build).
+  @visibleForTesting
   static int debugCapChanges = 0;
+
+  /// Counts a cap change (debug builds only).
+  static void noteCapChange() {
+    assert(() {
+      debugCapChanges++;
+      return true;
+    }());
+  }
 
   /// The rows shown for [recent] (newest first): blanks left out, at most
   /// [maxShown].
@@ -214,29 +225,80 @@ class HomeRecentPlaces extends StatelessWidget {
 /// scroll controller (the page never scrolls while they do), so the sheet
 /// hands drags over as it does for its content: a drag down with the list
 /// at its top moves the sheet down, a drag up below full moves the sheet up
-/// first. The thin bar shows only while the list moves.
-class _ScrollingRows extends StatelessWidget {
+/// first. The drag starts where the finger went down (no touch slop lost,
+/// so a drag on a row moves the sheet as far as one on Plan ahead). The thin
+/// bar shows while the list moves; a soft fade at the bottom edge says more
+/// rows are below, gone at the end.
+class _ScrollingRows extends StatefulWidget {
   const _ScrollingRows({required this.child});
 
   final Widget child;
 
   @override
+  State<_ScrollingRows> createState() => _ScrollingRowsState();
+}
+
+class _ScrollingRowsState extends State<_ScrollingRows> {
+  bool _atEnd = false;
+
+  bool _onMetrics(ScrollMetrics m) {
+    final atEnd = m.extentAfter < 1;
+    if (atEnd != _atEnd) setState(() => _atEnd = atEnd);
+    return false;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final controller = PrimaryScrollController.maybeOf(context);
-    final list = SingleChildScrollView(
+    Widget list = SingleChildScrollView(
       key: const ValueKey('home-recent-list-scroll'),
       primary: controller != null,
       physics: const ClampingScrollPhysics(),
-      child: child,
+      dragStartBehavior: DragStartBehavior.down,
+      child: widget.child,
     );
-    if (controller == null) return list;
-    return RawScrollbar(
-      controller: controller,
-      thickness: 3,
-      radius: const Radius.circular(2),
-      thumbColor: const Color(0x33000000),
-      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-      child: list,
+    if (controller != null) {
+      list = RawScrollbar(
+        controller: controller,
+        thickness: 3,
+        radius: const Radius.circular(2),
+        thumbColor: const Color(0x33000000),
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+        child: list,
+      );
+    }
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) => _onMetrics(n.metrics),
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (n) => _onMetrics(n.metrics),
+        child: Stack(
+          children: [
+            list,
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 18,
+              child: IgnorePointer(
+                child: AnimatedOpacity(
+                  key: const ValueKey('home-recent-list-fade'),
+                  opacity: _atEnd ? 0 : 1,
+                  duration: const Duration(milliseconds: 150),
+                  child: const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF)],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

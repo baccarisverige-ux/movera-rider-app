@@ -16,8 +16,9 @@ extension _HomeSheetMechanics on _HomeState {
       // so the finger keeps its grab point.
       final down = _pointerDownY;
       // Not while the content scrolls (large text at full), nor on the
-      // capped Recent list: there the scroll view drives the drag and owns
-      // the slop.
+      // capped Recent list: there the scroll view drives the drag; the
+      // list's drag starts at the finger's down point, so it loses no slop
+      // (a carry would also break smooth_sheets' |applied| <= |delta|).
       if (down != null &&
           !_glideCaught &&
           !_sheetScrolls &&

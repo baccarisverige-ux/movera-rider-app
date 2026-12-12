@@ -353,7 +353,7 @@ extension _HomeSheetFitting on _HomeState {
     if (shownCap != null && newCap != null && (newCap - shownCap).abs() <= 2) {
       recent = (cap: shownCap, saved: recent.saved + newCap - shownCap);
     }
-    if (recent.cap != _recentListMax) HomeRecentPlaces.debugCapChanges++;
+    if (recent.cap != _recentListMax) HomeRecentPlaces.noteCapChange();
     final needed = neededNatural - recent.saved;
     // With the rows capped, the picture is at its floor and the page fits.
     final capped = recent.cap != null;

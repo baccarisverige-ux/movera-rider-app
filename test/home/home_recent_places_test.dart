@@ -539,17 +539,37 @@ void main() {
     stored(ten);
     await pumpHome(tester);
     final full = tester.getRect(sheet).top;
-    // The reference: a drag down on the Plan ahead card.
-    await drag(tester, find.byType(AdvanceBookingCard), 250);
-    final viaCard = tester.getRect(sheet).top;
-    expect(viaCard, greaterThan(full + 50), reason: 'the sheet went down');
+    // A slow 195 px drag, just past the release threshold here (the
+    // midpoint to the down stop at 370: 185 px at 402x874): a drag that lost
+    // the ~18 px touch slop would fall short and snap back to full. Held, then
+    // released still: where the sheet is while held and where it lands.
+    Future<(double, double)> slow(Finder on) async {
+      final g = await tester.startGesture(tester.getCenter(on));
+      for (var k = 0; k < 15; k++) {
+        await g.moveBy(const Offset(0, 13));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pump(const Duration(milliseconds: 300));
+      final held = tester.getRect(sheet).top;
+      await g.up();
+      await frames(tester, 15);
+      return (held, tester.getRect(sheet).top);
+    }
+
+    // The reference: the drag on the Plan ahead card.
+    final (cardHeld, cardLanded) = await slow(find.byType(AdvanceBookingCard));
+    expect(cardHeld - full, closeTo(195, 3), reason: 'follows the finger');
+    expect(cardLanded, greaterThan(full + 50), reason: 'lands at down');
     await tester.tap(find.byTooltip('Toggle home panel').first);
     await frames(tester, 15);
     expect(tester.getRect(sheet).top, full);
-    // (a) the same drag starting on a Recent row, list at its top.
+    // (a) the same drag starting on a Recent row, list at its top: the same
+    // distance while held (no touch slop lost) and the same landing stop.
     expect(listPosition(tester).pixels, closeTo(0, 1.5));
-    await drag(tester, rowAny(0), 250);
-    expect(tester.getRect(sheet).top, closeTo(viaCard, 1));
+    final (rowHeld, rowLanded) = await slow(rowAny(0));
+    expect(rowHeld, closeTo(cardHeld, 2), reason: 'same distance held');
+    expect(rowLanded, closeTo(cardLanded, 1), reason: 'same stop');
+    expect(tester.takeException(), isNull);
     await tester.tap(find.byTooltip('Toggle home panel').first);
     await frames(tester, 15);
     // (b) drag up on the rows scrolls the list; the sheet stays at full.
@@ -566,6 +586,23 @@ void main() {
     expect(listPosition(tester).pixels, closeTo(end, 0.5));
     expect(tester.getRect(sheet).top, full);
     expect(tester.takeException(), isNull);
+    await tearDownHome(tester);
+  });
+
+  testWidgets('a soft fade at the list\'s bottom while more rows are below; '
+      'gone at the end', (tester) async {
+    stored(ten);
+    await pumpHome(tester, size: const Size(375, 667));
+    double fade() => tester
+        .widget<AnimatedOpacity>(
+          find.byKey(const ValueKey('home-recent-list-fade')),
+        )
+        .opacity;
+    expect(fade(), 1);
+    for (var k = 0; k < 6; k++) {
+      await drag(tester, list, -400);
+    }
+    expect(fade(), 0);
     await tearDownHome(tester);
   });
 

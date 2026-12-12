@@ -4,7 +4,8 @@ part of 'home.dart';
 /// the Plan ahead card ("Schedule a ride").
 /// - [HomeRecentPlaces.enabled] off: today's "Your month" + "Start your
 ///   journey" ([HomeJourneySection]), exactly as before (Rule 21).
-/// - On, with recent destinations: "Recent", at most three, newest first.
+/// - On, with recent destinations: "Recent", up to ten, newest first; the
+///   rows scroll inside the card when they do not all fit.
 /// - On, with none: nothing at all (no title, no gap).
 extension _HomeRecentSection on _HomeState {
   List<Widget> _sectionsBelowPlanAhead() {
