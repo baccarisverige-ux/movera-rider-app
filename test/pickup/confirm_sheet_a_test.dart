@@ -190,8 +190,9 @@ void main() {
     expect(SetPickupPage.optionA, isTrue);
   });
 
-  testWidgets('sheet down: the chosen car, name, blue seats and price, the '
-      'pickup row, and Confirm <category> with the price', (tester) async {
+  testWidgets('sheet down: the chosen car, name and blue seats only (no '
+      'times, no price), the pickup row, and "Confirm pickup" centred with '
+      'no price (owner 2026-12-12)', (tester) async {
     await _pumpSheet(tester, id: 'xl', name: 'XL', seats: 6, total: 312);
     final picture = tester.widget<RidePicture>(
       find.byKey(const ValueKey('set-pickup-ride-picture')),
@@ -207,16 +208,21 @@ void main() {
     expect(person.icon, Icons.person_rounded);
     expect(person.color, const Color(0xFF1A4FD6));
     expect(find.text('6'), findsOneWidget);
-    expect(find.byKey(const ValueKey('set-pickup-price')), findsOneWidget);
+    expect(find.byKey(const ValueKey('set-pickup-price')), findsNothing);
+    expect(find.textContaining('312'), findsNothing, reason: 'no price');
+    expect(find.textContaining('Driver arrives'), findsNothing);
+    expect(find.textContaining('Arrive'), findsNothing);
     expect(find.text('Drottninggatan 1'), findsOneWidget);
-    expect(find.text('Confirm XL'), findsOneWidget);
-    final price = tester.widget<Text>(
-      find.byKey(const ValueKey('set-pickup-confirm-price')),
+    final label = tester.widget<Text>(
+      find.byKey(const ValueKey('set-pickup-confirm-label')),
     );
+    expect(label.data, 'Confirm pickup');
+    expect(label.textAlign, TextAlign.center);
     expect(
-      price.data,
-      tester.widget<Text>(find.byKey(const ValueKey('set-pickup-price'))).data,
+      find.byKey(const ValueKey('set-pickup-confirm-price')),
+      findsNothing,
     );
+    expect(find.text('Confirm XL'), findsNothing);
     // Down: no bags, no payment.
     expect(
       _shown(tester, find.byKey(const ValueKey('set-pickup-bags-row'))),
@@ -261,14 +267,20 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('a discount shows the old price struck through under the '
-      'price', (tester) async {
-    await _pumpSheet(tester, total: 200, discount: 26);
-    final before = tester.widget<Text>(
-      find.byKey(const ValueKey('set-pickup-price-before')),
+  testWidgets('a discount: no price on the sheet, the promotion is named on '
+      'the pay row', (tester) async {
+    await _pumpSheet(tester, total: 200, discount: 26, open: true);
+    expect(find.byKey(const ValueKey('set-pickup-price-before')), findsNothing);
+    expect(find.textContaining('200'), findsNothing);
+    final promotion = find.byKey(const ValueKey('set-pickup-promotion'));
+    expect(promotion, findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('set-pickup-pay-row')),
+        matching: promotion,
+      ),
+      findsOneWidget,
     );
-    expect(before.style?.decoration, TextDecoration.lineThrough);
-    expect(find.byKey(const ValueKey('set-pickup-promotion')), findsOneWidget);
     await _close(tester);
   });
 
@@ -285,7 +297,11 @@ void main() {
       L10n.use(language);
       await _pumpSheet(tester);
       expect(
-        find.text(language == 'sv' ? 'Bekräfta Movera' : 'Confirmer Movera'),
+        find.text(
+          language == 'sv'
+              ? 'Bekräfta upphämtning'
+              : 'Confirmer la prise en charge',
+        ),
         findsOneWidget,
       );
       await _close(tester);

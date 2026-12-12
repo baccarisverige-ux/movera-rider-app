@@ -167,22 +167,22 @@ void main() {
     // and promotionOfferEnded (409 discount_not_available at booking).
     // Rider integration 2026-12-12 (#780, #790, #776-#788, #786 on main
     // f8347b7): the merged texts; counts and hashes recomputed (en 2793).
-    // CONFIRM SHEET A (owner 2026-12-12): + confirmRideCategory (general
+    // CONFIRM SHEET A (owner 2026-12-12): + confirmSheetPickup (general
     // area; en 2793 -> 2795 with its @ note, fr and sv 2053 -> 2054).
     // PROMOTION TAB (owner 2026-12-11): + promoTabName, promoTabLabel,
     // promoTabNone, promoTabComingSoon, promoTabRidesLeft (general area;
     // en 2769 -> 2779 with their @ notes, fr and sv 2041 -> 2046).
     const before = {
       'en': (
-        '1dc29150aa60e9a6c31ed1cf83ba16fd2d4e681d2d0e982f6ee8595fe2ae37f8',
+        '385250a69e1464b24b8dfe5fd9eaec6cf4431d26aaffb5e439dcfbf5cd5e7f59',
         2795,
       ),
       'fr': (
-        'e1ba4f490d796ab53b81c9fbebdc605a95a74401d27dc8b3ecf6e93aa63b3fa0',
+        'dc8e279859e32489308b13c59ec490ae16af1cce167e707ae6ca11b2ca23efc0',
         2054,
       ),
       'sv': (
-        'db82d7600aa4cdcde42ecde1db59ff05e2b45f056f47cd8518bbe3d796c65378',
+        'cfbb20f34a032284bc046c1eafa6a80ed653088e9b2ccd4ddc55761db65f475d',
         2054,
       ),
     };

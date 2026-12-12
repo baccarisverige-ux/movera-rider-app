@@ -718,7 +718,9 @@ void main() {
         ),
         isNotNull,
       );
-      expect(find.text(price), findsWidgets);
+      // Option A (owner 2026-12-12) shows no price on Set pickup; the wallet
+      // part above is in euro. The old sheet (Rule 21) shows the price.
+      if (!SetPickupPage.optionA) expect(find.text(price), findsWidgets);
       await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
       for (var i = 0; i < 40; i++) {
         await tester.pump(const Duration(milliseconds: 100));
