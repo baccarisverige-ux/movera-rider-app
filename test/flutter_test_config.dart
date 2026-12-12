@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
+import 'package:movera_rider/features/promotions/presentation/promo_tab.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
 import 'package:movera_rider/shared/widgets/slot_motion.dart';
 
@@ -15,5 +17,8 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   // open there; test/home_low_stop/home_opens_at_low_test.dart switches the
   // new opening on and pins it.
   Home.opensAtLow = false;
+  // The promotion tab opens by itself once per promotion and app run: each
+  // test starts as a fresh run.
+  setUp(PromoTab.autoOpened.clear);
   await testMain();
 }

@@ -2054,6 +2054,16 @@
   "favouriteDriverTitle": "Save as a favourite driver",
   "favouriteDriverHelp": "Your booked rides can go to your favourite drivers first.",
   "favouriteDriverFailed": "Couldn't save. Check your connection and try again.",
+  "promoTabName": "Offers",
+  "@promoTabName": {"description": "Home promotion tab (owner 2026-12-11): its name for screen readers."},
+  "promoTabLabel": "OFFERS",
+  "@promoTabLabel": {"description": "Home promotion tab: the small vertical caps on its teal stripe (hidden when it does not fit)."},
+  "promoTabNone": "No promotions right now",
+  "@promoTabNone": {"description": "Home promotion tab, opened with no active promotion."},
+  "promoTabComingSoon": "COMING SOON",
+  "@promoTabComingSoon": {"description": "Home promotion tab: small caps that travel around the opened card's border."},
+  "promoTabRidesLeft": "{count, plural, =1{your next ride} other{your next {count} rides}}",
+  "@promoTabRidesLeft": {"description": "Home promotion tab, under the percentage: the rides the promotion has left.", "placeholders": {"count": {"type": "int"}}},
   "guestForMe": "For me",
   "@guestForMe": {
     "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): the pill first in the Plan your ride chips row"

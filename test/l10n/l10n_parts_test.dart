@@ -166,6 +166,9 @@ void main() {
     // area: ridePriceNowWas (the spoken new and old price of a ride row)
     // and promotionOfferEnded (409 discount_not_available at booking).
     // (Rider integration 2026-12-12: counts and hashes recomputed below.)
+    // PROMOTION TAB (owner 2026-12-11): + promoTabName, promoTabLabel,
+    // promoTabNone, promoTabComingSoon, promoTabRidesLeft (general area;
+    // en 2769 -> 2779 with their @ notes, fr and sv 2041 -> 2046).
     const before = {
       'en': (
         'be5cb112a1a35f33e742356596fe678983674389546f4d6521986e345fdcc20e',

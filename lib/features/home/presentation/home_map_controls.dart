@@ -261,6 +261,30 @@ extension _HomeLowStopMap on _HomeState {
     return math.min(offset, _sheetMinPixels);
   }
 
+  /// The location notice above the sheet (moved here from home.dart).
+  Widget _locationNotice() => _followSheet(
+    (bottom) => HomeLocationNotice(
+      location: _locationCtl,
+      bottom: bottom,
+      onRetry: _detectCurrentAddress,
+      onPrecise: _turnOnPreciseLocation,
+    ),
+  );
+
+  /// Owner 2026-12-11: the promotion tab, tucked into the left edge in the
+  /// middle of the map ([PromoTab]); under the sheet, which never moves.
+  /// A tap with a promotion opens the "Where to?" search.
+  Widget _promoTabLayer() => Positioned.fill(
+    child: ValueListenableBuilder<RiderPromotion?>(
+      valueListenable: AppScope.instance.promotion,
+      builder: (context, _, _) => PromoTab(
+        promotion: AppScope.instance.promotion.active,
+        onOpenSearch: _handleDestinationTap,
+        imageOrigin: AppScope.instance.environment.apiBaseUrl,
+      ),
+    ),
+  );
+
   /// [build] with the live lower sheet top, rebuilt as the sheet moves.
   Widget _followSheet(Widget Function(double bottom) build) => AnimatedBuilder(
     animation: _homeSheetController,

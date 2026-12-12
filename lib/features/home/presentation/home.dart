@@ -77,6 +77,7 @@ import 'package:movera_rider/features/saved_places/presentation/saved_places_sty
 import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
+import 'package:movera_rider/features/promotions/presentation/promo_tab.dart';
 import 'package:movera_rider/features/promotions/presentation/promotion_ticket.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_route_location_badge.dart';
 import 'package:movera_rider/shared/widgets/map_cars_animator.dart';
@@ -1168,14 +1169,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                   ),
                                 ),
                               ),
-                            _followSheet(
-                              (bottom) => HomeLocationNotice(
-                                location: _locationCtl,
-                                bottom: bottom,
-                                onRetry: _detectCurrentAddress,
-                                onPrecise: _turnOnPreciseLocation,
-                              ),
-                            ),
+                            _locationNotice(),
+                            if (PromoTab.enabled) _promoTabLayer(),
                             if (_destinationSheetOpen)
                               Positioned.fill(
                                 // UI-13: a plain 5% white wash. The 1.4 sigma

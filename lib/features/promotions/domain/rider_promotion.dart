@@ -19,6 +19,7 @@ class RiderPromotion {
     this.designs = const [],
     this.minFareMinor,
     this.oneOfferPerRide = true,
+    this.card,
   });
 
   /// PROMOTIONS a4 look defaults (owner): black text, price tag #2563EB.
@@ -53,6 +54,11 @@ class RiderPromotion {
 
   /// The designs the admin switched on, in their order.
   List<PromotionDesign> get shownDesigns => designs.where((d) => d.on).toList();
+
+  /// Owner 2026-12-11 (Home promotion tab): the picture the admin made for
+  /// this promotion, shown inside the opened tab; null: the app's own teal
+  /// design.
+  final PromotionCard? card;
 
   /// Whether a ride of category [rideId] gets this promotion's discount.
   bool appliesTo(String rideId) =>
@@ -102,6 +108,7 @@ class RiderPromotion {
           : const [],
       minFareMinor: minFare is num ? minFare.toInt() : null,
       oneOfferPerRide: json['oneOfferPerRide'] != false,
+      card: PromotionCard.fromJson(json['card']),
     );
   }
 
@@ -135,5 +142,50 @@ class PromotionDesign {
       return null;
     }
     return PromotionDesign(id: id, mediaId: media, on: json['on'] != false);
+  }
+}
+
+/// The promotion's picture (server `card`): `urls["3x"]` is a path on the
+/// API origin, 360 x 300 px (120 x 100 pt at 3x).
+class PromotionCard {
+  const PromotionCard({
+    required this.id,
+    required this.url3x,
+    this.alt = '',
+    this.width = 360,
+    this.height = 300,
+  });
+
+  final String id;
+
+  /// Relative to the API origin (or a full https URL).
+  final String url3x;
+  final String alt;
+  final int width;
+  final int height;
+
+  /// [url3x] on [origin] (the API base URL).
+  Uri resolve(String origin) {
+    final url = Uri.parse(url3x);
+    if (url.hasScheme) return url;
+    return Uri.parse(origin).resolveUri(url);
+  }
+
+  static PromotionCard? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final urls = json['urls'];
+    final url = urls is Map ? urls['3x'] : null;
+    if (url is! String || url.trim().isEmpty) return null;
+    final id = json['id'];
+    final alt = json['alt'];
+    final width = json['width'];
+    final height = json['height'];
+    return PromotionCard(
+      id: id is String ? id : '',
+      url3x: url.trim(),
+      alt: alt is String ? alt : '',
+      width: width is num ? width.toInt() : 360,
+      height: height is num ? height.toInt() : 300,
+    );
   }
 }
