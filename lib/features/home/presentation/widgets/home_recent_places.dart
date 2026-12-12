@@ -1,0 +1,174 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/l10n/l10n.dart';
+
+/// HOME-RECENT (owner 2026-12-12; mockup look 2, rows in one soft white
+/// card): the rider's last destinations on Home, under "Schedule a ride".
+/// One tap starts a booking to that place. Shown only when there is at
+/// least one recent destination; at most [maxShown], newest first.
+class HomeRecentPlaces extends StatelessWidget {
+  const HomeRecentPlaces({
+    super.key,
+    required this.addresses,
+    required this.onTap,
+  });
+
+  /// On: "Recent" replaces "Your month" + "Start your journey". Off: Home
+  /// is exactly as before (Rule 21). Build define MOVERA_HOME_RECENT
+  /// (default on, in TestFlight and release alike); tests set it directly.
+  static bool enabled = const bool.fromEnvironment(
+    'MOVERA_HOME_RECENT',
+    defaultValue: true,
+  );
+
+  static const int maxShown = 3;
+
+  /// The rows shown for [recent] (newest first): blanks left out, at most
+  /// [maxShown].
+  static List<String> shown(List<String> recent) => [
+    for (final a in recent)
+      if (a.trim().isNotEmpty) a,
+  ].take(maxShown).toList();
+
+  /// The recent destinations, newest first (already cut to [maxShown]).
+  final List<String> addresses;
+  final void Function(String address) onTap;
+
+  /// The confirm sheet's calm palette (Option A).
+  static const Color ink = Color(0xFF111111);
+  static const Color grey = Color(0xFF6E6E73);
+  static const Color hairline = Color(0xFFECECEE);
+  static const Color wash = Color(0xFFF5F5F7);
+
+  static TextStyle _t(double size, {bool strong = false, Color color = ink}) =>
+      GoogleFonts.roboto(
+        fontSize: size,
+        fontWeight: strong ? FontWeight.w600 : FontWeight.w400,
+        color: color,
+        height: 1.25,
+      );
+
+  /// A recent address as a name (up to the first comma) and the rest.
+  static ({String name, String detail}) split(String address) {
+    final text = address.trim();
+    final comma = text.indexOf(',');
+    if (comma < 0) return (name: text, detail: '');
+    return (
+      name: text.substring(0, comma).trim(),
+      detail: text.substring(comma + 1).trim(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final places = shown(addresses);
+    if (places.isEmpty) return const SizedBox.shrink();
+    return Column(
+      key: const ValueKey('home-recent-places'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Semantics(
+            header: true,
+            child: Text(context.l10n.recent, style: _t(16, strong: true)),
+          ),
+        ),
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x12000000),
+                blurRadius: 14,
+                offset: Offset(0, 3),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Material(
+            color: Colors.white,
+            child: Column(
+              children: [
+                for (var i = 0; i < places.length; i++) ...[
+                  if (i > 0)
+                    Container(
+                      height: 1,
+                      margin: const EdgeInsets.only(left: 60),
+                      color: hairline,
+                    ),
+                  _row(i, places[i]),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _row(int i, String address) {
+    final p = split(address);
+    final spoken = p.detail.isEmpty ? p.name : '${p.name}, ${p.detail}';
+    // Screen reader: one button per row, its name and address.
+    return Semantics(
+      button: true,
+      label: spoken,
+      excludeSemantics: true,
+      child: InkWell(
+        key: ValueKey('home-recent-$i'),
+        onTap: () => onTap(address),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 14),
+          child: Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: const BoxDecoration(
+                  color: wash,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.schedule_rounded,
+                  size: 17,
+                  color: grey,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // A long name: two lines at most, then "…".
+                    Text(
+                      p.name,
+                      key: ValueKey('home-recent-name-$i'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: _t(15),
+                    ),
+                    if (p.detail.isNotEmpty)
+                      Text(
+                        p.detail,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _t(12.5, color: grey),
+                      ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 22,
+                color: Color(0xFFB0B0B5),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

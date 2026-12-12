@@ -73,8 +73,21 @@ class AppGeocoding implements GeocodingRepository {
   final Map<String, Future<PlaceResult?>> _forwardInFlight = {};
   final Map<String, Future<String?>> _reverseInFlight = {};
 
+  /// Test seam (HOME-RECENT, Fable proof): told of every forward lookup
+  /// asked for, before the cache. Null in the app.
+  @visibleForTesting
+  static void Function(String query)? debugOnForward;
+
+  /// Test seam (HOME-RECENT): when set, answers every forward lookup
+  /// (null = not found). Null in the app.
+  @visibleForTesting
+  static Future<PlaceResult?> Function(String query)? debugForward;
+
   @override
   Future<PlaceResult?> forward(String query) async {
+    debugOnForward?.call(query);
+    final answer = debugForward;
+    if (answer != null) return answer(query);
     final normalized = query.trim();
     if (normalized.isEmpty) return null;
     final key = normalized.toLowerCase();
