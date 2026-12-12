@@ -165,22 +165,23 @@ void main() {
     // PROMOTIONS wire (0.18.213 Quote.appliedDiscount): + the promotions
     // area: ridePriceNowWas (the spoken new and old price of a ride row)
     // and promotionOfferEnded (409 discount_not_available at booking).
-    // (Rider integration 2026-12-12: counts and hashes recomputed below.)
+    // Rider integration 2026-12-12 (#780, #790, #776-#788, #786 on main
+    // f8347b7): the merged texts; counts and hashes recomputed (en 2793).
     // PROMOTION TAB (owner 2026-12-11): + promoTabName, promoTabLabel,
     // promoTabNone, promoTabComingSoon, promoTabRidesLeft (general area;
     // en 2769 -> 2779 with their @ notes, fr and sv 2041 -> 2046).
     const before = {
       'en': (
-        'be5cb112a1a35f33e742356596fe678983674389546f4d6521986e345fdcc20e',
-        2779,
+        'cc4db340434800dcc2a31227f6fad94541ad44f4d4430bd6f7c584eca51f317f',
+        2793,
       ),
       'fr': (
-        '5d870aa073745037e3d28c86a2ae1da91875b7fc7fbf1414df12bc4de36e60d3',
-        2046,
+        'edf73e36fdf5a35cdfd78fdbc88b8bed9ac33d66145025b0b81ed99b59ca1bde',
+        2053,
       ),
       'sv': (
-        'd568c574d39cd2f376add07dd4d7b3f21277665904ee832be918312a1d334d81',
-        2046,
+        'be224d6537378b7a822d335621c845c2b559974fb129c9916a3bf66bd4a21461',
+        2053,
       ),
     };
     for (final lang in _langs) {
