@@ -172,4 +172,28 @@ void main() {
       await unmount(t);
     });
   }
+
+  testWidgets('a ride that ends while Home stays on top: the tab comes back '
+      'with no other trigger', (t) async {
+    AppScope.instance.ride.status = RideStatus.findingDriver;
+    addTearDown(() => AppScope.instance.ride.status = RideStatus.idle);
+    await pumpHome(t, _promotion);
+    expect(find.byType(PromoTab, skipOffstage: false), findsNothing);
+    AppScope.instance.ride.status = RideStatus.idle;
+    await t.pump();
+    expect(find.byType(PromoTab), findsOneWidget);
+    await unmount(t);
+  });
+
+  testWidgets('a ride that starts while Home stays on top: the tab goes at '
+      'once', (t) async {
+    await pumpHome(t, _promotion);
+    expect(find.byType(PromoTab), findsOneWidget);
+    AppScope.instance.ride.status = RideStatus.bookingRequested;
+    addTearDown(() => AppScope.instance.ride.status = RideStatus.idle);
+    await t.pump();
+    expect(find.byType(PromoTab, skipOffstage: false), findsNothing);
+    AppScope.instance.ride.status = RideStatus.idle;
+    await unmount(t);
+  });
 }

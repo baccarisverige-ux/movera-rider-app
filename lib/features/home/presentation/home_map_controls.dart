@@ -349,9 +349,14 @@ extension _HomeLowStopMap on _HomeState {
   /// middle of the map ([PromoTab]); under the sheet, which never moves.
   /// A tap with a promotion opens the "Where to?" search.
   Widget _promoTabLayer() => Positioned.fill(
-    child: ValueListenableBuilder<RiderPromotion?>(
-      valueListenable: AppScope.instance.promotion,
-      builder: (context, _, _) {
+    child: ListenableBuilder(
+      // The promotion, and a ride that starts or ends while Home stays on
+      // top (Fable on #798: no route change rebuilds the layer then).
+      listenable: Listenable.merge([
+        AppScope.instance.promotion,
+        AppScope.instance.ride.statusListenable,
+      ]),
+      builder: (context, _) {
         // TestFlight 116 (owner screenshot 2026-12-12): the OFFERS tab stood
         // over the Finding your driver title. Every screen above Home is an
         // opaque route, so Flutter does not paint Home there; on iOS the tab
