@@ -200,6 +200,9 @@ void main() {
         'ground circle ("Blue must be same in all zoom steps")', (
       tester,
     ) async {
+      // The old pin and halo (Rule 21: kept behind the dot's flag).
+      RiderPositionDot.enabled = false;
+      addTearDown(() => RiderPositionDot.enabled = true);
       gps.lastKnown = _FakeGeolocator.at(59.3292, 18.0686);
       await pumpHome(tester);
       Marker? byId(String id) {
@@ -232,9 +235,9 @@ void main() {
       await tearDownHome(tester);
     });
 
-    testWidgets('dot animation (owner 2026-12-12): far out, the pin sits '
-        'in a blue accuracy circle the old halo\'s size; no compass, no '
-        'beam; the flag off keeps the old grey halo', (tester) async {
+    testWidgets('dot animation (owner 2026-12-12): the pin sits in the '
+        'blue accuracy circle of the zoom; no compass, no beam; the flag '
+        'off keeps the old grey halo', (tester) async {
       gps.lastKnown = _FakeGeolocator.at(59.3292, 18.0686);
       await pumpHome(tester);
       Set<Marker> markers() =>
@@ -253,7 +256,12 @@ void main() {
       expect(RiderPositionDot.enabled, isTrue);
       expect(byId('live_user_beam'), isNull);
       final circle = byId('live_user_halo')!.icon as BytesMapBitmap;
-      expect(circle.width, 2 * RiderPositionDot.circleFar);
+      // No map is made in the test: the controller's start zoom (13).
+      final u = RiderPositionDot.phaseOf(
+        RiderPositionDot.stepFor(RiderPositionDot.phaseFor(13)),
+      );
+      expect(circle.width, closeTo(2 * RiderPositionDot.circleRadius(u), 1));
+      expect(circle.width, lessThanOrEqualTo(2 * RiderPositionDot.circleFar));
       final dot = byId('live_user_location')!.icon as BytesMapBitmap;
       expect(dot.width, RiderPositionDot.pinSide);
       await tearDownHome(tester);

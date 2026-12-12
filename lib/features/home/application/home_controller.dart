@@ -332,6 +332,15 @@ class HomeLocationController extends ChangeNotifier {
   Future<bool>? _headingStartInFlight;
   bool _compassStarted = false;
   bool hasCompassHeading = false;
+
+  /// Owner 2026-12-12 (rider dot): no compass, but the rider moves faster
+  /// than [courseHeadingMinSpeed]: [heading] is the GPS course, good
+  /// enough for the orientation arc. Standing still it is not.
+  bool hasCourseHeading = false;
+  static const double courseHeadingMinSpeed = 1.5;
+
+  /// The dot's orientation arc shows only with a real direction.
+  bool get hasArcHeading => hasCompassHeading || hasCourseHeading;
   double heading = 0;
   double lastMapZoom = 13.0;
   LatLng lastMapTarget = const LatLng(59.3293, 18.0686);
@@ -831,6 +840,12 @@ class HomeLocationController extends ChangeNotifier {
         ? LatLng(position.latitude, position.longitude)
         : LatLng(pose.position.latitude, pose.position.longitude);
     lastFixAccuracyMeters = pose?.cone.accuracy ?? position.accuracy;
+    final course =
+        position.heading.isFinite &&
+        position.heading >= 0 &&
+        position.speed.isFinite &&
+        position.speed > courseHeadingMinSpeed;
+    hasCourseHeading = !hasCompassHeading && course;
     if (!hasCompassHeading &&
         position.heading.isFinite &&
         position.heading >= 0) {
@@ -898,6 +913,7 @@ class HomeLocationController extends ChangeNotifier {
     final blended = blendHeading(heading, next);
     if ((blended - heading).abs() < 0.01 && hasCompassHeading) return;
     hasCompassHeading = true;
+    hasCourseHeading = false;
     heading = blended;
     reportPuckHeading(heading, compass: true);
     // UI-12: each delivery builds a new marker set and an update over the

@@ -647,6 +647,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   void _onHomeMapCreated(GoogleMapController controller) {
     AppScope.instance.maps.attach(controller, owner: MapOwners.home);
+    // The dot's look follows the zoom: a new map is born at its opening
+    // zoom, before any camera move reports one.
+    _lastMapZoom = homeOpeningZoom;
     final view = mapViewOf(controller);
     _locationCtl.mapBusy = () => view.touching || view.easing;
     AppScope.instance.mapLifecycle.created();

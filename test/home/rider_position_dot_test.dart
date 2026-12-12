@@ -8,9 +8,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/core/location/app_geocoding.dart';
+import 'package:movera_rider/core/maps/map_camera_controller.dart';
 import 'package:movera_rider/core/location/location_repository.dart';
 import 'package:movera_rider/core/motion/motion_engine.dart';
 import 'package:movera_rider/features/home/application/home_controller.dart';
+import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/shared/widgets/rider_position_dot.dart';
 
 /// The three markers as the map draws them: circle, pin, beam, centred.
@@ -75,15 +77,27 @@ HomeLocationController _controller() => HomeLocationController(
 );
 
 void main() {
-  test('the zoom drives the phase, far 13 to near 17, clamped', () {
-    expect(RiderPositionDot.phaseFor(10), 0);
-    expect(RiderPositionDot.phaseFor(13), 0);
-    expect(RiderPositionDot.phaseFor(15), closeTo(0.5, 1e-9));
+  test('the zoom drives the phase, far 10.5 to near 14.5, clamped', () {
+    expect(RiderPositionDot.phaseFor(9), 0);
+    expect(RiderPositionDot.phaseFor(10.5), 0);
+    expect(RiderPositionDot.phaseFor(12.5), closeTo(0.5, 1e-9));
     // Smoothstep: slow at the ends.
-    expect(RiderPositionDot.phaseFor(14), closeTo(0.15625, 1e-9));
-    expect(RiderPositionDot.phaseFor(17), 1);
+    expect(RiderPositionDot.phaseFor(11.5), closeTo(0.15625, 1e-9));
+    expect(RiderPositionDot.phaseFor(14.5), 1);
     expect(RiderPositionDot.phaseFor(21), 1);
     expect(RiderPositionDot.phaseFor(double.nan), 0);
+  });
+
+  test('owner (TestFlight 113): the arc is full at the "my position" '
+      'zoom; Home\'s opening zoom is still the far look', () {
+    final atMyPosition = RiderPositionDot.phaseOf(
+      RiderPositionDot.stepFor(RiderPositionDot.phaseFor(recenterZoom)),
+    );
+    expect(RiderPositionDot.beamOpacity(atMyPosition), 1);
+    expect(
+      RiderPositionDot.beamOpacity(RiderPositionDot.phaseFor(homeOpeningZoom)),
+      0,
+    );
   });
 
   test('reduce motion: only the far and the near look', () {
@@ -142,7 +156,7 @@ void main() {
           ];
         }(),
     ];
-    final zin = [for (var z = 12.0; z <= 18; z += 0.1) z];
+    final zin = [for (var z = 9.5; z <= 15.5; z += 0.1) z];
     final into = look(zin);
     final out = look(zin.reversed);
     expect(out, into.reversed.toList());
@@ -222,29 +236,29 @@ void main() {
     expect(beam, isNull);
   });
 
-  testWidgets('golden: far (zoom 12.5)', (tester) async {
-    await _golden(tester, 12.5, 'far');
+  testWidgets('golden: far (zoom 10)', (tester) async {
+    await _golden(tester, 10, 'far');
   });
 
-  testWidgets('golden: mid (zoom 15.4)', (tester) async {
-    await _golden(tester, 15.4, 'mid');
+  testWidgets('golden: mid (zoom 12.9)', (tester) async {
+    await _golden(tester, 12.9, 'mid');
   });
 
-  testWidgets('golden: near (zoom 17.5)', (tester) async {
-    await _golden(tester, 17.5, 'near');
+  testWidgets('golden: near (zoom 15)', (tester) async {
+    await _golden(tester, 15, 'near');
   });
 
   testWidgets('golden: zooming out from near to mid is the same mid', (
     tester,
   ) async {
-    await tester.pumpWidget(_dot(18));
-    await _golden(tester, 15.4, 'mid');
+    await tester.pumpWidget(_dot(15.5));
+    await _golden(tester, 12.9, 'mid');
   });
 
   testWidgets('golden: near without a compass heading', (tester) async {
     debugDisableShadows = false;
     await tester.binding.setSurfaceSize(const Size(200, 200));
-    await tester.pumpWidget(_dot(17.5, heading: null));
+    await tester.pumpWidget(_dot(15, heading: null));
     await expectLater(
       find.byType(RepaintBoundary).first,
       matchesGoldenFile('goldens/rider_position_dot_near_no_heading.png'),

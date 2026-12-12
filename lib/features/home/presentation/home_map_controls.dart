@@ -77,7 +77,7 @@ extension _HomeMapControls on _HomeState {
   /// turned map repaints it on every camera move.
   bool get _beamFollowsBearing =>
       RiderPositionDot.enabled &&
-      _locationCtl.hasCompassHeading &&
+      _locationCtl.hasArcHeading &&
       !kIsWeb &&
       _locationCtl.lastMapBearing != 0;
 
@@ -87,7 +87,7 @@ extension _HomeMapControls on _HomeState {
     final target = _currentLatLng;
     if (!mounted || target == null) return;
     final step = _dotStep;
-    final compass = _locationCtl.hasCompassHeading;
+    final compass = _locationCtl.hasArcHeading;
     final icons = RiderPositionDot.iconsFor(
       step,
       MediaQuery.maybeDevicePixelRatioOf(context) ?? markerPixelRatio,

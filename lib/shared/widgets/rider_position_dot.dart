@@ -37,8 +37,11 @@ abstract final class RiderPositionDot {
 
   /// The zoom where the dot is fully "far" (circle at its largest) and
   /// fully "near" (circle gone, arc and beam shown).
-  static const double farZoom = 13;
-  static const double nearZoom = 17;
+  /// Owner 2026-12-12 (TestFlight 113): the arc is full at the "my
+  /// position" zoom (13.8, recenterZoom), so the band sits lower than the
+  /// first 13 → 17.
+  static const double farZoom = 10.5;
+  static const double nearZoom = 14.5;
 
   /// The zoom range is drawn in this many steps (about 0.17 zoom levels a
   /// step: the size changes look continuous during a pinch).

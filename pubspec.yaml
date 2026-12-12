@@ -45,6 +45,10 @@ dependencies:
   google_maps_flutter: ^2.13.1
   pointer_interceptor: ^0.10.1+2
   geolocator: ^14.0.2
+  # Owner 2026-12-12 (rider dot): the phone's compass on iOS (CLHeading) and
+  # Android (rotation vector) for the orientation arc; the web keeps
+  # DeviceOrientation (lib/shared/services/device_heading_web.dart).
+  flutter_compass: 0.8.1
   shared_preferences: ^2.5.3
   # v0.18.193 (contract.json#diagnosticTrace): the trace hashes ids (sha-256);
   # also the contract-copy test (sha256 of contracts/*).
