@@ -23,6 +23,7 @@ import 'package:movera_rider/features/pickup/application/pickup_spots_controller
 import 'package:movera_rider/features/pickup/domain/pickup_spot.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_hold.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
+import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
 import 'package:movera_rider/features/wallet/domain/wallet_split.dart';
 import 'package:movera_rider/shared/formatters/place_format.dart';
 import 'package:movera_rider/shared/design_system/movera_icon_button.dart';
@@ -40,6 +41,7 @@ export 'package:movera_rider/features/pickup/presentation/set_pickup_hold.dart';
 
 part 'set_pickup_pin.dart';
 part 'set_pickup_sheet.dart';
+part 'set_pickup_sheet_v2.dart';
 
 /// The map point [pixelsAboveCentre] above the camera [target] on screen,
 /// at [zoom] (Web Mercator). The map fills the screen like every other map
@@ -90,6 +92,7 @@ bool _isPlaceholder(String? label) {
 /// The ride the rider picked on the categories screen, as Set pickup shows it.
 class SetPickupRide {
   const SetPickupRide({
+    this.rideId,
     required this.name,
     required this.image,
     required this.seats,
@@ -102,6 +105,10 @@ class SetPickupRide {
   /// (Quote.pickupEtaSeconds) in minutes; null = none known, the minutes
   /// are not shown (never the catalogue's [etaMin]).
   final int? pickupMinutes;
+
+  /// The category id ('movera', 'xl', …): the confirm sheet draws the
+  /// same car as the category list ([RidePicture]); null = the [image].
+  final String? rideId;
 
   final String name;
   final String image;
@@ -373,6 +380,12 @@ class SetPickupPage extends StatefulWidget {
 
   /// Where the pin's tip sits, as a share of the screen height.
   static const pinFraction = 0.34;
+
+  /// Owner 2026-12-12 (mockup before building): the redesigned confirm
+  /// sheet (the chosen category's car and blue seats, the search screen's
+  /// address field, cleaner bags with a black choice, the owner's banknote
+  /// for Pay in car). Off: the sheet as it was (Rule 21).
+  static bool redesign = false;
 
   @override
   State<SetPickupPage> createState() => _SetPickupPageState();

@@ -31,6 +31,7 @@ extension _SetPickupSheet on _SetPickupPageState {
   }
 
   Widget _rideHeader() {
+    if (SetPickupPage.redesign) return _rideHeaderV2();
     final ride = widget.ride;
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 4),
@@ -106,6 +107,7 @@ extension _SetPickupSheet on _SetPickupPageState {
   }
 
   Widget _pickupCard() {
+    if (SetPickupPage.redesign) return _pickupCardV2();
     final spot = _selectedSpot;
     final subtitle = _resolving
         ? context.l10n.findingTheAddress
@@ -321,6 +323,7 @@ extension _SetPickupSheet on _SetPickupPageState {
   }
 
   Widget _bagsRow() {
+    if (SetPickupPage.redesign) return _bagsRowV2();
     final labels = _bagLabels;
     return Padding(
       padding: const EdgeInsets.only(top: 14),
@@ -492,7 +495,11 @@ extension _SetPickupSheet on _SetPickupPageState {
               SizedBox(
                 width: 40,
                 height: 32,
-                child: Center(child: widget.brandMark(_payment.brand)),
+                child: Center(
+                  child: SetPickupPage.redesign
+                      ? _paymentMarkV2(_payment.brand)
+                      : widget.brandMark(_payment.brand),
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
