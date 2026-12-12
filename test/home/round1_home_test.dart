@@ -18,6 +18,7 @@ import 'package:movera_rider/features/home/presentation/widgets/home_map_layer.d
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/shared/widgets/rider_position_dot.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Owner round 1 on Home: the fast first position, Back from the categories
@@ -199,6 +200,9 @@ void main() {
         'ground circle ("Blue must be same in all zoom steps")', (
       tester,
     ) async {
+      // The old pin and halo (Rule 21: kept behind the dot's flag).
+      RiderPositionDot.enabled = false;
+      addTearDown(() => RiderPositionDot.enabled = true);
       gps.lastKnown = _FakeGeolocator.at(59.3292, 18.0686);
       await pumpHome(tester);
       Marker? byId(String id) {
@@ -228,6 +232,47 @@ void main() {
         tester.widget<CustomGoogleMap>(find.byType(CustomGoogleMap)).circles,
         anyOf(isNull, isEmpty),
       );
+      await tearDownHome(tester);
+    });
+
+    testWidgets('dot animation (owner 2026-12-12): the pin sits in the '
+        'blue accuracy circle of the zoom; no compass, no beam; the flag '
+        'off keeps the old grey halo', (tester) async {
+      gps.lastKnown = _FakeGeolocator.at(59.3292, 18.0686);
+      await pumpHome(tester);
+      Set<Marker> markers() =>
+          tester
+              .widget<CustomGoogleMap>(find.byType(CustomGoogleMap))
+              .markers ??
+          const <Marker>{};
+      Marker? byId(String id) {
+        for (final marker in markers()) {
+          if (marker.markerId == MarkerId(id)) return marker;
+        }
+        return null;
+      }
+
+      await waitFor(tester, () => byId('live_user_halo') != null);
+      expect(RiderPositionDot.enabled, isTrue);
+      expect(byId('live_user_beam'), isNull);
+      final circle = byId('live_user_halo')!.icon as BytesMapBitmap;
+      // No map is made in the test: the controller's start zoom (13).
+      final u = RiderPositionDot.phaseOf(
+        RiderPositionDot.stepFor(RiderPositionDot.phaseFor(13)),
+      );
+      expect(circle.width, closeTo(2 * RiderPositionDot.circleRadius(u), 1));
+      expect(circle.width, lessThanOrEqualTo(2 * RiderPositionDot.circleFar));
+      final dot = byId('live_user_location')!.icon as BytesMapBitmap;
+      expect(dot.width, RiderPositionDot.pinSide);
+      await tearDownHome(tester);
+
+      RiderPositionDot.enabled = false;
+      addTearDown(() => RiderPositionDot.enabled = true);
+      await pumpHome(tester);
+      await waitFor(tester, () => byId('live_user_halo') != null);
+      final pin = byId('live_user_location')!.icon as BytesMapBitmap;
+      expect(pin.width, isNot(RiderPositionDot.pinSide));
+      expect(byId('live_user_beam'), isNull);
       await tearDownHome(tester);
     });
 

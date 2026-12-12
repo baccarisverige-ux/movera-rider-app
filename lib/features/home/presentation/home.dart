@@ -82,6 +82,7 @@ import 'package:movera_rider/features/promotions/presentation/promotion_ticket.d
 import 'package:movera_rider/features/home/presentation/widgets/premium_route_location_badge.dart';
 import 'package:movera_rider/shared/widgets/map_cars_animator.dart';
 import 'package:movera_rider/shared/widgets/movera_map_markers.dart';
+import 'package:movera_rider/shared/widgets/rider_position_dot.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_sheet_physics.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
@@ -644,27 +645,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     return visual.icon;
   }
 
-  /// Paints the rider's pin: a screen-fixed bitmap, the same size at every
-  /// zoom ("Blue must be same in all zoom steps"). It is round, so the
-  /// heading does not turn it (no cone).
-  void _updateLocationVisuals() {
-    final target = _currentLatLng;
-    var bucket = _pinBucket;
-    if (_pins[bucket] == null) bucket = 0;
-    final icon = _pins[bucket];
-    if (!mounted || target == null || icon == null) return;
-    _paintedPinBucket = bucket;
-    _locationCtl.paintUserPuck(
-      target: target,
-      icon: icon,
-      heading: 0,
-      anchor: MoveraRiderPuckMarker.anchorFor(bucket.toDouble()),
-      haloIcon: _halo,
-    );
-  }
-
   void _onHomeMapCreated(GoogleMapController controller) {
     AppScope.instance.maps.attach(controller, owner: MapOwners.home);
+    // The dot's look follows the zoom: a new map is born at its opening
+    // zoom, before any camera move reports one.
+    _lastMapZoom = homeOpeningZoom;
     final view = mapViewOf(controller);
     _locationCtl.mapBusy = () => view.touching || view.easing;
     AppScope.instance.mapLifecycle.created();
@@ -740,7 +725,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     _lastMapZoom = camera.zoom;
     _lastMapTarget = camera.target;
     _locationCtl.noteCameraMove(bearing: camera.bearing, tilt: camera.tilt);
-    if (_paintedPinBucket != null && _paintedPinBucket != _pinBucket) {
+    if (_paintedPinBucket != null &&
+        (_paintedPinBucket != _pinBucket || _beamFollowsBearing)) {
       _updateLocationVisuals();
     }
     final user = _currentLatLng;
