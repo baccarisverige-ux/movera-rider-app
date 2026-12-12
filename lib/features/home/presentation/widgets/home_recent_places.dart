@@ -8,6 +8,23 @@ import 'package:google_fonts/google_fonts.dart';
 /// 400 / 600). Hidden with no history. Three looks to choose from.
 enum RecentPlacesLook { rows, card, tiles }
 
+/// Which section Home shows under "Schedule a ride" (Fable step 0 rules):
+/// a. one recent place or more: "Recent" only, at most 3, never mixed with
+///    Popular; b. no recent place: "Popular" (the country's list from the
+///    server), at most 3; c. neither: the old "Your month" + "Start your
+///    journey" sections, as today (Rule 21).
+enum HomePlacesSection { recent, popular, old }
+
+HomePlacesSection homePlacesSectionFor({
+  required List<String> recent,
+  required List<String> popular,
+}) {
+  bool any(List<String> l) => l.any((a) => a.trim().isNotEmpty);
+  if (any(recent)) return HomePlacesSection.recent;
+  if (any(popular)) return HomePlacesSection.popular;
+  return HomePlacesSection.old;
+}
+
 const Color _ink = Color(0xFF111111);
 const Color _grey = Color(0xFF6E6E73);
 const Color _hair = Color(0xFFECECEE);
@@ -40,7 +57,11 @@ class HomeRecentPlaces extends StatelessWidget {
     required this.addresses,
     required this.onTap,
     this.title = 'Recent',
+    this.popular = false,
   });
+
+  /// The "Popular" list (no history yet): a pin, not the clock.
+  final bool popular;
 
   final RecentPlacesLook look;
 
@@ -78,7 +99,11 @@ class HomeRecentPlaces extends StatelessWidget {
       shape: BoxShape.circle,
     ),
     alignment: Alignment.center,
-    child: const Icon(Icons.schedule_rounded, size: 17, color: _grey),
+    child: Icon(
+      popular ? Icons.place_outlined : Icons.schedule_rounded,
+      size: 17,
+      color: _grey,
+    ),
   );
 
   Widget _rows(List<String> places, {bool inCard = false}) => Column(
@@ -109,9 +134,10 @@ class HomeRecentPlaces extends StatelessWidget {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          // A long name: two lines at most, then "…".
                           Text(
                             p.name,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: _t(15),
                           ),

@@ -179,6 +179,10 @@ class HomeJourneySection extends StatefulWidget {
   static RecentPlacesLook? debugRecentLook;
   @visibleForTesting
   static List<String> debugRecent = const [];
+  @visibleForTesting
+  static bool debugRecentPopular = false;
+  @visibleForTesting
+  static String debugRecentTitle = 'Recent';
 
   static Future<List<Reservation>> defaultRides() async {
     final onDemand = await OnDemandHistoryController().load();
@@ -268,6 +272,8 @@ class _HomeJourneySectionState extends State<HomeJourneySection>
         look: recentLook,
         addresses: HomeJourneySection.debugRecent,
         onTap: (_) => widget.onDestinationTap(),
+        popular: HomeJourneySection.debugRecentPopular,
+        title: HomeJourneySection.debugRecentTitle,
       );
     }
     final look = HomeJourneySection.debugLook;
