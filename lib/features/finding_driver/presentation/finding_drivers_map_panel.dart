@@ -451,7 +451,12 @@ extension _FindingDriversMapPanel on _FindingDriversState {
           // Owner 2026-11-30: the cards as a Smart Stack (safety first).
           // Owner 2026-12-03: Movera Race plays inside the game card.
           if (_shortText)
-            ..._bigCards(sheet.shown, lang)
+            // Owner 2026-12-12: Uber-size cards, today's swipe.
+            SearchingBigCarousel(
+              cards: sheet.shown,
+              lang: lang,
+              onAction: _cardAction,
+            )
           else
             KeyedSubtree(
               key: _raceCardStackKey,
