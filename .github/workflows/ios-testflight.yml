@@ -124,6 +124,10 @@ jobs:
 
       - name: Check SENTRY_DSN (v0.18.201, contract.json#sentryTest.dsnCheck; trimmed, never printed)
         run: sh tool/check_sentry_dsn.sh release
+      # Fable merge session order R-B item 1 (corrected 2026-12-12): contract.json#sentry.options.environment is
+      # "production only for production builds (apps: --dart-define=SENTRY_ENVIRONMENT=production in the production
+      # release workflows) … every other build is test", and sentryTest.dsnCheck names this workflow a release
+      # workflow; the driver's TestFlight passes the same define. lib/core/observability/sentry_start.dart maps it.
       - name: "3. Build the real app archive (live defines, iPhone only)"
         env:
           PROD_API: ${{ vars.MOVERA_PROD_API_URL }}
@@ -160,6 +164,7 @@ jobs:
             --dart-define=MOVERA_AUTH_REQUIRED=true \
             --dart-define=MOVERA_APP_VERSION="$name+$GITHUB_RUN_NUMBER" \
             --dart-define=SENTRY_DSN="$(printf '%s' "${SENTRY_DSN:-}" | tr -d '[:space:]')" \
+            --dart-define=SENTRY_ENVIRONMENT=production \
             --dart-define=MOVERA_GOOGLE_MAP_ID="${MAP_ID:-}" \
             --dart-define=GOOGLE_CLIENT_ID_WEB="${GOOGLE_CLIENT_ID_WEB:-}" \
             --dart-define=GOOGLE_CLIENT_ID_IOS="${GOOGLE_CLIENT_ID_IOS:-}" \
