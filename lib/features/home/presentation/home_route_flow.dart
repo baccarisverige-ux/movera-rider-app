@@ -167,12 +167,17 @@ extension _HomeRouteFlow on _HomeState {
     }
   }
 
+  /// HOME-RECENT (owner 2026-12-12): a Recent row passes [knownPoint] when
+  /// the place has one (no lookup at all) and [alreadyNormalised] (a
+  /// Recent was stored after normalising: one lookup at most).
   Future<void> _useSavedPlaceAsDestination(
     String? savedAddress, {
     required String target,
     String? customType,
     String? preferredCategoryId,
     bool offerSave = false,
+    GeoPoint? knownPoint,
+    bool alreadyNormalised = false,
   }) => _runRouteFlow(() async {
     final address = _placeOrNull(savedAddress) ?? '';
     if (address.isEmpty) {
@@ -180,7 +185,9 @@ extension _HomeRouteFlow on _HomeState {
       return;
     }
 
-    final destination = await _normaliseAddress(address);
+    final destination = alreadyNormalised
+        ? address
+        : await _normaliseAddress(address);
     if (destination.isEmpty || !mounted) return;
 
     // ignore: invalid_use_of_protected_member
@@ -217,25 +224,33 @@ extension _HomeRouteFlow on _HomeState {
       final confirmedPickupPosition = pickupPosition;
       var resolvedDestination = destination;
       LatLng? destinationPosition;
-      switch (await _locationCtl.resolvePlace(destination)) {
-        case GeocodeFound(:final value):
-          resolvedDestination = value.address;
-          destinationPosition = value.point;
-        case GeocodeStale():
-          // RIDE-18: a newer flow owns the geocode; stop without an error.
-          return null;
-        case GeocodeNotFound():
-          if (mounted) {
-            MoveraToast.show(context, context.l10n.homeChooseValidDestination);
-          }
-          return null;
-        case GeocodeFailed():
-          // rider-45: offline or the lookup failed; say so, never abort
-          // silently.
-          if (mounted) {
-            MoveraToast.show(context, context.l10n.routeCouldNotReach);
-          }
-          return null;
+      final known = knownPoint;
+      if (known != null) {
+        destinationPosition = LatLng(known.latitude, known.longitude);
+      } else {
+        switch (await _locationCtl.resolvePlace(destination)) {
+          case GeocodeFound(:final value):
+            resolvedDestination = value.address;
+            destinationPosition = value.point;
+          case GeocodeStale():
+            // RIDE-18: a newer flow owns the geocode; stop without an error.
+            return null;
+          case GeocodeNotFound():
+            if (mounted) {
+              MoveraToast.show(
+                context,
+                context.l10n.homeChooseValidDestination,
+              );
+            }
+            return null;
+          case GeocodeFailed():
+            // rider-45: offline or the lookup failed; say so, never abort
+            // silently.
+            if (mounted) {
+              MoveraToast.show(context, context.l10n.routeCouldNotReach);
+            }
+            return null;
+        }
       }
       final confirmedDestinationPosition = destinationPosition;
       if (!mounted) return null;

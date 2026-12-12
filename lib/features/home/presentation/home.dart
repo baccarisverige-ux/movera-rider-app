@@ -58,6 +58,7 @@ import 'package:movera_rider/features/reservations/presentation/home_reservation
 import 'package:movera_rider/features/reservations/presentation/ride_scheduled.dart';
 import 'package:movera_rider/features/home/presentation/side_menu.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_journey_section.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_location_notice.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_tab_page.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
@@ -105,6 +106,7 @@ part 'home_route_flow.dart';
 part 'home_start_camera.dart';
 part 'home_tab_bar.dart';
 part 'home_routes.dart';
+part 'home_recent_section.dart';
 
 typedef _SavedPlaceData = SavedPlaceData;
 
@@ -853,6 +855,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   final GlobalKey _sheetContentKey = GlobalKey();
   final GlobalKey _fitSavedKey = GlobalKey();
   final GlobalKey _fitDetailKey = GlobalKey();
+  final GlobalKey _recentRowsKey = GlobalKey();
+  final GlobalKey _recentListKey = GlobalKey();
+  double? _recentListMax;
 
   /// APPLEBAR 1.3: the content column and the Plan ahead card, to size the
   /// down stop from the laid-out content.
@@ -1262,15 +1267,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                   key: _planAheadKey,
                                   onOpenSchedule: _openSchedule,
                                 ),
-                                SizedBox(height: HomeSheetLayout.sectionGap),
-                                HomeJourneySection(
-                                  onDestinationTap: _handleDestinationTap,
-                                  onOpenSchedule: _openSchedule,
-                                  onRideTypeTap: (rideId) =>
-                                      _handleDestinationTap(
-                                        initialRideId: rideId,
-                                      ),
-                                ),
+                                // HOME-RECENT: Recent, or today's sections.
+                                ..._sectionsBelowPlanAhead(),
                               ],
                             );
                             return NotificationListener<SheetNotification>(

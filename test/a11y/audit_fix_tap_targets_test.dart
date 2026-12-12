@@ -21,6 +21,7 @@ import 'package:movera_rider/features/ride_selection/presentation/select_ride.da
 import 'package:movera_rider/features/wallet/presentation/wallet.dart';
 import 'package:movera_rider/shared/widgets/early_input_capture.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 
 /// UI-4 / UI-5 / UI-6: every tap target on the main screens is at least
 /// 44 x 44 (iOS HIG), every tappable node has a label, and text passes
@@ -54,6 +55,12 @@ class _ContrastSkippingMapStub extends MinimumTextContrastGuideline {
 const _contrastSkippingMapStub = _ContrastSkippingMapStub();
 
 void main() {
+  // HOME-RECENT: the screens below run with the Recent flag off (today's
+  // Home, with its known CO2-card defect); the "Recent on" entries run the
+  // Home riders will see (flag on), with 0 and 3 recent places.
+  final recentWas = HomeRecentPlaces.enabled;
+  setUp(() => HomeRecentPlaces.enabled = false);
+  tearDown(() => HomeRecentPlaces.enabled = recentWas);
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() {
@@ -73,6 +80,11 @@ void main() {
   final screens = <String, Widget Function()>{
     'Home': () => const Home(),
     'Home expanded': () => const Home(),
+    'Home · Recent on, 0': () => const Home(),
+    'Home · Recent on, 3': () => const Home(),
+    'Home expanded · Recent on, 0': () => const Home(),
+    'Home expanded · Recent on, 3': () => const Home(),
+    'Home expanded · Recent on, 10': () => const Home(),
     'Route picker': () => RoutePickerPage(
       pickupAddress: 'Sergels torg 1, 111 57 Stockholm',
       destinationAddress: 'Odenplan 2, 113 22 Stockholm',
@@ -116,6 +128,22 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
         final semantics = tester.ensureSemantics();
+        final recentOn = entry.key.contains('Recent on');
+        if (recentOn) {
+          HomeRecentPlaces.enabled = true;
+          SharedPreferences.setMockInitialValues({
+            if (entry.key.endsWith(', 10'))
+              'movera_recent_addresses': [
+                for (var i = 1; i <= 10; i++) 'Place $i, Street $i, Stockholm',
+              ],
+            if (entry.key.endsWith(', 3'))
+              'movera_recent_addresses': const [
+                'Arlanda Airport, 190 45 Stockholm-Arlanda',
+                'Mall of Scandinavia, Stjärntorget 2, Solna',
+                'Odenplan, Stockholm',
+              ],
+          });
+        }
         try {
           await tester.pumpWidget(
             MoveraScreenUtilInit(
@@ -132,7 +160,20 @@ void main() {
           for (var i = 0; i < 10; i++) {
             await tester.pump(const Duration(milliseconds: 100));
           }
-          if (entry.key == 'Home expanded') {
+          if (recentOn) {
+            // The stored places are read on a real clock.
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 100)),
+            );
+            for (var i = 0; i < 5; i++) {
+              await tester.pump(const Duration(milliseconds: 100));
+            }
+            expect(
+              find.byKey(const ValueKey('home-recent-places')),
+              entry.key.endsWith(', 0') ? findsNothing : findsOneWidget,
+            );
+          }
+          if (entry.key.startsWith('Home expanded')) {
             final handle = find.bySemanticsLabel('Toggle home panel');
             expect(handle, findsWidgets);
             await tester.timedDrag(
