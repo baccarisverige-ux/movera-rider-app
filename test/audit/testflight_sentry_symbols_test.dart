@@ -71,6 +71,19 @@ void main() {
     },
   );
 
+  test('the TestFlight build reports Sentry environment production, like '
+      'the driver (owner 2026-12-12); the app maps only that value', () {
+    final build = _step('"3. Build the real app archive');
+    expect(build, contains('--dart-define=SENTRY_ENVIRONMENT=production'));
+    final start = File(
+      'lib/core/observability/sentry_start.dart',
+    ).readAsStringSync();
+    expect(
+      start,
+      contains("String.fromEnvironment('SENTRY_ENVIRONMENT') == 'production'"),
+    );
+  });
+
   test(
     'it runs after the archive is built and before the TestFlight upload',
     () {
