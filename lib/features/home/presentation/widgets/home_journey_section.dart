@@ -11,6 +11,7 @@ import 'package:movera_rider/core/constants/appfontweight.dart';
 import 'package:movera_rider/features/history/application/on_demand_history_controller.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_journey_options.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_layout.dart';
 import 'package:movera_rider/shared/widgets/custom_text_widget.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
@@ -171,6 +172,14 @@ class HomeJourneySection extends StatefulWidget {
   @visibleForTesting
   static MonthRideStats? debugStats;
 
+  /// MOCKUP ONLY (owner 2026-12-12, "Recent places"): draws the rider's
+  /// recent destinations ([debugRecent]) in this look instead of the
+  /// section; null in the app.
+  @visibleForTesting
+  static RecentPlacesLook? debugRecentLook;
+  @visibleForTesting
+  static List<String> debugRecent = const [];
+
   static Future<List<Reservation>> defaultRides() async {
     final onDemand = await OnDemandHistoryController().load();
     final scheduled = AppScope.instance.reservations.all;
@@ -253,6 +262,14 @@ class _HomeJourneySectionState extends State<HomeJourneySection>
 
   @override
   Widget build(BuildContext context) {
+    final recentLook = HomeJourneySection.debugRecentLook;
+    if (recentLook != null) {
+      return HomeRecentPlaces(
+        look: recentLook,
+        addresses: HomeJourneySection.debugRecent,
+        onTap: (_) => widget.onDestinationTap(),
+      );
+    }
     final look = HomeJourneySection.debugLook;
     if (look != null) {
       return HomeJourneyOption(

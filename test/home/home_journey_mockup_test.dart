@@ -20,6 +20,7 @@ import 'package:movera_rider/features/finding_driver/application/finding_driver_
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_journey_options.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_journey_section.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -92,12 +93,19 @@ void main() {
     );
   });
   tearDown(() {
+    HomeJourneySection.debugRecentLook = null;
+    HomeJourneySection.debugRecent = const [];
     HomeJourneySection.debugLook = null;
     HomeJourneySection.debugStats = null;
     HomeJourneySection.debugClock = null;
   });
 
   final shot = GlobalKey();
+  final recentLooks = <String, RecentPlacesLook>{
+    'recent_rows': RecentPlacesLook.rows,
+    'recent_card': RecentPlacesLook.card,
+    'recent_tiles': RecentPlacesLook.tiles,
+  };
   final looks = <String, HomeJourneyLook?>{
     'now': null,
     'A_flat_list': HomeJourneyLook.a,
@@ -105,13 +113,23 @@ void main() {
     'C_minimal': HomeJourneyLook.c,
   };
 
-  for (final MapEntry(key: name, value: look) in looks.entries) {
+  for (final name in [...looks.keys, ...recentLooks.keys]) {
+    final look = looks[name];
     testWidgets('Home journey mockup: $name', skip: _poppins == null, (
       tester,
     ) async {
       debugDisableShadows = false;
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       HomeJourneySection.debugLook = look;
+      final recent = recentLooks[name];
+      HomeJourneySection.debugRecentLook = recent;
+      if (recent != null) {
+        HomeJourneySection.debugRecent = const [
+          'Arlanda Airport, Terminal 5, Stockholm-Arlanda',
+          'Mall of Scandinavia, Stjärntorget 2, Solna',
+          'Odenplan, Stockholm',
+        ];
+      }
       tester.view.physicalSize = const Size(402, 874);
       tester.view.devicePixelRatio = 1;
       tester.view.padding = const FakeViewPadding(top: 62, bottom: 34);
