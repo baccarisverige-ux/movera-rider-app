@@ -138,7 +138,10 @@ extension _RoutePickerFields on _RoutePickerPageState {
             )
           else if (stop >= 0)
             IconButton(
-              onPressed: () => _removeStop(stop),
+              // MOVERA-RIDER-4: the stop this row shows, by its controller
+              // (-1 once it is gone), never the row's index from an older
+              // build.
+              onPressed: () => _removeStop(_stops.indexOf(controller)),
               icon: const Icon(Icons.close_rounded),
               color: _RoutePickerPageState._muted,
               iconSize: 18,
