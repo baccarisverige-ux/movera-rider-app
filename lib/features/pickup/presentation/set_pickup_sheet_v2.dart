@@ -20,8 +20,10 @@ const Color _v2PickupRing = Color(0xFFDCEFE6);
 /// The chosen bags answer is black (not navy) on a light track.
 const Color _v2Track = Color(0xFFF2F4F5);
 
-/// The owner's green banknote for Pay in car, the size of the row icons.
-const String _v2Banknote = 'assets/images/pay_in_car_banknote.png';
+/// Owner 2026-12-12: Pay in car is the owner's final icon (IMG_9643,
+/// receipt + dark card with the green stripe, decided 2026-12-05), the
+/// one the Choose a ride pay row shows, as small as the row icons.
+const double _v2PayInCarSize = 28;
 
 extension _SetPickupSheetV2 on _SetPickupPageState {
   TextStyle _roboto(
@@ -296,14 +298,14 @@ extension _SetPickupSheetV2 on _SetPickupPageState {
     );
   }
 
-  /// Pay in car: the owner's green banknote, as small as the row icons.
+  /// Pay in car: the owner's receipt-and-card icon, row-icon size.
   Widget _paymentMarkV2(String brand) {
     if (brand != 'cash') return widget.brandMark(brand);
     return Image.asset(
-      _v2Banknote,
-      key: const ValueKey('set-pickup-banknote'),
-      width: 28,
-      height: 21,
+      AppAssets.payInCarV38,
+      key: const ValueKey('set-pickup-pay-in-car'),
+      width: _v2PayInCarSize,
+      height: _v2PayInCarSize,
       fit: BoxFit.contain,
       filterQuality: FilterQuality.high,
       excludeFromSemantics: true,

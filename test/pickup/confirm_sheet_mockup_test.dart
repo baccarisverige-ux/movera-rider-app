@@ -80,6 +80,7 @@ Future<void> _pumpSheet(
   required String name,
   required int seats,
   required int total,
+  bool open = true,
 }) async {
   tester.view.physicalSize = const Size(402, 874);
   tester.view.devicePixelRatio = 1;
@@ -115,9 +116,11 @@ Future<void> _pumpSheet(
   for (var i = 0; i < 6; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
-  await tester.tap(find.byKey(const ValueKey('set-pickup-handle')));
-  for (var i = 0; i < 40; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+  if (open) {
+    await tester.tap(find.byKey(const ValueKey('set-pickup-handle')));
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
   }
   try {
     await precacheShownImages(tester);
@@ -177,8 +180,9 @@ void main() {
   ];
 
   for (final (id, name, seats, total) in rides) {
-    for (final after in [false, true]) {
-      final look = after ? 'after' : 'before';
+    // Before (sheet up); after with the sheet up and down.
+    for (final (after, open) in [(false, true), (true, true), (true, false)]) {
+      final look = after ? 'after_${open ? 'up' : 'down'}' : 'before';
       testWidgets(
         'confirm sheet mockup: $name selected, $look',
         skip: _poppins == null,
@@ -197,6 +201,7 @@ void main() {
             name: name,
             seats: seats,
             total: total,
+            open: open,
           );
           // Before: the sheet loads the catalog's image key as an asset path,
           // which is no asset (the app shows the grey car icon instead).
