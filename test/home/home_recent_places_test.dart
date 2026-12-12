@@ -506,6 +506,33 @@ void main() {
     });
   }
 
+  for (final count in const [4, 7, 10]) {
+    testWidgets('$count places at 402x874: Plan ahead and "Schedule a ride" '
+        'stay whole and tappable above the list', (tester) async {
+      stored([for (final p in ten.take(count)) p]);
+      await pumpHome(tester);
+      final card = tester.getRect(find.byType(AdvanceBookingCard));
+      final button = find.text('Schedule a ride').hitTestable();
+      expect(button, findsOneWidget, reason: 'nothing covers the button');
+      final rows = find.byKey(const ValueKey('home-recent-places'));
+      expect(card.top, greaterThanOrEqualTo(0));
+      expect(card.bottom, lessThanOrEqualTo(tester.getRect(rows).top));
+      expect(
+        tester.getRect(button).bottom,
+        lessThanOrEqualTo(card.bottom),
+        reason: 'the button is inside the whole card',
+      );
+      await tester.tap(button);
+      await frames(tester, 15);
+      expect(
+        moveraNavigatorKey.currentState!.canPop(),
+        isTrue,
+        reason: 'the tap opened Schedule',
+      );
+      await tearDownHome(tester);
+    });
+  }
+
   testWidgets('drag down on a row with the list at its top moves the sheet '
       'down as a drag on Plan ahead does; drag up scrolls the list; past its '
       'end nothing jumps', (tester) async {
