@@ -10,6 +10,7 @@ import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/core/constants/appfontweight.dart';
 import 'package:movera_rider/features/history/application/on_demand_history_controller.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_journey_options.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_layout.dart';
 import 'package:movera_rider/shared/widgets/custom_text_widget.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
@@ -161,6 +162,15 @@ class HomeJourneySection extends StatefulWidget {
   @visibleForTesting
   static DateTime Function()? debugClock;
 
+  /// MOCKUP ONLY (owner 2026-12-12): draws one of the redesign options
+  /// ([HomeJourneyOption]) instead of the section; null in the app.
+  @visibleForTesting
+  static HomeJourneyLook? debugLook;
+
+  /// MOCKUP ONLY: the month's figures for the screenshots; null in the app.
+  @visibleForTesting
+  static MonthRideStats? debugStats;
+
   static Future<List<Reservation>> defaultRides() async {
     final onDemand = await OnDemandHistoryController().load();
     final scheduled = AppScope.instance.reservations.all;
@@ -243,10 +253,41 @@ class _HomeJourneySectionState extends State<HomeJourneySection>
 
   @override
   Widget build(BuildContext context) {
+    final look = HomeJourneySection.debugLook;
+    if (look != null) {
+      return HomeJourneyOption(
+        look: look,
+        stats: HomeJourneySection.debugStats ?? _stats,
+        known: HomeJourneySection.debugStats != null || _known,
+        entries: [
+          JourneyEntry(
+            context.l10n.homeCatchFlight,
+            'at_the_airport',
+            Icons.flight_takeoff_rounded,
+            widget.onOpenSchedule,
+          ),
+          JourneyEntry(
+            context.l10n.homeComfortCar,
+            'by_the_road',
+            Icons.event_seat_rounded,
+            _rideType('comfort'),
+          ),
+          JourneyEntry(
+            context.l10n.homeTopChauffeur,
+            'well_done',
+            Icons.star_rounded,
+            _rideType('premium'),
+          ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _MonthCard(stats: _stats, known: _known),
+        _MonthCard(
+          stats: HomeJourneySection.debugStats ?? _stats,
+          known: HomeJourneySection.debugStats != null || _known,
+        ),
         SizedBox(height: HomeSheetLayout.sectionGap),
         Padding(
           padding: EdgeInsets.only(left: ResSize.w * 2, bottom: ResSize.h * 7),
