@@ -88,7 +88,12 @@ void startPushAfterFirstFrame({
 void _openNotificationsFromPush() {
   unawaited(() async {
     // Nothing opens over Sign in, and a second open does not stack a copy.
-    if (await navigationBlockedBySignIn()) return;
+    if (await blockedOrHeld(() async {
+      _openNotificationsFromPush();
+      return true;
+    })) {
+      return;
+    }
     pushPageOnce(() => const NotificationScreen(), AppRoutes.notifications);
   }());
 }
