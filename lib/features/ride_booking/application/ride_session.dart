@@ -25,7 +25,7 @@ class RideSession {
     statusListenable.value = value;
   }
 
-  /// Fable on #798: Home's OFFERS tab follows a ride that starts or ends
+  /// Review 2026-12-12 (#798): Home's OFFERS tab follows a ride that starts or ends
   /// while Home stays on top (no route change to rebuild it).
   final ValueNotifier<RideStatus> statusListenable = ValueNotifier(
     RideStatus.idle,
