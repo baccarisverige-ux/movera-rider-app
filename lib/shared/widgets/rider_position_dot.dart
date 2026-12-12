@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/animation.dart' show Curves;
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/painting.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -13,7 +12,7 @@ import 'package:movera_rider/shared/widgets/movera_map_markers.dart';
 /// driven by the map's zoom, continuously and in both directions.
 ///
 /// - Zoomed far out ([farZoom]): the blue dot in a white ring, inside a
-///   clean blue accuracy circle (about 20 % blue fill, a thin blue edge).
+///   clean blue accuracy circle (19 % blue fill, a thin blue edge).
 ///   It replaces the grey halo ([RiderAccuracyHalo]).
 /// - Zooming in: the circle shrinks smoothly towards the dot and the white
 ///   ring grows thicker (the dot stays blue).
@@ -45,36 +44,62 @@ abstract final class RiderPositionDot {
   /// step: the size changes look continuous during a pinch).
   static const int steps = 24;
 
-  /// The dot ([MoveraRiderPuckMarker.blue]) and its white ring.
-  static const Color blue = MoveraRiderPuckMarker.blue;
-  static const double dotRadius = MoveraRiderPuckMarker.dotDiameter / 2;
-  static const double ringFar = MoveraRiderPuckMarker.ringWidth;
-  static const double ringNear = 4.25;
+  /// Mockup v3 numbers (supervisor 2026-12-12, pt on a 402 pt screen).
+  /// The blue of the mockup, the dot and its white ring.
+  static const Color blue = Color(0xFF3484F6);
+  static const double dotRadius = 6;
+  static const double ringFar = 1.7;
+  static const double ringNear = 4.7;
 
-  /// The accuracy circle: its radius far out, its fill and edge.
+  /// The dot's drop shadow: black 24 %, blur 1.7, 1 pt down.
+  static const Color shadow = Color(0x3D000000);
+  static const double shadowBlur = 1.7;
+  static const double shadowDy = 1;
+
+  /// The accuracy circle: its radius far out (the old halo's size), its
+  /// fill (19 %) and edge (67 %, 1 pt). Near, it ends inside the dot at
+  /// [circleNearFactor] × the dot's radius.
   static const double circleFar = 60;
-  static const Color circleFill = Color(0x33008CFA);
-  static const Color circleEdge = Color(0x99008CFA);
+  static const double circleNearFactor = 0.6;
+  static const Color circleFill = Color(0x303484F6);
+  static const Color circleEdge = Color(0xAB3484F6);
   static const double circleEdgeWidth = 1;
 
-  /// The orientation arc on the ring and the beam fanning out from it.
+  /// The orientation arc: just outside the ring, its stroke, its full span
+  /// and the soft glow under it.
+  static const double arcGap = 2.3;
+  static const double arcStroke = 2.3;
   static const double arcSweepDegrees = 85;
-  static const double beamSweepDegrees = 64;
-  static const double beamLength = 46;
+  static const double arcGlowStroke = 3.3;
+  static const double arcGlowBlur = 1.3;
+  static const Color arcGlow = Color(0x593484F6);
 
-  /// Room for the soft shadow and the beam's soft edge.
-  static const double margin = 4.25;
+  /// The beam: a fan from the ring outwards, [beamLength] past the ring,
+  /// [beamExtraDegrees] wider than the arc on each side, 67 % at the dot.
+  static const double beamLength = 40;
+  static const double beamExtraDegrees = 8;
+  static const double beamAlpha = 0.67;
+  static const double beamBlur = 1.7;
+
+  /// Room for the soft shadow, the glow and the beam's soft edge.
+  static const double margin = 5.3;
 
   /// The web turns the beam in the bitmap, in steps of this many degrees.
   static const int webHeadingStep = 10;
 
-  /// How far [zoom] is from far (0) to near (1). With [reduceMotion] the
-  /// dot shows only the far and the near look (no in-between steps).
+  static double _smooth(double x) {
+    final v = x.clamp(0.0, 1.0);
+    return v * v * (3 - 2 * v);
+  }
+
+  /// The mockup's u: how far [zoom] is from far (0) to near (1), eased
+  /// (smoothstep). With [reduceMotion] the dot shows only the far and the
+  /// near look (no in-between steps).
   static double phaseFor(double zoom, {bool reduceMotion = false}) {
     if (!zoom.isFinite) return 0;
-    final t = ((zoom - farZoom) / (nearZoom - farZoom)).clamp(0.0, 1.0);
-    if (reduceMotion) return t < 0.5 ? 0 : 1;
-    return t;
+    final x = ((zoom - farZoom) / (nearZoom - farZoom)).clamp(0.0, 1.0);
+    if (reduceMotion) return x < 0.5 ? 0 : 1;
+    return _smooth(x);
   }
 
   /// The drawn step of [phase].
@@ -83,40 +108,40 @@ abstract final class RiderPositionDot {
   /// The phase a [step] is drawn at.
   static double phaseOf(int step) => step.clamp(0, steps) / steps;
 
-  // The look at phase t (0 far .. 1 near).
+  // The look at u (0 far .. 1 near).
 
-  /// The accuracy circle's radius on screen: from [circleFar] down to the
-  /// dot by phase 0.85.
-  static double circleRadius(double t) {
-    final k = Curves.easeInOut.transform((t / 0.85).clamp(0.0, 1.0));
-    return ui.lerpDouble(circleFar, dotRadius, k)!;
-  }
+  /// The accuracy circle's radius on screen: from [circleFar] to inside
+  /// the dot.
+  static double circleRadius(double u) => ui.lerpDouble(
+    circleFar,
+    circleNearFactor * dotRadius,
+    u.clamp(0.0, 1.0),
+  )!;
 
-  /// The circle fades as it goes inside the dot (phase 0.72 to 0.88).
-  static double circleOpacity(double t) =>
-      1 - Curves.easeIn.transform(((t - 0.72) / 0.16).clamp(0.0, 1.0));
+  /// The circle fades out between u 0.85 and 0.99.
+  static double circleOpacity(double u) =>
+      1 - ((u - 0.85) / 0.14).clamp(0.0, 1.0);
 
   /// The white ring's width.
-  static double ringWidth(double t) =>
-      ui.lerpDouble(ringFar, ringNear, Curves.easeInOut.transform(t))!;
+  static double ringWidth(double u) =>
+      ui.lerpDouble(ringFar, ringNear, u.clamp(0.0, 1.0))!;
 
-  /// The arc and the beam come in before the circle reaches the dot
-  /// (phase 0.45 to 0.65; the circle is still about twice the ring then).
-  static double beamOpacity(double t) =>
-      Curves.easeOut.transform(((t - 0.45) / 0.2).clamp(0.0, 1.0));
+  /// k: the arc and the beam come in between u 0.45 and 0.75, before the
+  /// circle reaches the dot.
+  static double beamOpacity(double u) => _smooth((u - 0.45) / 0.3);
 
   /// The pin's bitmap is the same size at every step (so its anchor never
   /// moves): room for the thickest ring and the shadow.
   static double get pinSide => 2 * (dotRadius + ringNear + margin);
 
   static double get beamSide =>
-      2 * (dotRadius + ringNear + beamLength + margin);
+      2 * (dotRadius + ringNear + ringNear + beamLength + margin);
 
-  /// Paints the accuracy circle at [t], centred on [centre].
-  static void paintCircle(Canvas canvas, double t, Offset centre) {
-    final opacity = circleOpacity(t);
+  /// Paints the accuracy circle at [u], centred on [centre].
+  static void paintCircle(Canvas canvas, double u, Offset centre) {
+    final opacity = circleOpacity(u);
     if (opacity <= 0) return;
-    final r = circleRadius(t);
+    final r = circleRadius(u);
     canvas
       ..drawCircle(
         centre,
@@ -127,7 +152,7 @@ abstract final class RiderPositionDot {
       )
       ..drawCircle(
         centre,
-        r - circleEdgeWidth / 2,
+        math.max(0, r - circleEdgeWidth / 2),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = circleEdgeWidth
@@ -136,45 +161,45 @@ abstract final class RiderPositionDot {
       );
   }
 
-  /// Paints the blue dot in its white ring at [t], with a very soft
-  /// shadow.
-  static void paintPin(Canvas canvas, double t, Offset centre) {
-    final ring = ringWidth(t);
-    final outer = dotRadius + ring;
+  /// Paints the blue dot in its white ring at [u], with its drop shadow.
+  static void paintPin(Canvas canvas, double u, Offset centre) {
+    final outer = dotRadius + ringWidth(u);
     canvas
       ..drawCircle(
-        centre.translate(0, 0.6),
-        outer + 0.4,
+        centre.translate(0, shadowDy),
+        outer,
         Paint()
-          ..color = MoveraRiderPuckMarker.shadow
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.3),
+          ..color = shadow
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, shadowBlur),
       )
       ..drawCircle(centre, outer, Paint()..color = const Color(0xFFFFFFFF))
       ..drawCircle(centre, dotRadius, Paint()..color = blue);
   }
 
-  /// Paints the orientation arc on the ring and the soft beam at [t],
-  /// pointing [headingDegrees] (0 = up on the bitmap).
+  /// Paints the beam and the orientation arc at [u], pointing
+  /// [headingDegrees] (0 = up on the bitmap).
   static void paintBeam(
     Canvas canvas,
-    double t,
+    double u,
     Offset centre, {
     double headingDegrees = 0,
   }) {
-    final opacity = beamOpacity(t);
-    if (opacity <= 0) return;
-    final ring = ringWidth(t);
+    final k = beamOpacity(u);
+    if (k <= 0) return;
+    final ring = ringWidth(u);
     final up = (headingDegrees - 90) * math.pi / 180;
     final inner = dotRadius + ring;
-    // The beam: a fan from the ring outwards, light near the dot and
-    // fading to nothing, with soft sides.
-    final beamSweep = beamSweepDegrees * math.pi / 180;
+    final span = arcSweepDegrees * k;
+    // The beam: a fan from the ring outwards, 67 % near the dot fading to
+    // nothing at its end, with soft edges.
+    final reach = inner + (ring + beamLength) * k;
+    final half = (span / 2 + beamExtraDegrees) * math.pi / 180;
     final fan = Path()
       ..moveTo(centre.dx, centre.dy)
       ..arcTo(
-        Rect.fromCircle(center: centre, radius: inner + beamLength),
-        up - beamSweep / 2,
-        beamSweep,
+        Rect.fromCircle(center: centre, radius: reach),
+        up - half,
+        2 * half,
         false,
       )
       ..close();
@@ -191,30 +216,40 @@ abstract final class RiderPositionDot {
         Paint()
           ..shader = ui.Gradient.radial(
             centre,
-            inner + beamLength,
-            [
-              blue.withValues(alpha: 0.34 * opacity),
-              blue.withValues(alpha: 0.16 * opacity),
-              blue.withValues(alpha: 0),
-            ],
-            [inner / (inner + beamLength), 0.55, 1],
+            reach,
+            [blue.withValues(alpha: beamAlpha * k), blue.withValues(alpha: 0)],
+            [inner / reach, 1],
           )
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2),
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, beamBlur),
       )
       ..restore();
-    // The arc on the white ring.
-    final arcSweep = arcSweepDegrees * math.pi / 180;
-    canvas.drawArc(
-      Rect.fromCircle(center: centre, radius: dotRadius + ring / 2),
-      up - arcSweep / 2,
-      arcSweep,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = ring * 0.82
-        ..strokeCap = StrokeCap.round
-        ..color = blue.withValues(alpha: opacity),
-    );
+    // The arc just outside the white ring, on a soft glow.
+    final sweep = span * math.pi / 180;
+    final arcRect = Rect.fromCircle(center: centre, radius: inner + arcGap);
+    canvas
+      ..drawArc(
+        arcRect,
+        up - sweep / 2,
+        sweep,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = arcGlowStroke
+          ..strokeCap = StrokeCap.round
+          ..color = arcGlow
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, arcGlowBlur),
+      )
+      ..drawArc(
+        arcRect,
+        up - sweep / 2,
+        sweep,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = arcStroke
+          ..strokeCap = StrokeCap.round
+          ..color = blue,
+      );
   }
 
   static final Map<String, Future<BitmapDescriptor?>> _cache = {};

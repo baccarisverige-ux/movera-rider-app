@@ -79,6 +79,8 @@ void main() {
     expect(RiderPositionDot.phaseFor(10), 0);
     expect(RiderPositionDot.phaseFor(13), 0);
     expect(RiderPositionDot.phaseFor(15), closeTo(0.5, 1e-9));
+    // Smoothstep: slow at the ends.
+    expect(RiderPositionDot.phaseFor(14), closeTo(0.15625, 1e-9));
     expect(RiderPositionDot.phaseFor(17), 1);
     expect(RiderPositionDot.phaseFor(21), 1);
     expect(RiderPositionDot.phaseFor(double.nan), 0);
@@ -96,7 +98,9 @@ void main() {
     expect(RiderPositionDot.circleOpacity(0), 1);
     expect(RiderPositionDot.ringWidth(0), RiderPositionDot.ringFar);
     expect(RiderPositionDot.beamOpacity(0), 0);
-    expect(RiderPositionDot.circleFill.a, closeTo(0.2, 0.01));
+    expect(RiderPositionDot.circleFill.a, closeTo(0.19, 0.005));
+    expect(RiderPositionDot.circleEdge.a, closeTo(0.67, 0.005));
+    expect(RiderPositionDot.blue, const Color(0xFF3484F6));
   });
 
   test('the arc and the beam come in before the circle reaches the dot', () {
@@ -115,9 +119,10 @@ void main() {
   test('near: the circle is inside the dot and gone; arc and beam stay', () {
     expect(RiderPositionDot.circleOpacity(1), 0);
     expect(
-      RiderPositionDot.circleRadius(0.85),
-      closeTo(RiderPositionDot.dotRadius, 1e-9),
+      RiderPositionDot.circleRadius(1),
+      closeTo(0.6 * RiderPositionDot.dotRadius, 1e-9),
     );
+    expect(RiderPositionDot.circleOpacity(0.99), 0);
     expect(RiderPositionDot.ringWidth(1), RiderPositionDot.ringNear);
     expect(RiderPositionDot.beamOpacity(1), 1);
   });
