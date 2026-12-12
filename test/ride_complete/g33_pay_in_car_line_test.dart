@@ -300,6 +300,46 @@ void main() {
       expect(_lineText(tester), 'Pay the driver 167,00 kr in the car');
     });
 
+    testWidgets('Lane B job 1: with a Movera discount the line is the '
+        'discounted amount (150 kr, Movera pays 15: 135 kr)', (tester) async {
+      LastCompletedRide.remember(
+        _ride(price: 150),
+        charged: const Money(15000, 'SEK'),
+        cashToCollect: const Money(13500, 'SEK'),
+      );
+      await _pump(tester);
+      expect(_lineText(tester), 'Pay the driver 135,00 kr in the car');
+    });
+
+    testWidgets('Lane B job 1: after a reload the discounted cashPaid', (
+      tester,
+    ) async {
+      LastCompletedRide.remember(_ride(price: 150));
+      await _pump(
+        tester,
+        receipt: (id) async => ServerReceipt.tryParse({
+          'tripId': id,
+          'paymentMethod': 'cash',
+          'fareLines': [
+            {
+              'code': 'base',
+              'amount': {'amountMinor': 15000, 'currency': 'SEK'},
+            },
+            {
+              'code': 'discount',
+              'amount': {'amountMinor': -1500, 'currency': 'SEK'},
+              'paidBy': 'movera',
+            },
+          ],
+          'total': {'amountMinor': 15000, 'currency': 'SEK'},
+          'walletPaid': {'amountMinor': 0, 'currency': 'SEK'},
+          'cashPaid': {'amountMinor': 13500, 'currency': 'SEK'},
+          'endedEarly': false,
+        }),
+      );
+      expect(_lineText(tester), 'Pay the driver 135,00 kr in the car');
+    });
+
     testWidgets('G33: no line when cashToCollect is 0 (the wallet paid all)', (
       tester,
     ) async {

@@ -532,8 +532,12 @@ class _RideHistoryState extends State<RideHistory> {
                     SizedBox(
                       width: double.infinity,
                       height: 140,
+                      // Owner 2026-12-11: the owner's own picture (was
+                      // schedule_timeline_exact_v3.png, kept: Book for later
+                      // still shows it).
                       child: Image.asset(
-                        'assets/images/schedule_timeline_exact_v3.png',
+                        'assets/images/rides_upcoming_empty.webp',
+                        key: const ValueKey('rides-upcoming-empty-picture'),
                         fit: BoxFit.contain,
                       ),
                     ),

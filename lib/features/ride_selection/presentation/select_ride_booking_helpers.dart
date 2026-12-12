@@ -15,12 +15,29 @@ extension _SelectRideBookingHelpers on _SelectRideState {
     // v0.18.174: only a rise is asked; a drop saves the lower price.
     if (priceChangeNeedsAsk(
           _selection.moneyOf(reviewed),
-          Money(bookable.quote.totalMinor, bookable.quote.currency),
+          // PROMOTIONS price: [reviewed] is what the rider pays; so is this.
+          Money(bookable.quote.payMinor, bookable.quote.currency),
         ) &&
-        !await _acceptNewPrice(reviewed, bookable.price, ride)) {
+        !await _acceptNewPrice(reviewed, _quotePay(bookable.quote), ride)) {
       return null;
     }
     return mounted ? bookable.price : null;
+  }
+
+  /// PROMOTIONS wire (0.18.213, 409 `discount_not_available`): says the
+  /// offer ended and prices Choose your ride again; the quotes that held
+  /// the discount are not kept.
+  void _offerEnded() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        key: const ValueKey('booking-offer-ended'),
+        content: Text(context.l10n.promotionOfferEnded),
+      ),
+    );
+    _selection.forgetQuoteAnswers();
+    // ignore: invalid_use_of_protected_member
+    setState(() {});
+    unawaited(_loadQuotes());
   }
 
   String? _driverNote(String? extra) {
@@ -67,6 +84,7 @@ extension _SelectRideBookingHelpers on _SelectRideState {
     if (!mounted) return null;
     final quote = _selection.authoritativeQuotes[ride.id];
     final promotion = _promotion;
+    final applied = _appliedDiscountFor(ride);
     SetPickupPayment paymentLine() {
       final item = _selection.selectedPaymentItem();
       return SetPickupPayment(
@@ -91,11 +109,17 @@ extension _SelectRideBookingHelpers on _SelectRideState {
         tripMinutes: _tripMinutes(),
         pickupMinutes: _pickupMinutes(ride),
       ),
+      // PROMOTIONS price (0.18.213): with the server's applied discount
+      // the box shows the full price, the discount and what the rider
+      // pays, the same numbers as the ride row; without one it is as
+      // before.
       fare: SetPickupFare(
-        totalKr: _priceFor(ride),
-        walletKr: _selection.walletAppliedKr(_priceFor(ride)),
-        discountKr: _discountFor(ride),
-        promotionPercent: quote != null && quote.discountMinor > 0
+        totalKr: _priceFor(ride) - applied,
+        walletKr: _selection.walletAppliedKr(_priceFor(ride) - applied),
+        discountKr: applied > 0 ? applied : _discountFor(ride),
+        promotionPercent: applied > 0
+            ? quote?.appliedDiscount?.percentOff ?? promotion?.percentOff
+            : quote != null && quote.discountMinor > 0
             ? promotion?.percentOff
             : null,
         currency: _selection.currency,

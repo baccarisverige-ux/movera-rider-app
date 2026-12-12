@@ -150,18 +150,38 @@ void main() {
     // area); en 2735 -> 2767 with their @ notes, fr and sv 2024 -> 2040.
     // TRIP END (owner 2026-12-10): + rideCardFinishedAt (reservations
     // area; en 2767 -> 2769 with its @ note, fr and sv 2040 -> 2041).
+    // Lane B job 1 (v0.18.209 Movera credit): + the movera_credit area
+    // (receiptFullPrice, receiptMoveraDiscount, receiptPaidInCar,
+    // receiptMoveraNote).
+    // (Merged with main d70ecd5: en 2769 -> 2777, fr and sv 2041 -> 2045.)
+    // Tax labels (contract 0.18.209 moveraCredit.labels, 2026-12-11): the
+    // four texts became the contract's receiptFareInclVat ("Fare incl.
+    // VAT"), receiptMoveraPromotion ("Movera promotion"),
+    // receiptPaidToDriver ("Paid to driver") and receiptMoveraPromotionNote
+    // (texts.ledgerLine); same counts.
+    // Receipt number (contract 0.18.209 moveraCredit.receiptNumber, owner
+    // 2026-12-11): receiptNumberLabel (+ its description in en): en 2777 ->
+    // 2779, fr and sv 2045 -> 2046.
+    // PROMOTIONS wire (0.18.213 Quote.appliedDiscount): + the promotions
+    // area: ridePriceNowWas (the spoken new and old price of a ride row)
+    // and promotionOfferEnded (409 discount_not_available at booking).
+    // Rider integration 2026-12-12 (#780, #790, #776-#788, #786 on main
+    // f8347b7): the merged texts; counts and hashes recomputed (en 2793).
+    // PROMOTION TAB (owner 2026-12-11): + promoTabName, promoTabLabel,
+    // promoTabNone, promoTabComingSoon, promoTabRidesLeft (general area;
+    // en 2769 -> 2779 with their @ notes, fr and sv 2041 -> 2046).
     const before = {
       'en': (
-        'c610f3bc7732ff70fa13f8335c32542214e40c1df7be48ba01f61d381b8c71a3',
-        2769,
+        'cc4db340434800dcc2a31227f6fad94541ad44f4d4430bd6f7c584eca51f317f',
+        2793,
       ),
       'fr': (
-        '9f719a6c9e7ee56db051d0af0ce882195f2cc9adef83dff1b9db3d9ab351008b',
-        2041,
+        'edf73e36fdf5a35cdfd78fdbc88b8bed9ac33d66145025b0b81ed99b59ca1bde',
+        2053,
       ),
       'sv': (
-        'f3ecc1bae0bbb6eb8157a8c3ff10f0a423fbec32e9e6c6aaf9721452bde3c458',
-        2041,
+        'be224d6537378b7a822d335621c845c2b559974fb129c9916a3bf66bd4a21461',
+        2053,
       ),
     };
     for (final lang in _langs) {

@@ -60,6 +60,18 @@ class DriverTrackingController {
   Money? cashToCollect;
   bool finishedEarly = false;
 
+  /// Lane B job 1 (contract 0.18.209 `TripProjection.moveraCredit`): the
+  /// part of the fare Movera pays the driver, as the last whole projection
+  /// said. Owner D6 (weekly cap): the server may lower it or leave it out,
+  /// so a whole projection without it clears it (the rider then pays more
+  /// in the car).
+  Money? moveraCredit;
+
+  /// Lane B job 1 (owner D4, wallet first): the projection's own
+  /// `cashToCollect` while the trip runs, the server's pay-in-car amount.
+  /// Null when the last whole projection did not carry it.
+  Money? payInCar;
+
   /// Q12: when the driver accepted, from the projection's `acceptedAt`.
   /// Null when the server has not said (the caller falls back to when it
   /// first saw the driver).
@@ -511,6 +523,12 @@ class DriverTrackingController {
                 _clearWaitingDeadlines();
               }
               fare = event.fare ?? fare;
+              // Lane B job 1 (owner D6): every whole projection says the
+              // credit and the pay-in-car amount again; absent = none.
+              if (event.payload[wholeProjectionKey] == true) {
+                moveraCredit = event.moveraCredit;
+                payInCar = event.tripCashToCollect;
+              }
               if (event.cashToCollect case final cash?) {
                 cashToCollect = cash;
                 finishedEarly = event.finishedEarly;

@@ -22,8 +22,9 @@ class ReviewChangesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final change = ReservationPriceChange(
-      previous: original.price,
-      next: draft.price,
+      // PROMOTIONS price (0.18.213): what the rider pays, before and after.
+      previous: original.payPrice,
+      next: draft.payPrice,
       currency: original.currency,
     );
     final policy = controller?.policy;
@@ -78,7 +79,7 @@ class ReviewChangesPage extends StatelessWidget {
                   pickup: original.pickup.label,
                   destination: original.destination.label,
                   category: original.categoryName,
-                  price: original.price,
+                  price: original.payPrice,
                   currency: original.currency,
                 ),
                 const SizedBox(height: 12),
@@ -88,7 +89,7 @@ class ReviewChangesPage extends StatelessWidget {
                   pickup: draft.pickup.label,
                   destination: draft.destination.label,
                   category: draft.categoryName,
-                  price: draft.price,
+                  price: draft.payPrice,
                   currency: draft.currency,
                   highlight: true,
                 ),

@@ -2054,6 +2054,16 @@
   "favouriteDriverTitle": "Save as a favourite driver",
   "favouriteDriverHelp": "Your booked rides can go to your favourite drivers first.",
   "favouriteDriverFailed": "Couldn't save. Check your connection and try again.",
+  "promoTabName": "Offers",
+  "@promoTabName": {"description": "Home promotion tab (owner 2026-12-11): its name for screen readers."},
+  "promoTabLabel": "OFFERS",
+  "@promoTabLabel": {"description": "Home promotion tab: the small vertical caps on its teal stripe (hidden when it does not fit)."},
+  "promoTabNone": "No promotions right now",
+  "@promoTabNone": {"description": "Home promotion tab, opened with no active promotion."},
+  "promoTabComingSoon": "COMING SOON",
+  "@promoTabComingSoon": {"description": "Home promotion tab: small caps that travel around the opened card's border."},
+  "promoTabRidesLeft": "{count, plural, =1{your next ride} other{your next {count} rides}}",
+  "@promoTabRidesLeft": {"description": "Home promotion tab, under the percentage: the rides the promotion has left.", "placeholders": {"count": {"type": "int"}}},
   "guestForMe": "For me",
   "@guestForMe": {
     "description": "v0.18.205 guest booking (owner 2026-12-06, mockup v8): the pill first in the Plan your ride chips row"
@@ -2342,6 +2352,31 @@
   "livePrivacyNote": "Your live location is sent only to your driver until pickup and is not saved.",
   "@livePrivacyNote": {
     "description": "Consent / privacy line under the switch (v0.18.144, owner + legal OK pending)."
+  },
+  "receiptFareInclVat": "Fare incl. VAT",
+  "@receiptFareInclVat": {
+    "description": "Lane B job 1 (contract 0.18.209 contract.json#moveraCredit.texts.receiptFare, tax labels 2026-12-11): the receipt's first row when Movera paid a part of the trip, the full fare incl. VAT (Receipt.total); the receipt is in the driver's name"
+  },
+  "receiptMoveraPromotion": "Movera promotion",
+  "@receiptMoveraPromotion": {
+    "description": "Lane B job 1 (contract 0.18.209 contract.json#moveraCredit.texts.line): the receipt row of the part of the fare Movera paid the driver (green, minus amount)"
+  },
+  "receiptPaidToDriver": "Paid to driver",
+  "@receiptPaidToDriver": {
+    "description": "Lane B job 1 (contract 0.18.209 contract.json#moveraCredit.texts.receiptPaidToDriver): the receipt row of what the rider paid the driver in the car (Receipt.cashPaid)"
+  },
+  "receiptMoveraPromotionNote": "Promotion paid by Movera on behalf of the rider, part of the fare for trip {trip}",
+  "@receiptMoveraPromotionNote": {
+    "description": "Lane B job 1 (contract 0.18.209 contract.json#moveraCredit.texts.ledgerLine): the long label under the receipt rows; {trip} = the trip's id",
+    "placeholders": {
+      "trip": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptNumberLabel": "Receipt number",
+  "@receiptNumberLabel": {
+    "description": "Contract v0.18.209 moveraCredit.receiptNumber (owner 2026-12-11): label of the running receipt number (CC-YYYY-NNNNNN) on the receipt. Verbatim contract moveraCredit.receiptNumber.texts.label."
   },
   "priceUpdated": "Price updated",
   "priceUpdatedBody": "The price for this pickup is now {now} (was {was}).",
@@ -2735,6 +2770,10 @@
   "@bookCategoryForPrice": {"description": "v0.18.174 (owner v8): the black button of the price popup; {category} is the ride name, {price} the new price with its exact cents or öre.", "placeholders": {"category": {"type": "String"}, "price": {"type": "String"}}},
   "priceUpdatedClose": "Close",
   "@priceUpdatedClose": {"description": "v0.18.174 (owner v8): screen-reader label of the ✕ that closes the price popup (does what Not now did)."},
+  "ridePriceNowWas": "Now {price}, was {oldPrice}",
+  "@ridePriceNowWas": {"description": "PROMOTIONS wire (contract 0.18.213 Quote.appliedDiscount): what a screen reader says for the price on a Choose your ride row with a promotion discount: the price the rider pays, then the crossed-out full price. Both come formatted with their currency.", "placeholders": {"price": {"type": "String"}, "oldPrice": {"type": "String"}}},
+  "promotionOfferEnded": "This offer just ended. Here is the new price.",
+  "@promotionOfferEnded": {"description": "PROMOTIONS wire (contract 0.18.213, POST /trips 409 discount_not_available): short message on Choose your ride when the promotion on the shown price ended before the ride was booked; nothing was booked and the prices are loaded again."},
   "scheduleForLater": "Schedule for later",
   "later": "Later",
   "scheduleARide": "Schedule a ride",

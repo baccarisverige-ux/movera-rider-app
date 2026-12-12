@@ -362,5 +362,10 @@
   "endedEarlyReason": "Motif",
   "favouriteDriverTitle": "Enregistrer comme chauffeur favori",
   "favouriteDriverHelp": "Vos courses programmées peuvent aller d'abord à vos chauffeurs favoris.",
-  "favouriteDriverFailed": "Impossible d'enregistrer. Vérifiez votre connexion et réessayez."
+  "favouriteDriverFailed": "Impossible d'enregistrer. Vérifiez votre connexion et réessayez.",
+  "promoTabName": "Offres",
+  "promoTabLabel": "OFFRES",
+  "promoTabNone": "Aucune promotion pour le moment",
+  "promoTabComingSoon": "BIENTÔT",
+  "promoTabRidesLeft": "{count, plural, =1{votre prochaine course} other{vos {count} prochaines courses}}"
 }

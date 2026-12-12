@@ -28,6 +28,16 @@ const String fareKey = 'fare';
 /// and whether `finish.endedEarly` is true, on a realtime event.
 const String cashToCollectKey = 'cashToCollect';
 const String finishedEarlyKey = 'finishedEarly';
+
+/// Lane B job 1 (contract 0.18.209 `TripProjection.moveraCredit`): the
+/// discount Movera pays the driver on this pay-in-car trip (Money).
+const String moveraCreditKey = 'moveraCredit';
+
+/// Lane B job 1 (contract 0.18.209 `moveraCredit.order`, owner D4): the
+/// projection's own `cashToCollect` while the trip runs (not the `finish`
+/// one): what the rider pays in the car after the wallet part and Movera's
+/// credit, as the server worked it out.
+const String tripCashToCollectKey = 'tripCashToCollect';
 const String waitingArrivedAtKey = 'waitingArrivedAt';
 
 /// rider-r4-13: the projection's `waiting.freeUntil` (when the waiting fee
@@ -170,6 +180,16 @@ class RideRealtimeEvent {
   /// G33: the projection's `finish.endedEarly` (a trip ended early keeps
   /// only "You pay", no pay-in-car line).
   bool get finishedEarly => payload[finishedEarlyKey] == true;
+
+  /// Lane B job 1: the projection's `moveraCredit` with this event (fixed
+  /// when the trip starts; the weekly cap may have lowered it, owner D6).
+  /// Null when absent (no credit, older server).
+  Money? get moveraCredit => Money.fromWire(payload[moveraCreditKey]);
+
+  /// Lane B job 1: the projection's own `cashToCollect` with this event
+  /// (the server's pay-in-car amount while the trip runs). Null when the
+  /// projection does not carry it.
+  Money? get tripCashToCollect => Money.fromWire(payload[tripCashToCollectKey]);
 
   /// When the driver accepted, as the server stamped it (Q12); null when
   /// the projection does not say.

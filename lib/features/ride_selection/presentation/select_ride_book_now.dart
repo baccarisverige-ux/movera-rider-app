@@ -125,11 +125,12 @@ extension _SelectRideBookNow on _SelectRideState {
     // same price books silently at the fresh (lower) price.
     while (bookable != null &&
         shown != null &&
+        // PROMOTIONS price: like with like, what the rider pays.
         priceChangeNeedsAsk(
           _selection.moneyOf(shown),
-          Money(bookable.quote.totalMinor, bookable.quote.currency),
+          Money(bookable.quote.payMinor, bookable.quote.currency),
         )) {
-      if (!await _acceptNewPrice(shown, bookable.price, selected)) {
+      if (!await _acceptNewPrice(shown, _quotePay(bookable.quote), selected)) {
         if (!mounted) return;
         // ignore: invalid_use_of_protected_member
         setState(() {});
@@ -143,7 +144,7 @@ extension _SelectRideBookNow on _SelectRideState {
       seenQuoteId = bookable.quote.id;
       // rider-u190: the dialog has no time limit. A quote that ran out
       // while it was open is priced again; a new price is asked again.
-      shown = bookable.price;
+      shown = _quotePay(bookable.quote);
       bookable = await _quoteAfterPickup(selected);
       if (!mounted) return;
     }
@@ -202,10 +203,20 @@ extension _SelectRideBookNow on _SelectRideState {
         break;
       } catch (error) {
         if (priceAsk == 0 && isPriceChangedAsk(error) && mounted) {
-          final fresh = priceChangedAskFresh(error);
+          // PROMOTIONS price: the server's fresh amount is a full total;
+          // the rider is asked what they pay for the quote booked.
+          final fresh = switch (priceChangedAskFresh(error)) {
+            final Money asked => priceAskPay(
+              asked,
+              totalMinor: quote.totalMinor,
+              offMinor: quote.appliedOffMinor,
+              currency: quote.currency,
+            ),
+            null => null,
+          };
           if (await _acceptNewPrice(
-            authoritativePrice,
-            fresh?.major ?? authoritativePrice,
+            _quotePay(quote),
+            fresh?.major ?? _quotePay(quote),
             selected,
           )) {
             if (!mounted) return;
@@ -224,6 +235,13 @@ extension _SelectRideBookNow on _SelectRideState {
         if (!mounted) return;
         if (error is ApiError && error.detail == 'active_trip_exists') {
           await _openRideAlreadyGoing();
+          return;
+        }
+        // PROMOTIONS wire (0.18.213): the quote's discount can no longer
+        // be given. Nothing was booked; the rider is told and Choose your
+        // ride is priced again, so the next booking is at a price shown.
+        if (isDiscountNotAvailable(error)) {
+          _offerEnded();
           return;
         }
         // v0.18.10 (owner G8 item 2): a payment method the server does
@@ -302,6 +320,9 @@ extension _SelectRideBookNow on _SelectRideState {
     // v0.18.169 (contract.json#riderTripRouteLine): the line the booking
     // saved with this ride, so Finding drivers keeps it.
     final routeLine = await savedTripRouteLine(rideId);
+    // PROMOTIONS price (0.18.213): from here on the discount is the
+    // created trip's own (its Movera-paid discount fare line).
+    final discountMinor = await savedTripDiscountMinor(rideId);
     if (!mounted) {
       await RideRestoreCoordinator.instance.recoverCreatedFinding(
         rideId,
@@ -320,6 +341,7 @@ extension _SelectRideBookNow on _SelectRideState {
           destinationPosition: widget.destinationPosition,
           rideType: selected.name,
           price: authoritativePrice,
+          moveraDiscountMinor: discountMinor,
           currency: quote.currency,
           paymentMethod: payment.name,
           paymentMethodId: payment.brand,

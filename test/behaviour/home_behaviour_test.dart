@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/features/promotions/presentation/promo_tab.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/features/history/presentation/ride_history_result.dart';
@@ -67,6 +68,10 @@ void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   setUp(() {
+    // The old promotion row on Home's sheet (off in the app since the
+    // promotion tab, owner 2026-12-11; kept behind HomePromotionRow).
+    HomePromotionRow.enabled = true;
+    addTearDown(() => HomePromotionRow.enabled = false);
     SharedPreferences.setMockInitialValues(<String, Object>{});
     // Item 9: Home no longer opens a made-up Stockholm map when no GPS
     // answers; these map tests start from a position this session knows.

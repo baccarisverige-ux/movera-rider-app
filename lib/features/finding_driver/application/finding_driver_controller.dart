@@ -17,6 +17,8 @@ import 'package:movera_rider/core/api/mutation_attempt.dart';
 import 'package:movera_rider/core/api/rider_error_kind.dart';
 import 'package:movera_rider/core/contracts/cancel_reasons.dart';
 import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
+import 'package:movera_rider/features/promotions/data/trip_discount_refresh.dart';
 import 'package:movera_rider/core/contracts/raise_limit.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/core/contracts/trip_projection_wire.dart';
@@ -295,6 +297,14 @@ class FindingDriverController {
       !_terminated;
   double get currentPrice => _snapshot?.price ?? 0;
 
+  /// PROMOTIONS price (0.18.213): what Movera takes off this trip's fare
+  /// (the trip's own discount fare line); 0 without one.
+  int get moveraDiscountMinor => _snapshot?.moveraDiscountMinor ?? 0;
+
+  /// What the rider pays, shown while searching: [currentPrice] less
+  /// [moveraDiscountMinor]. [currentPrice] itself without a discount.
+  double get payPrice => _snapshot?.payPrice ?? 0;
+
   /// The rider opened the card from "Raise your offer": it shows even over
   /// the still-looking card.
   bool get priceBumpOpened => _bumpOpened && showPriceBump;
@@ -426,6 +436,7 @@ class FindingDriverController {
     int? maxOfferMinor,
     int? bookedFareMinor,
     String? routePolyline,
+    int moveraDiscountMinor = 0,
     required void Function(int elapsed) onTick,
     required void Function() onMatched,
     void Function(RideStatus status)? onTerminal,
@@ -474,6 +485,7 @@ class FindingDriverController {
         rideId: ride.rideId,
         notes: notes,
         walletAmountMinor: walletAmountMinor,
+        moveraDiscountMinor: moveraDiscountMinor,
         // v0.18.169 (contract.json#riderTripRouteLine): the trip view's
         // line, else the Google line of the quote this trip was booked on,
         // so every save keeps it for a reopen.

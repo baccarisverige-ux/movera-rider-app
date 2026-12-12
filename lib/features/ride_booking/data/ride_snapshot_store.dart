@@ -9,6 +9,7 @@ import 'package:movera_rider/core/web/web_search_interrupted.dart';
 
 import 'package:movera_rider/core/storage/preferences_store.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
+import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
@@ -49,6 +50,7 @@ class RideSnapshot {
     this.completedAt,
     this.routePolyline,
     this.quoteId,
+    this.moveraDiscountMinor = 0,
   }) : createdAt = createdAt ?? savedAt;
 
   final RideStatus status;
@@ -147,10 +149,25 @@ class RideSnapshot {
   /// `agreedQuoteId`.
   final String? quoteId;
 
+  /// PROMOTIONS price (contract 0.18.213): what Movera takes off this
+  /// trip's fare, from the trip's own Movera-paid `discount` fare line, in
+  /// minor units of [currency]. [price] stays the server's full fare (what
+  /// a raise and every server command count from); the rider is shown
+  /// [payPrice] before boarding. 0: none (as before).
+  final int moveraDiscountMinor;
+
   DateTime get searchStart => searchStartedAt ?? createdAt;
 
   /// [price] as contract Money, with [currency]'s exponent.
   Money get fare => Money.fromLegacyMajor(price, currency);
+
+  /// What the rider pays: [price] less [moveraDiscountMinor], never below
+  /// 0; [price] itself without a discount.
+  double get payPrice =>
+      TripDiscount.payMajor(price, moveraDiscountMinor, currency);
+
+  /// [payPrice] as contract Money.
+  Money get payFare => Money.fromLegacyMajor(payPrice, currency);
 
   /// How long a saved ride may go untouched and still be worth restoring.
   ///
@@ -201,6 +218,7 @@ class RideSnapshot {
     DateTime? completedAt,
     String? routePolyline,
     String? quoteId,
+    int? moveraDiscountMinor,
   }) {
     // v0.18.169: the line belongs to these places; another route drops it.
     final sameRoute =
@@ -241,6 +259,7 @@ class RideSnapshot {
       completedAt: completedAt ?? this.completedAt,
       routePolyline: routePolyline ?? (sameRoute ? this.routePolyline : null),
       quoteId: quoteId ?? this.quoteId,
+      moveraDiscountMinor: moveraDiscountMinor ?? this.moveraDiscountMinor,
     );
   }
 
@@ -289,6 +308,7 @@ class RideSnapshot {
       'completedAt': completedAt!.toUtc().toIso8601String(),
     if (routePolyline != null) 'routePolyline': routePolyline,
     if (quoteId != null) 'quoteId': quoteId,
+    if (moveraDiscountMinor > 0) 'moveraDiscountMinor': moveraDiscountMinor,
   };
 
   static RideSnapshot? fromJson(Map<String, dynamic> json) {
@@ -382,6 +402,7 @@ class RideSnapshot {
       completedAt: _utcOrNull(json['completedAt']),
       routePolyline: _nonEmpty(json['routePolyline']),
       quoteId: _nonEmpty(json['quoteId']),
+      moveraDiscountMinor: _positiveMinor(json['moveraDiscountMinor']) ?? 0,
     );
   }
 }

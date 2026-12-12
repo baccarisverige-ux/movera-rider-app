@@ -1,3 +1,5 @@
+import 'package:movera_rider/features/promotions/domain/applied_discount.dart';
+import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/contracts/cancel_preview.dart';
@@ -89,6 +91,7 @@ class ApiReservationRepository
     required double shown,
     required String currency,
     required String paymentMethod,
+    int shownDiscountMinor = 0,
   }) async {
     final body = scheduledQuoteBody(
       categoryId: categoryId,
@@ -108,6 +111,19 @@ class ApiReservationRepository
       if (total == null) break;
       if (total.amountMinor !=
           Money.fromLegacyMajor(shown, currency).amountMinor) {
+        throw ScheduledQuoteRequiredException(categoryId);
+      }
+      // PROMOTIONS price (0.18.213): the rider books what they were shown.
+      // The quote booked must take the same discount off as the one the
+      // rider saw ([shownDiscountMinor]); a discount that is gone (or
+      // new) is priced again and, when it costs more, asked first.
+      final applied = AppliedDiscount.fromWire(raw['appliedDiscount']);
+      final off = applied == null || applied.amount.currency != total.currency
+          ? 0
+          : applied.amount.amountMinor > total.amountMinor
+          ? total.amountMinor
+          : applied.amount.amountMinor;
+      if (off != shownDiscountMinor) {
         throw ScheduledQuoteRequiredException(categoryId);
       }
       return {...body, 'quoteId': raw['quoteId'], 'categoryId': category};
@@ -171,6 +187,7 @@ class ApiReservationRepository
       destination: draft.destination,
       stops: draft.stops,
       shown: draft.price,
+      shownDiscountMinor: draft.moveraDiscountMinor,
       currency: draft.currency,
       paymentMethod: draft.paymentMethod,
     );
@@ -214,6 +231,9 @@ class ApiReservationRepository
       destination: patch.destination ?? current.destination,
       stops: patch.stops ?? current.stops,
       shown: patch.price ?? current.price,
+      shownDiscountMinor: patch.price == null
+          ? current.moveraDiscountMinor
+          : patch.moveraDiscountMinor ?? 0,
       currency: patch.currency ?? current.currency,
       paymentMethod: patch.paymentMethod ?? current.paymentMethod,
     );
@@ -416,6 +436,15 @@ class ApiReservationRepository
       price: fare == null
           ? (draft?.price ?? 0)
           : fare.amountMinor / Money.minorPerMajor(fare.currency),
+      // PROMOTIONS price (0.18.213): the booked trip's own Movera-paid
+      // discount fare line (held at booking); the fare stays full.
+      moveraDiscountMinor: fare == null
+          ? (draft?.moveraDiscountMinor ?? 0)
+          : TripDiscount.minorOf(
+              trip,
+              currency: fare.currency,
+              fareMinor: fare.amountMinor,
+            ),
       currency: fare?.currency ?? draft?.currency ?? Money.defaultCurrency,
       paymentMethod:
           draft?.paymentMethod ?? (trip['paymentMethod'] as String? ?? 'cash'),

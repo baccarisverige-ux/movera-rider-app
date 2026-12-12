@@ -26,13 +26,26 @@ extension _WaitingChanges on _WaitingForDriverState {
   /// v0.18.7 (Q5): from boarding on, the trip's `fare` (it already holds
   /// the charged waiting) is the total the rider pays; before that the
   /// booked (or changed) price.
-  double get _price {
+  ///
+  /// The trip's fare as the server counts it (cancel fees, route changes
+  /// and a new search count from it); the screen shows [_price].
+  double get _farePrice {
     final fare = _tracking.fare;
     if (_isInTrip && fare != null && fare.currency == widget.currency) {
       return fare.major;
     }
     return _changedPrice ?? widget.price;
   }
+
+  /// The price shown on this screen. PROMOTIONS price (0.18.213): before
+  /// boarding, what the rider pays: the fare less the trip's Movera
+  /// discount ([WaitingForDriver.moveraDiscountMinor]). From boarding on it
+  /// is the fare itself, as before: the pay-in-car amount there is Movera
+  /// credit batch 1's line (`TripProjection.moveraCredit`), never worked
+  /// out twice. Without a discount it is [_farePrice] in every phase.
+  double get _price => _isInTrip
+      ? _farePrice
+      : TripDiscount.payMajor(_farePrice, _discountMinor, widget.currency);
 
   /// v0.18.7 (item 4): the pickup moves on the server (`PATCH
   /// /trips/{tripId}`) on the contract wire, where the demo's route
@@ -113,8 +126,9 @@ extension _WaitingChanges on _WaitingForDriverState {
         destinationLat: _destinationPosition.latitude,
         destinationLng: _destinationPosition.longitude,
         stops: _stops,
-        price: _price,
+        price: _farePrice,
         currency: widget.currency,
+        moveraDiscountMinor: _discountMinor,
       );
     }
     if (rideId == null || rideId.trim().isEmpty) return null;
@@ -128,7 +142,8 @@ extension _WaitingChanges on _WaitingForDriverState {
       destinationLat: _destinationPosition.latitude,
       destinationLng: _destinationPosition.longitude,
       rideType: widget.rideType,
-      price: _price,
+      price: _farePrice,
+      moveraDiscountMinor: _discountMinor,
       currency: widget.currency,
       paymentMethod: widget.paymentMethod,
       rideId: rideId,

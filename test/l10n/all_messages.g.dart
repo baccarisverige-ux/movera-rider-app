@@ -737,6 +737,11 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'favouriteDriverTitle': l.favouriteDriverTitle,
   'favouriteDriverHelp': l.favouriteDriverHelp,
   'favouriteDriverFailed': l.favouriteDriverFailed,
+  'promoTabName': l.promoTabName,
+  'promoTabLabel': l.promoTabLabel,
+  'promoTabNone': l.promoTabNone,
+  'promoTabComingSoon': l.promoTabComingSoon,
+  'promoTabRidesLeft': l.promoTabRidesLeft(37),
   'guestForMe': l.guestForMe,
   'guestForName': l.guestForName('<name>'),
   'guestWhoIsRiding': l.guestWhoIsRiding,
@@ -905,6 +910,11 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'liveShareSwitch': l.liveShareSwitch,
   'liveRiderShareBody': l.liveRiderShareBody('<driver>'),
   'livePrivacyNote': l.livePrivacyNote,
+  'receiptFareInclVat': l.receiptFareInclVat,
+  'receiptMoveraPromotion': l.receiptMoveraPromotion,
+  'receiptPaidToDriver': l.receiptPaidToDriver,
+  'receiptMoveraPromotionNote': l.receiptMoveraPromotionNote('<trip>'),
+  'receiptNumberLabel': l.receiptNumberLabel,
   'priceUpdated': l.priceUpdated,
   'priceUpdatedBody': l.priceUpdatedBody('<now>', '<was>'),
   'priceUnavailableRefreshing': l.priceUnavailableRefreshing,
@@ -1039,6 +1049,8 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'priceUpdatedRecalculated': l.priceUpdatedRecalculated,
   'bookCategoryForPrice': l.bookCategoryForPrice('<category>', '<price>'),
   'priceUpdatedClose': l.priceUpdatedClose,
+  'ridePriceNowWas': l.ridePriceNowWas('<price>', '<oldPrice>'),
+  'promotionOfferEnded': l.promotionOfferEnded,
   'scheduleForLater': l.scheduleForLater,
   'later': l.later,
   'scheduleARide': l.scheduleARide,
@@ -2055,6 +2067,7 @@ Map<String, String> allMessagesWithOne(AppLocalizations l) => {
   'validUntilDays': l.validUntilDays('<date>', 1),
   'retrySeconds': l.retrySeconds(1),
   'retryMinutes': l.retryMinutes(1),
+  'promoTabRidesLeft': l.promoTabRidesLeft(1),
   'resSeatsPayment': l.resSeatsPayment(1, '<payment>'),
   'resErrTooSoon': l.resErrTooSoon(1),
   'resErrTooFar': l.resErrTooFar(1),
@@ -2185,6 +2198,7 @@ const messagePlaceholders = <String, List<String>>{
   'retryMinutes': [],
   'outstandingInCurrency': ['amount', 'currency'],
   'refundedToWallet': ['amount'],
+  'promoTabRidesLeft': [],
   'guestForName': ['name'],
   'termsFreeWait': ['free', 'perMin'],
   'termsNoShow': ['noShowAfter', 'noShowFee'],
@@ -2193,6 +2207,7 @@ const messagePlaceholders = <String, List<String>>{
   'termsPickupMove': ['meters'],
   'liveAdjustPickupTitle': ['meters'],
   'liveRiderShareBody': ['driver'],
+  'receiptMoveraPromotionNote': ['trip'],
   'priceUpdatedBody': ['now', 'was'],
   'cardExpires': ['date'],
   'walletWrongCurrency': ['wallet', 'ride'],
@@ -2217,6 +2232,7 @@ const messagePlaceholders = <String, List<String>>{
   'riderDebtAboveMax': ['amount'],
   'walletYouOwe': ['amount'],
   'bookCategoryForPrice': ['category', 'price'],
+  'ridePriceNowWas': ['price', 'oldPrice'],
   'bookForPrice': ['price'],
   'resCancelledFee': ['amount'],
   'resReservedFor': ['date', 'time'],
@@ -2357,6 +2373,7 @@ const messageCounts = <String, List<String>>{
   'validUntilDays': ['days'],
   'retrySeconds': ['count'],
   'retryMinutes': ['count'],
+  'promoTabRidesLeft': ['count'],
   'resSeatsPayment': ['count'],
   'resErrTooSoon': ['minutes'],
   'resErrTooFar': ['days'],
@@ -3846,6 +3863,16 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get favouriteDriverFailed => '';
   @override
+  String get promoTabName => '';
+  @override
+  String get promoTabLabel => '';
+  @override
+  String get promoTabNone => '';
+  @override
+  String get promoTabComingSoon => '';
+  @override
+  String promoTabRidesLeft(int count) => '';
+  @override
   String get guestForMe => '';
   @override
   String guestForName(String name) => '';
@@ -4182,6 +4209,16 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get livePrivacyNote => '';
   @override
+  String get receiptFareInclVat => '';
+  @override
+  String get receiptMoveraPromotion => '';
+  @override
+  String get receiptPaidToDriver => '';
+  @override
+  String receiptMoveraPromotionNote(String trip) => '';
+  @override
+  String get receiptNumberLabel => '';
+  @override
   String get priceUpdated => '';
   @override
   String priceUpdatedBody(String now, String was) => '';
@@ -4449,6 +4486,10 @@ class _Exhaustive implements AppLocalizations {
   String bookCategoryForPrice(String category, String price) => '';
   @override
   String get priceUpdatedClose => '';
+  @override
+  String ridePriceNowWas(String price, String oldPrice) => '';
+  @override
+  String get promotionOfferEnded => '';
   @override
   String get scheduleForLater => '';
   @override

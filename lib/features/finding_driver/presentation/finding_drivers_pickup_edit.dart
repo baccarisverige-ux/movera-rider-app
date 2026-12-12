@@ -210,7 +210,8 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
       paymentMethod: widget.paymentMethod,
       differenceKr: lastRouteDifferenceKr ?? updated.price - ride.price,
       currency: updated.currency,
-      newPrice: beyond ? updated.price : null,
+      // PROMOTIONS price: the new price the rider pays.
+      newPrice: beyond ? updated.payPrice : null,
     );
   }
 

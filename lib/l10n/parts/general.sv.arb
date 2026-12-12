@@ -362,5 +362,10 @@
   "endedEarlyReason": "Orsak",
   "favouriteDriverTitle": "Spara som favoritförare",
   "favouriteDriverHelp": "Dina bokade resor kan gå till dina favoritförare först.",
-  "favouriteDriverFailed": "Kunde inte spara. Kontrollera anslutningen och försök igen."
+  "favouriteDriverFailed": "Kunde inte spara. Kontrollera anslutningen och försök igen.",
+  "promoTabName": "Erbjudanden",
+  "promoTabLabel": "ERBJUDANDEN",
+  "promoTabNone": "Inga erbjudanden just nu",
+  "promoTabComingSoon": "KOMMER SNART",
+  "promoTabRidesLeft": "{count, plural, =1{din nästa resa} other{dina nästa {count} resor}}"
 }

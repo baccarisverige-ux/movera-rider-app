@@ -10,3 +10,13 @@ test/contracts/live_booking_wire_test.dart:generic-api-key:436
 test/ride_complete/whole_star_rating_test.dart:generic-api-key:68
 # recorded test output: payment-intent ids from the in-process mock wallet (pi_…), not keys
 docs/audit-2026-10-21/raw/rider_audit_results.json:generic-api-key:11543
+# contract copy 0.18.209 (fixture of v0.18.208 map cars): made-up 12-hex item keys of nearby cars, not credentials
+contracts/fixtures/map_cars.json:generic-api-key:7
+contracts/fixtures/map_cars.json:generic-api-key:8
+contracts/fixtures/map_cars.json:generic-api-key:16
+contracts/fixtures/map_cars.json:generic-api-key:20
+contracts/fixtures/map_cars.json:generic-api-key:21
+contracts/fixtures/map_cars.json:generic-api-key:22
+contracts/fixtures/map_cars.json:generic-api-key:23
+contracts/fixtures/map_cars.json:generic-api-key:24
+contracts/fixtures/map_cars.json:generic-api-key:25

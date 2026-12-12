@@ -1,0 +1,4 @@
+{
+  "ridePriceNowWas": "Maintenant {price}, au lieu de {oldPrice}",
+  "promotionOfferEnded": "Cette offre vient de se terminer. Voici le nouveau prix."
+}

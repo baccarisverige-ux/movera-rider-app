@@ -18,6 +18,9 @@ import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/features/finding_driver/presentation/ride_details_sheet.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_fee_counter.dart';
 import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/features/promotions/domain/applied_discount.dart';
+import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
+import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -343,6 +346,14 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   bool _cancelFeeChargedNow = false;
 
   double? _changedPrice;
+
+  /// PROMOTIONS price (0.18.213): the trip's Movera discount after a route
+  /// change, read again with the new price (0 when the fresh trip has no
+  /// discount line); null until a change: the screen's own then.
+  int? _changedDiscountMinor;
+
+  /// The Movera discount shown before boarding, in minor units.
+  int get _discountMinor => _changedDiscountMinor ?? widget.moveraDiscountMinor;
 
   bool _pickupMoveOpen = false;
 

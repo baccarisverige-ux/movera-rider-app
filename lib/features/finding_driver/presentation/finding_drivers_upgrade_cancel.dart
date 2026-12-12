@@ -100,7 +100,8 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
   /// "Byt": confirm (mockup c), then the switch; a price that ran out shows
   /// the new one, a driver who accepted first keeps the ride as it is.
   Future<void> _switchUpgrade(BuildContext sheetContext) async {
-    final quote = _upgrade;
+    // PROMOTIONS price (0.18.213): counted from what the rider pays.
+    final quote = _upgrade?.paying(_match.moveraDiscountMinor);
     if (quote == null || quote.isRaise || quote.fare == null) return;
     final ok = await showUpgradeConfirmSheet(
       sheetContext,
@@ -152,7 +153,7 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
       return;
     }
     var adjustPickup = false;
-    final upgrade = _upgrade;
+    final upgrade = _upgrade?.paying(_match.moveraDiscountMinor);
     await showCancelSearchSheet(
       context,
       takingLonger: _match.isDelayed,
