@@ -23,7 +23,12 @@ extension _HomeRecentSection on _HomeState {
     if (recent.isEmpty) return const [];
     return [
       SizedBox(height: HomeSheetLayout.sectionGap),
-      HomeRecentPlaces(addresses: recent, onTap: _useRecentAsDestination),
+      HomeRecentPlaces(
+        addresses: recent,
+        onTap: _useRecentAsDestination,
+        rowsKey: _recentRowsKey,
+        listMaxHeight: _recentListMax,
+      ),
     ];
   }
 
@@ -38,4 +43,35 @@ extension _HomeRecentSection on _HomeState {
         knownPoint: _places.recentPoints[address],
         alreadyNormalised: true,
       );
+
+  /// Owner 2026-12-12 ("A but scroll only the addresses"): at normal text
+  /// size, when the page would not fit at full even with the Plan ahead
+  /// picture at its floor, the Recent rows get the height that is left and
+  /// scroll there; the page does not. [base] is the content at its largest
+  /// sizes, measured with the rows as they are shown now; [over] is how far
+  /// it would pass the room given the rows at their natural height. Returns
+  /// the new cap (null: no cap) and the height it takes off [base].
+  ({double? cap, double saved}) _recentCap(double over) {
+    final rows = _recentRowsKey.currentContext?.findRenderObject();
+    if (!HomeRecentPlaces.enabled || rows is! RenderBox || !rows.hasSize) {
+      return (cap: null, saved: 0);
+    }
+    final natural = rows.size.height;
+    if (over <= 0.5) return (cap: null, saved: 0);
+    final count = HomeRecentPlaces.shown(_places.recentAddresses).length;
+    // At least one and a half rows show, so the list reads as one.
+    final floor = count == 0 ? natural : natural / count * 1.5;
+    // 1 pt to spare, so rounding never lets the area pass the content end.
+    final cap = math.max(floor, natural - over - 1).floorToDouble();
+    if (cap >= natural) return (cap: null, saved: 0);
+    return (cap: cap, saved: natural - cap);
+  }
+
+  /// The rows' natural height minus what they take on screen now.
+  double get _recentHidden {
+    final rows = _recentRowsKey.currentContext?.findRenderObject();
+    final max = _recentListMax;
+    if (max == null || rows is! RenderBox || !rows.hasSize) return 0;
+    return math.max(0, rows.size.height - max);
+  }
 }

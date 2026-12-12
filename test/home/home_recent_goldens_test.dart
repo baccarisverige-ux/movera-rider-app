@@ -174,4 +174,81 @@ void main() {
       );
     }
   }
+
+  // Owner 2026-12-12 ("A but scroll only the addresses"): the iPhone SE size
+  // with three places, sheet fully up; the page does not scroll, the rows
+  // do inside their own area (top, then scrolled to the third row).
+  for (final scrolled in [false, true]) {
+    final state = scrolled ? 'scrolled' : 'top';
+    testWidgets(
+      'Home Recent golden: SE 375x667, list $state, en',
+      skip: _poppins == null,
+      (tester) async {
+        SharedPreferences.setMockInitialValues(<String, Object>{
+          'movera_recent_addresses': _three,
+        });
+        FindingDriverController.active = null;
+        AppScope.instance.ride
+          ..rideId = null
+          ..status = RideStatus.idle
+          ..suppressRestore = false;
+        L10n.use('en');
+        debugDisableShadows = false;
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        tester.view.physicalSize = const Size(375, 667);
+        tester.view.devicePixelRatio = 1;
+        tester.view.padding = const FakeViewPadding(top: 20);
+        tester.view.viewPadding = const FakeViewPadding(top: 20);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: shot,
+            child: MoveraScreenUtilInit(
+              builder: (_, __) => MaterialApp(
+                debugShowCheckedModeBanner: false,
+                navigatorKey: moveraNavigatorKey,
+                home: const Home(),
+              ),
+            ),
+          ),
+        );
+        Future<void> frames(int n) async {
+          for (var i = 0; i < n; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+        }
+
+        await frames(10);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        AppScope.instance.promotion.value = null;
+        await frames(10);
+        await tester.tap(find.byTooltip(L10n.current.homeTogglePanel).first);
+        await frames(15);
+        await precacheShownImages(tester);
+        await frames(5);
+        final list = find.byKey(const ValueKey('home-recent-list'));
+        expect(list, findsOneWidget);
+        if (scrolled) {
+          await tester.timedDrag(
+            list,
+            const Offset(0, -300),
+            const Duration(milliseconds: 300),
+          );
+          // The thin bar fades out after the drag.
+          await frames(30);
+        }
+        expect(tester.takeException(), isNull);
+        await expectLater(
+          find.byKey(shot),
+          matchesGoldenFile('goldens/home_recent_se_${state}_en_375x667.png'),
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(seconds: 2));
+        debugDefaultTargetPlatformOverride = null;
+        debugDisableShadows = true;
+      },
+    );
+  }
 }

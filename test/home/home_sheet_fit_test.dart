@@ -723,18 +723,33 @@ void main() {
             expect(sheetTop(tester), closeTo(0, 0.5), reason: 'at full');
             expect(tester.takeException(), isNull, reason: 'no overflow');
             expect(find.byType(HomeJourneySection), findsNothing);
-            // OPEN (sent to Fable/owner): on 375x667 three Recent rows do
-            // not fit at full even with the Plan ahead picture at its 58 pt
-            // floor (27 pt over on Android, 46 pt on iOS), so the content
-            // scrolls there; audit_fix_home_sheet_scroll_test proves the
-            // last row is reachable above the bar. Everywhere else: no
-            // scroll, and Plan ahead keeps its largest picture.
+            // Owner 2026-12-12 ("A but scroll only the addresses"): on
+            // 375x667 three Recent rows do not fit at full even with the Plan
+            // ahead picture at its 58 pt floor, so the rows scroll inside
+            // their own area and the page does not scroll. Everywhere else
+            // the rows are not capped and Plan ahead keeps its largest
+            // picture on tall phones.
             final short = size.height < 800 && count == 3;
+            final list = find.byKey(const ValueKey('home-recent-list'));
+            final inner = find.byKey(const ValueKey('home-recent-list-scroll'));
+            final pageScrolls = verticalScrollables(tester).where(
+              (s) => find
+                  .ancestor(of: find.byWidget(s.widget), matching: inner)
+                  .evaluate()
+                  .isEmpty,
+            );
+            expect(pageScrolls, isEmpty, reason: 'the page never scrolls');
             if (short) {
-              expect(verticalScrollables(tester), isNotEmpty);
-              expect(pictureHeight(tester), closeTo(58 * ResSize.h, 0.5));
+              expect(list, findsOneWidget, reason: 'the rows scroll inside');
+              // The picture at its floor (the list keeps 1 pt to spare).
+              expect(
+                pictureHeight(tester),
+                inInclusiveRange(58 * ResSize.h - 0.5, 58 * ResSize.h + 1.5),
+              );
+              final area = tester.getRect(list);
+              expect(area.bottom, lessThanOrEqualTo(fadeStart(tester) + 0.01));
             } else {
-              expect(verticalScrollables(tester), isEmpty, reason: 'no scroll');
+              expect(list, findsNothing);
               final last = tester.getRect(
                 count > 0
                     ? find.byKey(ValueKey('home-recent-${count - 1}'))

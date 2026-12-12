@@ -177,11 +177,35 @@ void main() {
             await dragUp(find.byKey(const ValueKey('home-sheet-content-clip')));
           }
 
+          // Short phones at normal text ("scroll only the addresses"): the
+          // rows scroll inside their own area; scroll it to the last row.
+          final list = find.byKey(const ValueKey('home-recent-list'));
+          final inList = list.evaluate().isNotEmpty;
+          if (inList) {
+            await tester.timedDrag(
+              list,
+              const Offset(0, -300),
+              const Duration(milliseconds: 300),
+            );
+            for (var i = 0; i < 10; i++) {
+              await tester.pump(const Duration(milliseconds: 100));
+            }
+            final area = tester.getRect(list);
+            final row = tester.getRect(
+              find.byKey(ValueKey('home-recent-${count - 1}')),
+            );
+            expect(row.bottom, closeTo(area.bottom, 1), reason: 'row 3 shows');
+            expect(row.top, greaterThanOrEqualTo(area.top - 0.5));
+          }
           final navTop = tester
               .getRect(find.byType(PremiumBottomNavItem).first)
               .top;
+          // The last item on the page: the list's area, the last row, or
+          // Plan ahead with no recent place.
           final last = tester.getRect(
-            count > 0
+            inList
+                ? list
+                : count > 0
                 ? find.byKey(ValueKey('home-recent-${count - 1}'))
                 : find.byType(AdvanceBookingCard),
           );
@@ -200,7 +224,13 @@ void main() {
               .dy;
           expect(
             last.bottom,
-            lessThanOrEqualTo(end - HomeSheetScroll.fade * ResSize.h + 0.01),
+            lessThanOrEqualTo(
+              // The page fits when only the list scrolls: no fade, the
+              // content end itself.
+              inList
+                  ? end + 0.01
+                  : end - HomeSheetScroll.fade * ResSize.h + 0.01,
+            ),
             reason: 'the last item ($last) clears the fade (ends $end)',
           );
           expect(tester.takeException(), isNull);

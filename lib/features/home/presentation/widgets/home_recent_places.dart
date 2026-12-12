@@ -10,6 +10,8 @@ class HomeRecentPlaces extends StatelessWidget {
     super.key,
     required this.addresses,
     required this.onTap,
+    this.rowsKey,
+    this.listMaxHeight,
   });
 
   /// On: "Recent" replaces "Your month" + "Start your journey". Off: Home
@@ -32,6 +34,14 @@ class HomeRecentPlaces extends StatelessWidget {
   /// The recent destinations, newest first (already cut to [maxShown]).
   final List<String> addresses;
   final void Function(String address) onTap;
+
+  /// Measures the rows at their natural height (also while capped).
+  final Key? rowsKey;
+
+  /// Owner 2026-12-12 (short phones, "scroll only the addresses"): when set,
+  /// the rows sit in an area of this height and scroll there; the Home page
+  /// itself does not scroll. Null: the rows at their natural height.
+  final double? listMaxHeight;
 
   /// The confirm sheet's calm palette (Option A).
   static const Color ink = Color(0xFF111111);
@@ -90,22 +100,35 @@ class HomeRecentPlaces extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: Material(
             color: Colors.white,
-            child: Column(
-              children: [
-                for (var i = 0; i < places.length; i++) ...[
-                  if (i > 0)
-                    Container(
-                      height: 1,
-                      margin: const EdgeInsets.only(left: 60),
-                      color: hairline,
-                    ),
-                  _row(i, places[i]),
+            child: _rowsArea(
+              Column(
+                key: rowsKey,
+                children: [
+                  for (var i = 0; i < places.length; i++) ...[
+                    if (i > 0)
+                      Container(
+                        height: 1,
+                        margin: const EdgeInsets.only(left: 60),
+                        color: hairline,
+                      ),
+                    _row(i, places[i]),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _rowsArea(Widget rows) {
+    final max = listMaxHeight;
+    if (max == null) return rows;
+    return SizedBox(
+      key: const ValueKey('home-recent-list'),
+      height: max,
+      child: _ScrollingRows(child: rows),
     );
   }
 
@@ -169,6 +192,44 @@ class HomeRecentPlaces extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The rows scrolling inside their own area, with a thin scroll bar that
+/// shows while they move (its own controller: never the page's).
+class _ScrollingRows extends StatefulWidget {
+  const _ScrollingRows({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_ScrollingRows> createState() => _ScrollingRowsState();
+}
+
+class _ScrollingRowsState extends State<_ScrollingRows> {
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RawScrollbar(
+      controller: _scroll,
+      thickness: 3,
+      radius: const Radius.circular(2),
+      thumbColor: const Color(0x33000000),
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+      child: SingleChildScrollView(
+        key: const ValueKey('home-recent-list-scroll'),
+        controller: _scroll,
+        primary: false,
+        child: widget.child,
       ),
     );
   }

@@ -855,6 +855,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   final GlobalKey _sheetContentKey = GlobalKey();
   final GlobalKey _fitSavedKey = GlobalKey();
   final GlobalKey _fitDetailKey = GlobalKey();
+  final GlobalKey _recentRowsKey = GlobalKey();
+  double? _recentListMax;
 
   /// APPLEBAR 1.3: the content column and the Plan ahead card, to size the
   /// down stop from the laid-out content.
