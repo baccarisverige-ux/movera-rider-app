@@ -144,6 +144,11 @@ class _CaptureBooking extends BookingController {
 }
 
 void main() {
+  // These read the price off Set pickup: Option A shows none since owner
+  // 2026-12-12, so the shown price is checked on the sheet that shows it,
+  // kept behind the flag (Rule 21); quoting and booking are shared.
+  setUp(() => SetPickupPage.optionA = false);
+  tearDown(() => SetPickupPage.optionA = true);
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
