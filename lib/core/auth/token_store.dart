@@ -28,3 +28,18 @@ class MemoryTokenStore implements TokenStore {
     _refresh = null;
   }
 }
+
+/// RIDER-KEYCHAIN (2026-12-12): a store that can tell "no session" from "the
+/// session cannot be read right now" (the iOS Keychain before the first
+/// unlock after a restart). An unreadable store is never a sign-out: no
+/// tokens are cleared, no Sign in is shown for it, nothing is dropped.
+abstract interface class TokenReadability {
+  /// True after a read that could not reach the store, until one that can.
+  bool get unreadable;
+}
+
+/// Whether [tokens] last failed to read (see [TokenReadability]).
+bool tokensUnreadable(TokenStore? tokens) {
+  final store = tokens;
+  return store is TokenReadability && (store as TokenReadability).unreadable;
+}

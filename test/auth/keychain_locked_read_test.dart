@@ -18,9 +18,11 @@ import 'package:movera_rider/core/auth/token_store.dart';
 /// errSecInteractionNotAllowed (-25308). A delete does not need the item's
 /// contents and is modelled here as allowed.
 ///
-/// These tests pin today's behaviour (they pass on main). Each one that
-/// ends with "FAULT" shows a real problem the fix must remove; the fix
-/// flips those expectations.
+/// The first two pin behaviour that stays. The last two were the faults
+/// found on main (they FAIL there): an unreadable Keychain must never sign
+/// the rider out, and a rotated pair the Keychain refused must never be
+/// replaced by the old one. This file uses only API that main has, so it
+/// runs on main as it is.
 const env = AppEnv(flavor: AppFlavor.staging, apiBaseUrl: 'https://x.invalid');
 
 /// The Keychain as iOS answers while [locked]: reads and writes throw
@@ -100,9 +102,9 @@ void main() {
     expect(keychain.refresh, 'r1');
   });
 
-  test('a 401 that lands after the phone locked: the refresh token reads '
-      'as missing, the session is expired and the Keychain WIPED -> a '
-      'false sign-out (FAULT)', () async {
+  test('a 401 that lands after the phone locked: the refresh token cannot '
+      'be read, so the session is kept (no wipe, no Sign in); the call '
+      'fails as retryable', () async {
     final keychain = LockableKeychain(access: 'a1', refresh: 'r1');
     var expired = 0;
     var refreshCalls = 0;
@@ -120,23 +122,25 @@ void main() {
         return http.Response(jsonEncode({'code': 'UNAUTHORIZED'}), 401);
       }),
     );
-    await expectLater(api.get('/api/v1/rides/ride_1'), throwsA(anything));
+    await expectLater(
+      api.get('/api/v1/rides/ride_1'),
+      throwsA(isA<ApiError>().having((e) => e.isRetryable, 'retryable', true)),
+    );
     keychain.locked = false;
-    // TODAY: the refresh endpoint was never asked; the readable-later
-    // session was deleted and the rider is sent to Sign in.
-    expect(refreshCalls, 0);
-    expect(expired, 1);
-    expect(keychain.access, isNull);
-    expect(keychain.refresh, isNull);
+    expect(refreshCalls, 0, reason: 'no refresh with an unreadable token');
+    expect(expired, 0, reason: 'never a sign-out');
+    expect(keychain.access, 'a1');
+    expect(keychain.refresh, 'r1');
   });
 
-  test('a refresh that rotates the tokens while locked: the new pair is '
-      'kept in memory only; after unlock the Keychain still holds the '
-      'refresh token the server has rotated away (FAULT)', () async {
+  test('a refresh that rotates the tokens while locked: the new pair is the '
+      'session from then on (never the old one) and goes into the Keychain '
+      'on the first read after unlock', () async {
     final keychain = LockableKeychain(access: 'a1', refresh: 'r1');
+    final store = SecureTokenStore(override: keychain);
     final api = ApiClient(
       env: env,
-      tokens: SecureTokenStore(override: keychain),
+      tokens: store,
       onSessionExpired: () async {},
       client: MockClient((request) async {
         if (request.url.path.endsWith('/auth/refresh')) {
@@ -153,11 +157,13 @@ void main() {
       }),
     );
     await api.get('/api/v1/rides/ride_1');
+    // Still locked: the rotated pair is what the app uses.
+    expect(await store.readRefresh(), 'r2');
+    expect(await store.readAccess(), 'a2');
     keychain.locked = false;
-    // TODAY: r1 (rotated away by the server) is what the app reads from now
-    // on; once the server's reuse window ends, the next refresh is refused
-    // and the rider is signed out with a "session refused" notice.
-    expect(keychain.refresh, 'r1');
-    expect(keychain.access, 'a1');
+    // Unlocked: the first read writes it; the old pair is gone.
+    expect(await store.readRefresh(), 'r2');
+    expect(keychain.refresh, 'r2');
+    expect(keychain.access, 'a2');
   });
 }
