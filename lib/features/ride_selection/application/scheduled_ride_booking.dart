@@ -95,6 +95,10 @@ class ScheduledRideBooking {
     // v0.18.174 (contract.json#priceChangeAsk): the quote whose price the
     // rider saw (the one [quoted] comes from).
     final agreedQuoteId = selection.quoteIdFor(ride.id);
+    // PROMOTIONS price (0.18.213): the applied discount of that quote; the
+    // price stays its full total.
+    final discountMinor =
+        selection.authoritativeQuotes[ride.id]?.appliedOffMinor ?? 0;
     if (editingReservationId != null) {
       return reservations.update(
         editingReservationId,
@@ -108,6 +112,7 @@ class ScheduledRideBooking {
           categoryImage: ride.image,
           passengerCount: ride.seats,
           price: nextPrice,
+          moveraDiscountMinor: discountMinor,
           currency: selection.currency,
           paymentMethod: payment.name,
           note: note,
@@ -130,6 +135,7 @@ class ScheduledRideBooking {
         categoryImage: ride.image,
         passengerCount: ride.seats,
         price: nextPrice,
+        moveraDiscountMinor: discountMinor,
         currency: selection.currency,
         paymentMethod: payment.name,
         note: note,

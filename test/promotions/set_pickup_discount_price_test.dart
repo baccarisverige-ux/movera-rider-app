@@ -31,6 +31,17 @@ Future<void> _openSetPickup(WidgetTester tester) async {
   expect(_confirm, findsOneWidget);
 }
 
+/// Screenshots only (`--dart-define=OUT=`): the sheet is pulled up so the
+/// picture shows the fare box; a normal test run does nothing here.
+Future<void> _shotWithFareBox(WidgetTester tester, String name) async {
+  if (shotDir.isEmpty) return;
+  await tester.drag(_confirm, const Offset(0, -500), warnIfMissed: false);
+  await promoSettle(tester, 10);
+  await shot(tester, name);
+  await tester.drag(_confirm, const Offset(0, 500), warnIfMissed: false);
+  await promoSettle(tester, 10);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
@@ -58,7 +69,7 @@ void main() {
     expect(_onSetPickup('-${kr(promoOff)}'), findsOneWidget);
     expect(_onSetPickup(l10n.total), findsOneWidget);
     expect(_onSetPickup(kr(promoFull - promoOff)), findsOneWidget);
-    await shot(tester, 'promo-set-pickup-discount');
+    await _shotWithFareBox(tester, 'promo-set-pickup-discount');
 
     await tester.tap(_confirm);
     await promoSettle(tester, 40);
@@ -86,7 +97,7 @@ void main() {
     expect(_onSetPickup(l10n.promotion), findsNothing);
     expect(_onSetPickup(l10n.promotionPercent('20')), findsNothing);
     expect(_onSetPickup(kr(promoFull - promoOff)), findsNothing);
-    await shot(tester, 'promo-set-pickup-plain');
+    await _shotWithFareBox(tester, 'promo-set-pickup-plain');
 
     await tester.tap(_confirm);
     await promoSettle(tester, 40);

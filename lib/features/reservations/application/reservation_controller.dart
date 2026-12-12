@@ -205,6 +205,7 @@ class ReservationController extends ChangeNotifier {
         rideType: ride.categoryName,
         categoryId: ride.categoryId,
         price: ride.price,
+        moveraDiscountMinor: ride.moveraDiscountMinor,
         currency: ride.currency,
         paymentMethod: ride.paymentMethod,
         rideId: ride.reservationId,

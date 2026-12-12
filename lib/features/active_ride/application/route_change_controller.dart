@@ -6,7 +6,7 @@ import 'package:movera_rider/core/api/idempotency.dart';
 import 'package:movera_rider/core/api/rider_error_kind.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
-import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
+import 'package:movera_rider/features/promotions/data/trip_discount_refresh.dart';
 import 'package:movera_rider/core/contracts/on_trip.dart';
 import 'package:movera_rider/core/contracts/wire_time.dart';
 import 'package:movera_rider/core/location/geocoding_repository.dart';
@@ -481,12 +481,27 @@ class RouteChangeController {
 
   /// The saved ride once the driver accepted [change]: its drop-off, stops
   /// and new total.
+  ///
+  /// PROMOTIONS price (0.18.213): a trip that showed a Movera discount is
+  /// read again at once ([TripDiscountRefresh]): the new price is shown
+  /// with the fresh trip's own discount line, or in full when it has none.
   static Future<RideSnapshot> adoptAccepted(
     RideSnapshot ride,
-    TripRouteChange change,
-  ) async {
+    TripRouteChange change, {
+    ApiClient? api,
+  }) async {
     final drop = change.dropoff;
     final total = change.total;
+    final newPrice = total != null && total.currency == ride.currency
+        ? total.major
+        : ride.price;
+    final discountMinor = await TripDiscountRefresh.after(
+      lastMinor: ride.moveraDiscountMinor,
+      tripId: ride.rideId,
+      currency: ride.currency,
+      fareMajor: newPrice,
+      api: api,
+    );
     // v0.18.143 (whileSearching): a change made while searching moves the
     // pickup too.
     final pickup = change.pickup;
@@ -506,9 +521,8 @@ class RouteChangeController {
             longitude: stop.lng,
           ),
       ],
-      price: total != null && total.currency == ride.currency
-          ? total.major
-          : ride.price,
+      price: newPrice,
+      moveraDiscountMinor: discountMinor,
     );
     await RideSnapshotStore.save(updated);
     return updated;
@@ -573,6 +587,17 @@ class RouteChangeController {
         _newPrice(response, ride.currency)?.major ?? quote.newPriceKr;
     final serverRide = response['ride'];
     final serverMax = serverRide is Map ? serverRide['maxOfferMinor'] : null;
+    // PROMOTIONS price (0.18.213): the changed trip's own Movera discount,
+    // from the answer's fare lines or the trip read again at once; none
+    // when the fresh trip has no discount line (never an old one).
+    final discountMinor = await TripDiscountRefresh.after(
+      lastMinor: ride.moveraDiscountMinor,
+      tripId: id,
+      currency: ride.currency,
+      fareMajor: newPrice,
+      answer: serverRide is Map ? serverRide : null,
+      api: _api,
+    );
     final updated = ride.copyWith(
       savedAt: DateTime.now(),
       pickupAddress: quote.pickupAddress,
@@ -583,19 +608,7 @@ class RouteChangeController {
       destinationLng: quote.destinationPoint.longitude,
       stops: quote.stops,
       price: newPrice,
-      // PROMOTIONS price (0.18.213): the changed trip's own Movera
-      // discount when the answer carries its fare lines; else the one
-      // last read is kept.
-      moveraDiscountMinor: serverRide is Map && serverRide['fareLines'] is List
-          ? TripDiscount.minorOf(
-              serverRide,
-              currency: ride.currency,
-              fareMinor: Money.fromLegacyMajor(
-                newPrice,
-                ride.currency,
-              ).amountMinor,
-            )
-          : null,
+      moveraDiscountMinor: discountMinor,
       // ARCH-20: a new route has a new offer ceiling.
       maxOfferMinor: serverMax is num && serverMax > 0
           ? serverMax.round()

@@ -234,6 +234,21 @@ void main() {
     expect(quote(applied: 12000).appliedOffMinor, 10000);
   });
 
+  test('409 price_changed_ask: the server\'s full total as what the rider '
+      'pays for the quote booked', () {
+    Money pay(Money fresh, {int off = 5000}) =>
+        priceAskPay(fresh, totalMinor: 25000, offMinor: off, currency: 'SEK');
+    // The quote's own total: less its applied discount.
+    expect(pay(const Money(25000, 'SEK')), const Money(20000, 'SEK'));
+    // No discount on the quote: the amount itself (as before).
+    expect(pay(const Money(25000, 'SEK'), off: 0), const Money(25000, 'SEK'));
+    // Another amount or currency: as the server sent it, never less.
+    expect(pay(const Money(27000, 'SEK')), const Money(27000, 'SEK'));
+    expect(pay(const Money(25000, 'EUR')), const Money(25000, 'EUR'));
+    // Never below 0.
+    expect(pay(const Money(25000, 'SEK'), off: 30000), const Money(0, 'SEK'));
+  });
+
   test('appliedDiscount.percentOff is read; absent or odd values are null', () {
     Map<String, Object?> wire([Object? percent]) => {
       'source': 'promotion',

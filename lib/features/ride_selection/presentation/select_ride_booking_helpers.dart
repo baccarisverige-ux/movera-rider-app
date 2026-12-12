@@ -15,9 +15,10 @@ extension _SelectRideBookingHelpers on _SelectRideState {
     // v0.18.174: only a rise is asked; a drop saves the lower price.
     if (priceChangeNeedsAsk(
           _selection.moneyOf(reviewed),
-          Money(bookable.quote.totalMinor, bookable.quote.currency),
+          // PROMOTIONS price: [reviewed] is what the rider pays; so is this.
+          Money(bookable.quote.payMinor, bookable.quote.currency),
         ) &&
-        !await _acceptNewPrice(reviewed, bookable.price, ride)) {
+        !await _acceptNewPrice(reviewed, _quotePay(bookable.quote), ride)) {
       return null;
     }
     return mounted ? bookable.price : null;

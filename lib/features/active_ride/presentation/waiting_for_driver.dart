@@ -347,6 +347,14 @@ class _WaitingForDriverState extends State<WaitingForDriver>
 
   double? _changedPrice;
 
+  /// PROMOTIONS price (0.18.213): the trip's Movera discount after a route
+  /// change, read again with the new price (0 when the fresh trip has no
+  /// discount line); null until a change: the screen's own then.
+  int? _changedDiscountMinor;
+
+  /// The Movera discount shown before boarding, in minor units.
+  int get _discountMinor => _changedDiscountMinor ?? widget.moveraDiscountMinor;
+
   bool _pickupMoveOpen = false;
 
   // ---- Ride check (RC1): live positions against the admin's triggers. ----
