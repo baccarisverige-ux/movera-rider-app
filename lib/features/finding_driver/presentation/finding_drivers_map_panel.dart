@@ -352,72 +352,82 @@ extension _FindingDriversMapPanel on _FindingDriversState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Owner 2026-11-30 (contract v0.18.192 searchingSheet.sheet): no
-          // radar picture; title, subtitle and a GREEN progress line.
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              headline,
-              style: GoogleFonts.poppins(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF111111),
+          if (FindingDrivers.debugSheetLook case final look?) ...[
+            ..._compactSheetTop(
+              look,
+              headline: headline,
+              subtitle: subtitle,
+              price: price,
+            ),
+          ] else ...[
+            // Owner 2026-11-30 (contract v0.18.192 searchingSheet.sheet): no
+            // radar picture; title, subtitle and a GREEN progress line.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                headline,
+                style: GoogleFonts.poppins(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF111111),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 2),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              subtitle,
-              style: GoogleFonts.poppins(
-                fontSize: 13.5,
-                color: const Color(0xFF666666),
+            const SizedBox(height: 2),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                subtitle,
+                style: GoogleFonts.poppins(
+                  fontSize: 13.5,
+                  color: const Color(0xFF666666),
+                ),
               ),
             ),
-          ),
-          if (_match.offerConfirmation != null) ...[
-            const SizedBox(height: 10),
-            Text(
-              _match.offerConfirmation!,
-              style: GoogleFonts.poppins(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF2D5878),
+            if (_match.offerConfirmation != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                _match.offerConfirmation!,
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF2D5878),
+                ),
               ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          // job-rider-sheet-drag: only the line follows the 1 s tick.
-          ValueListenableBuilder<int>(
-            valueListenable: _tick,
-            builder: (context, _, _) => SearchProgressLine(
-              value: (_match.elapsedSeconds / 90).clamp(0.08, 0.86),
-            ),
-          ),
-          const SizedBox(height: 14),
-          // "Höj ditt bud": one small closed row while the raise step is
-          // active (as before); "Snabbare upphämtning" is popup only.
-          if (_match.showPriceBump || _match.showRaiseEntry) ...[
-            RaiseBidRow(
-              priceText: price,
-              steps: _raiseSteps(_match.currency),
-              stepLabel: (step) =>
-                  '+${formatMoney(Money.fromLegacyMajor(step, _match.currency))}',
-              maxIncrease: _match.maxOfferPrice - _match.currentPrice,
-              busy: _match.editInFlight,
-              onRaise: (step) => _raiseOffer(_match.confirmPriceIncrease(step)),
-            ),
+            ],
             const SizedBox(height: 12),
+            // job-rider-sheet-drag: only the line follows the 1 s tick.
+            ValueListenableBuilder<int>(
+              valueListenable: _tick,
+              builder: (context, _, _) => SearchProgressLine(
+                value: (_match.elapsedSeconds / 90).clamp(0.08, 0.86),
+              ),
+            ),
+            const SizedBox(height: 14),
+            // "Höj ditt bud": one small closed row while the raise step is
+            // active (as before); "Snabbare upphämtning" is popup only.
+            if (_match.showPriceBump || _match.showRaiseEntry) ...[
+              RaiseBidRow(
+                priceText: price,
+                steps: _raiseSteps(_match.currency),
+                stepLabel: (step) =>
+                    '+${formatMoney(Money.fromLegacyMajor(step, _match.currency))}',
+                maxIncrease: _match.maxOfferPrice - _match.currentPrice,
+                busy: _match.editInFlight,
+                onRaise: (step) =>
+                    _raiseOffer(_match.confirmPriceIncrease(step)),
+              ),
+              const SizedBox(height: 12),
+            ],
+            SearchAddressCard(
+              category: rideNameFor(widget.rideType),
+              meetAt: l10n.meetAt(_shortPlace(_pickupAddress)),
+              payLine: l10n.searchPayInCarLine(price),
+              onAddStop: () =>
+                  unawaited(_changeRoute(null, RouteChangeEntry.newStop)),
+              onMenu: _openDetails,
+            ),
           ],
-          SearchAddressCard(
-            category: rideNameFor(widget.rideType),
-            meetAt: l10n.meetAt(_shortPlace(_pickupAddress)),
-            payLine: l10n.searchPayInCarLine(price),
-            onAddStop: () =>
-                unawaited(_changeRoute(null, RouteChangeEntry.newStop)),
-            onMenu: _openDetails,
-          ),
           if (_match.searchStep case final step?) ...[
             const SizedBox(height: 16),
             _searchStepCard(step),

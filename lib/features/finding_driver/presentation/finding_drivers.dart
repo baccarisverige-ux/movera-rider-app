@@ -28,6 +28,7 @@ import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
@@ -109,6 +110,7 @@ part 'finding_drivers_pickup_edit.dart';
 part 'finding_drivers_upgrade_cancel.dart';
 part 'finding_drivers_sheet_stops.dart';
 part 'finding_drivers_rebook.dart';
+part 'finding_drivers_compact_sheet.dart';
 
 class FindingDrivers extends StatefulWidget {
   const FindingDrivers({
@@ -148,6 +150,11 @@ class FindingDrivers extends StatefulWidget {
   /// server's preview is a clock compare); tests move it.
   @visibleForTesting
   static DateTime Function() cancelFeeClock = DateTime.now;
+
+  /// MOCKUP ONLY (owner 2026-12-12): a shorter searching sheet; null in
+  /// the app (the sheet as it is).
+  @visibleForTesting
+  static SearchingSheetLook? debugSheetLook;
 
   /// When this ride's search started, for a restored search (ARCH-3: the
   /// "still looking" mark is not restarted by a reload). Null: now.
