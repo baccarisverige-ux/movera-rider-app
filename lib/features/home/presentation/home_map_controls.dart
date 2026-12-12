@@ -351,11 +351,29 @@ extension _HomeLowStopMap on _HomeState {
   Widget _promoTabLayer() => Positioned.fill(
     child: ValueListenableBuilder<RiderPromotion?>(
       valueListenable: AppScope.instance.promotion,
-      builder: (context, _, _) => PromoTab(
-        promotion: AppScope.instance.promotion.active,
-        onOpenSearch: _handleDestinationTap,
-        imageOrigin: AppScope.instance.environment.apiBaseUrl,
-      ),
+      builder: (context, _, _) {
+        // TestFlight 116 (owner screenshot 2026-12-12): the OFFERS tab stood
+        // over the Finding your driver title. Every screen above Home is an
+        // opaque route, so Flutter does not paint Home there; on iOS the tab
+        // sits above Home's native map, which stays mounted while covered
+        // (G25), and its native overlay could stay on screen. Home builds no
+        // tab at all while another screen covers it (ModalRoute rebuilds
+        // this on every cover/uncover) or a ride is booked, searching,
+        // matched or on the trip.
+        final status = AppScope.instance.ride.status;
+        final rideOn =
+            status.index >= RideStatus.bookingRequested.index &&
+            status.index <= RideStatus.approachingDropoff.index;
+        final covered = !(ModalRoute.of(context)?.isCurrent ?? true);
+        if (rideOn || covered) {
+          return const SizedBox.shrink(key: ValueKey('promo-tab-hidden'));
+        }
+        return PromoTab(
+          promotion: AppScope.instance.promotion.active,
+          onOpenSearch: _handleDestinationTap,
+          imageOrigin: AppScope.instance.environment.apiBaseUrl,
+        );
+      },
     ),
   );
 
