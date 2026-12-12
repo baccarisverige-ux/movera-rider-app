@@ -487,7 +487,11 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text(L10n.current.payCash), findsOneWidget);
-        expect(find.text(L10n.current.payDriverCash), findsOneWidget);
+        // Option A (owner 2026-12-12): Pay in car has no sub-line; the old
+        // sheet (Rule 21) shows the translated one.
+        if (!SetPickupPage.optionA) {
+          expect(find.text(L10n.current.payDriverCash), findsOneWidget);
+        }
         expect(find.text('Pay the driver in cash'), findsNothing);
       });
 
