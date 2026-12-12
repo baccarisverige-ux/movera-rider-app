@@ -106,8 +106,8 @@ void main() {
             ),
             brandMark: (_) => const SizedBox(),
           ),
-          // Owner 2026-12-12 (Option A): "Confirm <category>".
-          (l) => l.confirmRideCategory('Movera'),
+          // Owner 2026-12-12 (Option A, revised): "Confirm pickup".
+          (l) => l.confirmSheetPickup,
         ),
         'FindingDrivers': (
           () => const FindingDrivers(

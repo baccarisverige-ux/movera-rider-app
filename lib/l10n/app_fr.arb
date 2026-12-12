@@ -412,7 +412,7 @@
   "whenDoYouWantToRide": "Quand souhaitez-vous partir ?",
   "confirmAndSchedule": "Confirmer et programmer",
   "confirmAndSearch": "Confirmer et rechercher",
-  "confirmRideCategory": "Confirmer {category}",
+  "confirmSheetPickup": "Confirmer la prise en charge",
   "showFewerRides": "Afficher moins de courses",
   "showAllRides": "Afficher toutes les courses",
   "chooseYourRide": "Choisissez votre véhicule",

@@ -1,8 +1,9 @@
 part of 'set_pickup_page.dart';
 
 // Owner 2026-12-12: the confirm sheet as mockup Option A (the clean list),
-// on [SetPickupPage.optionA]. Sheet down: the ride row, the pickup row and
-// Confirm; sheet up adds the pickup spots, bags and payment. The sheet as
+// on [SetPickupPage.optionA]; revised the same day: the ride row is the car,
+// name and seats only, and the button says "Confirm pickup", centred, no
+// price. Sheet down: the ride row, the pickup row and Confirm; sheet up adds the pickup spots, bags and payment. The sheet as
 // it was stays in set_pickup_sheet.dart (Rule 21).
 
 /// Option A's one calm palette: ink, one grey, hairlines, one accent.
@@ -46,13 +47,11 @@ extension _SetPickupSheetA on _SetPickupPageState {
   );
 
   /// The chosen category: its car picture (as on the category list), the
-  /// name with the blue seats, the times, and the price at the end. A tap
-  /// goes back to the categories when that is allowed.
+  /// name and the blue seats; nothing else (owner 2026-12-12: no times and
+  /// no price here). A tap goes back to the categories when allowed.
   Widget _rideRowA() {
     final ride = widget.ride;
     final id = ride.rideId ?? ride.name.trim().toLowerCase();
-    final fare = _fare;
-    final times = _timesLine;
     final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
@@ -97,58 +96,8 @@ extension _SetPickupSheetA on _SetPickupPageState {
                     ),
                   ],
                 ),
-                if (times.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    times,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: _a(13, color: _aGrey),
-                  ),
-                ],
-                // PROMOTIONS price (0.18.213): the discount is named; the
-                // full price is struck through beside the price.
-                if (fare.discountKr > 0) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    fare.promotionPercent == null
-                        ? context.l10n.promotion
-                        : context.l10n.promotionPercent(
-                            '${fare.promotionPercent}',
-                          ),
-                    key: const ValueKey('set-pickup-promotion'),
-                    style: _a(12.5, color: _aAccent),
-                  ),
-                ],
               ],
             ),
-          ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                fare.format(fare.totalKr),
-                key: const ValueKey('set-pickup-price'),
-                style: _a(17, strong: true),
-              ),
-              if (fare.discountKr > 0)
-                Text(
-                  fare.format(fare.totalKr + fare.discountKr),
-                  key: const ValueKey('set-pickup-price-before'),
-                  style: _a(12.5, color: _aGrey).copyWith(
-                    decoration: TextDecoration.lineThrough,
-                    decorationColor: _aGrey,
-                  ),
-                ),
-              if (_requoting)
-                Text(
-                  context.l10n.updatingPrice,
-                  key: const ValueKey('set-pickup-requoting'),
-                  style: _a(12, color: _aGrey),
-                ),
-            ],
           ),
         ],
       ),
@@ -408,6 +357,24 @@ extension _SetPickupSheetA on _SetPickupPageState {
         ? ''
         : paymentDetailFor(_payment.brand, _payment.detail).trim();
     final canChange = widget.onChangePayment != null;
+    // PROMOTIONS (0.18.213): the promotion is still named, on the pay row's
+    // line (the ride row shows no price since owner 2026-12-12).
+    final notes = [
+      if (fare.discountKr > 0)
+        Text(
+          fare.promotionPercent == null
+              ? context.l10n.promotion
+              : context.l10n.promotionPercent('${fare.promotionPercent}'),
+          key: const ValueKey('set-pickup-promotion'),
+          style: _a(13, color: _aAccent),
+        ),
+      if (_requoting)
+        Text(
+          context.l10n.updatingPrice,
+          key: const ValueKey('set-pickup-requoting'),
+          style: _a(13, color: _aGrey),
+        ),
+    ];
     return _rowA(
       key: const ValueKey('set-pickup-pay-row'),
       onTap: canChange ? _changePayment : null,
@@ -426,18 +393,25 @@ extension _SetPickupSheetA on _SetPickupPageState {
               child: FittedBox(child: widget.brandMark(_payment.brand)),
             ),
       title: Text(name, style: _a(15.5)),
-      subtitle: detail.isEmpty
+      subtitle: detail.isEmpty && notes.isEmpty
           ? null
           : Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Text(
-                detail,
-                key: split.usesWallet
-                    ? const ValueKey('set-pickup-wallet-part')
-                    : null,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: _a(13, color: _aGrey),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (detail.isNotEmpty)
+                    Text(
+                      detail,
+                      key: split.usesWallet
+                          ? const ValueKey('set-pickup-wallet-part')
+                          : null,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _a(13, color: _aGrey),
+                    ),
+                  ...notes,
+                ],
               ),
             ),
       trailing: canChange
@@ -450,60 +424,41 @@ extension _SetPickupSheetA on _SetPickupPageState {
     );
   }
 
-  /// Confirm: black, the label at the start and the price at the end.
+  /// Confirm: black, "Confirm pickup" centred, no price (owner
+  /// 2026-12-12).
   Widget _confirmButtonA() {
-    final fare = _fare;
-    final label =
-        widget.confirmLabel ??
-        context.l10n.confirmRideCategory(rideNameFor(widget.ride.name));
-    final price = fare.format(fare.totalKr);
-    return Semantics(
-      button: true,
-      enabled: _usable,
-      label: '$label, $price',
-      excludeSemantics: true,
-      child: SizedBox(
-        width: double.infinity,
-        height: 56,
-        child: FilledButton(
-          key: const ValueKey('set-pickup-confirm'),
-          onPressed: _usable ? () => unawaited(_confirm()) : null,
-          style: FilledButton.styleFrom(
-            backgroundColor: _aInk,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
+    final label = widget.confirmLabel ?? context.l10n.confirmSheetPickup;
+    return SizedBox(
+      width: double.infinity,
+      height: 56,
+      child: FilledButton(
+        key: const ValueKey('set-pickup-confirm'),
+        onPressed: _usable ? () => unawaited(_confirm()) : null,
+        style: FilledButton.styleFrom(
+          backgroundColor: _aInk,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
           ),
-          child: _confirmWaiting
-              ? const SizedBox(
-                  key: ValueKey('set-pickup-confirm-waiting'),
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.4,
-                    color: Colors.white,
-                  ),
-                )
-              : Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _a(16.5, strong: true, color: Colors.white),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      price,
-                      key: const ValueKey('set-pickup-confirm-price'),
-                      style: _a(16.5, strong: true, color: Colors.white),
-                    ),
-                  ],
-                ),
         ),
+        child: _confirmWaiting
+            ? const SizedBox(
+                key: ValueKey('set-pickup-confirm-waiting'),
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.4,
+                  color: Colors.white,
+                ),
+              )
+            : Text(
+                label,
+                key: const ValueKey('set-pickup-confirm-label'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: _a(16.5, strong: true, color: Colors.white),
+              ),
       ),
     );
   }

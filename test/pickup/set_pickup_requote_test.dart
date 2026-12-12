@@ -9,6 +9,11 @@ import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 
 /// Moving the pin on Set location prices the ride again from that point.
 void main() {
+  // The prices are read off the sheet: Option A shows none since owner
+  // 2026-12-12, so the requote (shared by both sheets) is checked on the
+  // sheet that shows them, kept behind the flag (Rule 21).
+  setUp(() => SetPickupPage.optionA = false);
+  tearDown(() => SetPickupPage.optionA = true);
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
