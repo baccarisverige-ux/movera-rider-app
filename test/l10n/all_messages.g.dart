@@ -418,6 +418,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'whenDoYouWantToRide': l.whenDoYouWantToRide,
   'confirmAndSchedule': l.confirmAndSchedule,
   'confirmAndSearch': l.confirmAndSearch,
+  'confirmRideCategory': l.confirmRideCategory('<category>'),
   'showFewerRides': l.showFewerRides,
   'showAllRides': l.showAllRides,
   'chooseYourRide': l.chooseYourRide,
@@ -2146,6 +2147,7 @@ const messagePlaceholders = <String, List<String>>{
   'gamePuzzleTile': ['number'],
   'setPlaceAddress': ['place'],
   'arriveBy': ['time'],
+  'confirmRideCategory': ['category'],
   'ctaSchedule': ['category'],
   'ctaSelect': ['category'],
   'bagsLabel': ['count'],
@@ -3224,6 +3226,8 @@ class _Exhaustive implements AppLocalizations {
   String get confirmAndSchedule => '';
   @override
   String get confirmAndSearch => '';
+  @override
+  String confirmRideCategory(String category) => '';
   @override
   String get showFewerRides => '';
   @override

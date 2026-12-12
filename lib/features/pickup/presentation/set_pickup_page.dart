@@ -10,6 +10,7 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
+import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/core/config/zone_clock.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
@@ -23,6 +24,7 @@ import 'package:movera_rider/features/pickup/application/pickup_spots_controller
 import 'package:movera_rider/features/pickup/domain/pickup_spot.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_hold.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
+import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
 import 'package:movera_rider/features/wallet/domain/wallet_split.dart';
 import 'package:movera_rider/shared/formatters/place_format.dart';
 import 'package:movera_rider/shared/design_system/movera_icon_button.dart';
@@ -40,6 +42,7 @@ export 'package:movera_rider/features/pickup/presentation/set_pickup_hold.dart';
 
 part 'set_pickup_pin.dart';
 part 'set_pickup_sheet.dart';
+part 'set_pickup_sheet_a.dart';
 
 /// The map point [pixelsAboveCentre] above the camera [target] on screen,
 /// at [zoom] (Web Mercator). The map fills the screen like every other map
@@ -90,6 +93,7 @@ bool _isPlaceholder(String? label) {
 /// The ride the rider picked on the categories screen, as Set pickup shows it.
 class SetPickupRide {
   const SetPickupRide({
+    this.rideId,
     required this.name,
     required this.image,
     required this.seats,
@@ -102,6 +106,10 @@ class SetPickupRide {
   /// (Quote.pickupEtaSeconds) in minutes; null = none known, the minutes
   /// are not shown (never the catalogue's [etaMin]).
   final int? pickupMinutes;
+
+  /// The category id ('movera', 'xl', …): the confirm sheet draws the
+  /// same car as the category list ([RidePicture]); null = from the name.
+  final String? rideId;
 
   final String name;
   final String image;
@@ -373,6 +381,12 @@ class SetPickupPage extends StatefulWidget {
 
   /// Where the pin's tip sits, as a share of the screen height.
   static const pinFraction = 0.34;
+
+  /// Owner 2026-12-12 (picked mockup Option A, the clean list): the
+  /// confirm sheet as one list (the chosen category's car, name, seats and
+  /// price; pickup; bags; pay) with Confirm and the price in the button.
+  /// False: the sheet as it was (Rule 21).
+  static bool optionA = true;
 
   @override
   State<SetPickupPage> createState() => _SetPickupPageState();
@@ -1256,35 +1270,42 @@ class _SetPickupPageState extends State<SetPickupPage>
                               ),
                             ),
                           ),
-                          _reveal(0.0, 0.55, _rideHeader()),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  context.l10n.pickupSpot,
-                                  style: _text(
-                                    13.5,
-                                    weight: FontWeight.w600,
-                                    color: _muted,
+                          if (SetPickupPage.optionA)
+                            ..._sheetListA()
+                          else ...[
+                            _reveal(0.0, 0.55, _rideHeader()),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    context.l10n.pickupSpot,
+                                    style: _text(
+                                      13.5,
+                                      weight: FontWeight.w600,
+                                      color: _muted,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              _shortBagsChip(),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          _pickupCard(),
-                          _spotChips(),
-                          _reveal(0.25, 0.85, _bagsRow()),
-                          _reveal(0.35, 0.95, _priceBox()),
-                          _reveal(0.45, 1.0, _paymentLine()),
+                                _shortBagsChip(),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            _pickupCard(),
+                            _spotChips(),
+                            _reveal(0.25, 0.85, _bagsRow()),
+                            _reveal(0.35, 0.95, _priceBox()),
+                            _reveal(0.45, 1.0, _paymentLine()),
+                          ],
                         ],
                       ),
                     ),
                   ),
                   const SizedBox(height: 14),
-                  _confirmButton(),
+                  if (SetPickupPage.optionA)
+                    _confirmButtonA()
+                  else
+                    _confirmButton(),
                 ],
               ),
             ),
