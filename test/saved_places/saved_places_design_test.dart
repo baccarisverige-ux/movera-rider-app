@@ -229,7 +229,13 @@ void main() {
         expect(link, findsOneWidget);
         // The link sits in the sheet's ride header, folded in the test
         // phone's short view; its action is what is checked here.
-        tester.widget<TextButton>(link).onPressed!();
+        // Option A: the ride row itself is the link (an InkWell).
+        final linkWidget = tester.widget(link);
+        if (linkWidget is TextButton) {
+          linkWidget.onPressed!();
+        } else {
+          (linkWidget as InkWell).onTap!();
+        }
         await _settle(tester, 20);
         expect(find.byType(SetPickupPage), findsNothing);
         // "Byt kategori": now the categories show.

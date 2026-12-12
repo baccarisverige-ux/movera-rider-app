@@ -106,6 +106,20 @@ extension _SetPickupSheetA on _SetPickupPageState {
                     style: _a(13, color: _aGrey),
                   ),
                 ],
+                // PROMOTIONS price (0.18.213): the discount is named; the
+                // full price is struck through beside the price.
+                if (fare.discountKr > 0) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    fare.promotionPercent == null
+                        ? context.l10n.promotion
+                        : context.l10n.promotionPercent(
+                            '${fare.promotionPercent}',
+                          ),
+                    key: const ValueKey('set-pickup-promotion'),
+                    style: _a(12.5, color: _aAccent),
+                  ),
+                ],
               ],
             ),
           ),

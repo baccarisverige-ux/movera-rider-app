@@ -268,6 +268,7 @@ void main() {
       find.byKey(const ValueKey('set-pickup-price-before')),
     );
     expect(before.style?.decoration, TextDecoration.lineThrough);
+    expect(find.byKey(const ValueKey('set-pickup-promotion')), findsOneWidget);
     await _close(tester);
   });
 
