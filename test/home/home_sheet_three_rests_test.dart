@@ -12,6 +12,7 @@ import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_journey_section.dart';
 
 /// Home sheet rests. #766's 3 rests (owner 2026-12-07) stay as a pure rule
 /// (the code is kept, Rule 21); the sheet itself has 2 stops since APPLEBAR
@@ -166,6 +167,13 @@ void main() {
       ),
     );
     await frames(tester, 10);
+    if (HomeRecentPlaces.enabled) {
+      // The stored places are read on a real clock.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await frames(tester, 5);
+    }
   }
 
   Future<void> done(WidgetTester tester) async {
@@ -182,126 +190,156 @@ void main() {
   }
 
   // Rest tops at 402 x 874, insets 62/34, today's bar (APPLEBAR 1.3: the
-  // down stop from its content; full at 0).
-  const low = 334.9;
+  // down stop from its content; full at 0). HOME-RECENT: with the Recent
+  // flag on, the page below Plan ahead is shorter, the Plan ahead picture
+  // needs no cut, and the down stop sits 2.8 px higher (0 or 3 places).
   const full = 0.0;
+  for (final (recentOn, count, low) in const [
+    (false, 0, 334.9),
+    (true, 0, 332.1),
+    (true, 3, 332.1),
+  ]) {
+    group(recentOn ? 'Recent on, $count recent' : 'Recent off', () {
+      setUp(() {
+        HomeRecentPlaces.enabled = recentOn;
+        if (count > 0) {
+          SharedPreferences.setMockInitialValues({
+            'movera_recent_addresses': const [
+              'Arlanda Airport, 190 45 Stockholm-Arlanda',
+              'Mall of Scandinavia, Stjärntorget 2, Solna',
+              'Odenplan, Stockholm',
+            ],
+          });
+        }
+      });
 
-  Future<void> fling(WidgetTester tester, double dy, double speed) async {
-    await tester.flingFrom(grab(tester), Offset(0, dy), speed);
-    await frames(tester, 15);
-  }
+      Future<void> fling(WidgetTester tester, double dy, double speed) async {
+        await tester.flingFrom(grab(tester), Offset(0, dy), speed);
+        await frames(tester, 15);
+      }
 
-  testWidgets('launch rests at the down stop', (tester) async {
-    await pumpHome(tester);
-    expect(sheetTop(tester), closeTo(low, 1));
-    await done(tester);
-  });
+      testWidgets('launch rests at the down stop', (tester) async {
+        await pumpHome(tester);
+        expect(sheetTop(tester), closeTo(low, 1));
+        // The case is real: the Recent rows (or the old sections) are there.
+        expect(
+          find.byKey(const ValueKey('home-recent-2'), skipOffstage: false),
+          recentOn && count == 3 ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.byType(HomeJourneySection, skipOffstage: false),
+          recentOn ? findsNothing : findsOneWidget,
+        );
+        await done(tester);
+      });
 
-  for (final speed in [600.0, 2000.0, 6000.0]) {
-    testWidgets('one fling at $speed px/s moves one rest: down -> full -> '
-        'down', (tester) async {
-      await pumpHome(tester);
-      await fling(tester, -80, speed);
-      expect(sheetTop(tester), closeTo(full, 1));
-      await fling(tester, 80, speed);
-      expect(sheetTop(tester), closeTo(low, 1));
-      await done(tester);
+      for (final speed in [600.0, 2000.0, 6000.0]) {
+        testWidgets('one fling at $speed px/s moves one rest: down -> full -> '
+            'down', (tester) async {
+          await pumpHome(tester);
+          await fling(tester, -80, speed);
+          expect(sheetTop(tester), closeTo(full, 1));
+          await fling(tester, 80, speed);
+          expect(sheetTop(tester), closeTo(low, 1));
+          await done(tester);
+        });
+      }
+
+      testWidgets('no dead zone: the sheet follows the finger from the start', (
+        tester,
+      ) async {
+        await pumpHome(tester);
+        final g = await tester.startGesture(grab(tester));
+        for (var k = 1; k <= 8; k++) {
+          await g.moveBy(const Offset(0, -5));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(low - sheetTop(tester), closeTo(40, 1.5));
+        await g.up();
+        await frames(tester, 15);
+        expect(sheetTop(tester), closeTo(low, 1));
+        await done(tester);
+      });
+
+      testWidgets('rubber edge at full: at most 18 px, no gap above the bar', (
+        tester,
+      ) async {
+        await pumpHome(tester);
+        await fling(tester, -80, 2000);
+        // Let the spring's tail end, so the finger does not catch a glide.
+        await frames(tester, 20);
+        final g = await tester.startGesture(const Offset(200, 400));
+        for (var k = 1; k <= 10; k++) {
+          await g.moveBy(const Offset(0, -20));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(sheetTop(tester), lessThan(-4));
+        expect(sheetTop(tester), greaterThanOrEqualTo(-18));
+        final surface = tester.getRect(sheetFinder);
+        expect(surface.bottom + 24, greaterThanOrEqualTo(874));
+        await g.up();
+        await frames(tester, 15);
+        expect(sheetTop(tester), closeTo(full, 1));
+        await done(tester);
+      });
+
+      testWidgets('reduce motion: no rubber edge at full', (tester) async {
+        await pumpHome(tester, reduce: true);
+        await tester.tap(find.byTooltip('Toggle home panel'));
+        await frames(tester, 15);
+        expect(sheetTop(tester), closeTo(full, 1));
+        final g = await tester.startGesture(const Offset(200, 400));
+        for (var k = 1; k <= 10; k++) {
+          await g.moveBy(const Offset(0, -20));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(sheetTop(tester), closeTo(full, 0.5));
+        await g.up();
+        await frames(tester, 15);
+        await done(tester);
+      });
+
+      testWidgets('one haptic per landing, none at launch', (tester) async {
+        await pumpHome(tester);
+        expect(haptics, 0);
+        await fling(tester, -80, 2000);
+        expect(haptics, 1);
+        await fling(tester, 80, 2000);
+        expect(haptics, 2);
+        await done(tester);
+      });
+
+      testWidgets('a fling lands within 340 ms of release', (tester) async {
+        await pumpHome(tester);
+        await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
+        var ms = 0;
+        while ((sheetTop(tester) - full).abs() > 1 && ms < 1000) {
+          await tester.pump(const Duration(milliseconds: 10));
+          ms += 10;
+        }
+        expect(ms, lessThanOrEqualTo(340));
+        await frames(tester, 10);
+        await done(tester);
+      });
+
+      testWidgets('back from full lowers the sheet to down', (tester) async {
+        await pumpHome(tester);
+        await fling(tester, -80, 2000);
+        expect(sheetTop(tester), closeTo(full, 1));
+        await tester.binding.handlePopRoute();
+        await frames(tester, 15);
+        expect(sheetTop(tester), closeTo(low, 1));
+        await done(tester);
+      });
+
+      testWidgets('Home on the bar goes to down', (tester) async {
+        await pumpHome(tester);
+        await fling(tester, -80, 2000);
+        await tester.tap(homeTab);
+        await frames(tester, 15);
+        expect(sheetTop(tester), closeTo(low, 1));
+        await done(tester);
+      });
     });
   }
-
-  testWidgets('no dead zone: the sheet follows the finger from the start', (
-    tester,
-  ) async {
-    await pumpHome(tester);
-    final g = await tester.startGesture(grab(tester));
-    for (var k = 1; k <= 8; k++) {
-      await g.moveBy(const Offset(0, -5));
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-    expect(low - sheetTop(tester), closeTo(40, 1.5));
-    await g.up();
-    await frames(tester, 15);
-    expect(sheetTop(tester), closeTo(low, 1));
-    await done(tester);
-  });
-
-  testWidgets('rubber edge at full: at most 18 px, no gap above the bar', (
-    tester,
-  ) async {
-    await pumpHome(tester);
-    await fling(tester, -80, 2000);
-    // Let the spring's tail end, so the finger does not catch a glide.
-    await frames(tester, 20);
-    final g = await tester.startGesture(const Offset(200, 400));
-    for (var k = 1; k <= 10; k++) {
-      await g.moveBy(const Offset(0, -20));
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-    expect(sheetTop(tester), lessThan(-4));
-    expect(sheetTop(tester), greaterThanOrEqualTo(-18));
-    final surface = tester.getRect(sheetFinder);
-    expect(surface.bottom + 24, greaterThanOrEqualTo(874));
-    await g.up();
-    await frames(tester, 15);
-    expect(sheetTop(tester), closeTo(full, 1));
-    await done(tester);
-  });
-
-  testWidgets('reduce motion: no rubber edge at full', (tester) async {
-    await pumpHome(tester, reduce: true);
-    await tester.tap(find.byTooltip('Toggle home panel'));
-    await frames(tester, 15);
-    expect(sheetTop(tester), closeTo(full, 1));
-    final g = await tester.startGesture(const Offset(200, 400));
-    for (var k = 1; k <= 10; k++) {
-      await g.moveBy(const Offset(0, -20));
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-    expect(sheetTop(tester), closeTo(full, 0.5));
-    await g.up();
-    await frames(tester, 15);
-    await done(tester);
-  });
-
-  testWidgets('one haptic per landing, none at launch', (tester) async {
-    await pumpHome(tester);
-    expect(haptics, 0);
-    await fling(tester, -80, 2000);
-    expect(haptics, 1);
-    await fling(tester, 80, 2000);
-    expect(haptics, 2);
-    await done(tester);
-  });
-
-  testWidgets('a fling lands within 340 ms of release', (tester) async {
-    await pumpHome(tester);
-    await tester.flingFrom(grab(tester), const Offset(0, -80), 2000);
-    var ms = 0;
-    while ((sheetTop(tester) - full).abs() > 1 && ms < 1000) {
-      await tester.pump(const Duration(milliseconds: 10));
-      ms += 10;
-    }
-    expect(ms, lessThanOrEqualTo(340));
-    await frames(tester, 10);
-    await done(tester);
-  });
-
-  testWidgets('back from full lowers the sheet to down', (tester) async {
-    await pumpHome(tester);
-    await fling(tester, -80, 2000);
-    expect(sheetTop(tester), closeTo(full, 1));
-    await tester.binding.handlePopRoute();
-    await frames(tester, 15);
-    expect(sheetTop(tester), closeTo(low, 1));
-    await done(tester);
-  });
-
-  testWidgets('Home on the bar goes to down', (tester) async {
-    await pumpHome(tester);
-    await fling(tester, -80, 2000);
-    await tester.tap(homeTab);
-    await frames(tester, 15);
-    expect(sheetTop(tester), closeTo(low, 1));
-    await done(tester);
-  });
 }

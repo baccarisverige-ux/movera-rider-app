@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// HOME-RECENT (owner 2026-12-12; mockup look 2, rows in one soft white
@@ -40,8 +39,10 @@ class HomeRecentPlaces extends StatelessWidget {
   static const Color hairline = Color(0xFFECECEE);
   static const Color wash = Color(0xFFF5F5F7);
 
+  /// The app's default font, as the Plan ahead card above and the journey
+  /// sections it replaces (the system font on iOS, Roboto on Android).
   static TextStyle _t(double size, {bool strong = false, Color color = ink}) =>
-      GoogleFonts.roboto(
+      TextStyle(
         fontSize: size,
         fontWeight: strong ? FontWeight.w600 : FontWeight.w400,
         color: color,

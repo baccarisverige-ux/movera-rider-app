@@ -176,8 +176,9 @@ const ownerPhotoTops = <String, double>{
 ///   (the page may shrink its picture as on main to fit the 12 pt gap);
 /// and each stop is pinned by a new golden (the old goldens are kept).
 void main() {
-  // HOME-RECENT: this file pins today's Home (the journey sections below
-  // Plan ahead), so it runs with the Recent flag off.
+  // HOME-RECENT: the first loop pins today's Home pixel for pixel (flag
+  // off, the old goldens); the last loop pins the Home riders will see
+  // (flag on, 0 and 3 recent places) with its own goldens.
   final recentWas = HomeRecentPlaces.enabled;
   setUp(() => HomeRecentPlaces.enabled = false);
   tearDown(() => HomeRecentPlaces.enabled = recentWas);
@@ -295,6 +296,103 @@ void main() {
         await tester.pump(const Duration(seconds: 2));
         debugDefaultTargetPlatformOverride = null;
       });
+    }
+  }
+
+  for (final count in const [0, 3]) {
+    for (final (name, size, top, bottom) in phones) {
+      for (final rest in rests) {
+        testWidgets('Recent on, $count recent @ $name, rest $rest: main\'s '
+            'bar and parts above; the down stop rule; the screen matches its '
+            'golden', (tester) async {
+          HomeRecentPlaces.enabled = true;
+          if (count > 0) {
+            SharedPreferences.setMockInitialValues({
+              'movera_recent_addresses': const [
+                'Arlanda Airport, 190 45 Stockholm-Arlanda',
+                'Mall of Scandinavia, Stjärntorget 2, Solna',
+                'Odenplan, Stockholm',
+              ],
+            });
+          }
+          debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1;
+          tester.view.padding = FakeViewPadding(top: top, bottom: bottom);
+          tester.view.viewPadding = FakeViewPadding(top: top, bottom: bottom);
+          addTearDown(tester.view.reset);
+          await tester.pumpWidget(
+            RepaintBoundary(
+              key: shot,
+              child: MoveraScreenUtilInit(
+                builder: (_, __) => MaterialApp(
+                  navigatorKey: moveraNavigatorKey,
+                  home: const Home(),
+                ),
+              ),
+            ),
+          );
+          Future<void> frames(int n) async {
+            for (var i = 0; i < n; i++) {
+              await tester.pump(const Duration(milliseconds: 100));
+            }
+          }
+
+          await frames(10);
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 100)),
+          );
+          AppScope.instance.promotion.value = null;
+          await frames(10);
+          if (rest == 'full') {
+            await tester.tap(find.byTooltip('Toggle home panel').first);
+            await frames(15);
+          }
+          await frames(5);
+          expect(parts['journey']!, findsNothing);
+          expect(
+            find.byKey(const ValueKey('home-recent-places')),
+            count > 0 ? findsOneWidget : findsNothing,
+          );
+          Rect rect(String k) => tester.getRect(parts[k]!.first);
+          final main = mainRects[name]![rest == 'down' ? 'low' : 'full']!;
+          Rect mainRect(String k) =>
+              Rect.fromLTRB(main[k]![0], main[k]![1], main[k]![2], main[k]![3]);
+          expect(rect('bar'), mainRect('bar'), reason: '$name $rest bar');
+          for (final k in ['where', 'chips', 'plan']) {
+            expect(rect(k).left, mainRect(k).left, reason: '$k left');
+            expect(rect(k).right, mainRect(k).right, reason: '$k right');
+          }
+          final visibleTop = rect('bar').top;
+          if (rest == 'down') {
+            expect(
+              rect('sheet').top,
+              greaterThanOrEqualTo(size.height * 0.35 - 0.6),
+            );
+            final plan = rect('plan');
+            if ((plan.bottom - (visibleTop - 12)).abs() > 0.6) {
+              final row = tester.getRect(
+                find.byKey(const ValueKey('home-saved-places-row')),
+              );
+              expect(row.bottom, closeTo(visibleTop - 12, 0.6));
+              expect(plan.top, greaterThanOrEqualTo(visibleTop - 12 - 0.6));
+            }
+          } else {
+            expect(rect('sheet').top, 0);
+            expect(rect('where'), mainRect('where'), reason: '$name full');
+            expect(rect('chips'), mainRect('chips'), reason: '$name full');
+          }
+          await expectLater(
+            find.byKey(shot),
+            matchesGoldenFile(
+              'goldens/home_recent_on_${count}_${name}_$rest.png',
+            ),
+          );
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump(const Duration(seconds: 2));
+          debugDefaultTargetPlatformOverride = null;
+        });
+      }
     }
   }
 }

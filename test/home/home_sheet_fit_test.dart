@@ -21,6 +21,7 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_journey_section.dart';
 
 /// Home sheet v3e, step 4 (owner "ALL must be on the screen"): at full the
 /// page fits between the capsule and the tab bar with no scrolling at
@@ -29,8 +30,8 @@ import 'package:movera_rider/features/home/presentation/widgets/home_recent_plac
 /// moves the sheet one stop, on iOS and Android alike. Only large text that
 /// cannot fit scrolls, and only at full.
 void main() {
-  // HOME-RECENT: this file pins today's Home (the journey sections below
-  // Plan ahead), so it runs with the Recent flag off.
+  // HOME-RECENT: the tests above the last loop pin today's Home (the
+  // journey cards) with the Recent flag off; the last loop runs flag on.
   final recentWas = HomeRecentPlaces.enabled;
   setUp(() => HomeRecentPlaces.enabled = false);
   tearDown(() => HomeRecentPlaces.enabled = recentWas);
@@ -88,6 +89,13 @@ void main() {
       ),
     );
     await frames(tester, 10);
+    if (HomeRecentPlaces.enabled) {
+      // The stored places are read on a real clock.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await frames(tester, 5);
+    }
     if (promotion) {
       AppScope.instance.promotion.value = const RiderPromotion(
         id: 'promo-1',
@@ -678,6 +686,74 @@ void main() {
       expect(verticalScrollables(tester), isEmpty, reason: 'below full');
       await done(tester);
     });
+  }
+  // HOME-RECENT, the Home riders will see (flag on): with 0 or 3 recent
+  // places, full shows no overflow on every phone, with and without a
+  // promotion and a banner; it fits with no scrolling except 3 rows on
+  // 375x667 (see OPEN below); the last item (the last Recent row, or Plan
+  // ahead with none) ends above the content end.
+  for (final platform in platforms) {
+    for (final (size, top, bottom) in phones) {
+      for (final count in const [0, 3]) {
+        for (final extras in [false, true]) {
+          final name =
+              'Recent on, $count recent: ${platform.name} $size'
+              '${extras ? ' promotion banner' : ''}';
+          testWidgets('$name: full fits with no scrolling', (tester) async {
+            HomeRecentPlaces.enabled = true;
+            if (count > 0) {
+              SharedPreferences.setMockInitialValues({
+                'movera_recent_addresses': const [
+                  'Arlanda Airport, 190 45 Stockholm-Arlanda',
+                  'Mall of Scandinavia, Stjärntorget 2, Solna',
+                  'Odenplan, Stockholm',
+                ],
+              });
+            }
+            await pumpHome(
+              tester,
+              platform: platform,
+              size: size,
+              top: top,
+              bottom: bottom,
+              promotion: extras,
+              banner: extras,
+            );
+            await stopsOf(tester);
+            expect(sheetTop(tester), closeTo(0, 0.5), reason: 'at full');
+            expect(tester.takeException(), isNull, reason: 'no overflow');
+            expect(find.byType(HomeJourneySection), findsNothing);
+            // OPEN (sent to Fable/owner): on 375x667 three Recent rows do
+            // not fit at full even with the Plan ahead picture at its 58 pt
+            // floor (27 pt over on Android, 46 pt on iOS), so the content
+            // scrolls there; audit_fix_home_sheet_scroll_test proves the
+            // last row is reachable above the bar. Everywhere else: no
+            // scroll, and Plan ahead keeps its largest picture.
+            final short = size.height < 800 && count == 3;
+            if (short) {
+              expect(verticalScrollables(tester), isNotEmpty);
+              expect(pictureHeight(tester), closeTo(58 * ResSize.h, 0.5));
+            } else {
+              expect(verticalScrollables(tester), isEmpty, reason: 'no scroll');
+              final last = tester.getRect(
+                count > 0
+                    ? find.byKey(ValueKey('home-recent-${count - 1}'))
+                    : find.byType(AdvanceBookingCard),
+              );
+              expect(last.bottom, lessThanOrEqualTo(fadeStart(tester) + 0.01));
+              if (size.height >= 800) {
+                expect(
+                  pictureHeight(tester),
+                  closeTo(66 * ResSize.h, 0.5),
+                  reason: 'Plan ahead keeps its largest picture',
+                );
+              }
+            }
+            await done(tester);
+          });
+        }
+      }
+    }
   }
 }
 

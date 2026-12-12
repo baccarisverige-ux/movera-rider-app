@@ -55,8 +55,9 @@ class _ContrastSkippingMapStub extends MinimumTextContrastGuideline {
 const _contrastSkippingMapStub = _ContrastSkippingMapStub();
 
 void main() {
-  // HOME-RECENT: this file pins today's Home (the journey sections below
-  // Plan ahead), so it runs with the Recent flag off.
+  // HOME-RECENT: the screens below run with the Recent flag off (today's
+  // Home, with its known CO2-card defect); the "Recent on" entries run the
+  // Home riders will see (flag on), with 0 and 3 recent places.
   final recentWas = HomeRecentPlaces.enabled;
   setUp(() => HomeRecentPlaces.enabled = false);
   tearDown(() => HomeRecentPlaces.enabled = recentWas);
@@ -79,6 +80,10 @@ void main() {
   final screens = <String, Widget Function()>{
     'Home': () => const Home(),
     'Home expanded': () => const Home(),
+    'Home · Recent on, 0': () => const Home(),
+    'Home · Recent on, 3': () => const Home(),
+    'Home expanded · Recent on, 0': () => const Home(),
+    'Home expanded · Recent on, 3': () => const Home(),
     'Route picker': () => RoutePickerPage(
       pickupAddress: 'Sergels torg 1, 111 57 Stockholm',
       destinationAddress: 'Odenplan 2, 113 22 Stockholm',
@@ -122,6 +127,18 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
         final semantics = tester.ensureSemantics();
+        final recentOn = entry.key.contains('Recent on');
+        if (recentOn) {
+          HomeRecentPlaces.enabled = true;
+          SharedPreferences.setMockInitialValues({
+            if (entry.key.endsWith(', 3'))
+              'movera_recent_addresses': const [
+                'Arlanda Airport, 190 45 Stockholm-Arlanda',
+                'Mall of Scandinavia, Stjärntorget 2, Solna',
+                'Odenplan, Stockholm',
+              ],
+          });
+        }
         try {
           await tester.pumpWidget(
             MoveraScreenUtilInit(
@@ -138,7 +155,20 @@ void main() {
           for (var i = 0; i < 10; i++) {
             await tester.pump(const Duration(milliseconds: 100));
           }
-          if (entry.key == 'Home expanded') {
+          if (recentOn) {
+            // The stored places are read on a real clock.
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 100)),
+            );
+            for (var i = 0; i < 5; i++) {
+              await tester.pump(const Duration(milliseconds: 100));
+            }
+            expect(
+              find.byKey(const ValueKey('home-recent-places')),
+              entry.key.endsWith(', 3') ? findsOneWidget : findsNothing,
+            );
+          }
+          if (entry.key.startsWith('Home expanded')) {
             final handle = find.bySemanticsLabel('Toggle home panel');
             expect(handle, findsWidgets);
             await tester.timedDrag(

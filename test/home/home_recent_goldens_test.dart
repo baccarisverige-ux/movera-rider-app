@@ -1,4 +1,4 @@
-// HOME-RECENT goldens (Fable proof b): Home at 402 x 874 with the sheet
+// HOME-RECENT goldens (owner 2026-12-12): Home at 402 x 874 with the sheet
 // open, Recent with 0 / 1 / 3 places, a long name and large text, in en,
 // sv and fr. Drawn in the app's fonts (Poppins is not bundled), so opt-in:
 //   POPPINS=<dir with Poppins_400Regular.ttf ...> flutter test \

@@ -2,7 +2,7 @@
 // meant to compile on main). The rest of HOME-RECENT is in
 // home_recent_places_test.dart.
 //
-// HOME-RECENT (owner 2026-12-12, Fable build order): Home shows the rider's
+// HOME-RECENT (owner 2026-12-12): Home shows the rider's
 // recent destinations under "Schedule a ride" (at most 3, newest first) in
 // place of "Your month" + "Start your journey"; nothing at all with none. A
 // row starts a booking to that place: with a stored point no lookup, without

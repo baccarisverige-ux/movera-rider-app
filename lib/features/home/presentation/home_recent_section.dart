@@ -1,6 +1,6 @@
 part of 'home.dart';
 
-/// HOME-RECENT (owner 2026-12-12, Fable build order): what Home shows under
+/// HOME-RECENT (owner 2026-12-12): what Home shows under
 /// the Plan ahead card ("Schedule a ride").
 /// - [HomeRecentPlaces.enabled] off: today's "Your month" + "Start your
 ///   journey" ([HomeJourneySection]), exactly as before (Rule 21).
