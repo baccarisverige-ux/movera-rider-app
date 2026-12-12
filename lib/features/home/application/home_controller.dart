@@ -994,22 +994,28 @@ class HomeLocationController extends ChangeNotifier {
     required double heading,
     Offset anchor = const Offset(0.5, 0.5),
     BitmapDescriptor? haloIcon,
+    BitmapDescriptor? beamIcon,
+    double beamRotation = 0,
   }) {
     if (_livePaused) return;
     // UI-12: the same puck again changes nothing, so it does not notify (a
     // new set identity rebuilds the map widget).
     Marker? painted;
     Marker? paintedHalo;
+    Marker? paintedBeam;
     for (final marker in markers) {
       if (marker.markerId == userPinId) painted = marker;
       if (marker.markerId == userHaloId) paintedHalo = marker;
+      if (marker.markerId == userBeamId) paintedBeam = marker;
     }
     if (painted != null &&
         painted.position == target &&
         identical(painted.icon, icon) &&
         painted.anchor == anchor &&
         painted.rotation == heading &&
-        identical(paintedHalo?.icon, haloIcon)) {
+        identical(paintedHalo?.icon, haloIcon) &&
+        identical(paintedBeam?.icon, beamIcon) &&
+        (beamIcon == null || paintedBeam?.rotation == beamRotation)) {
       return;
     }
     locationCircles = {};
@@ -1036,6 +1042,18 @@ class HomeLocationController extends ChangeNotifier {
         rotation: heading,
         zIndexInt: 20,
       ),
+      // Owner 2026-12-12 (RiderPositionDot): the orientation arc on the
+      // ring and the beam, turned to the phone's heading.
+      if (beamIcon != null)
+        Marker(
+          markerId: userBeamId,
+          position: target,
+          icon: beamIcon,
+          anchor: const Offset(0.5, 0.5),
+          rotation: beamRotation,
+          zIndexInt: 21,
+          consumeTapEvents: true,
+        ),
     };
     notifyListeners();
   }
@@ -1043,6 +1061,7 @@ class HomeLocationController extends ChangeNotifier {
   /// The rider's pin and the halo under it.
   static const MarkerId userPinId = MarkerId('live_user_location');
   static const MarkerId userHaloId = MarkerId('live_user_halo');
+  static const MarkerId userBeamId = MarkerId('live_user_beam');
 
   @override
   void dispose() {

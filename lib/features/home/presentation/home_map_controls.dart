@@ -40,8 +40,82 @@ extension _HomeMapControls on _HomeState {
     }());
   }
 
-  /// The pin bitmap the camera's tilt asks for.
-  int get _pinBucket => MoveraRiderPuckMarker.tiltsWithCamera
+  /// Paints the rider's pin: a screen-fixed bitmap, the same size at every
+  /// zoom ("Blue must be same in all zoom steps"). It is round, so the
+  /// heading does not turn it (no cone). Owner 2026-12-12: with
+  /// [RiderPositionDot.enabled] the zoom-driven dot paints instead.
+  void _updateLocationVisuals() {
+    if (RiderPositionDot.enabled) {
+      _paintPositionDot();
+      return;
+    }
+    final target = _currentLatLng;
+    var bucket = _pinBucket;
+    if (_pins[bucket] == null) bucket = 0;
+    final icon = _pins[bucket];
+    if (!mounted || target == null || icon == null) return;
+    _paintedPinBucket = bucket;
+    _locationCtl.paintUserPuck(
+      target: target,
+      icon: icon,
+      heading: 0,
+      anchor: MoveraRiderPuckMarker.anchorFor(bucket.toDouble()),
+      haloIcon: _halo,
+    );
+  }
+
+  /// Owner 2026-12-12 (dot animation): the zoom step of [RiderPositionDot].
+  /// Reduce motion snaps it to far or near.
+  int get _dotStep => RiderPositionDot.stepFor(
+    RiderPositionDot.phaseFor(
+      _locationCtl.lastMapZoom,
+      reduceMotion: MediaQuery.maybeDisableAnimationsOf(context) ?? false,
+    ),
+  );
+
+  /// The beam is turned by the marker, against the map's bearing, so a
+  /// turned map repaints it on every camera move.
+  bool get _beamFollowsBearing =>
+      RiderPositionDot.enabled &&
+      _locationCtl.hasCompassHeading &&
+      !kIsWeb &&
+      _locationCtl.lastMapBearing != 0;
+
+  /// The dot, its accuracy circle and the orientation arc with the beam,
+  /// as screen-fixed markers drawn for the camera's zoom step.
+  void _paintPositionDot() {
+    final target = _currentLatLng;
+    if (!mounted || target == null) return;
+    final step = _dotStep;
+    final compass = _locationCtl.hasCompassHeading;
+    final icons = RiderPositionDot.iconsFor(
+      step,
+      MediaQuery.maybeDevicePixelRatioOf(context) ?? markerPixelRatio,
+      headingDegrees: compass ? _locationCtl.heading : null,
+      onReady: () {
+        if (mounted) _updateLocationVisuals();
+      },
+    );
+    if (icons == null) return;
+    _paintedPinBucket = 1000 + step;
+    // The web ignores marker rotation: there the heading is in the bitmap.
+    final turn = kIsWeb
+        ? 0.0
+        : _locationCtl.heading - _locationCtl.lastMapBearing;
+    _locationCtl.paintUserPuck(
+      target: target,
+      icon: icons.pin,
+      heading: 0,
+      haloIcon: icons.circle,
+      beamIcon: icons.beam,
+      beamRotation: (turn % 360 + 360) % 360,
+    );
+  }
+
+  /// The pin bitmap the camera's tilt (or, for the dot, zoom) asks for.
+  int get _pinBucket => RiderPositionDot.enabled
+      ? 1000 + _dotStep
+      : MoveraRiderPuckMarker.tiltsWithCamera
       ? MoveraRiderPuckMarker.tiltBucket(_locationCtl.lastMapTilt)
       : 0;
 
