@@ -272,6 +272,39 @@ jobs:
             || { echo "::error::The signed app has no Sign in with Apple entitlement."; exit 1; }
           echo "IPA_PATH=$PWD/$ipa" >> "$GITHUB_ENV"
 
+      # Fable merge session order R-B (owner 2026-12-12, Sentry MOVERA-RIDER findings): the archive's dSYMs go to
+      # Sentry so app hangs and native crashes show function names instead of "Runner / no function". Dart frames
+      # need nothing more: this build is not obfuscated and does not split debug info, so the app reports Dart
+      # function names itself. EU region, org houssem-baccari, project movera-rider. The token is read only from
+      # the repository secret SENTRY_AUTH_TOKEN (never in the repo, never printed); no token = a notice and the
+      # build goes on. The release is the one the app reports: movera-rider@<version>+<build>
+      # (lib/app/sentry_start_app.dart, MOVERA_APP_VERSION above).
+      - name: Upload debug symbols to Sentry (dSYMs)
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_URL: https://de.sentry.io
+          SENTRY_ORG: houssem-baccari
+          SENTRY_PROJECT: movera-rider
+        run: |
+          set -euo pipefail
+          token="$(printf '%s' "${SENTRY_AUTH_TOKEN:-}" | tr -d '[:space:]')"
+          if [ -z "$token" ]; then
+            echo "::notice::Sentry debug symbols NOT uploaded: the repository secret SENTRY_AUTH_TOKEN is empty (the owner adds it). The build goes on."
+            exit 0
+          fi
+          echo "::add-mask::$token"
+          export SENTRY_AUTH_TOKEN="$token"
+          name="$(sed -n 's/^version: *//p' pubspec.yaml)"; name="${name%%+*}"
+          release="movera-rider@$name+$GITHUB_RUN_NUMBER"
+          dsyms=build/ios/archive/Runner.xcarchive/dSYMs
+          [ -d "$dsyms" ] || { echo "::error::No dSYMs folder in the archive ($dsyms)."; exit 1; }
+          echo "dSYMs in the archive:"; find "$dsyms" -maxdepth 1 -name '*.dSYM' -print
+          npm install --global --no-audit --no-fund @sentry/cli@2 >/dev/null
+          sentry-cli --version
+          sentry-cli releases new "$release" || true
+          sentry-cli debug-files upload --type dsym --wait "$dsyms"
+          echo "Sentry release: $release"
+
       - name: Keep the IPA (7 days)
         uses: actions/upload-artifact@v4
         with:
