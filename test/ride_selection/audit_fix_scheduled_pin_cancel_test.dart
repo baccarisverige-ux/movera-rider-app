@@ -63,6 +63,11 @@ class _PinQuotes implements QuoteRepository {
 /// rider-u188: backing out of Set pickup in Book for later after the pin
 /// was priced puts back the original pickup's price.
 void main() {
+  // These read the price off Set pickup: Option A shows none since owner
+  // 2026-12-12, so the shown price is checked on the sheet that shows it,
+  // kept behind the flag (Rule 21); quoting and booking are shared.
+  setUp(() => SetPickupPage.optionA = false);
+  tearDown(() => SetPickupPage.optionA = true);
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
