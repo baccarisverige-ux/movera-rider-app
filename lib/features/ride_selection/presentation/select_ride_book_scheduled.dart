@@ -108,12 +108,13 @@ extension _SelectRideBookScheduled on _SelectRideState {
         // v0.18.174: only a rise is asked; a drop books the lower price.
         var priceAccepted =
             shown != null &&
+            // PROMOTIONS price: like with like, what the rider pays.
             priceChangeNeedsAsk(
               _selection.moneyOf(shown),
-              Money(bookable.quote.totalMinor, bookable.quote.currency),
+              Money(bookable.quote.payMinor, bookable.quote.currency),
             );
         if (priceAccepted &&
-            !await _acceptNewPrice(shown, bookable.price, booked)) {
+            !await _acceptNewPrice(shown, _quotePay(bookable.quote), booked)) {
           if (!mounted) return;
           // ignore: invalid_use_of_protected_member
           setState(() {});
@@ -140,7 +141,8 @@ extension _SelectRideBookScheduled on _SelectRideState {
           }
         }
 
-        var agreed = bookable.price;
+        // PROMOTIONS price: the price agreed is what the rider pays.
+        var agreed = _quotePay(bookable.quote);
         var repriced = false;
         // R2 (owner 2026-11-20): the server's price for the booked ride is
         // not the one held here (or it ran out). Before, nothing was
@@ -162,9 +164,9 @@ extension _SelectRideBookScheduled on _SelectRideState {
           // v0.18.174: only a rise is asked; a drop books the lower price.
           if (priceChangeNeedsAsk(
                 _selection.moneyOf(agreed),
-                _selection.moneyOf(fresh.price),
+                _selection.moneyOf(_quotePay(fresh.quote)),
               ) &&
-              !await _acceptNewPrice(agreed, fresh.price, booked)) {
+              !await _acceptNewPrice(agreed, _quotePay(fresh.quote), booked)) {
             if (!mounted) return false;
             // ignore: invalid_use_of_protected_member
             setState(() {});
@@ -173,8 +175,8 @@ extension _SelectRideBookScheduled on _SelectRideState {
           }
           if (!mounted) return false;
           if (_walletCannotPay(fresh.price)) return false;
-          if (fresh.price > agreed) priceAccepted = true;
-          agreed = fresh.price;
+          if (_quotePay(fresh.quote) > agreed) priceAccepted = true;
+          agreed = _quotePay(fresh.quote);
           return true;
         }
 

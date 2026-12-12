@@ -90,6 +90,20 @@ extension _FindingDriverEdits on FindingDriverController {
     );
   }
 
+  /// PROMOTIONS price (0.18.213): the Movera discount of the trip in a
+  /// command response, when it carries the trip's fare lines; null when it
+  /// does not say (the discount last read is then kept).
+  int? _serverDiscountMinor(Map<String, dynamic> response, double fare) {
+    final ride = response['ride'];
+    final Map<dynamic, dynamic> trip = ride is Map ? ride : response;
+    if (trip['fareLines'] is! List) return null;
+    return TripDiscount.minorOf(
+      trip,
+      currency: currency,
+      fareMinor: Money.fromLegacyMajor(fare, currency).amountMinor,
+    );
+  }
+
   /// The fare the server says the ride now has, from a PATCH response's
   /// `ride.price` (or a top-level `price`). Null when absent or unusable.
   double? _serverPrice(Map<String, dynamic> response) {

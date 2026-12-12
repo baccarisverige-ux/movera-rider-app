@@ -33,6 +33,7 @@ class WaitingForDriver extends StatefulWidget {
     required this.destinationPosition,
     required this.rideType,
     required this.price,
+    this.moveraDiscountMinor = 0,
     this.currency = Money.defaultCurrency,
     required this.paymentMethod,
     this.walletAmountMinor = 0,
@@ -53,6 +54,7 @@ class WaitingForDriver extends StatefulWidget {
     this.location,
     this.pickupMove,
     this.tripMessages,
+    this.booking,
   });
 
   final String pickupAddress;
@@ -66,8 +68,18 @@ class WaitingForDriver extends StatefulWidget {
   /// app's own repository when null.
   final LocationRepository? location;
 
+  /// Test seam for "Search again" after the trip ended before boarding
+  /// (as [FindingDrivers.booking]); the app's own booking when null.
+  final BookingController? booking;
+
   /// The fare in whole units of [currency].
   final double price;
+
+  /// PROMOTIONS price (0.18.213): what Movera takes off [price], from the
+  /// trip's own discount fare line, in minor units. Before boarding the
+  /// screen shows [price] less it; from boarding on the price and the
+  /// pay-in-car line are Movera credit batch 1's. 0: none.
+  final int moveraDiscountMinor;
 
   /// Q7: the trip's currency (its pickup's zone).
   final String currency;
