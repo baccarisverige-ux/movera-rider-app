@@ -279,11 +279,12 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
   ];
   final FocusNode _pickupFocus = FocusNode();
   final FocusNode _destinationFocus = FocusNode();
-  late final List<FocusNode> _stopFocus = [for (final _ in _stops) FocusNode()];
-  late final List<GeoPoint?> _stopPoints = [
-    for (var i = 0; i < _stops.length; i++)
-      i < widget.stopPoints.length ? widget.stopPoints[i] : null,
-  ];
+
+  /// One focus node and one point per stop, built in [initState] from the
+  /// stops as they come in (Sentry MOVERA-RIDER-4: built lazily, the first
+  /// read could come after a stop was already removed).
+  late final List<FocusNode> _stopFocus;
+  late final List<GeoPoint?> _stopPoints;
 
   late String _active = widget.initialField;
   int _activeStop = -1;
@@ -326,14 +327,15 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
   void initState() {
     super.initState();
     // Sentry MOVERA-RIDER-4: the per-stop lists are built now, from the
-    // stops as they come in. Built lazily, the first read could come after
-    // a stop was already removed, and the lists then disagreed (a
-    // RangeError on removing the last stop, or the wrong stop's point).
-    // (A real read, not an assert: asserts are gone in release builds.)
-    if (_stopFocus.length != _stops.length ||
-        _stopPoints.length != _stops.length) {
-      throw StateError('Route picker: the stop lists are out of step');
-    }
+    // stops as they come in, so they always match the stops. Built lazily,
+    // the first read could come after a stop was already removed, and the
+    // lists then disagreed (a RangeError on removing the last stop, or the
+    // wrong stop's point).
+    _stopFocus = [for (final _ in _stops) FocusNode()];
+    _stopPoints = [
+      for (var i = 0; i < _stops.length; i++)
+        i < widget.stopPoints.length ? widget.stopPoints[i] : null,
+    ];
     _pickupPoint = widget.here;
     unawaited(_loadMaxStops());
     // Step 5e: the road km priced per place (prefs only, no network).
