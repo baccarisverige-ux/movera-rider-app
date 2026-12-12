@@ -84,22 +84,34 @@ void main() {
     );
   });
 
-  test(
-    'it runs after the archive is built and before the TestFlight upload',
-    () {
-      final upload = _workflow.indexOf('- name: $name');
-      expect(
-        _workflow.indexOf('- name: "3. Build the real app archive'),
-        lessThan(upload),
-      );
-      expect(
-        _workflow.indexOf('- name: "2. Sign for the App Store'),
-        lessThan(upload),
-      );
-      expect(
-        upload,
-        lessThan(_workflow.indexOf('- name: "4. Upload to TestFlight')),
-      );
-    },
-  );
+  test('it runs after the TestFlight upload and before the key is removed, '
+      'and never stops the build (Fable review 2026-12-12)', () {
+    final upload = _workflow.indexOf('- name: $name');
+    expect(
+      _workflow.indexOf('- name: "4. Upload to TestFlight'),
+      lessThan(upload),
+    );
+    expect(upload, lessThan(_workflow.indexOf('- name: Remove the key')));
+    final step = _step(name);
+    expect(step, contains('continue-on-error: true'));
+    // Every failure is a warning and exit 0, a missing dSYMs folder too.
+    expect(step, contains('warn() { echo "::warning::'));
+    expect(step, contains('exit 0; }'));
+    expect(step, contains(r'[ -d "$dsyms" ] || warn '));
+    expect(step, contains('|| warn "sentry-cli could not upload'));
+    expect(step, isNot(contains('::error::')));
+    expect(step, isNot(contains('set -e')));
+  });
+
+  test('sentry-cli is pinned to one exact version, installed without '
+      'scripts and without the token; no set -x', () {
+    final step = _step(name);
+    expect(step, matches(RegExp(r'SENTRY_CLI_VERSION: \d+\.\d+\.\d+\n')));
+    expect(step, contains('npm install --global --ignore-scripts'));
+    expect(step, contains('env -u SENTRY_AUTH_TOKEN npm install'));
+    expect(step, contains(r'"@sentry/cli@$SENTRY_CLI_VERSION"'));
+    expect(step, isNot(contains('@sentry/cli@2 ')));
+    expect(step, contains('set +x'));
+    expect(step, isNot(contains('set -x')));
+  });
 }

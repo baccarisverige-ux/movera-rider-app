@@ -277,39 +277,6 @@ jobs:
             || { echo "::error::The signed app has no Sign in with Apple entitlement."; exit 1; }
           echo "IPA_PATH=$PWD/$ipa" >> "$GITHUB_ENV"
 
-      # Fable merge session order R-B (owner 2026-12-12, Sentry MOVERA-RIDER findings): the archive's dSYMs go to
-      # Sentry so app hangs and native crashes show function names instead of "Runner / no function". Dart frames
-      # need nothing more: this build is not obfuscated and does not split debug info, so the app reports Dart
-      # function names itself. EU region, org houssem-baccari, project movera-rider. The token is read only from
-      # the repository secret SENTRY_AUTH_TOKEN (never in the repo, never printed); no token = a notice and the
-      # build goes on. The release is the one the app reports: movera-rider@<version>+<build>
-      # (lib/app/sentry_start_app.dart, MOVERA_APP_VERSION above).
-      - name: Upload debug symbols to Sentry (dSYMs)
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_URL: https://de.sentry.io
-          SENTRY_ORG: houssem-baccari
-          SENTRY_PROJECT: movera-rider
-        run: |
-          set -euo pipefail
-          token="$(printf '%s' "${SENTRY_AUTH_TOKEN:-}" | tr -d '[:space:]')"
-          if [ -z "$token" ]; then
-            echo "::notice::Sentry debug symbols NOT uploaded: the repository secret SENTRY_AUTH_TOKEN is empty (the owner adds it). The build goes on."
-            exit 0
-          fi
-          echo "::add-mask::$token"
-          export SENTRY_AUTH_TOKEN="$token"
-          name="$(sed -n 's/^version: *//p' pubspec.yaml)"; name="${name%%+*}"
-          release="movera-rider@$name+$GITHUB_RUN_NUMBER"
-          dsyms=build/ios/archive/Runner.xcarchive/dSYMs
-          [ -d "$dsyms" ] || { echo "::error::No dSYMs folder in the archive ($dsyms)."; exit 1; }
-          echo "dSYMs in the archive:"; find "$dsyms" -maxdepth 1 -name '*.dSYM' -print
-          npm install --global --no-audit --no-fund @sentry/cli@2 >/dev/null
-          sentry-cli --version
-          sentry-cli releases new "$release" || true
-          sentry-cli debug-files upload --type dsym --wait "$dsyms"
-          echo "Sentry release: $release"
-
       - name: Keep the IPA (7 days)
         uses: actions/upload-artifact@v4
         with:
@@ -344,6 +311,48 @@ jobs:
         env:
           APP_APPLE_ID: '6838441599'
         run: ruby ios/ci/asc_crashes.rb
+
+      # Fable merge session order R-B (owner 2026-12-12, Sentry MOVERA-RIDER findings): the archive's dSYMs go to
+      # Sentry so app hangs and native crashes show function names instead of "Runner / no function". Dart frames
+      # need nothing more: this build is not obfuscated and does not split debug info, so the app reports Dart
+      # function names itself. EU region, org houssem-baccari, project movera-rider. The token is read only from
+      # the repository secret SENTRY_AUTH_TOKEN (never in the repo, never printed, exported only inside this step);
+      # no token = a notice. The release is the one the app reports: movera-rider@<version>+<build>
+      # (lib/app/sentry_start_app.dart, MOVERA_APP_VERSION above).
+      # Fable review 2026-12-12: this step never stops a TestFlight build. It runs after the upload, every failure
+      # is a ::warning:: (continue-on-error as well), and sentry-cli is pinned to one exact version installed with
+      # --ignore-scripts; a version bump is a reviewed change.
+      - name: Upload debug symbols to Sentry (dSYMs)
+        continue-on-error: true
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_URL: https://de.sentry.io
+          SENTRY_ORG: houssem-baccari
+          SENTRY_PROJECT: movera-rider
+          SENTRY_CLI_VERSION: 2.58.6
+        run: |
+          set +x
+          set -uo pipefail
+          warn() { echo "::warning::Sentry debug symbols NOT uploaded: $1 The TestFlight build is not affected."; exit 0; }
+          token="$(printf '%s' "${SENTRY_AUTH_TOKEN:-}" | tr -d '[:space:]')"
+          if [ -z "$token" ]; then
+            echo "::notice::Sentry debug symbols NOT uploaded: the repository secret SENTRY_AUTH_TOKEN is empty (the owner adds it). The build goes on."
+            exit 0
+          fi
+          echo "::add-mask::$token"
+          export SENTRY_AUTH_TOKEN="$token"
+          name="$(sed -n 's/^version: *//p' pubspec.yaml)"; name="${name%%+*}"
+          release="movera-rider@$name+$GITHUB_RUN_NUMBER"
+          dsyms=build/ios/archive/Runner.xcarchive/dSYMs
+          [ -d "$dsyms" ] || warn "no dSYMs folder in the archive ($dsyms)."
+          echo "dSYMs in the archive:"; find "$dsyms" -maxdepth 1 -name '*.dSYM' -print
+          env -u SENTRY_AUTH_TOKEN npm install --global --ignore-scripts --no-audit --no-fund "@sentry/cli@$SENTRY_CLI_VERSION" >/dev/null 2>&1 \
+            || warn "installing @sentry/cli@$SENTRY_CLI_VERSION failed."
+          # The binary comes from the pinned package's optional dependency (@sentry/cli-darwin), no install script.
+          sentry-cli --version || warn "sentry-cli does not run."
+          sentry-cli releases new "$release" || echo "::warning::Sentry release $release was not created (the upload goes on)."
+          sentry-cli debug-files upload --type dsym --wait "$dsyms" || warn "sentry-cli could not upload the dSYMs (Sentry down, or a wrong or expired token)."
+          echo "Sentry release: $release"
 
       - name: Remove the key
         if: always()
