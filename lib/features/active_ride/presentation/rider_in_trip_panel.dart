@@ -13,6 +13,9 @@ import 'package:movera_rider/shared/design_system/tokens.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/features/active_ride/presentation/route_change_sheet.dart'
+    show isCashPayment;
+import 'package:movera_rider/shared/formatters/money.dart';
 
 class RiderInTripPanel extends StatelessWidget {
   const RiderInTripPanel({
@@ -33,7 +36,43 @@ class RiderInTripPanel extends StatelessWidget {
     required this.onCancel,
     this.stopNote,
     this.stopPaused = false,
+    this.moveraCredit,
+    this.payInCar,
   });
+
+  /// Lane B job 1 (contract 0.18.209 `TripProjection.moveraCredit`, fixed
+  /// when the trip starts; only when `money.moveraCredit.enabled` was ON in
+  /// the trip's country): the part of the fare Movera pays the driver. The
+  /// server may lower it (weekly cap, owner D6). Null = none, and the panel
+  /// is today's.
+  final Money? moveraCredit;
+
+  /// Lane B job 1 (owner D4, wallet first): the server's pay-in-car amount
+  /// (`TripProjection.cashToCollect`), shown as it is. Null when the
+  /// projection does not carry it.
+  final Money? payInCar;
+
+  /// "Pay the driver {amount} in the car" on a pay-in-car trip with a
+  /// Movera credit. The amount is the server's [payInCar]; only when the
+  /// projection does not carry one it is the contract's cashDue (fare −
+  /// wallet part − [moveraCredit], never below 0; contract.json
+  /// #moveraCredit.cashDue). The credit itself is never worked out here.
+  String? get _payInCarLine {
+    final credit = moveraCredit;
+    if (credit == null || credit.amountMinor <= 0) return null;
+    if (credit.currency != currency || !isCashPayment(paymentMethod)) {
+      return null;
+    }
+    final server = payInCar;
+    if (server != null && server.currency == currency) {
+      return L10n.current.payDriverInCar(formatMoney(server));
+    }
+    final fare = Money.fromLegacyMajor(price, currency).amountMinor;
+    final due = fare - walletAmountMinor - credit.amountMinor;
+    return L10n.current.payDriverInCar(
+      formatMoney(Money(due < 0 ? 0 : due, currency)),
+    );
+  }
 
   final String destinationAddress;
   final String rideType;
@@ -192,6 +231,14 @@ class RiderInTripPanel extends StatelessWidget {
               color: MoveraTokens.muted,
             ),
           ),
+          if (_payInCarLine case final line?) ...[
+            const SizedBox(height: 6),
+            Text(
+              line,
+              key: const ValueKey<String>('trip-pay-in-car'),
+              style: waitingText(14, weight: FontWeight.w700),
+            ),
+          ],
           const SizedBox(height: 14),
           // Owner 2026-11-23: the same driver card as before pickup during
           // the trip (contract.json#driverProfile; the profile read works

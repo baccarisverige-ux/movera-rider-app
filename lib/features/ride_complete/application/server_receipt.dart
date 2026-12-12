@@ -17,7 +17,28 @@ class ServerReceipt {
     this.total,
     this.cashPaid,
     this.paymentMethod,
+    this.walletPaid,
+    this.moveraCredit,
+    this.receiptNumber,
   });
+
+  /// Contract v0.18.209 `moveraCredit.receiptNumber` (owner 2026-12-11):
+  /// the running receipt number of the paid end (`SE-2027-000123`), as
+  /// sent when it has the contract's form; null on an older trip or server.
+  final String? receiptNumber;
+
+  /// Lane B job 1 (contract 0.18.209 `contract.json#moveraCredit`): the
+  /// receipt's `walletPaid` (the part the Movera Wallet paid).
+  final Money? walletPaid;
+
+  /// Lane B job 1 (contract 0.18.209 `contract.json#moveraCredit.views` /
+  /// `labels`): the part of the fare Movera paid the driver on a pay-in-car
+  /// trip ("Movera promotion"). It is the server's number: the receipt's
+  /// `discount` fare line `paidBy: movera`, never worked out here. Null
+  /// when there is none: switch `money.moveraCredit.enabled` OFF (the rider
+  /// paid the full fare and the line is ignored for money), a discount the
+  /// rider pays, a card trip or an older server.
+  final Money? moveraCredit;
 
   /// G33 (contract v0.18.78 `finish.payInCarLine`): the receipt's
   /// `cashPaid`, what the rider paid the driver in the car; after a reload
@@ -56,7 +77,48 @@ class ServerReceipt {
       total: Money.fromWire(json['total']),
       cashPaid: Money.fromWire(json['cashPaid']),
       paymentMethod: method is String ? method : null,
+      walletPaid: Money.fromWire(json['walletPaid']),
+      moveraCredit: _moveraCredit(json),
+      receiptNumber: receiptNumberOf(json['receiptNumber']),
     );
+  }
+
+  /// Contract v0.18.209 `moveraCredit.receiptNumber.pattern`.
+  static final RegExp _receiptNumber = RegExp(r'^[A-Z]{2}-[0-9]{4}-[0-9]{6,}$');
+
+  /// The number as sent when it has the contract's form, else null.
+  static String? receiptNumberOf(Object? raw) =>
+      raw is String && _receiptNumber.hasMatch(raw) ? raw : null;
+
+  /// The receipt's `discount` fare line(s) `paidBy: movera`, as sent. The
+  /// receipt gets its Movera rows only when its own numbers agree with that
+  /// line: cashPaid + walletPaid + the line = total to the minor unit
+  /// (contract `moveraCredit.cashDue`). With the switch OFF the line is
+  /// ignored for money (the rider paid the full fare), so they do not agree
+  /// and the receipt stays today's. This is a check of the server's rows,
+  /// not a price worked out on the phone.
+  static Money? _moveraCredit(Map<String, dynamic> json) {
+    if (json['paymentMethod'] != 'cash') return null;
+    final total = Money.fromWire(json['total']);
+    final cash = Money.fromWire(json['cashPaid']);
+    final lines = json['fareLines'];
+    if (total == null || cash == null || lines is! List) return null;
+    if (cash.currency != total.currency) return null;
+    var line = 0;
+    for (final fareLine in lines) {
+      if (fareLine case {'code': 'discount', 'paidBy': 'movera'}) {
+        final amount = Money.fromWire(fareLine['amount']);
+        if (amount == null || amount.currency != total.currency) return null;
+        line += amount.amountMinor.abs();
+      }
+    }
+    if (line <= 0) return null;
+    final wallet = Money.fromWire(json['walletPaid']);
+    if (wallet != null && wallet.currency != total.currency) return null;
+    final rowsAgree =
+        cash.amountMinor + (wallet?.amountMinor ?? 0) + line ==
+        total.amountMinor;
+    return rowsAgree ? Money(line, total.currency) : null;
   }
 
   /// Reads the receipt; null when there is none yet (`receipt_not_ready`),

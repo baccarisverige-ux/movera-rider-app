@@ -150,18 +150,30 @@ void main() {
     // area); en 2735 -> 2767 with their @ notes, fr and sv 2024 -> 2040.
     // TRIP END (owner 2026-12-10): + rideCardFinishedAt (reservations
     // area; en 2767 -> 2769 with its @ note, fr and sv 2040 -> 2041).
+    // Lane B job 1 (v0.18.209 Movera credit): + the movera_credit area
+    // (receiptFullPrice, receiptMoveraDiscount, receiptPaidInCar,
+    // receiptMoveraNote).
+    // (Merged with main d70ecd5: en 2769 -> 2777, fr and sv 2041 -> 2045.)
+    // Tax labels (contract 0.18.209 moveraCredit.labels, 2026-12-11): the
+    // four texts became the contract's receiptFareInclVat ("Fare incl.
+    // VAT"), receiptMoveraPromotion ("Movera promotion"),
+    // receiptPaidToDriver ("Paid to driver") and receiptMoveraPromotionNote
+    // (texts.ledgerLine); same counts.
+    // Receipt number (contract 0.18.209 moveraCredit.receiptNumber, owner
+    // 2026-12-11): receiptNumberLabel (+ its description in en): en 2777 ->
+    // 2779, fr and sv 2045 -> 2046.
     const before = {
       'en': (
-        'c610f3bc7732ff70fa13f8335c32542214e40c1df7be48ba01f61d381b8c71a3',
-        2769,
+        'be5cb112a1a35f33e742356596fe678983674389546f4d6521986e345fdcc20e',
+        2779,
       ),
       'fr': (
-        '9f719a6c9e7ee56db051d0af0ce882195f2cc9adef83dff1b9db3d9ab351008b',
-        2041,
+        '5d870aa073745037e3d28c86a2ae1da91875b7fc7fbf1414df12bc4de36e60d3',
+        2046,
       ),
       'sv': (
-        'f3ecc1bae0bbb6eb8157a8c3ff10f0a423fbec32e9e6c6aaf9721452bde3c458',
-        2041,
+        'd568c574d39cd2f376add07dd4d7b3f21277665904ee832be918312a1d334d81',
+        2046,
       ),
     };
     for (final lang in _langs) {

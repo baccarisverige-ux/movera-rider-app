@@ -1,0 +1,27 @@
+{
+  "receiptFareInclVat": "Fare incl. VAT",
+  "@receiptFareInclVat": {
+    "description": "Lane B job 1 (contract 0.18.209 contract.json#moveraCredit.texts.receiptFare, tax labels 2026-12-11): the receipt's first row when Movera paid a part of the trip, the full fare incl. VAT (Receipt.total); the receipt is in the driver's name"
+  },
+  "receiptMoveraPromotion": "Movera promotion",
+  "@receiptMoveraPromotion": {
+    "description": "Lane B job 1 (contract 0.18.209 contract.json#moveraCredit.texts.line): the receipt row of the part of the fare Movera paid the driver (green, minus amount)"
+  },
+  "receiptPaidToDriver": "Paid to driver",
+  "@receiptPaidToDriver": {
+    "description": "Lane B job 1 (contract 0.18.209 contract.json#moveraCredit.texts.receiptPaidToDriver): the receipt row of what the rider paid the driver in the car (Receipt.cashPaid)"
+  },
+  "receiptMoveraPromotionNote": "Promotion paid by Movera on behalf of the rider, part of the fare for trip {trip}",
+  "@receiptMoveraPromotionNote": {
+    "description": "Lane B job 1 (contract 0.18.209 contract.json#moveraCredit.texts.ledgerLine): the long label under the receipt rows; {trip} = the trip's id",
+    "placeholders": {
+      "trip": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptNumberLabel": "Receipt number",
+  "@receiptNumberLabel": {
+    "description": "Contract v0.18.209 moveraCredit.receiptNumber (owner 2026-12-11): label of the running receipt number (CC-YYYY-NNNNNN) on the receipt. Verbatim contract moveraCredit.receiptNumber.texts.label."
+  }
+}

@@ -157,6 +157,9 @@ extension _WaitingSheet on _WaitingForDriverState {
         // v0.18.108 (contract.json#autoArrive.stops, job C9b): the stop
         // wait stands still while the driver is away from the stop.
         stopPaused: _tracking.stopAway,
+        // Lane B job 1 (v0.18.209): the amount to pay in the car.
+        moveraCredit: _tracking.moveraCredit,
+        payInCar: _tracking.payInCar,
         onCancel: _confirmCancel,
       );
     }
