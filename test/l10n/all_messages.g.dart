@@ -1044,6 +1044,8 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'priceUpdatedRecalculated': l.priceUpdatedRecalculated,
   'bookCategoryForPrice': l.bookCategoryForPrice('<category>', '<price>'),
   'priceUpdatedClose': l.priceUpdatedClose,
+  'ridePriceNowWas': l.ridePriceNowWas('<price>', '<oldPrice>'),
+  'promotionOfferEnded': l.promotionOfferEnded,
   'scheduleForLater': l.scheduleForLater,
   'later': l.later,
   'scheduleARide': l.scheduleARide,
@@ -2223,6 +2225,7 @@ const messagePlaceholders = <String, List<String>>{
   'riderDebtAboveMax': ['amount'],
   'walletYouOwe': ['amount'],
   'bookCategoryForPrice': ['category', 'price'],
+  'ridePriceNowWas': ['price', 'oldPrice'],
   'bookForPrice': ['price'],
   'resCancelledFee': ['amount'],
   'resReservedFor': ['date', 'time'],
@@ -4465,6 +4468,10 @@ class _Exhaustive implements AppLocalizations {
   String bookCategoryForPrice(String category, String price) => '';
   @override
   String get priceUpdatedClose => '';
+  @override
+  String ridePriceNowWas(String price, String oldPrice) => '';
+  @override
+  String get promotionOfferEnded => '';
   @override
   String get scheduleForLater => '';
   @override

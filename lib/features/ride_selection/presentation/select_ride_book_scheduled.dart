@@ -227,6 +227,12 @@ extension _SelectRideBookScheduled on _SelectRideState {
               if (!await reprice(error, stack)) return;
               continue;
             }
+            // PROMOTIONS wire (0.18.213): the quote's discount can no
+            // longer be given; nothing was booked, new prices are shown.
+            if (isDiscountNotAvailable(error)) {
+              if (mounted) _offerEnded();
+              return;
+            }
             // v0.18.174 (contract.json#priceChangeAsk): the server booked a
             // higher price than the one agreed: the v8 popup shows the
             // server's price; a yes sends it again with priceAccepted.
