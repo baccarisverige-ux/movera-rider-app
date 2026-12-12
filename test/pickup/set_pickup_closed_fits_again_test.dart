@@ -244,7 +244,7 @@ void main() {
       'and Select ride frames its route again', (tester) async {
     final s = await openSetPickup(tester);
     s.transport.fail = true;
-    await tester.tap(find.text('Confirm and search'));
+    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
     await pumpFor(tester, 20);
     expect(
       s.fits.where((o) => o == MapOwners.pickup),

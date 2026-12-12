@@ -215,7 +215,7 @@ void main() {
 
     confirmed = true;
     platform.echo = true;
-    await tester.tap(find.text('Confirm and search'));
+    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
     for (var i = 0; i < 40; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }

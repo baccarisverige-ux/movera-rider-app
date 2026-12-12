@@ -119,11 +119,11 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(SetPickupPage), findsOneWidget);
-    expect(find.text('Confirm and search'), findsOneWidget);
+    expect(find.byKey(const ValueKey('set-pickup-confirm')), findsOneWidget);
     expect(find.byType(FindingDrivers), findsNothing);
     expect(AppScope.instance.ride.status, RideStatus.idle);
 
-    await tester.tap(find.text('Confirm and search'));
+    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
     await _waitFor(tester, find.byType(FindingDrivers));
     expect(find.byType(FindingDrivers), findsOneWidget);
     expect(AppScope.instance.ride.status, RideStatus.findingDriver);

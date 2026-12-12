@@ -64,6 +64,10 @@
   "whenDoYouWantToRide": "When do you want to ride?",
   "confirmAndSchedule": "Confirm and schedule",
   "confirmAndSearch": "Confirm and search",
+  "confirmSheetPickup": "Confirm pickup",
+  "@confirmSheetPickup": {
+    "description": "Owner 2026-12-12 (confirm sheet Option A, revised): the sheet's button, centred, no price."
+  },
   "showFewerRides": "Show fewer rides",
   "showAllRides": "Show all rides",
   "chooseYourRide": "Choose your ride",
