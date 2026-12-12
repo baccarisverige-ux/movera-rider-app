@@ -36,6 +36,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'tree_snapshot.dart';
 import 'package:movera_rider/core/location/location_repository.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 
 // Base job 2 (2026-11-04): the three rider screens split with no behaviour
 // change. Each snapshot was written before the split and must match after it.
@@ -108,6 +109,11 @@ Future<void> _frames(WidgetTester tester, int count) async {
 }
 
 void main() {
+  // HOME-RECENT: the Home snapshot pins today's Home (the journey sections
+  // below Plan ahead), so this file runs with the Recent flag off.
+  final recentWas = HomeRecentPlaces.enabled;
+  setUp(() => HomeRecentPlaces.enabled = false);
+  tearDown(() => HomeRecentPlaces.enabled = recentWas);
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});

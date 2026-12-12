@@ -11,6 +11,7 @@ import 'package:movera_rider/features/home/application/home_sheet_release.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 
 /// Home sheet rests. #766's 3 rests (owner 2026-12-07) stay as a pure rule
 /// (the code is kept, Rule 21); the sheet itself has 2 stops since APPLEBAR
@@ -18,6 +19,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// content) and full. One rest per gesture; 1:1 from the first pixel; a
 /// small rubber edge; one haptic per landing; reduce motion respected.
 void main() {
+  // HOME-RECENT: this file pins today's Home (the journey sections below
+  // Plan ahead), so it runs with the Recent flag off.
+  final recentWas = HomeRecentPlaces.enabled;
+  setUp(() => HomeRecentPlaces.enabled = false);
+  tearDown(() => HomeRecentPlaces.enabled = recentWas);
   group('release rule (pure)', () {
     // Sheet offsets (px of sheet shown) at 402 x 874: low, the 312 stop,
     // full.

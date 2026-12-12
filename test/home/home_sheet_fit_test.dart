@@ -20,6 +20,7 @@ import 'package:movera_rider/features/promotions/domain/rider_promotion.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 
 /// Home sheet v3e, step 4 (owner "ALL must be on the screen"): at full the
 /// page fits between the capsule and the tab bar with no scrolling at
@@ -28,6 +29,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// moves the sheet one stop, on iOS and Android alike. Only large text that
 /// cannot fit scrolls, and only at full.
 void main() {
+  // HOME-RECENT: this file pins today's Home (the journey sections below
+  // Plan ahead), so it runs with the Recent flag off.
+  final recentWas = HomeRecentPlaces.enabled;
+  setUp(() => HomeRecentPlaces.enabled = false);
+  tearDown(() => HomeRecentPlaces.enabled = recentWas);
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;

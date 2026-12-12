@@ -11,6 +11,7 @@ import 'package:movera_rider/features/home/presentation/widgets/advance_booking_
 import 'package:movera_rider/features/home/presentation/widgets/home_journey_section.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 
 /// Measured on main 992df805 with this same set-up (its stops 1, 3 and
 /// 4 = low, the 312 stop and full): [left, top, right, bottom].
@@ -175,6 +176,11 @@ const ownerPhotoTops = <String, double>{
 ///   (the page may shrink its picture as on main to fit the 12 pt gap);
 /// and each stop is pinned by a new golden (the old goldens are kept).
 void main() {
+  // HOME-RECENT: this file pins today's Home (the journey sections below
+  // Plan ahead), so it runs with the Recent flag off.
+  final recentWas = HomeRecentPlaces.enabled;
+  setUp(() => HomeRecentPlaces.enabled = false);
+  tearDown(() => HomeRecentPlaces.enabled = recentWas);
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() {
     SharedPreferences.setMockInitialValues({});

@@ -23,11 +23,17 @@ import 'package:movera_rider/features/ride_complete/data/last_completed_ride.dar
 import 'package:movera_rider/features/ride_complete/data/ride_feedback_repository.dart';
 import 'package:movera_rider/features/ride_complete/presentation/ride_completed.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 
 /// Phase 69 journey coverage must exercise the production completion surface
 /// through real taps and the named Rider route contract. It intentionally does
 /// not recreate RideCompleted logic in a test stand-in.
 void main() {
+  // HOME-RECENT: this file pins today's Home (the journey sections below
+  // Plan ahead), so it runs with the Recent flag off.
+  final recentWas = HomeRecentPlaces.enabled;
+  setUp(() => HomeRecentPlaces.enabled = false);
+  tearDown(() => HomeRecentPlaces.enabled = recentWas);
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() {

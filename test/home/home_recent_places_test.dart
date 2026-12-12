@@ -268,6 +268,47 @@ void main() {
     await tearDownHome(tester);
   });
 
+  for (final count in [0, 3]) {
+    testWidgets('flag on, $count recent: the sheet still drags to the top and '
+        'back down with no layout error', (tester) async {
+      stored(_places.take(count).toList());
+      await pumpHome(tester);
+      final handle = find.bySemanticsLabel('Toggle home panel').first;
+      Future<void> drag(double dy) async {
+        await tester.timedDrag(
+          handle,
+          Offset(0, dy),
+          const Duration(milliseconds: 300),
+          warnIfMissed: false,
+        );
+        await frames(tester, 15);
+      }
+
+      for (var d = 0; d < 3; d++) {
+        await drag(-900);
+      }
+      expect(tester.takeException(), isNull);
+      if (count > 0) {
+        await tester.ensureVisible(row(count - 1));
+        await frames(tester, 5);
+        final bar = tester.getRect(
+          find.byKey(const ValueKey('home-tab-bar-surface')),
+        );
+        expect(
+          tester.getRect(row(count - 1)).bottom,
+          lessThanOrEqualTo(bar.top),
+        );
+      } else {
+        expect(section, findsNothing);
+      }
+      for (var d = 0; d < 3; d++) {
+        await drag(900);
+      }
+      expect(tester.takeException(), isNull);
+      await tearDownHome(tester);
+    });
+  }
+
   Future<void> openSelectRide(WidgetTester tester) async {
     for (var i = 0; i < 60 && find.byType(SelectRide).evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 100));

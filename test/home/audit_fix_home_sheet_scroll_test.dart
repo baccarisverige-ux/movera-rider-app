@@ -13,12 +13,18 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../responsive/responsive_harness.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 
 /// UI-2: on short phones the expanded Home sheet used to cut off its bottom
 /// content (Help centre) behind the bottom navigation, with no way to reach
 /// it. The content now scrolls inside the sheet. Owner round 1: Help centre
 /// left the sheet; its last content is now the "Start your journey" cards.
 void main() {
+  // HOME-RECENT: this file pins today's Home (the journey sections below
+  // Plan ahead), so it runs with the Recent flag off.
+  final recentWas = HomeRecentPlaces.enabled;
+  setUp(() => HomeRecentPlaces.enabled = false);
+  tearDown(() => HomeRecentPlaces.enabled = recentWas);
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() {

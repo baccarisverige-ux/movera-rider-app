@@ -10,6 +10,7 @@ import 'package:movera_rider/features/finding_driver/application/finding_driver_
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 
 /// Home sheet v3e, step 1 (owner-approved 2026-12-04, motion), rewritten for
 /// APPLEBAR 1.3 (owner 2026-12-08, "Only 2 stops"): the down stop (Where
@@ -18,6 +19,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// nearest stop; Back from full = down. No auto-move; the grab line moves up
 /// one stop. The tab bar never moves.
 void main() {
+  // HOME-RECENT: this file pins today's Home (the journey sections below
+  // Plan ahead), so it runs with the Recent flag off.
+  final recentWas = HomeRecentPlaces.enabled;
+  setUp(() => HomeRecentPlaces.enabled = false);
+  tearDown(() => HomeRecentPlaces.enabled = recentWas);
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() {

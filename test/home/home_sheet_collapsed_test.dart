@@ -18,6 +18,7 @@ import 'package:movera_rider/features/promotions/domain/rider_promotion.dart';
 import 'package:movera_rider/features/promotions/presentation/promotion_ticket.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 
 /// Home sheet v3e, step 2 (owner-approved 2026-12-04): the collapsed look;
 /// the down stop's height from APPLEBAR 1.3 (owner 2026-12-08).
@@ -25,6 +26,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// line centred in it, 22 pt top corners and a soft shadow that ease away
 /// between the high stop and full, and the low stop at its final height.
 void main() {
+  // HOME-RECENT: this file pins today's Home (the journey sections below
+  // Plan ahead), so it runs with the Recent flag off.
+  final recentWas = HomeRecentPlaces.enabled;
+  setUp(() => HomeRecentPlaces.enabled = false);
+  tearDown(() => HomeRecentPlaces.enabled = recentWas);
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() {

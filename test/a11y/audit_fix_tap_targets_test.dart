@@ -21,6 +21,7 @@ import 'package:movera_rider/features/ride_selection/presentation/select_ride.da
 import 'package:movera_rider/features/wallet/presentation/wallet.dart';
 import 'package:movera_rider/shared/widgets/early_input_capture.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 
 /// UI-4 / UI-5 / UI-6: every tap target on the main screens is at least
 /// 44 x 44 (iOS HIG), every tappable node has a label, and text passes
@@ -54,6 +55,11 @@ class _ContrastSkippingMapStub extends MinimumTextContrastGuideline {
 const _contrastSkippingMapStub = _ContrastSkippingMapStub();
 
 void main() {
+  // HOME-RECENT: this file pins today's Home (the journey sections below
+  // Plan ahead), so it runs with the Recent flag off.
+  final recentWas = HomeRecentPlaces.enabled;
+  setUp(() => HomeRecentPlaces.enabled = false);
+  tearDown(() => HomeRecentPlaces.enabled = recentWas);
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() {

@@ -26,6 +26,7 @@ import 'package:movera_rider/features/promotions/presentation/promotion_ticket.d
 import 'package:movera_rider/features/saved_places/domain/saved_place.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 
 /// HOME-LOW-STOP-TUCK (owner 2026-12-08, TF 48037822004, approved mockup
 /// low-stop-tuck-mockup-approved.mp4; Fable PLAN OK 1-8): three rests,
@@ -35,6 +36,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// the Plan ahead card slide up under "Where to?" 1:1 with the finger,
 /// clipped at its bottom edge. One stop per gesture.
 void main() {
+  // HOME-RECENT: this file pins today's Home (the journey sections below
+  // Plan ahead), so it runs with the Recent flag off.
+  final recentWas = HomeRecentPlaces.enabled;
+  setUp(() => HomeRecentPlaces.enabled = false);
+  tearDown(() => HomeRecentPlaces.enabled = recentWas);
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() {
