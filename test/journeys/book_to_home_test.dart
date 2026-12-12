@@ -163,7 +163,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(find.byType(SetPickupPage), findsOneWidget);
-      final confirmSearch = find.text('Confirm and search');
+      final confirmSearch = find.byKey(const ValueKey('set-pickup-confirm'));
       expect(confirmSearch, findsOneWidget);
       // P5-R6: Set pickup finishes opening before the rider confirms (a tap
       // while it slides in is the second tap of a double tap and is ignored).

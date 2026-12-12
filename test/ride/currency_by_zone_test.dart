@@ -709,9 +709,11 @@ void main() {
       expect(find.byType(SetPickupPage), findsOneWidget);
       expect(
         tester.widget<Text>(
+          // Option A: the wallet part is one line on the pay row.
           find.descendant(
             of: find.byKey(const ValueKey('set-pickup-wallet-part')),
-            matching: find.text('-5,00 €'),
+            matching: find.textContaining('-5,00 €'),
+            matchRoot: true,
           ),
         ),
         isNotNull,
