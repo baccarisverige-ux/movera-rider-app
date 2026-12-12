@@ -338,11 +338,27 @@ extension _HomeSheetFitting on _HomeState {
         (_hideBanners ? 0 : bannerRow);
     final room = HomeSheetFit.room;
     final normalText = media.textScaler.scale(10) <= 10.01;
+    // HOME-RECENT: the Recent rows counted at their natural height.
+    final baseNatural = base + _recentHidden;
     final hideBanners =
-        normalText && bannerRow > 0 && base + bannerRow - room > avail;
-    final needed = base + (hideBanners ? 0 : bannerRow);
-    final shrink = ((needed - avail) / room).clamp(0.0, 1.0);
-    final overflows = needed - room > avail + 0.5;
+        normalText && bannerRow > 0 && baseNatural + bannerRow - room > avail;
+    final neededNatural = baseNatural + (hideBanners ? 0 : bannerRow);
+    // HOME-RECENT (owner: only the Recent card scrolls, never the page, at
+    // every text size): the rows take what is left and scroll inside it.
+    var recent = _recentCap(neededNatural - room - avail);
+    // A cap within 2 pt of the one shown is kept (the picture's measure
+    // lags a frame; without this the cap would swing 1 pt back and forth).
+    final shownCap = _recentListMax;
+    final newCap = recent.cap;
+    if (shownCap != null && newCap != null && (newCap - shownCap).abs() <= 2) {
+      recent = (cap: shownCap, saved: recent.saved + newCap - shownCap);
+    }
+    if (recent.cap != _recentListMax) HomeRecentPlaces.noteCapChange();
+    final needed = neededNatural - recent.saved;
+    // With the rows capped, the picture is at its floor and the page fits.
+    final capped = recent.cap != null;
+    final shrink = capped ? 1.0 : ((needed - avail) / room).clamp(0.0, 1.0);
+    final overflows = !capped && needed - room > avail + 0.5;
     if (hideBanners != _hideBanners) {
       AppLog.info(
         hideBanners
@@ -357,7 +373,8 @@ extension _HomeSheetFitting on _HomeState {
     }
     if ((shrink - _fitShrink).abs() < 0.005 &&
         hideBanners == _hideBanners &&
-        overflows == _contentOverflows) {
+        overflows == _contentOverflows &&
+        recent.cap == _recentListMax) {
       return;
     }
     // ignore: invalid_use_of_protected_member
@@ -365,6 +382,7 @@ extension _HomeSheetFitting on _HomeState {
       _fitShrink = shrink;
       _hideBanners = hideBanners;
       _contentOverflows = overflows;
+      _recentListMax = recent.cap;
     });
     // APPLEBAR 1.3: the content changed size (banners, picture), so the
     // down stop is measured again on the next frame.
