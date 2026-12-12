@@ -44,6 +44,7 @@
   "whenDoYouWantToRide": "När vill du åka?",
   "confirmAndSchedule": "Bekräfta och boka",
   "confirmAndSearch": "Bekräfta och sök",
+  "confirmRideCategory": "Bekräfta {category}",
   "showFewerRides": "Visa färre resor",
   "showAllRides": "Visa alla resor",
   "chooseYourRide": "Välj din resa",

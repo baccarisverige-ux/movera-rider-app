@@ -99,6 +99,11 @@ class CustomGoogleMap extends StatefulWidget {
   @visibleForTesting
   static bool? debugWaitForMaps;
 
+  /// Screenshot tests (no map plugin on the test VM): drawn in place of
+  /// the map when set.
+  @visibleForTesting
+  static WidgetBuilder? debugStandIn;
+
   /// Web: asks the page to load Maps JavaScript (owner 2026-11-03, LT-4: it
   /// is no longer loaded with the page). Tests replace it.
   @visibleForTesting
@@ -387,6 +392,8 @@ class _CustomGoogleMapState extends State<CustomGoogleMap> {
 
   @override
   Widget build(BuildContext context) {
+    final standIn = CustomGoogleMap.debugStandIn;
+    if (standIn != null) return standIn(context);
     // Render the real Google Map immediately. The exact Movera style is passed
     // during creation, so there is no separate loading-color cover or reveal
     // timer delaying the first visible map frame.
