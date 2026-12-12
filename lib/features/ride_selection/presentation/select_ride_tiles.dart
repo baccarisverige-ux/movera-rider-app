@@ -1118,8 +1118,9 @@ extension _SelectRideTiles on _SelectRideState {
   /// shows none.
   static IconData? _featureIcon(String rideId) => switch (rideId) {
     'priority' => Icons.bolt_rounded,
-    // The pay row's business briefcase (ride_profile_switch.dart).
-    'business' => Icons.business_center_rounded,
+    // The pay row's business briefcase (ride_profile_switch.dart). Owner
+    // 2026-12-12: the live "Business" row is category id `premium`.
+    'business' || 'premium' => Icons.business_center_rounded,
     'pet' => Icons.pets_rounded,
     'wheelchair' => Icons.accessible_rounded,
     _ => null,
