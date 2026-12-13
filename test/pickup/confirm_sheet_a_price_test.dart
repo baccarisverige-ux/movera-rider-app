@@ -321,7 +321,7 @@ void main() {
   for (final (total, currency, shown) in [
     (8.0, 'EUR', '8 €'),
     (7.41, 'EUR', '7,41 €'),
-    (5.0, 'TND', '5 DT'),
+    (5.0, 'TND', '5.000 DT'),
     (5.25, 'TND', '5.250 DT'),
   ]) {
     testWidgets('the button price in $currency: $shown', (tester) async {
