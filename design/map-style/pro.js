@@ -16,6 +16,7 @@ const M = () => window.__movera;
 let spec = null;
 let selected = null;           // the layer the Pro panel shows
 const applied = {};            // {layerId: Set of keys Pro last set} (to undo removed edits)
+const written = {};            // {layerId: {key: JSON of the value Pro last wrote}}
 let appliedOrder = null;
 const appliedFilters = new Set();
 
@@ -51,17 +52,23 @@ function apply(map, settings) {
     if (!map.getLayer(id)) continue;
     const now = all[id] || {};
     const before = applied[id] || new Set();
+    const w = (written[id] = written[id] || {});
+    const get = (kind, prop) => { try { return kind === "paint" ? map.getPaintProperty(id, prop) : map.getLayoutProperty(id, prop); } catch (e) { return undefined; } };
     for (const key of before) {
-      if (key in now) continue;
-      // An edit was removed (reset / undo): back to the file's value.
+      if (key in now) { continue; }
       const [kind, prop] = key.split(":");
-      const f = fileLayer(id);
-      const v = f && f[kind] ? f[kind][prop] : undefined;
-      try { kind === "paint" ? map.setPaintProperty(id, prop, v) : map.setLayoutProperty(id, prop, v); } catch (e) { /* ignore */ }
+      // An edit was removed (reset / undo). If the Simple tab has just written this property,
+      // its value stands; otherwise back to the file's value.
+      if (JSON.stringify(get(kind, prop)) === w[key]) {
+        const f = fileLayer(id);
+        const v = f && f[kind] ? f[kind][prop] : undefined;
+        try { kind === "paint" ? map.setPaintProperty(id, prop, v) : map.setLayoutProperty(id, prop, v); } catch (e) { /* ignore */ }
+      }
+      delete w[key];
     }
     for (const [key, v] of Object.entries(now)) {
       const [kind, prop] = key.split(":");
-      try { kind === "paint" ? map.setPaintProperty(id, prop, resolve(v)) : map.setLayoutProperty(id, prop, resolve(v)); }
+      try { kind === "paint" ? map.setPaintProperty(id, prop, resolve(v)) : map.setLayoutProperty(id, prop, resolve(v)); w[key] = JSON.stringify(get(kind, prop)); }
       catch (e) { console.warn("pro", id, prop, e.message); }
     }
     applied[id] = new Set(Object.keys(now));
@@ -84,6 +91,65 @@ function apply(map, settings) {
 }
 
 // ---------- Controls ----------
+// The spec's "requires": e.g. icon-color needs icon-image. Returns the unmet requirements as text.
+function unmet(id, def) {
+  const map = M().map;
+  const val = (p) => {
+    const own = Object.entries(X().props[id] || {}).find(([k]) => k.endsWith(`:${p}`));
+    if (own) return own[1];
+    try { return map.getLayoutProperty(id, p) ?? map.getPaintProperty(id, p); } catch (e) { return undefined; }
+  };
+  const specOf = (p) => { for (const [k, v] of Object.entries(spec)) if (/^(layout|paint)_/.test(k) && v[p]) return v[p]; return {}; };
+  const out = [];
+  for (const r of def.requires || []) {
+    if (typeof r === "string") { if (val(r) === undefined) out.push(`needs ${r}`); continue; }
+    if (r.source) {
+      const src = map.getStyle().sources[(map.getLayer(id) || {}).source] || {};
+      if (src.type !== r.source || (r.has && Object.keys(r.has).some((k) => !src[k])))
+        out.push(`needs a ${r.source} source${r.has ? " with " + Object.keys(r.has).join(", ") : ""} (this map's data has none)`);
+      continue;
+    }
+    for (const [p, want] of Object.entries(r)) {
+      if (p === "!") { if (val(want) !== undefined) out.push(`only without ${want}`); continue; }
+      const v = val(p) ?? specOf(p).default;
+      const ok = Array.isArray(want) ? want.includes(v) : v === want;
+      if (!ok && !Array.isArray(v)) out.push(`needs ${p} ${Array.isArray(want) ? want.join(" / ") : want}`);
+    }
+  }
+  return out;
+}
+// The value of a zoom curve (["interpolate", linear | exponential, ["zoom"], …]) at zoom z.
+function curveAt(v, z) {
+  const st = []; for (let i = 3; i < v.length; i += 2) st.push([v[i], v[i + 1]]);
+  if (z <= st[0][0]) return st[0][1];
+  for (let i = 0; i < st.length - 1; i++) {
+    const [z0, a] = st[i], [z1, b] = st[i + 1];
+    if (z > z1) continue;
+    if (typeof a !== "number" || typeof b !== "number") return z - z0 < z1 - z ? a : b;
+    const B = v[1][0] === "exponential" ? v[1][1] : 1;
+    const t = B === 1 ? (z - z0) / (z1 - z0) : (Math.pow(B, z - z0) - 1) / (Math.pow(B, z1 - z0) - 1);
+    return +(a + (b - a) * t).toFixed(4);
+  }
+  return st[st.length - 1][1];
+}
+const isCurve = (v) => Array.isArray(v) && v[0] === "interpolate" && JSON.stringify(v[2]) === '["zoom"]';
+// Keyframes that follow a style's zoom curve, so turning on per zoom keeps its shape:
+// numbers sampled at every whole zoom (and the stops), colours at the stops.
+function curveKeys(v) {
+  const stops = []; for (let i = 3; i < v.length; i += 2) stops.push(v[i]);
+  const numeric = typeof v[4] === "number";
+  const zs = new Set(numeric ? [...stops, ...Array.from({ length: 23 }, (_, i) => i)] : stops);
+  return [...zs].filter((z) => z >= 0 && z <= 22).sort((a, b) => a - b).map((z) => [z, curveAt(v, z)]);
+}
+// Per-zoom mode on a curve: keep the curve, pin it one zoom below and above, then the edit at z.
+function curveEdit(v, z, value) {
+  const r1 = (x) => Math.round(x * 10) / 10;
+  const lo = r1(z - 1), hi = r1(z + 1);
+  const k = curveKeys(v).filter(([kz]) => kz <= lo || kz >= hi);
+  for (const e of [lo, hi]) if (e >= 0 && e <= 22 && !k.some(([kz]) => kz === e)) k.push([e, curveAt(v, e)]);
+  k.push([z, value]);
+  return { k: k.sort((a, b) => a[0] - b[0]), m: "s" };
+}
 function controlFor(id, kind, prop, def) {
   const m = M();
   const key = `${kind}:${prop}`;
@@ -96,26 +162,37 @@ function controlFor(id, kind, prop, def) {
   reset.title = "Reset to the style's value"; reset.setAttribute("aria-label", `${prop}: reset`);
   head.append(name);
   const help = document.createElement("p"); help.className = "phelp"; help.textContent = firstSentence(def.doc);
+  const need = unmet(id, def);
+  if (need.length) {
+    // It works in MapLibre, but not on this layer as it is: say so instead of a silent control.
+    row.classList.add("pinactive");
+    const n = document.createElement("span"); n.className = "pneed"; n.textContent = `No effect here: ${need.join(", ")}`;
+    head.append(n);
+    row.dataset.search += " no effect";
+  }
   const box = document.createElement("div"); box.className = "pctl";
   const map = m.map;
   const current = () => {
     const own = (X().props[id] || {})[key];
     if (own !== undefined) return own;
-    try { return kind === "paint" ? map.getPaintProperty(id, prop) : map.getLayoutProperty(id, prop); } catch (e) { return undefined; }
+    try {
+      const v = kind === "paint" ? map.getPaintProperty(id, prop) : map.getLayoutProperty(id, prop);
+      // MapLibre draws a fill's outline in fill-color when it has none.
+      if (v === undefined && prop === "fill-outline-color") return map.getPaintProperty(id, "fill-color");
+      return v;
+    } catch (e) { return undefined; }
   };
   const store = (v) => { props(id)[key] = v; m.changed(); };
   const zoomable = def.expression && def.expression.interpolated && (def.expression.parameters || []).includes("zoom")
     && (def.type === "number" || def.type === "color");
   const valueAt = (v) => {
     if (m.isKf(v)) return m.at(v, m.zNow());
-    if (Array.isArray(v) && v[0] === "interpolate" && JSON.stringify(v[2]) === '["zoom"]') {
-      // A zoom curve: show its value at this zoom.
-      const z = m.zNow(); let out = v[4];
-      for (let i = 3; i < v.length; i += 2) if (z >= v[i]) out = v[i + 1];
-      return out;
-    }
+    if (Array.isArray(v) && v[0] === "interpolate" && JSON.stringify(v[2]) === '["zoom"]') return curveAt(v, m.zNow());
     return Array.isArray(v) || (v && typeof v === "object") ? undefined : v;
   };
+  // The value the control shows (for a property with no value and no default, e.g. fill-outline-color).
+  let shownBefore;
+  const shown = () => { const e = box.querySelector('input[type="color"], input[type="range"]'); return e ? (e.type === "range" ? +e.value : e.value.toUpperCase()) : undefined; };
   const exprNote = document.createElement("span"); exprNote.className = "pexpr";
   const setNote = () => {
     const v = current();
@@ -123,10 +200,17 @@ function controlFor(id, kind, prop, def) {
     exprNote.textContent = isExpr ? "expression" : (m.isKf(v) ? `per zoom (${v.k.length})` : "");
     exprNote.title = isExpr ? JSON.stringify(v) : "";
   };
-  let input;
+  let input, colourMore = null;
   let write = (value) => {
     const v = (X().props[id] || {})[key];
-    if (zoomable && m.isKf(v)) { store(m.withKey(v, m.zNow(), value)); m.setActive(me); } else store(value);
+    if (zoomable && (m.isKf(v) || m.zoomMode)) {
+      // Per-zoom mode seeds the value shown now one zoom below and above (or keeps the style's curve).
+      const cur = current();
+      if (!m.isKf(v) && isCurve(cur)) store(curveEdit(cur, m.zNow(), value));
+      else store(m.zoomWrite(v, value, m.isKf(v) ? undefined : valueAt(cur) ?? def.default ?? shownBefore));
+      m.setActive(me);
+      if (!m.isKf(v)) row.sync();
+    } else { store(value); if (!zoomable) m.flatNote(); }
   };
   const me = { label: `${id} · ${prop}`, get: () => (X().props[id] || {})[key], set: (v) => { props(id)[key] = v; } };
   if (def.type === "color") {
@@ -138,6 +222,7 @@ function controlFor(id, kind, prop, def) {
       const t = document.createElement("canvas").getContext("2d"); t.fillStyle = c; return /^#/.test(t.fillStyle) ? t.fillStyle : "#000000";
     };
     input.addEventListener("input", () => write(input.value.toUpperCase()));
+    colourMore = window.MoveraColours.colourButton(input, `${id} · ${prop}`, row);
     row.sync = () => { const v = valueAt(current()); input.value = toHex(v ?? def.default); setNote(); };
   } else if (def.type === "number") {
     const min = def.minimum ?? (def.units === "degrees" ? -180 : 0);
@@ -149,17 +234,18 @@ function controlFor(id, kind, prop, def) {
     if (def.minimum != null) num.min = def.minimum; if (def.maximum != null) num.max = def.maximum;
     range.addEventListener("input", () => { num.value = range.value; write(+range.value); });
     num.addEventListener("change", () => { if (num.value !== "") { range.value = num.value; write(+num.value); } });
-    input = document.createElement("span"); input.className = "pnums"; input.append(range, num);
+    input = document.createElement("span"); input.className = "pnums";
+    input.append(window.MoveraControls.stepper(range, { label: prop }), num);
     range.setAttribute("aria-label", prop); num.setAttribute("aria-label", `${prop} (exact)`);
     row.sync = () => { const v = valueAt(current()); const x = v ?? def.default ?? 0; range.value = x; num.value = +(+x).toFixed(3); setNote(); };
   } else if (def.type === "enum") {
     input = document.createElement("select");
     for (const [v, info] of Object.entries(def.values)) { const o = document.createElement("option"); o.value = v; o.textContent = v; o.title = firstSentence(info.doc); input.append(o); }
-    input.addEventListener("change", () => store(input.value));
+    input.addEventListener("change", () => { store(input.value); m.flatNote(); });
     row.sync = () => { const v = current(); input.value = typeof v === "string" ? v : def.default ?? ""; setNote(); };
   } else if (def.type === "boolean") {
     input = document.createElement("input"); input.type = "checkbox";
-    input.addEventListener("change", () => store(input.checked));
+    input.addEventListener("change", () => { store(input.checked); m.flatNote(); });
     row.sync = () => { const v = current(); input.checked = typeof v === "boolean" ? v : !!def.default; setNote(); };
   } else if (prop === "text-font") {
     input = document.createElement("select");
@@ -175,12 +261,13 @@ function controlFor(id, kind, prop, def) {
     input.addEventListener("change", () => {
       const t = input.value.trim();
       if (!t) return;
-      try { store(/^[[{"\d-]/.test(t) ? JSON.parse(t) : t); input.classList.remove("bad"); }
+      try { store(/^[[{"\d-]/.test(t) ? JSON.parse(t) : t); input.classList.remove("bad"); m.flatNote(); }
       catch (e) { input.classList.add("bad"); M().say(`${prop}: not valid JSON`); }
     });
     row.sync = () => { const v = current(); input.value = v === undefined ? "" : (typeof v === "string" ? v : JSON.stringify(v)); setNote(); };
   }
   box.append(input);
+  if (colourMore) box.append(colourMore);
   if (zoomable) {
     const z = document.createElement("button"); z.type = "button"; z.className = "zbtn"; z.textContent = "Z";
     z.title = "Per zoom"; z.setAttribute("aria-label", `${prop}: per zoom`);
@@ -189,7 +276,8 @@ function controlFor(id, kind, prop, def) {
     z.addEventListener("click", () => {
       const v = (X().props[id] || {})[key];
       if (m.isKf(v)) props(id)[key] = m.at(v, m.zNow());
-      else props(id)[key] = m.withKey(undefined, m.zNow(), valueAt(current()) ?? def.default);
+      else if (isCurve(current())) props(id)[key] = { k: curveKeys(current()), m: "s" }; // keeps the style's curve
+      else props(id)[key] = m.withKey(undefined, m.zNow(), valueAt(current()) ?? def.default ?? shown());
       m.changed(); refreshRow(); m.setActive(m.isKf(props(id)[key]) ? me : null);
     });
     mode.addEventListener("change", () => { const v = props(id)[key]; if (m.isKf(v)) { props(id)[key] = { ...v, m: mode.value }; m.changed(); } });
@@ -203,6 +291,7 @@ function controlFor(id, kind, prop, def) {
   reset.addEventListener("click", () => { const p = X().props[id]; if (p) delete p[key]; m.changed(); row.sync(); });
   box.append(reset);
   row.append(head, help, box);
+  { const s0 = row.sync; row.sync = () => { s0(); shownBefore = shown(); }; }
   row.sync();
   return row;
 }
@@ -519,7 +608,7 @@ function openFeature(f) {
 }
 function closeChooser() { const c = document.getElementById("inspectPick"); if (c) c.hidden = true; }
 function onTap(e) {
-  if (!inspecting) return;
+  if (!inspecting || (window.MoveraColours && window.MoveraColours.picking)) return;
   const map = M().map;
   const pad = 8;
   const hits = map.queryRenderedFeatures([[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]])

@@ -386,8 +386,9 @@ function applyTo(map, s) {
       const dash = o.dash ? DASHES[o.dash] : (l.id === "road_tunnel" ? (g.tunnelDash ? [2, 1.5] : [1, 0]) : b.dash);
       if (dash) map.setPaintProperty(l.id, "line-dasharray", dash);
       else if (o.dash === undefined && b.dash === undefined) map.setPaintProperty(l.id, "line-dasharray", undefined);
+      // Every optional edit also writes the file's value when it is not set, so undo / reset take it back.
       if (o.blur != null) map.setPaintProperty(l.id, "line-blur", num(o.blur));
-      else if (!(l.paint && l.paint["line-blur"] != null)) map.setPaintProperty(l.id, "line-blur", 0);
+      else map.setPaintProperty(l.id, "line-blur", (l.paint && l.paint["line-blur"]) ?? 0);
     }
     // Visibility (some layers start hidden) and zoom range.
     let visible = o.v ?? b.visible;
@@ -408,10 +409,13 @@ function applyTo(map, s) {
       // Case: the layer's own choice; else "uppercase for areas"; else as designed.
       map.setLayoutProperty(l.id, "text-transform",
         o.tt || (meta["movera:area"] && g.upper ? "uppercase" : b.transform));
-      if (o.mw != null) map.setLayoutProperty(l.id, "text-max-width", num(o.mw));
+      map.setLayoutProperty(l.id, "text-max-width", o.mw != null ? num(o.mw) : (l.layout && l.layout["text-max-width"]));
       if (o.pl && !meta["movera:keepText"]) {
         map.setLayoutProperty(l.id, "symbol-placement", o.pl);
         map.setLayoutProperty(l.id, "text-rotation-alignment", o.pl === "line" ? "map" : "viewport");
+      } else {
+        map.setLayoutProperty(l.id, "symbol-placement", l.layout && l.layout["symbol-placement"]);
+        map.setLayoutProperty(l.id, "text-rotation-alignment", l.layout && l.layout["text-rotation-alignment"]);
       }
       const pad = g.density < 0 ? 2 + -g.density * 6 : Math.max(0, 2 - g.density);
       map.setLayoutProperty(l.id, "text-padding", pad);
@@ -419,8 +423,8 @@ function applyTo(map, s) {
         map.setFilter(l.id, ["all", b.filter, ["<=", ["coalesce", ["get", "rank"], 99], RANK_LIMIT[String(g.density)]]]);
       }
     }
-    if (b.icon != null && o.is != null) {
-      map.setLayoutProperty(l.id, "icon-size", zoomExpr([o.is], (z) => +(b.icon * at(o.is, z)).toFixed(3)));
+    if (b.icon != null) {
+      map.setLayoutProperty(l.id, "icon-size", o.is != null ? zoomExpr([o.is], (z) => +(b.icon * at(o.is, z)).toFixed(3)) : l.layout["icon-size"]);
     }
   }
   // 3D buildings: height scale, minimum height, base offset, landmarks.
@@ -570,6 +574,10 @@ function restore(i) {
   hi = i;
   settings = { ...JSON.parse(history[hi]), saved: settings.saved };
   applyAll(); syncAll(); updateUndo();
+  // Undo / redo of the tilt or turn sliders moves the camera back too.
+  const g = settings.g;
+  if (map && (Math.round(map.getPitch()) !== (g.pitch || 0) || Math.round(map.getBearing()) !== (g.bearing || 0)))
+    map.easeTo({ pitch: g.pitch || 0, bearing: g.bearing || 0, duration: 300 });
 }
 function updateUndo() {
   document.getElementById("undo").disabled = hi <= 0;
@@ -620,10 +628,32 @@ function zoomControls(label, get, set, refresh) {
   });
   return { btn, mode, me };
 }
+// Per-zoom mode ("Save at this zoom"): every edit of a per-zoom setting becomes a keyframe here.
+let zoomMode = false;
+// A setting that had one value keeps it one zoom below and above, so the edit shows at this zoom only.
+function zoomWrite(cur, value, old) {
+  const z = zNow();
+  if (isKf(cur)) return withKey(cur, z, value);
+  if (old === undefined || old === null || typeof old === "object") return withKey(undefined, z, value);
+  const k = [];
+  if (z - 1 >= 0) k.push([Math.round((z - 1) * 10) / 10, old]);
+  k.push([z, value]);
+  if (z + 1 <= 22) k.push([Math.round((z + 1) * 10) / 10, old]);
+  return { k, m: "s" };
+}
+function flatNote() { if (zoomMode) say("This setting can't change per zoom, so it changed at every zoom."); }
 function write(get, set, value, me) {
   const v = get();
-  if (isKf(v)) { set(withKey(v, zNow(), value)); active = me; drawZoomBar(); }
-  else set(value);
+  if (isKf(v) || (zoomMode && me)) { set(zoomWrite(v, value, v)); active = me; drawZoomBar(); if (!isKf(v)) syncAll(); }
+  else { set(value); flatNote(); }
+}
+function setZoomMode(on) {
+  zoomMode = on;
+  document.body.classList.toggle("zoommode", on);
+  const b = document.getElementById("zoomMode");
+  if (b) { b.setAttribute("aria-pressed", String(on)); b.textContent = `Save at this zoom: ${on ? "ON" : "OFF"}`; }
+  drawZoomBar();
+  say(on ? "Per-zoom mode: every edit is saved at this zoom only. Zoom elsewhere to edit another zoom." : "");
 }
 function colour(label, get, set, opts = {}) {
   const i = document.createElement("input"); i.type = "color";
@@ -632,18 +662,25 @@ function colour(label, get, set, opts = {}) {
   i.addEventListener("focus", () => { if (z && isKf(get())) { active = z.me; drawZoomBar(); } });
   syncs.push(() => { const v = at(get(), zNow()); if (v && i.value.toUpperCase() !== v.toUpperCase()) i.value = v; });
   const r = row(label, i);
+  r.append(window.MoveraColours.colourButton(i, label, r));
   if (z) r.append(z.mode, z.btn);
   return r;
 }
 function range(label, min, max, step, get, set, fmt = (v) => `×${(+v).toFixed(2)}`, opts = {}) {
   const i = document.createElement("input"); i.type = "range"; i.min = min; i.max = max; i.step = step;
+  i.setAttribute("aria-label", label);
   const out = document.createElement("output");
   const z = opts.zoom === false ? null : zoomControls(label, get, set);
   i.addEventListener("input", () => { write(get, set, +i.value, z && z.me); out.value = fmt(+i.value); changed(); });
   i.addEventListener("focus", () => { if (z && isKf(get())) { active = z.me; drawZoomBar(); } });
-  syncs.push(() => { const v = at(get(), zNow()); i.value = v; out.value = fmt(v); });
-  const r = row(label, i, out);
+  const C = window.MoveraControls;
+  const exact = C.exactBox(i, label);
+  syncs.push(() => { const v = at(get(), zNow()); i.value = v; out.value = fmt(v); exact.sync(); exact.title = fmt(v); });
+  // Two lines: label, value and Z on top; − slider + below (room for 44 px buttons on a phone).
+  const r = row(label, exact, out);
+  r.classList.add("rng");
   if (z) r.append(z.mode, z.btn);
+  r.append(C.stepper(i, { fine: opts.fine, label }));
   return r;
 }
 
@@ -653,8 +690,11 @@ function drawZoomBar() {
   if (!bar || !map) return;
   const z = map.getZoom();
   bar.value = z.toFixed(1);
+  const ze = document.getElementById("zoomExact"); if (ze && ze.sync) ze.sync();
   document.getElementById("zoomBig").textContent = `zoom ${z.toFixed(1)}`;
   document.getElementById("zoomNow").textContent = z.toFixed(1);
+  const zb = document.getElementById("zoomBanner");
+  if (zb) zb.textContent = `Editing zoom ${z.toFixed(1)} only`;
   const dots = document.getElementById("zoomdots");
   dots.innerHTML = "";
   const del = document.getElementById("zoomdel");
@@ -702,14 +742,14 @@ function copyZoom(to) {
 }
 function toggle(label, get, set) {
   const i = document.createElement("input"); i.type = "checkbox";
-  i.addEventListener("change", () => { set(i.checked); changed(); });
+  i.addEventListener("change", () => { set(i.checked); flatNote(); changed(); });
   syncs.push(() => { i.checked = !!get(); });
   return row(label, i);
 }
 function choose(label, options, get, set) {
   const i = document.createElement("select");
   for (const [v, t] of options) { const o = document.createElement("option"); o.value = v; o.textContent = t; i.append(o); }
-  i.addEventListener("change", () => { set(i.value); changed(); });
+  i.addEventListener("change", () => { set(i.value); flatNote(); changed(); });
   syncs.push(() => { i.value = get(); });
   return row(label, i);
 }
@@ -1120,14 +1160,19 @@ async function start() {
   map.on("zoomend", () => { syncAll(); });
   map.on("moveend", () => {
     capZoom();
-    settings.g.pitch = Math.round(map.getPitch()); settings.g.bearing = Math.round(map.getBearing());
+    const pitch = Math.round(map.getPitch()), bearing = Math.round(map.getBearing());
+    if (pitch === settings.g.pitch && bearing === settings.g.bearing) return; // set by an edit (recorded)
+    // Moved by hand: not an edit, so every undo step takes the new camera (undo / redo won't jump back).
+    settings.g.pitch = pitch; settings.g.bearing = bearing;
+    history = history.map((e) => { const h = JSON.parse(e); h.g = { ...h.g, pitch, bearing }; return JSON.stringify(h); });
   });
   window.map = map;
   // For pro.js (the Pro tab).
   window.__movera = {
     get map() { return map; }, get settings() { return settings; }, get fileStyle() { return fileStyle; },
     changed, syncAll, at, isKf, withKey, kfZooms, zoomExpr, zNow, FONTS, MAX_INSIDE,
-    setActive(me) { active = me; drawZoomBar(); }, say,
+    setActive(me) { active = me; drawZoomBar(); }, say, zoomWrite, flatNote,
+    get zoomMode() { return zoomMode; }, setZoomMode, link,
   };
 
   document.getElementById("variants").onclick = (e) => {
@@ -1170,6 +1215,15 @@ async function start() {
   document.getElementById("compareBtn").onclick = () => setCompare(!compare);
   const zr = document.getElementById("zoomrange");
   zr.addEventListener("input", () => { map.setMaxZoom(MAX_INSIDE); map.jumpTo({ zoom: +zr.value }); });
+  {
+    const C = window.MoveraControls;
+    const [minus, plus] = C.buttons(zr, 0.5, "Map zoom");
+    const exact = C.exactBox(zr, "Map zoom"); exact.id = "zoomExact";
+    const track = zr.closest(".ztrack");
+    track.before(minus); track.after(plus, exact);
+    exact.sync();
+  }
+  document.getElementById("zoomMode").onclick = () => setZoomMode(!zoomMode);
   document.getElementById("zoomcopy").onclick = () => {
     const to = +document.getElementById("zoomto").value;
     if (Number.isFinite(to) && to >= 0 && to <= 22) copyZoom(Math.round(to * 10) / 10);

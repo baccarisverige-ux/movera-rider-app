@@ -94,10 +94,34 @@ Terrain exaggeration and field of view are not zoom expressions in MapLibre, so 
 5. **Copy zoom X to zoom Y:** every per-zoom setting gets a keyframe at zoom Y with its value at the current zoom.
 6. **Z again:** turns per zoom off and keeps the value at the current zoom.
 
+7. **Save at this zoom (per-zoom mode).** The big switch at the top of the editor. When it is ON, an orange banner says "Editing zoom 14.0 only" and **every** edit becomes a keyframe at the zoom you see now, in Simple and Pro alike, with no need to tap Z.
+   - A setting that had one value keeps it one zoom below and above, so the edit shows at this zoom only. Zoom elsewhere and edit again to shape it further.
+   - In Pro, a property that already changes with zoom in the style keeps its curve; only this zoom changes.
+   - Settings that cannot change per zoom (switches, lists, text and JSON properties) change at every zoom, and the editor says so.
+   - Undo works as usual. OFF: edits apply at every zoom, as before.
+
 On the map, each per-zoom setting becomes a MapLibre zoom expression (`interpolate` for smooth, `step` for steps). Widths and sizes keep the shape of their own zoom curve. **Export style JSON** keeps these expressions, and the link carries the keyframes.
 
+### Colour tools
+
+Every colour (Simple and Pro) has a **⋯** button next to it. It opens, under that row:
+- **Hex box:** type `#RRGGBB`, `#RGB`, `rgb(…)`, `rgba(…)` or a colour name. Transparency in `rgba` is left out; use the opacity setting.
+- **Copy / Paste:** an in-page clipboard, so it works without the browser's clipboard permission. Copy also puts the hex on the system clipboard when the browser allows it; Paste falls back to the system clipboard when nothing was copied here.
+- **Pick from map:** the next tap on the map takes the colour of that pixel (Esc cancels). On a phone the editor folds away for the tap and opens again.
+- **Recent:** the last 10 colours used.
+- **My palette:** "+ Save" keeps the current colour, × removes one. Saved in this browser (up to 24) and shown in every colour's tools.
+
+Every change goes through the setting's own control, so undo, per zoom and the link work as usual.
+
+### Fine steps
+
+Every slider (Simple, Pro, the zoom bar, 3D, light and camera) has **−** and **+** on its sides and an **exact value box**.
+- Each tap moves one fine step: the slider's own step (e.g. 0.05 for sizes and widths, 0.01 for opacities, 1° for angles); the zoom bar moves 0.5 zoom.
+- Press and hold repeats.
+- On a phone the buttons are 44 px; sliders are 36 px tall to touch, switches 26 px (their label toggles them too).
+
 Buttons:
-- **↶ / ↷ (Ctrl+Z / Ctrl+Shift+Z):** undo and redo.
+- **↶ / ↷ (Ctrl+Z / Ctrl+Shift+Z):** undo and redo. Undo of tilt and rotation moves the camera back; moving the map by hand is not an undo step.
 - **Save as E / Save as F:** keeps the current design as preset E or F. Its button appears in the top bar, and it is carried in the link.
 - **Compare:** a split view, your design on the left and the preset it started from (unedited) on the right. Drag the blue handle, or use the arrow keys on it.
 - **Copy link:** the whole design is in the link's `#` part: preset, every edit, saved E/F, language and map position. It is compressed, so a link stays short. Nothing is stored in the browser; open the link to get the same design back.
@@ -157,7 +181,7 @@ With the editor open, press **Tap to inspect** (top bar), then tap anything on t
 
 ## Files
 
-- `index.html` (page and look), `editor.js` (map, Simple tab) and `pro.js` (Pro tab): the live page, using MapLibre GL JS 5.24.0 (sky, terrain), pinned from unpkg.
+- `index.html` (page and look), `editor.js` (map, Simple tab), `pro.js` (Pro tab), `controls.js` (the −/+ steppers and exact value boxes) and `colours.js` (the colour tools): the live page, using MapLibre GL JS 5.24.0 (sky, terrain), pinned from unpkg.
   - URL parameters: `?variant=A|B|C|D&lang=en|sv|fr&view=stockholm|paris|world&shot=1` (`shot=1` hides the buttons and the editor).
 - `movera-style.json`: our own style for the whole globe (64 layers, plus two elevation sources), in preset B's colours.
   - The E-road shield image is drawn by the page in each preset's colour (in Maputnik the road number shows without its box).
@@ -179,6 +203,8 @@ With the editor open, press **Tap to inspect** (top bar), then tap anything on t
     - `editor_phone_402x874.png`: the editor searching "light".
     - `editor_pro_1280x900.png` and `editor_pro_phone_402x874.png`: the Pro tab. The motorway is recoloured, a circle layer from `poi` is added and filtered to ferry terminals, and the phone shot searches "halo" on Cities.
     - `editor_inspect_choose_1280x860.png`, `editor_inspect_open_1280x860.png` and the `_phone_402x874` pair: tap to inspect on the name "Klaratunneln". First the "What did you tap?" list, then Pro on "Street names (main roads)" with the tapped-feature card and the street glowing orange.
+    - `editor_zoom_mode_1280x860.png`: "Save at this zoom" ON at zoom 14; "+" on the motorway width made three keyframes (13, 14, 15). Every slider has − / + and an exact box.
+    - `editor_colours_1280x860.png` and `editor_colours_phone_402x874.png`: the colour tools of "Rivers and streams" (hex box, copy / paste, pick from map, recent colours, my palette).
     - `editor_per_zoom_1280x860.png`: per zoom. Water has a test keyframe (red, then blue from zoom 16), and the zoom bar shows the motorway width's keyframes.
   - Made with `node design/map-style/make_shots.cjs`. Where unpkg is not reachable, set `MAPLIBRE_DIR` to an unpacked `maplibre-gl@5.24.0` package.
 

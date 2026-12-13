@@ -135,6 +135,56 @@
   #editor select.zmode { flex: none; max-width: 84px; padding: 4px; font-size: 12px; }
   #editor .row input[type="range"] { width: 96px; }
   @media (max-width: 759px) { .zticks { display: none; } #zoomBig { top: 118px; font-size: 20px; } }
+  /* Fine steps: − slider + on every slider */
+  #editor .stepper { display: flex; align-items: center; gap: 6px; flex-basis: 100%; }
+  #editor .stepper input[type="range"] { flex: 1; width: auto; min-width: 0; }
+  #editor button.stp { flex: none; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--field); color: var(--ink); font: inherit; font-size: 20px; font-weight: 700; line-height: 1;
+    padding: 0; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  #editor button.stp:active { background: var(--soft); }
+  #editor .row.rng { flex-wrap: wrap; row-gap: 2px; column-gap: 6px; padding-bottom: 6px; }
+  #editor .row.rng output { display: none; }
+  #editor input.exact { width: 64px; flex: none; }
+  .zline { display: flex; align-items: center; gap: 6px; }
+  .zline .ztrack { flex: 1; min-width: 0; }
+  #editor .zline input.exact { width: 58px; }
+  /* Colour tools (⋯ next to every colour) */
+  #editor button.cmore { flex: none; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--field); color: var(--ink); font-weight: 800; padding: 0; cursor: pointer; }
+  #editor button.cmore[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .ctools { margin: 2px 14px 8px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft);
+    display: grid; gap: 6px; }
+  .ctools .crow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  #editor .ctools input.chex { width: 9.5em; font: 13px ui-monospace, Menlo, monospace; color: var(--ink); background: var(--field);
+    border: 1px solid var(--line); border-radius: 8px; padding: 6px; min-height: 30px; box-sizing: border-box; }
+  #editor .ctools input.chex.bad { border-color: #E0444E; }
+  #editor button.cbtn { border: 1px solid var(--line); background: var(--field); color: var(--ink); font: inherit; font-size: 13px;
+    font-weight: 600; padding: 4px 10px; min-height: 30px; border-radius: 8px; cursor: pointer; }
+  #editor button.csw { width: 26px; height: 26px; border-radius: 6px; border: 1px solid rgba(0,0,0,.25); padding: 0; cursor: pointer; }
+  .ctools .cpal { position: relative; display: inline-flex; }
+  #editor button.cdel { position: absolute; right: -6px; top: -6px; width: 16px; height: 16px; border-radius: 50%; border: 0;
+    background: var(--ink); color: var(--panel); font-size: 11px; line-height: 16px; padding: 0; cursor: pointer; }
+  .ctools .clbl { font-size: 12px; color: var(--muted); min-width: 5.5em; }
+  .ctools .cnone { font-size: 12px; color: var(--muted); }
+  body.picking #map .maplibregl-canvas { cursor: crosshair; }
+  /* Per-zoom mode */
+  .zmodeline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  #editor #zoomMode { font-weight: 800; min-height: 34px; padding: 4px 10px; }
+  #editor #zoomMode[aria-pressed="true"] { background: #FF9500; border-color: #FF9500; color: #fff; }
+  #zoomBanner { display: none; }
+  body.zoommode #zoomBanner { display: block; flex: 1; background: #FF9500; color: #fff; font-weight: 800;
+    border-radius: 10px; padding: 6px 10px; text-align: center; font-size: 13px; }
+  body.zoommode #editor { box-shadow: 0 0 0 3px #FF9500, 0 6px 24px rgba(0,0,0,.18); }
+  @media (max-width: 759px) {
+    #editor button.stp { width: 44px; height: 44px; }
+    #editor button.cmore { width: 36px; height: 36px; }
+    #editor button.cbtn { min-height: 40px; }
+    #editor button.csw { width: 34px; height: 34px; }
+    #editor button.cdel { width: 22px; height: 22px; line-height: 22px; }
+    /* Bigger touch targets: sliders 36 px tall, switches 26 px (their label toggles them too). */
+    #editor input[type="range"] { height: 36px; }
+    #editor input[type="checkbox"] { width: 26px; height: 26px; }
+  }
   /* Simple / Pro */
   .tabs { display: flex; gap: 4px; background: var(--soft); border-radius: 10px; padding: 3px; }
   .tabs button { flex: 1; border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 700;
@@ -159,13 +209,16 @@
   .phead code { font-weight: 700; }
   .phelp { margin: 2px 0 4px; color: var(--muted); font-size: 12px; }
   .pctl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .pnums { display: inline-flex; gap: 6px; align-items: center; }
+  .pnums { display: flex; gap: 6px; align-items: center; flex: 1 1 100%; min-width: 0; }
+  #editor .pnums .stepper { flex: 1 1 auto; min-width: 0; }
   .pnum { width: 70px; font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; }
   .pjson, .pjsonarea { flex: 1; min-width: 160px; font: 12px ui-monospace, Menlo, monospace; color: var(--ink);
     background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 6px; box-sizing: border-box; }
   .pjsonarea { width: calc(100% - 28px); margin: 6px 14px; display: block; }
   .pjson.bad { border-color: #E0444E; }
   .pexpr { font-size: 11px; color: #FF9500; font-weight: 700; }
+  .pneed { font-size: 11px; color: var(--muted); font-weight: 600; margin-left: 6px; }
+  .prow.pinactive .pctl, .prow.pinactive .phead code { opacity: .55; }
   .pvalues { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 4px 14px; max-height: 180px; overflow: auto; }
   .pval { font-size: 12px; display: inline-flex; align-items: center; gap: 4px; }
   /* Tap to inspect */
@@ -222,10 +275,16 @@
       <button type="button" role="tab" id="tabPro" aria-selected="false">Pro (every property)</button>
     </div>
     <input id="search" type="search" placeholder="Search settings (e.g. water, motorway, size)" aria-label="Search settings">
+    <div class="zmodeline">
+      <button class="btn" id="zoomMode" type="button" aria-pressed="false" title="When ON, every edit is saved for the zoom you see now only">Save at this zoom: OFF</button>
+      <span id="zoomBanner" aria-live="polite"></span>
+    </div>
     <div class="zoombar">
+      <div class="zline">
       <div class="ztrack">
         <input id="zoomrange" type="range" min="0" max="19" step="0.1" aria-label="Map zoom">
         <div id="zoomdots"></div>
+      </div>
       </div>
       <div class="zticks" aria-hidden="true"><span>0</span><span>5</span><span>10</span><span>15</span><span>19</span></div>
       <p class="hint" id="zoomwhat"></p>
@@ -272,6 +331,8 @@
     · terrain <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen Terrarium (AWS Open Data)</a>
   </div>
 </div>
+<script src="controls.js"></script>
+<script src="colours.js"></script>
 <script src="editor.js"></script>
 <script src="pro.js"></script>
 </body>
