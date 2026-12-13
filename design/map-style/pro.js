@@ -42,7 +42,11 @@ function apply(map, settings) {
   const x = settings.X || {};
   const added = x.added || [];
   // Added layers: present exactly when in settings.X.added.
-  for (const def of added) if (!map.getLayer(def.id)) { try { map.addLayer(clone(def)); } catch (e) { console.warn(e); } }
+  // An added layer may name the layer it goes under ("movera:before", e.g. lane lines under the labels).
+  for (const def of added) if (!map.getLayer(def.id)) {
+    const before = def.metadata && def.metadata["movera:before"];
+    try { map.addLayer(clone(def), before && map.getLayer(before) ? before : undefined); } catch (e) { console.warn(e); }
+  }
   for (const l of map.getStyle().layers) {
     if (l.metadata && l.metadata["movera:added"] && !added.some((d) => d.id === l.id)) map.removeLayer(l.id);
   }
@@ -394,12 +398,13 @@ function sourceFields(sourceLayer) {
   return found ? Object.keys(found.fields || {}) : ["class", "subclass"];
 }
 
-function select(id) { selected = id; render(); }
+function select(id) { selected = id; combo = null; render(); }
 
 function render() {
   const pane = document.getElementById("proLayer");
   renderLayers();
   pane.innerHTML = "";
+  if (combo && renderCombo(pane)) return;
   const map = M().map;
   const l = selected && map.getStyle().layers.find((x) => x.id === selected);
   if (!l) { pane.innerHTML = '<p class="hint">Choose a layer above (top of the map first).</p>'; return; }
@@ -606,6 +611,157 @@ function openFeature(f) {
   };
   spec ? go() : open().then(go);
 }
+// ---------- All in one: every layer that draws what was tapped ----------
+// Owner 2026-12-13: a tap opens ONE panel with every layer that draws that thing or belongs to
+// it (a motorway: its line, outline, tunnel / bridge, lane lines, names, shields, arrows), not a
+// choice of one layer. The old chooser stays behind this flag.
+const INSPECT_ALL_IN_ONE = true;
+let combo = null;              // {ids: [...], f: tapped feature, also: [other tapped features]}
+// Data layers whose features belong together (a road and its name / number).
+const COMPANION = { transportation: ["transportation_name"], transportation_name: ["transportation"], water: ["water_name"], water_name: ["water"] };
+// The properties shown first in each section (the rest under "Show all properties").
+const KEY_PROPS = {
+  line: ["line-color", "line-width", "line-opacity", "line-dasharray", "line-blur", "line-gap-width"],
+  fill: ["fill-color", "fill-opacity", "fill-outline-color"],
+  symbol: ["text-color", "text-size", "text-font", "text-halo-color", "text-halo-width", "icon-color", "icon-size", "icon-halo-color", "text-letter-spacing", "text-transform"],
+  "fill-extrusion": ["fill-extrusion-color", "fill-extrusion-opacity", "fill-extrusion-height"],
+  circle: ["circle-color", "circle-radius", "circle-opacity", "circle-stroke-color", "circle-stroke-width"],
+  background: ["background-color", "background-opacity"],
+  hillshade: ["hillshade-shadow-color", "hillshade-highlight-color", "hillshade-accent-color", "hillshade-exaggeration"],
+};
+// A small filter evaluator (the expression subset styles use). Anything it does not know counts as a match.
+const UNKNOWN = Symbol("unknown");
+function ev(e, f) {
+  if (!Array.isArray(e)) return e;
+  const [op, ...a] = e, P = f.properties || {};
+  const v = (x) => ev(x, f);
+  switch (op) {
+    case "literal": return a[0];
+    case "get": return a.length === 1 ? P[v(a[0])] : UNKNOWN;
+    case "has": return a.length === 1 ? v(a[0]) in P : UNKNOWN;
+    case "geometry-type": return (f.geometry && f.geometry.type) || UNKNOWN;
+    case "zoom": return M().map.getZoom();
+    case "!": { const x = v(a[0]); return x === UNKNOWN ? UNKNOWN : !x; }
+    case "all": { let u = false; for (const x of a) { const r = v(x); if (r === UNKNOWN) u = true; else if (!r) return false; } return u ? UNKNOWN : true; }
+    case "any": { let u = false; for (const x of a) { const r = v(x); if (r === UNKNOWN) u = true; else if (r) return true; } return u ? UNKNOWN : false; }
+    case "==": case "!=": case "<": case "<=": case ">": case ">=": {
+      // Old-style filter: ["==", "class", "motorway"] compares a property.
+      const legacy = a.length === 2 && typeof a[0] === "string" && !Array.isArray(a[0]);
+      const x = legacy ? (a[0] === "$type" ? (f.geometry || {}).type : P[a[0]]) : v(a[0]), y = v(a[1]);
+      if (x === UNKNOWN || y === UNKNOWN) return UNKNOWN;
+      return { "==": x === y, "!=": x !== y, "<": x < y, "<=": x <= y, ">": x > y, ">=": x >= y }[op];
+    }
+    case "match": {
+      const x = v(a[0]); if (x === UNKNOWN) return UNKNOWN;
+      for (let i = 1; i + 1 < a.length; i += 2) { const lab = a[i]; if (Array.isArray(lab) ? lab.includes(x) : lab === x) return v(a[i + 1]); }
+      return v(a[a.length - 1]);
+    }
+    case "case": { for (let i = 0; i + 1 < a.length; i += 2) { const c = v(a[i]); if (c === UNKNOWN) return UNKNOWN; if (c) return v(a[i + 1]); } return v(a[a.length - 1]); }
+    case "coalesce": { for (const x of a) { const r = v(x); if (r !== undefined && r !== null) return r; } return null; }
+    case "in": {
+      if (typeof a[0] === "string" && a.length > 2) return a.slice(1).includes(P[a[0]]); // old-style
+      const n = v(a[0]), h = v(a[1]); if (n === UNKNOWN || h === UNKNOWN || h == null) return UNKNOWN;
+      return typeof h === "string" ? h.includes(n) : Array.isArray(h) ? h.includes(n) : UNKNOWN;
+    }
+    case "slice": { const x = v(a[0]); if (typeof x !== "string" && !Array.isArray(x)) return x == null ? "" : UNKNOWN; return x.slice(v(a[1]), a.length > 2 ? v(a[2]) : undefined); }
+    case "index-of": { const n = v(a[0]), h = v(a[1]); return typeof h === "string" || Array.isArray(h) ? h.indexOf(n) : (h == null ? -1 : UNKNOWN); }
+    case "downcase": { const x = v(a[0]); return typeof x === "string" ? x.toLowerCase() : x; }
+    case "to-number": { for (const x of a) { const n = Number(v(x)); if (x !== undefined && Number.isFinite(n) && v(x) !== "" && v(x) !== null) return n; } return 0; }
+    case "concat": return a.map(v).join("");
+    default: return UNKNOWN;
+  }
+}
+const passes = (filter, f) => { if (!filter) return true; try { const r = ev(filter, f); return r === UNKNOWN || !!r; } catch (e) { return true; } };
+// Every layer that draws features like f: same data layer and class (and its companion data layer).
+function relatedLayers(f) {
+  const map = M().map;
+  const S = f.sourceLayer || f.layer["source-layer"], C = (f.properties || {}).class;
+  const tapped = f.layer.id;
+  if (!S) return [tapped];
+  const samples = (sl) => {
+    const out = sl === S ? [f] : [];
+    try {
+      for (const x of map.querySourceFeatures(f.layer.source || "openmaptiles", { sourceLayer: sl })) {
+        if (C === undefined || (x.properties || {}).class === C) out.push(x);
+        if (out.length > 600) break;
+      }
+    } catch (e) { /* not a vector source */ }
+    return out;
+  };
+  const ids = [];
+  const layers = map.getStyle().layers.filter((l) => !l.id.startsWith("inspect-")).reverse(); // top of the map first
+  for (const sl of [S, ...(COMPANION[S] || [])]) {
+    const sm = samples(sl);
+    for (const l of layers) if (l["source-layer"] === sl && !ids.includes(l.id) && sm.some((x) => passes(l.filter, x))) ids.push(l.id);
+  }
+  // The style's own layers first (the motorway before its added lane lines), then added ones.
+  const added = (id) => { const l = map.getLayer(id); return !!(l && l.metadata && l.metadata["movera:added"]); };
+  const all = [tapped, ...ids.filter((id) => id !== tapped)];
+  return [...all.filter((id) => !added(id)), ...all.filter(added)];
+}
+function openCombo(f, also = []) {
+  inspected = { layer: f.layer.id, props: f.properties || {}, geom: f.geometry && f.geometry.type,
+    sourceLayer: f.sourceLayer || f.layer["source-layer"] || "" };
+  combo = { ids: relatedLayers(f), f, also };
+  selected = f.layer.id;
+  highlight(f);
+  closeChooser();
+  if (!document.body.classList.contains("editing")) document.getElementById("edit").click();
+  if (!document.body.classList.contains("pro")) document.getElementById("tabPro").click();
+  const go = () => { render(); const top = document.querySelector("#proLayer .pcard"); if (top) requestAnimationFrame(() => top.scrollIntoView({ block: "start" })); };
+  spec ? go() : open().then(go);
+}
+function comboSection(id, isOpen) {
+  const map = M().map;
+  const l = map.getStyle().layers.find((x) => x.id === id);
+  const d = document.createElement("details"); d.className = "combo"; d.open = isOpen; d.dataset.layer = id;
+  const sum = document.createElement("summary");
+  sum.innerHTML = `${esc(titleOf(l.metadata ? l : (fileLayer(id) || l)))} <small>${esc(l.type)} · <code>${esc(id)}</code></small>`;
+  d.append(sum);
+  const body = document.createElement("div"); body.className = "combobody";
+  const kindOf = (prop) => (spec[`paint_${l.type}`] || {})[prop] ? "paint" : (spec[`layout_${l.type}`] || {})[prop] ? "layout" : null;
+  const shown = new Set();
+  for (const prop of KEY_PROPS[l.type] || []) {
+    const kind = kindOf(prop); if (!kind) continue;
+    const def = spec[`${kind}_${l.type}`][prop];
+    if (unmet(id, def).length) continue;   // e.g. icon-color on a layer without icons
+    body.append(controlFor(id, kind, prop, def)); shown.add(prop);
+  }
+  const more = document.createElement("details"); more.className = "combomore";
+  const ms = document.createElement("summary"); ms.textContent = "Show all properties"; more.append(ms);
+  more.addEventListener("toggle", () => {
+    if (!more.open || more.dataset.built) return;
+    more.dataset.built = "1";
+    for (const kind of ["paint", "layout"]) for (const [prop, def] of Object.entries(spec[`${kind}_${l.type}`] || {})) {
+      if (prop === "visibility" || shown.has(prop)) continue;
+      more.append(controlFor(id, kind, prop, def));
+    }
+  });
+  const tools = document.createElement("div"); tools.className = "ptools";
+  tools.append(button("Only this layer", () => { combo = null; select(id); }, "linkish"));
+  body.append(more, tools);
+  d.append(body);
+  return d;
+}
+function renderCombo(pane) {
+  const map = M().map;
+  combo.ids = combo.ids.filter((id) => map.getLayer(id));
+  const first = map.getStyle().layers.find((x) => x.id === combo.ids[0]);
+  if (!first) { combo = null; return false; }
+  pane.append(featureCard(first));
+  const h = document.createElement("p"); h.className = "hint comboHead";
+  h.textContent = `${combo.ids.length} layer${combo.ids.length > 1 ? "s" : ""} draw this. Each shows its main settings; "Show all properties" for the rest.`;
+  pane.append(h);
+  combo.ids.forEach((id, i) => pane.append(comboSection(id, i < 3)));
+  if (combo.also.length) {
+    const also = document.createElement("div"); also.className = "ptools";
+    const t = document.createElement("span"); t.className = "hint"; t.textContent = "Also under your finger:";
+    also.append(t);
+    for (const g of combo.also) also.append(button(titleOf(g.layer.metadata ? g.layer : (fileLayer(g.layer.id) || g.layer)), () => openCombo(g, combo.also.filter((x) => x !== g)), "linkish"));
+    pane.append(also);
+  }
+  return true;
+}
 function closeChooser() { const c = document.getElementById("inspectPick"); if (c) c.hidden = true; }
 function onTap(e) {
   if (!inspecting || (window.MoveraColours && window.MoveraColours.picking)) return;
@@ -616,6 +772,14 @@ function onTap(e) {
   const seen = new Set(), unique = [];
   for (const f of hits) if (!seen.has(f.layer.id)) { seen.add(f.layer.id); unique.push(f); }
   if (!unique.length) { M().say("Nothing here to edit (only the background)."); return; }
+  if (INSPECT_ALL_IN_ONE) {
+    // The top thing drives the panel; other things under the finger (another data layer or class) are links.
+    const key = (f) => `${f.sourceLayer || f.layer["source-layer"] || f.layer.id}|${(f.properties || {}).class}`;
+    const top = unique[0], k0 = key(top), seenK = new Set([k0]), also = [];
+    for (const f of unique.slice(1)) { const k = key(f); if (!seenK.has(k)) { seenK.add(k); also.push(f); } }
+    openCombo(top, also.slice(0, 5));
+    return;
+  }
   if (unique.length === 1) { openFeature(unique[0]); return; }
   const box = document.getElementById("inspectPick");
   box.innerHTML = "";

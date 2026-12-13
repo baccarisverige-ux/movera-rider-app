@@ -22,6 +22,17 @@ python3 -m http.server -d design/map-style 8000
     - Green E-road shields ("E4", "E20").
     - Big bold street labels in Nunito, a rounded open font.
     - Choosing D also sets Nunito, labels ×1.3 and roads ×1.2 as its starting point.
+  - **E: navigation.** Built from the owner's reference screenshots (Södertälje, Sala, Hallsberg, Järna, Nyköping, Copenhagen), as close as the map data allows. Our own colours and layers; no icons, mascots, hazard symbols or branding from any other app.
+    - Almost white land `#F8F8F8`; light cyan water `#A8E0F8` without an outline, rivers `#9ED9F2`, water names blue `#2F6FB0` in bold; mint parks `#C6EFCB` with green names `#3C8A4F`; very faint forest; industrial, retail, sports, hospital and school areas flat light grey.
+    - Streets light grey `#D8DADD` with an edge `#C2C5C9`; below zoom 13 every road is a thin grey line `#BFC3C8`, and the motorway a double thin line (light fill, darker edge).
+    - Motorways dark grey `#9AA0A6` with dashed lane lines from zoom 14; ramps lighter; main roads get a dashed centre line from zoom 15.
+    - Shields per country: E-roads green `#2E8B4A`, Swedish national roads blue `#2F6FD6` (white text, white edge), Danish roads yellow `#F5D03B` with black text. County roads ("AB 525") as plain grey text on the road; motorway junction numbers as "(141)".
+    - Rail grey `#B5B8BC` with cross ties from zoom 15; tracks tan `#E2D4A8`; parking rows grey with white lines.
+    - Labels in Open Sans: streets dark grey `#555B63` bold, towns and districts blue-grey `#5A7A9A`, villages grey, place names light grey `#8A9097` without icons, district names spaced.
+    - **Tilt follows zoom:** flat up to zoom 12, rising to 55° at zoom 15 (switch in 3D → Camera). A white fade (fog) towards the horizon.
+    - The extra layers (lane lines, centre line, rail ties, tracks, parking rows, county numbers, junction numbers) and the exact shield and motorway expressions are Pro edits of this preset, so each can be changed or removed in Pro.
+    - Not in the map data: parking areas as areas (only the parking rows are), junction names ("Trafikplats Vasa"), and a road's "bevel" edge. Danish shields only show where the zoom is not capped (see below).
+  - **★1 / ★2:** your own saved designs (see "Save as ★1"). Links made before E existed open their saved E / F as ★1 / ★2.
 - **Labels**: EN / SV / FR.
   - A name in that language is shown where the map data has one; otherwise the local name.
 - **Start views**: Stockholm, Paris, World.
@@ -37,7 +48,7 @@ python3 -m http.server -d design/map-style 8000
 
 ## Design it yourself: the Edit panel
 
-**Edit** opens the editor. On a phone it is a bottom sheet, on a computer a side panel. It starts from the chosen preset (A–D, or E/F once saved). Every group folds open and shut, and the **search box** finds any setting, e.g. "water", "motorway" or "size".
+**Edit** opens the editor. On a phone it is a bottom sheet, on a computer a side panel. It starts from the chosen preset (A–E, or ★1 / ★2 once saved). Every group folds open and shut, and the **search box** finds any setting, e.g. "water", "motorway" or "size".
 
 - **Global:** background, saturation, brightness, night mode, road width and label size for everything, font, map tilt (pitch) and rotation (bearing).
 - **Land cover:** a colour each for forest, grass and meadow, farmland, sand and beach, wetland, glacier and ice, bare rock, parks, residential, industrial and commercial, cemetery, hospital, school and university, sport and play.
@@ -122,9 +133,9 @@ Every slider (Simple, Pro, the zoom bar, 3D, light and camera) has **−** and *
 
 Buttons:
 - **↶ / ↷ (Ctrl+Z / Ctrl+Shift+Z):** undo and redo. Undo of tilt and rotation moves the camera back; moving the map by hand is not an undo step.
-- **Save as E / Save as F:** keeps the current design as preset E or F. Its button appears in the top bar, and it is carried in the link.
+- **Save as ★1 / Save as ★2:** keeps the current design in one of two slots. Its button (★1 / ★2) appears in the top bar, and it is carried in the link.
 - **Compare:** a split view, your design on the left and the preset it started from (unedited) on the right. Drag the blue handle, or use the arrow keys on it.
-- **Copy link:** the whole design is in the link's `#` part: preset, every edit, saved E/F, language and map position. It is compressed, so a link stays short. Nothing is stored in the browser; open the link to get the same design back.
+- **Copy link:** the whole design is in the link's `#` part: preset, every edit, saved ★1 / ★2, language and map position. It is compressed, so a link stays short. Nothing is stored in the browser; open the link to get the same design back.
 - **Export style JSON:** downloads the style exactly as shown. Night mode, saturation and brightness are applied to its colours; the settings are in `metadata["movera:settings"]`.
 - **Reset to preset:** drops the edits.
 
@@ -158,8 +169,10 @@ Buttons:
 
 With the editor open, press **Tap to inspect** (top bar), then tap anything on the map: a street, its name, a park, water, a building, a place, a shield.
 
-- If several layers are under your finger, a short list asks which one you meant ("What did you tap?"), top of the map first.
-- The editor opens in **Pro** on that layer and scrolls to it. The tapped thing glows orange on the map for a moment.
+- **All in one:** the editor opens in **Pro** with one panel for everything that draws what you tapped, found from its data layer and class (and the road names and numbers that go with a road). Tap a motorway: its line, outline, bridge (and tunnel) outline, lane lines, name labels and shields, each as a section with its main settings first (colour, width, opacity, dash, …) and **Show all properties** for the rest. Every control has Z, − / + and the colour tools.
+  - **Only this layer** (in each section) shows just that layer, as before.
+  - **Also under your finger:** other things at the same spot (e.g. the park under a road) as links.
+- The tapped thing glows orange on the map for a moment.
 - A card at the top shows what you tapped: name, class, subclass, geometry and data layer (`source-layer`).
 - **Edit only class "…"** (and **only subclass "…"**) copies the layer with an extra filter for that class, above the original. Change the copy, and only things like the one you tapped change (e.g. only `secondary` street names).
 - **Show in Simple** jumps to the matching rows of the Simple tab (for a copy, those of the layer it came from).
@@ -181,7 +194,7 @@ With the editor open, press **Tap to inspect** (top bar), then tap anything on t
 
 ## Files
 
-- `index.html` (page and look), `editor.js` (map, Simple tab), `pro.js` (Pro tab), `controls.js` (the −/+ steppers and exact value boxes) and `colours.js` (the colour tools): the live page, using MapLibre GL JS 5.24.0 (sky, terrain), pinned from unpkg.
+- `index.html` (page and look), `editor.js` (map, Simple tab), `presets.js` (preset E's colours, settings and extra layers), `pro.js` (Pro tab and tap to inspect), `controls.js` (the −/+ steppers and exact value boxes) and `colours.js` (the colour tools): the live page, using MapLibre GL JS 5.24.0 (sky, terrain), pinned from unpkg.
   - URL parameters: `?variant=A|B|C|D&lang=en|sv|fr&view=stockholm|paris|world&shot=1` (`shot=1` hides the buttons and the editor).
 - `movera-style.json`: our own style for the whole globe (64 layers, plus two elevation sources), in preset B's colours.
   - The E-road shield image is drawn by the page in each preset's colour (in Maputnik the road number shows without its box).
@@ -192,6 +205,7 @@ With the editor open, press **Tap to inspect** (top bar), then tap anything on t
   - All are served from here, so each label class can use its own font.
   - Latin and Latin-Extended only; names fall back to their Latin form.
 - `shots/`:
+  - E (Swedish, 402x874 at 2x): `E_sodertalje_z13.png`, `E_sodertalje_z16_pitched.png`, `E_sodertalje_e20_z16_pitched.png` (lane lines, E20 shield), `E_jarna_z14.png` (blue 57 shield, tracks), `E_sala_z10.png` (blue 56 shields), `E_hallsberg_z11.png`. `ONLY=E_ node design/map-style/make_shots.cjs` makes just these.
   - `{A,B,C,D}_{stockholm_z14,paris_z14,world_z2}.png` at 402x874, deviceScaleFactor 2. Stockholm is in Swedish, Paris in French, the world in English.
   - D also has:
     - `D_sodertalje_z12.png` (Swedish);
@@ -199,10 +213,11 @@ With the editor open, press **Tap to inspect** (top bar), then tap anything on t
     - `D_stockholm_z15_3d_landmarks.png` (landmarks over 40 m, colour from height, 65°);
     - `D_chamonix_terrain.png` (3D terrain, hillshade and sky over Mont Blanc).
   - The Edit panel:
-    - `editor_compare_1280x860.png`: saved preset E compared with D.
+    - `editor_compare_1280x860.png`: a saved design compared with D (made when the slots were called E / F).
     - `editor_phone_402x874.png`: the editor searching "light".
     - `editor_pro_1280x900.png` and `editor_pro_phone_402x874.png`: the Pro tab. The motorway is recoloured, a circle layer from `poi` is added and filtered to ferry terminals, and the phone shot searches "halo" on Cities.
     - `editor_inspect_choose_1280x860.png`, `editor_inspect_open_1280x860.png` and the `_phone_402x874` pair: tap to inspect on the name "Klaratunneln". First the "What did you tap?" list, then Pro on "Street names (main roads)" with the tapped-feature card and the street glowing orange.
+    - `editor_inspect_all_1280x860.png` and `editor_inspect_all_phone_402x874.png`: tap to inspect on the E20 in preset E; one panel with the motorway, its bridge outline, outline, shields, names and lane lines.
     - `editor_zoom_mode_1280x860.png`: "Save at this zoom" ON at zoom 14; "+" on the motorway width made three keyframes (13, 14, 15). Every slider has − / + and an exact box.
     - `editor_colours_1280x860.png` and `editor_colours_phone_402x874.png`: the colour tools of "Rivers and streams" (hex box, copy / paste, pick from map, recent colours, my palette).
     - `editor_per_zoom_1280x860.png`: per zoom. Water has a test keyframe (red, then blue from zoom 16), and the zoom bar shows the motorway width's keyframes.

@@ -134,7 +134,7 @@
   #editor .zbtn[aria-pressed="true"] { background: #FF9500; border-color: #FF9500; color: #fff; }
   #editor select.zmode { flex: none; max-width: 84px; padding: 4px; font-size: 12px; }
   #editor .row input[type="range"] { width: 96px; }
-  @media (max-width: 759px) { .zticks { display: none; } #zoomBig { top: 118px; font-size: 20px; } }
+  @media (max-width: 759px) { .zticks { display: none; } #zoomBig { top: auto; bottom: calc(68vh + 10px); font-size: 20px; } }
   /* Fine steps: − slider + on every slider */
   #editor .stepper { display: flex; align-items: center; gap: 6px; flex-basis: 100%; }
   #editor .stepper input[type="range"] { flex: 1; width: auto; min-width: 0; }
@@ -221,6 +221,14 @@
   .prow.pinactive .pctl, .prow.pinactive .phead code { opacity: .55; }
   .pvalues { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 4px 14px; max-height: 180px; overflow: auto; }
   .pval { font-size: 12px; display: inline-flex; align-items: center; gap: 4px; }
+  /* Tap to inspect: all in one */
+  #proLayer details.combo { border-top: 1px solid var(--line); }
+  #proLayer details.combo > summary { padding: 10px 14px; font-weight: 700; background: var(--soft); }
+  #proLayer details.combo > summary small { font-weight: 500; color: var(--muted); }
+  #proLayer details.combomore > summary { padding: 8px 14px; font-weight: 600; color: var(--accent); }
+  #editor button.linkish { border: 0; background: none; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600;
+    padding: 6px 4px; min-height: 32px; cursor: pointer; text-decoration: underline; }
+  .comboHead { margin: 6px 0 2px; }
   /* Tap to inspect */
   .inspectGroup { display: none !important; }
   body.editing .inspectGroup, body.inspect .inspectGroup { display: inline-flex !important; }
@@ -250,7 +258,7 @@
 
 <div class="bar">
   <div class="group" id="variants" role="group" aria-label="Preset">
-    <button data-variant="A">A</button><button data-variant="B">B</button><button data-variant="C">C</button><button data-variant="D">D</button><button data-variant="E" hidden>E</button><button data-variant="F" hidden>F</button>
+    <button data-variant="A">A</button><button data-variant="B">B</button><button data-variant="C">C</button><button data-variant="D">D</button><button data-variant="E" title="E: navigation look">E</button><button data-variant="S1" hidden title="Your saved design 1">★1</button><button data-variant="S2" hidden title="Your saved design 2">★2</button>
   </div>
   <div class="group" id="langs" role="group" aria-label="Labels">
     <button data-lang="en">EN</button><button data-lang="sv">SV</button><button data-lang="fr">FR</button>
@@ -311,8 +319,8 @@
   <footer>
     <button class="btn primary" id="export" type="button">Export style JSON</button>
     <button class="btn" id="copy" type="button">Copy link</button>
-    <button class="btn" id="saveE" type="button">Save as E</button>
-    <button class="btn" id="saveF" type="button">Save as F</button>
+    <button class="btn" id="saveS1" type="button">Save as ★1</button>
+    <button class="btn" id="saveS2" type="button">Save as ★2</button>
     <button class="btn" id="compareBtn" type="button" aria-pressed="false">Compare</button>
     <button class="btn" id="reset" type="button">Reset to preset</button>
     <p class="hint" id="status" role="status"></p>
@@ -331,6 +339,7 @@
     · terrain <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen Terrarium (AWS Open Data)</a>
   </div>
 </div>
+<script src="presets.js"></script>
 <script src="controls.js"></script>
 <script src="colours.js"></script>
 <script src="editor.js"></script>

@@ -45,8 +45,16 @@ const PRESETS = {
        roadLabel: "#4A4F55", accent: "#1E6FD0", parkLabel: "#2E9E4F",
        shield: "#2E9E4F", shieldText: "#FFFFFF" },
 };
+// E (presets.js): the "navigation" look, with its own per-layer edits and extra layers.
+const PE = (window.MoveraPresets || {}).E;
+if (PE) PRESETS.E = PE.palette;
 // What a preset starts with besides its colours.
-const PRESET_G = { D: { rw: 1.2, ls: 1.3, f: "nunito" } };
+const PRESET_G = { D: { rw: 1.2, ls: 1.3, f: "nunito" }, ...(PE ? { E: PE.g } : {}) };
+const PRESET_L = PE ? { E: PE.L } : {};
+const PRESET_X = PE ? { E: PE.X } : {};
+// The two places to save your own design (★1, ★2). Before preset E existed they were "E" and "F".
+const SLOTS = ["S1", "S2"];
+const isSlot = (p) => SLOTS.includes(p);
 
 // Every font is served from fonts/ next to the page (one glyphs URL), so
 // each label class can have its own.
@@ -60,6 +68,7 @@ const GLYPHS = new URL("fonts/", location.href).href + "{fontstack}/{range}.pbf"
 const DASHES = { solid: [1, 0], dash: [3, 2], dot: [0.6, 1.6], long: [6, 2], dashdot: [4, 1.5, 0.6, 1.5] };
 
 const G_DEFAULTS = {
+  pz: false,
   rw: 1, ls: 1, f: "noto", sat: 1, bri: 1, night: false, lsp: 0, upper: false, density: 0,
   oneway: true, tunnelDash: true, b3d: false, bh: 1, bhc: false, pitch: 0, bearing: 0,
   // 3D buildings
@@ -201,8 +210,9 @@ const NOTE = {
 // ---------- Settings and the link ----------
 const clone = (o) => JSON.parse(JSON.stringify(o));
 function presetStart(p, saved) {
-  if ((p === "E" || p === "F") && saved && saved[p]) return { ...clone(saved[p]), p, saved };
-  return { p, g: { ...G_DEFAULTS, ...(PRESET_G[p] || {}) }, P: {}, L: {}, X: {}, saved: saved || {} };
+  if (isSlot(p) && saved && saved[p]) return { ...clone(saved[p]), p, saved };
+  if (isSlot(p)) p = "D";
+  return { p, g: { ...G_DEFAULTS, ...(PRESET_G[p] || {}) }, P: {}, L: clone(PRESET_L[p] || {}), X: clone(PRESET_X[p] || {}), saved: saved || {} };
 }
 const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)))
   .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -237,6 +247,12 @@ async function readLink() {
   try {
     if (hash.get("z")) {
       const un = await unpack(hash.get("z"));
+      // Links from before preset E: the saved designs E / F are now ★1 / ★2.
+      if (un.saved && (un.saved.E || un.saved.F)) {
+        if (un.saved.E) { un.saved.S1 = un.saved.E; delete un.saved.E; }
+        if (un.saved.F) { un.saved.S2 = un.saved.F; delete un.saved.F; }
+        if (un.p === "E") un.p = "S1"; else if (un.p === "F") un.p = "S2";
+      } else if (un.p === "F") un.p = "D";
       const start = presetStart(un.p || "D");
       settings = { ...start, ...un, g: { ...start.g, ...(un.g || {}) } };
     }
@@ -259,7 +275,7 @@ async function readLink() {
 let fileStyle = null; // the style as loaded: base values per layer
 const base = {};
 function palette(s) {
-  const preset = (s.p === "E" || s.p === "F") ? (s.saved[s.p] || {}).p || "D" : s.p;
+  const preset = isSlot(s.p) ? (s.saved[s.p] || {}).p || "D" : s.p;
   const core = PRESETS[preset];
   const full = core ? derive(core) : { ...fileStyle.metadata["movera:palette"] };
   return { ...full, ...s.P };
@@ -549,10 +565,10 @@ function applyAll() {
   document.documentElement.lang = lang;
   press("variants", "variant", settings.p);
   press("langs", "lang", lang);
-  for (const p of ["E", "F"]) document.querySelector(`#variants [data-variant="${p}"]`).hidden = !settings.saved[p];
+  for (const p of SLOTS) document.querySelector(`#variants [data-variant="${p}"]`).hidden = !settings.saved[p];
   capZoom();
 }
-const presetOf = (s) => (s.p === "E" || s.p === "F") ? (s.saved[s.p] || {}).p || "D" : s.p;
+const presetOf = (s) => isSlot(s.p) ? (s.saved[s.p] || {}).p || "D" : s.p;
 function press(group, attr, value) {
   for (const b of document.querySelectorAll(`#${group} button`)) b.setAttribute("aria-pressed", String(b.dataset[attr] === value));
 }
@@ -682,6 +698,14 @@ function range(label, min, max, step, get, set, fmt = (v) => `×${(+v).toFixed(2
   if (z) r.append(z.mode, z.btn);
   r.append(C.stepper(i, { fine: opts.fine, label }));
   return r;
+}
+
+// "Tilt follows zoom" (preset E): flat up to zoom 12, 55° from zoom 15, in between a ramp.
+function tiltByZoom() {
+  if (!map || !settings.g.pz || flying) return;
+  const z = map.getZoom();
+  const want = Math.round(z <= 12 ? 0 : z >= 15 ? 55 : ((z - 12) / 3) * 55);
+  if (Math.abs(map.getPitch() - want) > 2) map.easeTo({ pitch: want, duration: 400 });
 }
 
 // ---------- Zoom bar ----------
@@ -973,6 +997,7 @@ function buildEditor() {
       range("Tilt (pitch)", 0, 85, 1, G("pitch"), (v) => { settings.g.pitch = v; map.setPitch(v); }, deg, { zoom: false }),
       range("Rotation (bearing)", -180, 180, 1, G("bearing"), (v) => { settings.g.bearing = v; map.setBearing(v); }, deg, { zoom: false }),
       range("Field of view", 10, 90, 0.5, G("fov"), setG("fov"), deg),
+      toggle("Tilt follows zoom (flat far out, 55° in the streets)", G("pz"), (v) => { settings.g.pz = v; tiltByZoom(); }),
       flyRow(),
     ),
   );
@@ -1100,11 +1125,12 @@ function exportStyle() {
 }
 function savePreset(slot) {
   const { saved, ...design } = clone(settings);
-  if (design.p === "E" || design.p === "F") design.p = presetOf(settings);
+  if (isSlot(design.p)) design.p = presetOf(settings);
   settings.saved[slot] = design;
   settings = { ...presetStart(slot, settings.saved) };
   applyAll(); syncAll(); record();
-  say(`Saved as preset ${slot}. It is in the link (Copy link), and the ${slot} button chooses it.`);
+  const name = slot === "S1" ? "★1" : "★2";
+  say(`Saved as ${name}. It is in the link (Copy link), and the ${name} button chooses it.`);
 }
 function setCompare(on) {
   const holder = document.getElementById("compare");
@@ -1157,7 +1183,7 @@ async function start() {
     map.once("idle", () => { window.__moveraReady = true; });
   });
   map.on("zoom", () => { drawZoomBar(); if (fileStyle) applyLive(map, settings); });
-  map.on("zoomend", () => { syncAll(); });
+  map.on("zoomend", () => { syncAll(); tiltByZoom(); });
   map.on("moveend", () => {
     capZoom();
     const pitch = Math.round(map.getPitch()), bearing = Math.round(map.getBearing());
@@ -1205,8 +1231,8 @@ async function start() {
     try { await navigator.clipboard.writeText(url); say("Link copied: it holds the whole design."); }
     catch (e) { say("Copy blocked by the browser: the link is in the address bar."); }
   };
-  document.getElementById("saveE").onclick = () => savePreset("E");
-  document.getElementById("saveF").onclick = () => savePreset("F");
+  document.getElementById("saveS1").onclick = () => savePreset("S1");
+  document.getElementById("saveS2").onclick = () => savePreset("S2");
   document.getElementById("reset").onclick = () => {
     settings = presetStart(presetOf(settings), settings.saved);
     map.easeTo({ pitch: 0, bearing: 0 }); applyAll(); syncAll(); record();

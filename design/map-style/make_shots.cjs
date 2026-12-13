@@ -60,7 +60,15 @@ const server = http.createServer((req, res) => {
   // D with 3D terrain, hillshade and sky over the Mont Blanc massif.
   jobs.push(['D_chamonix_terrain', 'index.html?lang=fr&shot=1' +
     link({ p: 'D', g: { terrain: true, hs: true } }, '6.8000,45.8500,10.5,60,20', 'fr')]);
-  for (const [name, url] of jobs) {
+  // E (navigation look), in Swedish, tilted as "Tilt follows zoom" sets it.
+  for (const [label, m] of [['sodertalje_z13', '17.6250,59.1950,13,18,0'], ['sodertalje_z16_pitched', '17.6262,59.1962,16,55,0'],
+    ['sodertalje_e20_z16_pitched', '17.6005,59.1825,16,55,0'], ['jarna_z14', '17.5750,59.0950,14,37,0'],
+    ['sala_z10', '16.6050,59.9200,10,0,0'], ['hallsberg_z11', '15.1100,59.0660,11,0,0']]) {
+    jobs.push([`E_${label}`, 'index.html?lang=sv&shot=1' + link({ p: 'E' }, m, 'sv')]);
+  }
+  // ONLY=E_ node make_shots.cjs: just the shots whose name starts with E_.
+  const only = process.env.ONLY;
+  for (const [name, url] of jobs.filter(([n]) => !only || n.startsWith(only))) {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
