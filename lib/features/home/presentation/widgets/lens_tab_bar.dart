@@ -556,7 +556,18 @@ class _LensTabItem extends StatelessWidget {
       drawActiveBackground: false,
       onTap: onTap,
     );
-    if (semantics) return item;
+    if (semantics) {
+      // No Material ink under the lens or the bubble.
+      return Theme(
+        data: Theme.of(context).copyWith(
+          splashFactory: NoSplash.splashFactory,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          hoverColor: Colors.transparent,
+        ),
+        child: item,
+      );
+    }
     // The lens copy: the same layout as [PremiumBottomNavItem] (active),
     // its label a RichText so finders for the tab labels find the real
     // tabs only.
@@ -680,7 +691,8 @@ class _Lens extends StatelessWidget {
 
   Widget _magnified(double sx, double sy, {double dx = 0}) {
     final m = Matrix4.identity()
-      ..translateByDouble(lens.center.dx + dx, rowCentreY, 0, 1)
+      // Centred on the lens (it rides 2 pt above the bar's middle).
+      ..translateByDouble(lens.center.dx + dx, lens.center.dy, 0, 1)
       ..scaleByDouble(sx, sy, 1, 1)
       ..translateByDouble(-lens.center.dx, -rowCentreY, 0, 1);
     return Transform(
