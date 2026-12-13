@@ -13,15 +13,15 @@ B = {  # Variant B: Movera light, brand blue #007AFF accents.
     "park": "#E2EFE3", "landuse": "#EEF0F2", "ice": "#FFFFFF",
     "building": "#E6E8EC", "buildingLine": "#D9DCE2",
     "motorway": "#9CC7FF", "motorwayCasing": "#6FA8F0",
-    "major": "#FFFFFF", "majorCasing": "#D3D7DE",
-    "minor": "#FFFFFF", "minorCasing": "#E1E4E9",
+    "primary": "#FFFFFF", "secondary": "#FFFFFF", "minor": "#FFFFFF",
+    "roadOutline": "#D6DAE0",
     "path": "#D5D9E0", "rail": "#C9CDD4",
     "boundary": "#A9AFB9", "label": "#2B2F36", "labelSoft": "#6B717C",
     "halo": "#FFFFFF", "roadLabel": "#4A505A", "accent": "#007AFF",
 }
 
 def name(lang="en"):
-    return ["coalesce", ["get", f"name:{lang}"], ["get", "name"]]
+    return ["coalesce", ["get", f"name:{lang}"], ["get", "name:latin"], ["get", "name"]]
 
 def layer(id, type, src_layer, paint_keys, paint, layout=None, filter=None,
           minzoom=None, maxzoom=None):
@@ -85,16 +85,22 @@ layers = [
           {"line-width": zw(10, 0.5, 16, 1.5)},
           filter=["all", lines, cls("rail", "transit")], minzoom=10),
     *road("road_minor", ["minor", "service"], "minor", zw(13, 0.5, 15, 3, 18, 14),
-          "minorCasing", zw(13, 0.8, 15, 4.5, 18, 17), minzoom=12),
-    *road("road_secondary", ["secondary", "tertiary"], "major",
-          zw(8, 0.5, 12, 2, 15, 6, 18, 22), "majorCasing",
+          "roadOutline", zw(13, 0.8, 15, 4.5, 18, 17), minzoom=12),
+    *road("road_secondary", ["secondary", "tertiary"], "secondary",
+          zw(8, 0.5, 12, 2, 15, 6, 18, 22), "roadOutline",
           zw(8, 0.8, 12, 3, 15, 8, 18, 26), minzoom=8),
-    *road("road_primary", ["primary", "trunk"], "major",
-          zw(5, 0.4, 10, 2, 15, 8, 18, 26), "majorCasing",
+    *road("road_primary", ["primary", "trunk"], "primary",
+          zw(5, 0.4, 10, 2, 15, 8, 18, 26), "roadOutline",
           zw(5, 0.7, 10, 3, 15, 10, 18, 30), minzoom=5),
     *road("road_motorway", ["motorway"], "motorway",
           zw(4, 0.5, 10, 2.5, 15, 9, 18, 28), "motorwayCasing",
           zw(4, 0.8, 10, 3.5, 15, 11, 18, 32), minzoom=4),
+    {**layer("building_3d", "fill-extrusion", "building",
+             {"fill-extrusion-color": "building"},
+             {"fill-extrusion-height": ["coalesce", ["get", "render_height"], 0],
+              "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+              "fill-extrusion-opacity": 0.8},
+             {"visibility": "none"}, minzoom=14)},
     layer("boundary_country", "line", "boundary", {"line-color": "boundary"},
           {"line-width": ["interpolate", ["linear"], ["zoom"], 0, 0.6, 6, 1.2, 12, 2],
            "line-dasharray": [3, 2]},
@@ -116,6 +122,9 @@ def label(id, src, keys, size, filter=None, minzoom=None, maxzoom=None,
     paint = {"text-halo-width": 1.4}
     l = layer(id, "symbol", src, keys, paint, layout, filter, minzoom, maxzoom)
     l["metadata"]["movera:label"] = True
+    font = layout["text-font"][0]
+    l["metadata"]["movera:font"] = ("bold" if "Bold" in font else
+                                    "italic" if "Italic" in font else "regular")
     return l
 
 layers += [

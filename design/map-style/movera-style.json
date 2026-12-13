@@ -14,10 +14,10 @@
    "buildingLine": "#D9DCE2",
    "motorway": "#9CC7FF",
    "motorwayCasing": "#6FA8F0",
-   "major": "#FFFFFF",
-   "majorCasing": "#D3D7DE",
+   "primary": "#FFFFFF",
+   "secondary": "#FFFFFF",
    "minor": "#FFFFFF",
-   "minorCasing": "#E1E4E9",
+   "roadOutline": "#D6DAE0",
    "path": "#D5D9E0",
    "rail": "#C9CDD4",
    "boundary": "#A9AFB9",
@@ -411,11 +411,11 @@
      18,
      17
     ],
-    "line-color": "#E1E4E9"
+    "line-color": "#D6DAE0"
    },
    "metadata": {
     "movera:paint": {
-     "line-color": "minorCasing"
+     "line-color": "roadOutline"
     }
    }
   },
@@ -539,11 +539,11 @@
      18,
      26
     ],
-    "line-color": "#D3D7DE"
+    "line-color": "#D6DAE0"
    },
    "metadata": {
     "movera:paint": {
-     "line-color": "majorCasing"
+     "line-color": "roadOutline"
     }
    }
   },
@@ -608,7 +608,7 @@
    },
    "metadata": {
     "movera:paint": {
-     "line-color": "major"
+     "line-color": "secondary"
     }
    }
   },
@@ -669,11 +669,11 @@
      18,
      30
     ],
-    "line-color": "#D3D7DE"
+    "line-color": "#D6DAE0"
    },
    "metadata": {
     "movera:paint": {
-     "line-color": "majorCasing"
+     "line-color": "roadOutline"
     }
    }
   },
@@ -738,7 +738,7 @@
    },
    "metadata": {
     "movera:paint": {
-     "line-color": "major"
+     "line-color": "primary"
     }
    }
   },
@@ -871,6 +871,41 @@
    }
   },
   {
+   "id": "building_3d",
+   "type": "fill-extrusion",
+   "source": "openmaptiles",
+   "source-layer": "building",
+   "minzoom": 14,
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "fill-extrusion-height": [
+     "coalesce",
+     [
+      "get",
+      "render_height"
+     ],
+     0
+    ],
+    "fill-extrusion-base": [
+     "coalesce",
+     [
+      "get",
+      "render_min_height"
+     ],
+     0
+    ],
+    "fill-extrusion-opacity": 0.8,
+    "fill-extrusion-color": "#E6E8EC"
+   },
+   "metadata": {
+    "movera:paint": {
+     "fill-extrusion-color": "building"
+    }
+   }
+  },
+  {
    "id": "boundary_country",
    "type": "line",
    "source": "openmaptiles",
@@ -937,6 +972,10 @@
      ],
      [
       "get",
+      "name:latin"
+     ],
+     [
+      "get",
       "name"
      ]
     ],
@@ -968,7 +1007,8 @@
      "text-color": "waterLabel",
      "text-halo-color": "halo"
     },
-    "movera:label": true
+    "movera:label": true,
+    "movera:font": "italic"
    }
   },
   {
@@ -999,6 +1039,10 @@
      ],
      [
       "get",
+      "name:latin"
+     ],
+     [
+      "get",
       "name"
      ]
     ],
@@ -1020,7 +1064,8 @@
      "text-color": "roadLabel",
      "text-halo-color": "halo"
     },
-    "movera:label": true
+    "movera:label": true,
+    "movera:font": "regular"
    }
   },
   {
@@ -1051,6 +1096,10 @@
      [
       "get",
       "name:en"
+     ],
+     [
+      "get",
+      "name:latin"
      ],
      [
       "get",
@@ -1087,7 +1136,8 @@
      "text-color": "roadLabel",
      "text-halo-color": "halo"
     },
-    "movera:label": true
+    "movera:label": true,
+    "movera:font": "regular"
    }
   },
   {
@@ -1118,6 +1168,10 @@
      ],
      [
       "get",
+      "name:latin"
+     ],
+     [
+      "get",
       "name"
      ]
     ],
@@ -1138,7 +1192,8 @@
      "text-color": "accent",
      "text-halo-color": "halo"
     },
-    "movera:label": true
+    "movera:label": true,
+    "movera:font": "regular"
    }
   },
   {
@@ -1168,6 +1223,10 @@
      [
       "get",
       "name:en"
+     ],
+     [
+      "get",
+      "name:latin"
      ],
      [
       "get",
@@ -1202,7 +1261,8 @@
      "text-color": "labelSoft",
      "text-halo-color": "halo"
     },
-    "movera:label": true
+    "movera:label": true,
+    "movera:font": "regular"
    }
   },
   {
@@ -1230,6 +1290,10 @@
      [
       "get",
       "name:en"
+     ],
+     [
+      "get",
+      "name:latin"
      ],
      [
       "get",
@@ -1264,7 +1328,8 @@
      "text-color": "label",
      "text-halo-color": "halo"
     },
-    "movera:label": true
+    "movera:label": true,
+    "movera:font": "regular"
    }
   },
   {
@@ -1291,6 +1356,10 @@
      [
       "get",
       "name:en"
+     ],
+     [
+      "get",
+      "name:latin"
      ],
      [
       "get",
@@ -1325,7 +1394,8 @@
      "text-color": "label",
      "text-halo-color": "halo"
     },
-    "movera:label": true
+    "movera:label": true,
+    "movera:font": "regular"
    }
   },
   {
@@ -1353,6 +1423,10 @@
      [
       "get",
       "name:en"
+     ],
+     [
+      "get",
+      "name:latin"
      ],
      [
       "get",
@@ -1387,7 +1461,8 @@
      "text-color": "label",
      "text-halo-color": "halo"
     },
-    "movera:label": true
+    "movera:label": true,
+    "movera:font": "bold"
    }
   },
   {
@@ -1414,6 +1489,10 @@
      [
       "get",
       "name:en"
+     ],
+     [
+      "get",
+      "name:latin"
      ],
      [
       "get",
@@ -1450,7 +1529,8 @@
      "text-color": "labelSoft",
      "text-halo-color": "halo"
     },
-    "movera:label": true
+    "movera:label": true,
+    "movera:font": "bold"
    }
   }
  ]
