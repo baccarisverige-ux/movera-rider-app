@@ -76,6 +76,11 @@ function apply(map, settings) {
       catch (e) { console.warn("pro", id, prop, e.message); }
     }
     applied[id] = new Set(Object.keys(now));
+    // A text on a layer without a font would ask for MapLibre's default font, which is not served here.
+    if (now["layout:text-field"] !== undefined && map.getLayer(id).type === "symbol" && !map.getLayoutProperty(id, "text-font")) {
+      const f = M().FONTS[(settings.g || {}).f] || M().FONTS.noto;
+      map.setLayoutProperty(id, "text-font", [f.regular]);
+    }
   }
   // Filters.
   const filters = x.filters || {};
@@ -136,6 +141,18 @@ function curveAt(v, z) {
   }
   return st[st.length - 1][1];
 }
+// Any CSS colour → "#RRGGBB" (keyframes are blended in hex; "rgba(0, 0, 0, 0)" becomes black).
+function hexOf(c) {
+  if (typeof c !== "string") return c;
+  if (/^#[0-9a-f]{6}$/i.test(c)) return c.toUpperCase();
+  if (/^#[0-9a-f]{3}$/i.test(c)) return ("#" + c.slice(1).split("").map((x) => x + x).join("")).toUpperCase();
+  const t = document.createElement("canvas").getContext("2d"); t.fillStyle = "#000000"; t.fillStyle = c;
+  if (/^#/.test(t.fillStyle)) return t.fillStyle.toUpperCase();
+  const m = t.fillStyle.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/);
+  return m ? "#" + [m[1], m[2], m[3]].map((n) => Math.round(+n).toString(16).padStart(2, "0")).join("").toUpperCase() : "#000000";
+}
+// A value that depends on the data (["match", ["get", …]], ["+", …]): per zoom would replace it with one number.
+const isDataExpr = (v) => Array.isArray(v) && typeof v[0] === "string" && !isCurve(v) && v[0] !== "literal";
 const isCurve = (v) => Array.isArray(v) && v[0] === "interpolate" && JSON.stringify(v[2]) === '["zoom"]';
 // Keyframes that follow a style's zoom curve, so turning on per zoom keeps its shape:
 // numbers sampled at every whole zoom (and the stops), colours at the stops.
@@ -205,16 +222,18 @@ function controlFor(id, kind, prop, def) {
     exprNote.title = isExpr ? JSON.stringify(v) : "";
   };
   let input, colourMore = null;
+  const norm = (x) => (def.type === "color" ? hexOf(x) : x);
+  const normKeys = (kf) => ({ ...kf, k: kf.k.map(([z, x]) => [z, norm(x)]) });
   let write = (value) => {
     const v = (X().props[id] || {})[key];
-    if (zoomable && (m.isKf(v) || m.zoomMode)) {
+    const cur = current();
+    if (zoomable && (m.isKf(v) || (m.zoomMode && !isDataExpr(cur)))) {
       // Per-zoom mode seeds the value shown now one zoom below and above (or keeps the style's curve).
-      const cur = current();
-      if (!m.isKf(v) && isCurve(cur)) store(curveEdit(cur, m.zNow(), value));
-      else store(m.zoomWrite(v, value, m.isKf(v) ? undefined : valueAt(cur) ?? def.default ?? shownBefore));
+      if (!m.isKf(v) && isCurve(cur)) store(normKeys(curveEdit(cur, m.zNow(), value)));
+      else store(m.zoomWrite(v, value, m.isKf(v) ? undefined : norm(valueAt(cur) ?? def.default ?? shownBefore)));
       m.setActive(me);
       if (!m.isKf(v)) row.sync();
-    } else { store(value); if (!zoomable) m.flatNote(); }
+    } else { store(value); if (!zoomable || isDataExpr(cur)) m.flatNote(); }
   };
   const me = { label: `${id} · ${prop}`, get: () => (X().props[id] || {})[key], set: (v) => { props(id)[key] = v; } };
   if (def.type === "color") {
@@ -256,7 +275,7 @@ function controlFor(id, kind, prop, def) {
     for (const f of Object.values(m.FONTS)) for (const stack of new Set([f.regular, f.bold, f.italic])) {
       const o = document.createElement("option"); o.value = stack; o.textContent = stack; input.append(o);
     }
-    input.addEventListener("change", () => store([input.value]));
+    input.addEventListener("change", () => { store([input.value]); m.flatNote(); });
     row.sync = () => { const v = current(); input.value = Array.isArray(v) && typeof v[0] === "string" && !/^[a-z-]+$/.test(v[0]) ? v[0] : ""; setNote(); };
   } else {
     // Arrays, padding, formatted text, images, …: JSON or plain text.
@@ -279,15 +298,18 @@ function controlFor(id, kind, prop, def) {
     for (const [v, t] of [["s", "smooth"], ["t", "steps"]]) { const o = document.createElement("option"); o.value = v; o.textContent = t; mode.append(o); }
     z.addEventListener("click", () => {
       const v = (X().props[id] || {})[key];
+      if (!m.isKf(v) && isDataExpr(current())) { m.say(`${prop} depends on the data (an expression): edit its JSON to change it per zoom.`); return; }
       if (m.isKf(v)) props(id)[key] = m.at(v, m.zNow());
-      else if (isCurve(current())) props(id)[key] = { k: curveKeys(current()), m: "s" }; // keeps the style's curve
-      else props(id)[key] = m.withKey(undefined, m.zNow(), valueAt(current()) ?? def.default ?? shown());
+      else if (isCurve(current())) props(id)[key] = normKeys({ k: curveKeys(current()), m: "s" }); // keeps the style's curve
+      else props(id)[key] = m.withKey(undefined, m.zNow(), norm(valueAt(current()) ?? def.default ?? shown()));
       m.changed(); refreshRow(); m.setActive(m.isKf(props(id)[key]) ? me : null);
     });
     mode.addEventListener("change", () => { const v = props(id)[key]; if (m.isKf(v)) { props(id)[key] = { ...v, m: mode.value }; m.changed(); } });
     const refreshRow = () => {
       const v = (X().props[id] || {})[key];
       z.setAttribute("aria-pressed", String(m.isKf(v))); mode.hidden = !m.isKf(v); if (m.isKf(v)) mode.value = v.m || "s";
+      const dataOnly = !m.isKf(v) && isDataExpr(current());
+      z.disabled = dataOnly; z.title = dataOnly ? "Depends on the data (an expression): edit its JSON instead" : "Per zoom";
     };
     const base = row.sync; row.sync = () => { base(); refreshRow(); };
     box.append(mode, z);

@@ -403,8 +403,13 @@ function applyTo(map, s) {
       if (dash) map.setPaintProperty(l.id, "line-dasharray", dash);
       else if (o.dash === undefined && b.dash === undefined) map.setPaintProperty(l.id, "line-dasharray", undefined);
       // Every optional edit also writes the file's value when it is not set, so undo / reset take it back.
-      if (o.blur != null) map.setPaintProperty(l.id, "line-blur", num(o.blur));
-      else map.setPaintProperty(l.id, "line-blur", (l.paint && l.paint["line-blur"]) ?? 0);
+      const fileBlur = l.paint && l.paint["line-blur"];
+      if (o.blur == null) map.setPaintProperty(l.id, "line-blur", fileBlur ?? 0);
+      else if (isKf(o.blur) && Array.isArray(fileBlur)) {
+        // The style's blur changes with zoom: keyframes apply between the first and last one; the curve holds outside.
+        const ks = o.blur.k.map(([kz]) => kz), lo = Math.min(...ks), hi = Math.max(...ks);
+        map.setPaintProperty(l.id, "line-blur", zoomExpr([o.blur], (z) => (z === null || (z >= lo && z <= hi)) ? at(o.blur, z) : evalBase(fileBlur, z), baseStops(fileBlur)));
+      } else map.setPaintProperty(l.id, "line-blur", num(o.blur));
     }
     // Visibility (some layers start hidden) and zoom range.
     let visible = o.v ?? b.visible;
@@ -721,6 +726,7 @@ function drawZoomBar() {
   const ze = document.getElementById("zoomExact"); if (ze && ze.sync) ze.sync();
   document.getElementById("zoomBig").textContent = `zoom ${z.toFixed(1)}`;
   document.getElementById("zoomNow").textContent = z.toFixed(1);
+  const zl = document.getElementById("zoomLabel"); if (zl) zl.textContent = `Zoom ${z.toFixed(1)}`;
   const zb = document.getElementById("zoomBanner");
   if (zb) zb.textContent = `Editing zoom ${z.toFixed(1)} only`;
   const dots = document.getElementById("zoomdots");
@@ -763,10 +769,39 @@ function copyZoom(to) {
       else if (v && typeof v === "object" && !Array.isArray(v) && k !== "saved") visit(v);
     }
   };
-  visit(settings.g); visit(settings.P); visit(settings.L);
+  visit(settings.g); visit(settings.P); visit(settings.L); visit((settings.X || {}).props || {});
   changed(); syncAll(); drawZoomBar();
   say(n ? `Copied ${n} per-zoom setting${n > 1 ? "s" : ""} from zoom ${from} to zoom ${to}.`
         : "No per-zoom settings yet: tap Z on a setting first.");
+}
+// "Copy this zoom" / "Paste to this zoom": the values of every per-zoom setting (Simple and Pro)
+// at the zoom shown are kept; at another zoom, Paste makes them keyframes there.
+let zoomClip = null;   // { from, values: { "path": value } }
+function walkKf(fn) {
+  const visit = (obj, path) => {
+    for (const [k, v] of Object.entries(obj)) {
+      if (isKf(v)) fn(obj, k, v, `${path}.${k}`);
+      else if (v && typeof v === "object" && !Array.isArray(v) && k !== "saved") visit(v, `${path}.${k}`);
+    }
+  };
+  visit(settings.g, "g"); visit(settings.P, "P"); visit(settings.L, "L"); visit((settings.X || {}).props || {}, "X");
+}
+function copyThisZoom() {
+  const from = zNow(), values = {};
+  walkKf((obj, k, v, path) => { values[path] = at(v, from); });
+  const n = Object.keys(values).length;
+  if (!n) { say("No per-zoom settings yet: tap Z on a setting (or turn on Save at this zoom) first."); return; }
+  zoomClip = { from, values };
+  document.getElementById("zoomPasteBtn").disabled = false;
+  say(`Copied zoom ${from} (${n} setting${n > 1 ? "s" : ""}). Zoom to another level and tap Paste to this zoom.`);
+}
+function pasteToThisZoom() {
+  if (!zoomClip) { say("Copy a zoom first."); return; }
+  const to = zNow();
+  let n = 0;
+  walkKf((obj, k, v, path) => { if (path in zoomClip.values) { obj[k] = withKey(v, to, zoomClip.values[path]); n++; } });
+  changed(); syncAll(); drawZoomBar();
+  say(n ? `Pasted zoom ${zoomClip.from} → ${to} (${n} setting${n > 1 ? "s" : ""}).` : "None of the copied settings is per zoom any more.");
 }
 function toggle(label, get, set) {
   const i = document.createElement("input"); i.type = "checkbox";
@@ -786,7 +821,7 @@ function zoomPair(label, get, set) {
   const mk = (k) => {
     const i = document.createElement("input"); i.type = "number"; i.min = 0; i.max = 24; i.step = 1;
     i.setAttribute("aria-label", `${label}: ${k === 0 ? "from" : "to"} zoom`);
-    i.addEventListener("change", () => { set(k, i.value === "" ? null : Math.max(0, Math.min(24, +i.value))); changed(); });
+    i.addEventListener("change", () => { set(k, i.value === "" ? null : Math.max(0, Math.min(24, +i.value))); flatNote(); changed(); });
     syncs.push(() => { i.value = get(k); });
     return i;
   };
@@ -807,6 +842,12 @@ function section(title, open = false) {
   return d;
 }
 const layerEdit = (id) => (settings.L[id] = settings.L[id] || {});
+// A line layer's blur in the style file, at the zoom shown (it may change with zoom).
+function fileBlurNow(id) {
+  const l = fileStyle.layers.find((x) => x.id === id);
+  const b = l && l.paint && l.paint["line-blur"];
+  return b == null ? 0 : +(+evalBase(b, zNow())).toFixed(2);
+}
 const layersOf = (pred) => fileStyle.layers.filter((l) => pred(l.metadata, l));
 
 function buildEditor() {
@@ -853,7 +894,7 @@ function buildEditor() {
     toggle("Coastline glow", L1("water_glow", "v", false), setL1("water_glow", "v")),
     colour("Coastline glow: colour", P("waterGlow"), setP("waterGlow")),
     range("Coastline glow: width", 0.3, 4, 0.05, L1("water_glow", "s", 1), setL1("water_glow", "s")),
-    range("Coastline glow: softness (blur)", 0, 30, 0.5, L1("water_glow", "blur", 8), setL1("water_glow", "blur"), (v) => (+v).toFixed(1)));
+    range("Coastline glow: softness (blur)", 0, 30, 0.5, () => (settings.L.water_glow || {}).blur ?? fileBlurNow("water_glow"), setL1("water_glow", "blur"), (v) => (+v).toFixed(1)));
 
   // Roads
   const roads = section("Roads");
@@ -1034,7 +1075,7 @@ function buildEditor() {
         () => E().cs ?? 1, (v) => { layerEdit(id).cs = v; }));
       if (l.type === "line") {
         ls.append(choose(`${t}: line pattern`, [["", "As designed"], ["solid", "Solid"], ["dash", "Dashed"], ["dot", "Dotted"], ["long", "Long dash"], ["dashdot", "Dash-dot"]], () => E().dash || "", (v) => { layerEdit(id).dash = v || undefined; }),
-          range(`${t}: blur`, 0, 20, 0.25, () => E().blur ?? ((l.paint && typeof l.paint["line-blur"] === "number") ? l.paint["line-blur"] : 0),
+          range(`${t}: blur`, 0, 20, 0.25, () => E().blur ?? fileBlurNow(id),
             (v) => { layerEdit(id).blur = v; }, (v) => (+v).toFixed(2)));
       }
       if (m["movera:label"]) {
@@ -1052,7 +1093,7 @@ function buildEditor() {
     }
     all.append(gsec);
   }
-  box.append(note("Starts from the preset (A–F above). Everything is kept in the link (Copy link), not in the browser."),
+  box.append(note("Starts from the preset (A–E, or your ★1 / ★2, above). Everything is kept in the link (Copy link), not in the browser."),
     glob, land, water, roads, labels, pois, bld, d3, all);
   syncAll();
 }
@@ -1254,6 +1295,8 @@ async function start() {
     exact.sync();
   }
   document.getElementById("zoomMode").onclick = () => setZoomMode(!zoomMode);
+  document.getElementById("zoomCopyBtn").onclick = copyThisZoom;
+  document.getElementById("zoomPasteBtn").onclick = pasteToThisZoom;
   document.getElementById("zoomcopy").onclick = () => {
     const to = +document.getElementById("zoomto").value;
     if (Number.isFinite(to) && to >= 0 && to <= 22) copyZoom(Math.round(to * 10) / 10);

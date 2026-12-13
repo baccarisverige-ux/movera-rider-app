@@ -98,6 +98,7 @@ Any colour or number setting can change with the zoom. Exceptions:
 
 Terrain exaggeration and field of view are not zoom expressions in MapLibre, so the page applies them for the current zoom as you zoom; the export keeps their value at the export zoom.
 
+0. **Zoom, Copy this zoom, Paste to this zoom** (always at the top of the editor, phone and computer): the zoom shown now in big, "Copy this zoom" keeps the value of every per-zoom setting (Simple and Pro) at this zoom; zoom to another level and "Paste to this zoom" makes them keyframes there ("Pasted zoom 14 → 16 (12 settings)"). Undo works. The older "Copy zoom X to zoom Y" below the bar still works.
 1. **The zoom bar.** At the top of the editor, it shows the map's zoom (0–19) and moves the map; the zoom is also shown large on the map.
 2. **Z button.** Each colour or slider row has one. Tap it to make that setting **per zoom**: it gets a keyframe at the current zoom.
 3. **Keyframes.** Zoom the map (or drag the zoom bar) and change the setting: that sets a keyframe at this zoom.

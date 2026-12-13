@@ -132,6 +132,7 @@
   #editor .zbtn { flex: none; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line);
     background: var(--field); color: var(--muted); font-weight: 800; font-size: 12px; cursor: pointer; padding: 0; }
   #editor .zbtn[aria-pressed="true"] { background: #FF9500; border-color: #FF9500; color: #fff; }
+  #editor .zbtn:disabled { opacity: .35; cursor: not-allowed; }
   #editor select.zmode { flex: none; max-width: 84px; padding: 4px; font-size: 12px; }
   #editor .row input[type="range"] { width: 96px; }
   @media (max-width: 759px) { .zticks { display: none; } #zoomBig { top: auto; bottom: calc(68vh + 10px); font-size: 20px; } }
@@ -167,6 +168,11 @@
   .ctools .clbl { font-size: 12px; color: var(--muted); min-width: 5.5em; }
   .ctools .cnone { font-size: 12px; color: var(--muted); }
   body.picking #map .maplibregl-canvas { cursor: crosshair; }
+  /* Zoom label, copy / paste a zoom: always shown at the top of the editor */
+  .zclipline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  #zoomLabel { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 4.6em; }
+  #editor .zclipline .btn { min-height: 40px; }
+  #editor .zcopy { font-size: 11px; }
   /* Per-zoom mode */
   .zmodeline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   #editor #zoomMode { font-weight: 800; min-height: 34px; padding: 4px 10px; }
@@ -178,6 +184,9 @@
   @media (max-width: 759px) {
     #editor button.stp { width: 44px; height: 44px; }
     #editor button.cmore { width: 36px; height: 36px; }
+    #zoomLabel { font-size: 18px; min-width: 0; }
+    #editor .zclipline { gap: 6px; flex-wrap: nowrap; }
+    #editor .zclipline .btn { padding: 6px 8px; font-size: 14px; white-space: nowrap; }
     #editor button.cbtn { min-height: 40px; }
     #editor button.csw { width: 34px; height: 34px; }
     #editor button.cdel { width: 22px; height: 22px; line-height: 22px; }
@@ -283,6 +292,11 @@
       <button type="button" role="tab" id="tabPro" aria-selected="false">Pro (every property)</button>
     </div>
     <input id="search" type="search" placeholder="Search settings (e.g. water, motorway, size)" aria-label="Search settings">
+    <div class="zclipline">
+      <b id="zoomLabel" aria-live="off">Zoom 14.0</b>
+      <button class="btn" id="zoomCopyBtn" type="button" title="Keep the values of every per-zoom setting at this zoom">Copy this zoom</button>
+      <button class="btn" id="zoomPasteBtn" type="button" disabled title="Make the copied values keyframes at the zoom shown now">Paste to this zoom</button>
+    </div>
     <div class="zmodeline">
       <button class="btn" id="zoomMode" type="button" aria-pressed="false" title="When ON, every edit is saved for the zoom you see now only">Save at this zoom: OFF</button>
       <span id="zoomBanner" aria-live="polite"></span>
