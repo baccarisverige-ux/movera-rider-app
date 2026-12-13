@@ -102,6 +102,10 @@ class LensTabBar extends StatefulWidget {
   /// The grey band is full out to [bandFullTo] and fades smoothly to
   /// nothing at [bandClearAt] (half grey at [shrunkBarInset]).
   static const double bandFullTo = 0.085;
+
+  /// Rim light strength of the thin outer line (v10: 0.25, was a solid
+  /// white rim that read as a second ring).
+  static const double rimLight = 0.25;
   static const double bandClearAt = 0.165;
 
   /// Grey band strength (0..1) at an inset [u] (share of the lens height
@@ -836,9 +840,15 @@ class _Lens extends StatelessWidget {
         left ? lens.left + capW : lens.right + 2,
         lens.bottom + 2,
       );
+      // The colour-split copies stay inside the lens, a little in from
+      // its outline so no tinted copy shows at or past the rim.
       final clip = Path.combine(
         PathOperation.intersect,
-        ring,
+        Path.combine(
+          PathOperation.intersect,
+          ring,
+          Path()..addRRect(rr.deflate(1.5 * unit)),
+        ),
         Path()..addRect(cap),
       );
       final split = 1.6 * unit * (left ? -1 : 1);
@@ -849,6 +859,7 @@ class _Lens extends StatelessWidget {
       return Opacity(
         opacity: clear,
         child: ClipPath(
+          // Exactly the lens shape (owner TF121: no ghost letters outside).
           clipper: _PathClip(clip),
           child: Stack(
             children: [
@@ -1015,7 +1026,7 @@ class LensEdgePainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..color = Colors.white,
+        ..color = Colors.white.withValues(alpha: LensTabBar.rimLight),
     );
     void ring(double t, double width, Paint p) {
       p
@@ -1024,19 +1035,8 @@ class LensEdgePainter extends CustomPainter {
       canvas.drawRRect(rr.deflate(t), p);
     }
 
-    // Outer fringes (t 0.020 / 0.030), the band (0.035..0.165), inner
-    // fringes (0.170 / 0.182). Very faint.
-    ring(h * 0.020, h * 0.012, Paint()..shader = _sweep(r, outer: true));
-    ring(
-      h * 0.030,
-      h * 0.010,
-      Paint()
-        ..shader = _sweep(r, outer: true)
-        ..colorFilter = const ColorFilter.mode(
-          Color(0x40FFF7CD),
-          BlendMode.srcATop,
-        ),
-    );
+    // v10 (owner TF121): ONE grey band only; the outer fringes (the
+    // second, outer ring) are gone.
     // The grey band around the shrunk bar: full near the edge, then a
     // smooth (smoothstep) fade into the white shrunk bar, no hard ring.
     const steps = 16;
@@ -1053,15 +1053,15 @@ class LensEdgePainter extends CustomPainter {
         Paint()..color = LensTabBar.band.withValues(alpha: a),
       );
     }
-    ring(h * 0.130, h * 0.012, Paint()..shader = _sweep(r, outer: false));
+    // One faint inner fringe at half strength (v10), no second ring.
     ring(
-      h * 0.142,
-      h * 0.010,
+      h * 0.130,
+      h * 0.012,
       Paint()
         ..shader = _sweep(r, outer: false)
         ..colorFilter = const ColorFilter.mode(
-          Color(0x40D4FAFA),
-          BlendMode.srcATop,
+          Color(0x80FFFFFF),
+          BlendMode.dstIn,
         ),
     );
     // Fade the edge out at see-through ends, and with the lift.

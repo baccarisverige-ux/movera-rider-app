@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -400,4 +401,78 @@ void main() {
       expect(calls.where((m) => m.startsWith('HapticFeedback')), isEmpty);
     });
   });
+
+  group('TF121', () {
+    test('thin rim light 0.25 (no white outer ring)', () {
+      expect(LensTabBar.rimLight, 0.25);
+    });
+
+    test('ONE grey band: no outer fringe ring before the band', () async {
+      const w = 400.0, h = 100.0;
+      const bg = Color(0xFF808080);
+      final rr = RRect.fromRectAndRadius(
+        const Rect.fromLTWH(0, 0, w, h),
+        const Radius.circular(h / 2),
+      );
+      final rec = ui.PictureRecorder();
+      final c = Canvas(rec);
+      c.drawRect(const Rect.fromLTWH(0, 0, w, h), Paint()..color = bg);
+      LensEdgePainter(
+        rr: _rr,
+        lift: 1,
+        solidLeft: 1,
+        solidRight: 1,
+      ).paint(c, const Size(w, h));
+      final img = await rec.endRecording().toImage(w.toInt(), h.toInt());
+      final data = (await img.toByteData())!;
+      int red(int y) => data.getUint8((y * w.toInt() + w ~/ 2) * 4);
+      expect(rr.outerRect, _rr.outerRect);
+      // Rim pixel: only a thin light (25% white), not a solid white line.
+      expect(red(0), lessThan(0x80 + 0.4 * (255 - 0x80)));
+      // Where the old outer fringes were (2-3% in): plain background.
+      expect((red(2) - 0x80).abs(), lessThanOrEqualTo(3));
+      // The band (grey 225) shows inside.
+      expect(red(7), greaterThan(0xC0));
+    });
+  });
+
+  testWidgets('lens content is clipped exactly inside the lens shape', (
+    t,
+  ) async {
+    await _pump(t);
+    final g = await t.startGesture(t.getCenter(find.text('Home')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 60));
+    final lens = find.byKey(const ValueKey('lens-tab-lens'));
+    final painter =
+        t
+                .widget<CustomPaint>(
+                  find.byKey(const ValueKey('lens-tab-edge')),
+                )
+                .painter!
+            as LensEdgePainter;
+    final rect = painter.rr.outerRect;
+    final paths = t.widgetList<ClipPath>(
+      find.descendant(of: lens, matching: find.byType(ClipPath)),
+    );
+    expect(paths, isNotEmpty);
+    for (final p in paths) {
+      final b = p.clipper!.getClip(Size.zero).getBounds();
+      expect(rect.inflate(0.01).contains(b.topLeft), isTrue);
+      expect(rect.inflate(0.01).contains(b.bottomRight), isTrue);
+    }
+    final rrects = t.widgetList<ClipRRect>(
+      find.descendant(of: lens, matching: find.byType(ClipRRect)),
+    );
+    for (final r in rrects) {
+      expect(r.clipper!.getClip(Size.zero), painter.rr);
+    }
+    await g.up();
+    await t.pumpAndSettle();
+  });
 }
+
+final _rr = RRect.fromRectAndRadius(
+  const Rect.fromLTWH(0, 0, 400, 100),
+  const Radius.circular(50),
+);
