@@ -533,16 +533,10 @@ extension _SetPickupSheetA on _SetPickupPageState {
   }
 
   /// The price on Confirm (owner 2026-12-13): "231 kr" for a whole amount,
-  /// "1 234,50 kr" otherwise; dinars keep their millimes as everywhere.
-  String _buttonPriceA(SetPickupFare fare) {
-    final money = Money.fromLegacyMajor(fare.totalKr, fare.currency);
-    final text = formatMoney(money);
-    final per = Money.minorPerMajor(money.currency);
-    if (per == 100 && money.amountMinor % per == 0) {
-      return text.replaceFirst(',00', '');
-    }
-    return text;
-  }
+  /// "231,50 kr" otherwise ([formatMoneyOnConfirmButton], used only here).
+  String _buttonPriceA(SetPickupFare fare) => formatMoneyOnConfirmButton(
+    Money.fromLegacyMajor(fare.totalKr, fare.currency),
+  );
 
   /// Confirm: black, "Confirm pickup" centred, no price while it is the
   /// price the rider chose (owner 2026-12-12); a new price goes on the
@@ -588,29 +582,7 @@ extension _SetPickupSheetA on _SetPickupPageState {
                 style: _a(16.5, strong: true, color: _aDisabledInk),
               )
             : _priceChangedA && !_requoteFailed
-            // The price is never cut; at large text the words give way
-            // (owner 2026-12-13: the ellipsis is fine).
-            ? Row(
-                key: const ValueKey('set-pickup-confirm-label'),
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _a(16.5, strong: true, color: Colors.white),
-                    ),
-                  ),
-                  Text(
-                    ' · ${_buttonPriceA(_fare)}',
-                    key: const ValueKey('set-pickup-confirm-price'),
-                    maxLines: 1,
-                    softWrap: false,
-                    style: _a(16.5, strong: true, color: Colors.white),
-                  ),
-                ],
-              )
+            ? _labelWithPriceA(label)
             : Text(
                 label,
                 key: const ValueKey('set-pickup-confirm-label'),
@@ -624,6 +596,52 @@ extension _SetPickupSheetA on _SetPickupPageState {
                 ),
               ),
       ),
+    );
+  }
+
+  /// "Confirm pickup · 231 kr". The price is never cut (review
+  /// 2026-12-13): when the words and the price do not fit on one line (a
+  /// long price, large text, a narrow phone), the shorter word is used,
+  /// "Confirm · 1 234,50 kr"; if even that does not fit, the line is
+  /// scaled down to the button, never ellipsized.
+  Widget _labelWithPriceA(String label) {
+    final style = _a(16.5, strong: true, color: Colors.white);
+    final price = ' · ${_buttonPriceA(_fare)}';
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final painter = TextPainter(
+          text: TextSpan(text: '$label$price', style: style),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          maxLines: 1,
+        )..layout();
+        final fits = painter.width <= constraints.maxWidth;
+        painter.dispose();
+        final words = fits ? label : context.l10n.confirmSheetShort;
+        return FittedBox(
+          key: const ValueKey('set-pickup-confirm-label'),
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                words,
+                key: const ValueKey('set-pickup-confirm-words'),
+                maxLines: 1,
+                softWrap: false,
+                style: style,
+              ),
+              Text(
+                price,
+                key: const ValueKey('set-pickup-confirm-price'),
+                maxLines: 1,
+                softWrap: false,
+                style: style,
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

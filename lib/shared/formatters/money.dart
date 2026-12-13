@@ -37,6 +37,24 @@ String formatMoney(Money money) {
   }
 }
 
+/// 793-PRICE (owner 2026-12-13, design A): [formatMoney] for the new price
+/// on the confirm sheet's button ONLY ("Confirm pickup · 231 kr"). A whole
+/// amount is written without its decimals ("231 kr", "8 €", "5 DT"); any
+/// other amount exactly as [formatMoney] ("231,50 kr", "7,41 €",
+/// "5.250 DT"). The app-wide rule (decimals always, contract
+/// `moneyDisplay.wholeAmounts`) is unchanged everywhere else.
+String formatMoneyOnConfirmButton(Money money) {
+  final perMajor = Money.minorPerMajor(money.currency);
+  if (money.amountMinor % perMajor != 0) return formatMoney(money);
+  final whole = _grouped('${money.amountMinor ~/ perMajor}');
+  return switch (money.currency) {
+    'SEK' => '$whole kr',
+    'EUR' => '$whole €',
+    'TND' => '$whole DT',
+    _ => '$whole ${money.currency}',
+  };
+}
+
 /// [formatMoney] for amounts the server works out (BQ-M22 cancel sheet):
 /// the decimals of a whole amount are kept ("40,00 kr", "5.000 DT",
 /// "8,00 €") and thousands are grouped ("1 000,00 kr"), as [formatMoney]
