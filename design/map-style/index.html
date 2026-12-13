@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Movera map style</title>
+<!-- MAP-STYLE step 1 (design only, no app code). MapLibre GL JS, pinned. -->
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+  :root {
+    --ink: #1c1f24; --muted: #6b717c; --panel: rgba(255,255,255,.94);
+    --line: #e1e4e9; --accent: #007AFF; --page: #f4f5f7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #f2f3f5; --muted: #a3a9b3; --panel: rgba(28,31,36,.94);
+      --line: #3a3f47; --page: #15171a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: #f2f3f5; --muted: #a3a9b3; --panel: rgba(28,31,36,.94);
+    --line: #3a3f47; --page: #15171a;
+  }
+  html, body { margin: 0; height: 100%; background: var(--page); color: var(--ink);
+    font: 14px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  #map { position: absolute; inset: 0; }
+  .bar { position: absolute; left: 16px; right: 16px; top: 12px; display: flex;
+    flex-wrap: wrap; gap: 8px; z-index: 2; pointer-events: none; }
+  .group { display: inline-flex; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 3px; gap: 2px; pointer-events: auto;
+    box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  .group button { border: 0; background: transparent; color: var(--ink); font: inherit;
+    font-weight: 600; padding: 7px 10px; min-height: 36px; border-radius: 9px; cursor: pointer; }
+  .group button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .info { position: absolute; right: 16px; bottom: 16px; z-index: 2; }
+  .info > button { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line);
+    background: var(--panel); color: var(--ink); font: 600 15px Georgia, serif; cursor: pointer; }
+  .info .credits { display: none; position: absolute; right: 0; bottom: 40px; width: max-content;
+    max-width: min(320px, calc(100vw - 32px)); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; padding: 8px 10px; font-size: 12px; color: var(--muted); }
+  .info.open .credits { display: block; }
+  .info a { color: inherit; }
+  .zoomnote { position: absolute; left: 16px; bottom: 16px; z-index: 2; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 12px;
+    color: var(--muted); max-width: calc(100vw - 80px); }
+  body.shot .bar, body.shot .zoomnote { display: none; }
+</style>
+</head>
+<body>
+<div id="map" role="region" aria-label="Map"></div>
+<div class="bar">
+  <div class="group" id="variants" role="group" aria-label="Style">
+    <button data-variant="A">A</button><button data-variant="B">B</button><button data-variant="C">C</button>
+  </div>
+  <div class="group" id="langs" role="group" aria-label="Labels">
+    <button data-lang="en">EN</button><button data-lang="sv">SV</button><button data-lang="fr">FR</button>
+  </div>
+  <div class="group" id="views" role="group" aria-label="Start view">
+    <button data-view="stockholm">Stockholm</button><button data-view="paris">Paris</button><button data-view="world">World</button>
+  </div>
+</div>
+<div class="zoomnote" id="zoomnote"></div>
+<div class="info" id="info">
+  <button type="button" aria-label="Map data credits" aria-expanded="false">i</button>
+  <div class="credits">
+    Map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>
+    · tiles <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>
+    · <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a>
+  </div>
+</div>
+<script>
+// Palettes. B is the one written in movera-style.json; each layer names its
+// palette key in metadata["movera:paint"], so a variant is a recolour.
+const PALETTES = {
+  // A: light and clean (Uber-like): greys, white roads, quiet water.
+  A: { bg: "#F6F6F6", water: "#D4DADF", waterLabel: "#6E7A85", park: "#E6EBE4",
+       landuse: "#F0F0F0", ice: "#FFFFFF", building: "#E9E9E9", buildingLine: "#DEDEDE",
+       motorway: "#FFFFFF", motorwayCasing: "#C9C9C9", major: "#FFFFFF", majorCasing: "#D6D6D6",
+       minor: "#FFFFFF", minorCasing: "#E3E3E3", path: "#DADADA", rail: "#CFCFCF",
+       boundary: "#B5B5B5", label: "#2E2E2E", labelSoft: "#757575", halo: "#FFFFFF",
+       roadLabel: "#555555", accent: "#3C3C3C" },
+  // B: Movera light, brand blue #007AFF accents (the file's own colours).
+  B: null,
+  // C: dark.
+  C: { bg: "#16181C", water: "#0E2236", waterLabel: "#6FA3D9", park: "#1B2620",
+       landuse: "#1B1D22", ice: "#2A2D33", building: "#23262C", buildingLine: "#2C3037",
+       motorway: "#2F5D99", motorwayCasing: "#1E3F6B", major: "#3A3F48", majorCasing: "#24272D",
+       minor: "#2E3239", minorCasing: "#202328", path: "#3A3F48", rail: "#3A3F48",
+       boundary: "#5A616C", label: "#E6E8EB", labelSoft: "#9BA2AD", halo: "#16181C",
+       roadLabel: "#B9BEC6", accent: "#4DA3FF" },
+};
+
+// Street-level detail only in Sweden and France: elsewhere the zoom is
+// capped at 6. Rough outlines (lng, lat); enough to decide where the view
+// centre is.
+const DETAIL = [
+  [[11.0,58.9],[11.8,59.9],[12.5,60.6],[12.9,61.4],[12.1,61.7],[12.0,63.0],[12.6,64.1],[14.0,64.5],
+   [14.6,66.1],[16.6,67.6],[18.0,68.5],[20.3,69.1],[23.4,67.9],[23.6,66.4],[24.2,65.8],[22.0,65.0],
+   [19.0,63.2],[17.4,62.3],[17.5,60.6],[18.8,60.1],[19.3,59.7],[19.5,58.2],[19.0,56.9],[16.7,56.4],
+   [16.4,56.0],[14.4,55.3],[12.8,55.2],[12.4,56.1],[11.9,57.6],[11.0,58.3]],
+  [[-1.8,43.4],[-4.8,47.9],[-4.9,48.6],[-1.4,48.7],[-1.9,49.7],[1.6,50.95],[2.5,51.1],[4.2,49.95],
+   [5.8,49.5],[8.2,48.97],[7.6,47.6],[6.9,47.4],[5.95,46.1],[7.0,45.9],[6.6,45.1],[7.0,44.2],
+   [7.55,43.75],[6.2,43.0],[3.2,43.1],[3.1,42.4],[1.7,42.5],[-0.3,42.8],[-1.8,43.3]],
+  [[8.5,41.3],[9.6,41.4],[9.6,43.0],[8.5,42.4]],
+];
+const CAP_OUTSIDE = 6, MAX_INSIDE = 19;
+function inside([x, y], poly) {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+}
+const detailed = (c) => DETAIL.some((p) => inside([c.lng, c.lat], p));
+
+const VIEWS = {
+  stockholm: { center: [18.0686, 59.3293], zoom: 14 },
+  paris: { center: [2.3522, 48.8566], zoom: 14 },
+  world: { center: [10, 30], zoom: 2 },
+};
+const NOTE = {
+  en: (d) => d ? "Sweden / France: street level (zoom up to 19)" : "Outside Sweden / France: zoom capped at 6",
+  sv: (d) => d ? "Sverige / Frankrike: gatunivå (zoom upp till 19)" : "Utanför Sverige / Frankrike: zoom högst 6",
+  fr: (d) => d ? "Suède / France : niveau rue (zoom jusqu'à 19)" : "Hors Suède / France : zoom limité à 6",
+};
+
+const params = new URLSearchParams(location.search);
+let variant = params.get("variant") || "B";
+let lang = params.get("lang") || "en";
+const startView = VIEWS[params.get("view")] || VIEWS.stockholm;
+if (params.get("shot") === "1") document.body.classList.add("shot");
+
+let base = null; // the file's own (B) paint values, per layer
+const map = new maplibregl.Map({
+  container: "map",
+  style: "movera-style.json",
+  center: startView.center,
+  zoom: startView.zoom,
+  minZoom: 1,
+  maxZoom: MAX_INSIDE,
+  attributionControl: false, // credits are in the (i) button
+  hash: false,
+});
+map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+
+function applyVariant() {
+  const style = map.getStyle();
+  const palette = PALETTES[variant] || style.metadata["movera:palette"];
+  for (const l of style.layers) {
+    const keys = l.metadata && l.metadata["movera:paint"];
+    if (!keys) continue;
+    for (const [prop, key] of Object.entries(keys)) map.setPaintProperty(l.id, prop, palette[key]);
+  }
+  document.documentElement.dataset.theme = variant === "C" ? "dark" : "light";
+  press("variants", "variant", variant);
+}
+function applyLang() {
+  for (const l of map.getStyle().layers) {
+    if (!(l.metadata && l.metadata["movera:label"])) continue;
+    map.setLayoutProperty(l.id, "text-field",
+      ["coalesce", ["get", `name:${lang}`], ["get", "name_int"], ["get", "name"]]);
+  }
+  document.documentElement.lang = lang;
+  press("langs", "lang", lang);
+  capZoom();
+}
+function capZoom() {
+  const d = detailed(map.getCenter());
+  map.setMaxZoom(d ? MAX_INSIDE : CAP_OUTSIDE);
+  document.getElementById("zoomnote").textContent = NOTE[lang](d);
+}
+function press(group, attr, value) {
+  for (const b of document.querySelectorAll(`#${group} button`))
+    b.setAttribute("aria-pressed", String(b.dataset[attr] === value));
+}
+
+map.on("load", () => {
+  applyVariant();
+  applyLang();
+  map.once("idle", () => { window.__moveraReady = true; });
+});
+map.on("moveend", capZoom);
+document.getElementById("variants").onclick = (e) => {
+  const v = e.target.dataset.variant; if (!v) return; variant = v; applyVariant();
+};
+document.getElementById("langs").onclick = (e) => {
+  const v = e.target.dataset.lang; if (!v) return; lang = v; applyLang();
+};
+document.getElementById("views").onclick = (e) => {
+  const v = VIEWS[e.target.dataset.view]; if (!v) return;
+  // Inside the street-level area first, so the zoom is not capped on the way.
+  map.setMaxZoom(MAX_INSIDE);
+  map.jumpTo(v); capZoom();
+};
+const info = document.getElementById("info");
+info.querySelector("button").onclick = () => {
+  const open = info.classList.toggle("open");
+  info.querySelector("button").setAttribute("aria-expanded", String(open));
+};
+</script>
+</body>
+</html>
