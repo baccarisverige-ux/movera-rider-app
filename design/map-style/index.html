@@ -108,7 +108,31 @@
     #status { position: absolute; left: 12px; right: 12px; bottom: 64px; background: var(--panel);
       border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
   }
-  body.shot .bar, body.shot .zoomnote, body.shot #editor { display: none !important; }
+  /* Per zoom */
+  #zoomBig { display: none; position: absolute; left: 50%; transform: translateX(-50%); top: 64px; z-index: 2;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 14px;
+    font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; pointer-events: none; }
+  body.editing #zoomBig { display: block; }
+  .zoombar { display: grid; gap: 4px; }
+  .ztrack { position: relative; height: 30px; }
+  #editor #zoomrange { width: 100%; margin: 0; height: 30px; accent-color: var(--accent); }
+  #zoomdots { position: absolute; left: 8px; right: 8px; top: 0; height: 30px; pointer-events: none; }
+  .zdot { position: absolute; top: 3px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%;
+    background: #FF9500; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); padding: 0;
+    cursor: pointer; pointer-events: auto; }
+  .zticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); padding: 0 4px; }
+  .zrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+  .zcopy { display: inline-flex; align-items: center; gap: 6px; }
+  .zcopy input { width: 56px; font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px; }
+  #editor .zrow .btn { min-height: 34px; padding: 4px 10px; }
+  #editor .zbtn { flex: none; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--field); color: var(--muted); font-weight: 800; font-size: 12px; cursor: pointer; padding: 0; }
+  #editor .zbtn[aria-pressed="true"] { background: #FF9500; border-color: #FF9500; color: #fff; }
+  #editor select.zmode { flex: none; max-width: 84px; padding: 4px; font-size: 12px; }
+  #editor .row input[type="range"] { width: 96px; }
+  @media (max-width: 759px) { .zticks { display: none; } #zoomBig { top: 118px; font-size: 20px; } }
+  body.shot .bar, body.shot .zoomnote, body.shot #editor, body.shot #zoomBig { display: none !important; }
 </style>
 </head>
 <body>
@@ -140,6 +164,20 @@
       <button class="btn" id="close" type="button">Close</button>
     </div>
     <input id="search" type="search" placeholder="Search settings (e.g. water, motorway, size)" aria-label="Search settings">
+    <div class="zoombar">
+      <div class="ztrack">
+        <input id="zoomrange" type="range" min="0" max="19" step="0.1" aria-label="Map zoom">
+        <div id="zoomdots"></div>
+      </div>
+      <div class="zticks" aria-hidden="true"><span>0</span><span>5</span><span>10</span><span>15</span><span>19</span></div>
+      <p class="hint" id="zoomwhat"></p>
+      <div class="zrow">
+        <button class="btn" id="zoomdel" type="button" hidden></button>
+        <span class="zcopy">Copy zoom <b id="zoomNow"></b> to zoom
+          <input id="zoomto" type="number" min="0" max="22" step="0.5" value="16" aria-label="Copy this zoom's per-zoom settings to zoom">
+          <button class="btn" id="zoomcopy" type="button">Copy</button></span>
+      </div>
+    </div>
   </header>
   <div id="sections"></div>
   <footer>
@@ -154,6 +192,7 @@
 </section>
 
 <div class="zoomnote" id="zoomnote"></div>
+<div id="zoomBig" aria-live="off"></div>
 <div class="info" id="info">
   <button type="button" aria-label="Map data credits" aria-expanded="false">i</button>
   <div class="credits">

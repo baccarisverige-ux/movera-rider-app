@@ -246,11 +246,85 @@ function scaled(value, k) {
 }
 const RANK_LIMIT = { "-2": 4, "-1": 10, "0": 30, "1": 70, "2": 999 };
 
+// ---------- Per-zoom values (keyframes) ----------
+// A setting is either a plain value or {k: [[zoom, value], ...], m: "s"|"t"}
+// (smooth or steps). The map gets a MapLibre zoom expression built from it;
+// the export keeps those expressions.
+const isKf = (v) => v && typeof v === "object" && Array.isArray(v.k);
+function at(v, z) {
+  if (!isKf(v)) return v;
+  const k = v.k;
+  if (!k.length) return undefined;
+  if (z == null) z = k[0][0];
+  if (z <= k[0][0]) return k[0][1];
+  if (z >= k[k.length - 1][0]) return k[k.length - 1][1];
+  if (v.m === "t") {
+    // Steps: the last keyframe at or below this zoom (as MapLibre's "step").
+    let out = k[0][1];
+    for (const [kz, kv] of k) if (z >= kz) out = kv;
+    return out;
+  }
+  for (let i = 0; i < k.length - 1; i++) {
+    const [z0, a0] = k[i], [z1, a1] = k[i + 1];
+    if (z >= z0 && z <= z1) {
+      const t = (z - z0) / (z1 - z0);
+      return typeof a0 === "number" ? a0 + (a1 - a0) * t : mix(a0, a1, t);
+    }
+  }
+  return k[k.length - 1][1];
+}
+function withKey(v, z, value) {
+  z = Math.round(z * 10) / 10;
+  const k = (isKf(v) ? v.k : []).filter(([kz]) => Math.abs(kz - z) > 0.05);
+  k.push([z, value]); k.sort((p, q) => p[0] - q[0]);
+  return { k, m: isKf(v) ? v.m : "s" };
+}
+const kfZooms = (...vs) => [...new Set(vs.filter(isKf).flatMap((v) => v.k.map(([z]) => z)))].sort((p, q) => p - q);
+const anyStep = (...vs) => vs.some((v) => isKf(v) && v.m === "t");
+const anyKf = (...vs) => vs.some(isKf);
+// The value of a (base) style size at zoom z: number, or a zoom interpolate.
+function evalBase(e, z) {
+  if (typeof e === "number") return e;
+  if (!Array.isArray(e) || e[0] !== "interpolate") return e;
+  const [kind, exp] = e[1], stops = [];
+  for (let i = 3; i < e.length; i += 2) stops.push([e[i], e[i + 1]]);
+  if (z <= stops[0][0]) return stops[0][1];
+  if (z >= stops[stops.length - 1][0]) return stops[stops.length - 1][1];
+  for (let i = 0; i < stops.length - 1; i++) {
+    const [z0, v0] = stops[i], [z1, v1] = stops[i + 1];
+    if (z >= z0 && z <= z1) {
+      const t = kind === "exponential" && exp !== 1
+        ? (Math.pow(exp, z - z0) - 1) / (Math.pow(exp, z1 - z0) - 1) : (z - z0) / (z1 - z0);
+      return v0 + (v1 - v0) * t;
+    }
+  }
+  return stops[stops.length - 1][1];
+}
+const baseStops = (e) => Array.isArray(e) && e[0] === "interpolate" ? e.filter((_, i) => i >= 3 && i % 2 === 1) : [];
+// A zoom expression for fn(z), over the keyframes of `vs` (plus `extra`
+// zooms, e.g. a base curve's stops); a plain value when none is per zoom.
+function zoomExpr(vs, fn, extra = [], round = 3) {
+  const fix = (x) => (typeof x === "number" ? +x.toFixed(round) : x);
+  if (!anyKf(...vs)) return fix(fn(null));
+  const keys = kfZooms(...vs);
+  if (anyStep(...vs)) {
+    const e = ["step", ["zoom"], fix(fn(keys[0]))];
+    for (const z of keys.slice(1)) e.push(z, fix(fn(z)));
+    return e;
+  }
+  const zs = [...new Set([...keys, ...extra, ...Array.from({ length: 23 }, (_, i) => i)])]
+    .filter((z) => z >= 0 && z <= 22).sort((p, q) => p - q);
+  const e = ["interpolate", ["linear"], ["zoom"]];
+  for (const z of zs) e.push(z, fix(fn(z)));
+  return e;
+}
+
 function applyTo(map, s) {
   const g = s.g, pal = palette(s), font = FONTS[g.f] || FONTS.noto;
   const glyphs = new URL(font.glyphs.replace(/\{/g, "%7B").replace(/\}/g, "%7D"), location.href).href
     .replace(/%7B/g, "{").replace(/%7D/g, "}");
   if (map.getStyle().glyphs !== glyphs) map.setGlyphs(glyphs);
+  const colourAt = (c, z) => finalColour(at(c, z), { night: g.night, sat: at(g.sat, z), bri: at(g.bri, z) });
   for (const l of fileStyle.layers) {
     const meta = l.metadata, o = s.L[l.id] || {}, b = base[l.id];
     // Colours: layer edit > palette edit > preset; then night / saturation / brightness.
@@ -258,23 +332,30 @@ function applyTo(map, s) {
       let c = pal[key];
       if (prop === meta["movera:main"] && o.c) c = o.c;
       if (prop === meta["movera:outline"] && o.o) c = o.o;
-      c = finalColour(c, g);
       if (l.id === "building_3d" && prop === "fill-extrusion-color" && g.bhc) {
+        // Colour from height (one colour set; per-zoom keyframes read at z16).
         map.setPaintProperty(l.id, prop, ["interpolate", ["linear"],
-          ["coalesce", ["get", "render_height"], 0], 0, c, 40, finalColour(mix(pal.building, pal.accent || "#007AFF", 0.45), g),
-          120, finalColour(mix(pal.building, "#000000", 0.35), g)]);
-      } else map.setPaintProperty(l.id, prop, c);
+          ["coalesce", ["get", "render_height"], 0], 0, colourAt(c, 16),
+          40, colourAt(mix(at(pal.building, 16), at(pal.accent, 16) || "#007AFF", 0.45), 16),
+          120, colourAt(mix(at(pal.building, 16), "#000000", 0.35), 16)]);
+      } else map.setPaintProperty(l.id, prop, zoomExpr([c, g.sat, g.bri], (z) => colourAt(c, z)));
     }
-    if (meta["movera:opacity"]) map.setPaintProperty(l.id, meta["movera:opacity"], o.op ?? b.opacity);
+    if (meta["movera:opacity"]) {
+      const op = o.op ?? b.opacity;
+      map.setPaintProperty(l.id, meta["movera:opacity"], zoomExpr([op], (z) => at(op, z)));
+    }
     // Sizes: the layer's own scale, times the global road / label scale.
     const sizeProp = meta["movera:size"];
     if (sizeProp) {
-      let k = o.s ?? 1;
-      if (meta["movera:group"] === "Roads" && l.type === "line") k *= g.rw;
-      if (meta["movera:label"]) k *= g.ls;
-      const target = l.type === "symbol" ? "layout" : "paint";
-      if (target === "layout") map.setLayoutProperty(l.id, sizeProp, scaled(b.size, k));
-      else map.setPaintProperty(l.id, sizeProp, scaled(b.size, k));
+      const parts = [o.s ?? 1];
+      if (meta["movera:group"] === "Roads" && l.type === "line") parts.push(g.rw);
+      if (meta["movera:label"]) parts.push(g.ls);
+      const k = (z) => parts.reduce((acc, v) => acc * at(v, z), 1);
+      const value = anyKf(...parts)
+        ? zoomExpr(parts, (z) => evalBase(b.size, z) * k(z), baseStops(b.size))
+        : scaled(b.size, k(null));
+      if (l.type === "symbol") map.setLayoutProperty(l.id, sizeProp, value);
+      else map.setPaintProperty(l.id, sizeProp, value);
     }
     // Visibility and zoom range.
     let visible = o.v !== false;
@@ -288,7 +369,7 @@ function applyTo(map, s) {
       map.setLayoutProperty(l.id, "text-font", [font[role] || font.regular]);
       if (!meta["movera:keepText"]) map.setLayoutProperty(l.id, "text-field",
         ["coalesce", ["get", `name:${lang}`], ["get", "name:latin"], ["get", "name"]]);
-      map.setLayoutProperty(l.id, "text-letter-spacing", +(b.spacing + g.lsp).toFixed(3));
+      map.setLayoutProperty(l.id, "text-letter-spacing", zoomExpr([g.lsp], (z) => b.spacing + at(g.lsp, z)));
       // Off: as designed (countries in capitals); on: every area name too.
       if (meta["movera:area"]) map.setLayoutProperty(l.id, "text-transform", g.upper ? "uppercase" : b.transform);
       const pad = g.density < 0 ? 2 + -g.density * 6 : Math.max(0, 2 - g.density);
@@ -299,11 +380,20 @@ function applyTo(map, s) {
     }
   }
   map.setPaintProperty("road_tunnel", "line-dasharray", g.tunnelDash ? [2, 1.5] : [1, 0]);
-  const heightK = g.bh;
-  map.setPaintProperty("building_3d", "fill-extrusion-height",
-    ["*", heightK, ["coalesce", ["get", "render_height"], 0]]);
-  map.setPaintProperty("building_3d", "fill-extrusion-base",
-    ["*", heightK, ["coalesce", ["get", "render_min_height"], 0]]);
+  const height = (prop) => {
+    if (!isKf(g.bh)) return ["*", g.bh, ["coalesce", ["get", prop], 0]];
+    const keys = kfZooms(g.bh);
+    if (g.bh.m === "t") {
+      const e = ["step", ["zoom"], ["*", at(g.bh, keys[0]), ["coalesce", ["get", prop], 0]]];
+      for (const z of keys.slice(1)) e.push(z, ["*", at(g.bh, z), ["coalesce", ["get", prop], 0]]);
+      return e;
+    }
+    const e = ["interpolate", ["linear"], ["zoom"]];
+    for (const z of keys) e.push(z, ["*", at(g.bh, z), ["coalesce", ["get", prop], 0]]);
+    return keys.length > 1 ? e : ["*", at(g.bh, keys[0]), ["coalesce", ["get", prop], 0]];
+  };
+  map.setPaintProperty("building_3d", "fill-extrusion-height", height("render_height"));
+  map.setPaintProperty("building_3d", "fill-extrusion-base", height("render_min_height"));
 }
 
 // ---------- Icons (SDF, tinted per layer by icon-color) ----------
@@ -380,26 +470,26 @@ function press(group, attr, value) {
 }
 
 // ---------- History (undo / redo) ----------
-let history = [], at = -1, pending = null;
+let history = [], hi = -1, pending = null;
 function snapshot() { const { saved, ...rest } = settings; return JSON.stringify(rest); }
 function record() {
   clearTimeout(pending);
   pending = setTimeout(() => {
     const now = snapshot();
-    if (history[at] === now) return;
-    history = history.slice(0, at + 1); history.push(now); at = history.length - 1;
-    if (history.length > 200) { history.shift(); at--; }
+    if (history[hi] === now) return;
+    history = history.slice(0, hi + 1); history.push(now); hi = history.length - 1;
+    if (history.length > 200) { history.shift(); hi--; }
     updateUndo();
   }, 350);
 }
 function restore(i) {
-  at = i;
-  settings = { ...JSON.parse(history[at]), saved: settings.saved };
+  hi = i;
+  settings = { ...JSON.parse(history[hi]), saved: settings.saved };
   applyAll(); syncAll(); updateUndo();
 }
 function updateUndo() {
-  document.getElementById("undo").disabled = at <= 0;
-  document.getElementById("redo").disabled = at >= history.length - 1;
+  document.getElementById("undo").disabled = hi <= 0;
+  document.getElementById("redo").disabled = hi >= history.length - 1;
 }
 function changed() { applyAll(); record(); }
 
@@ -418,18 +508,111 @@ function row(label, input, extra) {
   if (extra) r.append(extra);
   return r;
 }
-function colour(label, get, set) {
-  const i = document.createElement("input"); i.type = "color";
-  i.addEventListener("input", () => { set(i.value.toUpperCase()); changed(); });
-  syncs.push(() => { const v = get(); if (v && i.value.toUpperCase() !== v.toUpperCase()) i.value = v; });
-  return row(label, i);
+// ---------- Per-zoom on a control ----------
+const zNow = () => (map ? Math.round(map.getZoom() * 10) / 10 : 14);
+let active = null; // the per-zoom setting the zoom bar shows
+function zoomControls(label, get, set, refresh) {
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.className = "zbtn"; btn.textContent = "Z";
+  btn.title = "Per zoom: different values at different zoom levels";
+  btn.setAttribute("aria-label", `${label}: per zoom`);
+  const mode = document.createElement("select");
+  mode.className = "zmode"; mode.setAttribute("aria-label", `${label}: blend between zooms`);
+  for (const [v, t] of [["s", "smooth"], ["t", "steps"]]) { const o = document.createElement("option"); o.value = v; o.textContent = t; mode.append(o); }
+  const me = { label, get, set, refresh };
+  btn.addEventListener("click", () => {
+    const v = get();
+    if (isKf(v)) set(at(v, zNow())); // off: keep the value at this zoom
+    else set(withKey(undefined, zNow(), v));
+    active = isKf(get()) ? me : (active === me ? null : active);
+    changed(); syncAll(); drawZoomBar();
+  });
+  mode.addEventListener("change", () => { const v = get(); if (isKf(v)) { set({ ...v, m: mode.value }); changed(); } });
+  syncs.push(() => {
+    const v = get();
+    btn.setAttribute("aria-pressed", String(isKf(v)));
+    mode.hidden = !isKf(v);
+    if (isKf(v)) mode.value = v.m || "s";
+  });
+  return { btn, mode, me };
 }
-function range(label, min, max, step, get, set, fmt = (v) => `×${(+v).toFixed(2)}`) {
+function write(get, set, value, me) {
+  const v = get();
+  if (isKf(v)) { set(withKey(v, zNow(), value)); active = me; drawZoomBar(); }
+  else set(value);
+}
+function colour(label, get, set, opts = {}) {
+  const i = document.createElement("input"); i.type = "color";
+  const z = opts.zoom === false ? null : zoomControls(label, get, set);
+  i.addEventListener("input", () => { write(get, set, i.value.toUpperCase(), z && z.me); changed(); });
+  i.addEventListener("focus", () => { if (z && isKf(get())) { active = z.me; drawZoomBar(); } });
+  syncs.push(() => { const v = at(get(), zNow()); if (v && i.value.toUpperCase() !== v.toUpperCase()) i.value = v; });
+  const r = row(label, i);
+  if (z) r.append(z.mode, z.btn);
+  return r;
+}
+function range(label, min, max, step, get, set, fmt = (v) => `×${(+v).toFixed(2)}`, opts = {}) {
   const i = document.createElement("input"); i.type = "range"; i.min = min; i.max = max; i.step = step;
   const out = document.createElement("output");
-  i.addEventListener("input", () => { set(+i.value); out.value = fmt(+i.value); changed(); });
-  syncs.push(() => { i.value = get(); out.value = fmt(get()); });
-  return row(label, i, out);
+  const z = opts.zoom === false ? null : zoomControls(label, get, set);
+  i.addEventListener("input", () => { write(get, set, +i.value, z && z.me); out.value = fmt(+i.value); changed(); });
+  i.addEventListener("focus", () => { if (z && isKf(get())) { active = z.me; drawZoomBar(); } });
+  syncs.push(() => { const v = at(get(), zNow()); i.value = v; out.value = fmt(v); });
+  const r = row(label, i, out);
+  if (z) r.append(z.mode, z.btn);
+  return r;
+}
+
+// ---------- Zoom bar ----------
+function drawZoomBar() {
+  const bar = document.getElementById("zoomrange");
+  if (!bar || !map) return;
+  const z = map.getZoom();
+  bar.value = z.toFixed(1);
+  document.getElementById("zoomBig").textContent = `zoom ${z.toFixed(1)}`;
+  document.getElementById("zoomNow").textContent = z.toFixed(1);
+  const dots = document.getElementById("zoomdots");
+  dots.innerHTML = "";
+  const del = document.getElementById("zoomdel");
+  const v = active && active.get();
+  document.getElementById("zoomwhat").textContent = active && isKf(v)
+    ? `Keyframes: ${active.label}` : "Tap Z on a setting to give it values per zoom.";
+  del.hidden = true;
+  if (!active || !isKf(v)) return;
+  for (const [kz] of v.k) {
+    const d = document.createElement("button");
+    d.type = "button"; d.className = "zdot";
+    d.style.left = `${(kz / 19) * 100}%`;
+    d.title = `Zoom ${kz}: tap to go there`;
+    d.setAttribute("aria-label", `${active.label}: keyframe at zoom ${kz}, go there`);
+    d.onclick = () => { map.setMaxZoom(MAX_INSIDE); map.jumpTo({ zoom: kz }); };
+    dots.append(d);
+    if (Math.abs(kz - z) < 0.05) {
+      del.hidden = false;
+      del.textContent = `Delete keyframe at zoom ${kz}`;
+      del.onclick = () => {
+        const cur = active.get();
+        const k = cur.k.filter(([x]) => Math.abs(x - kz) > 0.05);
+        active.set(k.length ? { ...cur, k } : at(cur, kz));
+        changed(); syncAll(); drawZoomBar();
+      };
+    }
+  }
+}
+// Every per-zoom setting gets a keyframe at zoom `to` with its value here.
+function copyZoom(to) {
+  const from = zNow();
+  let n = 0;
+  const visit = (obj) => {
+    for (const [k, v] of Object.entries(obj)) {
+      if (isKf(v)) { obj[k] = withKey(v, to, at(v, from)); n++; }
+      else if (v && typeof v === "object" && !Array.isArray(v) && k !== "saved") visit(v);
+    }
+  };
+  visit(settings.g); visit(settings.P); visit(settings.L);
+  changed(); syncAll(); drawZoomBar();
+  say(n ? `Copied ${n} per-zoom setting${n > 1 ? "s" : ""} from zoom ${from} to zoom ${to}.`
+        : "No per-zoom settings yet: tap Z on a setting first.");
 }
 function toggle(label, get, set) {
   const i = document.createElement("input"); i.type = "checkbox";
@@ -491,8 +674,8 @@ function buildEditor() {
     range("Road width (all roads)", 0.5, 2, 0.05, G("rw"), setG("rw")),
     range("Label size (all labels)", 0.7, 1.6, 0.05, G("ls"), setG("ls")),
     choose("Font", Object.entries(FONTS).map(([k, f]) => [k, f.name]), G("f"), setG("f")),
-    range("Map tilt (pitch)", 0, 60, 1, G("pitch"), (v) => { settings.g.pitch = v; map.setPitch(v); }, (v) => `${v}°`),
-    range("Map rotation (bearing)", -180, 180, 1, G("bearing"), (v) => { settings.g.bearing = v; map.setBearing(v); }, (v) => `${v}°`),
+    range("Map tilt (pitch)", 0, 60, 1, G("pitch"), (v) => { settings.g.pitch = v; map.setPitch(v); }, (v) => `${v}°`, { zoom: false }),
+    range("Map rotation (bearing)", -180, 180, 1, G("bearing"), (v) => { settings.g.bearing = v; map.setBearing(v); }, (v) => `${v}°`, { zoom: false }),
   );
 
   // Land cover
@@ -556,7 +739,7 @@ function buildEditor() {
     range("Letter spacing", -0.05, 0.3, 0.01, G("lsp"), setG("lsp"), (v) => (+v).toFixed(2)),
     toggle("Uppercase for suburbs and areas", G("upper"), setG("upper")),
     range("Label density (fewer – more)", -2, 2, 1, G("density"), setG("density"),
-      (v) => ["fewest", "fewer", "normal", "more", "most"][v + 2]),
+      (v) => ["fewest", "fewer", "normal", "more", "most"][v + 2], { zoom: false }),
   );
 
   // POIs
@@ -576,7 +759,7 @@ function buildEditor() {
     colour("Colour", P("building"), setP("building")),
     colour("Outline (flat buildings)", P("buildingLine"), setP("buildingLine")),
     range("Opacity", 0, 1, 0.05, () => (settings.L.building || {}).op ?? 1,
-      (v) => { layerEdit("building").op = v; layerEdit("building_3d").op = Math.max(0.05, v * 0.85); },
+      (v) => { layerEdit("building").op = v; layerEdit("building_3d").op = isKf(v) ? v : Math.max(0.05, v * 0.85); },
       (v) => `${Math.round(v * 100)}%`),
     toggle("3D buildings", G("b3d"), (v) => { settings.g.b3d = v; if (v && map.getPitch() < 10) { settings.g.pitch = 45; map.easeTo({ pitch: 45 }); } if (!v) { settings.g.pitch = 0; map.easeTo({ pitch: 0 }); } }),
     range("3D height scale", 0.3, 3, 0.05, G("bh"), setG("bh")),
@@ -700,9 +883,12 @@ async function start() {
     addIcons(map);
     applyAll();
     buildEditor();
-    history = [snapshot()]; at = 0; updateUndo();
+    drawZoomBar();
+    history = [snapshot()]; hi = 0; updateUndo();
     map.once("idle", () => { window.__moveraReady = true; });
   });
+  map.on("zoom", () => { drawZoomBar(); });
+  map.on("zoomend", () => { syncAll(); });
   map.on("moveend", () => {
     capZoom();
     settings.g.pitch = Math.round(map.getPitch()); settings.g.bearing = Math.round(map.getBearing());
@@ -725,8 +911,8 @@ async function start() {
   edit.onclick = () => toggleEditor(!document.body.classList.contains("editing"));
   document.getElementById("close").onclick = () => toggleEditor(false);
   document.getElementById("search").addEventListener("input", (e) => search(e.target.value));
-  document.getElementById("undo").onclick = () => at > 0 && restore(at - 1);
-  document.getElementById("redo").onclick = () => at < history.length - 1 && restore(at + 1);
+  document.getElementById("undo").onclick = () => hi > 0 && restore(hi - 1);
+  document.getElementById("redo").onclick = () => hi < history.length - 1 && restore(hi + 1);
   document.addEventListener("keydown", (e) => {
     if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z" || e.target.matches("input[type=text], input[type=search]")) return;
     e.preventDefault();
@@ -747,6 +933,12 @@ async function start() {
     say(`Back to preset ${settings.p}.`);
   };
   document.getElementById("compareBtn").onclick = () => setCompare(!compare);
+  const zr = document.getElementById("zoomrange");
+  zr.addEventListener("input", () => { map.setMaxZoom(MAX_INSIDE); map.jumpTo({ zoom: +zr.value }); });
+  document.getElementById("zoomcopy").onclick = () => {
+    const to = +document.getElementById("zoomto").value;
+    if (Number.isFinite(to) && to >= 0 && to <= 22) copyZoom(Math.round(to * 10) / 10);
+  };
   const split = document.getElementById("split");
   split.addEventListener("pointerdown", (e) => {
     split.setPointerCapture(e.pointerId);

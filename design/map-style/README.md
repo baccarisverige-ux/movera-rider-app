@@ -58,6 +58,21 @@ python3 -m http.server -d design/map-style 8000
   - each layer has show/hide, colour, outline or halo, opacity, width or size, and "visible from zoom X to Y";
   - a change here wins over the sections above.
 
+### Per zoom
+
+Any colour or number setting can change with the zoom. Exceptions: map tilt and rotation, label density and the on/off switches.
+
+1. **The zoom bar.** At the top of the editor, it shows the map's zoom (0–19) and moves the map; the zoom is also shown large on the map.
+2. **Z button.** Each colour or slider row has one. Tap it to make that setting **per zoom**: it gets a keyframe at the current zoom.
+3. **Keyframes.** Zoom the map (or drag the zoom bar) and change the setting: that sets a keyframe at this zoom.
+   - The setting's keyframes show as orange dots on the zoom bar; tap a dot to go to that zoom.
+   - "Delete keyframe at zoom X" appears when the map is at one.
+4. **smooth / steps** (next to Z): blend between keyframes, or jump at each keyframe.
+5. **Copy zoom X to zoom Y:** every per-zoom setting gets a keyframe at zoom Y with its value at the current zoom.
+6. **Z again:** turns per zoom off and keeps the value at the current zoom.
+
+On the map, each per-zoom setting becomes a MapLibre zoom expression (`interpolate` for smooth, `step` for steps). Widths and sizes keep the shape of their own zoom curve. **Export style JSON** keeps these expressions, and the link carries the keyframes.
+
 Buttons:
 - **↶ / ↷ (Ctrl+Z / Ctrl+Shift+Z):** undo and redo.
 - **Save as E / Save as F:** keeps the current design as preset E or F. Its button appears in the top bar, and it is carried in the link.
@@ -90,5 +105,8 @@ Buttons:
 - `shots/`:
   - `{A,B,C,D}_{stockholm_z14,paris_z14,world_z2}.png` at 402x874, deviceScaleFactor 2. Stockholm is in Swedish, Paris in French, the world in English.
   - D also has `D_sodertalje_z12.png` (Swedish) and `D_stockholm_z16_3d.png` (3D buildings, tilted 45°).
-  - `editor_compare_1280x860.png` (saved preset E compared with D) and `editor_phone_402x874.png` (the editor searching "water") show the Edit panel.
+  - The Edit panel:
+    - `editor_compare_1280x860.png`: saved preset E compared with D.
+    - `editor_phone_402x874.png`: the editor searching "water".
+    - `editor_per_zoom_1280x860.png`: per zoom. Water has a test keyframe (red, then blue from zoom 16), and the zoom bar shows the motorway width's keyframes.
   - Made with `node design/map-style/make_shots.cjs`. Where unpkg is not reachable, set `MAPLIBRE_DIR` to an unpacked `maplibre-gl@4.7.1` package.
