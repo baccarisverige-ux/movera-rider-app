@@ -741,6 +741,7 @@ function comboSection(id, isOpen) {
   sum.innerHTML = `${esc(titleOf(l.metadata ? l : (fileLayer(id) || l)))} <small>${esc(l.type)} · <code>${esc(id)}</code></small>`;
   d.append(sum);
   const body = document.createElement("div"); body.className = "combobody";
+  if (["road_oneway", "e_motorway_arrows"].includes(id) && M().arrowShapeRow) body.append(M().arrowShapeRow());
   const kindOf = (prop) => (spec[`paint_${l.type}`] || {})[prop] ? "paint" : (spec[`layout_${l.type}`] || {})[prop] ? "layout" : null;
   const shown = new Set();
   for (const prop of KEY_PROPS[l.type] || []) {

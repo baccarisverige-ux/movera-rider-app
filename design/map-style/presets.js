@@ -92,7 +92,6 @@
           [id, { "paint:icon-opacity": 0, "layout:text-anchor": "center", "layout:text-offset": [0, 0] }])),
         // Street names along the road, on it, with a thin halo.
         road_label_minor: { "paint:text-halo-width": 1 }, road_label_major: { "paint:text-halo-width": 1 },
-        road_oneway: { "paint:icon-color": "#6F737A" },
       },
       filters: {
         // Town centres stay white: only industrial areas are grey (not retail / commercial).
