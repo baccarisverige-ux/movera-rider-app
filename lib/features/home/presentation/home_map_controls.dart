@@ -360,6 +360,9 @@ extension _HomeLowStopMap on _HomeState {
         promotion: AppScope.instance.promotion.active,
         onOpenSearch: _handleDestinationTap,
         imageOrigin: AppScope.instance.environment.apiBaseUrl,
+        // Owner 2026-12-13: dragged up, the tab's top stops level with
+        // the menu/places buttons (same top as in home.dart).
+        topLimit: ResSize.h * PremiumTopActions.topDesign,
       ),
     ),
   );
