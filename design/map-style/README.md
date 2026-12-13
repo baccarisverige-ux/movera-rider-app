@@ -130,6 +130,19 @@ Buttons:
 - Pro changes go on top of the Simple tab's, in the same link, undo/redo and export. Pro values are exact: night mode, saturation and brightness do not change them.
 - The search box finds layers (by name, id, type or data layer) and the selected layer's properties (by name or help text).
 
+## Tap to inspect: edit what you see
+
+With the editor open, press **Tap to inspect** (top bar), then tap anything on the map: a street, its name, a park, water, a building, a place, a shield.
+
+- If several layers are under your finger, a short list asks which one you meant ("What did you tap?"), top of the map first.
+- The editor opens in **Pro** on that layer and scrolls to it. The tapped thing glows orange on the map for a moment.
+- A card at the top shows what you tapped: name, class, subclass, geometry and data layer (`source-layer`).
+- **Edit only class "…"** (and **only subclass "…"**) copies the layer with an extra filter for that class, above the original. Change the copy, and only things like the one you tapped change (e.g. only `secondary` street names).
+- **Show in Simple** jumps to the matching rows of the Simple tab (for a copy, those of the layer it came from).
+- Dragging still moves the map. Press **Tap to inspect** again to turn it off.
+- Phone: turning it on folds the editor away so the map is free to tap; a tap opens it again. The button stays in the top bar while inspect is on.
+- The highlight is not part of the style: export and links leave it out.
+
 ## Full control: Maputnik
 
 [Maputnik](https://maputnik.github.io/editor) is a free, open-source visual editor for this kind of style. In it, every layer, filter, zoom level and colour can be changed.
@@ -165,6 +178,7 @@ Buttons:
     - `editor_compare_1280x860.png`: saved preset E compared with D.
     - `editor_phone_402x874.png`: the editor searching "light".
     - `editor_pro_1280x900.png` and `editor_pro_phone_402x874.png`: the Pro tab. The motorway is recoloured, a circle layer from `poi` is added and filtered to ferry terminals, and the phone shot searches "halo" on Cities.
+    - `editor_inspect_choose_1280x860.png`, `editor_inspect_open_1280x860.png` and the `_phone_402x874` pair: tap to inspect on the name "Klaratunneln". First the "What did you tap?" list, then Pro on "Street names (main roads)" with the tapped-feature card and the street glowing orange.
     - `editor_per_zoom_1280x860.png`: per zoom. Water has a test keyframe (red, then blue from zoom 16), and the zoom bar shows the motorway width's keyframes.
   - Made with `node design/map-style/make_shots.cjs`. Where unpkg is not reachable, set `MAPLIBRE_DIR` to an unpacked `maplibre-gl@5.24.0` package.
 

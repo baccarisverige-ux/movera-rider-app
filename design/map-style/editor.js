@@ -1045,6 +1045,9 @@ async function link() {
 }
 function exportStyle() {
   const style = map.getStyle();
+  // The tap-to-inspect highlight is not part of the design.
+  style.layers = style.layers.filter((l) => !l.id.startsWith("inspect-"));
+  delete style.sources["inspect-hl"];
   style.name = `Movera (preset ${settings.p}, edited)`;
   style.metadata = { ...style.metadata, "movera:palette": palette(settings), "movera:settings": settings };
   delete style.center; delete style.zoom; delete style.pitch; delete style.bearing;

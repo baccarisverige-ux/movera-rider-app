@@ -224,7 +224,7 @@ function renderLayers() {
   const layers = map.getStyle().layers;
   const q = (document.getElementById("proSearch").value || "").trim().toLowerCase();
   list.innerHTML = "";
-  [...layers].reverse().forEach((l) => {   // top of the map first
+  [...layers].filter((l) => !l.id.startsWith("inspect-")).reverse().forEach((l) => {   // top of the map first
     const text = `${titleOf(l)} ${l.id} ${l.type} ${l["source-layer"] || ""}`.toLowerCase();
     if (q && !text.includes(q) && l.id !== selected) return;
     const li = document.createElement("li");
@@ -243,7 +243,7 @@ function renderLayers() {
     list.append(li);
   });
 }
-function currentOrder() { return M().map.getStyle().layers.map((l) => l.id); }
+function currentOrder() { return M().map.getStyle().layers.map((l) => l.id).filter((id) => !id.startsWith("inspect-")); }
 function move(id, dir) {
   const order = currentOrder(), i = order.indexOf(id), j = i + dir;
   if (j < 0 || j >= order.length) return;
@@ -265,7 +265,7 @@ function duplicate() {
   if (!selected) return;
   const l = clone(M().map.getStyle().layers.find((x) => x.id === selected));
   l.id = uniqueId(`${selected}_copy`);
-  l.metadata = { ...(l.metadata || {}), "movera:added": true, "movera:title": `Copy of ${titleOf({ ...l, id: selected, metadata: fileLayer(selected) && fileLayer(selected).metadata })}` };
+  l.metadata = { ...(l.metadata || {}), "movera:added": true, "movera:from": (l.metadata || {})["movera:from"] || selected, "movera:title": `Copy of ${titleOf({ ...l, id: selected, metadata: fileLayer(selected) && fileLayer(selected).metadata })}` };
   delete l.metadata["movera:group"];
   X().added.push(l);
   const order = currentOrder(); order.splice(order.indexOf(selected) + 1, 0, l.id);
@@ -321,6 +321,7 @@ function render() {
   tools.append(button("Duplicate", duplicate));
   if (isAdded) tools.append(button("Delete layer", removeSelected));
   pane.append(h, tools);
+  if (inspected && inspected.layer === l.id) pane.append(featureCard(l));
   const q = (document.getElementById("proSearch").value || "").trim().toLowerCase();
   // Filter
   if (l["source-layer"]) pane.append(filterEditor(l));
@@ -430,6 +431,127 @@ async function open() {
   render();
 }
 
+// ---------- Inspect: tap the map to edit what is there ----------
+let inspected = null;   // {layer, props, geom, sourceLayer}
+let inspecting = false;
+const NAME = (p) => p["name:latin"] || p.name || p.ref || "";
+function featureCard(l) {
+  const f = inspected, p = f.props;
+  const card = document.createElement("div"); card.className = "pcard";
+  const rows = [["Name", NAME(p)], ["Class", p.class], ["Subclass", p.subclass], ["Geometry", f.geom], ["Data layer", f.sourceLayer]]
+    .filter(([, v]) => v !== undefined && v !== "");
+  card.innerHTML = `<b>Tapped on the map</b><dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`;
+  const tools = document.createElement("div"); tools.className = "ptools";
+  if (p.class !== undefined) tools.append(button(`Edit only class “${p.class}”`, () => onlyLike("class", p.class)));
+  if (p.subclass !== undefined && p.subclass !== p.class) tools.append(button(`Edit only subclass “${p.subclass}”`, () => onlyLike("subclass", p.subclass)));
+  tools.append(button("Show in Simple", () => showInSimple(l)));
+  card.append(tools);
+  return card;
+}
+// Duplicate the layer, limited to features with this class (or subclass),
+// placed just above it: editing the copy changes only "things like this".
+function onlyLike(field, value) {
+  const l = clone(M().map.getStyle().layers.find((x) => x.id === selected));
+  const base = l.id;
+  l.id = uniqueId(`${base}_${String(value).replace(/[^a-z0-9]+/gi, "_")}`);
+  const before = l.filter;
+  const match = ["==", ["get", field], value];
+  l.filter = before ? ["all", before, match] : match;
+  const baseMeta = { ...((fileLayer(base) || {}).metadata || l.metadata || {}) };
+  delete baseMeta["movera:group"];
+  l.metadata = { ...baseMeta, "movera:added": true, "movera:from": baseMeta["movera:from"] || base,
+    "movera:title": `${titleOf({ id: base, metadata: fileLayer(base) && fileLayer(base).metadata })}: only ${field} ${value}` };
+  X().added.push(l);
+  const order = currentOrder(); order.splice(order.indexOf(base) + 1, 0, l.id);
+  X().order = order;
+  inspected = inspected ? { ...inspected, layer: l.id } : null;
+  M().changed(); select(l.id);
+  M().say(`Added ${l.id}: it draws only ${field} “${value}” above ${base}. Edit it here.`);
+}
+// The Simple tab's rows for this layer (its search finds them).
+function showInSimple(l) {
+  // An added layer (copy / "only class …") shows the Simple rows of the layer it came from.
+  const from = (l.metadata || {})["movera:from"];
+  const m = (fileLayer(l.id) || {}).metadata || (from && (fileLayer(from) || {}).metadata) || l.metadata || {};
+  const q = m["movera:poi"] ? (m["movera:title"] || "").replace(/^Places: /, "").split(" ")[0]
+    : m["movera:kind"] === "street" ? "streets:"
+    : m["movera:kind"] ? ({ country: "countries:", city: "cities:", town: "towns:", village: "villages:", suburb: "suburbs", water: "water", park: "parks:", shield: "e-road shield" })[m["movera:kind"]] || m["movera:title"]
+    : m["movera:road"] ? ({ minor: "residential:", path: "path / footway", tunnel: "tunnels", bridge: "bridges" })[m["movera:road"]] || `${m["movera:road"]}:`
+    : (m["movera:title"] || l.id);
+  document.getElementById("tabSimple").click();
+  const box = document.getElementById("search");
+  box.value = String(q).toLowerCase();
+  box.dispatchEvent(new Event("input"));
+}
+function highlight(feature) {
+  const map = M().map;
+  const data = { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: feature.geometry }] };
+  if (!map.getSource("inspect-hl")) {
+    map.addSource("inspect-hl", { type: "geojson", data });
+    map.addLayer({ id: "inspect-hl-fill", type: "fill", source: "inspect-hl", filter: ["==", ["geometry-type"], "Polygon"],
+      paint: { "fill-color": "#FF9500", "fill-opacity": 0.25 } });
+    map.addLayer({ id: "inspect-hl-line", type: "line", source: "inspect-hl",
+      paint: { "line-color": "#FF9500", "line-width": 6, "line-blur": 3, "line-opacity": 0.95 } });
+    map.addLayer({ id: "inspect-hl-point", type: "circle", source: "inspect-hl", filter: ["==", ["geometry-type"], "Point"],
+      paint: { "circle-radius": 14, "circle-color": "rgba(255,149,0,0.25)", "circle-stroke-color": "#FF9500", "circle-stroke-width": 3 } });
+  } else map.getSource("inspect-hl").setData(data);
+  for (const id of ["inspect-hl-fill", "inspect-hl-line", "inspect-hl-point"]) map.moveLayer(id);
+  clearTimeout(highlight.t);
+  highlight.t = setTimeout(() => {
+    const src = map.getSource("inspect-hl");
+    if (src) src.setData({ type: "FeatureCollection", features: [] });
+  }, 2500);
+}
+function openFeature(f) {
+  inspected = { layer: f.layer.id, props: f.properties || {}, geom: f.geometry && f.geometry.type,
+    sourceLayer: f.sourceLayer || f.layer["source-layer"] || "" };
+  highlight(f);
+  closeChooser();
+  if (!document.body.classList.contains("editing")) document.getElementById("edit").click();
+  if (!document.body.classList.contains("pro")) document.getElementById("tabPro").click();
+  const go = () => {
+    selected = f.layer.id; render();
+    // Bring the tapped layer's card to the top of the editor (the layer list sits above it).
+    const hero = document.querySelector("#proLayer .phero");
+    if (hero) requestAnimationFrame(() => hero.scrollIntoView({ block: "start" }));
+  };
+  spec ? go() : open().then(go);
+}
+function closeChooser() { const c = document.getElementById("inspectPick"); if (c) c.hidden = true; }
+function onTap(e) {
+  if (!inspecting) return;
+  const map = M().map;
+  const pad = 8;
+  const hits = map.queryRenderedFeatures([[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]])
+    .filter((f) => !f.layer.id.startsWith("inspect-"));
+  const seen = new Set(), unique = [];
+  for (const f of hits) if (!seen.has(f.layer.id)) { seen.add(f.layer.id); unique.push(f); }
+  if (!unique.length) { M().say("Nothing here to edit (only the background)."); return; }
+  if (unique.length === 1) { openFeature(unique[0]); return; }
+  const box = document.getElementById("inspectPick");
+  box.innerHTML = "";
+  const head = document.createElement("div"); head.className = "ipHead"; head.textContent = "What did you tap?";
+  box.append(head);
+  for (const f of unique.slice(0, 8)) {
+    const name = NAME(f.properties || {});
+    const b = button(`${titleOf(f.layer.metadata ? f.layer : (fileLayer(f.layer.id) || f.layer))}${name ? " · " + name : ""}`, () => openFeature(f), "ipItem");
+    b.onmouseenter = () => highlight(f);
+    box.append(b);
+  }
+  box.append(button("Cancel", closeChooser, "ipItem cancel"));
+  box.hidden = false;
+}
+function setInspect(on) {
+  inspecting = on;
+  document.body.classList.toggle("inspect", on);
+  const b = document.getElementById("inspectBtn");
+  if (b) b.setAttribute("aria-pressed", String(on));
+  if (!on) closeChooser();
+  // Phone: the editor sheet covers most of the map, so tuck it away to free the map for tapping.
+  if (on && matchMedia("(max-width: 759px)").matches && document.body.classList.contains("editing")) document.getElementById("edit").click();
+  M().say(on ? "Tap to inspect: tap anything on the map to edit it. Moving the map still works by dragging." : "");
+}
+
 window.MoveraPro = {
   apply,
   open,
@@ -446,5 +568,10 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   simple.onclick = () => show(false);
   pro.onclick = () => show(true);
+  const ib = document.getElementById("inspectBtn");
+  if (ib) ib.onclick = () => setInspect(!inspecting);
+  const wait = setInterval(() => {
+    if (window.__movera && window.__movera.map) { clearInterval(wait); window.__movera.map.on("click", onTap); }
+  }, 200);
 });
 })();
