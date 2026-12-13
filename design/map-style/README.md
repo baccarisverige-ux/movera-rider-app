@@ -30,7 +30,10 @@ python3 -m http.server -d design/map-style 8000
   - When the view centre is outside them, the zoom is capped at 6; inside, it goes up to 19.
   - Tile data stops at zoom 14; above that it is enlarged.
   - The outlines are rough, enough to tell where the centre is.
-- **No API key, no Google.** Tiles and Noto Sans come from OpenFreeMap (`tiles.openfreemap.org`, OpenMapTiles schema).
+- **No API key, no Google.**
+  - Map tiles: OpenFreeMap (`tiles.openfreemap.org`, OpenMapTiles schema).
+  - Elevation: Mapzen Terrarium (AWS Open Data).
+  - Fonts: served from `fonts/`.
 
 ## Design it yourself: the Edit panel
 
@@ -39,28 +42,48 @@ python3 -m http.server -d design/map-style 8000
 - **Global:** background, saturation, brightness, night mode, road width and label size for everything, font, map tilt (pitch) and rotation (bearing).
 - **Land cover:** a colour each for forest, grass and meadow, farmland, sand and beach, wetland, glacier and ice, bare rock, parks, residential, industrial and commercial, cemetery, hospital, school and university, sport and play.
   - Parking: the map data has no parking areas, so parking is a place icon (Places → Transport).
-- **Water:** water, rivers and streams, water names.
+- **Water:** water, rivers and streams, water names, water outline (on/off, colour, width), coastline glow (on/off, colour, width, softness).
 - **Roads:**
   - colour, outline and width for motorway, trunk, primary, secondary, tertiary, residential and service roads;
+  - outline width per class, separate from the road width;
   - colour and width for paths/footways and cycleways;
   - tunnels: colour, opacity, dashed on/off;
   - bridges: outline on/off and its colour;
   - one-way arrows: on/off and colour.
 - **Labels:**
-  - size, colour and weight (as designed, regular, bold) for countries, cities, towns, villages, suburbs/neighbourhoods, streets, water, parks and places;
+  - size, colour, weight, font, case (as written, UPPERCASE, lowercase) and max width for countries, cities, towns, villages, suburbs/neighbourhoods, streets, water, parks and places;
+  - placement (along the line, or flat) for street and water names;
   - halo colour, letter spacing, uppercase for suburbs and areas, label density (fewest to most).
 - **Places (POI):**
-  - show/hide and icon colour for food and drink, shops, transport, health, education, tourism and culture;
+  - show/hide, icon colour and icon size for food and drink, shops, transport, health, education, tourism and culture;
   - the E-road shields' colour and text colour.
-- **Buildings:** colour, outline, opacity, 3D on/off (tilts to 45°), 3D height scale, 3D colour from height.
+- **Buildings (flat):** colour, outline, opacity.
+- **3D, light and relief:**
+  - **3D buildings:** on/off (tilts to 45°), height scale, lowest building to raise (lower ones stay flat), base offset, show 3D from zoom X, colour, opacity, shaded walls on/off, colour from height (low and high colour, full colour at X m).
+    - Roofs and walls share one colour in MapLibre; "shaded walls" (its vertical gradient) darkens the walls towards the ground.
+  - **Landmarks:** buildings taller than X m in their own colour.
+  - **Light** (it shades the 3D buildings): direction (azimuth), height (polar angle), intensity, colour, follows the screen or the map.
+  - **Terrain and hillshade:**
+    - 3D terrain on/off with exaggeration;
+    - hillshade on/off with intensity, light direction, and shadow, highlight and accent colours;
+    - elevation from the free Mapzen Terrarium tiles on AWS Open Data (`s3.amazonaws.com/elevation-tiles-prod`), no key.
+  - **Sky, horizon and fog:** on/off, sky, horizon and fog colours, sky↔horizon and horizon↔fog blend, fog on the ground, atmosphere. They show when the map is tilted.
+  - **Camera:** tilt up to 85°, rotation, field of view, and a **fly-through demo** over Stockholm (tap again to stop).
 - **All layers:** every layer of the style (60), grouped:
   - groups: Land & nature, Water, Buildings, Roads, Rail & transit, Borders, Labels, Shields & icons;
   - each layer has show/hide, colour, outline or halo, opacity, width or size, and "visible from zoom X to Y";
+  - lines also have a pattern (solid, dashed, dotted, long dash, dash-dot) and blur; road outlines have their own width;
+  - labels also have a font, weight, case, max width and placement; icons have a size;
+  - blend modes: MapLibre draws every layer with normal blending, so there is no per-layer blend (use opacity).
   - a change here wins over the sections above.
 
 ### Per zoom
 
-Any colour or number setting can change with the zoom. Exceptions: map tilt and rotation, label density and the on/off switches.
+Any colour or number setting can change with the zoom. Exceptions:
+- map tilt and rotation, label density and the on/off switches;
+- the 3D building thresholds (lowest building to raise, base offset, show from zoom, colour from height).
+
+Terrain exaggeration and field of view are not zoom expressions in MapLibre, so the page applies them for the current zoom as you zoom; the export keeps their value at the export zoom.
 
 1. **The zoom bar.** At the top of the editor, it shows the map's zoom (0–19) and moves the map; the zoom is also shown large on the map.
 2. **Z button.** Each colour or slider row has one. Tap it to make that setting **per zoom**: it gets a keyframe at the current zoom.
@@ -95,18 +118,30 @@ Buttons:
 
 ## Files
 
-- `index.html` (page and look) and `editor.js` (map and editor): the live page, using MapLibre GL JS 4.7.1, pinned from unpkg.
+- `index.html` (page and look) and `editor.js` (map and editor): the live page, using MapLibre GL JS 5.24.0 (sky, terrain), pinned from unpkg.
   - URL parameters: `?variant=A|B|C|D&lang=en|sv|fr&view=stockholm|paris|world&shot=1` (`shot=1` hides the buttons and the editor).
-- `movera-style.json`: our own style for the whole globe (60 layers), in preset B's colours.
+- `movera-style.json`: our own style for the whole globe (64 layers, plus two elevation sources), in preset B's colours.
   - The E-road shield image is drawn by the page in each preset's colour (in Maputnik the road number shows without its box).
   - Each layer carries `movera:*` metadata (group, title, palette keys, colour / outline / opacity / size properties), which the editor reads.
   - Built by `make_style.py`: `python3 design/map-style/make_style.py design/map-style/movera-style.json`.
-- `fonts/`: Inter (Regular, SemiBold), Open Sans (Regular, Bold) and Nunito (Bold, ExtraBold) map glyphs, with their licences.
+- `fonts/`: map glyphs for Noto Sans (Regular, Bold, Italic), Inter (Regular, SemiBold), Open Sans (Regular, Bold) and Nunito (Bold, ExtraBold), with their licences.
+  - All are served from here, so each label class can use its own font.
+  - Latin and Latin-Extended only; names fall back to their Latin form.
 - `shots/`:
   - `{A,B,C,D}_{stockholm_z14,paris_z14,world_z2}.png` at 402x874, deviceScaleFactor 2. Stockholm is in Swedish, Paris in French, the world in English.
-  - D also has `D_sodertalje_z12.png` (Swedish) and `D_stockholm_z16_3d.png` (3D buildings, tilted 45°).
+  - D also has:
+    - `D_sodertalje_z12.png` (Swedish);
+    - `D_stockholm_z16_3d.png` (3D buildings, tilted 45°);
+    - `D_stockholm_z15_3d_landmarks.png` (landmarks over 40 m, colour from height, 65°);
+    - `D_chamonix_terrain.png` (3D terrain, hillshade and sky over Mont Blanc).
   - The Edit panel:
     - `editor_compare_1280x860.png`: saved preset E compared with D.
-    - `editor_phone_402x874.png`: the editor searching "water".
+    - `editor_phone_402x874.png`: the editor searching "light".
     - `editor_per_zoom_1280x860.png`: per zoom. Water has a test keyframe (red, then blue from zoom 16), and the zoom bar shows the motorway width's keyframes.
   - Made with `node design/map-style/make_shots.cjs`. Where unpkg is not reachable, set `MAPLIBRE_DIR` to an unpacked `maplibre-gl@5.24.0` package.
+
+## Limits
+
+- **Terrain close up:** very close to steep terrain (e.g. zoom 12+ in a valley with a high tilt), the camera can sit inside a mountain and the view breaks up. Zoom out a little, or tilt less.
+- **Text:** fonts are Latin only.
+- **Not checked on a phone GPU:** the screenshots come from a software renderer.
