@@ -17,6 +17,9 @@
   const eText = ["concat", "E", ["case", [">=", ["index-of", ";", ref], 0], ["slice", ref, 2, ["index-of", ";", ref]], ["slice", ref, 2]]];
   // Below zoom 13 roads are thin grey lines (fill = outline colour); from 13 the light fill.
   const lowThin = (fill) => ({ c: { k: [[12, "#BFC3C8"], [13, fill]], m: "t" } });
+  // Street widths by zoom (×): unchanged far out (thin lines), filled bands in the streets
+  // (a residential street about 12 px wide at zoom 16).
+  const widen = (k14, k16, k18) => ({ k: [[12, 1], [14, k14], [16, k16], [18, k18]], m: "s" });
   const line = (id, title, filter, paint, extra = {}) => ({
     id, type: "line", source: "openmaptiles", "source-layer": "transportation", filter,
     layout: { "line-join": "round", ...(extra.layout || {}) }, paint, ...(extra.minzoom ? { minzoom: extra.minzoom } : {}),
@@ -29,7 +32,7 @@
     palette: {
       bg: "#F8F8F8", water: "#A8E0F8", waterLabel: "#2F6FB0", park: "#C6EFCB", parkLabel: "#3C8A4F",
       landuse: "#F6F6F7", residential: "#F6F6F7", industrial: "#E4E5E7", sport: "#E4E5E7", hospital: "#EDEEF0", school: "#EDEEF0", cemetery: "#DDF0E0",
-      forest: "#E8F5E8", grass: "#D6F2DA", farmland: "#F3F6F1", wetland: "#D2EEE6",
+      forest: "#F3F8F3", grass: "#EEF7EF", farmland: "#F6F8F5", wetland: "#EDF6F3",
       ice: "#FFFFFF", building: "#E9EAEC", buildingLine: "#E9EAEC",
       motorway: "#9AA0A6", motorwayCasing: "#8A9096", trunk: "#D8DADD", trunkCasing: "#C2C5C9",
       primary: "#D8DADD", secondary: "#D8DADD", tertiary: "#D8DADD", minor: "#D8DADD", service: "#DFE1E3",
@@ -48,12 +51,17 @@
       sky: true, shb: 0.5, hfb: 0.7, fgb: 0.75, atm: 0.25,
     },
     L: {
-      road_minor: lowThin("#D8DADD"), road_service: lowThin("#DFE1E3"), road_tertiary: lowThin("#D8DADD"),
-      road_secondary: lowThin("#D8DADD"), road_primary: lowThin("#D8DADD"), road_trunk: lowThin("#D8DADD"),
+      road_minor: { ...lowThin("#D8DADD"), s: widen(2.2, 1.9, 1.6) }, road_minor_casing: { s: widen(2.2, 1.9, 1.6) },
+      road_service: { ...lowThin("#DFE1E3"), s: widen(2.4, 2.4, 2) }, road_service_casing: { s: widen(2.4, 2.4, 2) },
+      road_tertiary: { ...lowThin("#D8DADD"), s: widen(1.6, 1.5, 1.35) }, road_tertiary_casing: { s: widen(1.6, 1.5, 1.35) },
+      road_secondary: { ...lowThin("#D8DADD"), s: widen(1.4, 1.35, 1.25) }, road_secondary_casing: { s: widen(1.4, 1.35, 1.25) },
+      road_primary: { ...lowThin("#D8DADD"), s: widen(1.2, 1.15, 1.1) }, road_primary_casing: { s: widen(1.2, 1.15, 1.1) },
+      road_trunk: lowThin("#D8DADD"),
       road_motorway_casing: { c: "#8A9096" },
-      road_label_minor: { w: "bold" }, road_label_major: { w: "bold" },
+      // Labels large and dark: streets about 17 px at zoom 16, main roads 18, towns bigger and bold.
+      road_label_minor: { w: "bold", s: 1.4 }, road_label_major: { w: "bold", s: 1.25 },
       water_label: { w: "bold" }, waterway_label: { w: "bold" },
-      place_town: { w: "bold" }, place_city: { w: "bold" },
+      place_town: { w: "bold", s: 1.25 }, place_city: { w: "bold", s: 1.15 }, place_suburb: { s: 1.2 }, place_village: { s: 1.1 },
     },
     X: {
       props: {

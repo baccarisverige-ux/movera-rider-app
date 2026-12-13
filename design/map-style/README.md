@@ -23,12 +23,12 @@ python3 -m http.server -d design/map-style 8000
     - Big bold street labels in Nunito, a rounded open font.
     - Choosing D also sets Nunito, labels ×1.3 and roads ×1.2 as its starting point.
   - **E: navigation.** Built from the owner's reference screenshots (Södertälje, Sala, Hallsberg, Järna, Nyköping, Copenhagen), as close as the map data allows. Our own colours and layers; no icons, mascots, hazard symbols or branding from any other app.
-    - Almost white land `#F8F8F8`; light cyan water `#A8E0F8` without an outline, rivers `#9ED9F2`, water names blue `#2F6FB0` in bold; mint parks `#C6EFCB` with green names `#3C8A4F`; very faint forest; industrial, retail, sports, hospital and school areas flat light grey.
-    - Streets light grey `#D8DADD` with an edge `#C2C5C9`; below zoom 13 every road is a thin grey line `#BFC3C8`, and the motorway a double thin line (light fill, darker edge).
+    - Almost white land `#F8F8F8`; light cyan water `#A8E0F8` without an outline, rivers `#9ED9F2`, water names blue `#2F6FB0` in bold; mint parks and nature reserves `#C6EFCB` with green names `#3C8A4F`; forest and grass almost invisible (`#F3F8F3`, `#EEF7EF`); industrial, retail, sports, hospital and school areas flat light grey.
+    - Streets light grey `#D8DADD` with an edge `#C2C5C9`, as filled bands in the streets (a residential street about 12 px wide at zoom 16, main roads wider); below zoom 13 every road is a thin grey line `#BFC3C8`, and the motorway a double thin line (light fill, darker edge).
     - Motorways dark grey `#9AA0A6` with dashed lane lines from zoom 14; ramps lighter; main roads get a dashed centre line from zoom 15.
     - Shields per country: E-roads green `#2E8B4A`, Swedish national roads blue `#2F6FD6` (white text, white edge), Danish roads yellow `#F5D03B` with black text. County roads ("AB 525") as plain grey text on the road; motorway junction numbers as "(141)".
     - Rail grey `#B5B8BC` with cross ties from zoom 15; tracks tan `#E2D4A8`; parking rows grey with white lines.
-    - Labels in Open Sans: streets dark grey `#555B63` bold, towns and districts blue-grey `#5A7A9A`, villages grey, place names light grey `#8A9097` without icons, district names spaced.
+    - Labels in Open Sans, large: streets dark grey `#555B63` bold, about 17 px (main roads 18 px at zoom 16), towns and districts blue-grey `#5A7A9A`, villages grey, place names light grey `#8A9097` without icons, district names spaced.
     - **Tilt follows zoom:** flat up to zoom 12, rising to 55° at zoom 15 (switch in 3D → Camera). A white fade (fog) towards the horizon.
     - The extra layers (lane lines, centre line, rail ties, tracks, parking rows, county numbers, junction numbers) and the exact shield and motorway expressions are Pro edits of this preset, so each can be changed or removed in Pro.
     - Not in the map data: parking areas as areas (only the parking rows are), junction names ("Trafikplats Vasa"), and a road's "bevel" edge. Danish shields only show where the zoom is not capped (see below).
