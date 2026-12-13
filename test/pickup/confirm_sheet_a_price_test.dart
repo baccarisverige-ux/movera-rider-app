@@ -103,8 +103,9 @@ Future<void> _open(
   required Future<SetPickupFare?> Function(LatLng pin) onRequote,
   void Function(SetPickupResult? result)? booked,
   double scale = 1,
+  Size size = const Size(402, 874),
 }) async {
-  tester.view.physicalSize = const Size(402, 874);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   debugDefaultTargetPlatformOverride = TargetPlatform.linux;
@@ -298,13 +299,16 @@ void main() {
       testWidgets('$what price in $language: "${words[language]} · $shown" '
           'on Confirm', (tester) async {
         L10n.use(language);
+        // Wide: the test font's square glyphs need room for the full words
+        // (the narrow case is below).
         await _open(
           tester,
+          size: const Size(900, 874),
           onRequote: (_) async => SetPickupFare(totalKr: total, quoteId: 'q2'),
         );
         await _movePin(tester);
         await tester.pump();
-        expect(find.text(words[language]!), findsOneWidget);
+        expect(_text(tester, 'set-pickup-confirm-words'), words[language]);
         expect(_text(tester, 'set-pickup-confirm-price'), ' · $shown');
         // The amount the rider chose is not shown any more (design A).
         expect(find.textContaining('226'), findsNothing);
@@ -314,18 +318,24 @@ void main() {
     }
   }
 
-  testWidgets('a whole amount drops ",00"; dinars keep their millimes', (
-    tester,
-  ) async {
-    await _open(
-      tester,
-      onRequote: (_) async => const SetPickupFare(totalKr: 5, currency: 'TND'),
-    );
-    await _movePin(tester);
-    await tester.pump();
-    expect(_text(tester, 'set-pickup-confirm-price'), ' · 5.000 DT');
-    await _close(tester);
-  });
+  for (final (total, currency, shown) in [
+    (8.0, 'EUR', '8 €'),
+    (7.41, 'EUR', '7,41 €'),
+    (5.0, 'TND', '5 DT'),
+    (5.25, 'TND', '5.250 DT'),
+  ]) {
+    testWidgets('the button price in $currency: $shown', (tester) async {
+      await _open(
+        tester,
+        onRequote: (_) async =>
+            SetPickupFare(totalKr: total, currency: currency),
+      );
+      await _movePin(tester);
+      await tester.pump();
+      expect(_text(tester, 'set-pickup-confirm-price'), ' · $shown');
+      await _close(tester);
+    });
+  }
 
   testWidgets('a discount or wallet change that alters what is paid is a new '
       'price too', (tester) async {
@@ -356,35 +366,47 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('long price at text x1.3 in fr: the price is whole, the words '
-      'give way', (tester) async {
-    L10n.use('fr');
-    await _open(
-      tester,
-      scale: 1.3,
-      onRequote: (_) async => const SetPickupFare(totalKr: 1234.5),
-    );
-    await _movePin(tester);
-    await tester.pump();
-    final price = find.byKey(const ValueKey('set-pickup-confirm-price'));
-    final button = tester.getRect(
-      find.byKey(const ValueKey('set-pickup-confirm')),
-    );
-    final paragraph = tester.renderObject<RenderParagraph>(
-      find.descendant(of: price, matching: find.byType(RichText)),
-    );
-    expect(paragraph.didExceedMaxLines, isFalse);
-    expect(tester.getRect(price).right, lessThanOrEqualTo(button.right));
-    final words = tester.renderObject<RenderParagraph>(
-      find.descendant(
-        of: find.text('Confirmer la prise en charge'),
-        matching: find.byType(RichText),
-      ),
-    );
-    expect(words.didExceedMaxLines, isTrue, reason: 'ellipsis at x1.3');
-    expect(tester.takeException(), isNull);
-    await _close(tester);
-  });
+  const short = {'en': 'Confirm', 'sv': 'Bekräfta', 'fr': 'Confirmer'};
+  for (final language in short.keys) {
+    testWidgets('320 wide, text x1.3, long price in $language: the shorter '
+        'word, the whole price, no ellipsis', (tester) async {
+      L10n.use(language);
+      await _open(
+        tester,
+        size: const Size(320, 568),
+        scale: 1.3,
+        onRequote: (_) async => const SetPickupFare(totalKr: 1234.5),
+      );
+      await _movePin(tester);
+      await tester.pump();
+      expect(_text(tester, 'set-pickup-confirm-words'), short[language]);
+      expect(_text(tester, 'set-pickup-confirm-price'), ' · 1 234,50 kr');
+      for (final key in [
+        'set-pickup-confirm-words',
+        'set-pickup-confirm-price',
+      ]) {
+        final text = tester.widget<Text>(find.byKey(ValueKey(key)));
+        expect(text.overflow, isNot(TextOverflow.ellipsis), reason: key);
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.byKey(ValueKey(key)),
+            matching: find.byType(RichText),
+          ),
+        );
+        expect(paragraph.didExceedMaxLines, isFalse, reason: key);
+      }
+      final button = tester.getRect(
+        find.byKey(const ValueKey('set-pickup-confirm')),
+      );
+      final line = tester.getRect(
+        find.byKey(const ValueKey('set-pickup-confirm-label')),
+      );
+      expect(line.left, greaterThanOrEqualTo(button.left));
+      expect(line.right, lessThanOrEqualTo(button.right));
+      expect(tester.takeException(), isNull);
+      await _close(tester);
+    });
+  }
 
   testWidgets('a screen reader says the new price once', (tester) async {
     final said = <String>[];
@@ -592,23 +614,31 @@ void main() {
   });
 
   // ---- Screenshots (opt-in) ----
-  for (final (name, up) in [
-    ('new_price_down', false),
-    ('new_price_up', true),
-    ('updating_down', false),
-    ('price_failed_down', false),
+  for (final (name, up, lang, narrow) in [
+    ('new_price_down', false, 'en', false),
+    ('new_price_up', true, 'en', false),
+    ('new_price_down_sv', false, 'sv', false),
+    ('new_price_down_fr', false, 'fr', false),
+    ('long_price_320_x1.3_en', false, 'en', true),
+    ('long_price_320_x1.3_sv', false, 'sv', true),
+    ('long_price_320_x1.3_fr', false, 'fr', true),
+    ('updating_down', false, 'en', false),
+    ('price_failed_down', false, 'en', false),
   ]) {
     testWidgets('confirm sheet A: $name', skip: _poppins == null, (
       tester,
     ) async {
       debugDisableShadows = false;
+      L10n.use(lang);
       final never = Completer<SetPickupFare?>();
       await _open(
         tester,
+        size: narrow ? const Size(320, 568) : const Size(402, 874),
+        scale: narrow ? 1.3 : 1,
         onRequote: (_) async {
           if (name.startsWith('updating')) return never.future;
           if (name.startsWith('price_failed')) return null;
-          return const SetPickupFare(totalKr: 251);
+          return SetPickupFare(totalKr: narrow ? 1234.5 : 251);
         },
       );
       await _movePin(tester);
@@ -625,7 +655,10 @@ void main() {
       expect(tester.takeException(), isNull);
       await expectLater(
         find.byType(SetPickupPage),
-        matchesGoldenFile('goldens/confirm_sheet_a_${name}_402x874.png'),
+        matchesGoldenFile(
+          'goldens/confirm_sheet_a_${name}_'
+          '${narrow ? '320x568' : '402x874'}.png',
+        ),
       );
       await _close(tester);
       debugDisableShadows = true;
