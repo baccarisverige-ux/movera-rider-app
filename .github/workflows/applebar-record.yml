@@ -9,7 +9,7 @@ name: APPLEBAR deep record (real touches, no signing, no upload)
 on:
   workflow_dispatch:
   push:
-    branches: [claude/new-session-wjtua9]
+    branches: [claude/applebar-record-179716864313439]
     paths:
       - 'integration_test/applebar/applebar_record_test.dart'
       - 'tool/applebar_locate.py'
