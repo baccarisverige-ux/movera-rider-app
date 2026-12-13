@@ -824,6 +824,9 @@ class RideSelectionController {
     // R2: a price the server did not book at is never asked from the
     // answers kept for a few seconds.
     bool fresh = false,
+    // v0.18.222 PICKUP-LOCK: the quote whose price the rider saw before
+    // this pin move (contract.json#pickupLock.request).
+    String? lockFromQuoteId,
   }) async {
     if (_disposed) return null;
     final generation = ++_pinQuoteGeneration;
@@ -831,16 +834,28 @@ class RideSelectionController {
     final server = _priceForMode(pickupPoint);
     if (fresh && server is ApiQuoteRepository) server.forgetAnswers();
     final asBooked = server is ApiQuoteRepository && server.scheduledAt != null;
+    final repository = server ?? _quotes;
     final quote = await _withManagedTimeout(
-      (server ?? _quotes).quote(
-        rideType: rideId,
-        distanceMeters: distanceMeters,
-        pickup: pickup,
-        destination: destination,
-        pickupPoint: pickupPoint,
-        destinationPoint: destinationPoint,
-        stops: stops,
-      ),
+      repository is ApiQuoteRepository
+          ? repository.quote(
+              rideType: rideId,
+              distanceMeters: distanceMeters,
+              pickup: pickup,
+              destination: destination,
+              pickupPoint: pickupPoint,
+              destinationPoint: destinationPoint,
+              stops: stops,
+              lockFromQuoteId: lockFromQuoteId,
+            )
+          : repository.quote(
+              rideType: rideId,
+              distanceMeters: distanceMeters,
+              pickup: pickup,
+              destination: destination,
+              pickupPoint: pickupPoint,
+              destinationPoint: destinationPoint,
+              stops: stops,
+            ),
       timeout,
     );
     if (_disposed || generation != _pinQuoteGeneration) return null;

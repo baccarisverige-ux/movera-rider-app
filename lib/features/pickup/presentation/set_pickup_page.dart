@@ -455,6 +455,12 @@ class _SetPickupPageState extends State<SetPickupPage>
   /// Option A (review 2026-12-12): the last re-quote failed, so the pin's
   /// price is not known; Confirm waits for a fresh one (Try again).
   bool _requoteFailed = false;
+
+  /// v0.18.222 PICKUP-LOCK (contract.json#pickupLock.riderApp): once
+  /// Confirm has shown a price, it keeps showing what the rider pays, so a
+  /// price back at the first one is shown too ("the button changes only
+  /// when what the rider pays differs from what was last shown").
+  bool _priceOnButtonA = false;
   int _requoteGeneration = 0;
   bool _mapReady = false;
   bool _mapMountScheduled = false;
@@ -705,6 +711,9 @@ class _SetPickupPageState extends State<SetPickupPage>
       _requoting = false;
       _requoteFailed = fare == null;
       if (fare != null) _fare = fare;
+      if (fare != null && _paysDifferA(fare, widget.fare)) {
+        _priceOnButtonA = true;
+      }
     });
     if (SetPickupPage.optionA) _announceNewPriceA(shownBefore);
   }

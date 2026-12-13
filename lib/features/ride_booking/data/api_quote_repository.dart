@@ -65,6 +65,11 @@ class ApiQuoteRepository implements QuoteRepository {
     GeoPoint? pickupPoint,
     GeoPoint? destinationPoint,
     List<RouteStop> stops = const <RouteStop>[],
+    // v0.18.222 PICKUP-LOCK (contract.json#pickupLock.request): the quote
+    // whose price the rider saw before moving the pin on the confirm
+    // sheet. Sent only on the contract wire; an older server ignores it
+    // (QuoteRequest has no closed field list), which is today's pricing.
+    String? lockFromQuoteId,
   }) async {
     lastUsedFallback = false;
     if (api.contractWire) {
@@ -75,6 +80,7 @@ class ApiQuoteRepository implements QuoteRepository {
         pickupPoint: pickupPoint,
         destinationPoint: destinationPoint,
         stops: stops,
+        lockFromQuoteId: lockFromQuoteId,
       );
     }
     try {
@@ -200,6 +206,7 @@ class ApiQuoteRepository implements QuoteRepository {
     GeoPoint? pickupPoint,
     GeoPoint? destinationPoint,
     List<RouteStop> stops = const <RouteStop>[],
+    String? lockFromQuoteId,
   }) async {
     try {
       if (pickupPoint == null || destinationPoint == null) {
@@ -227,6 +234,8 @@ class ApiQuoteRepository implements QuoteRepository {
           for (final stop in stops)
             contractPlace(stop.latitude, stop.longitude, stop.address),
         ],
+        if (lockFromQuoteId != null && lockFromQuoteId.trim().isNotEmpty)
+          'lockFromQuoteId': lockFromQuoteId.trim(),
       };
       final key = jsonEncode(body);
       final category = CategoryIds.canonical(rideType);
@@ -270,6 +279,8 @@ class ApiQuoteRepository implements QuoteRepository {
           routePolyline: found.routePolyline,
           // PROMOTIONS a4: the one applied discount travels too.
           appliedDiscount: found.appliedDiscount,
+          // v0.18.222 PICKUP-LOCK: kept / lowered travels too.
+          priceLock: found.priceLock,
           // route-eta-2026-12-01: the server's pickup time travels too.
           pickupEtaSeconds: found.pickupEtaSeconds,
           availability: found.availability,
@@ -461,6 +472,8 @@ class ApiQuoteRepository implements QuoteRepository {
         final d? when d.amount.currency == total.currency => d,
         _ => null,
       },
+      // v0.18.222 PICKUP-LOCK (contract.json#pickupLock.priceLockShape).
+      priceLock: PriceLock.fromWire(map['priceLock']),
       walletDebt: switch (Money.fromWire(map['walletDebt'])) {
         // J10 (v0.18.84 `debtModel.quoteInfo`): in the quote's currency
         // and above 0, as the server sends it; anything else shows none.

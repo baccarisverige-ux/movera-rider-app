@@ -86,11 +86,26 @@ extension _SelectRideQuotes on _SelectRideState {
       destination: widget.destinationAddress,
       pickupPoint: _SelectRideState._geoPoint(pin),
       destinationPoint: _SelectRideState._geoPoint(widget.destinationPosition),
+      // v0.18.222 PICKUP-LOCK: within the circle and price area the server
+      // gives the lower of that price and the fresh one (priceLock).
+      lockFromQuoteId: _pickupLockFrom,
     );
     _pinQuote = pending;
     final quote = await pending;
     if (quote == null || !mounted) return null;
     _pinQuoteAdopted = true;
+    // The confirm sheet now shows this pin's price: the next move is
+    // priced against it (the server finds the first price from it).
+    _pickupLockFrom = quote.id;
+    final lock = quote.priceLock;
+    AppLog.info(
+      'set_pickup.price_lock',
+      extra: {
+        'result': lock?.result.name ?? 'none',
+        if (lock != null) 'meters': lock.meters,
+        if (lock != null) 'maxMeters': lock.maxMeters,
+      },
+    );
     return _fareFor(quote);
   }
 

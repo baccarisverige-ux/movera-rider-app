@@ -596,6 +596,12 @@ class _SelectRideState extends State<SelectRide>
   /// The latest pin re-quote still in flight, so booking can wait for it.
   Future<RideQuote?>? _pinQuote;
 
+  /// v0.18.222 PICKUP-LOCK (contract.json#pickupLock.request): the quote
+  /// whose price the rider last saw on the confirm sheet (the one it opened
+  /// with, then each pin's answer), sent as lockFromQuoteId on the next pin
+  /// move.
+  String? _pickupLockFrom;
+
   /// A pin quote was adopted for a point the rider has not confirmed yet.
   bool _pinQuoteAdopted = false;
 

@@ -439,6 +439,71 @@ void main() {
     await _close(tester);
   });
 
+  for (final language in words.keys) {
+    testWidgets('PICKUP-LOCK kept in $language: the first price again after '
+        'a move, Confirm stays "${words[language]}"', (tester) async {
+      L10n.use(language);
+      await _open(
+        tester,
+        size: const Size(900, 874),
+        onRequote: (_) async =>
+            const SetPickupFare(totalKr: 226, quoteId: 'q-kept'),
+      );
+      await _movePin(tester);
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('set-pickup-confirm-price')),
+        findsNothing,
+      );
+      expect(_text(tester, 'set-pickup-confirm-label'), words[language]);
+      await _close(tester);
+    });
+  }
+
+  testWidgets('PICKUP-LOCK: once Confirm showed a price it keeps showing '
+      'what the rider pays, also back at the first price (announced)', (
+    tester,
+  ) async {
+    final said = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockDecodedMessageHandler<dynamic>(
+      SystemChannels.accessibility,
+      (message) async {
+        final data = (message as Map)['data'] as Map?;
+        if (data?['message'] case final String text) said.add(text);
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger
+          .setMockDecodedMessageHandler<dynamic>(
+            SystemChannels.accessibility,
+            null,
+          ),
+    );
+    var answer = 251.0;
+    SetPickupResult? result;
+    await _open(
+      tester,
+      onRequote: (_) async =>
+          SetPickupFare(totalKr: answer, quoteId: 'q$answer'),
+      booked: (r) => result = r,
+    );
+    await _movePin(tester);
+    await tester.pump();
+    expect(_text(tester, 'set-pickup-confirm-price'), ' · 251 kr');
+    answer = 226; // e.g. priceLock kept at the first price
+    await _movePin(tester, north: 0.006);
+    await tester.pump();
+    expect(_text(tester, 'set-pickup-confirm-price'), ' · 226 kr');
+    expect(said.where((s) => s.startsWith('New price')), [
+      'New price 251 kr',
+      'New price 226 kr',
+    ]);
+    await _tapConfirm(tester);
+    expect(result!.fareTotalKr, 226);
+    await _close(tester);
+  });
+
   testWidgets('while the price is being updated Confirm does nothing', (
     tester,
   ) async {
