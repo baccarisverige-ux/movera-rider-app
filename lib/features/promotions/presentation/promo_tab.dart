@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -38,7 +39,20 @@ class PromoTab extends StatefulWidget {
     required this.promotion,
     required this.onOpenSearch,
     this.imageOrigin,
+    this.topLimit,
   });
+
+  /// Owner 2026-12-13: the highest the tucked tab may be dragged: its top
+  /// edge never goes above this y (Home passes the top of the menu/places
+  /// buttons). Null: the safe area top.
+  final double? topLimit;
+
+  /// Where the rider left the tucked tab, in points above its default
+  /// (lowest) place; kept for the app run, not across restarts.
+  static double sessionLift = 0;
+
+  /// The friction of a flick's glide (a short slide that slows to a stop).
+  static const double glideDrag = 0.01;
 
   /// The active promotion, or null (the empty tab).
   final RiderPromotion? promotion;
@@ -100,6 +114,18 @@ class PromoTabState extends State<PromoTab> with TickerProviderStateMixin {
     vsync: this,
     duration: const Duration(milliseconds: 220),
   );
+
+  /// The tab's lift above its default place (0 = lowest, never below).
+  late final AnimationController _lift = AnimationController.unbounded(
+    vsync: this,
+    value: PromoTab.sessionLift,
+  );
+  double _maxLift = 0;
+
+  /// The current lift (tests).
+  @visibleForTesting
+  double get lift => _lift.value;
+
   late final AnimationController _marqueeIn = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 560),
@@ -124,7 +150,35 @@ class PromoTabState extends State<PromoTab> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     _morph.addListener(() => maxOpenness = math.max(maxOpenness, _morph.value));
+    _lift.addListener(_keepLiftInside);
     _scheduleAutoOpen();
+  }
+
+  void _keepLiftInside() {
+    final v = _lift.value;
+    final c = v.clamp(0.0, _maxLift);
+    if (c != v) {
+      _lift
+        ..stop()
+        ..value = c;
+    }
+    PromoTab.sessionLift = _lift.value;
+  }
+
+  bool get _tucked => _morph.value <= 0.05 && !_morph.isAnimating;
+
+  void _dragStart(DragStartDetails _) => _lift.stop();
+
+  void _dragUpdate(DragUpdateDetails d) {
+    if (!_tucked) return;
+    _lift.value = (_lift.value - d.delta.dy).clamp(0.0, _maxLift);
+  }
+
+  void _dragEnd(DragEndDetails d) {
+    if (!_tucked || _reduceMotion) return;
+    final v = -d.velocity.pixelsPerSecond.dy;
+    if (v.abs() < 50) return;
+    _lift.animateWith(FrictionSimulation(PromoTab.glideDrag, _lift.value, v));
   }
 
   @override
@@ -139,6 +193,7 @@ class PromoTabState extends State<PromoTab> with TickerProviderStateMixin {
     _autoTimer?.cancel();
     _marqueeTimer?.cancel();
     _morph.dispose();
+    _lift.dispose();
     _marquee.dispose();
     _peek.dispose();
     _marqueeIn.dispose();
@@ -229,7 +284,7 @@ class PromoTabState extends State<PromoTab> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: Listenable.merge([_morph, _peek, _marquee, _marqueeIn]),
+      animation: Listenable.merge([_morph, _lift, _peek, _marquee, _marqueeIn]),
       builder: (context, _) => _layout(context),
     );
   }
@@ -251,6 +306,12 @@ class PromoTabState extends State<PromoTab> with TickerProviderStateMixin {
         final h =
             PromoTab.tabHeight + (PromoTab.cardHeight - PromoTab.tabHeight) * t;
         final angle = -(1 - c) * PromoTab.tiltDegrees * math.pi / 180;
+        // The tucked tab's top at the default place; it rises at most to
+        // [PromoTab.topLimit].
+        final restTop = height / 2 - PromoTab.tabHeight / 2;
+        final limit = widget.topLimit ?? MediaQuery.paddingOf(context).top;
+        _maxLift = math.max(0, restTop - limit);
+        final lift = _lift.value.clamp(0.0, _maxLift);
         final textIn = Curves.easeOut.transform(
           ((c - 0.72) / 0.28).clamp(0.0, 1.0),
         );
@@ -259,7 +320,7 @@ class PromoTabState extends State<PromoTab> with TickerProviderStateMixin {
             Positioned(
               key: const ValueKey('promo-tab'),
               left: left,
-              top: height / 2 - h / 2,
+              top: height / 2 - h / 2 - lift,
               width: w,
               height: h,
               child: Transform.rotate(
@@ -272,6 +333,13 @@ class PromoTabState extends State<PromoTab> with TickerProviderStateMixin {
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: _tap,
+                      // The tab follows the finger from where it went down.
+                      dragStartBehavior: DragStartBehavior.down,
+                      // Owner 2026-12-13: only the tucked tab slides up and
+                      // down the edge; a drag never opens it.
+                      onVerticalDragStart: _tucked ? _dragStart : null,
+                      onVerticalDragUpdate: _tucked ? _dragUpdate : null,
+                      onVerticalDragEnd: _tucked ? _dragEnd : null,
                       // Its own text style, wherever it is placed.
                       child: Material(
                         type: MaterialType.transparency,
