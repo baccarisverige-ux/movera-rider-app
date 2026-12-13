@@ -464,10 +464,14 @@ extension _SetPickupSheetA on _SetPickupPageState {
       Money.fromLegacyMajor(fare.totalKr, fare.currency).amountMinor;
 
   /// Review 2026-12-12: the price the sheet opened with (Choose your
-  /// ride's) and the one Confirm would book differ.
+  /// ride's) and the one Confirm would book differ; v0.18.222 PICKUP-LOCK:
+  /// or Confirm already showed a price (it then keeps showing it).
   bool get _priceChangedA =>
-      _paysMinor(_fare) != _paysMinor(widget.fare) ||
-      _fare.currency != widget.fare.currency;
+      _priceOnButtonA || _paysDifferA(_fare, widget.fare);
+
+  /// Whether the rider pays a different amount for [a] than for [b].
+  bool _paysDifferA(SetPickupFare a, SetPickupFare b) =>
+      _paysMinor(a) != _paysMinor(b) || a.currency != b.currency;
 
   /// Said once by a screen reader when a new price (or a failed update)
   /// appears.
@@ -475,9 +479,7 @@ extension _SetPickupSheetA on _SetPickupPageState {
     final String? said;
     if (_requoteFailed) {
       said = context.l10n.confirmSheetPriceFailed;
-    } else if (_priceChangedA &&
-        (_paysMinor(before) != _paysMinor(_fare) ||
-            before.currency != _fare.currency)) {
+    } else if (_priceChangedA && _paysDifferA(before, _fare)) {
       said = '${context.l10n.newPrice} ${_buttonPriceA(_fare)}';
     } else {
       said = null;

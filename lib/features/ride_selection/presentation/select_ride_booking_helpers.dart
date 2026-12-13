@@ -83,6 +83,8 @@ extension _SelectRideBookingHelpers on _SelectRideState {
     final home = await _homePosition();
     if (!mounted) return null;
     final quote = _selection.authoritativeQuotes[ride.id];
+    // PICKUP-LOCK: the first pin move is priced against this quote.
+    _pickupLockFrom = quote?.id;
     final promotion = _promotion;
     final applied = _appliedDiscountFor(ride);
     SetPickupPayment paymentLine() {

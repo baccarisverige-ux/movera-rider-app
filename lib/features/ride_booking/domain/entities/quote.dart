@@ -28,6 +28,7 @@ class RideQuote {
     this.pickupEtaSeconds,
     this.availability,
     this.appliedDiscount,
+    this.priceLock,
   });
 
   final String id;
@@ -100,6 +101,13 @@ class RideQuote {
   /// from an older server or when none applies.
   final AppliedDiscount? appliedDiscount;
 
+  /// v0.18.222 PICKUP-LOCK (contract.json#pickupLock.priceLockShape): how
+  /// the server priced a pin moved on the confirm sheet when the lock held
+  /// (kept: the first price; lowered: the fresh, lower one); null = priced
+  /// as today (no lock asked, outside the circle or price area, an older
+  /// server).
+  final PriceLock? priceLock;
+
   /// PROMOTIONS wire (0.18.213): with an [appliedDiscount] the server's
   /// `total` ([totalMinor]) stays the FULL price and the rider pays it less
   /// the discount. What that discount takes off, never more than the total;
@@ -156,6 +164,60 @@ class RideQuote {
 
   /// rider-r4-32: [expiresAt] is server time, judged on the server clock.
   bool get expired => ServerClock.now().isAfter(expiresAt);
+}
+
+/// v0.18.222 `Quote.priceLock { rootQuoteId, meters, maxMeters, result }`.
+class PriceLock {
+  const PriceLock({
+    required this.rootQuoteId,
+    required this.meters,
+    required this.maxMeters,
+    required this.result,
+  });
+
+  final String rootQuoteId;
+
+  /// Straight-line distance from the first priced pickup, whole metres.
+  final int meters;
+
+  /// The radius that applied (the first price's pricing document).
+  final int maxMeters;
+  final PriceLockResult result;
+
+  /// The wire object, or null when absent or not understood.
+  static PriceLock? fromWire(Object? raw) {
+    if (raw is! Map) return null;
+    final root = raw['rootQuoteId'];
+    final meters = raw['meters'];
+    final maxMeters = raw['maxMeters'];
+    final result = PriceLockResult.fromWire(raw['result']);
+    if (root is! String ||
+        root.trim().isEmpty ||
+        meters is! num ||
+        maxMeters is! num ||
+        result == null) {
+      return null;
+    }
+    return PriceLock(
+      rootQuoteId: root.trim(),
+      meters: meters.round(),
+      maxMeters: maxMeters.round(),
+      result: result,
+    );
+  }
+}
+
+/// `PriceLock.result`: kept (the first price stays) | lowered (the fresh
+/// price is lower and is given).
+enum PriceLockResult {
+  kept,
+  lowered;
+
+  static PriceLockResult? fromWire(Object? raw) => switch (raw) {
+    'kept' => PriceLockResult.kept,
+    'lowered' => PriceLockResult.lowered,
+    _ => null,
+  };
 }
 
 /// `QuoteWarning { reason: same_pickup_dropoff, meters, limitMeters }`.

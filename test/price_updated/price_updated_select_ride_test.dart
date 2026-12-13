@@ -53,6 +53,13 @@ const cent = 7931; // 79,31 € (+1 cent)
 /// movera-server stand-in. Every quote costs [price] (EUR) and lives [ttl].
 class _Server {
   int price = first;
+
+  /// v0.18.222 PICKUP-LOCK: how this stand-in answers a quote asked with
+  /// lockFromQuoteId: 'kept' (the first price [lockRoot], priceLock kept),
+  /// 'lowered' (the fresh [price], priceLock lowered) or null (an older
+  /// server, or outside the circle: priced as today, no priceLock).
+  String? lockAnswer;
+  int lockRoot = first;
   Duration ttl = const Duration(minutes: 5);
   final List<Map<String, dynamic>> quoteBodies = [];
   final List<Map<String, dynamic>> tripBodies = [];
@@ -82,7 +89,10 @@ class _Server {
           for (final category in wanted)
             () {
               final id = 'qte_${++_n}';
-              final total = category == 'economy' ? price : price + 3000;
+              final lockFrom = body['lockFromQuoteId'];
+              final locked = lockFrom is String && lockAnswer != null;
+              final base = locked && lockAnswer == 'kept' ? lockRoot : price;
+              final total = category == 'economy' ? base : base + 3000;
               _totals[id] = total;
               return {
                 'quoteId': id,
@@ -94,6 +104,13 @@ class _Server {
                 'dropoff': body['dropoff'],
                 'stops': body['stops'],
                 'pickupAt': body['scheduledAt'],
+                if (locked)
+                  'priceLock': {
+                    'rootQuoteId': lockFrom,
+                    'meters': 120,
+                    'maxMeters': 300,
+                    'result': lockAnswer,
+                  },
               };
             }(),
         ],
@@ -846,6 +863,128 @@ void main() {
     expect(find.byType(PriceUpdatedDialog), findsNothing);
     expect(app.booking.submits, 1);
     expect(app.booking.quoteTotalMinor, drop);
+    await close(tester);
+  });
+
+  // ---------------------------------------------------------------- case 6
+  // v0.18.222 PICKUP-LOCK (contract.json#pickupLock.riderApp): a pin moved
+  // on the confirm sheet is priced with lockFromQuoteId = the quote whose
+  // price the rider saw. kept: the button stays; lowered: it shows the
+  // lower price; no priceLock (older server, outside the circle): today.
+  Future<void> movePin(WidgetTester tester, double north) async {
+    final map = tester.widget<CustomGoogleMap>(
+      find.byKey(const ValueKey('set-pickup-map')),
+    );
+    map.onCameraMoveStarted!();
+    map.onCameraMove!(
+      CameraPosition(
+        target: LatLng(_pickup.latitude + north, _pickup.longitude),
+        zoom: 16,
+      ),
+    );
+    map.onCameraIdle!();
+    await settle(tester, 30);
+  }
+
+  Future<_App> openConfirmSheet(WidgetTester tester, _Server server) async {
+    final app = await _pumpSelect(tester, server);
+    await tester.tap(find.text(L10n.current.ctaSelect('Movera')));
+    await settle(tester, 30);
+    return app;
+  }
+
+  List<Object?> lockIds(_Server server) => [
+    for (final body in server.quoteBodies)
+      if (body.containsKey('lockFromQuoteId')) body['lockFromQuoteId'],
+  ];
+
+  testWidgets('case6 PICKUP-LOCK: each pin move asks with lockFromQuoteId = '
+      'the quote whose price the rider saw', (tester) async {
+    final server = _Server();
+    final app = await openConfirmSheet(tester, server);
+    final seen = app.selection.authoritativeQuotes['economy']!.id;
+    expect(lockIds(server), isEmpty, reason: 'Choose your ride asks none');
+    await movePin(tester, 0.002);
+    expect(lockIds(server), [seen]);
+    final firstPin = app.selection.authoritativeQuotes['economy']!.id;
+    expect(firstPin, isNot(seen));
+    await movePin(tester, 0.003);
+    expect(lockIds(server), [seen, firstPin]);
+    await close(tester);
+  });
+
+  testWidgets('case6 PICKUP-LOCK kept: a higher fresh price is not charged; '
+      'the button stays "Confirm pickup" and books the first price, no popup', (
+    tester,
+  ) async {
+    final server = _Server()
+      ..lockAnswer = 'kept'
+      ..lockRoot = first;
+    final app = await openConfirmSheet(tester, server);
+    server.price = rise;
+    await movePin(tester, 0.002);
+    expect(confirmPrice, findsNothing);
+    expect(
+      tester.widget<Text>(find.text(L10n.current.confirmSheetPickup)).data,
+      L10n.current.confirmSheetPickup,
+    );
+    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
+    await settle(tester, 60);
+    expect(find.byType(PriceUpdatedDialog), findsNothing);
+    expect(app.booking.submits, 1);
+    expect(app.booking.quoteTotalMinor, first);
+    expect(app.booking.pricesAccepted.single, isFalse);
+    await close(tester);
+  });
+
+  testWidgets('case6 PICKUP-LOCK lowered: the button shows the lower price '
+      'and books it silently', (tester) async {
+    final server = _Server()..lockAnswer = 'lowered';
+    final app = await openConfirmSheet(tester, server);
+    server.price = drop;
+    await movePin(tester, 0.002);
+    expect(tester.widget<Text>(confirmPrice).data, ' · ${eur(drop)}');
+    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
+    await settle(tester, 60);
+    expect(find.byType(PriceUpdatedDialog), findsNothing);
+    expect(app.booking.submits, 1);
+    expect(app.booking.quoteTotalMinor, drop);
+    await close(tester);
+  });
+
+  testWidgets('case6 PICKUP-LOCK: an older server (no priceLock) prices the '
+      'pin as today: a higher price shows on Confirm', (tester) async {
+    final server = _Server(); // lockAnswer null: the field is ignored
+    final app = await openConfirmSheet(tester, server);
+    server.price = rise;
+    await movePin(tester, 0.002);
+    expect(lockIds(server), hasLength(1));
+    expect(tester.widget<Text>(confirmPrice).data, ' · ${eur(rise)}');
+    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
+    await settle(tester, 60);
+    expect(find.byType(PriceUpdatedDialog), findsNothing);
+    expect(app.booking.quoteTotalMinor, rise);
+    await close(tester);
+  });
+
+  testWidgets('case6 PICKUP-LOCK: lowered, then kept at the first price on the '
+      'next move -> the button shows the first price again (it changed)', (
+    tester,
+  ) async {
+    final server = _Server()..lockAnswer = 'lowered';
+    final app = await openConfirmSheet(tester, server);
+    server.price = drop;
+    await movePin(tester, 0.002);
+    expect(tester.widget<Text>(confirmPrice).data, ' · ${eur(drop)}');
+    server
+      ..lockAnswer = 'kept'
+      ..lockRoot = first;
+    await movePin(tester, 0.003);
+    expect(tester.widget<Text>(confirmPrice).data, ' · ${eur(first)}');
+    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
+    await settle(tester, 60);
+    expect(find.byType(PriceUpdatedDialog), findsNothing);
+    expect(app.booking.quoteTotalMinor, first);
     await close(tester);
   });
 }
