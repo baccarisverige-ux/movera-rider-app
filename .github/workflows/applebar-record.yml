@@ -46,6 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           brew tap facebook/fb
+          brew trust facebook/fb || true
           brew install idb-companion
           python3 -m pip install --break-system-packages fb-idb pillow || python3 -m pip install fb-idb pillow
           idb --help >/dev/null && echo idb ok
