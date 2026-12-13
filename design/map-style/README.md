@@ -22,16 +22,18 @@ python3 -m http.server -d design/map-style 8000
     - Green E-road shields ("E4", "E20").
     - Big bold street labels in Nunito, a rounded open font.
     - Choosing D also sets Nunito, labels ×1.3 and roads ×1.2 as its starting point.
-  - **E: navigation.** Built from the owner's reference screenshots (Södertälje, Sala, Hallsberg, Järna, Nyköping, Copenhagen), as close as the map data allows. Our own colours and layers; no icons, mascots, hazard symbols or branding from any other app.
-    - Almost white land `#F8F8F8`; light cyan water `#A8E0F8` without an outline, rivers `#9ED9F2`, water names blue `#2F6FB0` in bold; mint parks and nature reserves `#C6EFCB` with green names `#3C8A4F`; forest and grass almost invisible (`#F3F8F3`, `#EEF7EF`); industrial, retail, sports, hospital and school areas flat light grey.
-    - Streets light grey `#D8DADD` with an edge `#C2C5C9`, as filled bands in the streets (a residential street about 12 px wide at zoom 16, main roads wider); below zoom 13 every road is a thin grey line `#BFC3C8`, and the motorway a double thin line (light fill, darker edge).
-    - Motorways dark grey `#9AA0A6` with dashed lane lines from zoom 14; ramps lighter; main roads get a dashed centre line from zoom 15.
-    - Shields per country: E-roads green `#2E8B4A`, Swedish national roads blue `#2F6FD6` (white text, white edge), Danish roads yellow `#F5D03B` with black text. County roads ("AB 525") as plain grey text on the road; motorway junction numbers as "(141)".
-    - Rail grey `#B5B8BC` with cross ties from zoom 15; tracks tan `#E2D4A8`; parking rows grey with white lines.
-    - Labels in Open Sans, large: streets dark grey `#555B63` bold, about 17 px (main roads 18 px at zoom 16), towns and districts blue-grey `#5A7A9A`, villages grey, place names light grey `#8A9097` without icons, district names spaced.
-    - **Tilt follows zoom:** flat up to zoom 12, rising to 55° at zoom 15 (switch in 3D → Camera). A white fade (fog) towards the horizon.
-    - The extra layers (lane lines, centre line, rail ties, tracks, parking rows, county numbers, junction numbers) and the exact shield and motorway expressions are Pro edits of this preset, so each can be changed or removed in Pro.
-    - Not in the map data: parking areas as areas (only the parking rows are), junction names ("Trafikplats Vasa"), and a road's "bevel" edge. Danish shields only show where the zoom is not capped (see below).
+  - **E: navigation.** Built from the owner's top-down reference screenshots (Nykvarn, Södertälje, Mälardalen, Järna, Sala, Hallsberg, Copenhagen), as close as the map data allows. Our own colours and layers; no icons, mascots, hazard symbols or branding from any other app.
+    - Flat camera at every zoom. Land `#F8F9F8`.
+    - Woods, parks, golf and cemeteries the same bright mint `#BDF2C8`, no outline; at zoom 9 and below woods are faint `#E6F5E8` patches.
+    - Water and rivers bright cyan `#9FE3FB`, no outline, rivers as filled bands; water names small dark blue `#1E4E8C`.
+    - Commercial, retail, school, hospital, sports and industrial areas flat grey `#E3E5E8`.
+    - Roads without an edge, flat fill, round caps: residential `#CDD0D4` (about 5 / 9 / 14 px at zoom 14 / 15 / 16), tertiary and secondary `#C4C7CC` wider, primary and trunk `#B3B7BC` wider still, service roads thin `#D5D8DB`. At zoom 10 and below every road is a thin grey line `#B9BEC4`.
+    - Motorways `#8E929A`, each carriageway its own band (about 26 px at zoom 16), dark direction arrows `#6F737A` along them every 110 px; ramps `#A9ADB3`; far out a slightly darker double line. One-way streets have the same dark arrows.
+    - Shields: E-roads green `#1E8F45` with a white edge, Swedish national roads blue `#1F73D8` (also where a road section has no route tag), Danish roads yellow `#F5D03B` with black text. County roads ("AB 525") as plain grey text; junctions as "(141) Trafikplats Vasa" where the data has the name.
+    - Tracks tan bands `#E2D7B0`; rail a thin grey line `#B9BCC0` with cross ties; white lines in parking rows.
+    - Small labels in Inter: street names about 12 px at zoom 16, dark grey `#4A4F55` SemiBold, along the road on it, thin white halo; towns blue-grey `#5C7A99` about 14 px; place names grey `#8A9097` about 10 px, without icons.
+    - The extra layers (direction arrows, rail ties, tracks, parking lines, county and junction numbers) and the exact shield and motorway expressions are Pro edits of this preset, so each can be changed or removed in Pro. "Tilt follows zoom" is off in E (switch in 3D → Camera).
+    - Not in the map data: parking areas as areas (only the parking rows are), a road "grain" texture (roads are flat). Danish shields only show where the zoom is not capped (see below).
   - **★1 / ★2:** your own saved designs (see "Save as ★1"). Links made before E existed open their saved E / F as ★1 / ★2.
 - **Labels**: EN / SV / FR.
   - A name in that language is shown where the map data has one; otherwise the local name.
@@ -205,7 +207,7 @@ With the editor open, press **Tap to inspect** (top bar), then tap anything on t
   - All are served from here, so each label class can use its own font.
   - Latin and Latin-Extended only; names fall back to their Latin form.
 - `shots/`:
-  - E (Swedish, 402x874 at 2x): `E_sodertalje_z13.png`, `E_sodertalje_z16_pitched.png`, `E_sodertalje_e20_z16_pitched.png` (lane lines, E20 shield), `E_jarna_z14.png` (blue 57 shield, tracks), `E_sala_z10.png` (blue 56 shields), `E_hallsberg_z11.png`. `ONLY=E_ node design/map-style/make_shots.cjs` makes just these.
+  - E (Swedish, flat, 402x874 at 2x): `E_nykvarn_z12.png`, `E_nykvarn_centre_z16.png`, `E_e20_almnas_z16.png` (direction arrows, E20 shield), `E_sodertalje_z13.png`, `E_sodertalje_centre_z17.png`, `E_malardalen_z7.png` (E-road and national shields). `ONLY=E_ node design/map-style/make_shots.cjs` makes just these.
   - `{A,B,C,D}_{stockholm_z14,paris_z14,world_z2}.png` at 402x874, deviceScaleFactor 2. Stockholm is in Swedish, Paris in French, the world in English.
   - D also has:
     - `D_sodertalje_z12.png` (Swedish);
@@ -217,7 +219,7 @@ With the editor open, press **Tap to inspect** (top bar), then tap anything on t
     - `editor_phone_402x874.png`: the editor searching "light".
     - `editor_pro_1280x900.png` and `editor_pro_phone_402x874.png`: the Pro tab. The motorway is recoloured, a circle layer from `poi` is added and filtered to ferry terminals, and the phone shot searches "halo" on Cities.
     - `editor_inspect_choose_1280x860.png`, `editor_inspect_open_1280x860.png` and the `_phone_402x874` pair: tap to inspect on the name "Klaratunneln". First the "What did you tap?" list, then Pro on "Street names (main roads)" with the tapped-feature card and the street glowing orange.
-    - `editor_inspect_all_1280x860.png` and `editor_inspect_all_phone_402x874.png`: tap to inspect on the E20 in preset E; one panel with the motorway, its bridge outline, outline, shields, names and lane lines.
+    - `editor_inspect_all_1280x860.png` and `editor_inspect_all_phone_402x874.png`: tap to inspect on the E20 in preset E (its first version, with lane lines); one panel with the motorway, its bridge outline, outline, shields, names and lane lines.
     - `editor_zoom_mode_1280x860.png`: "Save at this zoom" ON at zoom 14; "+" on the motorway width made three keyframes (13, 14, 15). Every slider has − / + and an exact box.
     - `editor_colours_1280x860.png` and `editor_colours_phone_402x874.png`: the colour tools of "Rivers and streams" (hex box, copy / paste, pick from map, recent colours, my palette).
     - `editor_per_zoom_1280x860.png`: per zoom. Water has a test keyframe (red, then blue from zoom 16), and the zoom bar shows the motorway width's keyframes.

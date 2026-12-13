@@ -15,11 +15,6 @@
   // A national road whose way has no route relation still has its number ("57").
   const isNumMain = ["all", [">", ["to-number", firstRef, 0], 0], ["match", ["get", "class"], ["primary", "trunk"], true, false]];
   const eText = ["concat", "E", ["case", [">=", ["index-of", ";", ref], 0], ["slice", ref, 2, ["index-of", ";", ref]], ["slice", ref, 2]]];
-  // Below zoom 13 roads are thin grey lines (fill = outline colour); from 13 the light fill.
-  const lowThin = (fill) => ({ c: { k: [[12, "#BFC3C8"], [13, fill]], m: "t" } });
-  // Street widths by zoom (×): unchanged far out (thin lines), filled bands in the streets
-  // (a residential street about 12 px wide at zoom 16).
-  const widen = (k14, k16, k18) => ({ k: [[12, 1], [14, k14], [16, k16], [18, k18]], m: "s" });
   const line = (id, title, filter, paint, extra = {}) => ({
     id, type: "line", source: "openmaptiles", "source-layer": "transportation", filter,
     layout: { "line-join": "round", ...(extra.layout || {}) }, paint, ...(extra.minzoom ? { minzoom: extra.minzoom } : {}),
@@ -28,100 +23,116 @@
   const notTunnel = ["!=", ["get", "brunnel"], "tunnel"];
   const lines = ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false];
 
+  // Street widths by zoom (×): unchanged far out (thin lines), wide flat bands in the streets.
+  const widen = (k14, k15, k16, k18) => ({ k: [[12, 1], [14, k14], [15, k15], [16, k16], [18, k18]], m: "s" });
+  // Far out (zoom 10 and below) every road is a thin grey line; from 11 its own fill.
+  const far = (fill) => ({ k: [[10, "#B9BEC4"], [11, fill]], m: "t" });
+  const noEdge = { v: false };   // roads have no casing / edge in E
+
   const E = {
     palette: {
-      bg: "#F8F8F8", water: "#A8E0F8", waterLabel: "#2F6FB0", park: "#C6EFCB", parkLabel: "#3C8A4F",
-      landuse: "#F6F6F7", residential: "#F6F6F7", industrial: "#E4E5E7", sport: "#E4E5E7", hospital: "#EDEEF0", school: "#EDEEF0", cemetery: "#DDF0E0",
-      forest: "#F3F8F3", grass: "#EEF7EF", farmland: "#F6F8F5", wetland: "#EDF6F3",
-      ice: "#FFFFFF", building: "#E9EAEC", buildingLine: "#E9EAEC",
-      motorway: "#9AA0A6", motorwayCasing: "#8A9096", trunk: "#D8DADD", trunkCasing: "#C2C5C9",
-      primary: "#D8DADD", secondary: "#D8DADD", tertiary: "#D8DADD", minor: "#D8DADD", service: "#DFE1E3",
-      roadOutline: "#C2C5C9", path: "#D2D5D9", rail: "#B5B8BC", waterway: "#9ED9F2",
-      boundary: "#A9AEB4", label: "#555B63", labelSoft: "#6B7178", halo: "#FFFFFF",
-      roadLabel: "#555B63", accent: "#2F6FB0",
-      labelCity: "#5A7A9A", labelTown: "#5A7A9A", labelSuburb: "#5A7A9A", labelVillage: "#6B7178",
-      labelCountry: "#6B7178", labelPoi: "#8A9097", labelStreet: "#555B63",
-      shield: "#2E8B4A", shieldText: "#FFFFFF", oneway: "#9AA0A6",
-      tunnel: "#E6E8EA", cycleway: "#C9D7E6",
+      bg: "#F8F9F8", water: "#9FE3FB", waterway: "#9FE3FB", waterLabel: "#1E4E8C",
+      park: "#BDF2C8", forest: "#BDF2C8", grass: "#BDF2C8", cemetery: "#BDF2C8", parkLabel: "#3C8A4F",
+      farmland: "#F3F6F2", wetland: "#D7F0E3", sand: "#EFE7CC",
+      landuse: "#F8F9F8", residential: "#F8F9F8",
+      industrial: "#E3E5E8", hospital: "#E3E5E8", school: "#E3E5E8", sport: "#E3E5E8",
+      ice: "#FFFFFF", building: "#E3E5E8", buildingLine: "#E3E5E8",
+      motorway: "#8E929A", motorwayCasing: "#8E929A", trunk: "#B3B7BC", trunkCasing: "#B3B7BC",
+      primary: "#B3B7BC", secondary: "#C4C7CC", tertiary: "#C4C7CC", minor: "#CDD0D4", service: "#D5D8DB",
+      roadOutline: "#CDD0D4", path: "#D5D8DB", rail: "#B9BCC0",
+      boundary: "#A9AEB4", label: "#4A4F55", labelSoft: "#6B7178", halo: "#FFFFFF",
+      roadLabel: "#4A4F55", accent: "#1F73D8",
+      labelCity: "#5C7A99", labelTown: "#5C7A99", labelSuburb: "#5C7A99", labelVillage: "#4A4F55",
+      labelCountry: "#6B7178", labelPoi: "#8A9097", labelStreet: "#4A4F55",
+      shield: "#1E8F45", shieldText: "#FFFFFF", oneway: "#6F737A",
+      tunnel: "#E1E3E6", cycleway: "#D5D8DB",
       sky: "#EEF5FA", horizon: "#FFFFFF", fog: "#FFFFFF",
     },
-    g: {
-      f: "opensans", rw: 1.15, ls: 1.1,
-      pz: true,                       // tilt follows zoom: flat far out, 55° in the streets
-      sky: true, shb: 0.5, hfb: 0.7, fgb: 0.75, atm: 0.25,
-    },
+    g: { f: "inter", rw: 1.15, ls: 1, pz: false, pitch: 0, oneway: true },
     L: {
-      road_minor: { ...lowThin("#D8DADD"), s: widen(2.2, 1.9, 1.6) }, road_minor_casing: { s: widen(2.2, 1.9, 1.6) },
-      road_service: { ...lowThin("#DFE1E3"), s: widen(2.4, 2.4, 2) }, road_service_casing: { s: widen(2.4, 2.4, 2) },
-      road_tertiary: { ...lowThin("#D8DADD"), s: widen(1.6, 1.5, 1.35) }, road_tertiary_casing: { s: widen(1.6, 1.5, 1.35) },
-      road_secondary: { ...lowThin("#D8DADD"), s: widen(1.4, 1.35, 1.25) }, road_secondary_casing: { s: widen(1.4, 1.35, 1.25) },
-      road_primary: { ...lowThin("#D8DADD"), s: widen(1.2, 1.15, 1.1) }, road_primary_casing: { s: widen(1.2, 1.15, 1.1) },
-      road_trunk: lowThin("#D8DADD"),
-      road_motorway_casing: { c: "#8A9096" },
-      // Labels large and dark: streets about 17 px at zoom 16, main roads 18, towns bigger and bold.
-      road_label_minor: { w: "bold", s: 1.4 }, road_label_major: { w: "bold", s: 1.25 },
-      water_label: { w: "bold" }, waterway_label: { w: "bold" },
-      place_town: { w: "bold", s: 1.25 }, place_city: { w: "bold", s: 1.15 }, place_suburb: { s: 1.2 }, place_village: { s: 1.1 },
+      // Woods: bright mint in the streets, faint patches far out.
+      landcover_forest: { c: { k: [[9, "#E6F5E8"], [10, "#BDF2C8"]], m: "t" } },
+      landcover_grass: { c: { k: [[9, "#E6F5E8"], [10, "#BDF2C8"]], m: "t" } },
+      waterway: { s: 1.6 },
+      road_minor: { c: far("#CDD0D4"), s: widen(2.3, 2.6, 2.2, 2) },
+      road_service: { c: far("#D5D8DB") },
+      road_tertiary: { c: far("#C4C7CC"), s: widen(1.75, 1.75, 1.75, 1.6) },
+      road_secondary: { c: far("#C4C7CC"), s: widen(1.5, 1.5, 1.5, 1.4) },
+      road_primary: { c: far("#B3B7BC"), s: widen(1.45, 1.45, 1.45, 1.35) },
+      road_trunk: { c: far("#B3B7BC"), s: widen(1.3, 1.3, 1.3, 1.25) },
+      road_motorway: { s: widen(1.4, 1.55, 1.7, 1.6) },
+      // No edges, except the motorway far out (a slightly darker double line).
+      road_minor_casing: noEdge, road_service_casing: noEdge, road_tertiary_casing: noEdge,
+      road_secondary_casing: noEdge, road_primary_casing: noEdge, road_trunk_casing: noEdge,
+      road_motorway_casing: { c: { k: [[10, "#9DA2A8"], [11, "#8E929A"]], m: "t" } },
+      // Small labels: streets about 12 px at zoom 16, places about 14 px, place names 10 px.
+      road_label_minor: { w: "bold", s: 1.1 }, road_label_major: { w: "bold", s: 0.95 },
+      water_label: { w: "regular", s: 0.9 }, waterway_label: { w: "regular", s: 0.9 },
+      place_town: { w: "bold", s: 1 }, place_city: { w: "bold", s: 0.85 }, place_suburb: { w: "bold", s: 0.95 },
+      place_village: { s: 0.95 },
+      ...Object.fromEntries(["poi_food", "poi_shops", "poi_transport", "poi_health", "poi_education", "poi_tourism"].map((id) => [id, { s: 0.9 }])),
     },
     X: {
       props: {
-        // Far out the motorway is a double thin line (light fill, dark outline); ramps lighter.
-        road_motorway: { "paint:line-color": ["step", ["zoom"], "#F8F8F8", 13, ["case", ["==", ["get", "ramp"], 1], "#B4B9BE", "#9AA0A6"]] },
-        // Shields per country: E-roads green, Swedish national roads blue, Danish yellow with black text.
+        // Far out the motorway is a double thin line (light fill, darker edge); ramps lighter.
+        road_motorway: { "paint:line-color": ["step", ["zoom"], "#F8F9F8", 11, ["case", ["==", ["get", "ramp"], 1], "#A9ADB3", "#8E929A"]] },
+        // Shields per country: E-roads green with a white edge, Swedish national roads blue, Danish yellow.
         road_shield: {
           "layout:text-field": ["case", isE, eText, firstRef],
-          "paint:icon-color": ["case", isE, "#2E8B4A", isDK, "#F5D03B", "#2F6FD6"],
+          "paint:icon-color": ["case", isE, "#1E8F45", isDK, "#F5D03B", "#1F73D8"],
           "paint:text-color": ["case", isDK, "#111111", "#FFFFFF"],
           "paint:icon-halo-color": ["case", isDK, "#3A3A3A", "#FFFFFF"],
           "paint:icon-halo-width": 1,
         },
-        // Places: names only, no icons.
+        // Place names: small, grey, no icons.
         ...Object.fromEntries(["poi_food", "poi_shops", "poi_transport", "poi_health", "poi_education", "poi_tourism"].map((id) =>
           [id, { "paint:icon-opacity": 0, "layout:text-anchor": "center", "layout:text-offset": [0, 0] }])),
-        place_suburb: { "layout:text-letter-spacing": 0.12 },
+        // Street names along the road, on it, with a thin halo.
+        road_label_minor: { "paint:text-halo-width": 1 }, road_label_major: { "paint:text-halo-width": 1 },
+        road_oneway: { "paint:icon-color": "#6F737A" },
       },
       filters: {
         road_shield: ["all", ["has", "ref"], ["==", ["index-of", ".", ref], -1],
           ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary"], true, false], ["any", isE, isSE, isDK, isNumMain]],
       },
       added: [
-        line("e_motorway_lanes", "Motorway lane lines",
-          ["all", lines, notTunnel, ["==", ["get", "class"], "motorway"], ["!=", ["get", "ramp"], 1]],
-          { "line-color": "#D0D3D6", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.8, 18, 1.6], "line-dasharray": [3, 3] },
-          { minzoom: 14 }),
-        line("e_main_centre", "Main road centre line",
-          ["all", lines, notTunnel, ["match", ["get", "class"], ["primary", "trunk"], true, false]],
-          { "line-color": "#F4F5F6", "line-width": 0.8, "line-dasharray": [4, 4] }, { minzoom: 15 }),
+        // Direction arrows along every motorway carriageway.
+        {
+          id: "e_motorway_arrows", type: "symbol", source: "openmaptiles", "source-layer": "transportation", minzoom: 14,
+          filter: ["all", lines, notTunnel, ["==", ["get", "class"], "motorway"]],
+          layout: { "symbol-placement": "line", "symbol-spacing": 110, "icon-image": "movera-oneway", "icon-size": 0.75,
+            "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true },
+          paint: { "icon-color": "#6F737A" },
+          metadata: { "movera:added": true, "movera:title": "Motorway direction arrows", "movera:before": "road_shield" },
+        },
         line("e_rail_ties", "Rail cross ties",
           ["all", lines, notTunnel, ["==", ["get", "class"], "rail"]],
-          { "line-color": "#B5B8BC", "line-width": ["interpolate", ["linear"], ["zoom"], 15, 4, 18, 7], "line-dasharray": [0.15, 1.2] },
+          { "line-color": "#B9BCC0", "line-width": ["interpolate", ["linear"], ["zoom"], 15, 4, 18, 7], "line-dasharray": [0.15, 1.2] },
           { minzoom: 15, before: "transit" }),
         line("e_tracks", "Tracks (unpaved)",
           ["all", lines, notTunnel, ["==", ["get", "class"], "track"]],
-          { "line-color": "#E2D4A8", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.8, 16, 2.5] }, { minzoom: 12, before: "road_path" }),
-        line("e_parking_rows", "Parking rows (grey)",
-          ["all", lines, ["==", ["get", "service"], "parking_aisle"]],
-          { "line-color": "#E6E7E9", "line-width": ["interpolate", ["linear"], ["zoom"], 15, 4, 18, 18] },
-          { minzoom: 15, before: "road_service_casing", layout: { "line-cap": "butt" } }),
+          { "line-color": "#E2D7B0", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1, 14, 3, 16, 7, 18, 12] }, { minzoom: 12, before: "road_path" }),
         line("e_parking_lines", "Parking row lines (white)",
           ["all", lines, ["==", ["get", "service"], "parking_aisle"]],
-          { "line-color": "#FFFFFF", "line-width": 1 }, { minzoom: 16, before: "road_service_casing" }),
+          { "line-color": "#FFFFFF", "line-width": 1 }, { minzoom: 16, before: "road_oneway" }),
         {
           id: "e_county_refs", type: "symbol", source: "openmaptiles", "source-layer": "transportation_name", minzoom: 11,
           filter: ["all", ["has", "ref"], ["in", " ", ref], ["!", ["has", "route_1_network"]], ["!", isE],
             ["match", ["get", "class"], ["primary", "secondary", "tertiary", "trunk"], true, false]],
-          layout: { "text-field": firstRef, "text-font": ["Open Sans Regular"], "text-size": 11, "symbol-placement": "line",
+          layout: { "text-field": firstRef, "text-font": ["Inter Regular"], "text-size": 11, "symbol-placement": "line",
             "symbol-spacing": 350, "text-rotation-alignment": "map" },
-          paint: { "text-color": "#6B7178", "text-halo-color": "#FFFFFF", "text-halo-width": 1.2 },
+          paint: { "text-color": "#6B7178", "text-halo-color": "#FFFFFF", "text-halo-width": 1 },
           metadata: { "movera:added": true, "movera:title": "County road numbers (plain text)", "movera:before": "road_shield" },
         },
         {
+          // "(141) Trafikplats Vasa": the junction's number and, where the data has it, its name.
           id: "e_junction_refs", type: "symbol", source: "openmaptiles", "source-layer": "transportation_name", minzoom: 12,
           filter: ["all", ["has", "ref"], ["==", ["get", "class"], "motorway"], ["!", ["has", "route_1_network"]], ["!", isE]],
-          layout: { "text-field": ["concat", "(", ref, ")"], "text-font": ["Open Sans Regular"], "text-size": 11,
-            "symbol-placement": "line-center", "text-rotation-alignment": "viewport" },
-          paint: { "text-color": "#6B7178", "text-halo-color": "#FFFFFF", "text-halo-width": 1.2 },
-          metadata: { "movera:added": true, "movera:title": "Junction numbers", "movera:before": "road_shield" },
+          layout: { "text-field": ["case", ["has", "name"], ["concat", "(", ref, ") ", ["get", "name"]], ["concat", "(", ref, ")"]],
+            "text-font": ["Inter Regular"], "text-size": 11, "symbol-placement": "line-center", "text-rotation-alignment": "viewport",
+            "text-max-width": 12 },
+          paint: { "text-color": "#6B7178", "text-halo-color": "#FFFFFF", "text-halo-width": 1 },
+          metadata: { "movera:added": true, "movera:title": "Junction numbers and names", "movera:before": "road_shield" },
         },
       ],
     },
