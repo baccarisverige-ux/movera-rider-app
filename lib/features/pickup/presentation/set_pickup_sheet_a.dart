@@ -520,6 +520,19 @@ extension _SetPickupSheetA on _SetPickupPageState {
           ),
         ],
       );
+    } else if (_priceChangedA &&
+        !_requoting &&
+        SetPickupPage.mockPriceVariant == 'B') {
+      // Mockup B: a quiet line, the new price is on the button.
+      line = Text(
+        key: const ValueKey('set-pickup-new-price'),
+        '${context.l10n.newPrice} · ${_mockWas(context)} '
+        '${widget.fare.format(widget.fare.totalKr)}',
+        textAlign: TextAlign.center,
+        style: _a(13.5, color: _aGrey),
+      );
+    } else if (SetPickupPage.mockPriceVariant != 'line') {
+      line = null;
     } else if (_priceChangedA && !_requoting) {
       line = Semantics(
         container: true,
@@ -590,6 +603,38 @@ extension _SetPickupSheetA on _SetPickupPageState {
                   color: Colors.white,
                 ),
               )
+            : SetPickupPage.mockPriceVariant != 'line' && _requoting
+            ? Text(
+                context.l10n.updatingPrice,
+                key: const ValueKey('set-pickup-confirm-label'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _a(16.5, strong: true, color: _aGrey),
+              )
+            : SetPickupPage.mockPriceVariant != 'line' &&
+                  _priceChangedA &&
+                  !_requoteFailed
+            // Mockup A/B: the price is never cut; the words give way.
+            ? Row(
+                key: const ValueKey('set-pickup-confirm-label'),
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _a(16.5, strong: true, color: Colors.white),
+                    ),
+                  ),
+                  Text(
+                    ' · ${_fare.format(_fare.totalKr)}',
+                    maxLines: 1,
+                    softWrap: false,
+                    style: _a(16.5, strong: true, color: Colors.white),
+                  ),
+                ],
+              )
             : Text(
                 label,
                 key: const ValueKey('set-pickup-confirm-label'),
@@ -601,4 +646,11 @@ extension _SetPickupSheetA on _SetPickupPageState {
       ),
     );
   }
+
+  /// Mockup only: "was" in the three languages (no l10n key yet).
+  String _mockWas(BuildContext context) => switch (L10n.code) {
+    'sv' => 'var',
+    'fr' => 'avant',
+    _ => 'was',
+  };
 }

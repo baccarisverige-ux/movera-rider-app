@@ -389,6 +389,12 @@ class SetPickupPage extends StatefulWidget {
   /// False: the sheet as it was (Rule 21).
   static bool optionA = true;
 
+  /// MOCKUP BRANCH ONLY (793-PRICE, Fable 2026-12-13): how a new price is
+  /// shown, for the owner to pick. 'line' = the built line above Confirm;
+  /// 'A' = the price on the button only ("Confirm pickup · 231,00 kr");
+  /// 'B' = the button with the price plus a quiet "New price · was …" line.
+  static String mockPriceVariant = 'line';
+
   @override
   State<SetPickupPage> createState() => _SetPickupPageState();
 }
