@@ -11,6 +11,11 @@ const Color _aInk = Color(0xFF111111);
 const Color _aGrey = Color(0xFF6E6E73);
 const Color _aHair = Color(0xFFECECEE);
 const Color _aWash = Color(0xFFF5F5F7);
+
+/// Confirm while the price is updating or could not be updated (review
+/// 2026-12-13): grey, with dark text that stays readable (about 7:1).
+const Color _aDisabled = Color(0xFFE5E5EA);
+const Color _aDisabledInk = Color(0xFF48484A);
 const Color _aAccent = Color(0xFF1A4FD6);
 const Color _aPickup = Color(0xFF079A60);
 const Color _aPickupRing = Color(0xFFDCEFE6);
@@ -473,9 +478,7 @@ extension _SetPickupSheetA on _SetPickupPageState {
     } else if (_priceChangedA &&
         (_paysMinor(before) != _paysMinor(_fare) ||
             before.currency != _fare.currency)) {
-      said =
-          '${context.l10n.newPrice} ${_fare.format(_fare.totalKr)}, '
-          '${widget.fare.format(widget.fare.totalKr)}';
+      said = '${context.l10n.newPrice} ${_buttonPriceA(_fare)}';
     } else {
       said = null;
     }
@@ -489,10 +492,9 @@ extension _SetPickupSheetA on _SetPickupPageState {
     );
   }
 
-  /// Above Confirm, so it shows with the sheet down as well as up: the new
-  /// price (the old one struck through) when it differs from the price the
-  /// rider chose, or that it could not be updated (Try again). Nothing
-  /// while the price is the same (owner: only "Confirm pickup").
+  /// Above Confirm, so it shows with the sheet down as well as up: that the
+  /// price could not be updated (Try again). A new price is on Confirm
+  /// itself (owner 2026-12-13, design A).
   Widget _priceNoticeA() {
     final Widget? line;
     if (_requoteFailed) {
@@ -520,35 +522,6 @@ extension _SetPickupSheetA on _SetPickupPageState {
           ),
         ],
       );
-    } else if (_priceChangedA && !_requoting) {
-      line = Semantics(
-        container: true,
-        label:
-            '${context.l10n.newPrice} ${_fare.format(_fare.totalKr)}, '
-            '${widget.fare.format(widget.fare.totalKr)}',
-        excludeSemantics: true,
-        child: Row(
-          key: const ValueKey('set-pickup-new-price'),
-          children: [
-            Text(context.l10n.newPrice, style: _a(15, strong: true)),
-            const Spacer(),
-            Text(
-              widget.fare.format(widget.fare.totalKr),
-              key: const ValueKey('set-pickup-old-price'),
-              style: _a(14, color: _aGrey).copyWith(
-                decoration: TextDecoration.lineThrough,
-                decorationColor: _aGrey,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              _fare.format(_fare.totalKr),
-              key: const ValueKey('set-pickup-new-price-amount'),
-              style: _a(16, strong: true),
-            ),
-          ],
-        ),
-      );
     } else {
       line = null;
     }
@@ -559,8 +532,21 @@ extension _SetPickupSheetA on _SetPickupPageState {
     );
   }
 
-  /// Confirm: black, "Confirm pickup" centred, no price (owner
-  /// 2026-12-12).
+  /// The price on Confirm (owner 2026-12-13): "231 kr" for a whole amount,
+  /// "1 234,50 kr" otherwise; dinars keep their millimes as everywhere.
+  String _buttonPriceA(SetPickupFare fare) {
+    final money = Money.fromLegacyMajor(fare.totalKr, fare.currency);
+    final text = formatMoney(money);
+    final per = Money.minorPerMajor(money.currency);
+    if (per == 100 && money.amountMinor % per == 0) {
+      return text.replaceFirst(',00', '');
+    }
+    return text;
+  }
+
+  /// Confirm: black, "Confirm pickup" centred, no price while it is the
+  /// price the rider chose (owner 2026-12-12); a new price goes on the
+  /// button, "Confirm pickup · 231 kr" (owner 2026-12-13, design A).
   Widget _confirmButtonA() {
     final label = widget.confirmLabel ?? context.l10n.confirmSheetPickup;
     return SizedBox(
@@ -575,6 +561,8 @@ extension _SetPickupSheetA on _SetPickupPageState {
             : null,
         style: FilledButton.styleFrom(
           backgroundColor: _aInk,
+          // Review 2026-12-13: a readable disabled state (updating, failed).
+          disabledBackgroundColor: _aDisabled,
           padding: const EdgeInsets.symmetric(horizontal: 20),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
@@ -590,13 +578,50 @@ extension _SetPickupSheetA on _SetPickupPageState {
                   color: Colors.white,
                 ),
               )
+            : _requoting
+            ? Text(
+                context.l10n.updatingPrice,
+                key: const ValueKey('set-pickup-confirm-label'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: _a(16.5, strong: true, color: _aDisabledInk),
+              )
+            : _priceChangedA && !_requoteFailed
+            // The price is never cut; at large text the words give way
+            // (owner 2026-12-13: the ellipsis is fine).
+            ? Row(
+                key: const ValueKey('set-pickup-confirm-label'),
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _a(16.5, strong: true, color: Colors.white),
+                    ),
+                  ),
+                  Text(
+                    ' · ${_buttonPriceA(_fare)}',
+                    key: const ValueKey('set-pickup-confirm-price'),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: _a(16.5, strong: true, color: Colors.white),
+                  ),
+                ],
+              )
             : Text(
                 label,
                 key: const ValueKey('set-pickup-confirm-label'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: _a(16.5, strong: true, color: Colors.white),
+                style: _a(
+                  16.5,
+                  strong: true,
+                  color: _requoteFailed ? _aDisabledInk : Colors.white,
+                ),
               ),
       ),
     );

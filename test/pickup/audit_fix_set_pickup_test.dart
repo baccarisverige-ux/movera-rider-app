@@ -153,7 +153,10 @@ void main() {
     map(tester).onCameraIdle!();
     await settle(tester);
     expect(done, isFalse, reason: 'the rider has not seen 301 yet');
-    expect(find.byKey(const ValueKey('set-pickup-new-price')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('set-pickup-confirm-price')),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
     await settle(tester);
     final picked = await result;

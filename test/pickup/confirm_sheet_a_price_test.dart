@@ -1,8 +1,9 @@
 // Review 2026-12-12 (793-PRICE): the confirm sheet (Option A) shows no
 // price while it is the one the rider chose on Choose your ride. When the
-// pin's new quote differs, one line "New price" shows the old price struck
-// through and the new one, above Confirm (so with the sheet down as well as
-// up), and a screen reader says it once. While the price is being updated
+// pin's new quote differs, the new price goes on Confirm, "Confirm pickup ·
+// 231 kr" (owner 2026-12-13, design A: no decimals for a whole amount; the
+// price is never cut, the words give way at large text), with the sheet
+// down as well as up, and a screen reader says it once. While the price is being updated
 // Confirm does nothing; when the update fails the sheet says so (Try
 // again) and Confirm waits for a fresh price. Booking sends the total and
 // quote shown. The bag buttons are 44 pt tap targets.
@@ -16,6 +17,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -100,6 +102,7 @@ Future<void> _open(
   WidgetTester tester, {
   required Future<SetPickupFare?> Function(LatLng pin) onRequote,
   void Function(SetPickupResult? result)? booked,
+  double scale = 1,
 }) async {
   tester.view.physicalSize = const Size(402, 874);
   tester.view.devicePixelRatio = 1;
@@ -110,6 +113,12 @@ Future<void> _open(
   await tester.pumpWidget(
     MaterialApp(
       debugShowCheckedModeBanner: false,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: TextScaler.linear(scale)),
+        child: child!,
+      ),
       home: Builder(
         builder: (context) => Scaffold(
           body: TextButton(
@@ -245,7 +254,7 @@ void main() {
   });
   tearDown(() => L10n.use('en'));
 
-  testWidgets('same price after the pin moves: no price line, Confirm books '
+  testWidgets('same price after the pin moves: no price on Confirm, it books '
       'the new quote', (tester) async {
     SetPickupResult? result;
     await _open(
@@ -254,10 +263,17 @@ void main() {
           const SetPickupFare(totalKr: 226, quoteId: 'q-same'),
       booked: (r) => result = r,
     );
-    expect(find.byKey(const ValueKey('set-pickup-new-price')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('set-pickup-confirm-price')),
+      findsNothing,
+    );
     await _movePin(tester);
     await tester.pump();
-    expect(find.byKey(const ValueKey('set-pickup-new-price')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('set-pickup-confirm-price')),
+      findsNothing,
+    );
+    expect(_text(tester, 'set-pickup-confirm-label'), 'Confirm pickup');
     expect(find.byKey(const ValueKey('set-pickup-price-failed')), findsNothing);
     expect(find.textContaining('226'), findsNothing, reason: 'no price');
     expect(_confirmButton(tester).onPressed, isNotNull);
@@ -268,11 +284,19 @@ void main() {
     await _close(tester);
   });
 
-  const words = {'en': 'New price', 'sv': 'Nytt pris', 'fr': 'Nouveau prix'};
+  const words = {
+    'en': 'Confirm pickup',
+    'sv': 'Bekräfta upphämtning',
+    'fr': 'Confirmer la prise en charge',
+  };
   for (final language in words.keys) {
-    for (final (what, total) in [('higher', 251.0), ('lower', 201.0)]) {
-      testWidgets('$what price in $language: "${words[language]}" with the '
-          'old price struck through and the new one', (tester) async {
+    for (final (what, total, shown) in [
+      ('higher', 251.0, '251 kr'),
+      ('lower', 201.0, '201 kr'),
+      ('with öre', 1234.5, '1 234,50 kr'),
+    ]) {
+      testWidgets('$what price in $language: "${words[language]} · $shown" '
+          'on Confirm', (tester) async {
         L10n.use(language);
         await _open(
           tester,
@@ -280,26 +304,28 @@ void main() {
         );
         await _movePin(tester);
         await tester.pump();
-        expect(
-          find.byKey(const ValueKey('set-pickup-new-price')),
-          findsOneWidget,
-        );
         expect(find.text(words[language]!), findsOneWidget);
-        final old = _text(tester, 'set-pickup-old-price');
-        final now = _text(tester, 'set-pickup-new-price-amount');
-        expect(old, contains('226'));
-        expect(now, contains(total.toStringAsFixed(0)));
-        expect(old, _chosen.format(226));
-        expect(now, SetPickupFare(totalKr: total).format(total));
-        final struck = tester.widget<Text>(
-          find.byKey(const ValueKey('set-pickup-old-price')),
-        );
-        expect(struck.style!.decoration, TextDecoration.lineThrough);
+        expect(_text(tester, 'set-pickup-confirm-price'), ' · $shown');
+        // The amount the rider chose is not shown any more (design A).
+        expect(find.textContaining('226'), findsNothing);
         expect(_confirmButton(tester).onPressed, isNotNull);
         await _close(tester);
       });
     }
   }
+
+  testWidgets('a whole amount drops ",00"; dinars keep their millimes', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      onRequote: (_) async => const SetPickupFare(totalKr: 5, currency: 'TND'),
+    );
+    await _movePin(tester);
+    await tester.pump();
+    expect(_text(tester, 'set-pickup-confirm-price'), ' · 5.000 DT');
+    await _close(tester);
+  });
 
   testWidgets('a discount or wallet change that alters what is paid is a new '
       'price too', (tester) async {
@@ -310,12 +336,11 @@ void main() {
     );
     await _movePin(tester);
     await tester.pump();
-    expect(find.byKey(const ValueKey('set-pickup-new-price')), findsOneWidget);
-    expect(_text(tester, 'set-pickup-new-price-amount'), contains('206'));
+    expect(_text(tester, 'set-pickup-confirm-price'), ' · 206 kr');
     await _close(tester);
   });
 
-  testWidgets('the new price line shows with the sheet down and up', (
+  testWidgets('the new price on Confirm shows with the sheet down and up', (
     tester,
   ) async {
     await _open(
@@ -324,21 +349,40 @@ void main() {
     );
     await _movePin(tester);
     await tester.pump();
-    final line = find.byKey(const ValueKey('set-pickup-new-price'));
-    final amount = find.byKey(const ValueKey('set-pickup-new-price-amount'));
-    final old = find.byKey(const ValueKey('set-pickup-old-price'));
-    expect(_visible(tester, amount), isTrue, reason: 'sheet down');
-    expect(_visible(tester, old), isTrue, reason: 'sheet down');
-    // Above Confirm.
-    expect(
-      tester.getRect(line).bottom,
-      lessThanOrEqualTo(
-        tester.getRect(find.byKey(const ValueKey('set-pickup-confirm'))).top,
+    final price = find.byKey(const ValueKey('set-pickup-confirm-price'));
+    expect(_visible(tester, price), isTrue, reason: 'sheet down');
+    await _openSheet(tester);
+    expect(_visible(tester, price), isTrue, reason: 'sheet up');
+    await _close(tester);
+  });
+
+  testWidgets('long price at text x1.3 in fr: the price is whole, the words '
+      'give way', (tester) async {
+    L10n.use('fr');
+    await _open(
+      tester,
+      scale: 1.3,
+      onRequote: (_) async => const SetPickupFare(totalKr: 1234.5),
+    );
+    await _movePin(tester);
+    await tester.pump();
+    final price = find.byKey(const ValueKey('set-pickup-confirm-price'));
+    final button = tester.getRect(
+      find.byKey(const ValueKey('set-pickup-confirm')),
+    );
+    final paragraph = tester.renderObject<RenderParagraph>(
+      find.descendant(of: price, matching: find.byType(RichText)),
+    );
+    expect(paragraph.didExceedMaxLines, isFalse);
+    expect(tester.getRect(price).right, lessThanOrEqualTo(button.right));
+    final words = tester.renderObject<RenderParagraph>(
+      find.descendant(
+        of: find.text('Confirmer la prise en charge'),
+        matching: find.byType(RichText),
       ),
     );
-    await _openSheet(tester);
-    expect(_visible(tester, amount), isTrue, reason: 'sheet up');
-    expect(_visible(tester, old), isTrue, reason: 'sheet up');
+    expect(words.didExceedMaxLines, isTrue, reason: 'ellipsis at x1.3');
+    expect(tester.takeException(), isNull);
     await _close(tester);
   });
 
@@ -369,9 +413,7 @@ void main() {
     await _movePin(tester, north: 0.008);
     await tester.pump();
     final told = said.where((s) => s.contains('New price')).toList();
-    expect(told, hasLength(1));
-    expect(told.single, contains('251'));
-    expect(told.single, contains('226'));
+    expect(told, ['New price 251 kr']);
     await _close(tester);
   });
 
@@ -391,6 +433,7 @@ void main() {
     );
     await _movePin(tester);
     expect(_confirmButton(tester).onPressed, isNull);
+    expect(_text(tester, 'set-pickup-confirm-label'), 'Updating price…');
     await _tapConfirm(tester);
     await tester.pump(const Duration(seconds: 4));
     expect(returned, isFalse, reason: 'no booking at an unknown price');
@@ -398,7 +441,10 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(_confirmButton(tester).onPressed, isNotNull);
-    expect(find.byKey(const ValueKey('set-pickup-new-price')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('set-pickup-confirm-price')),
+      findsOneWidget,
+    );
     await _tapConfirm(tester);
     expect(returned, isTrue);
     expect(result!.fareTotalKr, 251);
@@ -428,7 +474,10 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
     await tester.pump();
     expect(returned, isFalse, reason: 'the new price was not seen yet');
-    expect(find.byKey(const ValueKey('set-pickup-new-price')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('set-pickup-confirm-price')),
+      findsOneWidget,
+    );
     await _tapConfirm(tester);
     expect(returned, isTrue);
     expect(result!.fareTotalKr, 251);
@@ -467,7 +516,10 @@ void main() {
         isTrue,
         reason: 'sheet down',
       );
-      expect(find.byKey(const ValueKey('set-pickup-new-price')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('set-pickup-confirm-price')),
+        findsNothing,
+      );
       expect(_confirmButton(tester).onPressed, isNull);
       await _tapConfirm(tester);
       expect(returned, isFalse, reason: 'never books at an unknown price');
@@ -479,7 +531,7 @@ void main() {
       expect(calls, 2);
       expect(failed, findsNothing);
       expect(
-        find.byKey(const ValueKey('set-pickup-new-price')),
+        find.byKey(const ValueKey('set-pickup-confirm-price')),
         findsOneWidget,
       );
       await _tapConfirm(tester);
@@ -540,37 +592,43 @@ void main() {
   });
 
   // ---- Screenshots (opt-in) ----
-  for (final up in [false, true]) {
-    final state = up ? 'up' : 'down';
-    testWidgets(
-      'confirm sheet A: new price, sheet $state',
-      skip: _poppins == null,
-      (tester) async {
-        debugDisableShadows = false;
-        await _open(
-          tester,
-          onRequote: (_) async => const SetPickupFare(totalKr: 251),
+  for (final (name, up) in [
+    ('new_price_down', false),
+    ('new_price_up', true),
+    ('updating_down', false),
+    ('price_failed_down', false),
+  ]) {
+    testWidgets('confirm sheet A: $name', skip: _poppins == null, (
+      tester,
+    ) async {
+      debugDisableShadows = false;
+      final never = Completer<SetPickupFare?>();
+      await _open(
+        tester,
+        onRequote: (_) async {
+          if (name.startsWith('updating')) return never.future;
+          if (name.startsWith('price_failed')) return null;
+          return const SetPickupFare(totalKr: 251);
+        },
+      );
+      await _movePin(tester);
+      await tester.pump();
+      await tester.pump();
+      if (up) await _openSheet(tester);
+      await precacheShownImages(tester);
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
         );
-        await _movePin(tester);
-        await tester.pump();
-        if (up) await _openSheet(tester);
-        await precacheShownImages(tester);
-        for (var i = 0; i < 20; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 50)),
-          );
-          await tester.pump(const Duration(milliseconds: 100));
-        }
-        expect(tester.takeException(), isNull);
-        await expectLater(
-          find.byType(SetPickupPage),
-          matchesGoldenFile(
-            'goldens/confirm_sheet_a_new_price_${state}_402x874.png',
-          ),
-        );
-        await _close(tester);
-        debugDisableShadows = true;
-      },
-    );
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(tester.takeException(), isNull);
+      await expectLater(
+        find.byType(SetPickupPage),
+        matchesGoldenFile('goldens/confirm_sheet_a_${name}_402x874.png'),
+      );
+      await _close(tester);
+      debugDisableShadows = true;
+    });
   }
 }

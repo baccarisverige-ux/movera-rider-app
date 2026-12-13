@@ -374,7 +374,7 @@ void main() {
           expect(
             find.byKey(
               ValueKey(
-                failed ? 'set-pickup-price-failed' : 'set-pickup-new-price',
+                failed ? 'set-pickup-price-failed' : 'set-pickup-confirm-price',
               ),
             ),
             findsOneWidget,
