@@ -25,7 +25,10 @@
    "labelSoft": "#6B717C",
    "halo": "#FFFFFF",
    "roadLabel": "#4A505A",
-   "accent": "#007AFF"
+   "accent": "#007AFF",
+   "parkLabel": "#3E8E57",
+   "shield": "#007AFF",
+   "shieldText": "#FFFFFF"
   }
  },
  "sources": {
@@ -639,8 +642,7 @@
       "class"
      ],
      [
-      "primary",
-      "trunk"
+      "primary"
      ],
      true,
      false
@@ -704,8 +706,7 @@
       "class"
      ],
      [
-      "primary",
-      "trunk"
+      "primary"
      ],
      true,
      false
@@ -769,7 +770,8 @@
       "class"
      ],
      [
-      "motorway"
+      "motorway",
+      "trunk"
      ],
      true,
      false
@@ -833,7 +835,8 @@
       "class"
      ],
      [
-      "motorway"
+      "motorway",
+      "trunk"
      ],
      true,
      false
@@ -1138,6 +1141,205 @@
     },
     "movera:label": true,
     "movera:font": "regular"
+   }
+  },
+  {
+   "id": "park_label",
+   "type": "symbol",
+   "source": "openmaptiles",
+   "source-layer": "park",
+   "minzoom": 12,
+   "filter": [
+    "has",
+    "name"
+   ],
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "name:en"
+     ],
+     [
+      "get",
+      "name:latin"
+     ],
+     [
+      "get",
+      "name"
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     12,
+     10,
+     16,
+     13
+    ],
+    "text-max-width": 8
+   },
+   "paint": {
+    "text-halo-width": 1.4,
+    "text-color": "#3E8E57",
+    "text-halo-color": "#FFFFFF"
+   },
+   "metadata": {
+    "movera:paint": {
+     "text-color": "parkLabel",
+     "text-halo-color": "halo"
+    },
+    "movera:label": true,
+    "movera:font": "regular"
+   }
+  },
+  {
+   "id": "road_shield",
+   "type": "symbol",
+   "source": "openmaptiles",
+   "source-layer": "transportation_name",
+   "minzoom": 7,
+   "filter": [
+    "all",
+    [
+     "has",
+     "ref"
+    ],
+    [
+     "==",
+     [
+      "slice",
+      [
+       "get",
+       "ref"
+      ],
+      0,
+      2
+     ],
+     "E "
+    ],
+    [
+     "==",
+     [
+      "index-of",
+      ".",
+      [
+       "get",
+       "ref"
+      ]
+     ],
+     -1
+    ],
+    [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "motorway",
+      "trunk",
+      "primary"
+     ],
+     true,
+     false
+    ]
+   ],
+   "layout": {
+    "text-field": [
+     "concat",
+     "E",
+     [
+      "case",
+      [
+       ">=",
+       [
+        "index-of",
+        ";",
+        [
+         "get",
+         "ref"
+        ]
+       ],
+       0
+      ],
+      [
+       "slice",
+       [
+        "get",
+        "ref"
+       ],
+       2,
+       [
+        "index-of",
+        ";",
+        [
+         "get",
+         "ref"
+        ]
+       ]
+      ],
+      [
+       "slice",
+       [
+        "get",
+        "ref"
+       ],
+       2
+      ]
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Bold"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     8,
+     9,
+     14,
+     11
+    ],
+    "text-max-width": 8,
+    "symbol-placement": "line",
+    "symbol-spacing": 400,
+    "icon-image": "movera-shield",
+    "icon-text-fit": "both",
+    "icon-text-fit-padding": [
+     2,
+     5,
+     2,
+     5
+    ],
+    "text-rotation-alignment": "viewport",
+    "icon-rotation-alignment": "viewport"
+   },
+   "paint": {
+    "text-halo-width": 1.4,
+    "text-color": "#FFFFFF",
+    "icon-color": "#007AFF"
+   },
+   "metadata": {
+    "movera:paint": {
+     "text-color": "shieldText",
+     "icon-color": "shield"
+    },
+    "movera:label": true,
+    "movera:font": "bold",
+    "movera:keepText": true
    }
   },
   {

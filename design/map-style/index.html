@@ -82,7 +82,7 @@
 <div id="map" role="region" aria-label="Map"></div>
 <div class="bar">
   <div class="group" id="variants" role="group" aria-label="Preset">
-    <button data-variant="A">A</button><button data-variant="B">B</button><button data-variant="C">C</button>
+    <button data-variant="A">A</button><button data-variant="B">B</button><button data-variant="C">C</button><button data-variant="D">D</button>
   </div>
   <div class="group" id="langs" role="group" aria-label="Labels">
     <button data-lang="en">EN</button><button data-lang="sv">SV</button><button data-lang="fr">FR</button>
@@ -95,7 +95,7 @@
 
 <section id="editor" aria-label="Style editor">
   <h2>Style editor <button id="close" type="button" aria-label="Close the editor">Close</button></h2>
-  <p class="hint">Starts from the preset (A, B, C above). Changes stay in the link (Copy link), not in the browser.</p>
+  <p class="hint">Starts from the preset (A–D above). Changes stay in the link (Copy link), not in the browser.</p>
   <h3>Colours</h3>
   <div id="colours"></div>
   <h3>Sizes</h3>
@@ -109,6 +109,7 @@
       <option value="noto">Noto Sans</option>
       <option value="inter">Inter</option>
       <option value="opensans">Open Sans</option>
+      <option value="nunito">Nunito (rounded)</option>
     </select>
   </div>
   <div class="actions">
@@ -139,7 +140,8 @@ const PALETTES = {
        motorway: "#FFFFFF", motorwayCasing: "#C9C9C9", primary: "#FFFFFF", secondary: "#FFFFFF",
        minor: "#FFFFFF", roadOutline: "#D9D9D9", path: "#DADADA", rail: "#CFCFCF",
        boundary: "#B5B5B5", label: "#2E2E2E", labelSoft: "#757575", halo: "#FFFFFF",
-       roadLabel: "#555555", accent: "#3C3C3C" },
+       roadLabel: "#555555", accent: "#3C3C3C",
+       parkLabel: "#5E7D63", shield: "#6B6B6B", shieldText: "#FFFFFF" },
   // B: Movera light, brand blue #007AFF accents (the file's own colours).
   B: null,
   // C: dark.
@@ -148,14 +150,28 @@ const PALETTES = {
        motorway: "#2F5D99", motorwayCasing: "#1E3F6B", primary: "#3A3F48", secondary: "#33373F",
        minor: "#2E3239", roadOutline: "#202328", path: "#3A3F48", rail: "#3A3F48",
        boundary: "#5A616C", label: "#E6E8EB", labelSoft: "#9BA2AD", halo: "#16181C",
-       roadLabel: "#B9BEC6", accent: "#4DA3FF" },
+       roadLabel: "#B9BEC6", accent: "#4DA3FF",
+       parkLabel: "#7FBF8E", shield: "#2F5D99", shieldText: "#FFFFFF" },
+  // D: friendly (owner's reference screenshots; our own colours): near-white
+  // land, clear sky-blue water, mint parks, light grey roads with darker
+  // motorways, green E-road shields, big bold rounded labels.
+  D: { bg: "#F6F7F7", water: "#9ADCF8", waterLabel: "#1E6FD0", park: "#BFEBC8",
+       landuse: "#F1F3F3", ice: "#FFFFFF", building: "#E4E6E8", buildingLine: "#E4E6E8",
+       motorway: "#8E949B", motorwayCasing: "#787E86", primary: "#D5D8DC", secondary: "#D5D8DC",
+       minor: "#DADDE0", roadOutline: "#BCC1C7", path: "#CDD1D6", rail: "#C3C7CC",
+       boundary: "#9AA0A8", label: "#3E4349", labelSoft: "#5E646B", halo: "#FFFFFF",
+       roadLabel: "#4A4F55", accent: "#1E6FD0",
+       parkLabel: "#2E9E4F", shield: "#2E9E4F", shieldText: "#FFFFFF" },
 };
+// What a preset starts with besides its colours.
+const PRESET_DEFAULTS = { D: { rw: 1.2, ls: 1.3, f: "nunito" } };
 // The colours the editor offers (palette key, label).
 const PICKERS = [
   ["bg", "Land"], ["water", "Water"], ["park", "Parks"], ["building", "Buildings"],
   ["motorway", "Motorway"], ["primary", "Primary roads"], ["secondary", "Secondary roads"],
   ["minor", "Minor streets"], ["roadOutline", "Road outline"], ["label", "Labels"],
-  ["halo", "Label halo"], ["boundary", "Borders"],
+  ["halo", "Label halo"], ["waterLabel", "Water labels"], ["parkLabel", "Park labels"],
+  ["shield", "E-road shields"], ["boundary", "Borders"],
 ];
 // Fonts: Noto Sans from OpenFreeMap; Inter and Open Sans (SIL OFL) as glyphs
 // built into fonts/ (latin, latin-ext, punctuation).
@@ -166,6 +182,9 @@ const FONTS = {
            regular: "Inter Regular", bold: "Inter SemiBold", italic: "Inter Regular" },
   opensans: { glyphs: "fonts/{fontstack}/{range}.pbf",
               regular: "Open Sans Regular", bold: "Open Sans Bold", italic: "Open Sans Regular" },
+  // Friendly and rounded (preset D): every label bold.
+  nunito: { glyphs: "fonts/{fontstack}/{range}.pbf",
+            regular: "Nunito Bold", bold: "Nunito ExtraBold", italic: "Nunito ExtraBold" },
 };
 
 // Street-level detail only in Sweden and France: elsewhere the zoom is
@@ -196,6 +215,7 @@ const VIEWS = {
   stockholm: { center: [18.0686, 59.3293], zoom: 14 },
   paris: { center: [2.3522, 48.8566], zoom: 14 },
   world: { center: [10, 30], zoom: 2 },
+  sodertalje: { center: [17.6253, 59.1955], zoom: 12 }, // shots only
 };
 const NOTE = {
   en: (d) => d ? "Sweden / France: street level (zoom up to 19)" : "Outside Sweden / France: zoom capped at 6",
@@ -204,14 +224,18 @@ const NOTE = {
 };
 
 // ---- Settings: preset + edits, kept in the URL hash (#s=...). ----
-const DEFAULTS = { p: "B", c: {}, rw: 1, ls: 1, bo: 1, b3d: false, f: "noto" };
+const DEFAULTS = { p: "D", c: {}, rw: 1, ls: 1, bo: 1, b3d: false, f: "noto" };
+const presetStart = (p) => ({ ...DEFAULTS, ...(PRESET_DEFAULTS[p] || {}), p, c: {} });
 const params = new URLSearchParams(location.search);
 let lang = params.get("lang") || "en";
-let settings = { ...DEFAULTS, p: params.get("variant") || "B" };
+let settings = presetStart(params.get("variant") || DEFAULTS.p);
 let startView = VIEWS[params.get("view")] || VIEWS.stockholm;
 try {
   const hash = new URLSearchParams(location.hash.slice(1));
-  if (hash.get("s")) settings = { ...DEFAULTS, ...JSON.parse(hash.get("s")) };
+  if (hash.get("s")) {
+    const s = JSON.parse(hash.get("s"));
+    settings = { ...presetStart(s.p || DEFAULTS.p), ...s };
+  }
   if (hash.get("lang")) lang = hash.get("lang");
   if (hash.get("m")) {
     const [lng, lat, zoom] = hash.get("m").split(",").map(Number);
@@ -258,10 +282,11 @@ function applyAll() {
     if (meta["movera:label"]) {
       map.setLayoutProperty(l.id, "text-size", scaled(b.size, settings.ls));
       map.setLayoutProperty(l.id, "text-font", [font[meta["movera:font"]] || font.regular]);
-      map.setLayoutProperty(l.id, "text-field",
+      if (!meta["movera:keepText"]) map.setLayoutProperty(l.id, "text-field",
         ["coalesce", ["get", `name:${lang}`], ["get", "name:latin"], ["get", "name"]]);
     }
   }
+  drawShield(colours.shield);
   map.setPaintProperty("building", "fill-opacity", settings.bo);
   map.setPaintProperty("building_3d", "fill-extrusion-opacity", Math.max(0.05, settings.bo * 0.85));
   map.setLayoutProperty("building_3d", "visibility", settings.b3d ? "visible" : "none");
@@ -272,6 +297,24 @@ function applyAll() {
   press("langs", "lang", lang);
   fillEditor();
   capZoom();
+}
+
+// The E-road shield: a rounded box in the preset's shield colour that
+// stretches around the road number (icon-text-fit).
+let shieldColour = null;
+function drawShield(colour) {
+  if (!colour || colour === shieldColour) return;
+  shieldColour = colour;
+  const w = 40, h = 32, r = 9, canvas = document.createElement("canvas");
+  canvas.width = w; canvas.height = h;
+  const g = canvas.getContext("2d");
+  g.fillStyle = colour;
+  g.beginPath(); g.roundRect(2, 2, w - 4, h - 4, r); g.fill();
+  g.lineWidth = 2; g.strokeStyle = "rgba(255,255,255,.9)"; g.stroke();
+  const image = g.getImageData(0, 0, w, h);
+  const options = { pixelRatio: 2, stretchX: [[12, 28]], stretchY: [[12, 20]], content: [8, 6, 32, 26] };
+  if (map.hasImage("movera-shield")) map.removeImage("movera-shield");
+  map.addImage("movera-shield", image, options);
 }
 
 function capZoom() {
@@ -315,11 +358,11 @@ for (const id of ["rw", "ls", "bo"]) {
 document.getElementById("b3d").addEventListener("change", (e) => {
   settings.b3d = e.target.checked;
   applyAll();
-  map.easeTo({ pitch: settings.b3d ? 55 : 0, duration: 600 });
+  map.easeTo({ pitch: settings.b3d ? 45 : 0, duration: 600 });
 });
 document.getElementById("font").addEventListener("change", (e) => { settings.f = e.target.value; applyAll(); });
 document.getElementById("reset").onclick = () => {
-  settings = { ...DEFAULTS, p: settings.p }; map.easeTo({ pitch: 0 }); applyAll(); say("Back to preset " + settings.p + ".");
+  settings = presetStart(settings.p); map.easeTo({ pitch: 0 }); applyAll(); say("Back to preset " + settings.p + ".");
 };
 
 function say(text) { document.getElementById("status").textContent = text; }
@@ -367,13 +410,16 @@ map.on("load", () => {
     base[l.id] = { width: l.paint && l.paint["line-width"], size: l.layout && l.layout["text-size"] };
   }
   applyAll();
-  if (settings.b3d) map.jumpTo({ pitch: 55 });
+  if (settings.b3d) map.jumpTo({ pitch: 45 });
   map.once("idle", () => { window.__moveraReady = true; });
 });
 map.on("moveend", capZoom);
+map.on("styleimagemissing", (e) => {
+  if (e.id === "movera-shield") { shieldColour = null; drawShield(palette().shield); }
+});
 document.getElementById("variants").onclick = (e) => {
   const v = e.target.dataset.variant; if (!v) return;
-  settings.p = v; settings.c = {}; applyAll();
+  settings = { ...presetStart(v), b3d: settings.b3d }; applyAll();
 };
 document.getElementById("langs").onclick = (e) => {
   const v = e.target.dataset.lang; if (!v) return; lang = v; applyAll();
