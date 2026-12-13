@@ -9,6 +9,7 @@ import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
+import 'package:movera_rider/features/home/presentation/widgets/lens_tab_bar.dart';
 import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_bottom_nav_item.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
@@ -30,7 +31,9 @@ void main() {
       ..suppressRestore = false;
   });
 
-  final lens = find.byKey(const ValueKey('liquid-glass-lens'));
+  // LENS-BAR (owner 2026-12-13): at rest the selection is the flat grey
+  // bubble (the lens shows only under a finger).
+  final lens = find.byKey(const ValueKey('lens-tab-bubble'));
   final surface = find.byKey(const ValueKey('home-sheet-surface'));
   final barSurface = find.byKey(const ValueKey('home-tab-bar-surface'));
 
@@ -46,10 +49,9 @@ void main() {
   Future<void> expectGlass(WidgetTester tester, {required bool open}) async {
     expect(lens, findsOneWidget);
     final opacity = tester
-        .widget<AnimatedOpacity>(
-          // The lens's own fade (the nearest; the bar has one too since
-          // step 9, for the keyboard).
-          find.ancestor(of: lens, matching: find.byType(AnimatedOpacity)).first,
+        .widget<Opacity>(
+          // The bubble's own fade (the nearest).
+          find.ancestor(of: lens, matching: find.byType(Opacity)).first,
         )
         .opacity;
     expect(opacity, 1, reason: 'the lens is painted');
@@ -60,7 +62,7 @@ void main() {
     expect(rect.top, greaterThanOrEqualTo(0));
     expect(rect.bottom, lessThanOrEqualTo(844));
     // Within the bar row, and nothing between it and the screen clips it.
-    final row = tester.getRect(find.byType(LiquidGlassNavRow));
+    final row = tester.getRect(find.byType(LensTabBar));
     expect(rect.bottom, lessThanOrEqualTo(row.bottom + 2.01));
     RenderObject? r = tester.renderObject(lens).parent;
     while (r != null) {
@@ -76,8 +78,8 @@ void main() {
       r = r.parent;
     }
     // Same glass as with the sheet down.
-    final glass = tester.widget(lens) as dynamic;
-    expect(glass.strength, 0);
+    final glass = tester.widget<DecoratedBox>(lens);
+    expect((glass.decoration as BoxDecoration).color, LensTabBar.bubble);
     // TAB-BAR-ICONS (owner approved 2026-12-10, v8): the selected tab's
     // label is blue #0A84FF, the same with the sheet open or down (was
     // black).
@@ -165,8 +167,11 @@ void main() {
         expect(barUp.height, closeTo(barDown.height, 0.5));
         expect(barUp.top, closeTo(barDown.top, 0.5));
         expect(barUp.left, greaterThan(20), reason: 'side gap kept');
-        final pill = tester.widget<FrostedTabBarSurface>(barSurface);
-        expect(pill.radius, 32);
+        expect(
+          find.descendant(of: find.byType(LensTabBar), matching: barSurface),
+          findsOneWidget,
+          reason: 'the capsule (ends rounded at half its height)',
+        );
         expect(find.byType(Divider), findsNothing);
         expect(
           find.descendant(
@@ -178,7 +183,7 @@ void main() {
         );
         // Owner "Yes, move it up": the docked bar sits above the bottom
         // safe area and the lower half of every tab takes the tap.
-        final row = tester.getRect(find.byType(LiquidGlassNavRow));
+        final row = tester.getRect(find.byType(LensTabBar));
         expect(row.bottom, lessThanOrEqualTo(844 - inset + 0.01));
         final items = find.byType(PremiumBottomNavItem);
         expect(items, findsNWidgets(4));
