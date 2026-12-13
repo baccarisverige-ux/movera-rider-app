@@ -1298,6 +1298,10 @@
   "@confirmSheetPickup": {
     "description": "Owner 2026-12-12 (confirm sheet Option A, revised): the sheet's button, centred, no price."
   },
+  "confirmSheetPriceFailed": "Couldn't update the price",
+  "@confirmSheetPriceFailed": {
+    "description": "Review 2026-12-12 (confirm sheet Option A): the pickup moved and its new price could not be fetched; Confirm waits, a Try again button follows."
+  },
   "showFewerRides": "Show fewer rides",
   "showAllRides": "Show all rides",
   "chooseYourRide": "Choose your ride",

@@ -290,54 +290,83 @@ extension _SetPickupSheetA on _SetPickupPageState {
       key: const ValueKey('set-pickup-bags-row'),
       leading: const Icon(Icons.luggage_outlined, size: 21, color: _aInk),
       title: Text(context.l10n.notesBags, style: _a(15.5)),
-      trailing: Container(
-        key: const ValueKey('set-pickup-bags-track'),
-        height: 32,
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(
-          color: _aWash,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
+      // Review 2026-12-12: each segment is a 44 pt tap target; the track
+      // and the pill keep their size (32 / 26 pt).
+      trailing: SizedBox(
+        height: 44,
+        child: Stack(
+          alignment: Alignment.center,
           children: [
-            for (var i = 0; i < labels.length; i++)
-              Semantics(
-                selected: _bags == i,
-                button: true,
-                label: context.l10n.bagsLabel(labels[i]),
-                excludeSemantics: true,
-                child: GestureDetector(
-                  key: ValueKey('set-pickup-bags-$i'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    // ignore: invalid_use_of_protected_member
-                    setState(() => _bags = i);
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
-                    constraints: const BoxConstraints(minWidth: 46),
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: BoxDecoration(
-                      color: _bags == i ? Colors.white : Colors.transparent,
-                      borderRadius: BorderRadius.circular(13),
-                      boxShadow: _bags == i
-                          ? const [
-                              BoxShadow(
-                                color: Color(0x1F000000),
-                                blurRadius: 4,
-                                offset: Offset(0, 1),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Text(labels[i], style: _a(13.5, strong: _bags == i)),
+            Positioned.fill(
+              child: Center(
+                child: Container(
+                  key: const ValueKey('set-pickup-bags-track'),
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: _aWash,
+                    borderRadius: BorderRadius.circular(16),
                   ),
                 ),
               ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < labels.length; i++)
+                    Semantics(
+                      selected: _bags == i,
+                      button: true,
+                      label: context.l10n.bagsLabel(labels[i]),
+                      excludeSemantics: true,
+                      child: GestureDetector(
+                        key: ValueKey('set-pickup-bags-$i'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          // ignore: invalid_use_of_protected_member
+                          setState(() => _bags = i);
+                        },
+                        child: SizedBox(
+                          height: 44,
+                          child: Center(
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              curve: Curves.easeOutCubic,
+                              height: 26,
+                              constraints: const BoxConstraints(minWidth: 46),
+                              alignment: Alignment.center,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _bags == i
+                                    ? Colors.white
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(13),
+                                boxShadow: _bags == i
+                                    ? const [
+                                        BoxShadow(
+                                          color: Color(0x1F000000),
+                                          blurRadius: 4,
+                                          offset: Offset(0, 1),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              child: Text(
+                                labels[i],
+                                style: _a(13.5, strong: _bags == i),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -424,6 +453,112 @@ extension _SetPickupSheetA on _SetPickupPageState {
     );
   }
 
+  /// What the rider pays, in minor units (the total; a wallet part is the
+  /// rider's own money and does not change it).
+  int _paysMinor(SetPickupFare fare) =>
+      Money.fromLegacyMajor(fare.totalKr, fare.currency).amountMinor;
+
+  /// Review 2026-12-12: the price the sheet opened with (Choose your
+  /// ride's) and the one Confirm would book differ.
+  bool get _priceChangedA =>
+      _paysMinor(_fare) != _paysMinor(widget.fare) ||
+      _fare.currency != widget.fare.currency;
+
+  /// Said once by a screen reader when a new price (or a failed update)
+  /// appears.
+  void _announceNewPriceA(SetPickupFare before) {
+    final String? said;
+    if (_requoteFailed) {
+      said = context.l10n.confirmSheetPriceFailed;
+    } else if (_priceChangedA &&
+        (_paysMinor(before) != _paysMinor(_fare) ||
+            before.currency != _fare.currency)) {
+      said =
+          '${context.l10n.newPrice} ${_fare.format(_fare.totalKr)}, '
+          '${widget.fare.format(widget.fare.totalKr)}';
+    } else {
+      said = null;
+    }
+    if (said == null) return;
+    unawaited(
+      SemanticsService.sendAnnouncement(
+        View.of(context),
+        said,
+        Directionality.of(context),
+      ),
+    );
+  }
+
+  /// Above Confirm, so it shows with the sheet down as well as up: the new
+  /// price (the old one struck through) when it differs from the price the
+  /// rider chose, or that it could not be updated (Try again). Nothing
+  /// while the price is the same (owner: only "Confirm pickup").
+  Widget _priceNoticeA() {
+    final Widget? line;
+    if (_requoteFailed) {
+      line = Row(
+        key: const ValueKey('set-pickup-price-failed'),
+        children: [
+          Expanded(
+            child: Text(
+              context.l10n.confirmSheetPriceFailed,
+              style: _a(14, color: _aGrey),
+            ),
+          ),
+          TextButton(
+            key: const ValueKey('set-pickup-price-retry'),
+            onPressed: _requoting ? null : () => unawaited(_requote()),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(44, 44),
+              visualDensity: VisualDensity.standard,
+              tapTargetSize: MaterialTapTargetSize.padded,
+            ),
+            child: Text(
+              context.l10n.tryAgain,
+              style: _a(14, strong: true, color: _aAccent),
+            ),
+          ),
+        ],
+      );
+    } else if (_priceChangedA && !_requoting) {
+      line = Semantics(
+        container: true,
+        label:
+            '${context.l10n.newPrice} ${_fare.format(_fare.totalKr)}, '
+            '${widget.fare.format(widget.fare.totalKr)}',
+        excludeSemantics: true,
+        child: Row(
+          key: const ValueKey('set-pickup-new-price'),
+          children: [
+            Text(context.l10n.newPrice, style: _a(15, strong: true)),
+            const Spacer(),
+            Text(
+              widget.fare.format(widget.fare.totalKr),
+              key: const ValueKey('set-pickup-old-price'),
+              style: _a(14, color: _aGrey).copyWith(
+                decoration: TextDecoration.lineThrough,
+                decorationColor: _aGrey,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              _fare.format(_fare.totalKr),
+              key: const ValueKey('set-pickup-new-price-amount'),
+              style: _a(16, strong: true),
+            ),
+          ],
+        ),
+      );
+    } else {
+      line = null;
+    }
+    if (line == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10, left: 2, right: 2),
+      child: line,
+    );
+  }
+
   /// Confirm: black, "Confirm pickup" centred, no price (owner
   /// 2026-12-12).
   Widget _confirmButtonA() {
@@ -433,7 +568,11 @@ extension _SetPickupSheetA on _SetPickupPageState {
       height: 56,
       child: FilledButton(
         key: const ValueKey('set-pickup-confirm'),
-        onPressed: _usable ? () => unawaited(_confirm()) : null,
+        // Review 2026-12-12: not while the price is being updated or could
+        // not be updated (the rider would book a price not shown).
+        onPressed: _usable && !_requoting && !_requoteFailed
+            ? () => unawaited(_confirm())
+            : null,
         style: FilledButton.styleFrom(
           backgroundColor: _aInk,
           padding: const EdgeInsets.symmetric(horizontal: 20),
