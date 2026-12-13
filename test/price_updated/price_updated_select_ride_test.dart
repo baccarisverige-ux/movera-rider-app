@@ -53,6 +53,10 @@ const cent = 7931; // 79,31 € (+1 cent)
 /// movera-server stand-in. Every quote costs [price] (EUR) and lives [ttl].
 class _Server {
   int price = first;
+
+  /// 793-PRICE: the server's applied discount on every quote (full price
+  /// stays [price]; the rider pays [price] − [off]); null = none.
+  int? off;
   Duration ttl = const Duration(minutes: 5);
   final List<Map<String, dynamic>> quoteBodies = [];
   final List<Map<String, dynamic>> tripBodies = [];
@@ -94,6 +98,14 @@ class _Server {
                 'dropoff': body['dropoff'],
                 'stops': body['stops'],
                 'pickupAt': body['scheduledAt'],
+                if (off != null)
+                  'appliedDiscount': {
+                    'source': 'promotion',
+                    'id': 'prm_x',
+                    'amount': {'amountMinor': off, 'currency': 'EUR'},
+                    'percentOff': 10,
+                    'paidBy': 'movera',
+                  },
               };
             }(),
         ],
@@ -755,12 +767,14 @@ void main() {
     _Server server, {
     required int atPin,
     Duration pinQuoteLife = const Duration(minutes: 5),
+    int? offAtPin,
   }) async {
     final app = await _pumpSelect(tester, server);
     await tester.tap(find.text(L10n.current.ctaSelect('Movera')));
     await settle(tester, 30);
     server
       ..price = atPin
+      ..off = offAtPin
       ..ttl = pinQuoteLife;
     final map = tester.widget<CustomGoogleMap>(
       find.byKey(const ValueKey('set-pickup-map')),
@@ -846,6 +860,38 @@ void main() {
     expect(find.byType(PriceUpdatedDialog), findsNothing);
     expect(app.booking.submits, 1);
     expect(app.booking.quoteTotalMinor, drop);
+    await close(tester);
+  });
+
+  // 793-PRICE (review 2026-12-13): the button compares and shows what the
+  // rider PAYS (the server's full total less its applied discount).
+  testWidgets('case5 pin move: same full price, the discount gone after the '
+      'move -> the higher pay shows on Confirm and books with no popup', (
+    tester,
+  ) async {
+    final server = _Server()..off = 1000; // pays 69,30 € on Choose your ride
+    final app = await case5(tester, server, atPin: first);
+    expect(tester.widget<Text>(confirmPrice).data, ' · ${eur(first)}');
+    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
+    await settle(tester, 60);
+    expect(find.byType(PriceUpdatedDialog), findsNothing);
+    expect(app.booking.submits, 1);
+    expect(app.booking.quoteTotalMinor, first);
+    expect(app.booking.pricesAccepted.single, isFalse);
+    await close(tester);
+  });
+
+  testWidgets('case5 pin move: same full price, a discount appears after the '
+      'move -> the lower pay shows on Confirm and books silently', (
+    tester,
+  ) async {
+    final server = _Server(); // pays 79,30 € on Choose your ride
+    final app = await case5(tester, server, atPin: first, offAtPin: 1000);
+    expect(tester.widget<Text>(confirmPrice).data, ' · ${eur(first - 1000)}');
+    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
+    await settle(tester, 60);
+    expect(find.byType(PriceUpdatedDialog), findsNothing);
+    expect(app.booking.submits, 1);
     await close(tester);
   });
 }
