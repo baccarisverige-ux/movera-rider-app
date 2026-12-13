@@ -202,7 +202,7 @@ const NOTE = {
 const clone = (o) => JSON.parse(JSON.stringify(o));
 function presetStart(p, saved) {
   if ((p === "E" || p === "F") && saved && saved[p]) return { ...clone(saved[p]), p, saved };
-  return { p, g: { ...G_DEFAULTS, ...(PRESET_G[p] || {}) }, P: {}, L: {}, saved: saved || {} };
+  return { p, g: { ...G_DEFAULTS, ...(PRESET_G[p] || {}) }, P: {}, L: {}, X: {}, saved: saved || {} };
 }
 const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)))
   .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -243,7 +243,7 @@ async function readLink() {
     else if (hash.get("s")) settings = fromOldLink(JSON.parse(hash.get("s")));
   } catch (e) { console.warn("link not readable; starting from the preset", e); }
   settings.g = { ...G_DEFAULTS, ...settings.g };
-  settings.P = settings.P || {}; settings.L = settings.L || {}; settings.saved = settings.saved || {};
+  settings.P = settings.P || {}; settings.L = settings.L || {}; settings.X = settings.X || {}; settings.saved = settings.saved || {};
   if (hash.get("lang")) lang = hash.get("lang");
   if (hash.get("m")) {
     const [lng, lat, zoom, pitch, bearing] = hash.get("m").split(",").map(Number);
@@ -538,6 +538,8 @@ function capZoom() {
 function applyAll() {
   if (!fileStyle) return;
   applyTo(map, settings);
+  // Pro (pro.js): every property, filters, added layers and order, on top.
+  if (window.MoveraPro) window.MoveraPro.apply(map, settings);
   if (compare && compare.isStyleLoaded()) applyTo(compare, { ...presetStart(presetOf(settings), settings.saved), g: { ...presetStart(presetOf(settings)).g, f: settings.g.f } });
   document.documentElement.dataset.theme = (palette(settings).dark || settings.g.night) && !(palette(settings).dark && settings.g.night) ? "dark" : "light";
   document.documentElement.lang = lang;
@@ -577,7 +579,7 @@ function changed() { applyAll(); record(); }
 
 // ---------- Editor controls ----------
 const syncs = [];
-const syncAll = () => syncs.forEach((f) => f());
+const syncAll = () => { syncs.forEach((f) => f()); if (window.MoveraPro) window.MoveraPro.refresh(); };
 const effective = () => palette(settings);
 function row(label, input, extra) {
   const r = document.createElement("div");
@@ -660,6 +662,8 @@ function drawZoomBar() {
   document.getElementById("zoomwhat").textContent = active && isKf(v)
     ? `Keyframes: ${active.label}` : "Tap Z on a setting to give it values per zoom.";
   del.hidden = true;
+  // Only the bar until a setting is per zoom (more room on a phone).
+  document.querySelector(".zoombar").classList.toggle("idle", !(active && isKf(v)));
   if (!active || !isKf(v)) return;
   for (const [kz] of v.k) {
     const d = document.createElement("button");
@@ -1116,6 +1120,12 @@ async function start() {
     settings.g.pitch = Math.round(map.getPitch()); settings.g.bearing = Math.round(map.getBearing());
   });
   window.map = map;
+  // For pro.js (the Pro tab).
+  window.__movera = {
+    get map() { return map; }, get settings() { return settings; }, get fileStyle() { return fileStyle; },
+    changed, syncAll, at, isKf, withKey, kfZooms, zoomExpr, zNow, FONTS, MAX_INSIDE,
+    setActive(me) { active = me; drawZoomBar(); }, say,
+  };
 
   document.getElementById("variants").onclick = (e) => {
     const v = e.target.dataset.variant; if (!v) return;

@@ -104,6 +104,32 @@ Buttons:
 - **Export style JSON:** downloads the style exactly as shown. Night mode, saturation and brightness are applied to its colours; the settings are in `metadata["movera:settings"]`.
 - **Reset to preset:** drops the edits.
 
+## Pro tab: every property of every layer
+
+**Edit → Pro (every property)** exposes everything MapLibre can do, generated automatically from the official style specification: `spec/maplibre-style-spec-24.8.1.json`, from `@maplibre/maplibre-gl-style-spec` 24.8.1 (the version MapLibre GL JS 5.24.0 uses; ISC licence in `spec/`).
+
+- **Layers:** every layer, top of the map first. Drag one onto another (desktop) or use ↑ / ↓ (phone) to change the order.
+- **A layer's properties:** all its paint and layout properties for its type (fill, line, symbol, circle, fill-extrusion, raster, hillshade, background, heatmap). Each one has:
+  - the right control from the spec:
+    - colour picker;
+    - slider with the spec's min/max, plus an exact number box;
+    - list for enums;
+    - switch for booleans;
+    - font list for `text-font`;
+    - text or JSON for arrays, padding, text and images;
+  - a one-line help from the spec;
+  - **Z** per zoom for every property the spec lets change with the zoom;
+  - **↺** reset to the style's value.
+
+  A property that is an expression is marked "expression" (hover for the JSON); a new value replaces it.
+- **Duplicate** a layer, or **add a layer** of any type from any data layer (e.g. a circle layer from `poi` for more place types). Added layers can be deleted.
+- **Filter editor** (which features a layer shows):
+  - pick a field (e.g. `class`), tap "Show values on the map", tick values, then "Show only the ticked values" (optionally together with the current filter);
+  - or edit the filter as JSON.
+- **JSON of this layer:** see the layer as MapLibre has it, edit it and apply (paint, layout, filter).
+- Pro changes go on top of the Simple tab's, in the same link, undo/redo and export. Pro values are exact: night mode, saturation and brightness do not change them.
+- The search box finds layers (by name, id, type or data layer) and the selected layer's properties (by name or help text).
+
 ## Full control: Maputnik
 
 [Maputnik](https://maputnik.github.io/editor) is a free, open-source visual editor for this kind of style. In it, every layer, filter, zoom level and colour can be changed.
@@ -118,12 +144,13 @@ Buttons:
 
 ## Files
 
-- `index.html` (page and look) and `editor.js` (map and editor): the live page, using MapLibre GL JS 5.24.0 (sky, terrain), pinned from unpkg.
+- `index.html` (page and look), `editor.js` (map, Simple tab) and `pro.js` (Pro tab): the live page, using MapLibre GL JS 5.24.0 (sky, terrain), pinned from unpkg.
   - URL parameters: `?variant=A|B|C|D&lang=en|sv|fr&view=stockholm|paris|world&shot=1` (`shot=1` hides the buttons and the editor).
 - `movera-style.json`: our own style for the whole globe (64 layers, plus two elevation sources), in preset B's colours.
   - The E-road shield image is drawn by the page in each preset's colour (in Maputnik the road number shows without its box).
   - Each layer carries `movera:*` metadata (group, title, palette keys, colour / outline / opacity / size properties), which the editor reads.
   - Built by `make_style.py`: `python3 design/map-style/make_style.py design/map-style/movera-style.json`.
+- `spec/`: the MapLibre style specification used by the Pro tab (24.8.1), with its licence.
 - `fonts/`: map glyphs for Noto Sans (Regular, Bold, Italic), Inter (Regular, SemiBold), Open Sans (Regular, Bold) and Nunito (Bold, ExtraBold), with their licences.
   - All are served from here, so each label class can use its own font.
   - Latin and Latin-Extended only; names fall back to their Latin form.
@@ -137,6 +164,7 @@ Buttons:
   - The Edit panel:
     - `editor_compare_1280x860.png`: saved preset E compared with D.
     - `editor_phone_402x874.png`: the editor searching "light".
+    - `editor_pro_1280x900.png` and `editor_pro_phone_402x874.png`: the Pro tab. The motorway is recoloured, a circle layer from `poi` is added and filtered to ferry terminals, and the phone shot searches "halo" on Cities.
     - `editor_per_zoom_1280x860.png`: per zoom. Water has a test keyframe (red, then blue from zoom 16), and the zoom bar shows the motorway width's keyframes.
   - Made with `node design/map-style/make_shots.cjs`. Where unpkg is not reachable, set `MAPLIBRE_DIR` to an unpacked `maplibre-gl@5.24.0` package.
 

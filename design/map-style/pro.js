@@ -1,0 +1,450 @@
+// MAP-STYLE step 1: the "Pro" tab. Every paint and layout property of every
+// layer, generated from the MapLibre style specification
+// (spec/maplibre-style-spec-24.8.1.json, @maplibre/maplibre-gl-style-spec
+// 24.8.1, the version MapLibre GL JS 5.24.0 uses), plus layer order,
+// duplicate / add / delete layers, a filter editor and a JSON view.
+//
+// Pro edits live in settings.X (in the link like everything else):
+//   props   {layerId: {"paint:<prop>" | "layout:<prop>": value | keyframes}}
+//   filters {layerId: filter}
+//   added   [layer definitions]  (duplicates and new layers)
+//   order   [layer ids, bottom to top]
+// They are applied after the Simple tab's settings, so they win.
+(() => {
+'use strict';
+const M = () => window.__movera;
+let spec = null;
+let selected = null;           // the layer the Pro panel shows
+const applied = {};            // {layerId: Set of keys Pro last set} (to undo removed edits)
+let appliedOrder = null;
+const appliedFilters = new Set();
+
+const X = () => {
+  const s = M().settings;
+  s.X = s.X || {};
+  s.X.props = s.X.props || {}; s.X.filters = s.X.filters || {};
+  s.X.added = s.X.added || []; s.X.order = s.X.order || [];
+  return s.X;
+};
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const firstSentence = (doc) => (doc || "").replace(/`/g, "").split(/(?<=\.)\s/)[0];
+const fileLayer = (id) => (M().fileStyle.layers.find((l) => l.id === id)) || (X().added.find((l) => l.id === id));
+const props = (id) => (X().props[id] = X().props[id] || {});
+
+// ---------- Applying ----------
+function resolve(v) {
+  const m = M();
+  return m.isKf(v) ? m.zoomExpr([v], (z) => m.at(v, z)) : v;
+}
+function apply(map, settings) {
+  const x = settings.X || {};
+  const added = x.added || [];
+  // Added layers: present exactly when in settings.X.added.
+  for (const def of added) if (!map.getLayer(def.id)) { try { map.addLayer(clone(def)); } catch (e) { console.warn(e); } }
+  for (const l of map.getStyle().layers) {
+    if (l.metadata && l.metadata["movera:added"] && !added.some((d) => d.id === l.id)) map.removeLayer(l.id);
+  }
+  // Properties.
+  const all = x.props || {};
+  for (const id of new Set([...Object.keys(all), ...Object.keys(applied)])) {
+    if (!map.getLayer(id)) continue;
+    const now = all[id] || {};
+    const before = applied[id] || new Set();
+    for (const key of before) {
+      if (key in now) continue;
+      // An edit was removed (reset / undo): back to the file's value.
+      const [kind, prop] = key.split(":");
+      const f = fileLayer(id);
+      const v = f && f[kind] ? f[kind][prop] : undefined;
+      try { kind === "paint" ? map.setPaintProperty(id, prop, v) : map.setLayoutProperty(id, prop, v); } catch (e) { /* ignore */ }
+    }
+    for (const [key, v] of Object.entries(now)) {
+      const [kind, prop] = key.split(":");
+      try { kind === "paint" ? map.setPaintProperty(id, prop, resolve(v)) : map.setLayoutProperty(id, prop, resolve(v)); }
+      catch (e) { console.warn("pro", id, prop, e.message); }
+    }
+    applied[id] = new Set(Object.keys(now));
+  }
+  // Filters.
+  const filters = x.filters || {};
+  for (const id of appliedFilters) {
+    if (!(id in filters) && map.getLayer(id)) { const f = fileLayer(id); map.setFilter(id, f ? f.filter || null : null); }
+  }
+  appliedFilters.clear();
+  for (const [id, f] of Object.entries(filters)) {
+    if (!map.getLayer(id)) continue;
+    try { map.setFilter(id, f); appliedFilters.add(id); } catch (e) { console.warn("filter", id, e.message); }
+  }
+  // Order (only when it changed).
+  const order = (x.order || []).filter((id) => map.getLayer(id));
+  const key = JSON.stringify(order);
+  if (order.length && key !== appliedOrder) { for (const id of order) map.moveLayer(id); appliedOrder = key; }
+  if (!order.length) appliedOrder = null;
+}
+
+// ---------- Controls ----------
+function controlFor(id, kind, prop, def) {
+  const m = M();
+  const key = `${kind}:${prop}`;
+  const row = document.createElement("div");
+  row.className = "prow";
+  row.dataset.search = `${prop} ${def.doc || ""}`.toLowerCase();
+  const head = document.createElement("div"); head.className = "phead";
+  const name = document.createElement("code"); name.textContent = prop;
+  const reset = document.createElement("button"); reset.type = "button"; reset.className = "mini"; reset.textContent = "↺";
+  reset.title = "Reset to the style's value"; reset.setAttribute("aria-label", `${prop}: reset`);
+  head.append(name);
+  const help = document.createElement("p"); help.className = "phelp"; help.textContent = firstSentence(def.doc);
+  const box = document.createElement("div"); box.className = "pctl";
+  const map = m.map;
+  const current = () => {
+    const own = (X().props[id] || {})[key];
+    if (own !== undefined) return own;
+    try { return kind === "paint" ? map.getPaintProperty(id, prop) : map.getLayoutProperty(id, prop); } catch (e) { return undefined; }
+  };
+  const store = (v) => { props(id)[key] = v; m.changed(); };
+  const zoomable = def.expression && def.expression.interpolated && (def.expression.parameters || []).includes("zoom")
+    && (def.type === "number" || def.type === "color");
+  const valueAt = (v) => {
+    if (m.isKf(v)) return m.at(v, m.zNow());
+    if (Array.isArray(v) && v[0] === "interpolate" && JSON.stringify(v[2]) === '["zoom"]') {
+      // A zoom curve: show its value at this zoom.
+      const z = m.zNow(); let out = v[4];
+      for (let i = 3; i < v.length; i += 2) if (z >= v[i]) out = v[i + 1];
+      return out;
+    }
+    return Array.isArray(v) || (v && typeof v === "object") ? undefined : v;
+  };
+  const exprNote = document.createElement("span"); exprNote.className = "pexpr";
+  const setNote = () => {
+    const v = current();
+    const isExpr = Array.isArray(v) && typeof v[0] === "string" && !m.isKf(v);
+    exprNote.textContent = isExpr ? "expression" : (m.isKf(v) ? `per zoom (${v.k.length})` : "");
+    exprNote.title = isExpr ? JSON.stringify(v) : "";
+  };
+  let input;
+  let write = (value) => {
+    const v = (X().props[id] || {})[key];
+    if (zoomable && m.isKf(v)) { store(m.withKey(v, m.zNow(), value)); m.setActive(me); } else store(value);
+  };
+  const me = { label: `${id} · ${prop}`, get: () => (X().props[id] || {})[key], set: (v) => { props(id)[key] = v; } };
+  if (def.type === "color") {
+    input = document.createElement("input"); input.type = "color";
+    const toHex = (c) => {
+      if (typeof c !== "string") return "#000000";
+      if (/^#[0-9a-f]{6}$/i.test(c)) return c;
+      if (/^#[0-9a-f]{3}$/i.test(c)) return "#" + c.slice(1).split("").map((x) => x + x).join("");
+      const t = document.createElement("canvas").getContext("2d"); t.fillStyle = c; return /^#/.test(t.fillStyle) ? t.fillStyle : "#000000";
+    };
+    input.addEventListener("input", () => write(input.value.toUpperCase()));
+    row.sync = () => { const v = valueAt(current()); input.value = toHex(v ?? def.default); setNote(); };
+  } else if (def.type === "number") {
+    const min = def.minimum ?? (def.units === "degrees" ? -180 : 0);
+    let max = def.maximum ?? (def.units === "degrees" ? 360 : def.units === "pixels" ? 60 : def.units === "ems" ? 5 : Math.max(10, (def.default || 1) * 4));
+    if (prop.endsWith("opacity") || prop.endsWith("-blend")) max = 1;
+    const step = max - min <= 2 ? 0.01 : max - min <= 20 ? 0.1 : 1;
+    const range = document.createElement("input"); range.type = "range"; range.min = min; range.max = max; range.step = step;
+    const num = document.createElement("input"); num.type = "number"; num.step = step; num.className = "pnum";
+    if (def.minimum != null) num.min = def.minimum; if (def.maximum != null) num.max = def.maximum;
+    range.addEventListener("input", () => { num.value = range.value; write(+range.value); });
+    num.addEventListener("change", () => { if (num.value !== "") { range.value = num.value; write(+num.value); } });
+    input = document.createElement("span"); input.className = "pnums"; input.append(range, num);
+    range.setAttribute("aria-label", prop); num.setAttribute("aria-label", `${prop} (exact)`);
+    row.sync = () => { const v = valueAt(current()); const x = v ?? def.default ?? 0; range.value = x; num.value = +(+x).toFixed(3); setNote(); };
+  } else if (def.type === "enum") {
+    input = document.createElement("select");
+    for (const [v, info] of Object.entries(def.values)) { const o = document.createElement("option"); o.value = v; o.textContent = v; o.title = firstSentence(info.doc); input.append(o); }
+    input.addEventListener("change", () => store(input.value));
+    row.sync = () => { const v = current(); input.value = typeof v === "string" ? v : def.default ?? ""; setNote(); };
+  } else if (def.type === "boolean") {
+    input = document.createElement("input"); input.type = "checkbox";
+    input.addEventListener("change", () => store(input.checked));
+    row.sync = () => { const v = current(); input.checked = typeof v === "boolean" ? v : !!def.default; setNote(); };
+  } else if (prop === "text-font") {
+    input = document.createElement("select");
+    for (const f of Object.values(m.FONTS)) for (const stack of new Set([f.regular, f.bold, f.italic])) {
+      const o = document.createElement("option"); o.value = stack; o.textContent = stack; input.append(o);
+    }
+    input.addEventListener("change", () => store([input.value]));
+    row.sync = () => { const v = current(); input.value = Array.isArray(v) && typeof v[0] === "string" && !/^[a-z-]+$/.test(v[0]) ? v[0] : ""; setNote(); };
+  } else {
+    // Arrays, padding, formatted text, images, …: JSON or plain text.
+    input = document.createElement("input"); input.type = "text"; input.className = "pjson";
+    input.placeholder = def.type === "formatted" || def.type === "resolvedImage" ? 'text or ["get","name"]' : "JSON, e.g. [2, 1]";
+    input.addEventListener("change", () => {
+      const t = input.value.trim();
+      if (!t) return;
+      try { store(/^[[{"\d-]/.test(t) ? JSON.parse(t) : t); input.classList.remove("bad"); }
+      catch (e) { input.classList.add("bad"); M().say(`${prop}: not valid JSON`); }
+    });
+    row.sync = () => { const v = current(); input.value = v === undefined ? "" : (typeof v === "string" ? v : JSON.stringify(v)); setNote(); };
+  }
+  box.append(input);
+  if (zoomable) {
+    const z = document.createElement("button"); z.type = "button"; z.className = "zbtn"; z.textContent = "Z";
+    z.title = "Per zoom"; z.setAttribute("aria-label", `${prop}: per zoom`);
+    const mode = document.createElement("select"); mode.className = "zmode";
+    for (const [v, t] of [["s", "smooth"], ["t", "steps"]]) { const o = document.createElement("option"); o.value = v; o.textContent = t; mode.append(o); }
+    z.addEventListener("click", () => {
+      const v = (X().props[id] || {})[key];
+      if (m.isKf(v)) props(id)[key] = m.at(v, m.zNow());
+      else props(id)[key] = m.withKey(undefined, m.zNow(), valueAt(current()) ?? def.default);
+      m.changed(); refreshRow(); m.setActive(m.isKf(props(id)[key]) ? me : null);
+    });
+    mode.addEventListener("change", () => { const v = props(id)[key]; if (m.isKf(v)) { props(id)[key] = { ...v, m: mode.value }; m.changed(); } });
+    const refreshRow = () => {
+      const v = (X().props[id] || {})[key];
+      z.setAttribute("aria-pressed", String(m.isKf(v))); mode.hidden = !m.isKf(v); if (m.isKf(v)) mode.value = v.m || "s";
+    };
+    const base = row.sync; row.sync = () => { base(); refreshRow(); };
+    box.append(mode, z);
+  }
+  reset.addEventListener("click", () => { const p = X().props[id]; if (p) delete p[key]; m.changed(); row.sync(); });
+  box.append(reset);
+  row.append(head, help, box);
+  row.sync();
+  return row;
+}
+
+// ---------- Panel ----------
+function section(title, open = false) {
+  const d = document.createElement("details"); d.open = open;
+  const s = document.createElement("summary"); s.textContent = title; d.append(s);
+  return d;
+}
+function button(text, onclick, cls = "btn") {
+  const b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = text; b.onclick = onclick; return b;
+}
+const titleOf = (l) => (l.metadata && l.metadata["movera:title"]) || l.id;
+
+function renderLayers() {
+  const list = document.getElementById("proLayers");
+  const map = M().map;
+  const layers = map.getStyle().layers;
+  const q = (document.getElementById("proSearch").value || "").trim().toLowerCase();
+  list.innerHTML = "";
+  [...layers].reverse().forEach((l) => {   // top of the map first
+    const text = `${titleOf(l)} ${l.id} ${l.type} ${l["source-layer"] || ""}`.toLowerCase();
+    if (q && !text.includes(q) && l.id !== selected) return;
+    const li = document.createElement("li");
+    li.className = "player" + (l.id === selected ? " on" : "");
+    li.draggable = true; li.dataset.id = l.id;
+    const pick = button(`${titleOf(l)}`, () => select(l.id), "pick");
+    pick.title = `${l.id} · ${l.type}${l["source-layer"] ? " · " + l["source-layer"] : ""}`;
+    const meta = document.createElement("small"); meta.textContent = `${l.type}${l["source-layer"] ? " · " + l["source-layer"] : ""}`;
+    pick.append(document.createElement("br"), meta);
+    const up = button("↑", () => move(l.id, +1), "mini"); up.setAttribute("aria-label", `${titleOf(l)}: move up (drawn later)`);
+    const down = button("↓", () => move(l.id, -1), "mini"); down.setAttribute("aria-label", `${titleOf(l)}: move down`);
+    li.append(pick, up, down);
+    li.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", l.id));
+    li.addEventListener("dragover", (e) => e.preventDefault());
+    li.addEventListener("drop", (e) => { e.preventDefault(); dropOn(e.dataTransfer.getData("text/plain"), l.id); });
+    list.append(li);
+  });
+}
+function currentOrder() { return M().map.getStyle().layers.map((l) => l.id); }
+function move(id, dir) {
+  const order = currentOrder(), i = order.indexOf(id), j = i + dir;
+  if (j < 0 || j >= order.length) return;
+  [order[i], order[j]] = [order[j], order[i]];
+  X().order = order; M().changed(); renderLayers();
+}
+function dropOn(dragged, target) {
+  if (!dragged || dragged === target) return;
+  const order = currentOrder().filter((id) => id !== dragged);
+  order.splice(order.indexOf(target) + 1, 0, dragged); // above the target
+  X().order = order; M().changed(); renderLayers();
+}
+function uniqueId(base) {
+  const ids = new Set(currentOrder()); let n = 1;
+  while (ids.has(`${base}_${n}`)) n++;
+  return `${base}_${n}`;
+}
+function duplicate() {
+  if (!selected) return;
+  const l = clone(M().map.getStyle().layers.find((x) => x.id === selected));
+  l.id = uniqueId(`${selected}_copy`);
+  l.metadata = { ...(l.metadata || {}), "movera:added": true, "movera:title": `Copy of ${titleOf({ ...l, id: selected, metadata: fileLayer(selected) && fileLayer(selected).metadata })}` };
+  delete l.metadata["movera:group"];
+  X().added.push(l);
+  const order = currentOrder(); order.splice(order.indexOf(selected) + 1, 0, l.id);
+  X().order = order;
+  M().changed(); select(l.id);
+}
+function removeSelected() {
+  const x = X(), id = selected;
+  if (!x.added.some((d) => d.id === id)) return;
+  x.added = x.added.filter((d) => d.id !== id);
+  delete x.props[id]; delete x.filters[id];
+  x.order = x.order.filter((o) => o !== id);
+  selected = null; M().changed(); render();
+}
+const DEFAULT_PAINT = {
+  fill: { "fill-color": "#FF9500", "fill-opacity": 0.5 },
+  line: { "line-color": "#FF9500", "line-width": 2 },
+  circle: { "circle-color": "#FF9500", "circle-radius": 4, "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 1 },
+  symbol: { "text-color": "#3E4349", "text-halo-color": "#FFFFFF", "text-halo-width": 1.2 },
+  "fill-extrusion": { "fill-extrusion-color": "#FF9500", "fill-extrusion-height": ["coalesce", ["get", "render_height"], 10], "fill-extrusion-opacity": 0.8 },
+  heatmap: { "heatmap-radius": 20, "heatmap-opacity": 0.8 },
+};
+function addLayer(type, sourceLayer) {
+  const id = uniqueId(`custom_${sourceLayer}_${type.replace("-", "")}`);
+  const def = { id, type, source: "openmaptiles", "source-layer": sourceLayer, paint: clone(DEFAULT_PAINT[type] || {}),
+    metadata: { "movera:added": true, "movera:title": `New ${type}: ${sourceLayer}` } };
+  if (type === "symbol") def.layout = { "text-field": ["coalesce", ["get", "name:latin"], ["get", "name"]], "text-font": ["Noto Sans Regular"], "text-size": 12 };
+  X().added.push(def);
+  M().changed(); select(id);
+  M().say(`Added ${id}. Use its filter to choose which features it shows.`);
+}
+
+function sourceFields(sourceLayer) {
+  const src = M().map.getSource("openmaptiles");
+  const vl = (src && src.vectorLayers) || [];
+  const found = vl.find((v) => v.id === sourceLayer);
+  return found ? Object.keys(found.fields || {}) : ["class", "subclass"];
+}
+
+function select(id) { selected = id; render(); }
+
+function render() {
+  const pane = document.getElementById("proLayer");
+  renderLayers();
+  pane.innerHTML = "";
+  const map = M().map;
+  const l = selected && map.getStyle().layers.find((x) => x.id === selected);
+  if (!l) { pane.innerHTML = '<p class="hint">Choose a layer above (top of the map first).</p>'; return; }
+  const h = document.createElement("div"); h.className = "phero";
+  h.innerHTML = `<b>${esc(titleOf(l))}</b><br><code>${esc(l.id)}</code> · ${esc(l.type)}${l["source-layer"] ? " · source-layer <code>" + esc(l["source-layer"]) + "</code>" : ""}`;
+  const isAdded = X().added.some((d) => d.id === l.id);
+  const tools = document.createElement("div"); tools.className = "ptools";
+  tools.append(button("Duplicate", duplicate));
+  if (isAdded) tools.append(button("Delete layer", removeSelected));
+  pane.append(h, tools);
+  const q = (document.getElementById("proSearch").value || "").trim().toLowerCase();
+  // Filter
+  if (l["source-layer"]) pane.append(filterEditor(l));
+  // Properties from the spec
+  for (const kind of ["paint", "layout"]) {
+    const defs = spec[`${kind}_${l.type}`] || {};
+    const sec = section(`${kind === "paint" ? "Paint" : "Layout"} (${Object.keys(defs).length})`, kind === "paint");
+    for (const [prop, def] of Object.entries(defs)) {
+      if (prop === "visibility") continue;
+      const row = controlFor(l.id, kind, prop, def);
+      if (q && !row.dataset.search.includes(q)) row.hidden = true;
+      sec.append(row);
+    }
+    pane.append(sec);
+  }
+  pane.append(jsonView(l));
+}
+
+function filterEditor(l) {
+  const sec = section("Filter (which features this layer shows)");
+  const x = X();
+  const cur = document.createElement("textarea"); cur.className = "pjsonarea"; cur.rows = 3;
+  cur.value = JSON.stringify(x.filters[l.id] ?? M().map.getFilter(l.id) ?? null);
+  cur.setAttribute("aria-label", "Filter as JSON");
+  const apply = button("Apply filter JSON", () => {
+    try { x.filters[l.id] = JSON.parse(cur.value); M().changed(); M().say("Filter applied."); }
+    catch (e) { M().say("Filter: not valid JSON."); }
+  });
+  const reset = button("Reset filter", () => { delete x.filters[l.id]; M().changed(); render(); });
+  // Builder: a field and the values seen in the map's loaded tiles.
+  const field = document.createElement("select"); field.setAttribute("aria-label", "Field");
+  for (const f of sourceFields(l["source-layer"])) { const o = document.createElement("option"); o.value = f; o.textContent = f; field.append(o); }
+  if ([...field.options].some((o) => o.value === "class")) field.value = "class";
+  const values = document.createElement("div"); values.className = "pvalues";
+  const load = button("Show values on the map", () => {
+    const seen = new Map();
+    for (const f of M().map.querySourceFeatures("openmaptiles", { sourceLayer: l["source-layer"] })) {
+      const v = f.properties[field.value];
+      if (v !== undefined && v !== null) seen.set(v, (seen.get(v) || 0) + 1);
+    }
+    values.innerHTML = "";
+    const sorted = [...seen.entries()].sort((a, b) => b[1] - a[1]).slice(0, 150);
+    if (!sorted.length) values.innerHTML = '<p class="hint">No values here: move the map to where this layer has features.</p>';
+    for (const [v, n] of sorted) {
+      const lab = document.createElement("label"); lab.className = "pval";
+      const c = document.createElement("input"); c.type = "checkbox"; c.value = JSON.stringify(v);
+      lab.append(c, document.createTextNode(` ${v} (${n})`));
+      values.append(lab);
+    }
+  });
+  const keep = document.createElement("label"); keep.className = "pval";
+  const keepBox = document.createElement("input"); keepBox.type = "checkbox"; keepBox.checked = true;
+  keep.append(keepBox, document.createTextNode(" and keep the current filter"));
+  const use = button("Show only the ticked values", () => {
+    const picked = [...values.querySelectorAll("input:checked")].map((c) => JSON.parse(c.value));
+    if (!picked.length) { M().say("Tick at least one value."); return; }
+    const match = ["match", ["get", field.value], picked, true, false];
+    const before = x.filters[l.id] ?? M().map.getFilter(l.id);
+    x.filters[l.id] = keepBox.checked && before ? ["all", before, match] : match;
+    M().changed(); render();
+  });
+  const row1 = document.createElement("div"); row1.className = "ptools"; row1.append(field, load);
+  const row2 = document.createElement("div"); row2.className = "ptools"; row2.append(keep, use);
+  const row3 = document.createElement("div"); row3.className = "ptools"; row3.append(apply, reset);
+  sec.append(row1, values, row2, cur, row3);
+  return sec;
+}
+
+function jsonView(l) {
+  const sec = section("JSON of this layer");
+  const area = document.createElement("textarea"); area.className = "pjsonarea"; area.rows = 12;
+  const { metadata, ...shown } = M().map.getStyle().layers.find((x) => x.id === l.id);
+  area.value = JSON.stringify(shown, null, 1);
+  area.setAttribute("aria-label", "Layer JSON");
+  const apply = button("Apply JSON (paint, layout, filter)", () => {
+    try {
+      const j = JSON.parse(area.value);
+      const p = (X().props[l.id] = {});
+      for (const [k, v] of Object.entries(j.paint || {})) p[`paint:${k}`] = v;
+      for (const [k, v] of Object.entries(j.layout || {})) if (k !== "visibility") p[`layout:${k}`] = v;
+      if ("filter" in j) X().filters[l.id] = j.filter;
+      M().changed(); render(); M().say("Layer JSON applied.");
+    } catch (e) { M().say("Layer JSON: not valid JSON."); }
+  });
+  sec.append(area, apply);
+  return sec;
+}
+
+function buildAddForm() {
+  const box = document.getElementById("proAdd");
+  box.innerHTML = "";
+  const type = document.createElement("select"); type.setAttribute("aria-label", "New layer type");
+  for (const t of ["circle", "symbol", "line", "fill", "fill-extrusion", "heatmap"]) { const o = document.createElement("option"); o.value = t; o.textContent = t; type.append(o); }
+  const src = document.createElement("select"); src.setAttribute("aria-label", "Source layer");
+  const s = M().map.getSource("openmaptiles");
+  for (const id of (s && s.vectorLayerIds) || ["poi"]) { const o = document.createElement("option"); o.value = id; o.textContent = id; src.append(o); }
+  src.value = [...src.options].some((o) => o.value === "poi") ? "poi" : src.value;
+  box.append(type, src, button("Add layer", () => addLayer(type.value, src.value)));
+}
+
+async function open() {
+  if (!spec) {
+    document.getElementById("proLayer").innerHTML = '<p class="hint">Loading the MapLibre style specification…</p>';
+    spec = await (await fetch("spec/maplibre-style-spec-24.8.1.json")).json();
+  }
+  buildAddForm();
+  render();
+}
+
+window.MoveraPro = {
+  apply,
+  open,
+  refresh() { if (spec && document.body.classList.contains("pro")) render(); },
+};
+document.addEventListener("DOMContentLoaded", () => {
+  const s = document.getElementById("proSearch");
+  if (s) s.addEventListener("input", () => { if (spec) render(); });
+  const simple = document.getElementById("tabSimple"), pro = document.getElementById("tabPro");
+  const show = (isPro) => {
+    document.body.classList.toggle("pro", isPro);
+    simple.setAttribute("aria-selected", String(!isPro)); pro.setAttribute("aria-selected", String(isPro));
+    if (isPro && window.__movera) open();
+  };
+  simple.onclick = () => show(false);
+  pro.onclick = () => show(true);
+});
+})();

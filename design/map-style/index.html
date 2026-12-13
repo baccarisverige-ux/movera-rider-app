@@ -63,10 +63,11 @@
     box-shadow: 0 6px 24px rgba(0,0,0,.18); display: none; flex-direction: column; }
   body.editing #editor { display: flex; }
   @media (min-width: 760px) {
-    #editor { top: 64px; right: 16px; bottom: 64px; width: 340px; border-radius: 14px; }
+    #editor { top: 64px; right: 16px; bottom: 16px; width: 360px; border-radius: 14px; }
   }
   @media (max-width: 759px) {
-    #editor { left: 0; right: 0; bottom: 0; height: 60vh; border-radius: 16px 16px 0 0; }
+    #editor { left: 0; right: 0; bottom: 0; height: 68vh; border-radius: 16px 16px 0 0; }
+    #editor header { gap: 6px; padding: 8px 10px 6px; }
   }
   #editor header { padding: 10px 12px 8px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
   #editor header .top { display: flex; align-items: center; gap: 8px; }
@@ -114,6 +115,8 @@
     font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; pointer-events: none; }
   body.editing #zoomBig { display: block; }
   .zoombar { display: grid; gap: 4px; }
+  .zoombar.idle .zrow { display: none; }
+  .zoombar.idle #zoomwhat { font-size: 11px; padding-bottom: 0; }
   .ztrack { position: relative; height: 30px; }
   #editor #zoomrange { width: 100%; margin: 0; height: 30px; accent-color: var(--accent); }
   #zoomdots { position: absolute; left: 8px; right: 8px; top: 0; height: 30px; pointer-events: none; }
@@ -132,6 +135,39 @@
   #editor select.zmode { flex: none; max-width: 84px; padding: 4px; font-size: 12px; }
   #editor .row input[type="range"] { width: 96px; }
   @media (max-width: 759px) { .zticks { display: none; } #zoomBig { top: 118px; font-size: 20px; } }
+  /* Simple / Pro */
+  .tabs { display: flex; gap: 4px; background: var(--soft); border-radius: 10px; padding: 3px; }
+  .tabs button { flex: 1; border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 700;
+    padding: 7px 8px; border-radius: 8px; cursor: pointer; min-height: 34px; }
+  .tabs button[aria-selected="true"] { background: var(--field); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  #pro { display: none; overflow: auto; flex: 1; padding-bottom: 8px; }
+  body.pro #pro { display: block; }
+  body.pro #sections, body.pro #search { display: none; }
+  #proSearch { margin: 8px 12px; width: calc(100% - 24px) !important; }
+  #proLayers { list-style: none; margin: 0; padding: 0 8px 8px; max-height: 260px; overflow: auto; }
+  .player { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--line); }
+  .player.on { background: var(--soft); }
+  .player .pick { flex: 1; text-align: left; border: 0; background: transparent; color: var(--ink); font: inherit;
+    padding: 6px 6px; cursor: pointer; min-height: 40px; }
+  .player .pick small { color: var(--muted); }
+  #editor .mini { border: 1px solid var(--line); background: var(--field); color: var(--ink); border-radius: 8px;
+    width: 32px; height: 32px; cursor: pointer; flex: none; font-weight: 700; }
+  .phero { padding: 10px 14px 4px; }
+  .ptools { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 14px; align-items: center; }
+  .ptools select { font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 6px; }
+  .prow { padding: 6px 14px; border-top: 1px solid var(--line); }
+  .phead code { font-weight: 700; }
+  .phelp { margin: 2px 0 4px; color: var(--muted); font-size: 12px; }
+  .pctl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pnums { display: inline-flex; gap: 6px; align-items: center; }
+  .pnum { width: 70px; font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; }
+  .pjson, .pjsonarea { flex: 1; min-width: 160px; font: 12px ui-monospace, Menlo, monospace; color: var(--ink);
+    background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 6px; box-sizing: border-box; }
+  .pjsonarea { width: calc(100% - 28px); margin: 6px 14px; display: block; }
+  .pjson.bad { border-color: #E0444E; }
+  .pexpr { font-size: 11px; color: #FF9500; font-weight: 700; }
+  .pvalues { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 4px 14px; max-height: 180px; overflow: auto; }
+  .pval { font-size: 12px; display: inline-flex; align-items: center; gap: 4px; }
   body.shot .bar, body.shot .zoomnote, body.shot #editor, body.shot #zoomBig { display: none !important; }
 </style>
 </head>
@@ -163,6 +199,10 @@
       <button class="btn" id="redo" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)">↷</button>
       <button class="btn" id="close" type="button">Close</button>
     </div>
+    <div class="tabs" role="tablist" aria-label="Editor mode">
+      <button type="button" role="tab" id="tabSimple" aria-selected="true">Simple</button>
+      <button type="button" role="tab" id="tabPro" aria-selected="false">Pro (every property)</button>
+    </div>
     <input id="search" type="search" placeholder="Search settings (e.g. water, motorway, size)" aria-label="Search settings">
     <div class="zoombar">
       <div class="ztrack">
@@ -180,6 +220,17 @@
     </div>
   </header>
   <div id="sections"></div>
+  <div id="pro">
+    <input id="proSearch" type="search" placeholder="Search layers and properties (e.g. halo, poi, dash)" aria-label="Search layers and properties">
+    <details open><summary>Layers (top of the map first; drag or ↑↓ to reorder)</summary>
+      <ol id="proLayers"></ol>
+    </details>
+    <details><summary>Add a layer</summary>
+      <p class="hint">A new layer from any data layer of the map (e.g. more place types from <code>poi</code>); then use its filter.</p>
+      <div class="ptools" id="proAdd"></div>
+    </details>
+    <div id="proLayer"></div>
+  </div>
   <footer>
     <button class="btn primary" id="export" type="button">Export style JSON</button>
     <button class="btn" id="copy" type="button">Copy link</button>
@@ -203,5 +254,6 @@
   </div>
 </div>
 <script src="editor.js"></script>
+<script src="pro.js"></script>
 </body>
 </html>
