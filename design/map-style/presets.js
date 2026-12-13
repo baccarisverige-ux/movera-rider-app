@@ -48,11 +48,14 @@
       tunnel: "#E1E3E6", cycleway: "#D5D8DB",
       sky: "#EEF5FA", horizon: "#FFFFFF", fog: "#FFFFFF",
     },
-    g: { f: "inter", rw: 1.15, ls: 1, pz: false, pitch: 0, oneway: true },
+    // density -3: only the biggest places get a name (rank 2 or better).
+    g: { f: "inter", rw: 1.15, ls: 1, pz: false, pitch: 0, oneway: true, density: -3 },
     L: {
       // Woods: bright mint in the streets, faint patches far out.
-      landcover_forest: { c: { k: [[9, "#E6F5E8"], [10, "#BDF2C8"]], m: "t" } },
-      landcover_grass: { c: { k: [[9, "#E6F5E8"], [10, "#BDF2C8"]], m: "t" } },
+      // Far out (zoom 10 and below) the land is almost white: woods and parks only faint patches.
+      landcover_forest: { c: { k: [[10, "#EEF7EF"], [11, "#BDF2C8"]], m: "t" } },
+      landcover_grass: { c: { k: [[10, "#EEF7EF"], [11, "#BDF2C8"]], m: "t" } },
+      park: { c: { k: [[10, "#EEF7EF"], [11, "#BDF2C8"]], m: "t" } },
       waterway: { s: 1.6 },
       road_minor: { c: far("#CDD0D4"), s: widen(2.3, 2.6, 2.2, 2) },
       road_service: { c: far("#D5D8DB") },
@@ -92,6 +95,8 @@
         road_oneway: { "paint:icon-color": "#6F737A" },
       },
       filters: {
+        // Town centres stay white: only industrial areas are grey (not retail / commercial).
+        landuse_industrial: ["match", ["get", "class"], ["industrial"], true, false],
         road_shield: ["all", ["has", "ref"], ["==", ["index-of", ".", ref], -1],
           ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary"], true, false], ["any", isE, isSE, isDK, isNumMain]],
       },
@@ -100,7 +105,7 @@
         {
           id: "e_motorway_arrows", type: "symbol", source: "openmaptiles", "source-layer": "transportation", minzoom: 14,
           filter: ["all", lines, notTunnel, ["==", ["get", "class"], "motorway"]],
-          layout: { "symbol-placement": "line", "symbol-spacing": 110, "icon-image": "movera-oneway", "icon-size": 0.75,
+          layout: { "symbol-placement": "line", "symbol-spacing": 110, "icon-image": "movera-chevron", "icon-size": 1.1,
             "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true },
           paint: { "icon-color": "#6F737A" },
           metadata: { "movera:added": true, "movera:title": "Motorway direction arrows", "movera:before": "road_shield" },

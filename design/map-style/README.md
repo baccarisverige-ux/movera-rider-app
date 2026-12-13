@@ -24,14 +24,14 @@ python3 -m http.server -d design/map-style 8000
     - Choosing D also sets Nunito, labels ×1.3 and roads ×1.2 as its starting point.
   - **E: navigation.** Built from the owner's top-down reference screenshots (Nykvarn, Södertälje, Mälardalen, Järna, Sala, Hallsberg, Copenhagen), as close as the map data allows. Our own colours and layers; no icons, mascots, hazard symbols or branding from any other app.
     - Flat camera at every zoom. Land `#F8F9F8`.
-    - Woods, parks, golf and cemeteries the same bright mint `#BDF2C8`, no outline; at zoom 9 and below woods are faint `#E6F5E8` patches.
+    - Woods, parks, golf and cemeteries the same bright mint `#BDF2C8`, no outline; at zoom 10 and below the land stays almost white, with woods and parks as faint `#EEF7EF` patches.
     - Water and rivers bright cyan `#9FE3FB`, no outline, rivers as filled bands; water names small dark blue `#1E4E8C`.
-    - Commercial, retail, school, hospital, sports and industrial areas flat grey `#E3E5E8`.
+    - Town centres stay white: grey `#E3E5E8` only for buildings (malls and other blocks), industrial, school, hospital and sports areas; retail and commercial areas are not drawn.
     - Roads without an edge, flat fill, round caps: residential `#CDD0D4` (about 5 / 9 / 14 px at zoom 14 / 15 / 16), tertiary and secondary `#C4C7CC` wider, primary and trunk `#B3B7BC` wider still, service roads thin `#D5D8DB`. At zoom 10 and below every road is a thin grey line `#B9BEC4`.
-    - Motorways `#8E929A`, each carriageway its own band (about 26 px at zoom 16), dark direction arrows `#6F737A` along them every 110 px; ramps `#A9ADB3`; far out a slightly darker double line. One-way streets have the same dark arrows.
+    - Motorways `#8E929A`, each carriageway its own band (about 26 px at zoom 16), bold dark chevrons `#6F737A` (about 17 px) along them every 110 px; ramps `#A9ADB3`; far out a slightly darker double line. One-way streets have the same dark arrows.
     - Shields: E-roads green `#1E8F45` with a white edge, Swedish national roads blue `#1F73D8` (also where a road section has no route tag), Danish roads yellow `#F5D03B` with black text. County roads ("AB 525") as plain grey text; junctions as "(141) Trafikplats Vasa" where the data has the name.
     - Tracks tan bands `#E2D7B0`; rail a thin grey line `#B9BCC0` with cross ties; white lines in parking rows.
-    - Small labels in Inter: street names about 12 px at zoom 16, dark grey `#4A4F55` SemiBold, along the road on it, thin white halo; towns blue-grey `#5C7A99` about 14 px; place names grey `#8A9097` about 10 px, without icons.
+    - Small labels in Inter: street names about 12 px at zoom 16, dark grey `#4A4F55` SemiBold, along the road on it, thin white halo; towns blue-grey `#5C7A99` about 14 px; place names grey `#8A9097` about 10 px, without icons, and only the biggest ones (label density "biggest only": rank 2 or better).
     - The extra layers (direction arrows, rail ties, tracks, parking lines, county and junction numbers) and the exact shield and motorway expressions are Pro edits of this preset, so each can be changed or removed in Pro. "Tilt follows zoom" is off in E (switch in 3D → Camera).
     - Not in the map data: parking areas as areas (only the parking rows are), a road "grain" texture (roads are flat). Danish shields only show where the zoom is not capped (see below).
   - **★1 / ★2:** your own saved designs (see "Save as ★1"). Links made before E existed open their saved E / F as ★1 / ★2.

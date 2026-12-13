@@ -288,7 +288,7 @@ function scaled(value, k) {
   }
   return value;
 }
-const RANK_LIMIT = { "-2": 4, "-1": 10, "0": 30, "1": 70, "2": 999 };
+const RANK_LIMIT = { "-3": 2, "-2": 4, "-1": 10, "0": 30, "1": 70, "2": 999 };
 
 // ---------- Per-zoom values (keyframes) ----------
 // A setting is either a plain value or {k: [[zoom, value], ...], m: "s"|"t"}
@@ -528,6 +528,10 @@ function makeIcons() {
     "movera-oneway": [sdfImage(40, 24, (g) => {
       g.beginPath(); g.moveTo(8, 9); g.lineTo(22, 9); g.lineTo(22, 4); g.lineTo(33, 12);
       g.lineTo(22, 20); g.lineTo(22, 15); g.lineTo(8, 15); g.closePath(); g.fill();
+    }), { pixelRatio: 2, sdf: true }],
+    // A chevron for direction along motorways (preset E).
+    "movera-chevron": [sdfImage(32, 32, (g) => {
+      g.beginPath(); g.moveTo(5, 3); g.lineTo(26, 16); g.lineTo(5, 29); g.lineTo(5, 20); g.lineTo(12, 16); g.lineTo(5, 12); g.closePath(); g.fill();
     }), { pixelRatio: 2, sdf: true }],
     "movera-shield": [sdfImage(44, 36, (g) => { g.beginPath(); g.roundRect(7, 7, 30, 22, 7); g.fill(); }),
                       { pixelRatio: 2, sdf: true, stretchX: [[16, 28]], stretchY: [[15, 21]], content: [11, 10, 33, 26] }],
@@ -909,8 +913,8 @@ function buildEditor() {
     colour("Label halo", P("halo"), setP("halo")),
     range("Letter spacing", -0.05, 0.3, 0.01, G("lsp"), setG("lsp"), (v) => (+v).toFixed(2)),
     toggle("Uppercase for suburbs and areas", G("upper"), setG("upper")),
-    range("Label density (fewer – more)", -2, 2, 1, G("density"), setG("density"),
-      (v) => ["fewest", "fewer", "normal", "more", "most"][v + 2], { zoom: false }),
+    range("Label density (fewer – more)", -3, 2, 1, G("density"), setG("density"),
+      (v) => ["biggest only", "fewest", "fewer", "normal", "more", "most"][v + 3], { zoom: false }),
   );
 
   // POIs
