@@ -48,20 +48,30 @@ const PRESETS = {
 // What a preset starts with besides its colours.
 const PRESET_G = { D: { rw: 1.2, ls: 1.3, f: "nunito" } };
 
+// Every font is served from fonts/ next to the page (one glyphs URL), so
+// each label class can have its own.
 const FONTS = {
-  noto: { name: "Noto Sans", glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-          regular: "Noto Sans Regular", bold: "Noto Sans Bold", italic: "Noto Sans Italic" },
-  inter: { name: "Inter", glyphs: "fonts/{fontstack}/{range}.pbf",
-           regular: "Inter Regular", bold: "Inter SemiBold", italic: "Inter Regular" },
-  opensans: { name: "Open Sans", glyphs: "fonts/{fontstack}/{range}.pbf",
-              regular: "Open Sans Regular", bold: "Open Sans Bold", italic: "Open Sans Regular" },
-  nunito: { name: "Nunito (rounded)", glyphs: "fonts/{fontstack}/{range}.pbf",
-            regular: "Nunito Bold", bold: "Nunito ExtraBold", italic: "Nunito ExtraBold" },
+  noto: { name: "Noto Sans", regular: "Noto Sans Regular", bold: "Noto Sans Bold", italic: "Noto Sans Italic" },
+  inter: { name: "Inter", regular: "Inter Regular", bold: "Inter SemiBold", italic: "Inter Regular" },
+  opensans: { name: "Open Sans", regular: "Open Sans Regular", bold: "Open Sans Bold", italic: "Open Sans Regular" },
+  nunito: { name: "Nunito (rounded)", regular: "Nunito Bold", bold: "Nunito ExtraBold", italic: "Nunito ExtraBold" },
 };
+const GLYPHS = new URL("fonts/", location.href).href + "{fontstack}/{range}.pbf";
+const DASHES = { solid: [1, 0], dash: [3, 2], dot: [0.6, 1.6], long: [6, 2], dashdot: [4, 1.5, 0.6, 1.5] };
 
 const G_DEFAULTS = {
   rw: 1, ls: 1, f: "noto", sat: 1, bri: 1, night: false, lsp: 0, upper: false, density: 0,
   oneway: true, tunnelDash: true, b3d: false, bh: 1, bhc: false, pitch: 0, bearing: 0,
+  // 3D buildings
+  bmin: 0, boff: 0, bhmax: 120, bvg: true, lm: false, lmh: 60,
+  // light
+  la: 210, lp: 30, li: 0.5, lanchor: "viewport",
+  // relief
+  terrain: false, tex: 1.3, hs: false, hsi: 0.35, hsdir: 335,
+  // sky and fog
+  sky: true, shb: 0.6, hfb: 0.5, fgb: 0.4, atm: 0.6,
+  // camera
+  fov: 36.87,
 };
 
 // ---------- Colours ----------
@@ -127,6 +137,19 @@ function derive(core) {
   const lift = (c) => (dark ? mix(c, "#FFFFFF", 0.2) : c);
   d("poiFood", lift("#E8772E")); d("poiShop", lift("#8E5BD0")); d("poiTransport", p.accent);
   d("poiHealth", lift("#E0444E")); d("poiEducation", lift("#B7862B")); d("poiTourism", lift("#2E9E6B"));
+  // Water edges, 3D, relief, light and sky.
+  d("waterOutline", mix(p.water, dark ? "#FFFFFF" : "#000000", 0.15));
+  d("waterGlow", mix(p.water, dark ? "#000000" : "#FFFFFF", 0.35));
+  d("landmark", mix(p.building, p.accent, 0.55));
+  d("b3dLow", p.building);
+  d("b3dHigh", mix(p.building, p.accent, 0.4));
+  d("hsShadow", dark ? "#000000" : "#5A6472");
+  d("hsHighlight", dark ? "#3A3F48" : "#FFFFFF");
+  d("hsAccent", dark ? "#1C1F24" : "#7A8494");
+  d("light", "#FFFFFF");
+  d("sky", dark ? "#0B1220" : mix(p.water, "#FFFFFF", 0.35));
+  d("horizon", dark ? "#1C2433" : mix(p.bg, "#FFFFFF", 0.5));
+  d("fog", p.bg);
   return p;
 }
 
@@ -167,6 +190,7 @@ const VIEWS = {
   paris: { center: [2.3522, 48.8566], zoom: 14 },
   world: { center: [10, 30], zoom: 2 },
   sodertalje: { center: [17.6253, 59.1955], zoom: 12 }, // shots only
+  chamonix: { center: [6.87, 45.9], zoom: 12.3 }, // shots only (terrain)
 };
 const NOTE = {
   en: (d) => d ? "Sweden / France: street level (zoom up to 19)" : "Outside Sweden / France: zoom capped at 6",
@@ -211,7 +235,11 @@ if (params.get("shot") === "1") document.body.classList.add("shot");
 async function readLink() {
   const hash = new URLSearchParams(location.hash.slice(1));
   try {
-    if (hash.get("z")) settings = { ...presetStart("D"), ...(await unpack(hash.get("z"))) };
+    if (hash.get("z")) {
+      const un = await unpack(hash.get("z"));
+      const start = presetStart(un.p || "D");
+      settings = { ...start, ...un, g: { ...start.g, ...(un.g || {}) } };
+    }
     else if (hash.get("s")) settings = fromOldLink(JSON.parse(hash.get("s")));
   } catch (e) { console.warn("link not readable; starting from the preset", e); }
   settings.g = { ...G_DEFAULTS, ...settings.g };
@@ -320,11 +348,11 @@ function zoomExpr(vs, fn, extra = [], round = 3) {
 }
 
 function applyTo(map, s) {
-  const g = s.g, pal = palette(s), font = FONTS[g.f] || FONTS.noto;
-  const glyphs = new URL(font.glyphs.replace(/\{/g, "%7B").replace(/\}/g, "%7D"), location.href).href
-    .replace(/%7B/g, "{").replace(/%7D/g, "}");
-  if (map.getStyle().glyphs !== glyphs) map.setGlyphs(glyphs);
+  const g = s.g, pal = palette(s);
   const colourAt = (c, z) => finalColour(at(c, z), { night: g.night, sat: at(g.sat, z), bri: at(g.bri, z) });
+  const colourExpr = (c) => zoomExpr([c, g.sat, g.bri], (z) => colourAt(c, z));
+  const num = (v) => zoomExpr([v], (z) => at(v, z));
+  const H = (prop) => ["coalesce", ["get", prop], 0];
   for (const l of fileStyle.layers) {
     const meta = l.metadata, o = s.L[l.id] || {}, b = base[l.id];
     // Colours: layer edit > palette edit > preset; then night / saturation / brightness.
@@ -333,22 +361,19 @@ function applyTo(map, s) {
       if (prop === meta["movera:main"] && o.c) c = o.c;
       if (prop === meta["movera:outline"] && o.o) c = o.o;
       if (l.id === "building_3d" && prop === "fill-extrusion-color" && g.bhc) {
-        // Colour from height (one colour set; per-zoom keyframes read at z16).
-        map.setPaintProperty(l.id, prop, ["interpolate", ["linear"],
-          ["coalesce", ["get", "render_height"], 0], 0, colourAt(c, 16),
-          40, colourAt(mix(at(pal.building, 16), at(pal.accent, 16) || "#007AFF", 0.45), 16),
-          120, colourAt(mix(at(pal.building, 16), "#000000", 0.35), 16)]);
-      } else map.setPaintProperty(l.id, prop, zoomExpr([c, g.sat, g.bri], (z) => colourAt(c, z)));
+        // Colour from height: low colour at the ground, high colour from g.bhmax up.
+        map.setPaintProperty(l.id, prop, ["interpolate", ["linear"], H("render_height"),
+          0, colourAt(o.c || pal.b3dLow, 16), Math.max(1, g.bhmax), colourAt(pal.b3dHigh, 16)]);
+      } else map.setPaintProperty(l.id, prop, colourExpr(c));
     }
-    if (meta["movera:opacity"]) {
-      const op = o.op ?? b.opacity;
-      map.setPaintProperty(l.id, meta["movera:opacity"], zoomExpr([op], (z) => at(op, z)));
-    }
-    // Sizes: the layer's own scale, times the global road / label scale.
+    if (meta["movera:opacity"]) map.setPaintProperty(l.id, meta["movera:opacity"], num(o.op ?? b.opacity));
+    // Sizes: the layer's own scale, times the global road / label scale (and
+    // a road outline's own width).
     const sizeProp = meta["movera:size"];
     if (sizeProp) {
       const parts = [o.s ?? 1];
       if (meta["movera:group"] === "Roads" && l.type === "line") parts.push(g.rw);
+      if (meta["movera:part"] === "casing" && o.cs != null) parts.push(o.cs);
       if (meta["movera:label"]) parts.push(g.ls);
       const k = (z) => parts.reduce((acc, v) => acc * at(v, z), 1);
       const value = anyKf(...parts)
@@ -357,43 +382,100 @@ function applyTo(map, s) {
       if (l.type === "symbol") map.setLayoutProperty(l.id, sizeProp, value);
       else map.setPaintProperty(l.id, sizeProp, value);
     }
-    // Visibility and zoom range.
-    let visible = o.v !== false;
-    if (l.id === "building") visible = visible && !g.b3d;
+    if (l.type === "line") {
+      const dash = o.dash ? DASHES[o.dash] : (l.id === "road_tunnel" ? (g.tunnelDash ? [2, 1.5] : [1, 0]) : b.dash);
+      if (dash) map.setPaintProperty(l.id, "line-dasharray", dash);
+      else if (o.dash === undefined && b.dash === undefined) map.setPaintProperty(l.id, "line-dasharray", undefined);
+      if (o.blur != null) map.setPaintProperty(l.id, "line-blur", num(o.blur));
+      else if (!(l.paint && l.paint["line-blur"] != null)) map.setPaintProperty(l.id, "line-blur", 0);
+    }
+    // Visibility (some layers start hidden) and zoom range.
+    let visible = o.v ?? b.visible;
+    if (l.id === "building") visible = (o.v !== false) && (!g.b3d || g.bmin > 0);
     if (l.id === "building_3d") visible = (o.v !== false) && g.b3d;
+    if (l.id === "building_landmark") visible = (o.v !== false) && g.b3d && g.lm;
     if (l.id === "road_oneway") visible = visible && g.oneway;
+    if (l.id === "hillshade") visible = (o.v !== false) && g.hs;
     map.setLayoutProperty(l.id, "visibility", visible ? "visible" : "none");
     map.setLayerZoomRange(l.id, o.mn ?? b.minzoom, o.mx ?? b.maxzoom);
     if (meta["movera:label"]) {
+      const font = FONTS[o.ff || g.f] || FONTS.noto;
       const role = o.w || meta["movera:font"];
       map.setLayoutProperty(l.id, "text-font", [font[role] || font.regular]);
       if (!meta["movera:keepText"]) map.setLayoutProperty(l.id, "text-field",
         ["coalesce", ["get", `name:${lang}`], ["get", "name:latin"], ["get", "name"]]);
       map.setLayoutProperty(l.id, "text-letter-spacing", zoomExpr([g.lsp], (z) => b.spacing + at(g.lsp, z)));
-      // Off: as designed (countries in capitals); on: every area name too.
-      if (meta["movera:area"]) map.setLayoutProperty(l.id, "text-transform", g.upper ? "uppercase" : b.transform);
+      // Case: the layer's own choice; else "uppercase for areas"; else as designed.
+      map.setLayoutProperty(l.id, "text-transform",
+        o.tt || (meta["movera:area"] && g.upper ? "uppercase" : b.transform));
+      if (o.mw != null) map.setLayoutProperty(l.id, "text-max-width", num(o.mw));
+      if (o.pl && !meta["movera:keepText"]) {
+        map.setLayoutProperty(l.id, "symbol-placement", o.pl);
+        map.setLayoutProperty(l.id, "text-rotation-alignment", o.pl === "line" ? "map" : "viewport");
+      }
       const pad = g.density < 0 ? 2 + -g.density * 6 : Math.max(0, 2 - g.density);
       map.setLayoutProperty(l.id, "text-padding", pad);
       if (meta["movera:poi"]) {
         map.setFilter(l.id, ["all", b.filter, ["<=", ["coalesce", ["get", "rank"], 99], RANK_LIMIT[String(g.density)]]]);
       }
     }
-  }
-  map.setPaintProperty("road_tunnel", "line-dasharray", g.tunnelDash ? [2, 1.5] : [1, 0]);
-  const height = (prop) => {
-    if (!isKf(g.bh)) return ["*", g.bh, ["coalesce", ["get", prop], 0]];
-    const keys = kfZooms(g.bh);
-    if (g.bh.m === "t") {
-      const e = ["step", ["zoom"], ["*", at(g.bh, keys[0]), ["coalesce", ["get", prop], 0]]];
-      for (const z of keys.slice(1)) e.push(z, ["*", at(g.bh, z), ["coalesce", ["get", prop], 0]]);
-      return e;
+    if (b.icon != null && o.is != null) {
+      map.setLayoutProperty(l.id, "icon-size", zoomExpr([o.is], (z) => +(b.icon * at(o.is, z)).toFixed(3)));
     }
-    const e = ["interpolate", ["linear"], ["zoom"]];
-    for (const z of keys) e.push(z, ["*", at(g.bh, z), ["coalesce", ["get", prop], 0]]);
-    return keys.length > 1 ? e : ["*", at(g.bh, keys[0]), ["coalesce", ["get", prop], 0]];
+  }
+  // 3D buildings: height scale, minimum height, base offset, landmarks.
+  const extrude = (prop, extra = 0) => {
+    const k = g.bh;
+    const one = (kk) => ["+", ["*", kk, H(prop)], g.boff + extra];
+    if (!isKf(k)) return one(k);
+    const keys = kfZooms(k);
+    if (keys.length === 1) return one(at(k, keys[0]));
+    const e = k.m === "t" ? ["step", ["zoom"], one(at(k, keys[0]))] : ["interpolate", ["linear"], ["zoom"]];
+    for (const z of (k.m === "t" ? keys.slice(1) : keys)) e.push(z, one(at(k, z)));
+    return e;
   };
-  map.setPaintProperty("building_3d", "fill-extrusion-height", height("render_height"));
-  map.setPaintProperty("building_3d", "fill-extrusion-base", height("render_min_height"));
+  for (const id of ["building_3d", "building_landmark"]) {
+    map.setPaintProperty(id, "fill-extrusion-height", extrude("render_height"));
+    map.setPaintProperty(id, "fill-extrusion-base", extrude("render_min_height"));
+    map.setPaintProperty(id, "fill-extrusion-vertical-gradient", !!g.bvg);
+  }
+  const tall = [">=", H("render_height"), g.lmh];
+  map.setFilter("building_3d", ["all", [">=", H("render_height"), g.bmin], ...(g.lm ? [["!", tall]] : [])]);
+  map.setFilter("building_landmark", tall);
+  map.setFilter("building", g.b3d && g.bmin > 0 ? ["<", H("render_height"), g.bmin] : null);
+  // Relief shading.
+  map.setPaintProperty("hillshade", "hillshade-exaggeration", num(g.hsi));
+  map.setPaintProperty("hillshade", "hillshade-illumination-direction", num(g.hsdir));
+  // Light (it shades the 3D buildings).
+  map.setLight({
+    anchor: g.lanchor,
+    color: colourExpr(pal.light),
+    intensity: num(g.li),
+    position: anyKf(g.la, g.lp)
+      ? zoomExpr([g.la, g.lp], (z) => ["literal", [1.15, at(g.la, z), at(g.lp, z)]])
+      : [1.15, g.la, g.lp],
+  });
+  // Sky, horizon and fog (seen when the map is tilted).
+  if (g.sky) {
+    map.setSky({
+      "sky-color": colourExpr(pal.sky), "horizon-color": colourExpr(pal.horizon), "fog-color": colourExpr(pal.fog),
+      "sky-horizon-blend": num(g.shb), "horizon-fog-blend": num(g.hfb),
+      "fog-ground-blend": num(g.fgb), "atmosphere-blend": num(g.atm),
+    });
+  } else map.setSky(undefined);
+  applyLive(map, s);
+}
+// Settings MapLibre cannot take as zoom expressions (terrain exaggeration,
+// field of view): applied for the current zoom, again on every zoom.
+function applyLive(map, s) {
+  const g = s.g, z = map.getZoom();
+  const terrain = map.getTerrain && map.getTerrain();
+  if (g.terrain) {
+    const ex = +at(g.tex, z);
+    if (!terrain || terrain.exaggeration !== ex) map.setTerrain({ source: "terrain-dem", exaggeration: ex });
+  } else if (terrain) map.setTerrain(null);
+  const fov = +at(g.fov, z);
+  if (map.setVerticalFieldOfView && Math.abs(map.getVerticalFieldOfView() - fov) > 0.01) map.setVerticalFieldOfView(fov);
 }
 
 // ---------- Icons (SDF, tinted per layer by icon-color) ----------
@@ -437,12 +519,12 @@ function addIcons(map) {
 }
 
 // ---------- Maps ----------
-let map = null, compare = null;
+let map = null, compare = null, styleJson = null;
 function newMap(container, interactive = true) {
   const m = new maplibregl.Map({
-    container, style: "movera-style.json", center: startView.center, zoom: startView.zoom,
+    container, style: clone(styleJson), center: startView.center, zoom: startView.zoom,
     pitch: startCamera.pitch || 0, bearing: startCamera.bearing || 0,
-    minZoom: 1, maxZoom: MAX_INSIDE, attributionControl: false, interactive, maxPitch: 70,
+    minZoom: 1, maxZoom: MAX_INSIDE, attributionControl: false, interactive, maxPitch: 85,
   });
   m.on("styleimagemissing", (e) => { if (e.id.startsWith("movera-")) addIcons(m); });
   return m;
@@ -674,8 +756,6 @@ function buildEditor() {
     range("Road width (all roads)", 0.5, 2, 0.05, G("rw"), setG("rw")),
     range("Label size (all labels)", 0.7, 1.6, 0.05, G("ls"), setG("ls")),
     choose("Font", Object.entries(FONTS).map(([k, f]) => [k, f.name]), G("f"), setG("f")),
-    range("Map tilt (pitch)", 0, 60, 1, G("pitch"), (v) => { settings.g.pitch = v; map.setPitch(v); }, (v) => `${v}°`, { zoom: false }),
-    range("Map rotation (bearing)", -180, 180, 1, G("bearing"), (v) => { settings.g.bearing = v; map.setBearing(v); }, (v) => `${v}°`, { zoom: false }),
   );
 
   // Land cover
@@ -690,9 +770,18 @@ function buildEditor() {
 
   // Water
   const water = section("Water");
+  const L1 = (id, k, d) => () => (settings.L[id] || {})[k] ?? d;
+  const setL1 = (id, k) => (v) => { layerEdit(id)[k] = v; };
   water.append(colour("Water (lakes, sea)", P("water"), setP("water")),
     colour("Rivers and streams", P("waterway"), setP("waterway")),
-    colour("Water names", P("labelWater"), setP("labelWater")));
+    colour("Water names", P("labelWater"), setP("labelWater")),
+    toggle("Water outline", L1("water_outline", "v", false), setL1("water_outline", "v")),
+    colour("Water outline: colour", P("waterOutline"), setP("waterOutline")),
+    range("Water outline: width", 0.3, 4, 0.05, L1("water_outline", "s", 1), setL1("water_outline", "s")),
+    toggle("Coastline glow", L1("water_glow", "v", false), setL1("water_glow", "v")),
+    colour("Coastline glow: colour", P("waterGlow"), setP("waterGlow")),
+    range("Coastline glow: width", 0.3, 4, 0.05, L1("water_glow", "s", 1), setL1("water_glow", "s")),
+    range("Coastline glow: softness (blur)", 0, 30, 0.5, L1("water_glow", "blur", 8), setL1("water_glow", "blur"), (v) => (+v).toFixed(1)));
 
   // Roads
   const roads = section("Roads");
@@ -705,6 +794,10 @@ function buildEditor() {
     if (rid !== "path" && rid !== "cycleway") roads.append(colour(`${label}: outline`, P(`${rid}Casing`), setP(`${rid}Casing`)));
     roads.append(range(`${label}: width`, 0.3, 3, 0.05, () => (settings.L[layerIds[0]] || {}).s ?? 1,
       (v) => layerIds.forEach((id) => { layerEdit(id).s = v; })));
+    if (rid !== "path" && rid !== "cycleway") {
+      roads.append(range(`${label}: outline width`, 0.5, 3, 0.05, () => (settings.L[`road_${rid}_casing`] || {}).cs ?? 1,
+        (v) => { layerEdit(`road_${rid}_casing`).cs = v; }));
+    }
   }
   roads.append(
     colour("Tunnels: colour", P("tunnel"), setP("tunnel")),
@@ -732,7 +825,17 @@ function buildEditor() {
       colour(`${label}: colour`, P(key), setP(key)),
       choose(`${label}: weight`, [["", "As designed"], ["regular", "Regular"], ["bold", "Bold"]],
         () => (settings.L[ids[0]] || {}).w || "", (v) => ids.forEach((id) => { layerEdit(id).w = v || undefined; })),
+      choose(`${label}: font`, [["", "As the map"], ...Object.entries(FONTS).map(([k, f]) => [k, f.name])],
+        () => (settings.L[ids[0]] || {}).ff || "", (v) => ids.forEach((id) => { layerEdit(id).ff = v || undefined; })),
+      choose(`${label}: case`, [["", "As designed"], ["none", "As written"], ["uppercase", "UPPERCASE"], ["lowercase", "lowercase"]],
+        () => (settings.L[ids[0]] || {}).tt || "", (v) => ids.forEach((id) => { layerEdit(id).tt = v || undefined; })),
+      range(`${label}: max width (letters per line)`, 3, 20, 0.5, () => (settings.L[ids[0]] || {}).mw ?? base[ids[0]].maxWidth,
+        (v) => ids.forEach((id) => { layerEdit(id).mw = v; }), (v) => (+v).toFixed(1)),
     );
+    if (kind === "street" || kind === "water") {
+      labels.append(choose(`${label}: placement`, [["", "As designed"], ["line", "Along the line"], ["point", "Flat (point)"]],
+        () => (settings.L[ids[0]] || {}).pl || "", (v) => ids.forEach((id) => { layerEdit(id).pl = v || undefined; })));
+    }
   }
   labels.append(
     colour("Label halo", P("halo"), setP("halo")),
@@ -748,12 +851,14 @@ function buildEditor() {
     ["transport", "Transport", "poiTransport"], ["health", "Health", "poiHealth"],
     ["education", "Education", "poiEducation"], ["tourism", "Tourism and culture", "poiTourism"]]) {
     pois.append(toggle(`${label}: show`, () => (settings.L[`poi_${cat}`] || {}).v !== false,
-      (v) => { layerEdit(`poi_${cat}`).v = v; }), colour(`${label}: icon colour`, P(key), setP(key)));
+      (v) => { layerEdit(`poi_${cat}`).v = v; }), colour(`${label}: icon colour`, P(key), setP(key)),
+      range(`${label}: icon size`, 0.4, 3, 0.05, () => (settings.L[`poi_${cat}`] || {}).is ?? 1,
+        (v) => { layerEdit(`poi_${cat}`).is = v; }));
   }
   pois.append(colour("E-road shields", P("shield"), setP("shield")),
     colour("E-road shield text", P("shieldText"), setP("shieldText")));
 
-  // Buildings
+  // Buildings (flat)
   const bld = section("Buildings");
   bld.append(
     colour("Colour", P("building"), setP("building")),
@@ -761,15 +866,78 @@ function buildEditor() {
     range("Opacity", 0, 1, 0.05, () => (settings.L.building || {}).op ?? 1,
       (v) => { layerEdit("building").op = v; layerEdit("building_3d").op = isKf(v) ? v : Math.max(0.05, v * 0.85); },
       (v) => `${Math.round(v * 100)}%`),
-    toggle("3D buildings", G("b3d"), (v) => { settings.g.b3d = v; if (v && map.getPitch() < 10) { settings.g.pitch = 45; map.easeTo({ pitch: 45 }); } if (!v) { settings.g.pitch = 0; map.easeTo({ pitch: 0 }); } }),
-    range("3D height scale", 0.3, 3, 0.05, G("bh"), setG("bh")),
-    toggle("3D colour from height", G("bhc"), setG("bhc")),
+  );
+
+  // 3D, light and relief
+  const d3 = section("3D, light and relief");
+  const tilt = (v) => { if (v && map.getPitch() < 10) { settings.g.pitch = 45; map.easeTo({ pitch: 45 }); } };
+  const sub = (title, ...rows) => { const x = section(title); x.classList.add("sub"); x.append(...rows); return x; };
+  const deg = (v) => `${Math.round(v)}°`, pct = (v) => `${Math.round(v * 100)}%`, m = (v) => `${Math.round(v)} m`;
+  d3.append(
+    sub("3D buildings",
+      toggle("3D buildings", G("b3d"), (v) => { settings.g.b3d = v; tilt(v); if (!v && !settings.g.terrain) { settings.g.pitch = 0; map.easeTo({ pitch: 0 }); } }),
+      range("Height scale", 0.3, 4, 0.05, G("bh"), setG("bh")),
+      range("Lowest building to raise", 0, 60, 1, G("bmin"), setG("bmin"), m, { zoom: false }),
+      range("Base offset (raise everything)", 0, 30, 0.5, G("boff"), setG("boff"), m, { zoom: false }),
+      range("Show 3D from zoom", 10, 18, 0.5, () => (settings.L.building_3d || {}).mn ?? base.building_3d.minzoom,
+        (v) => { layerEdit("building_3d").mn = v; layerEdit("building_landmark").mn = Math.min(v, 13); }, (v) => (+v).toFixed(1), { zoom: false }),
+      colour("Colour", () => (settings.L.building_3d || {}).c || effective().building, (v) => { layerEdit("building_3d").c = v; }),
+      range("Opacity", 0, 1, 0.05, () => (settings.L.building_3d || {}).op ?? base.building_3d.opacity,
+        (v) => { layerEdit("building_3d").op = v; }, pct),
+      toggle("Shaded walls (darker at the bottom)", G("bvg"), setG("bvg")),
+      toggle("Colour from height", G("bhc"), setG("bhc")),
+      colour("Colour from height: low", P("b3dLow"), setP("b3dLow"), { zoom: false }),
+      colour("Colour from height: high", P("b3dHigh"), setP("b3dHigh"), { zoom: false }),
+      range("Colour from height: full colour at", 20, 300, 5, G("bhmax"), setG("bhmax"), m, { zoom: false }),
+      note("Roofs and walls share one colour in MapLibre; \"shaded walls\" darkens the walls towards the ground."),
+    ),
+    sub("Landmarks (tall buildings)",
+      toggle("Highlight tall buildings", G("lm"), (v) => { settings.g.lm = v; if (v && !settings.g.b3d) { settings.g.b3d = true; tilt(true); } }),
+      range("Taller than", 20, 200, 5, G("lmh"), setG("lmh"), m, { zoom: false }),
+      colour("Landmark colour", P("landmark"), setP("landmark")),
+    ),
+    sub("Light",
+      range("Direction (azimuth)", 0, 360, 1, G("la"), setG("la"), deg),
+      range("Height (polar angle)", 0, 90, 1, G("lp"), setG("lp"), deg),
+      range("Intensity", 0, 1, 0.01, G("li"), setG("li"), pct),
+      colour("Light colour", P("light"), setP("light")),
+      choose("Light follows", [["viewport", "the screen"], ["map", "the map (turns with it)"]], G("lanchor"), setG("lanchor")),
+    ),
+    sub("Terrain and hillshade",
+      toggle("3D terrain", G("terrain"), (v) => { settings.g.terrain = v; tilt(v); }),
+      range("Terrain exaggeration", 0.5, 4, 0.05, G("tex"), setG("tex")),
+      toggle("Hillshade (relief shading)", G("hs"), setG("hs")),
+      range("Hillshade intensity", 0, 1, 0.01, G("hsi"), setG("hsi"), pct),
+      range("Hillshade light direction", 0, 359, 1, G("hsdir"), setG("hsdir"), deg),
+      colour("Hillshade shadow", P("hsShadow"), setP("hsShadow")),
+      colour("Hillshade highlight", P("hsHighlight"), setP("hsHighlight")),
+      colour("Hillshade accent", P("hsAccent"), setP("hsAccent")),
+      note("Elevation: Mapzen Terrarium tiles (AWS Open Data), free, no key."),
+    ),
+    sub("Sky, horizon and fog",
+      toggle("Sky and atmosphere", G("sky"), setG("sky")),
+      colour("Sky colour", P("sky"), setP("sky")),
+      colour("Horizon colour", P("horizon"), setP("horizon")),
+      colour("Fog colour", P("fog"), setP("fog")),
+      range("Sky ↔ horizon blend", 0, 1, 0.01, G("shb"), setG("shb"), pct),
+      range("Horizon ↔ fog blend", 0, 1, 0.01, G("hfb"), setG("hfb"), pct),
+      range("Fog on the ground", 0, 1, 0.01, G("fgb"), setG("fgb"), pct),
+      range("Atmosphere", 0, 1, 0.01, G("atm"), setG("atm"), pct),
+      note("The sky shows when the map is tilted (pitch above about 60°)."),
+    ),
+    sub("Camera",
+      range("Tilt (pitch)", 0, 85, 1, G("pitch"), (v) => { settings.g.pitch = v; map.setPitch(v); }, deg, { zoom: false }),
+      range("Rotation (bearing)", -180, 180, 1, G("bearing"), (v) => { settings.g.bearing = v; map.setBearing(v); }, deg, { zoom: false }),
+      range("Field of view", 10, 90, 0.5, G("fov"), setG("fov"), deg),
+      flyRow(),
+    ),
   );
 
   // All layers
   const all = section("All layers");
-  all.append(note("Every layer of the style, bottom to top. A change here wins over the sections above."));
-  for (const group of ["Land & nature", "Water", "Buildings", "Roads", "Rail & transit", "Borders", "Labels", "Shields & icons"]) {
+  all.append(note("Every layer of the style, bottom to top. A change here wins over the sections above."),
+    note("Blend modes (multiply, screen…): MapLibre draws every layer with normal blending, so there is no per-layer blend setting; use each layer's opacity."));
+  for (const group of ["Land & nature", "Relief", "Water", "Buildings", "Roads", "Rail & transit", "Borders", "Labels", "Shields & icons"]) {
     const gsec = section(group);
     gsec.classList.add("sub");
     for (const l of layersOf((m) => m["movera:group"] === group)) {
@@ -789,6 +957,22 @@ function buildEditor() {
         (v) => { layerEdit(id).op = v; }, (v) => `${Math.round(v * 100)}%`));
       if (m["movera:size"]) ls.append(range(`${t}: ${l.type === "symbol" ? "size" : "width"}`, 0.2, 3, 0.05,
         () => E().s ?? 1, (v) => { layerEdit(id).s = v; }));
+      if (m["movera:part"] === "casing") ls.append(range(`${t}: outline width`, 0.5, 3, 0.05,
+        () => E().cs ?? 1, (v) => { layerEdit(id).cs = v; }));
+      if (l.type === "line") {
+        ls.append(choose(`${t}: line pattern`, [["", "As designed"], ["solid", "Solid"], ["dash", "Dashed"], ["dot", "Dotted"], ["long", "Long dash"], ["dashdot", "Dash-dot"]], () => E().dash || "", (v) => { layerEdit(id).dash = v || undefined; }),
+          range(`${t}: blur`, 0, 20, 0.25, () => E().blur ?? ((l.paint && typeof l.paint["line-blur"] === "number") ? l.paint["line-blur"] : 0),
+            (v) => { layerEdit(id).blur = v; }, (v) => (+v).toFixed(2)));
+      }
+      if (m["movera:label"]) {
+        ls.append(choose(`${t}: font`, [["", "As the map"], ...Object.entries(FONTS).map(([k, f]) => [k, f.name])], () => E().ff || "", (v) => { layerEdit(id).ff = v || undefined; }),
+          choose(`${t}: weight`, [["", "As designed"], ["regular", "Regular"], ["bold", "Bold"]], () => E().w || "", (v) => { layerEdit(id).w = v || undefined; }),
+          choose(`${t}: case`, [["", "As designed"], ["none", "As written"], ["uppercase", "UPPERCASE"], ["lowercase", "lowercase"]], () => E().tt || "", (v) => { layerEdit(id).tt = v || undefined; }),
+          range(`${t}: max width (letters per line)`, 3, 20, 0.5, () => E().mw ?? base[id].maxWidth, (v) => { layerEdit(id).mw = v; }, (v) => (+v).toFixed(1)));
+        if (!m["movera:keepText"] && !m["movera:poi"]) ls.append(choose(`${t}: placement`,
+          [["", "As designed"], ["line", "Along the line"], ["point", "Flat (point)"]], () => E().pl || "", (v) => { layerEdit(id).pl = v || undefined; }));
+      }
+      if (base[id].icon != null) ls.append(range(`${t}: icon size`, 0.3, 3, 0.05, () => E().is ?? 1, (v) => { layerEdit(id).is = v; }));
       ls.append(zoomPair(`${t}: visible from zoom`, (k) => (k === 0 ? E().mn ?? base[id].minzoom : E().mx ?? base[id].maxzoom),
         (k, v) => { if (k === 0) layerEdit(id).mn = v ?? undefined; else layerEdit(id).mx = v ?? undefined; }));
       gsec.append(ls);
@@ -796,8 +980,39 @@ function buildEditor() {
     all.append(gsec);
   }
   box.append(note("Starts from the preset (A–F above). Everything is kept in the link (Copy link), not in the browser."),
-    glob, land, water, roads, labels, pois, bld, all);
+    glob, land, water, roads, labels, pois, bld, d3, all);
   syncAll();
+}
+
+// ---------- Fly-through (camera demo) ----------
+function flyRow() {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "btn"; b.textContent = "Fly-through demo";
+  b.onclick = () => flyThrough(b);
+  const r = document.createElement("div"); r.className = "row"; r.dataset.search = "fly-through demo camera";
+  const l = document.createElement("span"); l.className = "lbl"; l.textContent = "Camera demo over Stockholm (3D on)";
+  r.append(l, b);
+  return r;
+}
+let flying = false;
+async function flyThrough(button) {
+  if (flying) { flying = false; map.stop(); return; }
+  flying = true; button.textContent = "Stop";
+  if (!settings.g.b3d) { settings.g.b3d = true; applyAll(); syncAll(); }
+  const stops = [
+    { center: [18.0545, 59.3275], zoom: 16.2, pitch: 65, bearing: -30 },  // Stadshuset
+    { center: [18.0707, 59.3251], zoom: 16.8, pitch: 70, bearing: 20 },   // Gamla stan
+    { center: [18.0739, 59.3195], zoom: 16.4, pitch: 68, bearing: 80 },   // Slussen
+    { center: [18.0990, 59.3270], zoom: 15.8, pitch: 62, bearing: 140 },  // Djurgården
+    { center: [18.0686, 59.3293], zoom: 15.2, pitch: 55, bearing: 200 },  // back over the centre
+  ];
+  map.setMaxZoom(MAX_INSIDE);
+  for (const stop of stops) {
+    if (!flying) break;
+    map.flyTo({ ...stop, duration: 5000, essential: true });
+    await new Promise((ok) => map.once("moveend", ok));
+  }
+  flying = false; button.textContent = "Fly-through demo";
 }
 
 // ---------- Search ----------
@@ -865,6 +1080,8 @@ function placeSplit(pct) {
 // ---------- Wiring ----------
 async function start() {
   await readLink();
+  styleJson = await (await fetch("movera-style.json")).json();
+  styleJson.glyphs = GLYPHS;
   map = newMap("map");
   map.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }), "top-right");
   map.on("load", () => {
@@ -877,6 +1094,11 @@ async function start() {
         minzoom: l.minzoom ?? 0, maxzoom: l.maxzoom ?? 24,
         spacing: (l.layout && l.layout["text-letter-spacing"]) || 0,
         transform: (l.layout && l.layout["text-transform"]) || "none",
+        visible: !(l.layout && l.layout.visibility === "none"),
+        dash: l.paint && l.paint["line-dasharray"],
+        icon: l.layout && l.layout["icon-size"],
+        maxWidth: (l.layout && l.layout["text-max-width"]) || 10,
+        placement: (l.layout && l.layout["symbol-placement"]) || "point",
         filter: l.filter,
       };
     }
@@ -887,7 +1109,7 @@ async function start() {
     history = [snapshot()]; hi = 0; updateUndo();
     map.once("idle", () => { window.__moveraReady = true; });
   });
-  map.on("zoom", () => { drawZoomBar(); });
+  map.on("zoom", () => { drawZoomBar(); if (fileStyle) applyLive(map, settings); });
   map.on("zoomend", () => { syncAll(); });
   map.on("moveend", () => {
     capZoom();

@@ -6,7 +6,7 @@
 //
 // Serves this folder on localhost. Tiles and fonts come from OpenFreeMap.
 // MapLibre comes from unpkg as the page says; where unpkg is not reachable,
-// set MAPLIBRE_DIR to an unpacked maplibre-gl@4.7.1 package (its dist/ is
+// set MAPLIBRE_DIR to an unpacked maplibre-gl@5.24.0 package (its dist/ is
 // served in unpkg's place; same version).
 const http = require('http');
 const fs = require('fs');
@@ -32,7 +32,7 @@ const server = http.createServer((req, res) => {
   const context = await browser.newContext({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 2 });
   const local = process.env.MAPLIBRE_DIR;
   if (local) {
-    await context.route('https://unpkg.com/maplibre-gl@4.7.1/dist/**', (route) => {
+    await context.route('https://unpkg.com/maplibre-gl@5.24.0/dist/**', (route) => {
       const name = route.request().url().split('/dist/')[1];
       route.fulfill({ path: path.join(local, 'dist', name) });
     });
@@ -49,9 +49,17 @@ const server = http.createServer((req, res) => {
       jobs.push([`${variant}_${label}`, `index.html?variant=${variant}&view=${view}&lang=${lang}&shot=1`]);
     }
   }
+  // A design in the link, as the page's "Copy link" writes it (#z=: deflate + base64url).
+  const link = (design, m, lang) => '#' + new URLSearchParams({
+    z: require('zlib').deflateRawSync(Buffer.from(JSON.stringify(design))).toString('base64url'), lang, m });
   // D with 3D buildings, tilted 45 degrees, at street zoom over Gamla stan.
-  jobs.push(['D_stockholm_z16_3d', 'index.html?lang=sv&shot=1#' + new URLSearchParams({
-    s: JSON.stringify({ p: 'D', b3d: true }), lang: 'sv', m: '18.0700,59.3245,16' })]);
+  jobs.push(['D_stockholm_z16_3d', 'index.html?lang=sv&shot=1' + link({ p: 'D', g: { b3d: true } }, '18.0700,59.3245,16,45,0', 'sv')]);
+  // D in 3D with landmarks (taller than 40 m) and colour from height, over Norrmalm.
+  jobs.push(['D_stockholm_z15_3d_landmarks', 'index.html?lang=sv&shot=1' +
+    link({ p: 'D', g: { b3d: true, lm: true, lmh: 40, bhc: true } }, '18.0600,59.3350,15.6,65,30', 'sv')]);
+  // D with 3D terrain, hillshade and sky over the Mont Blanc massif.
+  jobs.push(['D_chamonix_terrain', 'index.html?lang=fr&shot=1' +
+    link({ p: 'D', g: { terrain: true, hs: true } }, '6.8000,45.8500,10.5,60,20', 'fr')]);
   for (const [name, url] of jobs) {
     const page = await context.newPage();
     const errors = [];
@@ -60,6 +68,8 @@ const server = http.createServer((req, res) => {
     await page.goto(`http://127.0.0.1:${port}/${url}`);
     await page.waitForFunction(() => window.__moveraReady === true, null, { timeout: 90000 });
     await page.waitForTimeout(2000);
+    for (let i = 0; i < 40 && !(await page.evaluate(() => map.loaded() && map.areTilesLoaded())); i++) await page.waitForTimeout(500);
+    await page.waitForTimeout(1000);
     const out = path.join(here, 'shots', `${name}.png`);
     await page.screenshot({ path: out });
     shots.push(path.relative(process.cwd(), out));

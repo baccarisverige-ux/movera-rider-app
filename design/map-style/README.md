@@ -109,4 +109,4 @@ Buttons:
     - `editor_compare_1280x860.png`: saved preset E compared with D.
     - `editor_phone_402x874.png`: the editor searching "water".
     - `editor_per_zoom_1280x860.png`: per zoom. Water has a test keyframe (red, then blue from zoom 16), and the zoom bar shows the motorway width's keyframes.
-  - Made with `node design/map-style/make_shots.cjs`. Where unpkg is not reachable, set `MAPLIBRE_DIR` to an unpacked `maplibre-gl@4.7.1` package.
+  - Made with `node design/map-style/make_shots.cjs`. Where unpkg is not reachable, set `MAPLIBRE_DIR` to an unpacked `maplibre-gl@5.24.0` package.

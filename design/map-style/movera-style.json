@@ -65,7 +65,19 @@
    "poiEducation": "#B7862B",
    "poiTourism": "#2E9E6B",
    "shield": "#007AFF",
-   "shieldText": "#FFFFFF"
+   "shieldText": "#FFFFFF",
+   "waterOutline": "#9DC3F0",
+   "waterGlow": "#BFDDFB",
+   "landmark": "#7FA9DE",
+   "b3dLow": "#E6E8EC",
+   "b3dHigh": "#9CB8E0",
+   "hsShadow": "#5A6472",
+   "hsHighlight": "#FFFFFF",
+   "hsAccent": "#7A8494",
+   "light": "#FFFFFF",
+   "sky": "#BFD9F5",
+   "horizon": "#EAF2FB",
+   "fog": "#F4F5F7"
   }
  },
  "sources": {
@@ -73,9 +85,29 @@
    "type": "vector",
    "url": "https://tiles.openfreemap.org/planet",
    "attribution": "<a href=\"https://openfreemap.org\" target=\"_blank\">OpenFreeMap</a> <a href=\"https://www.openmaptiles.org/\" target=\"_blank\">&copy; OpenMapTiles</a> Data from <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">OpenStreetMap</a>"
+  },
+  "terrain-dem": {
+   "type": "raster-dem",
+   "tiles": [
+    "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
+   ],
+   "encoding": "terrarium",
+   "tileSize": 256,
+   "maxzoom": 15,
+   "attribution": "Terrain: <a href=\"https://registry.opendata.aws/terrain-tiles/\" target=\"_blank\">Mapzen Terrarium</a> (AWS Open Data)"
+  },
+  "hillshade-dem": {
+   "type": "raster-dem",
+   "tiles": [
+    "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
+   ],
+   "encoding": "terrarium",
+   "tileSize": 256,
+   "maxzoom": 15,
+   "attribution": "Terrain: <a href=\"https://registry.opendata.aws/terrain-tiles/\" target=\"_blank\">Mapzen Terrarium</a> (AWS Open Data)"
   }
  },
- "glyphs": "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+ "glyphs": "fonts/{fontstack}/{range}.pbf",
  "layers": [
   {
    "id": "background",
@@ -538,6 +570,89 @@
    }
   },
   {
+   "id": "hillshade",
+   "type": "hillshade",
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "hillshade-exaggeration": 0.35,
+    "hillshade-illumination-direction": 335,
+    "hillshade-shadow-color": "#5A6472",
+    "hillshade-highlight-color": "#FFFFFF",
+    "hillshade-accent-color": "#7A8494"
+   },
+   "metadata": {
+    "movera:group": "Relief",
+    "movera:title": "Hillshade (relief)",
+    "movera:paint": {
+     "hillshade-shadow-color": "hsShadow",
+     "hillshade-highlight-color": "hsHighlight",
+     "hillshade-accent-color": "hsAccent"
+    },
+    "movera:main": "hillshade-shadow-color",
+    "movera:outline": "hillshade-highlight-color"
+   },
+   "source": "hillshade-dem"
+  },
+  {
+   "id": "water_glow",
+   "type": "line",
+   "source": "openmaptiles",
+   "source-layer": "water",
+   "filter": [
+    "!=",
+    [
+     "get",
+     "brunnel"
+    ],
+    "tunnel"
+   ],
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     4,
+     3,
+     14,
+     14
+    ],
+    "line-blur": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     4,
+     3,
+     14,
+     12
+    ],
+    "line-opacity": 0.7,
+    "line-color": "#BFDDFB"
+   },
+   "metadata": {
+    "movera:group": "Water",
+    "movera:title": "Coastline glow",
+    "movera:paint": {
+     "line-color": "waterGlow"
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width"
+   }
+  },
+  {
    "id": "water",
    "type": "fill",
    "source": "openmaptiles",
@@ -562,6 +677,50 @@
     },
     "movera:main": "fill-color",
     "movera:opacity": "fill-opacity"
+   }
+  },
+  {
+   "id": "water_outline",
+   "type": "line",
+   "source": "openmaptiles",
+   "source-layer": "water",
+   "filter": [
+    "!=",
+    [
+     "get",
+     "brunnel"
+    ],
+    "tunnel"
+   ],
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     8,
+     0.5,
+     16,
+     1.5
+    ],
+    "line-opacity": 1,
+    "line-color": "#9DC3F0"
+   },
+   "metadata": {
+    "movera:group": "Water",
+    "movera:title": "Water outline",
+    "movera:paint": {
+     "line-color": "waterOutline"
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width"
    }
   },
   {
@@ -2431,6 +2590,57 @@
    }
   },
   {
+   "id": "building_landmark",
+   "type": "fill-extrusion",
+   "source": "openmaptiles",
+   "source-layer": "building",
+   "minzoom": 13,
+   "filter": [
+    ">=",
+    [
+     "coalesce",
+     [
+      "get",
+      "render_height"
+     ],
+     0
+    ],
+    60
+   ],
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "fill-extrusion-height": [
+     "coalesce",
+     [
+      "get",
+      "render_height"
+     ],
+     0
+    ],
+    "fill-extrusion-base": [
+     "coalesce",
+     [
+      "get",
+      "render_min_height"
+     ],
+     0
+    ],
+    "fill-extrusion-opacity": 0.9,
+    "fill-extrusion-color": "#7FA9DE"
+   },
+   "metadata": {
+    "movera:group": "Buildings",
+    "movera:title": "Landmarks (tall buildings, 3D)",
+    "movera:paint": {
+     "fill-extrusion-color": "landmark"
+    },
+    "movera:main": "fill-extrusion-color",
+    "movera:opacity": "fill-extrusion-opacity"
+   }
+  },
+  {
    "id": "boundary_region",
    "type": "line",
    "source": "openmaptiles",
@@ -3622,7 +3832,7 @@
     "icon-rotation-alignment": "viewport"
    },
    "paint": {
-    "text-halo-width": 1.4,
+    "text-halo-width": 0,
     "text-opacity": 1,
     "icon-halo-width": 1.2,
     "text-color": "#FFFFFF",

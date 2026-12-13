@@ -49,6 +49,10 @@ B = {
     "poiFood": "#E8772E", "poiShop": "#8E5BD0", "poiTransport": "#007AFF",
     "poiHealth": "#E0444E", "poiEducation": "#B7862B", "poiTourism": "#2E9E6B",
     "shield": "#007AFF", "shieldText": "#FFFFFF",
+    "waterOutline": "#9DC3F0", "waterGlow": "#BFDDFB",
+    "landmark": "#7FA9DE", "b3dLow": "#E6E8EC", "b3dHigh": "#9CB8E0",
+    "hsShadow": "#5A6472", "hsHighlight": "#FFFFFF", "hsAccent": "#7A8494",
+    "light": "#FFFFFF", "sky": "#BFD9F5", "horizon": "#EAF2FB", "fog": "#F4F5F7",
 }
 
 
@@ -110,9 +114,12 @@ def fill(id, src_layer, group, title, key, filter=None, minzoom=None, opacity=1,
                  opacity="fill-opacity")
 
 
-NATURE, WATER, BUILDINGS, ROADS, RAIL, BORDERS, LABELS, ICONS = (
+NATURE, WATER, BUILDINGS, ROADS, RAIL, BORDERS, LABELS, ICONS, RELIEF = (
     "Land & nature", "Water", "Buildings", "Roads", "Rail & transit", "Borders",
-    "Labels", "Shields & icons")
+    "Labels", "Shields & icons", "Relief")
+TERRAIN_TILES = ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"]
+TERRAIN_CREDIT = ("Terrain: <a href=\"https://registry.opendata.aws/terrain-tiles/\" "
+                  "target=\"_blank\">Mapzen Terrarium</a> (AWS Open Data)")
 
 layers = [
     layer("background", "background", None, NATURE, "Background (land)",
@@ -136,8 +143,24 @@ layers = [
          cls("school", "college", "university", "kindergarten", "education", "library"), minzoom=10),
     fill("landuse_sport", "landuse", NATURE, "Sport and play", "sport",
          cls("pitch", "stadium", "playground", "track", "theme_park", "zoo"), minzoom=11),
+    # Relief shading under the water (off by default; the editor turns it on).
+    layer("hillshade", "hillshade", None, RELIEF, "Hillshade (relief)",
+          {"hillshade-shadow-color": "hsShadow", "hillshade-highlight-color": "hsHighlight",
+           "hillshade-accent-color": "hsAccent"},
+          {"hillshade-exaggeration": 0.35, "hillshade-illumination-direction": 335},
+          {"visibility": "none"}, main="hillshade-shadow-color",
+          outline="hillshade-highlight-color"),
+    # Coastline glow: a soft wide line on the water's edge, under the water.
+    layer("water_glow", "line", "water", WATER, "Coastline glow", {"line-color": "waterGlow"},
+          {"line-width": zl(4, 3, 14, 14), "line-blur": zl(4, 3, 14, 12), "line-opacity": 0.7},
+          {"visibility": "none"}, ["!=", ["get", "brunnel"], "tunnel"],
+          main="line-color", opacity="line-opacity", size="line-width"),
     fill("water", "water", WATER, "Water (lakes, sea)", "water",
          ["!=", ["get", "brunnel"], "tunnel"]),
+    layer("water_outline", "line", "water", WATER, "Water outline", {"line-color": "waterOutline"},
+          {"line-width": zl(8, 0.5, 16, 1.5), "line-opacity": 1},
+          {"visibility": "none"}, ["!=", ["get", "brunnel"], "tunnel"],
+          main="line-color", opacity="line-opacity", size="line-width"),
     layer("waterway", "line", "waterway", WATER, "Rivers and streams", {"line-color": "waterway"},
           {"line-width": zw(8, 0.5, 14, 2, 18, 6), "line-opacity": 1},
           {"line-cap": "round"}, ["!=", ["get", "brunnel"], "tunnel"], minzoom=8,
@@ -234,6 +257,13 @@ layers += [
            "fill-extrusion-opacity": 0.85},
           {"visibility": "none"}, minzoom=14,
           main="fill-extrusion-color", opacity="fill-extrusion-opacity"),
+    layer("building_landmark", "fill-extrusion", "building", BUILDINGS, "Landmarks (tall buildings, 3D)",
+          {"fill-extrusion-color": "landmark"},
+          {"fill-extrusion-height": ["coalesce", ["get", "render_height"], 0],
+           "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+           "fill-extrusion-opacity": 0.9},
+          {"visibility": "none"}, [">=", ["coalesce", ["get", "render_height"], 0], 60],
+          minzoom=13, main="fill-extrusion-color", opacity="fill-extrusion-opacity"),
     layer("boundary_region", "line", "boundary", BORDERS, "Regions and counties",
           {"line-color": "boundaryRegion"},
           {"line-width": zl(4, 0.4, 10, 1), "line-opacity": 0.8, "line-dasharray": [2, 2]},
@@ -353,10 +383,22 @@ style = {
         "movera:palette": B,
     },
     "sources": {SRC: {"type": "vector", "url": "https://tiles.openfreemap.org/planet",
-                      "attribution": "<a href=\"https://openfreemap.org\" target=\"_blank\">OpenFreeMap</a> <a href=\"https://www.openmaptiles.org/\" target=\"_blank\">&copy; OpenMapTiles</a> Data from <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">OpenStreetMap</a>"}},
-    "glyphs": "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+                      "attribution": "<a href=\"https://openfreemap.org\" target=\"_blank\">OpenFreeMap</a> <a href=\"https://www.openmaptiles.org/\" target=\"_blank\">&copy; OpenMapTiles</a> Data from <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">OpenStreetMap</a>"},
+                "terrain-dem": {"type": "raster-dem", "tiles": TERRAIN_TILES, "encoding": "terrarium",
+                                "tileSize": 256, "maxzoom": 15, "attribution": TERRAIN_CREDIT},
+                "hillshade-dem": {"type": "raster-dem", "tiles": TERRAIN_TILES, "encoding": "terrarium",
+                                  "tileSize": 256, "maxzoom": 15, "attribution": TERRAIN_CREDIT}},
+    # Every font (Noto Sans, Inter, Open Sans, Nunito) is served from fonts/
+    # next to the page; the page makes this URL absolute.
+    "glyphs": "fonts/{fontstack}/{range}.pbf",
     "layers": layers,
 }
+for l in layers:
+    if l["id"] == "hillshade":
+        l["source"] = "hillshade-dem"
+    if l["id"] == "road_shield":
+        # White text on the box: a halo would blur it.
+        l["paint"]["text-halo-width"] = 0
 ids = [l["id"] for l in layers]
 assert len(ids) == len(set(ids)), "duplicate layer ids"
 json.dump(style, open(sys.argv[1], "w"), indent=1, ensure_ascii=False)
