@@ -34,18 +34,36 @@ python3 -m http.server -d design/map-style 8000
 
 ## Design it yourself: the Edit panel
 
-**Edit** opens the editor. It starts from the chosen preset (A, B or C); choosing a preset again starts over from it.
+**Edit** opens the editor. On a phone it is a bottom sheet, on a computer a side panel. It starts from the chosen preset (A–D, or E/F once saved). Every group folds open and shut, and the **search box** finds any setting, e.g. "water", "motorway" or "size".
 
-- **Colours:** land, water, parks, buildings, motorway, primary roads, secondary roads, minor streets, road outline, labels, label halo, water labels, park labels, E-road shields, borders.
-- **Sizes:**
-  - road width (×0.5 to ×2);
-  - label size (×0.7 to ×1.6);
-  - building opacity;
-  - 3D buildings on/off (tilts the map to 45°; heights from OpenStreetMap where mapped).
-- **Font:** Noto Sans, Inter, Open Sans or Nunito (rounded; every label bold). All are open fonts under the SIL OFL.
-  - Inter, Open Sans and Nunito are served from `fonts/`, as map glyphs built from the @fontsource packages: Latin, Latin-Extended, punctuation. Licences are in `fonts/`.
-- **Export style JSON:** downloads the style exactly as shown. The settings are stored in its `metadata["movera:settings"]`.
-- **Copy link with settings:** the whole design (preset, colours, sizes, font, language, map position) is in the link's `#` part. Nothing is stored in the browser; open the link to get the same design back.
+- **Global:** background, saturation, brightness, night mode, road width and label size for everything, font, map tilt (pitch) and rotation (bearing).
+- **Land cover:** a colour each for forest, grass and meadow, farmland, sand and beach, wetland, glacier and ice, bare rock, parks, residential, industrial and commercial, cemetery, hospital, school and university, sport and play.
+  - Parking: the map data has no parking areas, so parking is a place icon (Places → Transport).
+- **Water:** water, rivers and streams, water names.
+- **Roads:**
+  - colour, outline and width for motorway, trunk, primary, secondary, tertiary, residential and service roads;
+  - colour and width for paths/footways and cycleways;
+  - tunnels: colour, opacity, dashed on/off;
+  - bridges: outline on/off and its colour;
+  - one-way arrows: on/off and colour.
+- **Labels:**
+  - size, colour and weight (as designed, regular, bold) for countries, cities, towns, villages, suburbs/neighbourhoods, streets, water, parks and places;
+  - halo colour, letter spacing, uppercase for suburbs and areas, label density (fewest to most).
+- **Places (POI):**
+  - show/hide and icon colour for food and drink, shops, transport, health, education, tourism and culture;
+  - the E-road shields' colour and text colour.
+- **Buildings:** colour, outline, opacity, 3D on/off (tilts to 45°), 3D height scale, 3D colour from height.
+- **All layers:** every layer of the style (60), grouped:
+  - groups: Land & nature, Water, Buildings, Roads, Rail & transit, Borders, Labels, Shields & icons;
+  - each layer has show/hide, colour, outline or halo, opacity, width or size, and "visible from zoom X to Y";
+  - a change here wins over the sections above.
+
+Buttons:
+- **↶ / ↷ (Ctrl+Z / Ctrl+Shift+Z):** undo and redo.
+- **Save as E / Save as F:** keeps the current design as preset E or F. Its button appears in the top bar, and it is carried in the link.
+- **Compare:** a split view, your design on the left and the preset it started from (unedited) on the right. Drag the blue handle, or use the arrow keys on it.
+- **Copy link:** the whole design is in the link's `#` part: preset, every edit, saved E/F, language and map position. It is compressed, so a link stays short. Nothing is stored in the browser; open the link to get the same design back.
+- **Export style JSON:** downloads the style exactly as shown. Night mode, saturation and brightness are applied to its colours; the settings are in `metadata["movera:settings"]`.
 - **Reset to preset:** drops the edits.
 
 ## Full control: Maputnik
@@ -62,15 +80,15 @@ python3 -m http.server -d design/map-style 8000
 
 ## Files
 
-- `index.html`: the live page, using MapLibre GL JS 4.7.1, pinned from unpkg.
+- `index.html` (page and look) and `editor.js` (map and editor): the live page, using MapLibre GL JS 4.7.1, pinned from unpkg.
   - URL parameters: `?variant=A|B|C|D&lang=en|sv|fr&view=stockholm|paris|world&shot=1` (`shot=1` hides the buttons and the editor).
-- `movera-style.json`: our own style for the whole globe (31 layers), in preset B's colours.
+- `movera-style.json`: our own style for the whole globe (60 layers), in preset B's colours.
   - The E-road shield image is drawn by the page in each preset's colour (in Maputnik the road number shows without its box).
-  - Each layer names its palette key in `metadata["movera:paint"]`, so the page recolours the same layers for A, C and every edit.
+  - Each layer carries `movera:*` metadata (group, title, palette keys, colour / outline / opacity / size properties), which the editor reads.
   - Built by `make_style.py`: `python3 design/map-style/make_style.py design/map-style/movera-style.json`.
 - `fonts/`: Inter (Regular, SemiBold), Open Sans (Regular, Bold) and Nunito (Bold, ExtraBold) map glyphs, with their licences.
 - `shots/`:
   - `{A,B,C,D}_{stockholm_z14,paris_z14,world_z2}.png` at 402x874, deviceScaleFactor 2. Stockholm is in Swedish, Paris in French, the world in English.
   - D also has `D_sodertalje_z12.png` (Swedish) and `D_stockholm_z16_3d.png` (3D buildings, tilted 45°).
-  - `editor_desktop_1280x800.png` and `editor_phone_402x874.png` show the Edit panel (motorway recoloured, Inter, 3D on the desktop shot).
+  - `editor_compare_1280x860.png` (saved preset E compared with D) and `editor_phone_402x874.png` (the editor searching "water") show the Edit panel.
   - Made with `node design/map-style/make_shots.cjs`. Where unpkg is not reachable, set `MAPLIBRE_DIR` to an unpacked `maplibre-gl@4.7.1` package.

@@ -1,32 +1,69 @@
 {
  "version": 8,
- "name": "Movera (variant B, light)",
+ "name": "Movera (preset B, light)",
  "metadata": {
-  "movera:note": "Design step 1 (MAP-STYLE). Variant B palette; index.html recolours to A / C from each layer's movera:paint keys. Tiles: OpenFreeMap (OpenMapTiles schema), no key.",
+  "movera:note": "Design step 1 (MAP-STYLE). Preset B colours; index.html recolours and edits each layer from its movera:* metadata. Tiles: OpenFreeMap (OpenMapTiles schema), no key.",
   "movera:palette": {
    "bg": "#F4F5F7",
-   "water": "#CFE3FA",
-   "waterLabel": "#3C7BC4",
-   "park": "#E2EFE3",
    "landuse": "#EEF0F2",
-   "ice": "#FFFFFF",
+   "forest": "#D5E8D7",
+   "grass": "#E2EFE3",
+   "farmland": "#EEF1E6",
+   "sand": "#F1E9CF",
+   "wetland": "#DCEBE6",
+   "glacier": "#FFFFFF",
+   "rock": "#E8E9EB",
+   "park": "#DCEEDD",
+   "residential": "#EEF0F2",
+   "industrial": "#ECE9F0",
+   "cemetery": "#DDE9DE",
+   "hospital": "#F6E4E6",
+   "school": "#F3EEDD",
+   "sport": "#DDEFE0",
+   "water": "#CFE3FA",
+   "waterway": "#B9D6F7",
    "building": "#E6E8EC",
    "buildingLine": "#D9DCE2",
    "motorway": "#9CC7FF",
    "motorwayCasing": "#6FA8F0",
+   "trunk": "#B5D4FF",
+   "trunkCasing": "#86B6F2",
    "primary": "#FFFFFF",
+   "primaryCasing": "#CDD2DA",
    "secondary": "#FFFFFF",
+   "secondaryCasing": "#D3D7DE",
+   "tertiary": "#FFFFFF",
+   "tertiaryCasing": "#D8DCE2",
    "minor": "#FFFFFF",
-   "roadOutline": "#D6DAE0",
-   "path": "#D5D9E0",
-   "rail": "#C9CDD4",
+   "minorCasing": "#E1E4E9",
+   "service": "#FFFFFF",
+   "serviceCasing": "#E4E7EB",
+   "path": "#C9CED6",
+   "cycleway": "#6FA8F0",
+   "tunnel": "#D9DDE3",
+   "bridgeOutline": "#AEB5C0",
+   "oneway": "#8A919C",
+   "rail": "#C2C7CF",
+   "transit": "#A9B9D6",
+   "ferry": "#7FA9DE",
    "boundary": "#A9AFB9",
-   "label": "#2B2F36",
-   "labelSoft": "#6B717C",
+   "boundaryRegion": "#C6CAD1",
+   "labelCountry": "#6B717C",
+   "labelCity": "#2B2F36",
+   "labelTown": "#2B2F36",
+   "labelVillage": "#3C414A",
+   "labelSuburb": "#6B717C",
+   "labelStreet": "#4A505A",
+   "labelWater": "#3C7BC4",
+   "labelPark": "#3E8E57",
+   "labelPoi": "#4A505A",
    "halo": "#FFFFFF",
-   "roadLabel": "#4A505A",
-   "accent": "#007AFF",
-   "parkLabel": "#3E8E57",
+   "poiFood": "#E8772E",
+   "poiShop": "#8E5BD0",
+   "poiTransport": "#007AFF",
+   "poiHealth": "#E0444E",
+   "poiEducation": "#B7862B",
+   "poiTourism": "#2E9E6B",
    "shield": "#007AFF",
    "shieldText": "#FFFFFF"
   }
@@ -44,60 +81,21 @@
    "id": "background",
    "type": "background",
    "paint": {
+    "background-opacity": 1,
     "background-color": "#F4F5F7"
    },
    "metadata": {
+    "movera:group": "Land & nature",
+    "movera:title": "Background (land)",
     "movera:paint": {
      "background-color": "bg"
-    }
+    },
+    "movera:main": "background-color",
+    "movera:opacity": "background-opacity"
    }
   },
   {
-   "id": "landuse_residential",
-   "type": "fill",
-   "source": "openmaptiles",
-   "source-layer": "landuse",
-   "minzoom": 10,
-   "filter": [
-    "match",
-    [
-     "get",
-     "class"
-    ],
-    [
-     "residential",
-     "suburb",
-     "neighbourhood"
-    ],
-    true,
-    false
-   ],
-   "paint": {
-    "fill-opacity": 0.7,
-    "fill-color": "#EEF0F2"
-   },
-   "metadata": {
-    "movera:paint": {
-     "fill-color": "landuse"
-    }
-   }
-  },
-  {
-   "id": "park",
-   "type": "fill",
-   "source": "openmaptiles",
-   "source-layer": "park",
-   "paint": {
-    "fill-color": "#E2EFE3"
-   },
-   "metadata": {
-    "movera:paint": {
-     "fill-color": "park"
-    }
-   }
-  },
-  {
-   "id": "landcover_green",
+   "id": "landcover_farmland",
    "type": "fill",
    "source": "openmaptiles",
    "source-layer": "landcover",
@@ -108,38 +106,182 @@
      "class"
     ],
     [
-     "wood",
-     "grass",
-     "farmland",
+     "farmland"
+    ],
+    true,
+    false
+   ],
+   "paint": {
+    "fill-opacity": 1,
+    "fill-color": "#EEF1E6"
+   },
+   "metadata": {
+    "movera:group": "Land & nature",
+    "movera:title": "Farmland",
+    "movera:paint": {
+     "fill-color": "farmland"
+    },
+    "movera:main": "fill-color",
+    "movera:opacity": "fill-opacity"
+   }
+  },
+  {
+   "id": "landcover_grass",
+   "type": "fill",
+   "source": "openmaptiles",
+   "source-layer": "landcover",
+   "filter": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "grass"
+    ],
+    true,
+    false
+   ],
+   "paint": {
+    "fill-opacity": 1,
+    "fill-color": "#E2EFE3"
+   },
+   "metadata": {
+    "movera:group": "Land & nature",
+    "movera:title": "Grass and meadow",
+    "movera:paint": {
+     "fill-color": "grass"
+    },
+    "movera:main": "fill-color",
+    "movera:opacity": "fill-opacity"
+   }
+  },
+  {
+   "id": "landcover_forest",
+   "type": "fill",
+   "source": "openmaptiles",
+   "source-layer": "landcover",
+   "filter": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "wood"
+    ],
+    true,
+    false
+   ],
+   "paint": {
+    "fill-opacity": 1,
+    "fill-color": "#D5E8D7"
+   },
+   "metadata": {
+    "movera:group": "Land & nature",
+    "movera:title": "Forest",
+    "movera:paint": {
+     "fill-color": "forest"
+    },
+    "movera:main": "fill-color",
+    "movera:opacity": "fill-opacity"
+   }
+  },
+  {
+   "id": "landcover_wetland",
+   "type": "fill",
+   "source": "openmaptiles",
+   "source-layer": "landcover",
+   "filter": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
      "wetland"
     ],
     true,
     false
    ],
    "paint": {
-    "fill-opacity": [
-     "interpolate",
-     [
-      "linear"
-     ],
-     [
-      "zoom"
-     ],
-     5,
-     0.4,
-     12,
-     0.8
-    ],
-    "fill-color": "#E2EFE3"
+    "fill-opacity": 1,
+    "fill-color": "#DCEBE6"
    },
    "metadata": {
+    "movera:group": "Land & nature",
+    "movera:title": "Wetland",
     "movera:paint": {
-     "fill-color": "park"
-    }
+     "fill-color": "wetland"
+    },
+    "movera:main": "fill-color",
+    "movera:opacity": "fill-opacity"
    }
   },
   {
-   "id": "landcover_ice",
+   "id": "landcover_sand",
+   "type": "fill",
+   "source": "openmaptiles",
+   "source-layer": "landcover",
+   "filter": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "sand"
+    ],
+    true,
+    false
+   ],
+   "paint": {
+    "fill-opacity": 1,
+    "fill-color": "#F1E9CF"
+   },
+   "metadata": {
+    "movera:group": "Land & nature",
+    "movera:title": "Sand and beach",
+    "movera:paint": {
+     "fill-color": "sand"
+    },
+    "movera:main": "fill-color",
+    "movera:opacity": "fill-opacity"
+   }
+  },
+  {
+   "id": "landcover_rock",
+   "type": "fill",
+   "source": "openmaptiles",
+   "source-layer": "landcover",
+   "filter": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "rock"
+    ],
+    true,
+    false
+   ],
+   "paint": {
+    "fill-opacity": 1,
+    "fill-color": "#E8E9EB"
+   },
+   "metadata": {
+    "movera:group": "Land & nature",
+    "movera:title": "Bare rock",
+    "movera:paint": {
+     "fill-color": "rock"
+    },
+    "movera:main": "fill-color",
+    "movera:opacity": "fill-opacity"
+   }
+  },
+  {
+   "id": "landcover_glacier",
    "type": "fill",
    "source": "openmaptiles",
    "source-layer": "landcover",
@@ -156,12 +298,243 @@
     false
    ],
    "paint": {
+    "fill-opacity": 1,
     "fill-color": "#FFFFFF"
    },
    "metadata": {
+    "movera:group": "Land & nature",
+    "movera:title": "Glacier and ice",
     "movera:paint": {
-     "fill-color": "ice"
-    }
+     "fill-color": "glacier"
+    },
+    "movera:main": "fill-color",
+    "movera:opacity": "fill-opacity"
+   }
+  },
+  {
+   "id": "park",
+   "type": "fill",
+   "source": "openmaptiles",
+   "source-layer": "park",
+   "paint": {
+    "fill-opacity": 1,
+    "fill-color": "#DCEEDD"
+   },
+   "metadata": {
+    "movera:group": "Land & nature",
+    "movera:title": "Parks and nature reserves",
+    "movera:paint": {
+     "fill-color": "park"
+    },
+    "movera:main": "fill-color",
+    "movera:opacity": "fill-opacity"
+   }
+  },
+  {
+   "id": "landuse_residential",
+   "type": "fill",
+   "source": "openmaptiles",
+   "source-layer": "landuse",
+   "minzoom": 8,
+   "filter": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "residential"
+    ],
+    true,
+    false
+   ],
+   "paint": {
+    "fill-opacity": 0.8,
+    "fill-color": "#EEF0F2"
+   },
+   "metadata": {
+    "movera:group": "Land & nature",
+    "movera:title": "Residential",
+    "movera:paint": {
+     "fill-color": "residential"
+    },
+    "movera:main": "fill-color",
+    "movera:opacity": "fill-opacity"
+   }
+  },
+  {
+   "id": "landuse_industrial",
+   "type": "fill",
+   "source": "openmaptiles",
+   "source-layer": "landuse",
+   "minzoom": 10,
+   "filter": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "industrial",
+     "commercial",
+     "retail",
+     "construction",
+     "railway",
+     "military"
+    ],
+    true,
+    false
+   ],
+   "paint": {
+    "fill-opacity": 1,
+    "fill-color": "#ECE9F0"
+   },
+   "metadata": {
+    "movera:group": "Land & nature",
+    "movera:title": "Industrial and commercial",
+    "movera:paint": {
+     "fill-color": "industrial"
+    },
+    "movera:main": "fill-color",
+    "movera:opacity": "fill-opacity"
+   }
+  },
+  {
+   "id": "landuse_cemetery",
+   "type": "fill",
+   "source": "openmaptiles",
+   "source-layer": "landuse",
+   "minzoom": 10,
+   "filter": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "cemetery"
+    ],
+    true,
+    false
+   ],
+   "paint": {
+    "fill-opacity": 1,
+    "fill-color": "#DDE9DE"
+   },
+   "metadata": {
+    "movera:group": "Land & nature",
+    "movera:title": "Cemetery",
+    "movera:paint": {
+     "fill-color": "cemetery"
+    },
+    "movera:main": "fill-color",
+    "movera:opacity": "fill-opacity"
+   }
+  },
+  {
+   "id": "landuse_hospital",
+   "type": "fill",
+   "source": "openmaptiles",
+   "source-layer": "landuse",
+   "minzoom": 10,
+   "filter": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "hospital"
+    ],
+    true,
+    false
+   ],
+   "paint": {
+    "fill-opacity": 1,
+    "fill-color": "#F6E4E6"
+   },
+   "metadata": {
+    "movera:group": "Land & nature",
+    "movera:title": "Hospital",
+    "movera:paint": {
+     "fill-color": "hospital"
+    },
+    "movera:main": "fill-color",
+    "movera:opacity": "fill-opacity"
+   }
+  },
+  {
+   "id": "landuse_school",
+   "type": "fill",
+   "source": "openmaptiles",
+   "source-layer": "landuse",
+   "minzoom": 10,
+   "filter": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "school",
+     "college",
+     "university",
+     "kindergarten",
+     "education",
+     "library"
+    ],
+    true,
+    false
+   ],
+   "paint": {
+    "fill-opacity": 1,
+    "fill-color": "#F3EEDD"
+   },
+   "metadata": {
+    "movera:group": "Land & nature",
+    "movera:title": "School and university",
+    "movera:paint": {
+     "fill-color": "school"
+    },
+    "movera:main": "fill-color",
+    "movera:opacity": "fill-opacity"
+   }
+  },
+  {
+   "id": "landuse_sport",
+   "type": "fill",
+   "source": "openmaptiles",
+   "source-layer": "landuse",
+   "minzoom": 11,
+   "filter": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "pitch",
+     "stadium",
+     "playground",
+     "track",
+     "theme_park",
+     "zoo"
+    ],
+    true,
+    false
+   ],
+   "paint": {
+    "fill-opacity": 1,
+    "fill-color": "#DDEFE0"
+   },
+   "metadata": {
+    "movera:group": "Land & nature",
+    "movera:title": "Sport and play",
+    "movera:paint": {
+     "fill-color": "sport"
+    },
+    "movera:main": "fill-color",
+    "movera:opacity": "fill-opacity"
    }
   },
   {
@@ -178,12 +551,17 @@
     "tunnel"
    ],
    "paint": {
+    "fill-opacity": 1,
     "fill-color": "#CFE3FA"
    },
    "metadata": {
+    "movera:group": "Water",
+    "movera:title": "Water (lakes, sea)",
     "movera:paint": {
      "fill-color": "water"
-    }
+    },
+    "movera:main": "fill-color",
+    "movera:opacity": "fill-opacity"
    }
   },
   {
@@ -200,6 +578,9 @@
     ],
     "tunnel"
    ],
+   "layout": {
+    "line-cap": "round"
+   },
    "paint": {
     "line-width": [
      "interpolate",
@@ -217,12 +598,18 @@
      18,
      6
     ],
-    "line-color": "#CFE3FA"
+    "line-opacity": 1,
+    "line-color": "#B9D6F7"
    },
    "metadata": {
+    "movera:group": "Water",
+    "movera:title": "Rivers and streams",
     "movera:paint": {
-     "line-color": "water"
-    }
+     "line-color": "waterway"
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width"
    }
   },
   {
@@ -232,22 +619,28 @@
    "source-layer": "building",
    "minzoom": 14,
    "paint": {
+    "fill-opacity": 1,
     "fill-color": "#E6E8EC",
     "fill-outline-color": "#D9DCE2"
    },
    "metadata": {
+    "movera:group": "Buildings",
+    "movera:title": "Buildings (flat)",
     "movera:paint": {
      "fill-color": "building",
      "fill-outline-color": "buildingLine"
-    }
+    },
+    "movera:main": "fill-color",
+    "movera:outline": "fill-outline-color",
+    "movera:opacity": "fill-opacity"
    }
   },
   {
-   "id": "path",
+   "id": "road_tunnel",
    "type": "line",
    "source": "openmaptiles",
    "source-layer": "transportation",
-   "minzoom": 15,
+   "minzoom": 12,
    "filter": [
     "all",
     [
@@ -263,18 +656,36 @@
      false
     ],
     [
+     "==",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
+    ],
+    [
      "match",
      [
       "get",
       "class"
      ],
      [
-      "path"
+      "service",
+      "track",
+      "minor",
+      "tertiary",
+      "secondary",
+      "primary",
+      "trunk",
+      "motorway"
      ],
      true,
      false
     ]
    ],
+   "layout": {
+    "line-join": "round"
+   },
    "paint": {
     "line-width": [
      "interpolate",
@@ -285,29 +696,38 @@
      [
       "zoom"
      ],
+     12,
+     1,
      15,
-     0.75,
+     4,
      18,
-     2
+     14
     ],
+    "line-opacity": 0.6,
     "line-dasharray": [
      2,
      1.5
     ],
-    "line-color": "#D5D9E0"
+    "line-color": "#D9DDE3"
    },
    "metadata": {
+    "movera:group": "Roads",
+    "movera:title": "Tunnels",
     "movera:paint": {
-     "line-color": "path"
-    }
+     "line-color": "tunnel"
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width",
+    "movera:road": "tunnel"
    }
   },
   {
-   "id": "rail",
+   "id": "road_service_casing",
    "type": "line",
    "source": "openmaptiles",
    "source-layer": "transportation",
-   "minzoom": 10,
+   "minzoom": 14,
    "filter": [
     "all",
     [
@@ -323,19 +743,31 @@
      false
     ],
     [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
+    ],
+    [
      "match",
      [
       "get",
       "class"
      ],
      [
-      "rail",
-      "transit"
+      "service",
+      "track"
      ],
      true,
      false
     ]
    ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
    "paint": {
     "line-width": [
      "interpolate",
@@ -346,17 +778,27 @@
      [
       "zoom"
      ],
-     10,
-     0.5,
+     14,
+     1,
      16,
-     1.5
+     3.5,
+     18,
+     10
     ],
-    "line-color": "#C9CDD4"
+    "line-opacity": 1,
+    "line-color": "#E4E7EB"
    },
    "metadata": {
+    "movera:group": "Roads",
+    "movera:title": "Service roads: outline",
     "movera:paint": {
-     "line-color": "rail"
-    }
+     "line-color": "serviceCasing"
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width",
+    "movera:road": "service",
+    "movera:part": "casing"
    }
   },
   {
@@ -380,14 +822,21 @@
      false
     ],
     [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
+    ],
+    [
      "match",
      [
       "get",
       "class"
      ],
      [
-      "minor",
-      "service"
+      "minor"
      ],
      true,
      false
@@ -407,27 +856,35 @@
      [
       "zoom"
      ],
-     13,
+     12,
      0.8,
      15,
      4.5,
      18,
      17
     ],
-    "line-color": "#D6DAE0"
+    "line-opacity": 1,
+    "line-color": "#E1E4E9"
    },
    "metadata": {
+    "movera:group": "Roads",
+    "movera:title": "Residential streets: outline",
     "movera:paint": {
-     "line-color": "roadOutline"
-    }
+     "line-color": "minorCasing"
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width",
+    "movera:road": "minor",
+    "movera:part": "casing"
    }
   },
   {
-   "id": "road_minor",
+   "id": "road_tertiary_casing",
    "type": "line",
    "source": "openmaptiles",
    "source-layer": "transportation",
-   "minzoom": 12,
+   "minzoom": 10,
    "filter": [
     "all",
     [
@@ -443,14 +900,21 @@
      false
     ],
     [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
+    ],
+    [
      "match",
      [
       "get",
       "class"
      ],
      [
-      "minor",
-      "service"
+      "tertiary"
      ],
      true,
      false
@@ -470,19 +934,29 @@
      [
       "zoom"
      ],
+     10,
+     0.8,
      13,
-     0.5,
-     15,
      3,
+     15,
+     7,
      18,
-     14
+     21
     ],
-    "line-color": "#FFFFFF"
+    "line-opacity": 1,
+    "line-color": "#D8DCE2"
    },
    "metadata": {
+    "movera:group": "Roads",
+    "movera:title": "Tertiary roads: outline",
     "movera:paint": {
-     "line-color": "minor"
-    }
+     "line-color": "tertiaryCasing"
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width",
+    "movera:road": "tertiary",
+    "movera:part": "casing"
    }
   },
   {
@@ -506,14 +980,21 @@
      false
     ],
     [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
+    ],
+    [
      "match",
      [
       "get",
       "class"
      ],
      [
-      "secondary",
-      "tertiary"
+      "secondary"
      ],
      true,
      false
@@ -542,77 +1023,20 @@
      18,
      26
     ],
-    "line-color": "#D6DAE0"
+    "line-opacity": 1,
+    "line-color": "#D3D7DE"
    },
    "metadata": {
+    "movera:group": "Roads",
+    "movera:title": "Secondary roads: outline",
     "movera:paint": {
-     "line-color": "roadOutline"
-    }
-   }
-  },
-  {
-   "id": "road_secondary",
-   "type": "line",
-   "source": "openmaptiles",
-   "source-layer": "transportation",
-   "minzoom": 8,
-   "filter": [
-    "all",
-    [
-     "match",
-     [
-      "geometry-type"
-     ],
-     [
-      "LineString",
-      "MultiLineString"
-     ],
-     true,
-     false
-    ],
-    [
-     "match",
-     [
-      "get",
-      "class"
-     ],
-     [
-      "secondary",
-      "tertiary"
-     ],
-     true,
-     false
-    ]
-   ],
-   "layout": {
-    "line-cap": "round",
-    "line-join": "round"
-   },
-   "paint": {
-    "line-width": [
-     "interpolate",
-     [
-      "exponential",
-      1.4
-     ],
-     [
-      "zoom"
-     ],
-     8,
-     0.5,
-     12,
-     2,
-     15,
-     6,
-     18,
-     22
-    ],
-    "line-color": "#FFFFFF"
-   },
-   "metadata": {
-    "movera:paint": {
-     "line-color": "secondary"
-    }
+     "line-color": "secondaryCasing"
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width",
+    "movera:road": "secondary",
+    "movera:part": "casing"
    }
   },
   {
@@ -634,6 +1058,14 @@
      ],
      true,
      false
+    ],
+    [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
     ],
     [
      "match",
@@ -671,12 +1103,764 @@
      18,
      30
     ],
-    "line-color": "#D6DAE0"
+    "line-opacity": 1,
+    "line-color": "#CDD2DA"
    },
    "metadata": {
+    "movera:group": "Roads",
+    "movera:title": "Primary roads: outline",
     "movera:paint": {
-     "line-color": "roadOutline"
-    }
+     "line-color": "primaryCasing"
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width",
+    "movera:road": "primary",
+    "movera:part": "casing"
+   }
+  },
+  {
+   "id": "road_trunk_casing",
+   "type": "line",
+   "source": "openmaptiles",
+   "source-layer": "transportation",
+   "minzoom": 5,
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "LineString",
+      "MultiLineString"
+     ],
+     true,
+     false
+    ],
+    [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
+    ],
+    [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "trunk"
+     ],
+     true,
+     false
+    ]
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.4
+     ],
+     [
+      "zoom"
+     ],
+     5,
+     0.8,
+     10,
+     3.5,
+     15,
+     11,
+     18,
+     32
+    ],
+    "line-opacity": 1,
+    "line-color": "#86B6F2"
+   },
+   "metadata": {
+    "movera:group": "Roads",
+    "movera:title": "Trunk roads: outline",
+    "movera:paint": {
+     "line-color": "trunkCasing"
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width",
+    "movera:road": "trunk",
+    "movera:part": "casing"
+   }
+  },
+  {
+   "id": "road_motorway_casing",
+   "type": "line",
+   "source": "openmaptiles",
+   "source-layer": "transportation",
+   "minzoom": 4,
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "LineString",
+      "MultiLineString"
+     ],
+     true,
+     false
+    ],
+    [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
+    ],
+    [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "motorway"
+     ],
+     true,
+     false
+    ]
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.4
+     ],
+     [
+      "zoom"
+     ],
+     4,
+     0.8,
+     10,
+     3.5,
+     15,
+     11,
+     18,
+     32
+    ],
+    "line-opacity": 1,
+    "line-color": "#6FA8F0"
+   },
+   "metadata": {
+    "movera:group": "Roads",
+    "movera:title": "Motorways: outline",
+    "movera:paint": {
+     "line-color": "motorwayCasing"
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width",
+    "movera:road": "motorway",
+    "movera:part": "casing"
+   }
+  },
+  {
+   "id": "road_bridge_outline",
+   "type": "line",
+   "source": "openmaptiles",
+   "source-layer": "transportation",
+   "minzoom": 12,
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "LineString",
+      "MultiLineString"
+     ],
+     true,
+     false
+    ],
+    [
+     "==",
+     [
+      "get",
+      "brunnel"
+     ],
+     "bridge"
+    ],
+    [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "service",
+      "track",
+      "minor",
+      "tertiary",
+      "secondary",
+      "primary",
+      "trunk",
+      "motorway"
+     ],
+     true,
+     false
+    ]
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.4
+     ],
+     [
+      "zoom"
+     ],
+     12,
+     1.2,
+     15,
+     6,
+     18,
+     24
+    ],
+    "line-opacity": 1,
+    "line-color": "#AEB5C0"
+   },
+   "metadata": {
+    "movera:group": "Roads",
+    "movera:title": "Bridges: outline",
+    "movera:paint": {
+     "line-color": "bridgeOutline"
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width",
+    "movera:road": "bridge"
+   }
+  },
+  {
+   "id": "road_path",
+   "type": "line",
+   "source": "openmaptiles",
+   "source-layer": "transportation",
+   "minzoom": 15,
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "LineString",
+      "MultiLineString"
+     ],
+     true,
+     false
+    ],
+    [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
+    ],
+    [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "path"
+     ],
+     true,
+     false
+    ],
+    [
+     "!",
+     [
+      "match",
+      [
+       "get",
+       "subclass"
+      ],
+      [
+       "cycleway"
+      ],
+      true,
+      false
+     ]
+    ]
+   ],
+   "layout": {
+    "line-join": "round"
+   },
+   "paint": {
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.4
+     ],
+     [
+      "zoom"
+     ],
+     15,
+     0.75,
+     18,
+     2.5
+    ],
+    "line-opacity": 1,
+    "line-dasharray": [
+     2,
+     1.2
+    ],
+    "line-color": "#C9CED6"
+   },
+   "metadata": {
+    "movera:group": "Roads",
+    "movera:title": "Paths and footways",
+    "movera:paint": {
+     "line-color": "path"
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width",
+    "movera:road": "path"
+   }
+  },
+  {
+   "id": "road_cycleway",
+   "type": "line",
+   "source": "openmaptiles",
+   "source-layer": "transportation",
+   "minzoom": 14,
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "LineString",
+      "MultiLineString"
+     ],
+     true,
+     false
+    ],
+    [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
+    ],
+    [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "path"
+     ],
+     true,
+     false
+    ],
+    [
+     "match",
+     [
+      "get",
+      "subclass"
+     ],
+     [
+      "cycleway"
+     ],
+     true,
+     false
+    ]
+   ],
+   "layout": {
+    "line-join": "round"
+   },
+   "paint": {
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.4
+     ],
+     [
+      "zoom"
+     ],
+     14,
+     0.75,
+     18,
+     2.5
+    ],
+    "line-opacity": 0.9,
+    "line-dasharray": [
+     3,
+     1.5
+    ],
+    "line-color": "#6FA8F0"
+   },
+   "metadata": {
+    "movera:group": "Roads",
+    "movera:title": "Cycleways",
+    "movera:paint": {
+     "line-color": "cycleway"
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width",
+    "movera:road": "cycleway"
+   }
+  },
+  {
+   "id": "road_service",
+   "type": "line",
+   "source": "openmaptiles",
+   "source-layer": "transportation",
+   "minzoom": 14,
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "LineString",
+      "MultiLineString"
+     ],
+     true,
+     false
+    ],
+    [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
+    ],
+    [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "service",
+      "track"
+     ],
+     true,
+     false
+    ]
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.4
+     ],
+     [
+      "zoom"
+     ],
+     14,
+     0.5,
+     16,
+     2.5,
+     18,
+     8
+    ],
+    "line-opacity": 1,
+    "line-color": "#FFFFFF"
+   },
+   "metadata": {
+    "movera:group": "Roads",
+    "movera:title": "Service roads",
+    "movera:paint": {
+     "line-color": "service"
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width",
+    "movera:road": "service",
+    "movera:part": "fill"
+   }
+  },
+  {
+   "id": "road_minor",
+   "type": "line",
+   "source": "openmaptiles",
+   "source-layer": "transportation",
+   "minzoom": 12,
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "LineString",
+      "MultiLineString"
+     ],
+     true,
+     false
+    ],
+    [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
+    ],
+    [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "minor"
+     ],
+     true,
+     false
+    ]
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.4
+     ],
+     [
+      "zoom"
+     ],
+     12,
+     0.5,
+     15,
+     3,
+     18,
+     14
+    ],
+    "line-opacity": 1,
+    "line-color": "#FFFFFF"
+   },
+   "metadata": {
+    "movera:group": "Roads",
+    "movera:title": "Residential streets",
+    "movera:paint": {
+     "line-color": "minor"
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width",
+    "movera:road": "minor",
+    "movera:part": "fill"
+   }
+  },
+  {
+   "id": "road_tertiary",
+   "type": "line",
+   "source": "openmaptiles",
+   "source-layer": "transportation",
+   "minzoom": 10,
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "LineString",
+      "MultiLineString"
+     ],
+     true,
+     false
+    ],
+    [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
+    ],
+    [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "tertiary"
+     ],
+     true,
+     false
+    ]
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.4
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     0.5,
+     13,
+     2,
+     15,
+     5,
+     18,
+     18
+    ],
+    "line-opacity": 1,
+    "line-color": "#FFFFFF"
+   },
+   "metadata": {
+    "movera:group": "Roads",
+    "movera:title": "Tertiary roads",
+    "movera:paint": {
+     "line-color": "tertiary"
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width",
+    "movera:road": "tertiary",
+    "movera:part": "fill"
+   }
+  },
+  {
+   "id": "road_secondary",
+   "type": "line",
+   "source": "openmaptiles",
+   "source-layer": "transportation",
+   "minzoom": 8,
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "LineString",
+      "MultiLineString"
+     ],
+     true,
+     false
+    ],
+    [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
+    ],
+    [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "secondary"
+     ],
+     true,
+     false
+    ]
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.4
+     ],
+     [
+      "zoom"
+     ],
+     8,
+     0.5,
+     12,
+     2,
+     15,
+     6,
+     18,
+     22
+    ],
+    "line-opacity": 1,
+    "line-color": "#FFFFFF"
+   },
+   "metadata": {
+    "movera:group": "Roads",
+    "movera:title": "Secondary roads",
+    "movera:paint": {
+     "line-color": "secondary"
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width",
+    "movera:road": "secondary",
+    "movera:part": "fill"
    }
   },
   {
@@ -698,6 +1882,14 @@
      ],
      true,
      false
+    ],
+    [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
     ],
     [
      "match",
@@ -735,20 +1927,28 @@
      18,
      26
     ],
+    "line-opacity": 1,
     "line-color": "#FFFFFF"
    },
    "metadata": {
+    "movera:group": "Roads",
+    "movera:title": "Primary roads",
     "movera:paint": {
      "line-color": "primary"
-    }
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width",
+    "movera:road": "primary",
+    "movera:part": "fill"
    }
   },
   {
-   "id": "road_motorway_casing",
+   "id": "road_trunk",
    "type": "line",
    "source": "openmaptiles",
    "source-layer": "transportation",
-   "minzoom": 4,
+   "minzoom": 5,
    "filter": [
     "all",
     [
@@ -764,13 +1964,20 @@
      false
     ],
     [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
+    ],
+    [
      "match",
      [
       "get",
       "class"
      ],
      [
-      "motorway",
       "trunk"
      ],
      true,
@@ -791,21 +1998,29 @@
      [
       "zoom"
      ],
-     4,
-     0.8,
+     5,
+     0.5,
      10,
-     3.5,
+     2.5,
      15,
-     11,
+     9,
      18,
-     32
+     28
     ],
-    "line-color": "#6FA8F0"
+    "line-opacity": 1,
+    "line-color": "#B5D4FF"
    },
    "metadata": {
+    "movera:group": "Roads",
+    "movera:title": "Trunk roads",
     "movera:paint": {
-     "line-color": "motorwayCasing"
-    }
+     "line-color": "trunk"
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width",
+    "movera:road": "trunk",
+    "movera:part": "fill"
    }
   },
   {
@@ -829,14 +2044,21 @@
      false
     ],
     [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
+    ],
+    [
      "match",
      [
       "get",
       "class"
      ],
      [
-      "motorway",
-      "trunk"
+      "motorway"
      ],
      true,
      false
@@ -865,12 +2087,308 @@
      18,
      28
     ],
+    "line-opacity": 1,
     "line-color": "#9CC7FF"
    },
    "metadata": {
+    "movera:group": "Roads",
+    "movera:title": "Motorways",
     "movera:paint": {
      "line-color": "motorway"
-    }
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width",
+    "movera:road": "motorway",
+    "movera:part": "fill"
+   }
+  },
+  {
+   "id": "road_oneway",
+   "type": "symbol",
+   "source": "openmaptiles",
+   "source-layer": "transportation",
+   "minzoom": 16,
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "LineString",
+      "MultiLineString"
+     ],
+     true,
+     false
+    ],
+    [
+     "match",
+     [
+      "get",
+      "oneway"
+     ],
+     [
+      1,
+      -1
+     ],
+     true,
+     false
+    ],
+    [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "minor",
+      "service",
+      "tertiary",
+      "secondary",
+      "primary"
+     ],
+     true,
+     false
+    ]
+   ],
+   "layout": {
+    "symbol-placement": "line",
+    "symbol-spacing": 120,
+    "icon-image": "movera-oneway",
+    "icon-size": 0.6,
+    "icon-rotate": [
+     "match",
+     [
+      "get",
+      "oneway"
+     ],
+     -1,
+     180,
+     0
+    ],
+    "icon-rotation-alignment": "map",
+    "icon-allow-overlap": true
+   },
+   "paint": {
+    "icon-opacity": 0.9,
+    "icon-color": "#8A919C"
+   },
+   "metadata": {
+    "movera:group": "Shields & icons",
+    "movera:title": "One-way arrows",
+    "movera:paint": {
+     "icon-color": "oneway"
+    },
+    "movera:main": "icon-color",
+    "movera:opacity": "icon-opacity",
+    "movera:size": "icon-size"
+   }
+  },
+  {
+   "id": "rail",
+   "type": "line",
+   "source": "openmaptiles",
+   "source-layer": "transportation",
+   "minzoom": 10,
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "LineString",
+      "MultiLineString"
+     ],
+     true,
+     false
+    ],
+    [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
+    ],
+    [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "rail"
+     ],
+     true,
+     false
+    ]
+   ],
+   "paint": {
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.4
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     0.5,
+     16,
+     1.6
+    ],
+    "line-opacity": 1,
+    "line-color": "#C2C7CF"
+   },
+   "metadata": {
+    "movera:group": "Rail & transit",
+    "movera:title": "Railways",
+    "movera:paint": {
+     "line-color": "rail"
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width"
+   }
+  },
+  {
+   "id": "transit",
+   "type": "line",
+   "source": "openmaptiles",
+   "source-layer": "transportation",
+   "minzoom": 12,
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "LineString",
+      "MultiLineString"
+     ],
+     true,
+     false
+    ],
+    [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
+    ],
+    [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "transit"
+     ],
+     true,
+     false
+    ]
+   ],
+   "paint": {
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.4
+     ],
+     [
+      "zoom"
+     ],
+     12,
+     0.5,
+     16,
+     1.6
+    ],
+    "line-opacity": 0.9,
+    "line-color": "#A9B9D6"
+   },
+   "metadata": {
+    "movera:group": "Rail & transit",
+    "movera:title": "Metro and tram (above ground)",
+    "movera:paint": {
+     "line-color": "transit"
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width"
+   }
+  },
+  {
+   "id": "ferry",
+   "type": "line",
+   "source": "openmaptiles",
+   "source-layer": "transportation",
+   "minzoom": 8,
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "LineString",
+      "MultiLineString"
+     ],
+     true,
+     false
+    ],
+    [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "ferry"
+     ],
+     true,
+     false
+    ]
+   ],
+   "paint": {
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     8,
+     0.6,
+     14,
+     1.5
+    ],
+    "line-opacity": 0.8,
+    "line-dasharray": [
+     3,
+     2
+    ],
+    "line-color": "#7FA9DE"
+   },
+   "metadata": {
+    "movera:group": "Rail & transit",
+    "movera:title": "Ferry routes",
+    "movera:paint": {
+     "line-color": "ferry"
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width"
    }
   },
   {
@@ -899,13 +2417,74 @@
      ],
      0
     ],
-    "fill-extrusion-opacity": 0.8,
+    "fill-extrusion-opacity": 0.85,
     "fill-extrusion-color": "#E6E8EC"
    },
    "metadata": {
+    "movera:group": "Buildings",
+    "movera:title": "Buildings (3D)",
     "movera:paint": {
      "fill-extrusion-color": "building"
-    }
+    },
+    "movera:main": "fill-extrusion-color",
+    "movera:opacity": "fill-extrusion-opacity"
+   }
+  },
+  {
+   "id": "boundary_region",
+   "type": "line",
+   "source": "openmaptiles",
+   "source-layer": "boundary",
+   "minzoom": 4,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "admin_level"
+     ],
+     4
+    ],
+    [
+     "!=",
+     [
+      "get",
+      "maritime"
+     ],
+     1
+    ]
+   ],
+   "paint": {
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     4,
+     0.4,
+     10,
+     1
+    ],
+    "line-opacity": 0.8,
+    "line-dasharray": [
+     2,
+     2
+    ],
+    "line-color": "#C6CAD1"
+   },
+   "metadata": {
+    "movera:group": "Borders",
+    "movera:title": "Regions and counties",
+    "movera:paint": {
+     "line-color": "boundaryRegion"
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width"
    }
   },
   {
@@ -948,6 +2527,7 @@
      12,
      2
     ],
+    "line-opacity": 1,
     "line-dasharray": [
      3,
      2
@@ -955,9 +2535,80 @@
     "line-color": "#A9AFB9"
    },
    "metadata": {
+    "movera:group": "Borders",
+    "movera:title": "Country borders",
     "movera:paint": {
      "line-color": "boundary"
-    }
+    },
+    "movera:main": "line-color",
+    "movera:opacity": "line-opacity",
+    "movera:size": "line-width"
+   }
+  },
+  {
+   "id": "waterway_label",
+   "type": "symbol",
+   "source": "openmaptiles",
+   "source-layer": "waterway",
+   "minzoom": 12,
+   "filter": [
+    "match",
+    [
+     "geometry-type"
+    ],
+    [
+     "LineString",
+     "MultiLineString"
+    ],
+    true,
+    false
+   ],
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "name:en"
+     ],
+     [
+      "get",
+      "name:latin"
+     ],
+     [
+      "get",
+      "name"
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Italic"
+    ],
+    "text-size": 12,
+    "text-max-width": 8,
+    "text-padding": 2,
+    "text-letter-spacing": 0,
+    "symbol-placement": "line",
+    "text-rotation-alignment": "map"
+   },
+   "paint": {
+    "text-halo-width": 1.4,
+    "text-opacity": 1,
+    "text-color": "#3C7BC4",
+    "text-halo-color": "#FFFFFF"
+   },
+   "metadata": {
+    "movera:group": "Labels",
+    "movera:title": "River names",
+    "movera:paint": {
+     "text-color": "labelWater",
+     "text-halo-color": "halo"
+    },
+    "movera:main": "text-color",
+    "movera:outline": "text-halo-color",
+    "movera:opacity": "text-opacity",
+    "movera:size": "text-size",
+    "movera:label": true,
+    "movera:font": "italic",
+    "movera:kind": "water"
    }
   },
   {
@@ -998,20 +2649,98 @@
      14,
      13
     ],
-    "text-max-width": 8
+    "text-max-width": 8,
+    "text-padding": 2,
+    "text-letter-spacing": 0
    },
    "paint": {
     "text-halo-width": 1.4,
+    "text-opacity": 1,
     "text-color": "#3C7BC4",
     "text-halo-color": "#FFFFFF"
    },
    "metadata": {
+    "movera:group": "Labels",
+    "movera:title": "Lake and sea names",
     "movera:paint": {
-     "text-color": "waterLabel",
+     "text-color": "labelWater",
      "text-halo-color": "halo"
     },
+    "movera:main": "text-color",
+    "movera:outline": "text-halo-color",
+    "movera:opacity": "text-opacity",
+    "movera:size": "text-size",
     "movera:label": true,
-    "movera:font": "italic"
+    "movera:font": "italic",
+    "movera:kind": "water"
+   }
+  },
+  {
+   "id": "park_label",
+   "type": "symbol",
+   "source": "openmaptiles",
+   "source-layer": "park",
+   "minzoom": 12,
+   "filter": [
+    "has",
+    "name"
+   ],
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "name:en"
+     ],
+     [
+      "get",
+      "name:latin"
+     ],
+     [
+      "get",
+      "name"
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     12,
+     10,
+     16,
+     13
+    ],
+    "text-max-width": 8,
+    "text-padding": 2,
+    "text-letter-spacing": 0
+   },
+   "paint": {
+    "text-halo-width": 1.4,
+    "text-opacity": 1,
+    "text-color": "#3E8E57",
+    "text-halo-color": "#FFFFFF"
+   },
+   "metadata": {
+    "movera:group": "Labels",
+    "movera:title": "Park names",
+    "movera:paint": {
+     "text-color": "labelPark",
+     "text-halo-color": "halo"
+    },
+    "movera:main": "text-color",
+    "movera:outline": "text-halo-color",
+    "movera:opacity": "text-opacity",
+    "movera:size": "text-size",
+    "movera:label": true,
+    "movera:font": "regular",
+    "movera:kind": "park"
    }
   },
   {
@@ -1054,21 +2783,31 @@
     ],
     "text-size": 11,
     "text-max-width": 8,
+    "text-padding": 2,
+    "text-letter-spacing": 0,
     "symbol-placement": "line",
     "text-rotation-alignment": "map"
    },
    "paint": {
     "text-halo-width": 1.4,
+    "text-opacity": 1,
     "text-color": "#4A505A",
     "text-halo-color": "#FFFFFF"
    },
    "metadata": {
+    "movera:group": "Labels",
+    "movera:title": "Street names (small streets)",
     "movera:paint": {
-     "text-color": "roadLabel",
+     "text-color": "labelStreet",
      "text-halo-color": "halo"
     },
+    "movera:main": "text-color",
+    "movera:outline": "text-halo-color",
+    "movera:opacity": "text-opacity",
+    "movera:size": "text-size",
     "movera:label": true,
-    "movera:font": "regular"
+    "movera:font": "regular",
+    "movera:kind": "street"
    }
   },
   {
@@ -1126,32 +2865,73 @@
      13
     ],
     "text-max-width": 8,
+    "text-padding": 2,
+    "text-letter-spacing": 0,
     "symbol-placement": "line",
     "text-rotation-alignment": "map"
    },
    "paint": {
     "text-halo-width": 1.4,
+    "text-opacity": 1,
     "text-color": "#4A505A",
     "text-halo-color": "#FFFFFF"
    },
    "metadata": {
+    "movera:group": "Labels",
+    "movera:title": "Street names (main roads)",
     "movera:paint": {
-     "text-color": "roadLabel",
+     "text-color": "labelStreet",
      "text-halo-color": "halo"
     },
+    "movera:main": "text-color",
+    "movera:outline": "text-halo-color",
+    "movera:opacity": "text-opacity",
+    "movera:size": "text-size",
     "movera:label": true,
-    "movera:font": "regular"
+    "movera:font": "regular",
+    "movera:kind": "street"
    }
   },
   {
-   "id": "park_label",
+   "id": "poi_food",
    "type": "symbol",
    "source": "openmaptiles",
-   "source-layer": "park",
-   "minzoom": 12,
+   "source-layer": "poi",
+   "minzoom": 16,
    "filter": [
-    "has",
-    "name"
+    "all",
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "Point",
+      "MultiPoint"
+     ],
+     true,
+     false
+    ],
+    [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "restaurant",
+      "cafe",
+      "fast_food",
+      "bar",
+      "pub",
+      "ice_cream",
+      "bakery",
+      "beer",
+      "biergarten"
+     ],
+     true,
+     false
+    ]
    ],
    "layout": {
     "text-field": [
@@ -1172,33 +2952,545 @@
     "text-font": [
      "Noto Sans Regular"
     ],
-    "text-size": [
-     "interpolate",
-     [
-      "linear"
-     ],
-     [
-      "zoom"
-     ],
-     12,
-     10,
-     16,
-     13
+    "text-size": 11,
+    "text-max-width": 7,
+    "text-padding": 2,
+    "text-letter-spacing": 0,
+    "icon-image": "movera-poi",
+    "icon-size": 0.55,
+    "text-anchor": "left",
+    "text-offset": [
+     0.7,
+     0
     ],
-    "text-max-width": 8
+    "text-optional": true
    },
    "paint": {
     "text-halo-width": 1.4,
-    "text-color": "#3E8E57",
-    "text-halo-color": "#FFFFFF"
+    "text-opacity": 1,
+    "icon-halo-width": 1.2,
+    "text-color": "#4A505A",
+    "text-halo-color": "#FFFFFF",
+    "icon-color": "#E8772E",
+    "icon-halo-color": "#FFFFFF"
    },
    "metadata": {
+    "movera:group": "Shields & icons",
+    "movera:title": "Places: food and drink",
     "movera:paint": {
-     "text-color": "parkLabel",
-     "text-halo-color": "halo"
+     "text-color": "labelPoi",
+     "text-halo-color": "halo",
+     "icon-color": "poiFood",
+     "icon-halo-color": "halo"
     },
+    "movera:main": "text-color",
+    "movera:outline": "text-halo-color",
+    "movera:opacity": "text-opacity",
+    "movera:size": "text-size",
     "movera:label": true,
-    "movera:font": "regular"
+    "movera:font": "regular",
+    "movera:kind": "poi",
+    "movera:poi": "food"
+   }
+  },
+  {
+   "id": "poi_shops",
+   "type": "symbol",
+   "source": "openmaptiles",
+   "source-layer": "poi",
+   "minzoom": 16,
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "Point",
+      "MultiPoint"
+     ],
+     true,
+     false
+    ],
+    [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "shop",
+      "grocery",
+      "clothing_store",
+      "alcohol_shop",
+      "butcher",
+      "bicycle",
+      "car",
+      "hairdresser",
+      "laundry"
+     ],
+     true,
+     false
+    ]
+   ],
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "name:en"
+     ],
+     [
+      "get",
+      "name:latin"
+     ],
+     [
+      "get",
+      "name"
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-size": 11,
+    "text-max-width": 7,
+    "text-padding": 2,
+    "text-letter-spacing": 0,
+    "icon-image": "movera-poi",
+    "icon-size": 0.55,
+    "text-anchor": "left",
+    "text-offset": [
+     0.7,
+     0
+    ],
+    "text-optional": true
+   },
+   "paint": {
+    "text-halo-width": 1.4,
+    "text-opacity": 1,
+    "icon-halo-width": 1.2,
+    "text-color": "#4A505A",
+    "text-halo-color": "#FFFFFF",
+    "icon-color": "#8E5BD0",
+    "icon-halo-color": "#FFFFFF"
+   },
+   "metadata": {
+    "movera:group": "Shields & icons",
+    "movera:title": "Places: shops",
+    "movera:paint": {
+     "text-color": "labelPoi",
+     "text-halo-color": "halo",
+     "icon-color": "poiShop",
+     "icon-halo-color": "halo"
+    },
+    "movera:main": "text-color",
+    "movera:outline": "text-halo-color",
+    "movera:opacity": "text-opacity",
+    "movera:size": "text-size",
+    "movera:label": true,
+    "movera:font": "regular",
+    "movera:kind": "poi",
+    "movera:poi": "shops"
+   }
+  },
+  {
+   "id": "poi_transport",
+   "type": "symbol",
+   "source": "openmaptiles",
+   "source-layer": "poi",
+   "minzoom": 15,
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "Point",
+      "MultiPoint"
+     ],
+     true,
+     false
+    ],
+    [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "railway",
+      "bus",
+      "ferry_terminal",
+      "harbor",
+      "airport",
+      "aerialway",
+      "parking",
+      "fuel",
+      "bicycle_rental",
+      "charging_station"
+     ],
+     true,
+     false
+    ]
+   ],
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "name:en"
+     ],
+     [
+      "get",
+      "name:latin"
+     ],
+     [
+      "get",
+      "name"
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-size": 11,
+    "text-max-width": 7,
+    "text-padding": 2,
+    "text-letter-spacing": 0,
+    "icon-image": "movera-poi",
+    "icon-size": 0.55,
+    "text-anchor": "left",
+    "text-offset": [
+     0.7,
+     0
+    ],
+    "text-optional": true
+   },
+   "paint": {
+    "text-halo-width": 1.4,
+    "text-opacity": 1,
+    "icon-halo-width": 1.2,
+    "text-color": "#4A505A",
+    "text-halo-color": "#FFFFFF",
+    "icon-color": "#007AFF",
+    "icon-halo-color": "#FFFFFF"
+   },
+   "metadata": {
+    "movera:group": "Shields & icons",
+    "movera:title": "Places: transport",
+    "movera:paint": {
+     "text-color": "labelPoi",
+     "text-halo-color": "halo",
+     "icon-color": "poiTransport",
+     "icon-halo-color": "halo"
+    },
+    "movera:main": "text-color",
+    "movera:outline": "text-halo-color",
+    "movera:opacity": "text-opacity",
+    "movera:size": "text-size",
+    "movera:label": true,
+    "movera:font": "regular",
+    "movera:kind": "poi",
+    "movera:poi": "transport"
+   }
+  },
+  {
+   "id": "poi_health",
+   "type": "symbol",
+   "source": "openmaptiles",
+   "source-layer": "poi",
+   "minzoom": 15,
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "Point",
+      "MultiPoint"
+     ],
+     true,
+     false
+    ],
+    [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "hospital",
+      "pharmacy",
+      "doctors",
+      "dentist",
+      "veterinary"
+     ],
+     true,
+     false
+    ]
+   ],
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "name:en"
+     ],
+     [
+      "get",
+      "name:latin"
+     ],
+     [
+      "get",
+      "name"
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-size": 11,
+    "text-max-width": 7,
+    "text-padding": 2,
+    "text-letter-spacing": 0,
+    "icon-image": "movera-poi",
+    "icon-size": 0.55,
+    "text-anchor": "left",
+    "text-offset": [
+     0.7,
+     0
+    ],
+    "text-optional": true
+   },
+   "paint": {
+    "text-halo-width": 1.4,
+    "text-opacity": 1,
+    "icon-halo-width": 1.2,
+    "text-color": "#4A505A",
+    "text-halo-color": "#FFFFFF",
+    "icon-color": "#E0444E",
+    "icon-halo-color": "#FFFFFF"
+   },
+   "metadata": {
+    "movera:group": "Shields & icons",
+    "movera:title": "Places: health",
+    "movera:paint": {
+     "text-color": "labelPoi",
+     "text-halo-color": "halo",
+     "icon-color": "poiHealth",
+     "icon-halo-color": "halo"
+    },
+    "movera:main": "text-color",
+    "movera:outline": "text-halo-color",
+    "movera:opacity": "text-opacity",
+    "movera:size": "text-size",
+    "movera:label": true,
+    "movera:font": "regular",
+    "movera:kind": "poi",
+    "movera:poi": "health"
+   }
+  },
+  {
+   "id": "poi_education",
+   "type": "symbol",
+   "source": "openmaptiles",
+   "source-layer": "poi",
+   "minzoom": 16,
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "Point",
+      "MultiPoint"
+     ],
+     true,
+     false
+    ],
+    [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "school",
+      "college",
+      "university",
+      "library",
+      "kindergarten"
+     ],
+     true,
+     false
+    ]
+   ],
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "name:en"
+     ],
+     [
+      "get",
+      "name:latin"
+     ],
+     [
+      "get",
+      "name"
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-size": 11,
+    "text-max-width": 7,
+    "text-padding": 2,
+    "text-letter-spacing": 0,
+    "icon-image": "movera-poi",
+    "icon-size": 0.55,
+    "text-anchor": "left",
+    "text-offset": [
+     0.7,
+     0
+    ],
+    "text-optional": true
+   },
+   "paint": {
+    "text-halo-width": 1.4,
+    "text-opacity": 1,
+    "icon-halo-width": 1.2,
+    "text-color": "#4A505A",
+    "text-halo-color": "#FFFFFF",
+    "icon-color": "#B7862B",
+    "icon-halo-color": "#FFFFFF"
+   },
+   "metadata": {
+    "movera:group": "Shields & icons",
+    "movera:title": "Places: education",
+    "movera:paint": {
+     "text-color": "labelPoi",
+     "text-halo-color": "halo",
+     "icon-color": "poiEducation",
+     "icon-halo-color": "halo"
+    },
+    "movera:main": "text-color",
+    "movera:outline": "text-halo-color",
+    "movera:opacity": "text-opacity",
+    "movera:size": "text-size",
+    "movera:label": true,
+    "movera:font": "regular",
+    "movera:kind": "poi",
+    "movera:poi": "education"
+   }
+  },
+  {
+   "id": "poi_tourism",
+   "type": "symbol",
+   "source": "openmaptiles",
+   "source-layer": "poi",
+   "minzoom": 15,
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "Point",
+      "MultiPoint"
+     ],
+     true,
+     false
+    ],
+    [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "attraction",
+      "museum",
+      "castle",
+      "monument",
+      "art_gallery",
+      "theatre",
+      "cinema",
+      "zoo",
+      "theme_park",
+      "information",
+      "viewpoint"
+     ],
+     true,
+     false
+    ]
+   ],
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "name:en"
+     ],
+     [
+      "get",
+      "name:latin"
+     ],
+     [
+      "get",
+      "name"
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-size": 11,
+    "text-max-width": 7,
+    "text-padding": 2,
+    "text-letter-spacing": 0,
+    "icon-image": "movera-poi",
+    "icon-size": 0.55,
+    "text-anchor": "left",
+    "text-offset": [
+     0.7,
+     0
+    ],
+    "text-optional": true
+   },
+   "paint": {
+    "text-halo-width": 1.4,
+    "text-opacity": 1,
+    "icon-halo-width": 1.2,
+    "text-color": "#4A505A",
+    "text-halo-color": "#FFFFFF",
+    "icon-color": "#2E9E6B",
+    "icon-halo-color": "#FFFFFF"
+   },
+   "metadata": {
+    "movera:group": "Shields & icons",
+    "movera:title": "Places: tourism and culture",
+    "movera:paint": {
+     "text-color": "labelPoi",
+     "text-halo-color": "halo",
+     "icon-color": "poiTourism",
+     "icon-halo-color": "halo"
+    },
+    "movera:main": "text-color",
+    "movera:outline": "text-halo-color",
+    "movera:opacity": "text-opacity",
+    "movera:size": "text-size",
+    "movera:label": true,
+    "movera:font": "regular",
+    "movera:kind": "poi",
+    "movera:poi": "tourism"
    }
   },
   {
@@ -1314,6 +3606,8 @@
      11
     ],
     "text-max-width": 8,
+    "text-padding": 2,
+    "text-letter-spacing": 0,
     "symbol-placement": "line",
     "symbol-spacing": 400,
     "icon-image": "movera-shield",
@@ -1329,73 +3623,30 @@
    },
    "paint": {
     "text-halo-width": 1.4,
+    "text-opacity": 1,
+    "icon-halo-width": 1.2,
     "text-color": "#FFFFFF",
-    "icon-color": "#007AFF"
+    "text-halo-color": "#FFFFFF",
+    "icon-color": "#007AFF",
+    "icon-halo-color": "#FFFFFF"
    },
    "metadata": {
+    "movera:group": "Shields & icons",
+    "movera:title": "E-road shields",
     "movera:paint": {
      "text-color": "shieldText",
-     "icon-color": "shield"
+     "text-halo-color": "halo",
+     "icon-color": "shield",
+     "icon-halo-color": "halo"
     },
+    "movera:main": "text-color",
+    "movera:outline": "text-halo-color",
+    "movera:opacity": "text-opacity",
+    "movera:size": "text-size",
     "movera:label": true,
     "movera:font": "bold",
+    "movera:kind": "shield",
     "movera:keepText": true
-   }
-  },
-  {
-   "id": "poi_transit",
-   "type": "symbol",
-   "source": "openmaptiles",
-   "source-layer": "poi",
-   "minzoom": 15,
-   "filter": [
-    "match",
-    [
-     "get",
-     "class"
-    ],
-    [
-     "railway",
-     "airport"
-    ],
-    true,
-    false
-   ],
-   "layout": {
-    "text-field": [
-     "coalesce",
-     [
-      "get",
-      "name:en"
-     ],
-     [
-      "get",
-      "name:latin"
-     ],
-     [
-      "get",
-      "name"
-     ]
-    ],
-    "text-font": [
-     "Noto Sans Regular"
-    ],
-    "text-size": 11,
-    "text-max-width": 8,
-    "text-anchor": "top"
-   },
-   "paint": {
-    "text-halo-width": 1.4,
-    "text-color": "#007AFF",
-    "text-halo-color": "#FFFFFF"
-   },
-   "metadata": {
-    "movera:paint": {
-     "text-color": "accent",
-     "text-halo-color": "halo"
-    },
-    "movera:label": true,
-    "movera:font": "regular"
    }
   },
   {
@@ -1451,20 +3702,31 @@
      15,
      13
     ],
-    "text-max-width": 8
+    "text-max-width": 8,
+    "text-padding": 2,
+    "text-letter-spacing": 0
    },
    "paint": {
     "text-halo-width": 1.4,
+    "text-opacity": 1,
     "text-color": "#6B717C",
     "text-halo-color": "#FFFFFF"
    },
    "metadata": {
+    "movera:group": "Labels",
+    "movera:title": "Suburbs and neighbourhoods",
     "movera:paint": {
-     "text-color": "labelSoft",
+     "text-color": "labelSuburb",
      "text-halo-color": "halo"
     },
+    "movera:main": "text-color",
+    "movera:outline": "text-halo-color",
+    "movera:opacity": "text-opacity",
+    "movera:size": "text-size",
     "movera:label": true,
-    "movera:font": "regular"
+    "movera:font": "regular",
+    "movera:kind": "suburb",
+    "movera:area": true
    }
   },
   {
@@ -1481,7 +3743,8 @@
     ],
     [
      "village",
-     "hamlet"
+     "hamlet",
+     "isolated_dwelling"
     ],
     true,
     false
@@ -1518,20 +3781,30 @@
      14,
      13
     ],
-    "text-max-width": 8
+    "text-max-width": 8,
+    "text-padding": 2,
+    "text-letter-spacing": 0
    },
    "paint": {
     "text-halo-width": 1.4,
-    "text-color": "#2B2F36",
+    "text-opacity": 1,
+    "text-color": "#3C414A",
     "text-halo-color": "#FFFFFF"
    },
    "metadata": {
+    "movera:group": "Labels",
+    "movera:title": "Villages",
     "movera:paint": {
-     "text-color": "label",
+     "text-color": "labelVillage",
      "text-halo-color": "halo"
     },
+    "movera:main": "text-color",
+    "movera:outline": "text-halo-color",
+    "movera:opacity": "text-opacity",
+    "movera:size": "text-size",
     "movera:label": true,
-    "movera:font": "regular"
+    "movera:font": "regular",
+    "movera:kind": "village"
    }
   },
   {
@@ -1584,20 +3857,30 @@
      14,
      15
     ],
-    "text-max-width": 8
+    "text-max-width": 8,
+    "text-padding": 2,
+    "text-letter-spacing": 0
    },
    "paint": {
     "text-halo-width": 1.4,
+    "text-opacity": 1,
     "text-color": "#2B2F36",
     "text-halo-color": "#FFFFFF"
    },
    "metadata": {
+    "movera:group": "Labels",
+    "movera:title": "Towns",
     "movera:paint": {
-     "text-color": "label",
+     "text-color": "labelTown",
      "text-halo-color": "halo"
     },
+    "movera:main": "text-color",
+    "movera:outline": "text-halo-color",
+    "movera:opacity": "text-opacity",
+    "movera:size": "text-size",
     "movera:label": true,
-    "movera:font": "regular"
+    "movera:font": "regular",
+    "movera:kind": "town"
    }
   },
   {
@@ -1651,20 +3934,30 @@
      12,
      18
     ],
-    "text-max-width": 8
+    "text-max-width": 8,
+    "text-padding": 2,
+    "text-letter-spacing": 0
    },
    "paint": {
     "text-halo-width": 1.4,
+    "text-opacity": 1,
     "text-color": "#2B2F36",
     "text-halo-color": "#FFFFFF"
    },
    "metadata": {
+    "movera:group": "Labels",
+    "movera:title": "Cities",
     "movera:paint": {
-     "text-color": "label",
+     "text-color": "labelCity",
      "text-halo-color": "halo"
     },
+    "movera:main": "text-color",
+    "movera:outline": "text-halo-color",
+    "movera:opacity": "text-opacity",
+    "movera:size": "text-size",
     "movera:label": true,
-    "movera:font": "bold"
+    "movera:font": "bold",
+    "movera:kind": "city"
    }
   },
   {
@@ -1718,21 +4011,31 @@
      15
     ],
     "text-max-width": 8,
-    "text-transform": "uppercase",
-    "text-letter-spacing": 0.08
+    "text-padding": 2,
+    "text-letter-spacing": 0.08,
+    "text-transform": "uppercase"
    },
    "paint": {
     "text-halo-width": 1.4,
+    "text-opacity": 1,
     "text-color": "#6B717C",
     "text-halo-color": "#FFFFFF"
    },
    "metadata": {
+    "movera:group": "Labels",
+    "movera:title": "Countries",
     "movera:paint": {
-     "text-color": "labelSoft",
+     "text-color": "labelCountry",
      "text-halo-color": "halo"
     },
+    "movera:main": "text-color",
+    "movera:outline": "text-halo-color",
+    "movera:opacity": "text-opacity",
+    "movera:size": "text-size",
     "movera:label": true,
-    "movera:font": "bold"
+    "movera:font": "bold",
+    "movera:kind": "country",
+    "movera:area": true
    }
   }
  ]

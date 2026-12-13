@@ -1,0 +1,769 @@
+// MAP-STYLE step 1: the live map and its style editor (design only).
+//
+// The style (movera-style.json) names, per layer, its group, title, palette
+// keys and which properties are its colour, outline, opacity and size
+// (metadata movera:*). Everything the editor changes is a "settings"
+// object that lives in the link (#z=..., deflate + base64url), never in the
+// browser's storage:
+//   p      preset (A-D, or E/F when saved)
+//   g      global settings (fonts, sizes, night mode, 3D, ...)
+//   P      palette edits {paletteKey: colour}  (the section shortcuts)
+//   L      per-layer edits {layerId: {v, c, o, op, s, mn, mx, w}} (All layers;
+//          wins over the palette)
+//   saved  {E, F}: designs saved as presets, carried in the same link
+/* global maplibregl */
+(() => {
+'use strict';
+
+// ---------- Presets ----------
+// Core colours per preset; derive() fills every other palette key. B is the
+// style file's own palette.
+const PRESETS = {
+  // A: light and clean (Uber-like): greys, white roads, quiet water.
+  A: { bg: "#F6F6F6", water: "#D4DADF", waterLabel: "#6E7A85", park: "#E6EBE4",
+       landuse: "#F0F0F0", ice: "#FFFFFF", building: "#E9E9E9", buildingLine: "#DEDEDE",
+       motorway: "#FFFFFF", motorwayCasing: "#C9C9C9", primary: "#FFFFFF", secondary: "#FFFFFF",
+       minor: "#FFFFFF", roadOutline: "#D9D9D9", path: "#DADADA", rail: "#CFCFCF",
+       boundary: "#B5B5B5", label: "#2E2E2E", labelSoft: "#757575", halo: "#FFFFFF",
+       roadLabel: "#555555", accent: "#3C3C3C", parkLabel: "#5E7D63",
+       shield: "#6B6B6B", shieldText: "#FFFFFF" },
+  B: null,
+  // C: dark.
+  C: { bg: "#16181C", water: "#0E2236", waterLabel: "#6FA3D9", park: "#1B2620",
+       landuse: "#1B1D22", ice: "#2A2D33", building: "#23262C", buildingLine: "#2C3037",
+       motorway: "#2F5D99", motorwayCasing: "#1E3F6B", primary: "#3A3F48", secondary: "#33373F",
+       minor: "#2E3239", roadOutline: "#202328", path: "#3A3F48", rail: "#3A3F48",
+       boundary: "#5A616C", label: "#E6E8EB", labelSoft: "#9BA2AD", halo: "#16181C",
+       roadLabel: "#B9BEC6", accent: "#4DA3FF", parkLabel: "#7FBF8E",
+       shield: "#2F5D99", shieldText: "#FFFFFF", dark: true },
+  // D: friendly (owner's reference screenshots; our own colours).
+  D: { bg: "#F6F7F7", water: "#9ADCF8", waterLabel: "#1E6FD0", park: "#BFEBC8",
+       landuse: "#F1F3F3", ice: "#FFFFFF", building: "#E4E6E8", buildingLine: "#E4E6E8",
+       motorway: "#8E949B", motorwayCasing: "#787E86", primary: "#D5D8DC", secondary: "#D5D8DC",
+       minor: "#DADDE0", roadOutline: "#BCC1C7", path: "#CDD1D6", rail: "#C3C7CC",
+       boundary: "#9AA0A8", label: "#3E4349", labelSoft: "#5E646B", halo: "#FFFFFF",
+       roadLabel: "#4A4F55", accent: "#1E6FD0", parkLabel: "#2E9E4F",
+       shield: "#2E9E4F", shieldText: "#FFFFFF" },
+};
+// What a preset starts with besides its colours.
+const PRESET_G = { D: { rw: 1.2, ls: 1.3, f: "nunito" } };
+
+const FONTS = {
+  noto: { name: "Noto Sans", glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+          regular: "Noto Sans Regular", bold: "Noto Sans Bold", italic: "Noto Sans Italic" },
+  inter: { name: "Inter", glyphs: "fonts/{fontstack}/{range}.pbf",
+           regular: "Inter Regular", bold: "Inter SemiBold", italic: "Inter Regular" },
+  opensans: { name: "Open Sans", glyphs: "fonts/{fontstack}/{range}.pbf",
+              regular: "Open Sans Regular", bold: "Open Sans Bold", italic: "Open Sans Regular" },
+  nunito: { name: "Nunito (rounded)", glyphs: "fonts/{fontstack}/{range}.pbf",
+            regular: "Nunito Bold", bold: "Nunito ExtraBold", italic: "Nunito ExtraBold" },
+};
+
+const G_DEFAULTS = {
+  rw: 1, ls: 1, f: "noto", sat: 1, bri: 1, night: false, lsp: 0, upper: false, density: 0,
+  oneway: true, tunnelDash: true, b3d: false, bh: 1, bhc: false, pitch: 0, bearing: 0,
+};
+
+// ---------- Colours ----------
+const hex2 = (n) => Math.round(Math.max(0, Math.min(255, n))).toString(16).padStart(2, "0");
+function rgb(hex) {
+  const h = hex.replace("#", "");
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+}
+const toHex = ([r, g, b]) => `#${hex2(r)}${hex2(g)}${hex2(b)}`.toUpperCase();
+function mix(a, b, t) {
+  const x = rgb(a), y = rgb(b);
+  return toHex(x.map((v, i) => v + (y[i] - v) * t));
+}
+function hsl([r, g, b]) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min, s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h / 6, s, l];
+}
+function fromHsl([h, s, l]) {
+  const f = (n) => {
+    const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l);
+    return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)));
+  };
+  return [f(0), f(8), f(4)];
+}
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+
+function derive(core) {
+  const p = { ...core };
+  const dark = !!core.dark;
+  const d = (k, v) => { if (!p[k]) p[k] = v; };
+  d("landuse", mix(p.bg, dark ? "#FFFFFF" : "#000000", 0.03));
+  d("forest", mix(p.park, dark ? "#000000" : "#2E7D32", 0.12));
+  d("grass", p.park);
+  d("farmland", mix(p.bg, p.park, 0.45));
+  d("sand", dark ? mix(p.bg, "#C2A35A", 0.18) : mix(p.bg, "#E8D59A", 0.45));
+  d("wetland", mix(p.park, p.water, 0.35));
+  d("glacier", p.ice || "#FFFFFF");
+  d("rock", mix(p.bg, dark ? "#FFFFFF" : "#000000", 0.06));
+  d("residential", p.landuse);
+  d("industrial", mix(p.landuse, "#8E5BD0", 0.06));
+  d("cemetery", mix(p.bg, p.park, 0.7));
+  d("hospital", mix(p.bg, "#E0444E", dark ? 0.12 : 0.1));
+  d("school", mix(p.bg, "#D9A520", dark ? 0.1 : 0.12));
+  d("sport", mix(p.bg, p.park, 0.8));
+  d("waterway", p.water);
+  d("trunk", p.motorway); d("trunkCasing", p.motorwayCasing);
+  d("tertiary", p.secondary); d("service", p.minor);
+  for (const k of ["primary", "secondary", "tertiary", "minor", "service"]) d(`${k}Casing`, p.roadOutline);
+  d("cycleway", p.accent);
+  d("tunnel", mix(p.minor, p.bg, 0.4));
+  d("bridgeOutline", mix(p.roadOutline, dark ? "#FFFFFF" : "#000000", 0.15));
+  d("oneway", p.roadLabel);
+  d("transit", mix(p.rail, p.accent, 0.35));
+  d("ferry", mix(p.water, p.accent, 0.5));
+  d("boundaryRegion", mix(p.boundary, p.bg, 0.4));
+  d("labelCountry", p.labelSoft); d("labelCity", p.label); d("labelTown", p.label);
+  d("labelVillage", p.label); d("labelSuburb", p.labelSoft); d("labelStreet", p.roadLabel);
+  d("labelWater", p.waterLabel); d("labelPark", p.parkLabel); d("labelPoi", p.roadLabel);
+  const lift = (c) => (dark ? mix(c, "#FFFFFF", 0.2) : c);
+  d("poiFood", lift("#E8772E")); d("poiShop", lift("#8E5BD0")); d("poiTransport", p.accent);
+  d("poiHealth", lift("#E0444E")); d("poiEducation", lift("#B7862B")); d("poiTourism", lift("#2E9E6B"));
+  return p;
+}
+
+// Night mode, saturation and brightness on every colour, so the exported
+// style is what is shown.
+function finalColour(hex, g) {
+  if (!hex || hex[0] !== "#") return hex;
+  let [h, s, l] = hsl(rgb(hex));
+  if (g.night) l = 0.07 + (1 - l) * 0.83;
+  s = clamp01(s * g.sat);
+  l = clamp01(l * g.bri);
+  return toHex(fromHsl([h, s, l]));
+}
+
+// ---------- Street-level area (Sweden, France) ----------
+const DETAIL = [
+  [[11.0,58.9],[11.8,59.9],[12.5,60.6],[12.9,61.4],[12.1,61.7],[12.0,63.0],[12.6,64.1],[14.0,64.5],
+   [14.6,66.1],[16.6,67.6],[18.0,68.5],[20.3,69.1],[23.4,67.9],[23.6,66.4],[24.2,65.8],[22.0,65.0],
+   [19.0,63.2],[17.4,62.3],[17.5,60.6],[18.8,60.1],[19.3,59.7],[19.5,58.2],[19.0,56.9],[16.7,56.4],
+   [16.4,56.0],[14.4,55.3],[12.8,55.2],[12.4,56.1],[11.9,57.6],[11.0,58.3]],
+  [[-1.8,43.4],[-4.8,47.9],[-4.9,48.6],[-1.4,48.7],[-1.9,49.7],[1.6,50.95],[2.5,51.1],[4.2,49.95],
+   [5.8,49.5],[8.2,48.97],[7.6,47.6],[6.9,47.4],[5.95,46.1],[7.0,45.9],[6.6,45.1],[7.0,44.2],
+   [7.55,43.75],[6.2,43.0],[3.2,43.1],[3.1,42.4],[1.7,42.5],[-0.3,42.8],[-1.8,43.3]],
+  [[8.5,41.3],[9.6,41.4],[9.6,43.0],[8.5,42.4]],
+];
+const CAP_OUTSIDE = 6, MAX_INSIDE = 19;
+function inside([x, y], poly) {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+}
+const detailed = (c) => DETAIL.some((p) => inside([c.lng, c.lat], p));
+const VIEWS = {
+  stockholm: { center: [18.0686, 59.3293], zoom: 14 },
+  paris: { center: [2.3522, 48.8566], zoom: 14 },
+  world: { center: [10, 30], zoom: 2 },
+  sodertalje: { center: [17.6253, 59.1955], zoom: 12 }, // shots only
+};
+const NOTE = {
+  en: (d) => d ? "Sweden / France: street level (zoom up to 19)" : "Outside Sweden / France: zoom capped at 6",
+  sv: (d) => d ? "Sverige / Frankrike: gatunivå (zoom upp till 19)" : "Utanför Sverige / Frankrike: zoom högst 6",
+  fr: (d) => d ? "Suède / France : niveau rue (zoom jusqu'à 19)" : "Hors Suède / France : zoom limité à 6",
+};
+
+// ---------- Settings and the link ----------
+const clone = (o) => JSON.parse(JSON.stringify(o));
+function presetStart(p, saved) {
+  if ((p === "E" || p === "F") && saved && saved[p]) return { ...clone(saved[p]), p, saved };
+  return { p, g: { ...G_DEFAULTS, ...(PRESET_G[p] || {}) }, P: {}, L: {}, saved: saved || {} };
+}
+const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)))
+  .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64url = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+async function pack(obj) {
+  const stream = new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+  return b64url(await new Response(stream).arrayBuffer());
+}
+async function unpack(text) {
+  const stream = new Blob([unb64url(text)]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  return JSON.parse(await new Response(stream).text());
+}
+// Links made before the full editor (#s={p,c,rw,ls,bo,b3d,f}).
+function fromOldLink(s) {
+  const n = presetStart(s.p || "D");
+  Object.assign(n.g, { rw: s.rw ?? n.g.rw, ls: s.ls ?? n.g.ls, f: s.f || n.g.f, b3d: !!s.b3d });
+  n.P = { ...(s.c || {}) };
+  if (s.c && s.c.roadOutline) delete n.P.roadOutline;
+  if (s.bo != null && s.bo !== 1) n.L.building = { op: s.bo };
+  return n;
+}
+
+const params = new URLSearchParams(location.search);
+let lang = params.get("lang") || "en";
+let settings = presetStart(params.get("variant") || "D");
+let startView = VIEWS[params.get("view")] || VIEWS.stockholm;
+let startCamera = {};
+if (params.get("shot") === "1") document.body.classList.add("shot");
+
+async function readLink() {
+  const hash = new URLSearchParams(location.hash.slice(1));
+  try {
+    if (hash.get("z")) settings = { ...presetStart("D"), ...(await unpack(hash.get("z"))) };
+    else if (hash.get("s")) settings = fromOldLink(JSON.parse(hash.get("s")));
+  } catch (e) { console.warn("link not readable; starting from the preset", e); }
+  settings.g = { ...G_DEFAULTS, ...settings.g };
+  settings.P = settings.P || {}; settings.L = settings.L || {}; settings.saved = settings.saved || {};
+  if (hash.get("lang")) lang = hash.get("lang");
+  if (hash.get("m")) {
+    const [lng, lat, zoom, pitch, bearing] = hash.get("m").split(",").map(Number);
+    if ([lng, lat, zoom].every(Number.isFinite)) startView = { center: [lng, lat], zoom };
+    if (Number.isFinite(pitch)) startCamera.pitch = pitch;
+    if (Number.isFinite(bearing)) startCamera.bearing = bearing;
+  }
+  if (settings.g.pitch && startCamera.pitch == null) startCamera.pitch = settings.g.pitch;
+  if (settings.g.bearing && startCamera.bearing == null) startCamera.bearing = settings.g.bearing;
+}
+
+// ---------- Applying settings to a map ----------
+let fileStyle = null; // the style as loaded: base values per layer
+const base = {};
+function palette(s) {
+  const preset = (s.p === "E" || s.p === "F") ? (s.saved[s.p] || {}).p || "D" : s.p;
+  const core = PRESETS[preset];
+  const full = core ? derive(core) : { ...fileStyle.metadata["movera:palette"] };
+  return { ...full, ...s.P };
+}
+function scaled(value, k) {
+  if (k === 1 || value == null) return value;
+  if (typeof value === "number") return +(value * k).toFixed(3);
+  if (Array.isArray(value) && value[0] === "interpolate") {
+    return value.map((v, i) => (i >= 4 && i % 2 === 0 && typeof v === "number") ? +(v * k).toFixed(3) : v);
+  }
+  return value;
+}
+const RANK_LIMIT = { "-2": 4, "-1": 10, "0": 30, "1": 70, "2": 999 };
+
+function applyTo(map, s) {
+  const g = s.g, pal = palette(s), font = FONTS[g.f] || FONTS.noto;
+  const glyphs = new URL(font.glyphs.replace(/\{/g, "%7B").replace(/\}/g, "%7D"), location.href).href
+    .replace(/%7B/g, "{").replace(/%7D/g, "}");
+  if (map.getStyle().glyphs !== glyphs) map.setGlyphs(glyphs);
+  for (const l of fileStyle.layers) {
+    const meta = l.metadata, o = s.L[l.id] || {}, b = base[l.id];
+    // Colours: layer edit > palette edit > preset; then night / saturation / brightness.
+    for (const [prop, key] of Object.entries(meta["movera:paint"])) {
+      let c = pal[key];
+      if (prop === meta["movera:main"] && o.c) c = o.c;
+      if (prop === meta["movera:outline"] && o.o) c = o.o;
+      c = finalColour(c, g);
+      if (l.id === "building_3d" && prop === "fill-extrusion-color" && g.bhc) {
+        map.setPaintProperty(l.id, prop, ["interpolate", ["linear"],
+          ["coalesce", ["get", "render_height"], 0], 0, c, 40, finalColour(mix(pal.building, pal.accent || "#007AFF", 0.45), g),
+          120, finalColour(mix(pal.building, "#000000", 0.35), g)]);
+      } else map.setPaintProperty(l.id, prop, c);
+    }
+    if (meta["movera:opacity"]) map.setPaintProperty(l.id, meta["movera:opacity"], o.op ?? b.opacity);
+    // Sizes: the layer's own scale, times the global road / label scale.
+    const sizeProp = meta["movera:size"];
+    if (sizeProp) {
+      let k = o.s ?? 1;
+      if (meta["movera:group"] === "Roads" && l.type === "line") k *= g.rw;
+      if (meta["movera:label"]) k *= g.ls;
+      const target = l.type === "symbol" ? "layout" : "paint";
+      if (target === "layout") map.setLayoutProperty(l.id, sizeProp, scaled(b.size, k));
+      else map.setPaintProperty(l.id, sizeProp, scaled(b.size, k));
+    }
+    // Visibility and zoom range.
+    let visible = o.v !== false;
+    if (l.id === "building") visible = visible && !g.b3d;
+    if (l.id === "building_3d") visible = (o.v !== false) && g.b3d;
+    if (l.id === "road_oneway") visible = visible && g.oneway;
+    map.setLayoutProperty(l.id, "visibility", visible ? "visible" : "none");
+    map.setLayerZoomRange(l.id, o.mn ?? b.minzoom, o.mx ?? b.maxzoom);
+    if (meta["movera:label"]) {
+      const role = o.w || meta["movera:font"];
+      map.setLayoutProperty(l.id, "text-font", [font[role] || font.regular]);
+      if (!meta["movera:keepText"]) map.setLayoutProperty(l.id, "text-field",
+        ["coalesce", ["get", `name:${lang}`], ["get", "name:latin"], ["get", "name"]]);
+      map.setLayoutProperty(l.id, "text-letter-spacing", +(b.spacing + g.lsp).toFixed(3));
+      // Off: as designed (countries in capitals); on: every area name too.
+      if (meta["movera:area"]) map.setLayoutProperty(l.id, "text-transform", g.upper ? "uppercase" : b.transform);
+      const pad = g.density < 0 ? 2 + -g.density * 6 : Math.max(0, 2 - g.density);
+      map.setLayoutProperty(l.id, "text-padding", pad);
+      if (meta["movera:poi"]) {
+        map.setFilter(l.id, ["all", b.filter, ["<=", ["coalesce", ["get", "rank"], 99], RANK_LIMIT[String(g.density)]]]);
+      }
+    }
+  }
+  map.setPaintProperty("road_tunnel", "line-dasharray", g.tunnelDash ? [2, 1.5] : [1, 0]);
+  const heightK = g.bh;
+  map.setPaintProperty("building_3d", "fill-extrusion-height",
+    ["*", heightK, ["coalesce", ["get", "render_height"], 0]]);
+  map.setPaintProperty("building_3d", "fill-extrusion-base",
+    ["*", heightK, ["coalesce", ["get", "render_min_height"], 0]]);
+}
+
+// ---------- Icons (SDF, tinted per layer by icon-color) ----------
+function sdfImage(w, h, draw) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d"); g.fillStyle = "#000"; draw(g);
+  const src = g.getImageData(0, 0, w, h).data;
+  const inside = (x, y) => src[(y * w + x) * 4 + 3] > 127;
+  const out = new ImageData(w, h), R = 6;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const me = inside(x, y);
+    let best = R;
+    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+      const X = x + dx, Y = y + dy;
+      const other = X < 0 || Y < 0 || X >= w || Y >= h ? false : inside(X, Y);
+      if (other !== me) best = Math.min(best, Math.hypot(dx, dy));
+    }
+    const dist = me ? best : -best; // > 0 inside
+    const i = (y * w + x) * 4;
+    out.data[i] = out.data[i + 1] = out.data[i + 2] = 0;
+    out.data[i + 3] = Math.max(0, Math.min(255, 192 + dist * 255 / (2 * R)));
+  }
+  return out;
+}
+let icons = null;
+function makeIcons() {
+  icons = {
+    "movera-poi": [sdfImage(32, 32, (g) => { g.beginPath(); g.arc(16, 16, 9, 0, Math.PI * 2); g.fill(); }),
+                   { pixelRatio: 2, sdf: true }],
+    "movera-oneway": [sdfImage(40, 24, (g) => {
+      g.beginPath(); g.moveTo(8, 9); g.lineTo(22, 9); g.lineTo(22, 4); g.lineTo(33, 12);
+      g.lineTo(22, 20); g.lineTo(22, 15); g.lineTo(8, 15); g.closePath(); g.fill();
+    }), { pixelRatio: 2, sdf: true }],
+    "movera-shield": [sdfImage(44, 36, (g) => { g.beginPath(); g.roundRect(7, 7, 30, 22, 7); g.fill(); }),
+                      { pixelRatio: 2, sdf: true, stretchX: [[16, 28]], stretchY: [[15, 21]], content: [11, 10, 33, 26] }],
+  };
+}
+function addIcons(map) {
+  if (!icons) makeIcons();
+  for (const [id, [image, options]] of Object.entries(icons)) if (!map.hasImage(id)) map.addImage(id, image, options);
+}
+
+// ---------- Maps ----------
+let map = null, compare = null;
+function newMap(container, interactive = true) {
+  const m = new maplibregl.Map({
+    container, style: "movera-style.json", center: startView.center, zoom: startView.zoom,
+    pitch: startCamera.pitch || 0, bearing: startCamera.bearing || 0,
+    minZoom: 1, maxZoom: MAX_INSIDE, attributionControl: false, interactive, maxPitch: 70,
+  });
+  m.on("styleimagemissing", (e) => { if (e.id.startsWith("movera-")) addIcons(m); });
+  return m;
+}
+function capZoom() {
+  const d = detailed(map.getCenter());
+  map.setMaxZoom(d ? MAX_INSIDE : CAP_OUTSIDE);
+  document.getElementById("zoomnote").textContent = NOTE[lang](d);
+}
+
+function applyAll() {
+  if (!fileStyle) return;
+  applyTo(map, settings);
+  if (compare && compare.isStyleLoaded()) applyTo(compare, { ...presetStart(presetOf(settings), settings.saved), g: { ...presetStart(presetOf(settings)).g, f: settings.g.f } });
+  document.documentElement.dataset.theme = (palette(settings).dark || settings.g.night) && !(palette(settings).dark && settings.g.night) ? "dark" : "light";
+  document.documentElement.lang = lang;
+  press("variants", "variant", settings.p);
+  press("langs", "lang", lang);
+  for (const p of ["E", "F"]) document.querySelector(`#variants [data-variant="${p}"]`).hidden = !settings.saved[p];
+  capZoom();
+}
+const presetOf = (s) => (s.p === "E" || s.p === "F") ? (s.saved[s.p] || {}).p || "D" : s.p;
+function press(group, attr, value) {
+  for (const b of document.querySelectorAll(`#${group} button`)) b.setAttribute("aria-pressed", String(b.dataset[attr] === value));
+}
+
+// ---------- History (undo / redo) ----------
+let history = [], at = -1, pending = null;
+function snapshot() { const { saved, ...rest } = settings; return JSON.stringify(rest); }
+function record() {
+  clearTimeout(pending);
+  pending = setTimeout(() => {
+    const now = snapshot();
+    if (history[at] === now) return;
+    history = history.slice(0, at + 1); history.push(now); at = history.length - 1;
+    if (history.length > 200) { history.shift(); at--; }
+    updateUndo();
+  }, 350);
+}
+function restore(i) {
+  at = i;
+  settings = { ...JSON.parse(history[at]), saved: settings.saved };
+  applyAll(); syncAll(); updateUndo();
+}
+function updateUndo() {
+  document.getElementById("undo").disabled = at <= 0;
+  document.getElementById("redo").disabled = at >= history.length - 1;
+}
+function changed() { applyAll(); record(); }
+
+// ---------- Editor controls ----------
+const syncs = [];
+const syncAll = () => syncs.forEach((f) => f());
+const effective = () => palette(settings);
+function row(label, input, extra) {
+  const r = document.createElement("div");
+  r.className = "row";
+  r.dataset.search = label.toLowerCase();
+  const id = `f${Math.random().toString(36).slice(2, 9)}`;
+  input.id = id;
+  const l = document.createElement("label"); l.htmlFor = id; l.textContent = label;
+  r.append(l, input);
+  if (extra) r.append(extra);
+  return r;
+}
+function colour(label, get, set) {
+  const i = document.createElement("input"); i.type = "color";
+  i.addEventListener("input", () => { set(i.value.toUpperCase()); changed(); });
+  syncs.push(() => { const v = get(); if (v && i.value.toUpperCase() !== v.toUpperCase()) i.value = v; });
+  return row(label, i);
+}
+function range(label, min, max, step, get, set, fmt = (v) => `×${(+v).toFixed(2)}`) {
+  const i = document.createElement("input"); i.type = "range"; i.min = min; i.max = max; i.step = step;
+  const out = document.createElement("output");
+  i.addEventListener("input", () => { set(+i.value); out.value = fmt(+i.value); changed(); });
+  syncs.push(() => { i.value = get(); out.value = fmt(get()); });
+  return row(label, i, out);
+}
+function toggle(label, get, set) {
+  const i = document.createElement("input"); i.type = "checkbox";
+  i.addEventListener("change", () => { set(i.checked); changed(); });
+  syncs.push(() => { i.checked = !!get(); });
+  return row(label, i);
+}
+function choose(label, options, get, set) {
+  const i = document.createElement("select");
+  for (const [v, t] of options) { const o = document.createElement("option"); o.value = v; o.textContent = t; i.append(o); }
+  i.addEventListener("change", () => { set(i.value); changed(); });
+  syncs.push(() => { i.value = get(); });
+  return row(label, i);
+}
+function zoomPair(label, get, set) {
+  const wrap = document.createElement("span"); wrap.className = "pair";
+  const mk = (k) => {
+    const i = document.createElement("input"); i.type = "number"; i.min = 0; i.max = 24; i.step = 1;
+    i.setAttribute("aria-label", `${label}: ${k === 0 ? "from" : "to"} zoom`);
+    i.addEventListener("change", () => { set(k, i.value === "" ? null : Math.max(0, Math.min(24, +i.value))); changed(); });
+    syncs.push(() => { i.value = get(k); });
+    return i;
+  };
+  const a = mk(0), b = mk(1);
+  wrap.append(a, document.createTextNode("–"), b);
+  const r = document.createElement("div"); r.className = "row"; r.dataset.search = label.toLowerCase();
+  const l = document.createElement("span"); l.className = "lbl"; l.textContent = label;
+  r.append(l, wrap);
+  return r;
+}
+function note(text) {
+  const p = document.createElement("p"); p.className = "hint"; p.dataset.search = text.toLowerCase(); p.textContent = text; return p;
+}
+function section(title, open = false) {
+  const d = document.createElement("details"); d.open = open;
+  const s = document.createElement("summary"); s.textContent = title; d.append(s);
+  d.dataset.search = title.toLowerCase();
+  return d;
+}
+const layerEdit = (id) => (settings.L[id] = settings.L[id] || {});
+const layersOf = (pred) => fileStyle.layers.filter((l) => pred(l.metadata, l));
+
+function buildEditor() {
+  const box = document.getElementById("sections");
+  box.innerHTML = "";
+  syncs.length = 0;
+  const P = (key) => () => effective()[key];
+  const setP = (key) => (v) => { settings.P[key] = v; };
+
+  // Global
+  const glob = section("Global", true);
+  const G = (k) => () => settings.g[k];
+  const setG = (k) => (v) => { settings.g[k] = v; };
+  glob.append(
+    colour("Background (land)", P("bg"), setP("bg")),
+    range("Saturation", 0, 2, 0.05, G("sat"), setG("sat")),
+    range("Brightness", 0.6, 1.4, 0.02, G("bri"), setG("bri")),
+    toggle("Night mode", G("night"), setG("night")),
+    range("Road width (all roads)", 0.5, 2, 0.05, G("rw"), setG("rw")),
+    range("Label size (all labels)", 0.7, 1.6, 0.05, G("ls"), setG("ls")),
+    choose("Font", Object.entries(FONTS).map(([k, f]) => [k, f.name]), G("f"), setG("f")),
+    range("Map tilt (pitch)", 0, 60, 1, G("pitch"), (v) => { settings.g.pitch = v; map.setPitch(v); }, (v) => `${v}°`),
+    range("Map rotation (bearing)", -180, 180, 1, G("bearing"), (v) => { settings.g.bearing = v; map.setBearing(v); }, (v) => `${v}°`),
+  );
+
+  // Land cover
+  const land = section("Land cover");
+  for (const [key, label] of [["forest", "Forest"], ["grass", "Grass and meadow"], ["farmland", "Farmland"],
+    ["sand", "Sand and beach"], ["wetland", "Wetland"], ["glacier", "Glacier and ice"], ["rock", "Bare rock"],
+    ["park", "Parks and nature reserves"], ["residential", "Residential"], ["industrial", "Industrial and commercial"],
+    ["cemetery", "Cemetery"], ["hospital", "Hospital"], ["school", "School and university"], ["sport", "Sport and play"]]) {
+    land.append(colour(label, P(key), setP(key)));
+  }
+  land.append(note("Parking: the map data has no parking areas; parking is a place icon (Places → Transport)."));
+
+  // Water
+  const water = section("Water");
+  water.append(colour("Water (lakes, sea)", P("water"), setP("water")),
+    colour("Rivers and streams", P("waterway"), setP("waterway")),
+    colour("Water names", P("labelWater"), setP("labelWater")));
+
+  // Roads
+  const roads = section("Roads");
+  const ROAD = [["motorway", "Motorway"], ["trunk", "Trunk"], ["primary", "Primary"], ["secondary", "Secondary"],
+    ["tertiary", "Tertiary"], ["minor", "Residential"], ["service", "Service"], ["path", "Path / footway"],
+    ["cycleway", "Cycleway"]];
+  for (const [rid, label] of ROAD) {
+    const layerIds = layersOf((m) => m["movera:road"] === rid).map((l) => l.id);
+    roads.append(colour(`${label}: colour`, P(rid), setP(rid)));
+    if (rid !== "path" && rid !== "cycleway") roads.append(colour(`${label}: outline`, P(`${rid}Casing`), setP(`${rid}Casing`)));
+    roads.append(range(`${label}: width`, 0.3, 3, 0.05, () => (settings.L[layerIds[0]] || {}).s ?? 1,
+      (v) => layerIds.forEach((id) => { layerEdit(id).s = v; })));
+  }
+  roads.append(
+    colour("Tunnels: colour", P("tunnel"), setP("tunnel")),
+    range("Tunnels: opacity", 0, 1, 0.05, () => (settings.L.road_tunnel || {}).op ?? base.road_tunnel.opacity,
+      (v) => { layerEdit("road_tunnel").op = v; }, (v) => `${Math.round(v * 100)}%`),
+    toggle("Tunnels: dashed", G("tunnelDash"), setG("tunnelDash")),
+    toggle("Bridges: show outline", () => (settings.L.road_bridge_outline || {}).v !== false,
+      (v) => { layerEdit("road_bridge_outline").v = v; }),
+    colour("Bridges: outline", P("bridgeOutline"), setP("bridgeOutline")),
+    toggle("One-way arrows", G("oneway"), setG("oneway")),
+    colour("One-way arrows: colour", P("oneway"), setP("oneway")),
+  );
+
+  // Labels
+  const labels = section("Labels");
+  const KINDS = [["country", "Countries", "labelCountry"], ["city", "Cities", "labelCity"], ["town", "Towns", "labelTown"],
+    ["village", "Villages", "labelVillage"], ["suburb", "Suburbs / neighbourhoods", "labelSuburb"],
+    ["street", "Streets", "labelStreet"], ["water", "Water", "labelWater"], ["park", "Parks", "labelPark"],
+    ["poi", "Places (POI)", "labelPoi"]];
+  for (const [kind, label, key] of KINDS) {
+    const ids = layersOf((m) => m["movera:kind"] === kind).map((l) => l.id);
+    labels.append(
+      range(`${label}: size`, 0.5, 2, 0.05, () => (settings.L[ids[0]] || {}).s ?? 1,
+        (v) => ids.forEach((id) => { layerEdit(id).s = v; })),
+      colour(`${label}: colour`, P(key), setP(key)),
+      choose(`${label}: weight`, [["", "As designed"], ["regular", "Regular"], ["bold", "Bold"]],
+        () => (settings.L[ids[0]] || {}).w || "", (v) => ids.forEach((id) => { layerEdit(id).w = v || undefined; })),
+    );
+  }
+  labels.append(
+    colour("Label halo", P("halo"), setP("halo")),
+    range("Letter spacing", -0.05, 0.3, 0.01, G("lsp"), setG("lsp"), (v) => (+v).toFixed(2)),
+    toggle("Uppercase for suburbs and areas", G("upper"), setG("upper")),
+    range("Label density (fewer – more)", -2, 2, 1, G("density"), setG("density"),
+      (v) => ["fewest", "fewer", "normal", "more", "most"][v + 2]),
+  );
+
+  // POIs
+  const pois = section("Places (POI)");
+  for (const [cat, label, key] of [["food", "Food and drink", "poiFood"], ["shops", "Shops", "poiShop"],
+    ["transport", "Transport", "poiTransport"], ["health", "Health", "poiHealth"],
+    ["education", "Education", "poiEducation"], ["tourism", "Tourism and culture", "poiTourism"]]) {
+    pois.append(toggle(`${label}: show`, () => (settings.L[`poi_${cat}`] || {}).v !== false,
+      (v) => { layerEdit(`poi_${cat}`).v = v; }), colour(`${label}: icon colour`, P(key), setP(key)));
+  }
+  pois.append(colour("E-road shields", P("shield"), setP("shield")),
+    colour("E-road shield text", P("shieldText"), setP("shieldText")));
+
+  // Buildings
+  const bld = section("Buildings");
+  bld.append(
+    colour("Colour", P("building"), setP("building")),
+    colour("Outline (flat buildings)", P("buildingLine"), setP("buildingLine")),
+    range("Opacity", 0, 1, 0.05, () => (settings.L.building || {}).op ?? 1,
+      (v) => { layerEdit("building").op = v; layerEdit("building_3d").op = Math.max(0.05, v * 0.85); },
+      (v) => `${Math.round(v * 100)}%`),
+    toggle("3D buildings", G("b3d"), (v) => { settings.g.b3d = v; if (v && map.getPitch() < 10) { settings.g.pitch = 45; map.easeTo({ pitch: 45 }); } if (!v) { settings.g.pitch = 0; map.easeTo({ pitch: 0 }); } }),
+    range("3D height scale", 0.3, 3, 0.05, G("bh"), setG("bh")),
+    toggle("3D colour from height", G("bhc"), setG("bhc")),
+  );
+
+  // All layers
+  const all = section("All layers");
+  all.append(note("Every layer of the style, bottom to top. A change here wins over the sections above."));
+  for (const group of ["Land & nature", "Water", "Buildings", "Roads", "Rail & transit", "Borders", "Labels", "Shields & icons"]) {
+    const gsec = section(group);
+    gsec.classList.add("sub");
+    for (const l of layersOf((m) => m["movera:group"] === group)) {
+      const m = l.metadata, id = l.id, t = m["movera:title"];
+      const ls = section(t);
+      ls.classList.add("layer");
+      ls.dataset.search = `${t} ${id} ${group}`.toLowerCase();
+      const E = () => settings.L[id] || {};
+      ls.append(toggle(`${t}: show`, () => E().v !== false, (v) => { layerEdit(id).v = v; }));
+      const mainKey = m["movera:paint"][m["movera:main"]];
+      ls.append(colour(`${t}: colour`, () => E().c || effective()[mainKey], (v) => { layerEdit(id).c = v; }));
+      if (m["movera:outline"]) {
+        const oKey = m["movera:paint"][m["movera:outline"]];
+        ls.append(colour(`${t}: ${l.type === "symbol" ? "halo" : "outline"}`, () => E().o || effective()[oKey], (v) => { layerEdit(id).o = v; }));
+      }
+      if (m["movera:opacity"]) ls.append(range(`${t}: opacity`, 0, 1, 0.05, () => E().op ?? base[id].opacity,
+        (v) => { layerEdit(id).op = v; }, (v) => `${Math.round(v * 100)}%`));
+      if (m["movera:size"]) ls.append(range(`${t}: ${l.type === "symbol" ? "size" : "width"}`, 0.2, 3, 0.05,
+        () => E().s ?? 1, (v) => { layerEdit(id).s = v; }));
+      ls.append(zoomPair(`${t}: visible from zoom`, (k) => (k === 0 ? E().mn ?? base[id].minzoom : E().mx ?? base[id].maxzoom),
+        (k, v) => { if (k === 0) layerEdit(id).mn = v ?? undefined; else layerEdit(id).mx = v ?? undefined; }));
+      gsec.append(ls);
+    }
+    all.append(gsec);
+  }
+  box.append(note("Starts from the preset (A–F above). Everything is kept in the link (Copy link), not in the browser."),
+    glob, land, water, roads, labels, pois, bld, all);
+  syncAll();
+}
+
+// ---------- Search ----------
+function search(q) {
+  q = q.trim().toLowerCase();
+  const box = document.getElementById("sections");
+  for (const el of box.querySelectorAll(".row, .hint")) el.hidden = !!q && !el.dataset.search.includes(q);
+  for (const d of [...box.querySelectorAll("details")].reverse()) {
+    if (!q) { d.hidden = false; continue; }
+    const hit = d.dataset.search.includes(q) || [...d.querySelectorAll(".row, .hint")].some((r) => !r.hidden);
+    d.hidden = !hit;
+    if (hit) d.open = true;
+    if (d.dataset.search.includes(q)) for (const r of d.querySelectorAll(".row, .hint")) r.hidden = false;
+  }
+}
+
+// ---------- Link, export, presets, compare ----------
+function say(text) { document.getElementById("status").textContent = text; }
+async function link() {
+  const c = map.getCenter();
+  const hash = new URLSearchParams({
+    z: await pack(settings), lang,
+    m: [c.lng.toFixed(5), c.lat.toFixed(5), map.getZoom().toFixed(2), map.getPitch().toFixed(0), map.getBearing().toFixed(0)].join(","),
+  });
+  return `${location.origin}${location.pathname}#${hash}`;
+}
+function exportStyle() {
+  const style = map.getStyle();
+  style.name = `Movera (preset ${settings.p}, edited)`;
+  style.metadata = { ...style.metadata, "movera:palette": palette(settings), "movera:settings": settings };
+  delete style.center; delete style.zoom; delete style.pitch; delete style.bearing;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(style, null, 1)], { type: "application/json" }));
+  a.download = `movera-style-${settings.p.toLowerCase()}-edited.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  say("Style JSON downloaded.");
+}
+function savePreset(slot) {
+  const { saved, ...design } = clone(settings);
+  if (design.p === "E" || design.p === "F") design.p = presetOf(settings);
+  settings.saved[slot] = design;
+  settings = { ...presetStart(slot, settings.saved) };
+  applyAll(); syncAll(); record();
+  say(`Saved as preset ${slot}. It is in the link (Copy link), and the ${slot} button chooses it.`);
+}
+function setCompare(on) {
+  const holder = document.getElementById("compare");
+  document.getElementById("compareBtn").setAttribute("aria-pressed", String(on));
+  document.body.classList.toggle("comparing", on);
+  if (!on) { if (compare) compare.remove(); compare = null; return; }
+  compare = newMap(holder, false);
+  compare.on("load", () => { addIcons(compare); applyAll(); });
+  const sync = () => compare && compare.jumpTo({ center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() });
+  map.on("move", sync); sync();
+  document.getElementById("compareLabel").textContent = `Preset ${presetOf(settings)} (unedited)`;
+  placeSplit(50);
+}
+function placeSplit(pct) {
+  pct = Math.max(5, Math.min(95, pct));
+  document.getElementById("compare").style.clipPath = `inset(0 0 0 ${pct}%)`;
+  document.getElementById("split").style.left = `${pct}%`;
+}
+
+// ---------- Wiring ----------
+async function start() {
+  await readLink();
+  map = newMap("map");
+  map.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }), "top-right");
+  map.on("load", () => {
+    fileStyle = clone(map.getStyle());
+    for (const l of fileStyle.layers) {
+      const m = l.metadata, sizeProp = m["movera:size"], opProp = m["movera:opacity"];
+      base[l.id] = {
+        size: sizeProp ? (l.type === "symbol" ? l.layout[sizeProp] : l.paint[sizeProp]) : null,
+        opacity: opProp ? (l.paint[opProp] ?? 1) : 1,
+        minzoom: l.minzoom ?? 0, maxzoom: l.maxzoom ?? 24,
+        spacing: (l.layout && l.layout["text-letter-spacing"]) || 0,
+        transform: (l.layout && l.layout["text-transform"]) || "none",
+        filter: l.filter,
+      };
+    }
+    addIcons(map);
+    applyAll();
+    buildEditor();
+    history = [snapshot()]; at = 0; updateUndo();
+    map.once("idle", () => { window.__moveraReady = true; });
+  });
+  map.on("moveend", () => {
+    capZoom();
+    settings.g.pitch = Math.round(map.getPitch()); settings.g.bearing = Math.round(map.getBearing());
+  });
+  window.map = map;
+
+  document.getElementById("variants").onclick = (e) => {
+    const v = e.target.dataset.variant; if (!v) return;
+    settings = presetStart(v, settings.saved);
+    applyAll(); syncAll(); record();
+    if (compare) document.getElementById("compareLabel").textContent = `Preset ${presetOf(settings)} (unedited)`;
+  };
+  document.getElementById("langs").onclick = (e) => { const v = e.target.dataset.lang; if (!v) return; lang = v; applyAll(); };
+  document.getElementById("views").onclick = (e) => {
+    const v = VIEWS[e.target.dataset.view]; if (!v) return;
+    map.setMaxZoom(MAX_INSIDE); map.jumpTo(v); capZoom();
+  };
+  const edit = document.getElementById("edit");
+  const toggleEditor = (open) => { document.body.classList.toggle("editing", open); edit.setAttribute("aria-pressed", String(open)); };
+  edit.onclick = () => toggleEditor(!document.body.classList.contains("editing"));
+  document.getElementById("close").onclick = () => toggleEditor(false);
+  document.getElementById("search").addEventListener("input", (e) => search(e.target.value));
+  document.getElementById("undo").onclick = () => at > 0 && restore(at - 1);
+  document.getElementById("redo").onclick = () => at < history.length - 1 && restore(at + 1);
+  document.addEventListener("keydown", (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z" || e.target.matches("input[type=text], input[type=search]")) return;
+    e.preventDefault();
+    if (e.shiftKey) document.getElementById("redo").click(); else document.getElementById("undo").click();
+  });
+  document.getElementById("export").onclick = exportStyle;
+  document.getElementById("copy").onclick = async () => {
+    const url = await link();
+    window.history.replaceState(null, "", url);
+    try { await navigator.clipboard.writeText(url); say("Link copied: it holds the whole design."); }
+    catch (e) { say("Copy blocked by the browser: the link is in the address bar."); }
+  };
+  document.getElementById("saveE").onclick = () => savePreset("E");
+  document.getElementById("saveF").onclick = () => savePreset("F");
+  document.getElementById("reset").onclick = () => {
+    settings = presetStart(presetOf(settings), settings.saved);
+    map.easeTo({ pitch: 0, bearing: 0 }); applyAll(); syncAll(); record();
+    say(`Back to preset ${settings.p}.`);
+  };
+  document.getElementById("compareBtn").onclick = () => setCompare(!compare);
+  const split = document.getElementById("split");
+  split.addEventListener("pointerdown", (e) => {
+    split.setPointerCapture(e.pointerId);
+    const move = (ev) => placeSplit((ev.clientX / window.innerWidth) * 100);
+    split.addEventListener("pointermove", move);
+    split.addEventListener("pointerup", () => split.removeEventListener("pointermove", move), { once: true });
+  });
+  split.addEventListener("keydown", (e) => {
+    const now = parseFloat(split.style.left) || 50;
+    if (e.key === "ArrowLeft") placeSplit(now - 5);
+    if (e.key === "ArrowRight") placeSplit(now + 5);
+  });
+  const info = document.getElementById("info");
+  info.querySelector("button").onclick = () => {
+    const open = info.classList.toggle("open");
+    info.querySelector("button").setAttribute("aria-expanded", String(open));
+  };
+}
+start();
+})();

@@ -9,29 +9,42 @@
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
   :root {
-    --ink: #1c1f24; --muted: #6b717c; --panel: rgba(255,255,255,.96);
-    --line: #e1e4e9; --accent: #007AFF; --page: #f4f5f7; --field: #ffffff;
+    --ink: #1c1f24; --muted: #6b717c; --panel: rgba(255,255,255,.97);
+    --line: #e1e4e9; --accent: #007AFF; --page: #f4f5f7; --field: #ffffff; --soft: #f2f4f7;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --ink: #f2f3f5; --muted: #a3a9b3; --panel: rgba(28,31,36,.96);
-      --line: #3a3f47; --page: #15171a; --field: #23262c;
+      --ink: #f2f3f5; --muted: #a3a9b3; --panel: rgba(28,31,36,.97);
+      --line: #3a3f47; --page: #15171a; --field: #23262c; --soft: #262a31;
     }
   }
   :root[data-theme="dark"] {
-    --ink: #f2f3f5; --muted: #a3a9b3; --panel: rgba(28,31,36,.96);
-    --line: #3a3f47; --page: #15171a; --field: #23262c;
+    --ink: #f2f3f5; --muted: #a3a9b3; --panel: rgba(28,31,36,.97);
+    --line: #3a3f47; --page: #15171a; --field: #23262c; --soft: #262a31;
   }
+  [hidden] { display: none !important; }
   html, body { margin: 0; height: 100%; background: var(--page); color: var(--ink);
-    font: 14px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  #map { position: absolute; inset: 0; }
-  .bar { position: absolute; left: 16px; right: 16px; top: 12px; display: flex;
+    font: 14px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  #map, #compare { position: absolute; inset: 0; }
+  #compare { display: none; z-index: 1; pointer-events: none; }
+  body.comparing #compare { display: block; }
+  #split { display: none; position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; z-index: 2;
+    background: var(--accent); cursor: ew-resize; touch-action: none; }
+  #split::after { content: "⇆"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #fff;
+    display: grid; place-items: center; font-size: 16px; }
+  body.comparing #split { display: block; }
+  .tag { display: none; position: absolute; top: 64px; z-index: 2; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 600; }
+  body.comparing .tag { display: block; }
+  #tagMine { left: 16px; } #compareLabel { right: 64px; }
+
+  .bar { position: absolute; left: 16px; right: 64px; top: 12px; display: flex;
     flex-wrap: wrap; gap: 8px; z-index: 3; pointer-events: none; }
   .group { display: inline-flex; background: var(--panel); border: 1px solid var(--line);
-    border-radius: 12px; padding: 3px; gap: 2px; pointer-events: auto;
-    box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    border-radius: 12px; padding: 3px; gap: 2px; pointer-events: auto; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
   .group button { border: 0; background: transparent; color: var(--ink); font: inherit;
-    font-weight: 600; padding: 7px 10px; min-height: 36px; border-radius: 9px; cursor: pointer; }
+    font-weight: 600; padding: 7px 10px; min-height: 36px; min-width: 36px; border-radius: 9px; cursor: pointer; }
   .group button[aria-pressed="true"] { background: var(--accent); color: #fff; }
   .info { position: absolute; right: 16px; bottom: 16px; z-index: 3; }
   .info > button { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line);
@@ -47,42 +60,67 @@
 
   /* Editor: a side panel on wide screens, a bottom sheet on phones. */
   #editor { position: absolute; z-index: 4; background: var(--panel); border: 1px solid var(--line);
-    box-shadow: 0 6px 24px rgba(0,0,0,.18); overflow: auto; display: none; }
-  body.editing #editor { display: block; }
-  @media (min-width: 720px) {
-    #editor { top: 64px; right: 16px; bottom: 64px; width: 300px; border-radius: 14px; }
+    box-shadow: 0 6px 24px rgba(0,0,0,.18); display: none; flex-direction: column; }
+  body.editing #editor { display: flex; }
+  @media (min-width: 760px) {
+    #editor { top: 64px; right: 16px; bottom: 64px; width: 340px; border-radius: 14px; }
   }
-  @media (max-width: 719px) {
-    #editor { left: 0; right: 0; bottom: 0; max-height: 55vh; border-radius: 16px 16px 0 0; }
+  @media (max-width: 759px) {
+    #editor { left: 0; right: 0; bottom: 0; height: 60vh; border-radius: 16px 16px 0 0; }
   }
-  #editor h2 { font-size: 15px; margin: 0; padding: 12px 14px 6px; position: sticky; top: 0;
-    background: var(--panel); display: flex; justify-content: space-between; align-items: center; }
-  #editor h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
-    margin: 14px 14px 6px; }
+  #editor header { padding: 10px 12px 8px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+  #editor header .top { display: flex; align-items: center; gap: 8px; }
+  #editor header h2 { font-size: 15px; margin: 0; flex: 1; }
+  #editor input[type="search"] { width: 100%; box-sizing: border-box; font: inherit; color: var(--ink);
+    background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-height: 40px; }
+  #sections { overflow: auto; flex: 1; padding-bottom: 8px; }
+  #editor details { border-bottom: 1px solid var(--line); }
+  #editor details details { border-bottom: 0; border-top: 1px solid var(--line); }
+  #editor summary { cursor: pointer; padding: 11px 14px; font-weight: 700; list-style-position: inside; min-height: 22px; }
+  #editor details.sub > summary { font-weight: 600; padding-left: 22px; background: var(--soft); }
+  #editor details.layer > summary { font-weight: 500; padding-left: 30px; }
+  #editor details.layer .row { padding-left: 30px; }
   #editor .row { display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 4px 14px; min-height: 36px; }
-  #editor label { flex: 1; }
+    padding: 3px 14px; min-height: 38px; }
+  #editor .row label, #editor .row .lbl { flex: 1; }
   #editor input[type="color"] { width: 44px; height: 30px; border: 1px solid var(--line);
-    border-radius: 8px; background: var(--field); padding: 2px; cursor: pointer; }
-  #editor input[type="range"] { width: 120px; accent-color: var(--accent); }
-  #editor output { width: 38px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+    border-radius: 8px; background: var(--field); padding: 2px; cursor: pointer; flex: none; }
+  #editor input[type="range"] { width: 120px; accent-color: var(--accent); flex: none; }
+  #editor output { width: 50px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
   #editor select { font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--line);
-    border-radius: 8px; padding: 6px 8px; }
-  #editor input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); }
-  #editor .actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px 16px; }
-  #editor .actions button, #editor h2 button { border: 1px solid var(--line); background: var(--field);
-    color: var(--ink); font: inherit; font-weight: 600; padding: 8px 12px; min-height: 40px;
-    border-radius: 10px; cursor: pointer; }
-  #editor .actions button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  #editor .hint { color: var(--muted); font-size: 12px; padding: 0 14px; }
-  body.shot .bar, body.shot .zoomnote, body.shot #editor { display: none; }
+    border-radius: 8px; padding: 6px 8px; max-width: 150px; }
+  #editor input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+  #editor .pair { display: inline-flex; align-items: center; gap: 4px; }
+  #editor input[type="number"] { width: 52px; font: inherit; color: var(--ink); background: var(--field);
+    border: 1px solid var(--line); border-radius: 8px; padding: 5px 6px; }
+  #editor .hint { color: var(--muted); font-size: 12px; padding: 2px 14px 6px; margin: 0; }
+  #editor footer { border-top: 1px solid var(--line); padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+  #editor button.btn { border: 1px solid var(--line); background: var(--field); color: var(--ink); font: inherit;
+    font-weight: 600; padding: 8px 12px; min-height: 40px; border-radius: 10px; cursor: pointer; }
+  #editor button.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #editor button.btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #editor button.btn:disabled { opacity: .45; cursor: default; }
+  #status { width: 100%; }
+  #status:empty { display: none; }
+  @media (max-width: 759px) {
+    #editor footer { flex-wrap: nowrap; overflow-x: auto; }
+    #editor footer .btn { flex: none; }
+    #status { position: absolute; left: 12px; right: 12px; bottom: 64px; background: var(--panel);
+      border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  }
+  body.shot .bar, body.shot .zoomnote, body.shot #editor { display: none !important; }
 </style>
 </head>
 <body>
 <div id="map" role="region" aria-label="Map"></div>
+<div id="compare" aria-hidden="true"></div>
+<div id="split" role="slider" tabindex="0" aria-label="Compare: move the split" aria-valuemin="5" aria-valuemax="95"></div>
+<span class="tag" id="tagMine">Your style</span>
+<span class="tag" id="compareLabel">Preset</span>
+
 <div class="bar">
   <div class="group" id="variants" role="group" aria-label="Preset">
-    <button data-variant="A">A</button><button data-variant="B">B</button><button data-variant="C">C</button><button data-variant="D">D</button>
+    <button data-variant="A">A</button><button data-variant="B">B</button><button data-variant="C">C</button><button data-variant="D">D</button><button data-variant="E" hidden>E</button><button data-variant="F" hidden>F</button>
   </div>
   <div class="group" id="langs" role="group" aria-label="Labels">
     <button data-lang="en">EN</button><button data-lang="sv">SV</button><button data-lang="fr">FR</button>
@@ -94,30 +132,25 @@
 </div>
 
 <section id="editor" aria-label="Style editor">
-  <h2>Style editor <button id="close" type="button" aria-label="Close the editor">Close</button></h2>
-  <p class="hint">Starts from the preset (A–D above). Changes stay in the link (Copy link), not in the browser.</p>
-  <h3>Colours</h3>
-  <div id="colours"></div>
-  <h3>Sizes</h3>
-  <div class="row"><label for="rw">Road width</label><input id="rw" type="range" min="0.5" max="2" step="0.05"><output for="rw"></output></div>
-  <div class="row"><label for="ls">Label size</label><input id="ls" type="range" min="0.7" max="1.6" step="0.05"><output for="ls"></output></div>
-  <div class="row"><label for="bo">Building opacity</label><input id="bo" type="range" min="0" max="1" step="0.05"><output for="bo"></output></div>
-  <div class="row"><label for="b3d">3D buildings (tilt the map)</label><input id="b3d" type="checkbox"></div>
-  <h3>Font</h3>
-  <div class="row"><label for="font">Labels</label>
-    <select id="font">
-      <option value="noto">Noto Sans</option>
-      <option value="inter">Inter</option>
-      <option value="opensans">Open Sans</option>
-      <option value="nunito">Nunito (rounded)</option>
-    </select>
-  </div>
-  <div class="actions">
-    <button id="export" class="primary" type="button">Export style JSON</button>
-    <button id="copy" type="button">Copy link with settings</button>
-    <button id="reset" type="button">Reset to preset</button>
-  </div>
-  <p class="hint" id="status" role="status"></p>
+  <header>
+    <div class="top">
+      <h2>Style editor</h2>
+      <button class="btn" id="undo" type="button" aria-label="Undo" title="Undo (Ctrl+Z)">↶</button>
+      <button class="btn" id="redo" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)">↷</button>
+      <button class="btn" id="close" type="button">Close</button>
+    </div>
+    <input id="search" type="search" placeholder="Search settings (e.g. water, motorway, size)" aria-label="Search settings">
+  </header>
+  <div id="sections"></div>
+  <footer>
+    <button class="btn primary" id="export" type="button">Export style JSON</button>
+    <button class="btn" id="copy" type="button">Copy link</button>
+    <button class="btn" id="saveE" type="button">Save as E</button>
+    <button class="btn" id="saveF" type="button">Save as F</button>
+    <button class="btn" id="compareBtn" type="button" aria-pressed="false">Compare</button>
+    <button class="btn" id="reset" type="button">Reset to preset</button>
+    <p class="hint" id="status" role="status"></p>
+  </footer>
 </section>
 
 <div class="zoomnote" id="zoomnote"></div>
@@ -129,312 +162,6 @@
     · <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a>
   </div>
 </div>
-<script>
-// Presets. B is the one written in movera-style.json; each layer names its
-// palette key in metadata["movera:paint"], so a preset (and every edit) is a
-// recolour of the same layers.
-const PALETTES = {
-  // A: light and clean (Uber-like): greys, white roads, quiet water.
-  A: { bg: "#F6F6F6", water: "#D4DADF", waterLabel: "#6E7A85", park: "#E6EBE4",
-       landuse: "#F0F0F0", ice: "#FFFFFF", building: "#E9E9E9", buildingLine: "#DEDEDE",
-       motorway: "#FFFFFF", motorwayCasing: "#C9C9C9", primary: "#FFFFFF", secondary: "#FFFFFF",
-       minor: "#FFFFFF", roadOutline: "#D9D9D9", path: "#DADADA", rail: "#CFCFCF",
-       boundary: "#B5B5B5", label: "#2E2E2E", labelSoft: "#757575", halo: "#FFFFFF",
-       roadLabel: "#555555", accent: "#3C3C3C",
-       parkLabel: "#5E7D63", shield: "#6B6B6B", shieldText: "#FFFFFF" },
-  // B: Movera light, brand blue #007AFF accents (the file's own colours).
-  B: null,
-  // C: dark.
-  C: { bg: "#16181C", water: "#0E2236", waterLabel: "#6FA3D9", park: "#1B2620",
-       landuse: "#1B1D22", ice: "#2A2D33", building: "#23262C", buildingLine: "#2C3037",
-       motorway: "#2F5D99", motorwayCasing: "#1E3F6B", primary: "#3A3F48", secondary: "#33373F",
-       minor: "#2E3239", roadOutline: "#202328", path: "#3A3F48", rail: "#3A3F48",
-       boundary: "#5A616C", label: "#E6E8EB", labelSoft: "#9BA2AD", halo: "#16181C",
-       roadLabel: "#B9BEC6", accent: "#4DA3FF",
-       parkLabel: "#7FBF8E", shield: "#2F5D99", shieldText: "#FFFFFF" },
-  // D: friendly (owner's reference screenshots; our own colours): near-white
-  // land, clear sky-blue water, mint parks, light grey roads with darker
-  // motorways, green E-road shields, big bold rounded labels.
-  D: { bg: "#F6F7F7", water: "#9ADCF8", waterLabel: "#1E6FD0", park: "#BFEBC8",
-       landuse: "#F1F3F3", ice: "#FFFFFF", building: "#E4E6E8", buildingLine: "#E4E6E8",
-       motorway: "#8E949B", motorwayCasing: "#787E86", primary: "#D5D8DC", secondary: "#D5D8DC",
-       minor: "#DADDE0", roadOutline: "#BCC1C7", path: "#CDD1D6", rail: "#C3C7CC",
-       boundary: "#9AA0A8", label: "#3E4349", labelSoft: "#5E646B", halo: "#FFFFFF",
-       roadLabel: "#4A4F55", accent: "#1E6FD0",
-       parkLabel: "#2E9E4F", shield: "#2E9E4F", shieldText: "#FFFFFF" },
-};
-// What a preset starts with besides its colours.
-const PRESET_DEFAULTS = { D: { rw: 1.2, ls: 1.3, f: "nunito" } };
-// The colours the editor offers (palette key, label).
-const PICKERS = [
-  ["bg", "Land"], ["water", "Water"], ["park", "Parks"], ["building", "Buildings"],
-  ["motorway", "Motorway"], ["primary", "Primary roads"], ["secondary", "Secondary roads"],
-  ["minor", "Minor streets"], ["roadOutline", "Road outline"], ["label", "Labels"],
-  ["halo", "Label halo"], ["waterLabel", "Water labels"], ["parkLabel", "Park labels"],
-  ["shield", "E-road shields"], ["boundary", "Borders"],
-];
-// Fonts: Noto Sans from OpenFreeMap; Inter and Open Sans (SIL OFL) as glyphs
-// built into fonts/ (latin, latin-ext, punctuation).
-const FONTS = {
-  noto: { glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-          regular: "Noto Sans Regular", bold: "Noto Sans Bold", italic: "Noto Sans Italic" },
-  inter: { glyphs: "fonts/{fontstack}/{range}.pbf",
-           regular: "Inter Regular", bold: "Inter SemiBold", italic: "Inter Regular" },
-  opensans: { glyphs: "fonts/{fontstack}/{range}.pbf",
-              regular: "Open Sans Regular", bold: "Open Sans Bold", italic: "Open Sans Regular" },
-  // Friendly and rounded (preset D): every label bold.
-  nunito: { glyphs: "fonts/{fontstack}/{range}.pbf",
-            regular: "Nunito Bold", bold: "Nunito ExtraBold", italic: "Nunito ExtraBold" },
-};
-
-// Street-level detail only in Sweden and France: elsewhere the zoom is
-// capped at 6. Rough outlines (lng, lat); enough to decide where the view
-// centre is.
-const DETAIL = [
-  [[11.0,58.9],[11.8,59.9],[12.5,60.6],[12.9,61.4],[12.1,61.7],[12.0,63.0],[12.6,64.1],[14.0,64.5],
-   [14.6,66.1],[16.6,67.6],[18.0,68.5],[20.3,69.1],[23.4,67.9],[23.6,66.4],[24.2,65.8],[22.0,65.0],
-   [19.0,63.2],[17.4,62.3],[17.5,60.6],[18.8,60.1],[19.3,59.7],[19.5,58.2],[19.0,56.9],[16.7,56.4],
-   [16.4,56.0],[14.4,55.3],[12.8,55.2],[12.4,56.1],[11.9,57.6],[11.0,58.3]],
-  [[-1.8,43.4],[-4.8,47.9],[-4.9,48.6],[-1.4,48.7],[-1.9,49.7],[1.6,50.95],[2.5,51.1],[4.2,49.95],
-   [5.8,49.5],[8.2,48.97],[7.6,47.6],[6.9,47.4],[5.95,46.1],[7.0,45.9],[6.6,45.1],[7.0,44.2],
-   [7.55,43.75],[6.2,43.0],[3.2,43.1],[3.1,42.4],[1.7,42.5],[-0.3,42.8],[-1.8,43.3]],
-  [[8.5,41.3],[9.6,41.4],[9.6,43.0],[8.5,42.4]],
-];
-const CAP_OUTSIDE = 6, MAX_INSIDE = 19;
-function inside([x, y], poly) {
-  let hit = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, yi] = poly[i], [xj, yj] = poly[j];
-    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) hit = !hit;
-  }
-  return hit;
-}
-const detailed = (c) => DETAIL.some((p) => inside([c.lng, c.lat], p));
-
-const VIEWS = {
-  stockholm: { center: [18.0686, 59.3293], zoom: 14 },
-  paris: { center: [2.3522, 48.8566], zoom: 14 },
-  world: { center: [10, 30], zoom: 2 },
-  sodertalje: { center: [17.6253, 59.1955], zoom: 12 }, // shots only
-};
-const NOTE = {
-  en: (d) => d ? "Sweden / France: street level (zoom up to 19)" : "Outside Sweden / France: zoom capped at 6",
-  sv: (d) => d ? "Sverige / Frankrike: gatunivå (zoom upp till 19)" : "Utanför Sverige / Frankrike: zoom högst 6",
-  fr: (d) => d ? "Suède / France : niveau rue (zoom jusqu'à 19)" : "Hors Suède / France : zoom limité à 6",
-};
-
-// ---- Settings: preset + edits, kept in the URL hash (#s=...). ----
-const DEFAULTS = { p: "D", c: {}, rw: 1, ls: 1, bo: 1, b3d: false, f: "noto" };
-const presetStart = (p) => ({ ...DEFAULTS, ...(PRESET_DEFAULTS[p] || {}), p, c: {} });
-const params = new URLSearchParams(location.search);
-let lang = params.get("lang") || "en";
-let settings = presetStart(params.get("variant") || DEFAULTS.p);
-let startView = VIEWS[params.get("view")] || VIEWS.stockholm;
-try {
-  const hash = new URLSearchParams(location.hash.slice(1));
-  if (hash.get("s")) {
-    const s = JSON.parse(hash.get("s"));
-    settings = { ...presetStart(s.p || DEFAULTS.p), ...s };
-  }
-  if (hash.get("lang")) lang = hash.get("lang");
-  if (hash.get("m")) {
-    const [lng, lat, zoom] = hash.get("m").split(",").map(Number);
-    if ([lng, lat, zoom].every(Number.isFinite)) startView = { center: [lng, lat], zoom };
-  }
-} catch (e) { /* a broken link starts from the defaults */ }
-if (params.get("shot") === "1") document.body.classList.add("shot");
-
-let base = null; // the file's own values (sizes), per layer, before any edit
-const map = new maplibregl.Map({
-  container: "map",
-  style: "movera-style.json",
-  center: startView.center,
-  zoom: startView.zoom,
-  minZoom: 1,
-  maxZoom: MAX_INSIDE,
-  attributionControl: false, // credits are in the (i) button
-});
-map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
-
-const palette = () => ({ ...(PALETTES[settings.p] || map.getStyle().metadata["movera:palette"]), ...settings.c });
-
-// Multiplies the outputs of a size (a number or a zoom interpolate).
-function scaled(value, k) {
-  if (typeof value === "number") return +(value * k).toFixed(2);
-  if (Array.isArray(value) && value[0] === "interpolate") {
-    return value.map((v, i) => (i >= 4 && i % 2 === 0 && typeof v === "number") ? +(v * k).toFixed(2) : v);
-  }
-  return value;
-}
-
-function applyAll() {
-  const style = map.getStyle();
-  const colours = palette();
-  const font = FONTS[settings.f] || FONTS.noto;
-  if (style.glyphs !== font.glyphs) map.setGlyphs(new URL(font.glyphs.replace(/\{/g, "%7B").replace(/\}/g, "%7D"), location.href).href.replace(/%7B/g, "{").replace(/%7D/g, "}"));
-  for (const l of style.layers) {
-    const meta = l.metadata || {};
-    for (const [prop, key] of Object.entries(meta["movera:paint"] || {})) {
-      if (colours[key]) map.setPaintProperty(l.id, prop, colours[key]);
-    }
-    const b = base[l.id];
-    if (l.type === "line" && /^road_/.test(l.id)) map.setPaintProperty(l.id, "line-width", scaled(b.width, settings.rw));
-    if (meta["movera:label"]) {
-      map.setLayoutProperty(l.id, "text-size", scaled(b.size, settings.ls));
-      map.setLayoutProperty(l.id, "text-font", [font[meta["movera:font"]] || font.regular]);
-      if (!meta["movera:keepText"]) map.setLayoutProperty(l.id, "text-field",
-        ["coalesce", ["get", `name:${lang}`], ["get", "name:latin"], ["get", "name"]]);
-    }
-  }
-  drawShield(colours.shield);
-  map.setPaintProperty("building", "fill-opacity", settings.bo);
-  map.setPaintProperty("building_3d", "fill-extrusion-opacity", Math.max(0.05, settings.bo * 0.85));
-  map.setLayoutProperty("building_3d", "visibility", settings.b3d ? "visible" : "none");
-  map.setLayoutProperty("building", "visibility", settings.b3d ? "none" : "visible");
-  document.documentElement.dataset.theme = settings.p === "C" ? "dark" : "light";
-  document.documentElement.lang = lang;
-  press("variants", "variant", settings.p);
-  press("langs", "lang", lang);
-  fillEditor();
-  capZoom();
-}
-
-// The E-road shield: a rounded box in the preset's shield colour that
-// stretches around the road number (icon-text-fit).
-let shieldColour = null;
-function drawShield(colour) {
-  if (!colour || colour === shieldColour) return;
-  shieldColour = colour;
-  const w = 40, h = 32, r = 9, canvas = document.createElement("canvas");
-  canvas.width = w; canvas.height = h;
-  const g = canvas.getContext("2d");
-  g.fillStyle = colour;
-  g.beginPath(); g.roundRect(2, 2, w - 4, h - 4, r); g.fill();
-  g.lineWidth = 2; g.strokeStyle = "rgba(255,255,255,.9)"; g.stroke();
-  const image = g.getImageData(0, 0, w, h);
-  const options = { pixelRatio: 2, stretchX: [[12, 28]], stretchY: [[12, 20]], content: [8, 6, 32, 26] };
-  if (map.hasImage("movera-shield")) map.removeImage("movera-shield");
-  map.addImage("movera-shield", image, options);
-}
-
-function capZoom() {
-  const d = detailed(map.getCenter());
-  map.setMaxZoom(d ? MAX_INSIDE : CAP_OUTSIDE);
-  document.getElementById("zoomnote").textContent = NOTE[lang](d);
-}
-function press(group, attr, value) {
-  for (const b of document.querySelectorAll(`#${group} button`))
-    b.setAttribute("aria-pressed", String(b.dataset[attr] === value));
-}
-
-// ---- Editor ----
-const coloursBox = document.getElementById("colours");
-for (const [key, label] of PICKERS) {
-  const row = document.createElement("div");
-  row.className = "row";
-  row.innerHTML = `<label for="c-${key}">${label}</label><input id="c-${key}" type="color">`;
-  row.querySelector("input").addEventListener("input", (e) => {
-    settings.c[key] = e.target.value.toUpperCase(); applyAll();
-  });
-  coloursBox.appendChild(row);
-}
-function fillEditor() {
-  const colours = palette();
-  for (const [key] of PICKERS) {
-    const input = document.getElementById(`c-${key}`);
-    if (colours[key] && input.value.toUpperCase() !== colours[key].toUpperCase()) input.value = colours[key];
-  }
-  for (const id of ["rw", "ls", "bo"]) {
-    const input = document.getElementById(id);
-    input.value = settings[id];
-    input.nextElementSibling.value = id === "bo" ? `${Math.round(settings[id] * 100)}%` : `×${(+settings[id]).toFixed(2)}`;
-  }
-  document.getElementById("b3d").checked = settings.b3d;
-  document.getElementById("font").value = settings.f;
-}
-for (const id of ["rw", "ls", "bo"]) {
-  document.getElementById(id).addEventListener("input", (e) => { settings[id] = +e.target.value; applyAll(); });
-}
-document.getElementById("b3d").addEventListener("change", (e) => {
-  settings.b3d = e.target.checked;
-  applyAll();
-  map.easeTo({ pitch: settings.b3d ? 45 : 0, duration: 600 });
-});
-document.getElementById("font").addEventListener("change", (e) => { settings.f = e.target.value; applyAll(); });
-document.getElementById("reset").onclick = () => {
-  settings = presetStart(settings.p); map.easeTo({ pitch: 0 }); applyAll(); say("Back to preset " + settings.p + ".");
-};
-
-function say(text) { document.getElementById("status").textContent = text; }
-function link() {
-  const c = map.getCenter();
-  const hash = new URLSearchParams({
-    s: JSON.stringify(settings), lang,
-    m: `${c.lng.toFixed(5)},${c.lat.toFixed(5)},${map.getZoom().toFixed(2)}`,
-  });
-  return `${location.origin}${location.pathname}#${hash}`;
-}
-document.getElementById("copy").onclick = async () => {
-  const url = link();
-  history.replaceState(null, "", url);
-  try { await navigator.clipboard.writeText(url); say("Link copied."); }
-  catch (e) { say("Copy blocked by the browser: the link is in the address bar."); }
-};
-document.getElementById("export").onclick = () => {
-  const style = map.getStyle();
-  style.name = `Movera (preset ${settings.p}, edited)`;
-  style.metadata = { ...style.metadata, "movera:palette": palette(), "movera:settings": settings };
-  // A light link: no camera, and glyphs as a full URL (Inter / Open Sans are
-  // served next to this page).
-  delete style.center; delete style.zoom; delete style.pitch; delete style.bearing;
-  const blob = new Blob([JSON.stringify(style, null, 1)], { type: "application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `movera-style-${settings.p.toLowerCase()}-edited.json`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  say("Style JSON downloaded.");
-};
-const edit = document.getElementById("edit");
-const toggleEditor = (open) => {
-  document.body.classList.toggle("editing", open);
-  edit.setAttribute("aria-pressed", String(open));
-};
-edit.onclick = () => toggleEditor(!document.body.classList.contains("editing"));
-document.getElementById("close").onclick = () => toggleEditor(false);
-
-// ---- Map ----
-map.on("load", () => {
-  base = {};
-  for (const l of map.getStyle().layers) {
-    base[l.id] = { width: l.paint && l.paint["line-width"], size: l.layout && l.layout["text-size"] };
-  }
-  applyAll();
-  if (settings.b3d) map.jumpTo({ pitch: 45 });
-  map.once("idle", () => { window.__moveraReady = true; });
-});
-map.on("moveend", capZoom);
-map.on("styleimagemissing", (e) => {
-  if (e.id === "movera-shield") { shieldColour = null; drawShield(palette().shield); }
-});
-document.getElementById("variants").onclick = (e) => {
-  const v = e.target.dataset.variant; if (!v) return;
-  settings = { ...presetStart(v), b3d: settings.b3d }; applyAll();
-};
-document.getElementById("langs").onclick = (e) => {
-  const v = e.target.dataset.lang; if (!v) return; lang = v; applyAll();
-};
-document.getElementById("views").onclick = (e) => {
-  const v = VIEWS[e.target.dataset.view]; if (!v) return;
-  // Inside the street-level area first, so the zoom is not capped on the way.
-  map.setMaxZoom(MAX_INSIDE);
-  map.jumpTo(v); capZoom();
-};
-const info = document.getElementById("info");
-info.querySelector("button").onclick = () => {
-  const open = info.classList.toggle("open");
-  info.querySelector("button").setAttribute("aria-expanded", String(open));
-};
-</script>
+<script src="editor.js"></script>
 </body>
 </html>
