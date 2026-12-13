@@ -69,8 +69,8 @@ const DASHES = { solid: [1, 0], dash: [3, 2], dot: [0.6, 1.6], long: [6, 2], das
 
 const G_DEFAULTS = {
   pz: false,
-  // direction arrows (one-way streets, motorways): shape ("" = as designed), size ×, opacity, spacing, from zoom, own image
-  ash: "", asz: 1, aop: 1, asp: null, amz: null, acustom: null,
+  // marks along roads (marks.js): g.om (one-way streets) and g.mm (motorways); mcustom = an uploaded icon
+  mcustom: null,
   rw: 1, ls: 1, f: "noto", sat: 1, bri: 1, night: false, lsp: 0, upper: false, density: 0,
   oneway: true, tunnelDash: true, b3d: false, bh: 1, bhc: false, pitch: 0, bearing: 0,
   // 3D buildings
@@ -212,9 +212,10 @@ const NOTE = {
 // ---------- Settings and the link ----------
 const clone = (o) => JSON.parse(JSON.stringify(o));
 function presetStart(p, saved) {
-  if (isSlot(p) && saved && saved[p]) return { ...clone(saved[p]), p, saved };
+  const marks = (g) => (window.MoveraMarks ? window.MoveraMarks.ensure(g) : g);
+  if (isSlot(p) && saved && saved[p]) { const d = clone(saved[p]); d.g = marks({ ...G_DEFAULTS, ...(d.g || {}) }); return { ...d, p, saved }; }
   if (isSlot(p)) p = "D";
-  return { p, g: { ...G_DEFAULTS, ...(PRESET_G[p] || {}) }, P: {}, L: clone(PRESET_L[p] || {}), X: clone(PRESET_X[p] || {}), saved: saved || {} };
+  return { p, g: marks(clone({ ...G_DEFAULTS, ...(PRESET_G[p] || {}) })), P: {}, L: clone(PRESET_L[p] || {}), X: clone(PRESET_X[p] || {}), saved: saved || {} };
 }
 const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)))
   .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -261,6 +262,7 @@ async function readLink() {
     else if (hash.get("s")) settings = fromOldLink(JSON.parse(hash.get("s")));
   } catch (e) { console.warn("link not readable; starting from the preset", e); }
   settings.g = { ...G_DEFAULTS, ...settings.g };
+  if (window.MoveraMarks) window.MoveraMarks.ensure(settings.g);
   settings.P = settings.P || {}; settings.L = settings.L || {}; settings.X = settings.X || {}; settings.saved = settings.saved || {};
   if (hash.get("lang")) lang = hash.get("lang");
   if (hash.get("m")) {
@@ -544,6 +546,7 @@ function makeIcons() {
     ...Object.fromEntries(Object.entries((window.MoveraArrows || { SHAPES: {} }).SHAPES).map(([k, sh]) =>
       [`movera-arrow-${k}`, [sdfImage(32, 32, sh.draw), { pixelRatio: 2, sdf: true }]])),
     ...(window.MoveraArrows ? { "movera-arrow-custom": [sdfImage(32, 32, window.MoveraArrows.SHAPES.dot.draw), { pixelRatio: 2, sdf: true }] } : {}),
+    "movera-mark-tick": [sdfImage(32, 32, (g) => g.fillRect(13, 5, 6, 22)), { pixelRatio: 2, sdf: true }],
     "movera-shield": [sdfImage(44, 36, (g) => { g.beginPath(); g.roundRect(7, 7, 30, 22, 7); g.fill(); }),
                       { pixelRatio: 2, sdf: true, stretchX: [[16, 28]], stretchY: [[15, 21]], content: [11, 10, 33, 26] }],
   };
@@ -551,66 +554,6 @@ function makeIcons() {
 function addIcons(map) {
   if (!icons) makeIcons();
   for (const [id, [image, options]] of Object.entries(icons)) if (!map.hasImage(id)) map.addImage(id, image, options);
-}
-
-// ---------- Direction arrows ----------
-// One-way arrows and (preset E) motorway arrows share a shape, size, opacity, spacing and
-// "from zoom". A property set exactly in Pro for that layer wins.
-const ARROW_LAYERS = ["road_oneway", "e_motorway_arrows"];
-let customArrowShown = null, customArrowLoading = null, customArrowMem = null;
-function arrowImage(map, g) {
-  if (g.ash !== "custom") return g.ash ? `movera-arrow-${g.ash}` : null;
-  const url = g.acustom || customArrowMem;
-  if (!url) return null;
-  if (url !== customArrowShown && url !== customArrowLoading && window.MoveraArrows) {
-    customArrowLoading = url;
-    window.MoveraArrows.maskDraw(url).then((draw) => {
-      if (map.hasImage("movera-arrow-custom")) map.updateImage("movera-arrow-custom", sdfImage(32, 32, draw));
-      customArrowShown = url; customArrowLoading = null; map.triggerRepaint();
-    }).catch(() => { customArrowLoading = null; say("That arrow image could not be read."); });
-  }
-  return "movera-arrow-custom";
-}
-function applyArrows(map, s) {
-  if (!fileStyle) return;
-  const g = s.g, img = arrowImage(map, g);
-  for (const id of ARROW_LAYERS) {
-    const l = map.getLayer(id); if (!l) continue;
-    const own = fileStyle.layers.find((x) => x.id === id) || ((s.X || {}).added || []).find((x) => x.id === id) || {};
-    const lay = own.layout || {}, pro = ((s.X || {}).props || {})[id] || {};
-    const set = (kind, prop, v) => { if (`${kind}:${prop}` in pro) return; kind === "paint" ? map.setPaintProperty(id, prop, v) : map.setLayoutProperty(id, prop, v); };
-    set("layout", "icon-image", img || lay["icon-image"]);
-    const size = typeof lay["icon-size"] === "number" ? lay["icon-size"] : 1, is = (s.L[id] || {}).is;
-    set("layout", "icon-size", is != null ? zoomExpr([is], (z) => +(size * at(is, z) * g.asz).toFixed(3)) : +(size * g.asz).toFixed(3));
-    set("paint", "icon-opacity", g.aop);
-    set("layout", "symbol-spacing", g.asp ?? lay["symbol-spacing"] ?? 250);
-    if (id !== "road_oneway") set("paint", "icon-color", map.getPaintProperty("road_oneway", "icon-color"));
-    if (g.amz != null) map.setLayerZoomRange(id, g.amz, own.maxzoom ?? 24);
-    else if (id !== "road_oneway") map.setLayerZoomRange(id, own.minzoom ?? 0, own.maxzoom ?? 24);
-  }
-}
-// The shape list, for the Simple tab and the tap-to-inspect panel.
-const ARROW_OPTIONS = () => [["", "As designed"], ...Object.entries((window.MoveraArrows || { SHAPES: {} }).SHAPES).map(([k, s]) => [k, s.name]), ["custom", "My own (upload)"]];
-function arrowShapeRow() {
-  const sel = document.createElement("select");
-  for (const [v, t] of ARROW_OPTIONS()) { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.append(o); }
-  sel.value = settings.g.ash || "";
-  sel.addEventListener("change", () => { settings.g.ash = sel.value; flatNote(); changed(); syncAll(); });
-  return row("Arrow shape (one-way and motorway arrows)", sel);
-}
-function arrowUploadRow() {
-  const i = document.createElement("input"); i.type = "file"; i.accept = "image/png,image/svg+xml,image/webp";
-  i.addEventListener("change", async () => {
-    const f = i.files && i.files[0]; if (!f || !window.MoveraArrows) return;
-    try {
-      const url = await window.MoveraArrows.fromFile(f);
-      if (url.length <= window.MoveraArrows.LINK_LIMIT) { settings.g.acustom = url; customArrowMem = null; say("Your arrow is used, and kept in the link."); }
-      else { settings.g.acustom = null; customArrowMem = url; say("Your arrow is used until you reload: it is too detailed to keep in the link."); }
-      settings.g.ash = "custom"; customArrowShown = null; changed(); syncAll();
-    } catch (e) { say("That file is not an image (use PNG or SVG)."); }
-    i.value = "";
-  });
-  return row("Upload my own arrow (PNG or SVG; it points right, along the road)", i);
 }
 
 // ---------- Maps ----------
@@ -635,7 +578,14 @@ function applyAll() {
   applyTo(map, settings);
   // Pro (pro.js): every property, filters, added layers and order, on top.
   if (window.MoveraPro) window.MoveraPro.apply(map, settings);
-  applyArrows(map, settings);
+  // Marks along one-way streets and motorways (marks.js), after Pro so they can see its edits.
+  if (window.MoveraMarks) {
+    const g = settings.g;
+    window.MoveraMarks.apply(map, settings, {
+      zoomExpr, at, sdfImage, fileStyle, palette: palette(settings), say,
+      colourExpr: (c) => zoomExpr([c, g.sat, g.bri], (z) => finalColour(at(c, z), { night: g.night, sat: at(g.sat, z), bri: at(g.bri, z) })),
+    });
+  }
   if (compare && compare.isStyleLoaded()) applyTo(compare, { ...presetStart(presetOf(settings), settings.saved), g: { ...presetStart(presetOf(settings)).g, f: settings.g.f } });
   document.documentElement.dataset.theme = (palette(settings).dark || settings.g.night) && !(palette(settings).dark && settings.g.night) ? "dark" : "light";
   document.documentElement.lang = lang;
@@ -870,6 +820,19 @@ function pasteToThisZoom() {
   changed(); syncAll(); drawZoomBar();
   say(n ? `Pasted zoom ${zoomClip.from} → ${to} (${n} setting${n > 1 ? "s" : ""}).` : "None of the copied settings is per zoom any more.");
 }
+// Marks along roads (marks.js): the rows for one set, and the two sections of Simple → Roads.
+const marksUi = () => ({ choose, range, colour, row, note, say, changed, syncAll, settings: () => settings, palette: () => palette(settings) });
+function marksRows(k) { return window.MoveraMarks ? window.MoveraMarks.rows(k, marksUi()) : []; }
+function marksSections() {
+  if (!window.MoveraMarks) return [];
+  return ["om", "mm"].map((k) => {
+    const d = section(window.MoveraMarks.KIND[k].title); d.classList.add("sub");
+    d.append(...marksRows(k), note(k === "om"
+      ? "Replace the one-way arrows with other arrows, dashes, dots, ticks, lines, your own icon, or nothing. \"One-way arrows\" above switches them off."
+      : "Marks along each motorway carriageway (not on ramps or in tunnels)."));
+    return d;
+  });
+}
 function toggle(label, get, set) {
   const i = document.createElement("input"); i.type = "checkbox";
   i.addEventListener("change", () => { set(i.checked); flatNote(); changed(); });
@@ -989,13 +952,7 @@ function buildEditor() {
     colour("Bridges: outline", P("bridgeOutline"), setP("bridgeOutline")),
     toggle("One-way arrows", G("oneway"), setG("oneway")),
     colour("One-way arrows: colour", P("oneway"), setP("oneway")),
-    choose("Arrow shape", ARROW_OPTIONS(), G("ash"), setG("ash")),
-    arrowUploadRow(),
-    range("Arrow size", 0.4, 3, 0.05, G("asz"), setG("asz"), undefined, { zoom: false }),
-    range("Arrow opacity", 0, 1, 0.05, G("aop"), setG("aop"), (v) => `${Math.round(v * 100)}%`, { zoom: false }),
-    range("Arrow spacing", 40, 400, 5, () => settings.g.asp ?? 120, setG("asp"), (v) => `${Math.round(v)} px`, { zoom: false }),
-    range("Arrows from zoom", 10, 19, 0.5, () => settings.g.amz ?? 15, setG("amz"), (v) => `z${(+v).toFixed(1)}`, { zoom: false }),
-    note("Arrows: one-way streets, and the motorway arrows of preset E. Size, opacity and spacing apply to both."),
+    ...marksSections(),
   );
 
   // Labels
@@ -1316,7 +1273,7 @@ async function start() {
   window.__movera = {
     get map() { return map; }, get settings() { return settings; }, get fileStyle() { return fileStyle; },
     changed, syncAll, at, isKf, withKey, kfZooms, zoomExpr, zNow, FONTS, MAX_INSIDE,
-    setActive(me) { active = me; drawZoomBar(); }, say, zoomWrite, flatNote, arrowShapeRow,
+    setActive(me) { active = me; drawZoomBar(); }, say, zoomWrite, flatNote, marksRows,
     get zoomMode() { return zoomMode; }, setZoomMode, link,
   };
 

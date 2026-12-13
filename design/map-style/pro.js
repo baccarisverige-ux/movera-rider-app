@@ -718,7 +718,10 @@ function relatedLayers(f) {
   }
   // The style's own layers first (the motorway before its added lane lines), then added ones.
   const added = (id) => { const l = map.getLayer(id); return !!(l && l.metadata && l.metadata["movera:added"]); };
-  const all = [tapped, ...ids.filter((id) => id !== tapped)];
+  let all = [tapped, ...ids.filter((id) => id !== tapped)];
+  // A one-way street: its marks section first (owner: "tap a one-way street → the one-way arrows").
+  const ow = (f.properties || {}).oneway;
+  if (ow === 1 || ow === -1) { const first = ["road_oneway", "marks_oneway_line"].filter((id) => all.includes(id)); all = [...first, ...all.filter((id) => !first.includes(id))]; }
   return [...all.filter((id) => !added(id)), ...all.filter(added)];
 }
 function openCombo(f, also = []) {
@@ -741,7 +744,9 @@ function comboSection(id, isOpen) {
   sum.innerHTML = `${esc(titleOf(l.metadata ? l : (fileLayer(id) || l)))} <small>${esc(l.type)} · <code>${esc(id)}</code></small>`;
   d.append(sum);
   const body = document.createElement("div"); body.className = "combobody";
-  if (["road_oneway", "e_motorway_arrows"].includes(id) && M().arrowShapeRow) body.append(M().arrowShapeRow());
+  // Marks layers: the marks picker (kind, shape, colour, size, …) first.
+  const markKind = window.MoveraMarks && window.MoveraMarks.kindOfLayer(id);
+  if (markKind && M().marksRows) body.append(...M().marksRows(markKind));
   const kindOf = (prop) => (spec[`paint_${l.type}`] || {})[prop] ? "paint" : (spec[`layout_${l.type}`] || {})[prop] ? "layout" : null;
   const shown = new Set();
   for (const prop of KEY_PROPS[l.type] || []) {

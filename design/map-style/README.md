@@ -63,7 +63,7 @@ python3 -m http.server -d design/map-style 8000
   - tunnels: colour, opacity, dashed on/off;
   - bridges: outline on/off and its colour;
   - one-way arrows: on/off and colour;
-  - **direction arrows** (one-way streets and preset E's motorway arrows): shape (as designed, chevron, thin chevron, double chevron, triangle, solid arrow, line arrow, rounded arrow, dot, or **your own**), size, opacity, spacing and "from zoom". "Upload my own arrow" takes a PNG or SVG pointing right; it becomes a 32 × 32 icon in the arrow colour and is kept in the link. The shape picker is also in the tap-to-inspect panel of the arrow layers. A property set exactly in Pro for these layers wins.
+  - **Marks on one-way streets** and **Marks on motorways**, two separate sets (owner: replace the one-way arrows with something else). Each is one of: arrows as designed, arrows of a chosen shape (chevron, thin chevron, double chevron, triangle, solid arrow, line arrow, rounded arrow, dot), dashes, a dotted line, small dots, short ticks, a double line, a thin centre line, your own icon (PNG / SVG, pointing right, kept in the link), or nothing. Each has its own colour, size, line width and opacity (all per zoom with Z), spacing, dash length and gap, and "from zoom". Line marks skip tunnels. In tap to inspect, a one-way street opens its marks section first. Preset E's motorway chevrons are this setting. A property set exactly in Pro for these layers wins.
 - **Labels:**
   - size, colour, weight, font, case (as written, UPPERCASE, lowercase) and max width for countries, cities, towns, villages, suburbs/neighbourhoods, streets, water, parks and places;
   - placement (along the line, or flat) for street and water names;
@@ -198,7 +198,7 @@ With the editor open, press **Tap to inspect** (top bar), then tap anything on t
 
 ## Files
 
-- `index.html` (page and look), `editor.js` (map, Simple tab), `presets.js` (preset E's colours, settings and extra layers), `pro.js` (Pro tab and tap to inspect), `controls.js` (the −/+ steppers and exact value boxes), `arrows.js` (the arrow shapes and "upload my own arrow") and `colours.js` (the colour tools): the live page, using MapLibre GL JS 5.24.0 (sky, terrain), pinned from unpkg.
+- `index.html` (page and look), `editor.js` (map, Simple tab), `presets.js` (preset E's colours, settings and extra layers), `pro.js` (Pro tab and tap to inspect), `controls.js` (the −/+ steppers and exact value boxes), `arrows.js` (the arrow shapes and "upload my own icon"), `marks.js` (marks on one-way streets and motorways) and `colours.js` (the colour tools): the live page, using MapLibre GL JS 5.24.0 (sky, terrain), pinned from unpkg.
   - URL parameters: `?variant=A|B|C|D&lang=en|sv|fr&view=stockholm|paris|world&shot=1` (`shot=1` hides the buttons and the editor).
 - `movera-style.json`: our own style for the whole globe (64 layers, plus two elevation sources), in preset B's colours.
   - The E-road shield image is drawn by the page in each preset's colour (in Maputnik the road number shows without its box).
@@ -223,6 +223,7 @@ With the editor open, press **Tap to inspect** (top bar), then tap anything on t
     - `editor_inspect_choose_1280x860.png`, `editor_inspect_open_1280x860.png` and the `_phone_402x874` pair: tap to inspect on the name "Klaratunneln". First the "What did you tap?" list, then Pro on "Street names (main roads)" with the tapped-feature card and the street glowing orange.
     - `editor_inspect_all_1280x860.png` and `editor_inspect_all_phone_402x874.png`: tap to inspect on the E20 in preset E (its first version, with lane lines); one panel with the motorway, its bridge outline, outline, shields, names and lane lines.
     - `E_arrow_shapes.png`: the eight arrow shapes on the E20 at zoom 17.3 (chevron, thin chevron, double chevron, triangle; solid arrow, line arrow, rounded arrow, dot).
+    - `marks_oneway_kinds.png` (D, Stockholm, zoom 17.6) and `marks_motorway_kinds.png` (E, E20): every kind of mark, in the order of the list (as designed, arrows, dashes, dotted, dots, ticks, double, centre, own icon, nothing).
     - `editor_zoom_mode_1280x860.png`: "Save at this zoom" ON at zoom 14; "+" on the motorway width made three keyframes (13, 14, 15). Every slider has − / + and an exact box.
     - `editor_colours_1280x860.png` and `editor_colours_phone_402x874.png`: the colour tools of "Rivers and streams" (hex box, copy / paste, pick from map, recent colours, my palette).
     - `editor_per_zoom_1280x860.png`: per zoom. Water has a test keyframe (red, then blue from zoom 16), and the zoom bar shows the motorway width's keyframes.

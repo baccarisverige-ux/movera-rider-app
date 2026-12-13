@@ -49,7 +49,9 @@
       sky: "#EEF5FA", horizon: "#FFFFFF", fog: "#FFFFFF",
     },
     // density -3: only the biggest places get a name (rank 2 or better).
-    g: { f: "inter", rw: 1.15, ls: 1, pz: false, pitch: 0, oneway: true, density: -3 },
+    g: { f: "inter", rw: 1.15, ls: 1, pz: false, pitch: 0, oneway: true, density: -3,
+      // Motorway marks: bold dark chevrons along each carriageway (marks.js).
+      mm: { t: "arrow", sh: "chevron", sz: 1.4, c: "#6F737A", sp: 110, mz: 14 } },
     L: {
       // Woods: bright mint in the streets, faint patches far out.
       // Far out (zoom 10 and below) the land is almost white: woods and parks only faint patches.
@@ -100,15 +102,6 @@
           ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary"], true, false], ["any", isE, isSE, isDK, isNumMain]],
       },
       added: [
-        // Direction arrows along every motorway carriageway.
-        {
-          id: "e_motorway_arrows", type: "symbol", source: "openmaptiles", "source-layer": "transportation", minzoom: 14,
-          filter: ["all", lines, notTunnel, ["==", ["get", "class"], "motorway"]],
-          layout: { "symbol-placement": "line", "symbol-spacing": 110, "icon-image": "movera-chevron", "icon-size": 1.1,
-            "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true },
-          paint: { "icon-color": "#6F737A" },
-          metadata: { "movera:added": true, "movera:title": "Motorway direction arrows", "movera:before": "road_shield" },
-        },
         line("e_rail_ties", "Rail cross ties",
           ["all", lines, notTunnel, ["==", ["get", "class"], "rail"]],
           { "line-color": "#B9BCC0", "line-width": ["interpolate", ["linear"], ["zoom"], 15, 4, 18, 7], "line-dasharray": [0.15, 1.2] },
