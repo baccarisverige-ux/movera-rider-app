@@ -212,7 +212,7 @@ const NOTE = {
 // ---------- Settings and the link ----------
 const clone = (o) => JSON.parse(JSON.stringify(o));
 function presetStart(p, saved) {
-  const marks = (g) => (window.MoveraMarks ? window.MoveraMarks.ensure(g) : g);
+  const marks = (g) => { if (window.MoveraMarks) window.MoveraMarks.ensure(g); if (window.MoveraThree) window.MoveraThree.ensure(g); return g; };
   if (isSlot(p) && saved && saved[p]) { const d = clone(saved[p]); d.g = marks({ ...G_DEFAULTS, ...(d.g || {}) }); return { ...d, p, saved }; }
   if (isSlot(p)) p = "D";
   return { p, g: marks(clone({ ...G_DEFAULTS, ...(PRESET_G[p] || {}) })), P: {}, L: clone(PRESET_L[p] || {}), X: clone(PRESET_X[p] || {}), saved: saved || {} };
@@ -263,6 +263,7 @@ async function readLink() {
   } catch (e) { console.warn("link not readable; starting from the preset", e); }
   settings.g = { ...G_DEFAULTS, ...settings.g };
   if (window.MoveraMarks) window.MoveraMarks.ensure(settings.g);
+  if (window.MoveraThree) window.MoveraThree.ensure(settings.g);
   settings.P = settings.P || {}; settings.L = settings.L || {}; settings.X = settings.X || {}; settings.saved = settings.saved || {};
   if (hash.get("lang")) lang = hash.get("lang");
   if (hash.get("m")) {
@@ -578,13 +579,14 @@ function applyAll() {
   applyTo(map, settings);
   // Pro (pro.js): every property, filters, added layers and order, on top.
   if (window.MoveraPro) window.MoveraPro.apply(map, settings);
-  // Marks along one-way streets and motorways (marks.js), after Pro so they can see its edits.
-  if (window.MoveraMarks) {
+  // Marks along one-way streets and motorways (marks.js) and "3D everything" (three.js),
+  // after Pro so they can see its edits.
+  {
     const g = settings.g;
-    window.MoveraMarks.apply(map, settings, {
-      zoomExpr, at, sdfImage, fileStyle, palette: palette(settings), say,
-      colourExpr: (c) => zoomExpr([c, g.sat, g.bri], (z) => finalColour(at(c, z), { night: g.night, sat: at(g.sat, z), bri: at(g.bri, z) })),
-    });
+    const ctx = { zoomExpr, at, sdfImage, fileStyle, evalBase, palette: palette(settings), say,
+      colourExpr: (c) => zoomExpr([c, g.sat, g.bri], (z) => finalColour(at(c, z), { night: g.night, sat: at(g.sat, z), bri: at(g.bri, z) })) };
+    if (window.MoveraMarks) window.MoveraMarks.apply(map, settings, ctx);
+    if (window.MoveraThree) window.MoveraThree.apply(map, settings, ctx);
   }
   if (compare && compare.isStyleLoaded()) applyTo(compare, { ...presetStart(presetOf(settings), settings.saved), g: { ...presetStart(presetOf(settings)).g, f: settings.g.f } });
   document.documentElement.dataset.theme = (palette(settings).dark || settings.g.night) && !(palette(settings).dark && settings.g.night) ? "dark" : "light";
@@ -819,6 +821,12 @@ function pasteToThisZoom() {
   walkKf((obj, k, v, path) => { if (path in zoomClip.values) { obj[k] = withKey(v, to, zoomClip.values[path]); n++; } });
   changed(); syncAll(); drawZoomBar();
   say(n ? `Pasted zoom ${zoomClip.from} → ${to} (${n} setting${n > 1 ? "s" : ""}).` : "None of the copied settings is per zoom any more.");
+}
+// "3D everything" (three.js): areas as 3D blocks, raised-looking roads.
+function everything3d() {
+  const d = section("3D everything (areas and roads)");
+  if (window.MoveraThree) d.append(...window.MoveraThree.rows({ toggle, range, colour, note, section, settings: () => settings, palette: () => palette(settings) }));
+  return d;
 }
 // Marks along roads (marks.js): the rows for one set, and the two sections of Simple → Roads.
 const marksUi = () => ({ choose, range, colour, row, note, say, changed, syncAll, settings: () => settings, palette: () => palette(settings) });
@@ -1125,7 +1133,7 @@ function buildEditor() {
     all.append(gsec);
   }
   box.append(note("Starts from the preset (A–E, or your ★1 / ★2, above). Everything is kept in the link (Copy link), not in the browser."),
-    glob, land, water, roads, labels, pois, bld, d3, all);
+    glob, land, water, roads, labels, pois, bld, d3, everything3d(), all);
   syncAll();
 }
 

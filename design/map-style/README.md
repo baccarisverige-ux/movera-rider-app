@@ -82,6 +82,9 @@ python3 -m http.server -d design/map-style 8000
     - hillshade on/off with intensity, light direction, and shadow, highlight and accent colours;
     - elevation from the free Mapzen Terrarium tiles on AWS Open Data (`s3.amazonaws.com/elevation-tiles-prod`), no key.
   - **Sky, horizon and fog:** on/off, sky, horizon and fog colours, sky↔horizon and horizon↔fog blend, fog on the ground, atmosphere. They show when the map is tilted.
+  - **3D everything** (its own section): industrial and commercial, school, hospital, sports areas and parks as real 3D blocks (MapLibre fill-extrusion), each with on / off, height, colour, shaded walls, opacity (height, colour and opacity per zoom with Z) and "from zoom". Water stays flat (MapLibre cannot build below the ground); the map data has no parking areas, only parking rows.
+    - **Raised roads:** roads are lines, and MapLibre cannot make lines 3D, so they get a raised look: a blurred shadow cast away from the light (Light → direction), a thin lighter edge on both sides, a longer shadow under bridges, height look, shadow colour / opacity / blur / offset, edge colour / opacity, and on / off per road class.
+    - Not built: roads as real 3D blocks made in the browser from the road lines (cutting every road into polygons on every tile is slow on a phone and would only be approximate).
   - **Camera:** tilt up to 85°, rotation, field of view, and a **fly-through demo** over Stockholm (tap again to stop).
 - **All layers:** every layer of the style (60), grouped:
   - groups: Land & nature, Water, Buildings, Roads, Rail & transit, Borders, Labels, Shields & icons;
@@ -198,7 +201,7 @@ With the editor open, press **Tap to inspect** (top bar), then tap anything on t
 
 ## Files
 
-- `index.html` (page and look), `editor.js` (map, Simple tab), `presets.js` (preset E's colours, settings and extra layers), `pro.js` (Pro tab and tap to inspect), `controls.js` (the −/+ steppers and exact value boxes), `arrows.js` (the arrow shapes and "upload my own icon"), `marks.js` (marks on one-way streets and motorways) and `colours.js` (the colour tools): the live page, using MapLibre GL JS 5.24.0 (sky, terrain), pinned from unpkg.
+- `index.html` (page and look), `editor.js` (map, Simple tab), `presets.js` (preset E's colours, settings and extra layers), `pro.js` (Pro tab and tap to inspect), `controls.js` (the −/+ steppers and exact value boxes), `arrows.js` (the arrow shapes and "upload my own icon"), `marks.js` (marks on one-way streets and motorways), `three.js` (3D everything) and `colours.js` (the colour tools): the live page, using MapLibre GL JS 5.24.0 (sky, terrain), pinned from unpkg.
   - URL parameters: `?variant=A|B|C|D&lang=en|sv|fr&view=stockholm|paris|world&shot=1` (`shot=1` hides the buttons and the editor).
 - `movera-style.json`: our own style for the whole globe (64 layers, plus two elevation sources), in preset B's colours.
   - The E-road shield image is drawn by the page in each preset's colour (in Maputnik the road number shows without its box).
@@ -222,6 +225,7 @@ With the editor open, press **Tap to inspect** (top bar), then tap anything on t
     - `editor_pro_1280x900.png` and `editor_pro_phone_402x874.png`: the Pro tab. The motorway is recoloured, a circle layer from `poi` is added and filtered to ferry terminals, and the phone shot searches "halo" on Cities.
     - `editor_inspect_choose_1280x860.png`, `editor_inspect_open_1280x860.png` and the `_phone_402x874` pair: tap to inspect on the name "Klaratunneln". First the "What did you tap?" list, then Pro on "Street names (main roads)" with the tapped-feature card and the street glowing orange.
     - `editor_inspect_all_1280x860.png` and `editor_inspect_all_phone_402x874.png`: tap to inspect on the E20 in preset E (its first version, with lane lines); one panel with the motorway, its bridge outline, outline, shields, names and lane lines.
+    - `D_3d_everything_before_z16.png` / `D_3d_everything_after_z16.png`: Norrmalm tilted 60°, before and after turning on every 3D area and raised roads.
     - `E_arrow_shapes.png`: the eight arrow shapes on the E20 at zoom 17.3 (chevron, thin chevron, double chevron, triangle; solid arrow, line arrow, rounded arrow, dot).
     - `marks_oneway_kinds.png` (D, Stockholm, zoom 17.6) and `marks_motorway_kinds.png` (E, E20): every kind of mark, in the order of the list (as designed, arrows, dashes, dotted, dots, ticks, double, centre, own icon, nothing).
     - `editor_zoom_mode_1280x860.png`: "Save at this zoom" ON at zoom 14; "+" on the motorway width made three keyframes (13, 14, 15). Every slider has − / + and an exact box.
