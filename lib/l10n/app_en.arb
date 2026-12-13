@@ -1294,6 +1294,18 @@
   "whenDoYouWantToRide": "When do you want to ride?",
   "confirmAndSchedule": "Confirm and schedule",
   "confirmAndSearch": "Confirm and search",
+  "confirmSheetPickup": "Confirm pickup",
+  "@confirmSheetPickup": {
+    "description": "Owner 2026-12-12 (confirm sheet Option A, revised): the sheet's button, centred, no price."
+  },
+  "confirmSheetShort": "Confirm",
+  "@confirmSheetShort": {
+    "description": "793-PRICE (review 2026-12-13): the confirm sheet's button with a new price, when \"Confirm pickup · price\" does not fit on one line (long price, large text): \"Confirm · 1 234,50 kr\"."
+  },
+  "confirmSheetPriceFailed": "Couldn't update the price",
+  "@confirmSheetPriceFailed": {
+    "description": "Review 2026-12-12 (confirm sheet Option A): the pickup moved and its new price could not be fetched; Confirm waits, a Try again button follows."
+  },
   "showFewerRides": "Show fewer rides",
   "showAllRides": "Show all rides",
   "chooseYourRide": "Choose your ride",

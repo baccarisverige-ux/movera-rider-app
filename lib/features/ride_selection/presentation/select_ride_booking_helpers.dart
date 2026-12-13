@@ -102,6 +102,7 @@ extension _SelectRideBookingHelpers on _SelectRideState {
       destinationPosition: widget.destinationPosition,
       stops: [for (final stop in _locatedStops) stop.address],
       ride: SetPickupRide(
+        rideId: ride.id,
         name: ride.name,
         image: ride.image,
         seats: ride.seats,

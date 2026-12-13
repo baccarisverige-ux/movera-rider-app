@@ -13,12 +13,14 @@ import 'package:movera_rider/features/destination_search/presentation/route_pick
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/side_menu.dart';
+import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:movera_rider/features/profile/application/profile_controller.dart';
 import 'package:movera_rider/features/profile/data/profile_repository.dart';
 import 'package:movera_rider/features/profile/presentation/account_home.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet.dart';
+import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/shared/widgets/early_input_capture.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
@@ -342,6 +344,133 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     }
   });
+
+  // 793-PRICE (review 2026-12-12): the confirm sheet (Option A), sheet up,
+  // with the new price line (bags, Try again, Pay in car, Confirm).
+  for (final failed in [false, true]) {
+    for (final size in const [Size(390, 844), Size(320, 568)]) {
+      final name =
+          'Set pickup (Option A, ${failed ? 'price failed' : 'new price'}) '
+          '@ ${size.width.toInt()}x${size.height.toInt()}';
+      testWidgets('$name: targets ≥ 44, labelled', (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+        CustomGoogleMap.debugStandIn = (_) => const ColoredBox(
+          color: Color(0xFFECEEEF),
+          child: SizedBox.expand(),
+        );
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final semantics = tester.ensureSemantics();
+        try {
+          await tester.pumpWidget(
+            MoveraScreenUtilInit(
+              builder: (_, __) => MaterialApp(
+                navigatorKey: moveraNavigatorKey,
+                theme: moveraTheme().copyWith(
+                  visualDensity: VisualDensity.standard,
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                ),
+                home: SetPickupPage(
+                  initialPosition: pickup,
+                  initialAddress: 'Sergels torg 1',
+                  destinationAddress: 'Odenplan 2',
+                  destinationPosition: destination,
+                  ride: const SetPickupRide(
+                    rideId: 'movera',
+                    name: 'Movera',
+                    image: 'movera',
+                    seats: 4,
+                    etaMin: 5,
+                    tripMinutes: 12,
+                  ),
+                  fare: const SetPickupFare(totalKr: 226),
+                  payment: const SetPickupPayment(
+                    brand: 'cash',
+                    name: 'Cash',
+                    detail: '',
+                  ),
+                  brandMark: (_) => const Icon(Icons.credit_card_rounded),
+                  onChangePayment: () async => null,
+                  onRequote: (_) async =>
+                      failed ? null : const SetPickupFare(totalKr: 251),
+                ),
+              ),
+            ),
+          );
+          for (var i = 0; i < 10; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          final map = tester.widget<CustomGoogleMap>(
+            find.byType(CustomGoogleMap),
+          );
+          map.onCameraMoveStarted!();
+          map.onCameraMove!(
+            const CameraPosition(target: LatLng(59.3340, 18.0686), zoom: 16),
+          );
+          map.onCameraIdle!();
+          await tester.pump();
+          await tester.pump();
+          expect(
+            find.byKey(
+              ValueKey(
+                failed ? 'set-pickup-price-failed' : 'set-pickup-confirm-price',
+              ),
+            ),
+            findsOneWidget,
+          );
+          await tester.tap(find.byKey(const ValueKey('set-pickup-handle')));
+          for (var i = 0; i < 40; i++) {
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+          // The bags, Try again, the pay row and Confirm must pass. Two
+          // known defects of this page (793-PRICE, sent to the review):
+          // SET-PICKUP-HANDLE (the sheet handle shared with the old sheet,
+          // 88 x 16 with no label; 44 pt would move the sheet) and, at
+          // 320 x 568, the pay row clipped by the sheet's scroll (its own
+          // size is checked below).
+          final handle = tester.getSize(
+            find.byKey(const ValueKey('set-pickup-handle')),
+          );
+          expect(handle, const Size(88, 16));
+          final pay = tester.getSize(
+            find.byKey(const ValueKey('set-pickup-pay-row')),
+          );
+          expect(pay.height, greaterThanOrEqualTo(44));
+          for (final guideline in [
+            iOSTapTargetGuideline,
+            labeledTapTargetGuideline,
+          ]) {
+            final result = await guideline.evaluate(tester);
+            final failures = (result.reason ?? '')
+                .split('SemanticsNode#')
+                .skip(1)
+                .toList();
+            expect(
+              failures.where(
+                (f) =>
+                    !f.contains(
+                      'Rect.fromLTRB(${(size.width - 88) / 2 - 20}, '
+                      '0.0, ${(size.width + 88) / 2 - 20}, 16.0), '
+                      'actions: [tap])',
+                    ) &&
+                    !(size.width == 320 && f.contains('label: "Pay in car"')),
+              ),
+              isEmpty,
+              reason: result.reason,
+            );
+          }
+        } finally {
+          semantics.dispose();
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump(const Duration(seconds: 9));
+          debugDefaultTargetPlatformOverride = null;
+          CustomGoogleMap.debugStandIn = null;
+        }
+      });
+    }
+  }
 }
 
 /// HOME-FULL-320-CONTRAST: the labels of the half-size CO2 card.

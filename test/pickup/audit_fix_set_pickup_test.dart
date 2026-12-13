@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -99,8 +101,11 @@ void main() {
     await settle(tester);
   });
 
-  testWidgets('rider-u140: Confirm during a glide waits for the pin to '
-      'settle and books its own street and fare', (tester) async {
+  testWidgets('rider-u140 (old sheet, kept behind the flag): Confirm during '
+      'a glide waits for the pin to settle and books its own street and '
+      'fare', (tester) async {
+    SetPickupPage.optionA = false;
+    addTearDown(() => SetPickupPage.optionA = true);
     final quotes = <LatLng>[];
     final result = await open(
       tester,
@@ -123,6 +128,42 @@ void main() {
     expect(picked!.address, isNot('Klockarvägen 37'));
     expect(quotes, isNotEmpty);
     expect(picked.fareTotalKr, 301);
+    expect(picked.position.latitude, closeTo(quotes.last.latitude, 1e-9));
+  });
+
+  testWidgets('rider-u140, Option A (793-PRICE): Confirm during a glide '
+      'waits for the pin; a new price is shown first, and the next Confirm '
+      'books it at its own street', (tester) async {
+    expect(SetPickupPage.optionA, isTrue);
+    final quotes = <LatLng>[];
+    var done = false;
+    final result = await open(
+      tester,
+      onRequote: (pin) async {
+        quotes.add(pin);
+        return const SetPickupFare(totalKr: 301, quoteId: 'q-pin');
+      },
+    );
+    unawaited(result.then((_) => done = true));
+    map(tester).onCameraMoveStarted!();
+    map(tester).onCameraMove!(const CameraPosition(target: moved, zoom: 16));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
+    await tester.pump(const Duration(milliseconds: 300));
+    map(tester).onCameraIdle!();
+    await settle(tester);
+    expect(done, isFalse, reason: 'the rider has not seen 301 yet');
+    expect(
+      find.byKey(const ValueKey('set-pickup-confirm-price')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
+    await settle(tester);
+    final picked = await result;
+    expect(picked, isNotNull);
+    expect(picked!.address, isNot('Klockarvägen 37'));
+    expect(picked.fareTotalKr, 301);
+    expect(picked.fareQuoteId, 'q-pin');
     expect(picked.position.latitude, closeTo(quotes.last.latitude, 1e-9));
   });
 
