@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
+import 'package:flutter/semantics.dart' show SemanticsService;
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -450,6 +451,10 @@ class _SetPickupPageState extends State<SetPickupPage>
   late SetPickupPayment _payment = widget.payment;
   late SetPickupFare _fare = widget.fare;
   bool _requoting = false;
+
+  /// Option A (review 2026-12-12): the last re-quote failed, so the pin's
+  /// price is not known; Confirm waits for a fresh one (Try again).
+  bool _requoteFailed = false;
   int _requoteGeneration = 0;
   bool _mapReady = false;
   bool _mapMountScheduled = false;
@@ -695,10 +700,13 @@ class _SetPickupPageState extends State<SetPickupPage>
       fare = null;
     }
     if (!mounted || generation != _requoteGeneration) return;
+    final shownBefore = _fare;
     setState(() {
       _requoting = false;
+      _requoteFailed = fare == null;
       if (fare != null) _fare = fare;
     });
+    if (SetPickupPage.optionA) _announceNewPriceA(shownBefore);
   }
 
   Future<void> _resolveAddress() {
@@ -913,6 +921,9 @@ class _SetPickupPageState extends State<SetPickupPage>
   /// coordinates, never the previous street or "Pickup location" (AUD-2).
   Future<void> _confirm() async {
     if (_confirming || !_usable) return;
+    // Option A shows no price until it changes: never book a price the
+    // rider has not seen (a re-quote on its way, or one that failed).
+    if (SetPickupPage.optionA && (_requoting || _requoteFailed)) return;
     // P5-R6: a tap while this screen is still sliding in is the second tap
     // of a double tap on "Select" (same spot), not the rider confirming a
     // pickup they have not seen: it booked a ride on the live build.
@@ -924,6 +935,8 @@ class _SetPickupPageState extends State<SetPickupPage>
     }
     _confirming = true;
     HapticFeedback.mediumImpact();
+    // Review 2026-12-12: the price the rider saw when tapping.
+    final seenFare = _fare;
     // rider-u140: mid-glide the pin's street and fare are still the old
     // point's; only the idle marks them stale and asks again. Wait for it.
     if (_moving || _isAwayFrom(_center, _routeStart)) {
@@ -967,6 +980,26 @@ class _SetPickupPageState extends State<SetPickupPage>
         _confirming = false;
         return;
       }
+    }
+    // Option A (review 2026-12-12): a tap while the pin was still moving
+    // waited for the new quote. If it is still on its way, failed, or came
+    // back with another price, the rider has not seen what would be booked:
+    // the sheet shows it and the rider confirms again.
+    if (SetPickupPage.optionA &&
+        (_requoting ||
+            _requoteFailed ||
+            seenFare.totalKr != _fare.totalKr ||
+            seenFare.currency != _fare.currency)) {
+      AppLog.info(
+        'set_pickup.confirm_ignored',
+        extra: {
+          'why': _requoting || _requoteFailed
+              ? 'price_unknown'
+              : 'price_changed',
+        },
+      );
+      _confirming = false;
+      return;
     }
     final address = _addressIsStale || needsDroppedPinLabel(_address)
         ? droppedPinPickupAddress(_center)
@@ -1302,9 +1335,10 @@ class _SetPickupPageState extends State<SetPickupPage>
                     ),
                   ),
                   const SizedBox(height: 14),
-                  if (SetPickupPage.optionA)
-                    _confirmButtonA()
-                  else
+                  if (SetPickupPage.optionA) ...[
+                    _priceNoticeA(),
+                    _confirmButtonA(),
+                  ] else
                     _confirmButton(),
                 ],
               ),

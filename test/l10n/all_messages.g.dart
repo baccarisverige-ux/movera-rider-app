@@ -419,6 +419,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'confirmAndSchedule': l.confirmAndSchedule,
   'confirmAndSearch': l.confirmAndSearch,
   'confirmSheetPickup': l.confirmSheetPickup,
+  'confirmSheetPriceFailed': l.confirmSheetPriceFailed,
   'showFewerRides': l.showFewerRides,
   'showAllRides': l.showAllRides,
   'chooseYourRide': l.chooseYourRide,
@@ -3227,6 +3228,8 @@ class _Exhaustive implements AppLocalizations {
   String get confirmAndSearch => '';
   @override
   String get confirmSheetPickup => '';
+  @override
+  String get confirmSheetPriceFailed => '';
   @override
   String get showFewerRides => '';
   @override

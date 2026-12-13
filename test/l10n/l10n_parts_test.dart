@@ -169,21 +169,23 @@ void main() {
     // f8347b7): the merged texts; counts and hashes recomputed (en 2793).
     // CONFIRM SHEET A (owner 2026-12-12): + confirmSheetPickup (general
     // area; en 2793 -> 2795 with its @ note, fr and sv 2053 -> 2054).
+    // 793-PRICE (review 2026-12-12): + confirmSheetPriceFailed (general
+    // area; en 2795 -> 2797 with its @ note, fr and sv 2054 -> 2055).
     // PROMOTION TAB (owner 2026-12-11): + promoTabName, promoTabLabel,
     // promoTabNone, promoTabComingSoon, promoTabRidesLeft (general area;
     // en 2769 -> 2779 with their @ notes, fr and sv 2041 -> 2046).
     const before = {
       'en': (
-        '385250a69e1464b24b8dfe5fd9eaec6cf4431d26aaffb5e439dcfbf5cd5e7f59',
-        2795,
+        '51bfd42f36d5ad775625532a548bfd2253c89585f5e3fb7e5c718f3a0e05646e',
+        2797,
       ),
       'fr': (
-        'dc8e279859e32489308b13c59ec490ae16af1cce167e707ae6ca11b2ca23efc0',
-        2054,
+        'ca5d86a641dc16e6e12a4a42e403d6eaffe4b9dfb1d38c2acfdbd5ad5a4a3133',
+        2055,
       ),
       'sv': (
-        'cfbb20f34a032284bc046c1eafa6a80ed653088e9b2ccd4ddc55761db65f475d',
-        2054,
+        '95ca5e4e914b5a66c1f463c15872940bdd99b872cc91dcb0e298cd668053e5e1',
+        2055,
       ),
     };
     for (final lang in _langs) {
