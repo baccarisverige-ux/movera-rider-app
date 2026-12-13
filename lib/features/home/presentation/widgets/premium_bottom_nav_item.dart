@@ -21,6 +21,8 @@ class PremiumBottomNavItem extends StatelessWidget {
     this.selectedIconAsset,
     this.activeInk,
     this.inactiveInk,
+    this.compact = false,
+    this.iconScale = 1,
   });
 
   /// TAB-BAR-ICONS: drawn in its own colours instead of [iconAsset] while
@@ -34,6 +36,13 @@ class PremiumBottomNavItem extends StatelessWidget {
   static const Color _premiumInk = MoveraTokens.ink;
 
   final String iconAsset;
+
+  /// TF120 (lens bar): Apple's tighter icon-to-label stack (icon box as
+  /// tall as the icon, no extra gap: ~105 px@3x instead of ~126).
+  final bool compact;
+
+  /// Icon size factor (the Activity clock 0.95 on the lens bar).
+  final double iconScale;
   final String label;
   final VoidCallback onTap;
   final bool active;
@@ -102,23 +111,23 @@ class PremiumBottomNavItem extends StatelessWidget {
                   // way instead of pushing the label out of the fixed height.
                   Flexible(
                     child: SizedBox(
-                      height: ResSize.h * 30,
+                      height: compact ? ResSize.w * 22 : ResSize.h * 30,
                       width: ResSize.w * 30,
                       child: Center(
                         child: coloured
                             ? AppIconAsset(
                                 selectedIconAsset!,
-                                size: ResSize.w * 22,
+                                size: ResSize.w * 22 * iconScale,
                               )
                             : AppIconAsset(
                                 iconAsset,
-                                size: ResSize.w * 22,
+                                size: ResSize.w * 22 * iconScale,
                                 color: tintIcon ? color : null,
                               ),
                       ),
                     ),
                   ),
-                  2.height,
+                  if (!compact) 2.height,
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: ResSize.w * 2),
                     child: Text(
@@ -131,6 +140,8 @@ class PremiumBottomNavItem extends StatelessWidget {
                         color: color,
                         fontSize: ResSize.setSp(9.5),
                         fontWeight: active ? fwSemiBold : fwMedium,
+                        // TF120: tight line box (Apple's stack).
+                        height: compact ? 1.0 : null,
                       ),
                     ),
                   ),
