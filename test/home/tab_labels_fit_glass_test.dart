@@ -6,7 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
-import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
+import 'package:movera_rider/features/home/presentation/widgets/lens_tab_bar.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_bottom_nav_item.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -16,7 +16,8 @@ import '../responsive/responsive_harness.dart';
 
 /// Owner 2026-12-04 ("Why does the 'Schedule ride' text look bigger than
 /// the glass? Keep only ONE word"): every tab label is one word and fits
-/// inside the glass lens, at rest (x1.14) and magnified (x1.25), in every
+/// inside the glass, at rest (the bubble, x1) and magnified (the lens,
+/// x1.28; LENS-BAR 2026-12-13), in every
 /// app language, on 360- and 390-wide phones.
 /// See the comment where it is used.
 const _poppinsEmPerChar = 0.62;
@@ -51,16 +52,18 @@ void main() {
           for (var i = 0; i < 10; i++) {
             await tester.pump(const Duration(milliseconds: 100));
           }
+          // LENS-BAR (owner 2026-12-13): at rest the grey bubble, under a
+          // finger the lens (the bubble x1.28, its content x1.28 wide).
           final lens = tester.getRect(
-            find.byKey(const ValueKey('liquid-glass-lens')),
+            find.byKey(const ValueKey('lens-tab-bubble')),
           );
-          final row = find.byType(LiquidGlassNavRow);
+          final row = find.byType(LensTabBar);
           // On-screen scale of the bar (it is drawn at 84%).
           final scale =
               tester.getSize(row).width /
               tester.renderObject<RenderBox>(row).size.width;
           final restLens = lens.width;
-          final touchedLens = LiquidGlassNavRow.lensFloating.width * scale;
+          final touchedLens = lens.width * (1 + LensTabBar.lensWiden);
           final items = find.byType(PremiumBottomNavItem);
           expect(items, findsNWidgets(4));
           for (var i = 0; i < 4; i++) {
@@ -82,12 +85,12 @@ void main() {
                 _poppinsEmPerChar *
                 scale;
             expect(
-              natural * LiquidGlassNavRow.magnifyRest,
+              natural,
               lessThanOrEqualTo(restLens),
               reason: '"${item.label}" at rest',
             );
             expect(
-              natural * LiquidGlassNavRow.magnify,
+              natural * LensTabBar.magnifyX,
               lessThanOrEqualTo(touchedLens),
               reason: '"${item.label}" magnified',
             );

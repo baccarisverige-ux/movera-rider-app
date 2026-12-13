@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/features/home/presentation/widgets/lens_tab_bar.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
@@ -10,7 +11,6 @@ import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_tab_page.dart';
 import 'package:movera_rider/features/profile/presentation/account_home.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet.dart';
-import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -64,14 +64,13 @@ void main() {
 
   /// Home's own bar (under any pushed page).
   int homeTab(WidgetTester tester) => tester
-      .widget<LiquidGlassNavRow>(
-        find.descendant(
+      .widget<LensTabBar>(
+        find.ancestor(
           of: find.byKey(
             const ValueKey('home-tab-bar-surface'),
             skipOffstage: false,
           ),
-          matching: find.byType(LiquidGlassNavRow, skipOffstage: false),
-          skipOffstage: false,
+          matching: find.byType(LensTabBar, skipOffstage: false),
         ),
       )
       .selectedIndex;
