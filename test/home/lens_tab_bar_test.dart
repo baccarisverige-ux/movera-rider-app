@@ -1,11 +1,15 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/home/presentation/widgets/lens_tab_bar.dart';
 import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
 import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
+import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 
 /// LENS-BAR (owner approved mockup 2026-12-13): the Flutter tab bar's rest
 /// bubble, lifted lens, glide, slide and backup paths.
@@ -284,6 +288,116 @@ void main() {
       expect(find.byType(UiKitView), findsNothing);
       expect(find.byType(LensTabBar), findsOneWidget);
       debugDefaultTargetPlatformOverride = null;
+    });
+  });
+
+  group('TF120', () {
+    test('landing is ~20% faster than the old 150 ms (travel unchanged)', () {
+      expect(LensTabBar.landTime.inMilliseconds, 120);
+      expect(LensTabBar.landTime.inMilliseconds / 150, closeTo(0.8, 0.001));
+      expect(LensTabBar.landAfter.inMilliseconds, 280);
+      expect(LensTabBar.glide.stiffness, 196);
+    });
+
+    test('white shrunk bar is 12% bigger', () {
+      expect(
+        (1 - 2 * LensTabBar.shrunkBarInset) / (1 - 2 * 0.165),
+        closeTo(1.12, 0.01),
+      );
+      expect(
+        LensTabBar.bandAlpha(LensTabBar.shrunkBarInset),
+        closeTo(0.5, 1e-9),
+      );
+    });
+
+    test('shrink and band falloff are continuous and monotonic', () {
+      double prevS = LensTabBar.shrinkAt(0), prevB = LensTabBar.bandAlpha(0);
+      expect(prevS, 1);
+      for (var i = 1; i <= 1000; i++) {
+        final x = i / 1000;
+        final s = LensTabBar.shrinkAt(x);
+        final b = LensTabBar.bandAlpha(x * 0.3);
+        expect(s, lessThanOrEqualTo(prevS + 1e-12));
+        expect(b, lessThanOrEqualTo(prevB + 1e-12));
+        expect((s - prevS).abs(), lessThan(0.002));
+        expect((b - prevB).abs(), lessThan(0.01));
+        prevS = s;
+        prevB = b;
+      }
+      expect(LensTabBar.shrinkAt(1), 0);
+    });
+
+    test('drag stretch grows with speed (capped)', () {
+      var prev = -1.0;
+      for (final v in [0.0, 2.0, 5.0, 10.0, 15.0]) {
+        final s = LensTabBar.stretchFor(v);
+        expect(s, greaterThan(prev));
+        prev = s;
+      }
+      expect(LensTabBar.stretchFor(-10), LensTabBar.stretchFor(10));
+      expect(LensTabBar.stretchFor(1000), LensTabBar.maxStretch);
+    });
+
+    test('swell overshoots softly and settle wobbles once, then rests', () {
+      final peak = [
+        for (var i = 0; i < 100; i++) LensTabBar.swellAt(i / 1000),
+      ].reduce(math.max);
+      expect(peak, inInclusiveRange(0.02, 0.06));
+      expect(LensTabBar.swellAt(0.3).abs(), lessThan(0.001));
+      expect(LensTabBar.settleAt(0.31), 0);
+    });
+
+    testWidgets('rest: tighter icon-label stack, Activity icon 0.95x', (
+      t,
+    ) async {
+      await _pump(t);
+      double stack(String label) {
+        final item = find
+            .ancestor(of: find.text(label), matching: find.byType(Column))
+            .first;
+        final icon = t.getRect(
+          find.descendant(of: item, matching: find.byType(AppIconAsset)),
+        );
+        final text = t.getRect(find.text(label));
+        return text.bottom - icon.top;
+      }
+
+      double iconW(String label) => t
+          .getSize(
+            find.descendant(
+              of: find
+                  .ancestor(of: find.text(label), matching: find.byType(Column))
+                  .first,
+              matching: find.byType(AppIconAsset),
+            ),
+          )
+          .width;
+      // ~105 px@3x (Apple), was ~126.
+      expect(stack('Payment') * 3, inInclusiveRange(95, 112));
+      expect(iconW('Activity') / iconW('Payment'), closeTo(0.95, 0.005));
+    });
+
+    testWidgets('owner: tapping a tab never vibrates (no haptics)', (t) async {
+      final calls = <String>[];
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (c) async {
+          calls.add(c.method);
+          return null;
+        },
+      );
+      addTearDown(
+        () => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await _pump(t);
+      for (final l in ['Payment', 'Activity', 'Account', 'Home']) {
+        await t.tap(find.text(l));
+        await t.pumpAndSettle();
+      }
+      expect(calls.where((m) => m.startsWith('HapticFeedback')), isEmpty);
     });
   });
 }

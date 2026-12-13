@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart'
     show LiquidGlassNavEntry;
 import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
@@ -76,15 +75,73 @@ class LensTabBar extends StatefulWidget {
   /// Lens size against the bubble, and the bar's growth, while lifted.
   static const double lensWiden = 0.28;
   static const double barGrow = 0.05;
-  static const double magnifyX = 1.28;
-  static const double magnifyY = 1.06;
+
+  /// TF120 (owner): the lens centre shows what is behind unchanged
+  /// (pass-through); the zoom sits in the rim just inside the contour.
+  static const double magnifyX = 1.0;
+  static const double magnifyY = 1.0;
+
+  /// Rim zoom (and bend) toward the lens ends, fading to none inward.
+  static const double rimZoomX = 1.12;
+  static const double rimZoomY = 1.04;
 
   /// Most the lens stretches with its speed.
   static const double maxStretch = 0.40;
 
   /// Lift (finger down) and landing times.
   static const Duration liftTime = Duration(milliseconds: 50);
-  static const Duration landTime = Duration(milliseconds: 150);
+
+  /// TF120 (owner): the landing shape change is 20% faster (was 150 ms).
+  static const Duration landTime = Duration(milliseconds: 120);
+
+  /// TF120: the white shrunk bar inside the lens (its half-grey contour,
+  /// inset from the lens edge as a share of the lens height) is 12% bigger
+  /// than before (inset 0.165 -> 0.125: 0.67 h -> 0.75 h tall).
+  static const double shrunkBarInset = 0.125;
+
+  /// The grey band is full out to [bandFullTo] and fades smoothly to
+  /// nothing at [bandClearAt] (half grey at [shrunkBarInset]).
+  static const double bandFullTo = 0.085;
+  static const double bandClearAt = 0.165;
+
+  /// Grey band strength (0..1) at an inset [u] (share of the lens height
+  /// from its edge): a smoothstep, continuous, no hard ring.
+  static double bandAlpha(double u) {
+    if (u <= bandFullTo) return 1;
+    if (u >= bandClearAt) return 0;
+    final x = (u - bandFullTo) / (bandClearAt - bandFullTo);
+    return 1 - x * x * (3 - 2 * x);
+  }
+
+  /// How much the bar seen through the lens is shrunk at a radial
+  /// (elliptical) distance [r] from the lens centre (0 centre, 1 edge):
+  /// strongest in the middle, easing smoothly to none at the edge.
+  static double shrinkAt(double r) {
+    final x = r.clamp(0.0, 1.0);
+    return 1 - x * x * (3 - 2 * x);
+  }
+
+  /// Lens stretch along its motion for a speed in tabs per second (jelly).
+  static double stretchFor(double velocity) =>
+      math.min(velocity.abs() * 0.022, maxStretch);
+
+  /// TF120 rest layout: the Activity clock is drawn 0.95x (65 -> 62 px@3x).
+  static double iconScaleFor(String asset) =>
+      asset.contains('activity') ? 0.95 : 1.0;
+
+  /// Finger-down swell (soft spring, slight overshoot) and the release
+  /// settle wobble of the bubble (one small wobble).
+  static double swellAt(double t) {
+    if (t <= 0) return 0;
+    const w = 38.0, z = 0.55;
+    final wd = w * math.sqrt(1 - z * z);
+    return 0.06 * math.exp(-z * w * t) * math.sin(wd * t);
+  }
+
+  static double settleAt(double t) {
+    if (t <= 0 || t > 0.3) return 0;
+    return 0.05 * math.exp(-t / 0.06) * math.sin(2 * math.pi * t / 0.16);
+  }
 
   /// The landing starts this long after the glide started (measured 330 ms
   /// from the touch, 50 ms of it the lift).
@@ -135,6 +192,10 @@ class LensTabBarState extends State<LensTabBar>
   double _landFrom = 0;
 
   double _slotW = 1;
+
+  /// Smoothed stretch (the jelly lags the speed a little).
+  double _stretch = 0;
+  Duration? _settleAt;
 
   @visibleForTesting
   double get position => _pos;
@@ -242,6 +303,9 @@ class LensTabBarState extends State<LensTabBar>
     } else {
       _vel = 0;
     }
+    final want = LensTabBar.stretchFor(_vel);
+    _stretch += (want - _stretch) * (1 - math.exp(-dt * 24));
+    if (_stretch < 1e-4) _stretch = 0;
     if (_landAt != null) {
       final p =
           (elapsed - _landAt!).inMicroseconds /
@@ -252,6 +316,7 @@ class LensTabBarState extends State<LensTabBar>
         _landAt = null;
         _lift = 0;
         _shown = _target;
+        _settleAt = elapsed;
         if (!_dragging) {
           _sim = null;
           _pos = _target.toDouble();
@@ -268,7 +333,12 @@ class LensTabBarState extends State<LensTabBar>
     } else if (_lift > 0) {
       _startLanding(elapsed);
     }
+    if (_settleAt != null && (elapsed - _settleAt!).inMilliseconds > 300) {
+      _settleAt = null;
+    }
     final idle =
+        _settleAt == null &&
+        _stretch == 0 &&
         _sim == null &&
         _landAt == null &&
         !_dragging &&
@@ -289,6 +359,7 @@ class LensTabBarState extends State<LensTabBar>
     if (_reduced) return;
     _fingerDown = true;
     _landAt = null;
+    _settleAt = null;
     _wake();
     _pressAt = _now;
   }
@@ -304,11 +375,9 @@ class LensTabBarState extends State<LensTabBar>
   void _tap(int index) {
     final entry = widget.entries[index];
     if (entry.canOpen?.call() == false) {
-      HapticFeedback.selectionClick();
       if (_target != widget.selectedIndex) _glideTo(widget.selectedIndex);
       return;
     }
-    HapticFeedback.mediumImpact();
     if (!entry.selects) {
       entry.onTap();
       return;
@@ -349,7 +418,6 @@ class LensTabBarState extends State<LensTabBar>
       return;
     }
     final velocity = (d.primaryVelocity ?? 0) / _slotW;
-    HapticFeedback.mediumImpact();
     _glideTo(index, velocity: velocity.clamp(-30.0, 30.0));
     entry.onTap();
   }
@@ -374,11 +442,28 @@ class LensTabBarState extends State<LensTabBar>
         final bubbleH = bh - 2 * pad;
         final l = _lift.clamp(0.0, 1.1);
         final l1 = l.clamp(0.0, 1.0);
-        final stretch = math.min(_vel.abs() * 0.022, LensTabBar.maxStretch);
-        final lensW = bubbleW * (1 + LensTabBar.lensWiden * l + stretch * l1);
+        final stretch = _stretch;
+        final press = _pressAt;
+        final swell = _fingerDown && press != null && _now >= press
+            ? LensTabBar.swellAt((_now - press).inMicroseconds / 1e6)
+            : 0.0;
+        final settle = _settleAt == null
+            ? 0.0
+            : LensTabBar.settleAt((_now - _settleAt!).inMicroseconds / 1e6);
+        final lensW =
+            bubbleW *
+            (1 + LensTabBar.lensWiden * l + stretch * l1) *
+            (1 + swell);
+        // Squashed a little vertically while stretched (volume kept).
         final lensH =
-            bubbleH * (1 + 0.08 * l) + (bh - bubbleH + 5.3 * unit) * l;
-        final cx = rowLeft + (_pos + 0.5) * _slotW;
+            (bubbleH * (1 + 0.08 * l) + (bh - bubbleH + 5.3 * unit) * l) *
+            (1 + swell * 0.6) *
+            (1 - 0.35 * stretch * l1);
+        // The trailing edge lags: the lens body leans back from its motion.
+        final cx =
+            rowLeft +
+            (_pos + 0.5) * _slotW -
+            _vel.sign * stretch * l1 * bubbleW * 0.3;
         final cy = bh / 2 - 2 * unit * l1;
         final lens = Rect.fromCenter(
           center: Offset(cx, cy),
@@ -454,10 +539,14 @@ class LensTabBarState extends State<LensTabBar>
                             ),
                           ),
                           Positioned(
-                            left: cx - barLeft - bubbleW / 2,
-                            top: pad,
-                            width: bubbleW,
-                            height: bubbleH,
+                            left:
+                                rowLeft +
+                                (_pos + 0.5) * _slotW -
+                                barLeft -
+                                bubbleW * (1 + settle) / 2,
+                            top: pad + bubbleH * settle * 0.3,
+                            width: bubbleW * (1 + settle),
+                            height: bubbleH * (1 - settle * 0.6),
                             child: Opacity(
                               opacity: 1 - l1,
                               child: DecoratedBox(
@@ -503,6 +592,7 @@ class LensTabBarState extends State<LensTabBar>
                             solidLeft: 1 - insetL,
                             solidRight: 1 - insetR,
                             unit: unit,
+                            jelly: stretch,
                             content: row(lensCopy: true),
                           ),
                         ),
@@ -554,6 +644,8 @@ class _LensTabItem extends StatelessWidget {
       floatingFraction: 1,
       hitSlop: hitSlop,
       drawActiveBackground: false,
+      compact: true,
+      iconScale: LensTabBar.iconScaleFor(entry.iconAsset),
       onTap: onTap,
     );
     if (semantics) {
@@ -571,11 +663,12 @@ class _LensTabItem extends StatelessWidget {
     // The lens copy: the same layout as [PremiumBottomNavItem] (active),
     // its label a RichText so finders for the tab labels find the real
     // tabs only.
+    final iconSize = ResSize.w * 22 * LensTabBar.iconScaleFor(entry.iconAsset);
     final icon = entry.selectedIconInColor && entry.selectedIconAsset != null
-        ? AppIconAsset(entry.selectedIconAsset!, size: ResSize.w * 22)
+        ? AppIconAsset(entry.selectedIconAsset!, size: iconSize)
         : AppIconAsset(
             entry.iconAsset,
-            size: ResSize.w * 22,
+            size: iconSize,
             color: entry.tintIcon ? activeInk : null,
           );
     return IgnorePointer(
@@ -591,12 +684,11 @@ class _LensTabItem extends StatelessWidget {
                 children: [
                   Flexible(
                     child: SizedBox(
-                      height: ResSize.h * 30,
+                      height: ResSize.w * 22,
                       width: ResSize.w * 30,
                       child: Center(child: icon),
                     ),
                   ),
-                  SizedBox(height: ResSize.h * 2),
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: ResSize.w * 2),
                     child: RichText(
@@ -611,6 +703,7 @@ class _LensTabItem extends StatelessWidget {
                             color: activeInk,
                             fontSize: ResSize.setSp(9.5),
                             fontWeight: fwSemiBold,
+                            height: 1.0,
                           ),
                         ),
                       ),
@@ -678,7 +771,12 @@ class _Lens extends StatelessWidget {
     required this.solidRight,
     required this.unit,
     required this.content,
+    this.jelly = 0,
   });
+
+  /// Current stretch (0..maxStretch): the watery rim zoom grows with it so
+  /// the lens moves like a drop.
+  final double jelly;
 
   final Rect lens;
   final double lift;
@@ -744,7 +842,10 @@ class _Lens extends StatelessWidget {
         Path()..addRect(cap),
       );
       final split = 1.6 * unit * (left ? -1 : 1);
-      final bent = _magnified(mx * 1.22, my * 1.08);
+      final bent = _magnified(
+        mx * (LensTabBar.rimZoomX + 0.5 * jelly),
+        my * LensTabBar.rimZoomY,
+      );
       return Opacity(
         opacity: clear,
         child: ClipPath(
@@ -753,13 +854,21 @@ class _Lens extends StatelessWidget {
             children: [
               Positioned.fill(
                 child: _channel(
-                  _magnified(mx * 1.22, my * 1.08, dx: split),
+                  _magnified(
+                    mx * (LensTabBar.rimZoomX + 0.5 * jelly),
+                    my * LensTabBar.rimZoomY,
+                    dx: split,
+                  ),
                   red: true,
                 ),
               ),
               Positioned.fill(
                 child: _channel(
-                  _magnified(mx * 1.22, my * 1.08, dx: -split),
+                  _magnified(
+                    mx * (LensTabBar.rimZoomX + 0.5 * jelly),
+                    my * LensTabBar.rimZoomY,
+                    dx: -split,
+                  ),
                   red: false,
                 ),
               ),
@@ -928,10 +1037,25 @@ class LensEdgePainter extends CustomPainter {
           BlendMode.srcATop,
         ),
     );
-    ring(h * 0.100, h * 0.130, Paint()..color = LensTabBar.band);
-    ring(h * 0.170, h * 0.012, Paint()..shader = _sweep(r, outer: false));
+    // The grey band around the shrunk bar: full near the edge, then a
+    // smooth (smoothstep) fade into the white shrunk bar, no hard ring.
+    const steps = 16;
+    const from = 0.035;
+    const to = LensTabBar.bandClearAt;
+    const step = (to - from) / steps;
+    for (var i = 0; i < steps; i++) {
+      final u = from + step * (i + 0.5);
+      final a = LensTabBar.bandAlpha(u);
+      if (a <= 0) continue;
+      ring(
+        h * u,
+        h * step + 0.3,
+        Paint()..color = LensTabBar.band.withValues(alpha: a),
+      );
+    }
+    ring(h * 0.130, h * 0.012, Paint()..shader = _sweep(r, outer: false));
     ring(
-      h * 0.182,
+      h * 0.142,
       h * 0.010,
       Paint()
         ..shader = _sweep(r, outer: false)
