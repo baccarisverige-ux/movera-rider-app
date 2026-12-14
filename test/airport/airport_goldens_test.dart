@@ -212,7 +212,15 @@ void main() {
 
   testWidgets('8 Arlanda: exactly 3 choices', (tester) async {
     await _open(tester, airportFromFixture('ARN'), at: 'arn_t5');
-    expect(find.text('Terminals 2 & 3'), findsOneWidget);
+    // The wheel turns round, so a row can show twice; the choices are 3.
+    final names = {
+      for (final e in find.textContaining('Terminal').evaluate())
+        if ((e.widget as Text).key case ValueKey<String>(
+          :final value,
+        ) when value.startsWith('airport-wheel-'))
+          (e.widget as Text).data,
+    };
+    expect(names, {'Terminals 2 & 3', 'Terminal 4', 'Terminal 5'});
     await expectLater(
       find.byType(AirportTerminalPage),
       matchesGoldenFile('goldens/airport_8_arlanda.png'),

@@ -128,6 +128,39 @@ class AirportTerminalWheel extends StatelessWidget {
     HapticFeedback.selectionClick();
   }
 
+  /// Coordinator 2026-12-14: with 3 or more points the wheel turns round
+  /// (like the iPhone picker), so the chosen row always sits in the middle
+  /// with rows above and below, also at the first or last terminal.
+  bool get loops => points.length >= 3;
+
+  /// The raw wheel item nearest to [current] that shows point [index].
+  static int rawFor(int current, int index, int count, {required bool loops}) {
+    if (!loops) return index;
+    final at = current % count;
+    var delta = index - at;
+    if (delta > count / 2) delta -= count;
+    if (delta < -count / 2) delta += count;
+    return current + delta;
+  }
+
+  Widget _row(int i) {
+    final n = points.length;
+    var d = (i - selected).abs();
+    if (loops) d = d < n - d ? d : n - d;
+    return Center(
+      child: Text(
+        points[i].label,
+        key: ValueKey('airport-wheel-${points[i].pointId}'),
+        style: d == 0
+            ? airportText(18, w: FontWeight.w600, c: Colors.black)
+            : airportText(
+                16.5,
+                c: d == 1 ? const Color(0xFF8E959B) : const Color(0xFFBFC4C8),
+              ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
@@ -139,27 +172,15 @@ class AirportTerminalWheel extends StatelessWidget {
         diameterRatio: 1.25,
         perspective: 0.004,
         physics: const FixedExtentScrollPhysics(),
-        onSelectedItemChanged: onChanged,
-        childDelegate: ListWheelChildBuilderDelegate(
-          childCount: points.length,
-          builder: (context, i) {
-            final d = (i - selected).abs();
-            return Center(
-              child: Text(
-                points[i].label,
-                key: ValueKey('airport-wheel-${points[i].pointId}'),
-                style: d == 0
-                    ? airportText(18, w: FontWeight.w600, c: Colors.black)
-                    : airportText(
-                        16.5,
-                        c: d == 1
-                            ? const Color(0xFF8E959B)
-                            : const Color(0xFFBFC4C8),
-                      ),
+        onSelectedItemChanged: (raw) => onChanged(raw % points.length),
+        childDelegate: loops
+            ? ListWheelChildLoopingListDelegate(
+                children: [for (var i = 0; i < points.length; i++) _row(i)],
+              )
+            : ListWheelChildBuilderDelegate(
+                childCount: points.length,
+                builder: (context, i) => _row(i),
               ),
-            );
-          },
-        ),
       ),
     );
   }
