@@ -412,6 +412,10 @@ class SetPickupPage extends StatefulWidget {
   /// False: the sheet as it was (Rule 21).
   static bool optionA = true;
 
+  /// PICKUP-CIRCLE-300 (owner 2026-12-14): how long a new price stays on
+  /// Confirm ("Confirm and pay · 245 kr") before it reads "Confirm and pay".
+  static const priceFlash = Duration(seconds: 4);
+
   @override
   State<SetPickupPage> createState() => _SetPickupPageState();
 }
@@ -474,6 +478,15 @@ class _SetPickupPageState extends State<SetPickupPage>
   late SetPickupPayment _payment = widget.payment;
   late SetPickupFare _fare = widget.fare;
   bool _requoting = false;
+
+  /// PICKUP-CIRCLE-300 (owner 2026-12-14): the new price shows on Confirm
+  /// for [SetPickupPage.priceFlash] after it arrives, then goes.
+  bool _flashPrice = false;
+
+  /// Owner 2026-12-14: the layers button shows the satellite map (with
+  /// labels) so the pin can be placed exactly; kept while the screen is open.
+  bool _satellite = false;
+  Timer? _flashTimer;
 
   /// PICKUP-CIRCLE-300 (owner 2026-12-14): the point the shown price was
   /// quoted for; the circle of [SetPickupFare.lockMeters] is around it.
@@ -578,6 +591,7 @@ class _SetPickupPageState extends State<SetPickupPage>
 
   @override
   void dispose() {
+    _flashTimer?.cancel();
     _spotsTimer?.cancel();
     _mapTouch?.cancel();
     for (final curve in _reveals.values) {
@@ -736,7 +750,11 @@ class _SetPickupPageState extends State<SetPickupPage>
     final requote = widget.onRequote;
     if (requote == null) return;
     final generation = ++_requoteGeneration;
-    setState(() => _requoting = true);
+    _flashTimer?.cancel();
+    setState(() {
+      _requoting = true;
+      _flashPrice = false;
+    });
     SetPickupFare? fare;
     final asked = _center;
     try {
@@ -753,8 +771,17 @@ class _SetPickupPageState extends State<SetPickupPage>
         _fare = fare;
         // The new price's point is the centre of its circle.
         _lockCenter = asked;
+        // Owner 2026-12-14: "Confirm and pay · price" for 4 s, then
+        // "Confirm and pay" only.
+        _flashPrice = true;
       }
     });
+    _flashTimer?.cancel();
+    if (fare != null) {
+      _flashTimer = Timer(SetPickupPage.priceFlash, () {
+        if (mounted) setState(() => _flashPrice = false);
+      });
+    }
     if (SetPickupPage.optionA) _announceNewPriceA(shownBefore);
   }
 
@@ -974,9 +1001,10 @@ class _SetPickupPageState extends State<SetPickupPage>
   /// coordinates, never the previous street or "Pickup location" (AUD-2).
   Future<void> _confirm() async {
     if (_confirming || !_usable) return;
-    // Option A shows no price until it changes: never book a price the
-    // rider has not seen (a re-quote on its way, or one that failed).
-    if (SetPickupPage.optionA && (_requoting || _requoteFailed)) return;
+    // Owner 2026-12-14: a tap continues in every state, also while the
+    // new price is being calculated (Confirm then waits for it, below);
+    // only a price that could not be fetched books nothing.
+    if (SetPickupPage.optionA && _requoteFailed) return;
     // P5-R6: a tap while this screen is still sliding in is the second tap
     // of a double tap on "Select" (same spot), not the rider confirming a
     // pickup they have not seen: it booked a ride on the live build.
@@ -1038,21 +1066,21 @@ class _SetPickupPageState extends State<SetPickupPage>
     // waited for the new quote. If it is still on its way, failed, or came
     // back with another price, the rider has not seen what would be booked:
     // the sheet shows it and the rider confirms again.
-    if (SetPickupPage.optionA &&
-        (_requoting ||
-            _requoteFailed ||
-            seenFare.totalKr != _fare.totalKr ||
-            seenFare.currency != _fare.currency)) {
+    // Owner 2026-12-14 ("he click to continue"): a tap while the new price
+    // was on its way continues at that price once it is known; only an
+    // unknown price (still on its way after the wait, or failed) books
+    // nothing.
+    if (SetPickupPage.optionA && (_requoting || _requoteFailed)) {
       AppLog.info(
         'set_pickup.confirm_ignored',
-        extra: {
-          'why': _requoting || _requoteFailed
-              ? 'price_unknown'
-              : 'price_changed',
-        },
+        extra: {'why': 'price_unknown'},
       );
       _confirming = false;
       return;
+    }
+    if (seenFare.totalKr != _fare.totalKr ||
+        seenFare.currency != _fare.currency) {
+      AppLog.info('set_pickup.confirm_new_price');
     }
     final address = _addressIsStale || needsDroppedPinLabel(_address)
         ? droppedPinPickupAddress(_center)
@@ -1169,7 +1197,21 @@ class _SetPickupPageState extends State<SetPickupPage>
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: _topBar(),
+              child: Row(
+                children: [
+                  Expanded(child: _topBar()),
+                  const SizedBox(width: 10),
+                  PointerInterceptor(
+                    child: MoveraIconButton.round(
+                      key: const ValueKey('set-pickup-layers'),
+                      icon: Icons.layers_outlined,
+                      onPressed: () => setState(() => _satellite = !_satellite),
+                      label: context.l10n.setPickupMapLayers,
+                      iconSize: 20,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           Align(alignment: Alignment.bottomCenter, child: _sheetView(media)),
@@ -1200,6 +1242,7 @@ class _SetPickupPageState extends State<SetPickupPage>
       // rotated map saved a pickup 28-164 m away from the pin. Set pickup
       // stays north-up.
       rotateGesturesEnabled: false,
+      mapType: _satellite ? MapType.hybrid : MapType.normal,
       // Only the map and the pin: the route and the times live in the sheet.
       myLocationEnabled: true,
       onMapCreated: (controller) {
@@ -1235,9 +1278,9 @@ class _SetPickupPageState extends State<SetPickupPage>
             borderRadius: BorderRadius.circular(22),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x1A11181D),
-                blurRadius: 18,
-                offset: Offset(0, 6),
+                color: Color(0x1411181D),
+                blurRadius: 16,
+                offset: Offset(0, 4),
               ),
             ],
           ),

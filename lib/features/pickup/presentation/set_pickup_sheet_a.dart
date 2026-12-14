@@ -2,7 +2,7 @@ part of 'set_pickup_page.dart';
 
 // Owner 2026-12-12: the confirm sheet as mockup Option A (the clean list),
 // on [SetPickupPage.optionA]; revised the same day: the ride row is the car,
-// name and seats only, and the button says "Confirm pickup", centred, no
+// name and seats only, and the button says "Confirm and pay", centred, no
 // price. Sheet down: the ride row, the pickup row and Confirm; sheet up adds the pickup spots, bags and payment. The sheet as
 // it was stays in set_pickup_sheet.dart (Rule 21).
 
@@ -458,26 +458,14 @@ extension _SetPickupSheetA on _SetPickupPageState {
     );
   }
 
-  /// What the rider pays, in minor units (the total; a wallet part is the
-  /// rider's own money and does not change it).
-  int _paysMinor(SetPickupFare fare) =>
-      Money.fromLegacyMajor(fare.totalKr, fare.currency).amountMinor;
-
-  /// Review 2026-12-12: the price the sheet opened with (Choose your
-  /// ride's) and the one Confirm would book differ.
-  bool get _priceChangedA =>
-      _paysMinor(_fare) != _paysMinor(widget.fare) ||
-      _fare.currency != widget.fare.currency;
-
   /// Said once by a screen reader when a new price (or a failed update)
   /// appears.
   void _announceNewPriceA(SetPickupFare before) {
     final String? said;
     if (_requoteFailed) {
       said = context.l10n.confirmSheetPriceFailed;
-    } else if (_priceChangedA &&
-        (_paysMinor(before) != _paysMinor(_fare) ||
-            before.currency != _fare.currency)) {
+    } else if (_flashPrice && _buttonPriceA(_fare) != _buttonPriceA(before)) {
+      // Said once: the same price again after another move is not repeated.
       said = '${context.l10n.newPrice} ${_buttonPriceA(_fare)}';
     } else {
       said = null;
@@ -538,9 +526,9 @@ extension _SetPickupSheetA on _SetPickupPageState {
     Money.fromLegacyMajor(fare.totalKr, fare.currency),
   );
 
-  /// Confirm: black, "Confirm pickup" centred, no price while it is the
+  /// Confirm: black, "Confirm and pay" centred, no price while it is the
   /// price the rider chose (owner 2026-12-12); a new price goes on the
-  /// button, "Confirm pickup · 231 kr" (owner 2026-12-13, design A).
+  /// button, "Confirm and pay · 231 kr" (owner 2026-12-13, design A).
   Widget _confirmButtonA() {
     final label = widget.confirmLabel ?? context.l10n.confirmSheetPickup;
     return SizedBox(
@@ -550,7 +538,9 @@ extension _SetPickupSheetA on _SetPickupPageState {
         key: const ValueKey('set-pickup-confirm'),
         // Review 2026-12-12: not while the price is being updated or could
         // not be updated (the rider would book a price not shown).
-        onPressed: _usable && !_requoting && !_requoteFailed
+        // Owner 2026-12-14: a tap continues while calculating and while the
+        // price shows; only a failed update waits (Try again).
+        onPressed: _usable && !_requoteFailed
             ? () => unawaited(_confirm())
             : null,
         style: FilledButton.styleFrom(
@@ -573,15 +563,12 @@ extension _SetPickupSheetA on _SetPickupPageState {
                 ),
               )
             : _requoting
-            ? Text(
-                context.l10n.updatingPrice,
-                key: const ValueKey('set-pickup-confirm-label'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: _a(16.5, strong: true, color: _aDisabledInk),
+            ? SetPickupCalculating(
+                key: const ValueKey('set-pickup-confirm-calculating'),
+                label: context.l10n.confirmSheetCalculating,
+                style: _a(16.5, strong: true, color: Colors.white),
               )
-            : _priceChangedA && !_requoteFailed
+            : _flashPrice && !_requoteFailed
             ? _labelWithPriceA(label)
             : Text(
                 label,
@@ -599,7 +586,7 @@ extension _SetPickupSheetA on _SetPickupPageState {
     );
   }
 
-  /// "Confirm pickup · 231 kr". The price is never cut (review
+  /// "Confirm and pay · 231 kr". The price is never cut (review
   /// 2026-12-13): when the words and the price do not fit on one line (a
   /// long price, large text, a narrow phone), the shorter word is used,
   /// "Confirm · 1 234,50 kr"; if even that does not fit, the line is

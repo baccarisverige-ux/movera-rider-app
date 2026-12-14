@@ -36,8 +36,79 @@ Set<Circle> setPickupCircles(LatLng centre, int meters) => meters <= 0
           circleId: const CircleId('set-pickup-circle'),
           center: centre,
           radius: meters.toDouble(),
-          strokeWidth: 2,
-          strokeColor: const Color(0xFF2D5878).withValues(alpha: 0.55),
-          fillColor: const Color(0xFF2D5878).withValues(alpha: 0.08),
+          // Owner 2026-12-14 ("simple, classy"): thin and quiet.
+          strokeWidth: 1,
+          strokeColor: const Color(0xFF11181D).withValues(alpha: 0.35),
+          fillColor: const Color(0xFF11181D).withValues(alpha: 0.04),
         ),
       };
+
+/// PICKUP-CIRCLE-300 (owner FINAL 2026-12-14: "you write calculation with
+/// 3 point, like moving the 3 points like it's loading"): the Confirm label
+/// while the new price is worked out: "Calculating" and three dots that
+/// light up one after the other, over and over.
+class SetPickupCalculating extends StatefulWidget {
+  const SetPickupCalculating({
+    super.key,
+    required this.label,
+    required this.style,
+  });
+
+  final String label;
+  final TextStyle style;
+
+  /// One round of the three dots.
+  static const round = Duration(milliseconds: 1200);
+
+  @override
+  State<SetPickupCalculating> createState() => _SetPickupCalculatingState();
+}
+
+class _SetPickupCalculatingState extends State<SetPickupCalculating>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _dots = AnimationController(
+    vsync: this,
+    duration: SetPickupCalculating.round,
+  )..repeat();
+
+  @override
+  void dispose() {
+    _dots.dispose();
+    super.dispose();
+  }
+
+  /// Dot [i] is brightest a third of a round after dot i - 1: a wave.
+  double _opacity(int i) {
+    final t = (_dots.value - i / 3) % 1.0;
+    return 0.25 + 0.75 * (0.5 + 0.5 * math.cos(2 * math.pi * t));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          widget.label,
+          key: const ValueKey('set-pickup-confirm-label'),
+          maxLines: 1,
+          style: widget.style,
+        ),
+        AnimatedBuilder(
+          animation: _dots,
+          builder: (context, _) => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < 3; i++)
+                Opacity(
+                  key: ValueKey('set-pickup-calc-dot-$i'),
+                  opacity: _opacity(i),
+                  child: Text('.', style: widget.style),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
