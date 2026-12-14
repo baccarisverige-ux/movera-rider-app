@@ -410,28 +410,25 @@ void main() {
       expect(find.text('easyJet'), findsNothing);
     });
 
-    testWidgets('Arlanda: the last terminal sits in the middle of the wheel '
-        'with rows above and below (the wheel turns round)', (tester) async {
+    testWidgets('Arlanda: the last terminal sits in the middle of the wheel; '
+        'no name shows twice and the space below stays empty', (tester) async {
       final arn = airportFromFixture('ARN');
       final s = await pumpAirport(tester, arn);
       s.choose(arn.points.last);
       await tester.pumpAndSettle();
       final wheel = tester.getRect(find.byKey(const ValueKey('airport-wheel')));
       final chosen = tester.getRect(
-        find.byKey(ValueKey('airport-wheel-${arn.points.last.pointId}')).first,
+        find.byKey(ValueKey('airport-wheel-${arn.points.last.pointId}')),
       );
       expect((chosen.center.dy - wheel.center.dy).abs(), lessThan(2));
-      final first = find.byKey(
-        ValueKey('airport-wheel-${arn.points.first.pointId}'),
-      );
-      expect(
-        [
-          for (var k = 0; k < first.evaluate().length; k++)
-            tester.getRect(first.at(k)).center.dy,
-        ].any((y) => y > chosen.center.dy),
-        isTrue,
-        reason: 'a row below the chosen one',
-      );
+      for (final p in arn.points) {
+        final row = find.byKey(ValueKey('airport-wheel-${p.pointId}'));
+        expect(row, findsOneWidget);
+        expect(
+          tester.getRect(row).center.dy,
+          lessThanOrEqualTo(chosen.center.dy),
+        );
+      }
       expect(s.selected.pointId, arn.points.last.pointId);
     });
 

@@ -128,10 +128,10 @@ class AirportTerminalWheel extends StatelessWidget {
     HapticFeedback.selectionClick();
   }
 
-  /// Coordinator 2026-12-14: with 3 or more points the wheel turns round
-  /// (like the iPhone picker), so the chosen row always sits in the middle
-  /// with rows above and below, also at the first or last terminal.
-  bool get loops => points.length >= 3;
+  /// Coordinator 2026-12-14: the wheel does not turn round (no name shown
+  /// twice); like the iPhone picker the chosen row sits in the middle and
+  /// the space after the last row stays empty.
+  bool get loops => false;
 
   /// The raw wheel item nearest to [current] that shows point [index].
   static int rawFor(int current, int index, int count, {required bool loops}) {
