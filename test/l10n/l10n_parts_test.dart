@@ -179,18 +179,21 @@ void main() {
     // PROMOTION TAB (owner 2026-12-11): + promoTabName, promoTabLabel,
     // promoTabNone, promoTabComingSoon, promoTabRidesLeft (general area;
     // en 2769 -> 2779 with their @ notes, fr and sv 2041 -> 2046).
+    // AIRPORT-TERMINAL (v0.18.224): + the airport area (airport screen,
+    // Terminal | Airline, search, pop-up; en 2803 -> 2827 with their @
+    // notes, fr and sv 2058 -> 2070).
     const before = {
       'en': (
-        'c4f2dd32306d4c8c7382f1e44bef0a9f71238b7621921ddfe3dc6d5b87b6d746',
-        2803,
+        '7cc531cb5aca9426425f23deb3ac015ff3d13e6c2474b730dac9b6113a3cfe4e',
+        2827,
       ),
       'fr': (
-        'bdcaea0b90806b637a0d6f74e502dcfced73b5c828fb57580dbba312b9f8f18f',
-        2058,
+        '89e47584ad7da0f4d00f8270b702321e33c3cf9623a57e3712a5651ca28394b6',
+        2070,
       ),
       'sv': (
-        '1fce71b52bd61b71f6eafec084c3904ecc12d6b440a2d3cfcfc38430fe3c02b4',
-        2058,
+        '31a8ed6f1591d4b0b785c07a5454bc04f17fb33c08ec7a42ddf76767d57a9606',
+        2070,
       ),
     };
     for (final lang in _langs) {

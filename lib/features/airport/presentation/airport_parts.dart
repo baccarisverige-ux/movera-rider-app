@@ -1,0 +1,498 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/features/airport/domain/airport.dart';
+import 'package:movera_rider/features/destination_search/domain/place_suggestion.dart';
+import 'package:movera_rider/l10n/l10n.dart';
+
+/// AIRPORT-TERMINAL (owner 2026-12-14, confirmed mockups in Rules
+/// mockups/airport-select-airline-2026-12-14): the airport sheet's parts,
+/// styled like the rider search screen (Poppins, white, our rows).
+
+const airportInk = Color(0xFF1D252C);
+const airportMuted = Color(0xFF6B7280);
+const airportBlue = Color(0xFF3D72EE);
+const airportCta = Color(0xFF11181D);
+const airportTrack = Color(0xFFF1F3F5);
+const _hairline = Color(0xFFF3F4F5);
+const _fieldBorder = Color(0xFFE3E6E8);
+const _typingGreen = Color(0xFF079A60);
+
+TextStyle airportText(
+  double size, {
+  FontWeight w = FontWeight.w400,
+  Color c = airportInk,
+}) => GoogleFonts.poppins(fontSize: size, fontWeight: w, color: c);
+
+/// "Terminal 2D", or "Terminals 2F, 2E" for an airline at several points.
+String airlineTerminalText(AirportPickup airport, AirportAirline airline) {
+  final labels = [for (final id in airline.pointIds) ?airport.point(id)?.label];
+  if (labels.length == 1) return labels.single;
+  final short = [
+    for (final l in labels) l.replaceFirst(RegExp(r'^Terminals? '), ''),
+  ];
+  return L10n.current.airportTerminals(short.join(', '));
+}
+
+/// The Terminal | Airline switch: selected pill blue #3D72EE, white text.
+class AirportModeSwitch extends StatelessWidget {
+  const AirportModeSwitch({
+    super.key,
+    required this.airline,
+    required this.onChanged,
+  });
+
+  final bool airline;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget seg(String label, bool value, Key key) {
+      final on = airline == value;
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: on,
+          child: GestureDetector(
+            key: key,
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onChanged(value),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              height: 34,
+              alignment: Alignment.center,
+              decoration: on
+                  ? BoxDecoration(
+                      color: airportBlue,
+                      borderRadius: BorderRadius.circular(9),
+                    )
+                  : null,
+              child: Text(
+                label,
+                style: airportText(
+                  14,
+                  w: FontWeight.w500,
+                  c: on ? Colors.white : airportMuted,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: airportTrack,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          seg(
+            context.l10n.airportTerminalTab,
+            false,
+            const ValueKey('airport-tab-terminal'),
+          ),
+          seg(
+            context.l10n.airportAirlineTab,
+            true,
+            const ValueKey('airport-tab-airline'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The terminal wheel: 3D (perspective, rows curve and fade), no grey band,
+/// the selected row bold black; a tick sound and a light haptic per row.
+class AirportTerminalWheel extends StatelessWidget {
+  const AirportTerminalWheel({
+    super.key,
+    required this.controller,
+    required this.points,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final FixedExtentScrollController controller;
+  final List<AirportPoint> points;
+  final int selected;
+  final ValueChanged<int> onChanged;
+
+  /// The row tick: the system click sound and a light haptic (owner
+  /// 2026-12-14 "tick tick tick, like the iPhone picker").
+  static void tick() {
+    SystemSound.play(SystemSoundType.click);
+    HapticFeedback.selectionClick();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 180,
+      child: ListWheelScrollView.useDelegate(
+        key: const ValueKey('airport-wheel'),
+        controller: controller,
+        itemExtent: 38,
+        diameterRatio: 1.25,
+        perspective: 0.004,
+        physics: const FixedExtentScrollPhysics(),
+        onSelectedItemChanged: onChanged,
+        childDelegate: ListWheelChildBuilderDelegate(
+          childCount: points.length,
+          builder: (context, i) {
+            final d = (i - selected).abs();
+            return Center(
+              child: Text(
+                points[i].label,
+                key: ValueKey('airport-wheel-${points[i].pointId}'),
+                style: d == 0
+                    ? airportText(18, w: FontWeight.w600, c: Colors.black)
+                    : airportText(
+                        16.5,
+                        c: d == 1
+                            ? const Color(0xFF8E959B)
+                            : const Color(0xFFBFC4C8),
+                      ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// The airline initials circle, in screen colours only (no logos).
+class AirlineInitials extends StatelessWidget {
+  const AirlineInitials({super.key, required this.airline});
+  final AirportAirline airline;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = airline.tone;
+    return Container(
+      width: 38,
+      height: 38,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: tone.fill,
+        shape: BoxShape.circle,
+        border: tone.border == null ? null : Border.all(color: tone.border!),
+      ),
+      child: Text(
+        airline.initials,
+        style: airportText(
+          airline.initials.length > 2 ? 11 : 13,
+          w: FontWeight.w600,
+          c: tone.text,
+        ),
+      ),
+    );
+  }
+}
+
+/// The search field: thin light border, green only while the rider types.
+class AirlineSearchField extends StatefulWidget {
+  const AirlineSearchField({
+    super.key,
+    required this.controller,
+    required this.onChanged,
+  });
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<AirlineSearchField> createState() => _AirlineSearchFieldState();
+}
+
+class _AirlineSearchFieldState extends State<AirlineSearchField> {
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final typing = _focus.hasFocus;
+    return Container(
+      height: 46,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: typing ? _typingGreen : _fieldBorder,
+          width: typing ? 1.4 : 1,
+        ),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.search_rounded, color: airportMuted, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              key: const ValueKey('airport-airline-search'),
+              controller: widget.controller,
+              focusNode: _focus,
+              onChanged: widget.onChanged,
+              style: airportText(15),
+              cursorColor: _typingGreen,
+              decoration: InputDecoration.collapsed(
+                hintText: context.l10n.airportSearchAirlines,
+                hintStyle: airportText(15, c: const Color(0xFF8A9298)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The airline list: Popular first (no query), then A-Z under letter
+/// headers; a query filters by name.
+class AirlineList extends StatelessWidget {
+  const AirlineList({
+    super.key,
+    required this.airport,
+    required this.query,
+    required this.onTap,
+    this.scroll,
+  });
+
+  final AirportPickup airport;
+  final String query;
+  final ValueChanged<AirportAirline> onTap;
+  final ScrollController? scroll;
+
+  @override
+  Widget build(BuildContext context) {
+    final q = foldForSearch(query.trim());
+    final all = [...airport.airlines]
+      ..sort((a, b) => foldForSearch(a.name).compareTo(foldForSearch(b.name)));
+    final rows = <Widget>[];
+    if (q.isEmpty) {
+      final popular = airport.airlines.where((a) => a.popular).toList();
+      if (popular.isNotEmpty) {
+        rows.add(_header(context.l10n.airportPopular));
+        for (final a in popular) {
+          rows.add(_row(a, 'popular'));
+        }
+      }
+      String? letter;
+      for (final a in all) {
+        final l = a.name.characters.first.toUpperCase();
+        if (l != letter) {
+          letter = l;
+          rows.add(_header(l));
+        }
+        rows.add(_row(a, 'az'));
+      }
+    } else {
+      for (final a in all.where((a) => foldForSearch(a.name).contains(q))) {
+        rows.add(_row(a, 'found'));
+      }
+      if (rows.isEmpty) {
+        rows.add(
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Center(
+              child: Text(
+                context.l10n.airportNoAirline,
+                style: airportText(14, c: airportMuted),
+              ),
+            ),
+          ),
+        );
+      }
+    }
+    return ListView(
+      key: const ValueKey('airport-airline-list'),
+      controller: scroll,
+      padding: EdgeInsets.zero,
+      children: rows,
+    );
+  }
+
+  Widget _header(String text) => Padding(
+    padding: const EdgeInsets.only(top: 14, bottom: 4),
+    child: Text(
+      text,
+      style: airportText(13, w: FontWeight.w500, c: airportMuted),
+    ),
+  );
+
+  Widget _row(AirportAirline a, String section) => InkWell(
+    key: ValueKey('airport-airline-$section-${a.airlineId}'),
+    onTap: () => onTap(a),
+    child: Container(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: _hairline)),
+      ),
+      child: Row(
+        children: [
+          AirlineInitials(airline: a),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(a.name, style: airportText(15.5, w: FontWeight.w500)),
+                const SizedBox(height: 1),
+                Text(
+                  airlineTerminalText(airport, a),
+                  style: airportText(13, c: airportMuted),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// The black Confirm button of the airport screen.
+class AirportConfirmButton extends StatelessWidget {
+  const AirportConfirmButton({super.key, required this.onPressed, this.label});
+  final VoidCallback onPressed;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    height: 52,
+    child: FilledButton(
+      style: FilledButton.styleFrom(
+        backgroundColor: airportCta,
+        foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      onPressed: onPressed,
+      child: Text(
+        label ?? context.l10n.airportConfirm,
+        style: airportText(16, w: FontWeight.w600, c: Colors.white),
+      ),
+    ),
+  );
+}
+
+/// The pop-up on the same screen for an airline at several terminals:
+/// "Choose your terminal", radio rows (blue selected), Confirm, Cancel.
+Future<AirportPoint?> showAirlineTerminalPopup(
+  BuildContext context,
+  AirportPickup airport,
+  AirportAirline airline,
+) {
+  final points = [for (final id in airline.pointIds) ?airport.point(id)];
+  return showDialog<AirportPoint>(
+    context: context,
+    barrierColor: const Color(0x66000000),
+    builder: (context) {
+      var sel = 0;
+      return StatefulBuilder(
+        builder: (context, setState) => Dialog(
+          key: const ValueKey('airport-terminal-popup'),
+          backgroundColor: Colors.white,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 32),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 22, 22, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(airline.name, style: airportText(18, w: FontWeight.w500)),
+                const SizedBox(height: 2),
+                Text(
+                  context.l10n.airportChooseTerminal,
+                  style: airportText(13, c: airportMuted),
+                ),
+                const SizedBox(height: 14),
+                for (final (i, p) in points.indexed)
+                  GestureDetector(
+                    key: ValueKey('airport-popup-${p.pointId}'),
+                    onTap: () => setState(() => sel = i),
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: i == sel ? airportBlue : _fieldBorder,
+                          width: i == sel ? 1.5 : 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              p.label,
+                              style: airportText(
+                                15,
+                                w: i == sel ? FontWeight.w500 : FontWeight.w400,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            width: 20,
+                            height: 20,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: i == sel
+                                    ? airportBlue
+                                    : const Color(0xFFC9CED2),
+                                width: i == sel ? 6 : 1.5,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                AirportConfirmButton(
+                  key: const ValueKey('airport-popup-confirm'),
+                  onPressed: () => Navigator.of(context).pop(points[sel]),
+                ),
+                Center(
+                  child: TextButton(
+                    key: const ValueKey('airport-popup-cancel'),
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(
+                      context.l10n.airportCancel,
+                      style: airportText(
+                        14,
+                        w: FontWeight.w500,
+                        c: airportMuted,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}

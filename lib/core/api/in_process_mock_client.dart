@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:movera_rider/core/api/demo_airports.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -298,6 +299,9 @@ class InProcessMockClient extends http.BaseClient {
     var status = 200;
     final parts = path.split('/');
 
+    // AIRPORT-TERMINAL (contract v0.18.224): the demo's airports.
+    final airport = demoAirportAnswer(path, method);
+    if (airport != null) return _json(airport.$1, airport.$2, requestId);
     if (path == '/api/v1/rider/nearby-vehicles' && method == 'GET') {
       final lat = double.tryParse(request.url.queryParameters['lat'] ?? '');
       final lng = double.tryParse(request.url.queryParameters['lng'] ?? '');

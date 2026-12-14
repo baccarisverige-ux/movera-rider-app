@@ -152,6 +152,18 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'appVersionOnly': l.appVersionOnly('<version>'),
   'deleteOpenTrip': l.deleteOpenTrip,
   'accountClosed': l.accountClosed,
+  'airportSubtitle': l.airportSubtitle('<city>'),
+  'airportTerminalTab': l.airportTerminalTab,
+  'airportAirlineTab': l.airportAirlineTab,
+  'airportConfirm': l.airportConfirm,
+  'airportSearchAirlines': l.airportSearchAirlines,
+  'airportPopular': l.airportPopular,
+  'airportChooseTerminal': l.airportChooseTerminal,
+  'airportCancel': l.airportCancel,
+  'airportTag': l.airportTag,
+  'airportTerminals': l.airportTerminals('<list>'),
+  'airportBack': l.airportBack,
+  'airportNoAirline': l.airportNoAirline,
   'appTitle': l.appTitle,
   'previewBanner': l.previewBanner,
   'previewNotSent': l.previewNotSent,
@@ -2122,6 +2134,8 @@ const messagePlaceholders = <String, List<String>>{
   'errTooManyWrongCodes': ['button'],
   'appVersionLine': ['version', 'build'],
   'appVersionOnly': ['version'],
+  'airportSubtitle': ['city'],
+  'airportTerminals': ['list'],
   'bioOptInTitle': ['method'],
   'bioUnlockBody': ['method'],
   'bioUnlockButton': ['method'],
@@ -2709,6 +2723,30 @@ class _Exhaustive implements AppLocalizations {
   String get deleteOpenTrip => '';
   @override
   String get accountClosed => '';
+  @override
+  String airportSubtitle(String city) => '';
+  @override
+  String get airportTerminalTab => '';
+  @override
+  String get airportAirlineTab => '';
+  @override
+  String get airportConfirm => '';
+  @override
+  String get airportSearchAirlines => '';
+  @override
+  String get airportPopular => '';
+  @override
+  String get airportChooseTerminal => '';
+  @override
+  String get airportCancel => '';
+  @override
+  String get airportTag => '';
+  @override
+  String airportTerminals(String list) => '';
+  @override
+  String get airportBack => '';
+  @override
+  String get airportNoAirline => '';
   @override
   String get appTitle => '';
   @override
