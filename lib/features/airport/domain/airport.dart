@@ -201,25 +201,51 @@ double metersBetween(GeoPoint a, GeoPoint b) {
 /// enabled airport's radius).
 const _airportWords = ['airport', 'flygplats', 'aeroport', 'aeroporto'];
 
-/// Whether a search row is an airport result: its point lies inside the
-/// airport's radius and its text names an airport (or the airport itself).
+/// Whether a search row is an airport result.
+///
+/// With a point: it lies inside the airport's radius and its text names an
+/// airport (or the airport itself).
+///
+/// Bug (owner, TestFlight 125, 2026-12-14): Google autocomplete rows carry
+/// no coordinates (the server sends title, subtitle and placeId only), so
+/// "Arlanda Airport (ARN)" never matched. Without a point the text alone
+/// decides, and more strictly: an airport word AND the airport's code or
+/// name ("Arlanda Express", "Arlanda" and "Arlandastad" stay places).
 AirportPickup? airportOfResult(
   List<AirportPickup> airports,
   String title,
   String subtitle,
   GeoPoint? point,
 ) {
-  if (point == null) return null;
   final text = foldForSearch('$title $subtitle');
+  final airportWord = _airportWords.any(text.contains);
   for (final a in airports) {
+    final code = RegExp(
+      '\\b${RegExp.escape(a.code.toLowerCase())}\\b',
+    ).hasMatch(text);
+    if (point == null) {
+      if (airportWord && (code || _namesAirport(text, a))) return a;
+      continue;
+    }
     if (!a.contains(point)) continue;
-    final named =
-        _airportWords.any(text.contains) ||
-        text.contains(foldForSearch(a.name)) ||
-        RegExp('\\b${a.code.toLowerCase()}\\b').hasMatch(text);
-    if (named) return a;
+    if (airportWord || text.contains(foldForSearch(a.name)) || code) {
+      return a;
+    }
   }
   return null;
+}
+
+/// [text] (folded) holds the airport's name, or the name without its city
+/// ("Stockholm Arlanda" -> "arlanda", "Paris Orly" -> "orly"), as a word.
+bool _namesAirport(String text, AirportPickup a) {
+  final name = foldForSearch(a.name).trim();
+  final city = foldForSearch(a.city).trim();
+  final short = city.isEmpty
+      ? name
+      : name.replaceAll(RegExp('\\b${RegExp.escape(city)}\\b'), '').trim();
+  bool word(String w) =>
+      w.isNotEmpty && RegExp('\\b${RegExp.escape(w)}\\b').hasMatch(text);
+  return word(name) || word(short.replaceAll(RegExp(r'\s+'), ' '));
 }
 
 /// The airport points the rider picked, by their exact coordinates, so the

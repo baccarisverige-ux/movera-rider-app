@@ -112,7 +112,12 @@ class RoutePickerPage extends StatefulWidget {
     required this.onPickOnMap,
     required this.onFinish,
     this.airports,
+    this.destinationSearch,
   });
+
+  /// The address suggestions; null = the app's
+  /// ([AppScope.destinationSearch]). Tests pass Google-like suggestions.
+  final DestinationSearchController? destinationSearch;
 
   /// AIRPORT-TERMINAL (contract v0.18.224): the enabled airports; null =
   /// the app's ([AppScope.airports]).
@@ -458,28 +463,29 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     _suggestDebounce = Timer(RoutePickerPage.suggestDebounce, () {
       if (!mounted || value != _activeController.text) return;
       unawaited(
-        AppScope.instance.destinationSearch.suggest(
-          value,
-          near: widget.here,
-          onReady: (query, results) {
-            if (!mounted || query != _activeController.text) return;
-            setState(() {
-              _results = results;
-              _resultsQuery = query;
-              _searching = false;
-              _lookupFailed = false;
-            });
-          },
-          onFailed: (query) {
-            if (!mounted || query != _activeController.text) return;
-            setState(() {
-              _results = const [];
-              _resultsQuery = query;
-              _searching = false;
-              _lookupFailed = true;
-            });
-          },
-        ),
+        (widget.destinationSearch ?? AppScope.instance.destinationSearch)
+            .suggest(
+              value,
+              near: widget.here,
+              onReady: (query, results) {
+                if (!mounted || query != _activeController.text) return;
+                setState(() {
+                  _results = results;
+                  _resultsQuery = query;
+                  _searching = false;
+                  _lookupFailed = false;
+                });
+              },
+              onFailed: (query) {
+                if (!mounted || query != _activeController.text) return;
+                setState(() {
+                  _results = const [];
+                  _resultsQuery = query;
+                  _searching = false;
+                  _lookupFailed = true;
+                });
+              },
+            ),
       );
     });
   }
