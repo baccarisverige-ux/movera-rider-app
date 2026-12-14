@@ -17,6 +17,17 @@ bool priceChangeNeedsAsk(Money agreed, Money fresh) =>
 bool isPriceChangedAsk(Object error) =>
     error is ApiError && error.reason == 'price_changed_ask';
 
+/// PICKUP-CIRCLE-300 (contract.json#pickupLock.circle.booking): the server
+/// did not book the shown quote at a pin moved inside its circle (`400
+/// quote_mismatch` with a `pickupLock:` detail: another price area, beyond
+/// the circle, or the circle off). The app prices the pin and books again.
+bool isPickupCircleRefused(Object error) =>
+    error is ApiError &&
+    error.reason == 'quote_mismatch' &&
+    (error.details ?? const <String>[]).any(
+      (line) => line.startsWith('pickupLock:'),
+    );
+
 /// The server's fresh price from a `price_changed_ask` answer (its details
 /// line `fresh:<minor> <currency>`), or null when it is not there.
 Money? priceChangedAskFresh(Object error) {

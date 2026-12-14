@@ -16,6 +16,7 @@ import 'package:movera_rider/core/config/zone_clock.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/core/location/app_geocoding.dart';
+import 'package:movera_rider/features/pickup/presentation/set_pickup_circle.dart';
 import 'package:movera_rider/core/maps/map_owners.dart';
 import 'package:movera_rider/core/web/map_touch.dart';
 import 'package:movera_rider/core/web/web_overlay.dart';
@@ -133,7 +134,12 @@ class SetPickupFare {
     this.walletKr = 0,
     this.currency = Money.defaultCurrency,
     this.quoteId,
+    this.lockMeters = 0,
   });
+
+  /// PICKUP-CIRCLE-300 (owner 2026-12-14, contract.json#pickupLock.circle):
+  /// the radius of this quote's circle (Quote.pickupLockMeters); 0 = off.
+  final int lockMeters;
 
   /// v0.18.174 (contract.json#priceChangeAsk): the server quote this fare
   /// shows, when known; the booking sends it as `agreedQuoteId`.
@@ -187,7 +193,24 @@ class SetPickupResult {
     this.fareTotalKr,
     this.fareQuoteId,
     this.hold,
+    this.keptQuote = false,
   });
+
+  /// PICKUP-CIRCLE-300: the pin rests inside the circle of the shown
+  /// price's quote ([fareQuoteId]): book that quote at [position] (the
+  /// server accepts a pickup moved within its circle at the same price).
+  final bool keptQuote;
+
+  /// The same pickup, priced again from the pin (the server refused the
+  /// kept quote there).
+  SetPickupResult withoutKeptQuote() => SetPickupResult(
+    position: position,
+    address: address,
+    bagLevel: bagLevel,
+    fareTotalKr: fareTotalKr,
+    fareQuoteId: fareQuoteId,
+    hold: hold,
+  );
 
   /// v0.18.174: the quote of the total shown at Confirm, when known.
   final String? fareQuoteId;
@@ -452,6 +475,15 @@ class _SetPickupPageState extends State<SetPickupPage>
   late SetPickupFare _fare = widget.fare;
   bool _requoting = false;
 
+  /// PICKUP-CIRCLE-300 (owner 2026-12-14): the point the shown price was
+  /// quoted for; the circle of [SetPickupFare.lockMeters] is around it.
+  late LatLng _lockCenter = widget.initialPosition;
+
+  /// [pin] is inside the shown price's circle: no new price, no lookup.
+  bool _insideLock(LatLng pin) =>
+      _fare.quoteId != null &&
+      insideSetPickupCircle(_lockCenter, _fare.lockMeters, pin);
+
   /// Option A (review 2026-12-12): the last re-quote failed, so the pin's
   /// price is not known; Confirm waits for a fresh one (Try again).
   bool _requoteFailed = false;
@@ -651,7 +683,19 @@ class _SetPickupPageState extends State<SetPickupPage>
     if (!_moving) return;
     _moving = false;
     if (!_fingerDown) _lift.reverse();
-    if (_isAwayFrom(_center, _routeStart)) {
+    if (_isAwayFrom(_center, _routeStart) && _insideLock(_center)) {
+      // PICKUP-CIRCLE-300 (owner 2026-12-14): inside the circle the pin
+      // moves freely: the address text and the price stay, no quote and
+      // no address lookup (no Google call).
+      HapticFeedback.lightImpact();
+      setState(() {
+        _routeStart = _center;
+        _usable = true;
+        _atCurrentLocation =
+            widget.initialIsCurrentLocation &&
+            !_isAwayFrom(_center, widget.initialPosition);
+      });
+    } else if (_isAwayFrom(_center, _routeStart)) {
       HapticFeedback.lightImpact();
       setState(() {
         _routeStart = _center;
@@ -694,8 +738,9 @@ class _SetPickupPageState extends State<SetPickupPage>
     final generation = ++_requoteGeneration;
     setState(() => _requoting = true);
     SetPickupFare? fare;
+    final asked = _center;
     try {
-      fare = await requote(_center);
+      fare = await requote(asked);
     } catch (_) {
       fare = null;
     }
@@ -704,7 +749,11 @@ class _SetPickupPageState extends State<SetPickupPage>
     setState(() {
       _requoting = false;
       _requoteFailed = fare == null;
-      if (fare != null) _fare = fare;
+      if (fare != null) {
+        _fare = fare;
+        // The new price's point is the centre of its circle.
+        _lockCenter = asked;
+      }
     });
     if (SetPickupPage.optionA) _announceNewPriceA(shownBefore);
   }
@@ -764,6 +813,9 @@ class _SetPickupPageState extends State<SetPickupPage>
       // The map is not ready; the requested zoom stands in.
     }
     if (!mounted) return;
+    // PICKUP-CIRCLE-300: a spot or My location inside the circle keeps the
+    // price and the address text (no quote, no lookup).
+    final inside = _insideLock(target);
     setState(() {
       _center = target;
       _routeStart = target;
@@ -780,7 +832,7 @@ class _SetPickupPageState extends State<SetPickupPage>
         // A lookup still running for an earlier point must not replace it.
         _resolveGeneration += 1;
         _resolving = false;
-      } else {
+      } else if (!inside) {
         _addressIsStale = true;
       }
     });
@@ -796,6 +848,7 @@ class _SetPickupPageState extends State<SetPickupPage>
     } catch (_) {
       // The map is gone or not ready; the pin still moved.
     }
+    if (inside) return;
     if (address == null) unawaited(_resolveAddress());
     unawaited(_requote());
   }
@@ -1013,6 +1066,7 @@ class _SetPickupPageState extends State<SetPickupPage>
       bagLevel: _bags,
       fareTotalKr: _fare.totalKr,
       fareQuoteId: _fare.quoteId,
+      keptQuote: _insideLock(_center),
     );
     final held = widget.onHeldConfirm;
     if (held != null) {
@@ -1163,6 +1217,8 @@ class _SetPickupPageState extends State<SetPickupPage>
         );
       },
       onCameraIdle: _onCameraIdle,
+      // PICKUP-CIRCLE-300: the circle inside which the price is kept.
+      circles: setPickupCircles(_lockCenter, _fare.lockMeters),
     );
   }
 

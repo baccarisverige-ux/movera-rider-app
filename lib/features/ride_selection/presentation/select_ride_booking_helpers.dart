@@ -126,6 +126,8 @@ extension _SelectRideBookingHelpers on _SelectRideState {
         currency: _selection.currency,
         // v0.18.174: the quote whose price Set pickup shows first.
         quoteId: quote?.id,
+        // PICKUP-CIRCLE-300: its circle, around the pickup it was priced at.
+        lockMeters: quote?.pickupLockMeters ?? 0,
       ),
       payment: paymentLine(),
       brandMark: _brandMark,
@@ -146,6 +148,7 @@ extension _SelectRideBookingHelpers on _SelectRideState {
         walletKr: _selection.walletAppliedKr(fare.totalKr),
         currency: fare.currency,
         quoteId: fare.quoteId,
+        lockMeters: fare.lockMeters,
       ),
       initialBagLevel: _notes.bagLevel,
       home: home,
