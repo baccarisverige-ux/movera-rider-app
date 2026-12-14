@@ -230,7 +230,7 @@ class AirportTerminalPageState extends State<AirportTerminalPage>
       _wheel.selectedItem,
       i,
       _points.length,
-      loops: _points.length >= 3,
+      loops: false,
     ),
   );
 
@@ -240,10 +240,7 @@ class AirportTerminalPageState extends State<AirportTerminalPage>
     // One tick per row passed (a fast flick can pass two in one frame).
     final from = _wheelAt < 0 ? _selected : _wheelAt;
     _wheelAt = i;
-    final n = _points.length;
-    var rows = (i - from).abs();
-    if (n >= 3 && n - rows < rows) rows = n - rows;
-    AirportTerminalWheelTick.run(rows: rows);
+    AirportTerminalWheelTick.run(rows: (i - from).abs());
     if (_wheelFromMap || i == _selected) return;
     setState(() => _selected = i);
     _moveCameraTo(_points[i]);
