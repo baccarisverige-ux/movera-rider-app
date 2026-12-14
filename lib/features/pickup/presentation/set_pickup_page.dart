@@ -47,6 +47,7 @@ import 'package:movera_rider/l10n/l10n.dart';
 export 'package:movera_rider/features/pickup/presentation/set_pickup_hold.dart';
 
 part 'set_pickup_airport.dart';
+part 'set_pickup_lock.dart';
 part 'set_pickup_pin.dart';
 part 'set_pickup_sheet.dart';
 part 'set_pickup_sheet_a.dart';
@@ -331,6 +332,7 @@ class SetPickupPage extends StatefulWidget {
                     bagLevel: result.bagLevel,
                     fareTotalKr: result.fareTotalKr,
                     fareQuoteId: result.fareQuoteId,
+                    keptQuote: result.keptQuote,
                     hold: hold,
                   ),
                 );
@@ -490,14 +492,22 @@ class _SetPickupPageState extends State<SetPickupPage>
   bool _satellite = false;
   Timer? _flashTimer;
 
-  /// PICKUP-CIRCLE-300 (owner 2026-12-14): the point the shown price was
-  /// quoted for; the circle of [SetPickupFare.lockMeters] is around it.
-  late LatLng _lockCenter = widget.initialPosition;
+  /// PICKUP-CIRCLE-300 (owner FINAL 2026-12-14: "The circle must stay
+  /// around the first location"): the point Set pickup opened with and its
+  /// quote; the circle of [SetPickupFare.lockMeters] stays around it, a pin
+  /// re-quote outside never moves it.
+  late final LatLng _lockCenter = widget.initialPosition;
+  late SetPickupFare _lockFare = widget.fare;
 
-  /// [pin] is inside the shown price's circle: no new price, no lookup.
+  /// Bug 3 (owner 2026-12-14): the enabled airport under the pin; there is
+  /// no circle there, the rider picks the terminal.
+  AirportPickup? _airport;
+
+  /// [pin] is inside the first price's circle: no new price, no lookup.
   bool _insideLock(LatLng pin) =>
-      _fare.quoteId != null &&
-      insideSetPickupCircle(_lockCenter, _fare.lockMeters, pin);
+      _airport == null &&
+      _lockFare.quoteId != null &&
+      insideSetPickupCircle(_lockCenter, _lockFare.lockMeters, pin);
 
   /// Option A (review 2026-12-12): the last re-quote failed, so the pin's
   /// price is not known; Confirm waits for a fresh one (Try again).
@@ -541,6 +551,9 @@ class _SetPickupPageState extends State<SetPickupPage>
       WidgetsBinding.instance.addPostFrameCallback((_) => _resolveAddress());
     }
     _scheduleSpots(immediately: true);
+    // Bug 3 (owner, TestFlight 125): opened at an airport, the terminal
+    // choice shows at once (it only came after a pin move before).
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkAirport());
   }
 
   /// Loads the spots for the point under the pin. Debounced so a series of
@@ -706,6 +719,7 @@ class _SetPickupPageState extends State<SetPickupPage>
       // no address lookup (no Google call).
       HapticFeedback.lightImpact();
       setState(() {
+        _keepLockFare();
         _routeStart = _center;
         _usable = true;
         _atCurrentLocation =
@@ -771,9 +785,9 @@ class _SetPickupPageState extends State<SetPickupPage>
       _requoting = false;
       _requoteFailed = fare == null;
       if (fare != null) {
+        // Owner FINAL 2026-12-14: the circle stays around the first
+        // point; the new price does not move it.
         _fare = fare;
-        // The new price's point is the centre of its circle.
-        _lockCenter = asked;
         // Owner 2026-12-14: "Confirm and pay · price" for 4 s, then
         // "Confirm and pay" only.
         _flashPrice = true;
@@ -847,6 +861,7 @@ class _SetPickupPageState extends State<SetPickupPage>
     // price and the address text (no quote, no lookup).
     final inside = _insideLock(target);
     setState(() {
+      if (inside) _keepLockFare();
       _center = target;
       _routeStart = target;
       _usable = true;
@@ -993,7 +1008,10 @@ class _SetPickupPageState extends State<SetPickupPage>
     final refresh = widget.fareAfterPaymentChange;
     setState(() {
       if (next != null) _payment = next;
-      if (refresh != null) _fare = refresh(_fare);
+      if (refresh != null) {
+        _fare = refresh(_fare);
+        _lockFare = refresh(_lockFare);
+      }
     });
   }
 
@@ -1264,8 +1282,11 @@ class _SetPickupPageState extends State<SetPickupPage>
         );
       },
       onCameraIdle: _onCameraIdle,
-      // PICKUP-CIRCLE-300: the circle inside which the price is kept.
-      circles: setPickupCircles(_lockCenter, _fare.lockMeters),
+      // PICKUP-CIRCLE-300: the circle inside which the first price is kept;
+      // none at an airport (Bug 3: the rider picks the terminal there).
+      circles: _airport != null
+          ? const <Circle>{}
+          : setPickupCircles(_lockCenter, _lockFare.lockMeters),
     );
   }
 

@@ -83,6 +83,7 @@ extension _SelectRideBookingHelpers on _SelectRideState {
     final home = await _homePosition();
     if (!mounted) return null;
     final quote = _selection.authoritativeQuotes[ride.id];
+    _circleRoot = quote == null ? null : (quote: quote, at: _pickupPosition);
     final promotion = _promotion;
     final applied = _appliedDiscountFor(ride);
     SetPickupPayment paymentLine() {

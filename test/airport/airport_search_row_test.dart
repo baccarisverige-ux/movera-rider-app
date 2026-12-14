@@ -24,7 +24,7 @@ AirportRepository fakeAirports() {
   final all = (fx['airports'] as List).cast<Map<String, dynamic>>();
   return AirportRepository(
     get: (path) async {
-      if (path == '/rider/airports') {
+      if (path == AirportRepository.path) {
         return {
           'items': [
             for (final a in all) {...a}..remove('points'),

@@ -1,11 +1,11 @@
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/airport/domain/airport.dart';
 
-/// AIRPORT-TERMINAL (contract v0.18.224): `GET /rider/airports` (the enabled
-/// airports, for the search "Airport" tag and the Set pickup check) and
-/// `GET /rider/airports/{airportId}` (its points and airlines). Kept for 5
-/// minutes (the server's cache time); a failed read is "no airport" (the
-/// screens then behave exactly as before).
+/// AIRPORT-TERMINAL (contract v0.18.224): `GET /api/v1/rider/airports`
+/// (the enabled airports, for the search "Airport" tag and the Set pickup
+/// check) and `GET /api/v1/rider/airports/{airportId}` (its points and
+/// airlines). Kept for 5 minutes (the server's cache time); a failed read is
+/// "no airport" (the screens then behave exactly as before).
 class AirportRepository {
   AirportRepository({
     required Future<Map<String, dynamic>> Function(String path) get,
@@ -16,6 +16,11 @@ class AirportRepository {
   final Future<Map<String, dynamic>> Function(String path) _get;
   final DateTime Function() _clock;
   static const keep = Duration(minutes: 5);
+
+  /// Bug (TestFlight 125, 2026-12-14): the app's base URL is the host only,
+  /// so the path carries /api/v1 like every other route (it was missing:
+  /// 404 on the phone, read as "no airports").
+  static const path = '/api/v1/rider/airports';
 
   List<AirportPickup>? _list;
   DateTime? _listAt;
@@ -28,7 +33,7 @@ class AirportRepository {
       return _list!;
     }
     try {
-      final body = await _get('/rider/airports');
+      final body = await _get(path);
       final items = body['items'];
       _list = [
         if (items is List)
@@ -50,7 +55,7 @@ class AirportRepository {
     if (hit != null && _clock().difference(hit.$2) < keep) return hit.$1;
     try {
       final got = AirportPickup.fromJson(
-        await _get('/rider/airports/${Uri.encodeComponent(airportId)}'),
+        await _get('$path/${Uri.encodeComponent(airportId)}'),
       );
       if (got == null || got.points.isEmpty) return null;
       _full[airportId] = (got, _clock());
