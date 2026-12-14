@@ -189,7 +189,7 @@ class AirportTerminalPageState extends State<AirportTerminalPage>
     if (i != _selected) {
       _wheelFromMap = true;
       setState(() => _selected = i);
-      if (_wheel.hasClients) _wheel.jumpToItem(i);
+      if (_wheel.hasClients) _jumpWheel(i);
       _wheelFromMap = false;
     }
     _moveCameraTo(near);
@@ -219,9 +219,20 @@ class AirportTerminalPageState extends State<AirportTerminalPage>
     final i = _points.indexOf(p);
     if (i < 0) return;
     setState(() => _selected = i);
-    if (_wheel.hasClients && _wheel.selectedItem != i) _wheel.jumpToItem(i);
+    if (_wheel.hasClients && _wheel.selectedItem % _points.length != i) {
+      _jumpWheel(i);
+    }
     _moveCameraTo(p);
   }
+
+  void _jumpWheel(int i) => _wheel.jumpToItem(
+    AirportTerminalWheel.rawFor(
+      _wheel.selectedItem,
+      i,
+      _points.length,
+      loops: _points.length >= 3,
+    ),
+  );
 
   int _wheelAt = -1;
 
@@ -229,7 +240,10 @@ class AirportTerminalPageState extends State<AirportTerminalPage>
     // One tick per row passed (a fast flick can pass two in one frame).
     final from = _wheelAt < 0 ? _selected : _wheelAt;
     _wheelAt = i;
-    AirportTerminalWheelTick.run(rows: (i - from).abs());
+    final n = _points.length;
+    var rows = (i - from).abs();
+    if (n >= 3 && n - rows < rows) rows = n - rows;
+    AirportTerminalWheelTick.run(rows: rows);
     if (_wheelFromMap || i == _selected) return;
     setState(() => _selected = i);
     _moveCameraTo(_points[i]);
@@ -330,53 +344,90 @@ class AirportTerminalPageState extends State<AirportTerminalPage>
   }
 
   /// The allowed points: small grey dots with their short labels.
+  /// Coordinator 2026-12-14: the selected point has no label next to the
+  /// pin (its name is in the sheet); a label is drawn only where it fits
+  /// inside the map and touches no other label, dot or the pin, first on
+  /// the right of its dot, else on the left; otherwise the dot stands alone.
   List<Widget> _pointDots() {
     if (_size == Size.zero) return const [];
-    return [
+    final style = airportText(
+      12.5,
+      w: FontWeight.w600,
+      c: const Color(0xFF4B5563),
+    );
+    final shown = <(int, Offset)>[
       for (final (i, p) in _points.indexed)
         if (i != _selected || _moving)
           if (_screenOf(p.at) case final at
-              when at.dy > 0 && at.dy < _sheetTop && at.dx > -40)
-            Positioned(
-              key: ValueKey('airport-dot-slot-${p.pointId}'),
-              left: at.dx - 6,
-              top: at.dy - 6,
-              child: IgnorePointer(
-                child: Row(
-                  key: ValueKey('airport-dot-${p.pointId}'),
-                  children: [
-                    Container(
-                      width: 12,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF8E959B),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      _short(p.label),
-                      style: airportText(
-                        12.5,
-                        w: FontWeight.w600,
-                        c: const Color(0xFF4B5563),
-                      ),
-                    ),
-                  ],
-                ),
+              when at.dy > 6 &&
+                  at.dy < _sheetTop - 6 &&
+                  at.dx > 6 &&
+                  at.dx < _size.width - 6)
+            (i, at),
+    ];
+    final pinTop = _pinTipY - pickupPinTipOffset;
+    final blocked = <Rect>[
+      Rect.fromLTRB(
+        _size.width / 2 - 24,
+        pinTop - 6,
+        _size.width / 2 + 24,
+        _pinTipY + 4,
+      ),
+      for (final (_, at) in shown)
+        Rect.fromCenter(center: at, width: 14, height: 14),
+    ];
+    final map = Rect.fromLTRB(2, 2, _size.width - 2, _sheetTop - 2);
+    final labels = <int, (Offset, String)>{};
+    for (final (i, at) in shown) {
+      final text = _short(_points[i].label);
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final w = painter.width;
+      final h = painter.height;
+      painter.dispose();
+      for (final left in [at.dx + 10, at.dx - 10 - w]) {
+        final r = Rect.fromLTWH(left, at.dy - h / 2, w, h).inflate(2);
+        if (!map.contains(r.topLeft) || !map.contains(r.bottomRight)) {
+          continue;
+        }
+        if (blocked.any((b) => b.overlaps(r))) continue;
+        blocked.add(r);
+        labels[i] = (Offset(left, at.dy - h / 2), text);
+        break;
+      }
+    }
+    return [
+      for (final (i, at) in shown)
+        Positioned(
+          key: ValueKey('airport-dot-slot-${_points[i].pointId}'),
+          left: at.dx - 6,
+          top: at.dy - 6,
+          child: IgnorePointer(
+            child: Container(
+              key: ValueKey('airport-dot-${_points[i].pointId}'),
+              width: 12,
+              height: 12,
+              decoration: BoxDecoration(
+                color: const Color(0xFF8E959B),
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
               ),
             ),
-      if (!_moving)
+          ),
+        ),
+      for (final MapEntry(key: i, value: (at, text)) in labels.entries)
         Positioned(
-          key: const ValueKey('airport-pin-label-slot'),
-          left: _size.width / 2 + 22,
-          top: _pinTipY - pickupPinTipOffset + 6,
+          key: ValueKey('airport-dot-label-slot-${_points[i].pointId}'),
+          left: at.dx,
+          top: at.dy,
           child: IgnorePointer(
             child: Text(
-              _short(selected.label),
-              key: const ValueKey('airport-pin-label'),
-              style: airportText(17, w: FontWeight.w600, c: Colors.black),
+              text,
+              key: ValueKey('airport-dot-label-${_points[i].pointId}'),
+              style: style,
             ),
           ),
         ),

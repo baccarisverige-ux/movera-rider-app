@@ -299,12 +299,52 @@ void main() {
         find.byKey(const ValueKey('airport-wheel')),
       );
       expect(
-        (wheel.controller! as FixedExtentScrollController).selectedItem,
+        (wheel.controller! as FixedExtentScrollController).selectedItem %
+            cdg.points.length,
         cdg.points.indexOf(f2),
       );
       // Only the allowed points are shown, as small dots with labels.
       expect(find.byKey(const ValueKey('airport-dot-cdg_2e')), findsOneWidget);
-      expect(find.byKey(const ValueKey('airport-pin-label')), findsOneWidget);
+      // Coordinator 2026-12-14: no label next to the pin, and the labels
+      // drawn never touch each other, a dot, or leave the map.
+      expect(find.byKey(const ValueKey('airport-pin-label')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('airport-dot-label-cdg_2f')),
+        findsNothing,
+      );
+      final labels = find.byWidgetPredicate(
+        (w) =>
+            w is Text &&
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('airport-dot-label-'),
+      );
+      final dots = find.byWidgetPredicate(
+        (w) =>
+            w is Container &&
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('airport-dot-'),
+      );
+      final labelRects = [
+        for (var k = 0; k < labels.evaluate().length; k++)
+          tester.getRect(labels.at(k)),
+      ];
+      final dotRects = [
+        for (var k = 0; k < dots.evaluate().length; k++)
+          tester.getRect(dots.at(k)),
+      ];
+      final screen = tester.getRect(find.byType(AirportTerminalPage));
+      for (final (i, a) in labelRects.indexed) {
+        expect(
+          screen.contains(a.topLeft) && screen.contains(a.bottomRight),
+          isTrue,
+        );
+        for (final b in labelRects.skip(i + 1)) {
+          expect(a.overlaps(b), isFalse, reason: '$a / $b');
+        }
+        for (final d in dotRects) {
+          expect(a.overlaps(d), isFalse, reason: 'label $a on dot $d');
+        }
+      }
     });
 
     testWidgets('Airline: Popular and A-Z rows with initials; one terminal '
@@ -368,6 +408,31 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Delta'), findsOneWidget);
       expect(find.text('easyJet'), findsNothing);
+    });
+
+    testWidgets('Arlanda: the last terminal sits in the middle of the wheel '
+        'with rows above and below (the wheel turns round)', (tester) async {
+      final arn = airportFromFixture('ARN');
+      final s = await pumpAirport(tester, arn);
+      s.choose(arn.points.last);
+      await tester.pumpAndSettle();
+      final wheel = tester.getRect(find.byKey(const ValueKey('airport-wheel')));
+      final chosen = tester.getRect(
+        find.byKey(ValueKey('airport-wheel-${arn.points.last.pointId}')).first,
+      );
+      expect((chosen.center.dy - wheel.center.dy).abs(), lessThan(2));
+      final first = find.byKey(
+        ValueKey('airport-wheel-${arn.points.first.pointId}'),
+      );
+      expect(
+        [
+          for (var k = 0; k < first.evaluate().length; k++)
+            tester.getRect(first.at(k)).center.dy,
+        ].any((y) => y > chosen.center.dy),
+        isTrue,
+        reason: 'a row below the chosen one',
+      );
+      expect(s.selected.pointId, arn.points.last.pointId);
     });
 
     testWidgets('the sheet lifts but always leaves the top 15 % of map, and '
