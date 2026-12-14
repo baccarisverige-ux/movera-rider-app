@@ -110,6 +110,7 @@ extension _SelectRideQuotes on _SelectRideState {
       ).major,
       currency: quote.currency,
       quoteId: quote.id,
+      lockMeters: quote.pickupLockMeters,
     );
   }
 
@@ -143,6 +144,29 @@ extension _SelectRideQuotes on _SelectRideState {
   /// before them (RIDE-1). A quote that expired meanwhile is refreshed in
   /// place from the confirmed pickup (RIDE-2). Returns null when no price
   /// can be had.
+  /// PICKUP-CIRCLE-300 (owner 2026-12-14, contract.json#pickupLock.circle):
+  /// the quote Set pickup showed ([SetPickupResult.fareQuoteId]) while the
+  /// pin rests inside its circle, still valid for booking; its quoted route
+  /// takes the pin as pickup. Null = price the pin as before.
+  ({RideQuote quote, double price})? _keptQuoteAt(
+    _RideOption ride,
+    SetPickupResult spot,
+  ) {
+    final soon = ServerClock.now().add(_SelectRideState._quoteMargin);
+    final price = _selection.authoritativePriceFor(ride.id, now: soon);
+    final quote = _selection.authoritativeQuotes[ride.id];
+    if (price == null || quote == null || quote.id != spot.fareQuoteId) {
+      return null;
+    }
+    BookingController.movePickupWithinCircle(
+      quote.id,
+      spot.position.latitude,
+      spot.position.longitude,
+      spot.address,
+    );
+    return (quote: quote, price: price);
+  }
+
   Future<({RideQuote quote, double price})?> _quoteAfterPickup(
     _RideOption ride,
   ) async {
