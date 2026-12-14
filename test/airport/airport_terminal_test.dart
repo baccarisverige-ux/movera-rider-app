@@ -160,7 +160,7 @@ void main() {
       final repo = AirportRepository(
         get: (path) async {
           calls.add(path);
-          if (path == '/rider/airports') {
+          if (path == AirportRepository.path) {
             return {
               'items': [
                 for (final a in fx['airports'] as List)
@@ -181,7 +181,7 @@ void main() {
       expect(cdg?.points, hasLength(9));
       expect(await repo.at(59.33, 18.06), isNull);
       await repo.at(49.0080, 2.5665);
-      expect(calls, ['/rider/airports', '/rider/airports/CDG']);
+      expect(calls, ['/api/v1/rider/airports', '/api/v1/rider/airports/CDG']);
     });
   });
 

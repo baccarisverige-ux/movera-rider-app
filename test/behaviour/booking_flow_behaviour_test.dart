@@ -18,6 +18,8 @@ import 'package:movera_rider/features/scheduled_rides/presentation/schedule_ride
 import 'package:movera_rider/features/scheduled_rides/presentation/select_date_time.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../airport/airport_step.dart';
+
 /// B16 (2026-11-04): Book now and Book for later, driven through the real
 /// Home on the in-process demo transport. These replace source-reading
 /// guards about which screens each mode may open (archived in
@@ -74,6 +76,8 @@ Future<void> _route(WidgetTester tester, {Finder? never}) async {
   );
   await _waitFor(tester, pick, never: never);
   await tester.tap(pick.first);
+  // AIRPORT-TERMINAL: Arlanda asks for the terminal first.
+  await pickAirportTerminal(tester);
 }
 
 Future<void> _end(WidgetTester tester) async {

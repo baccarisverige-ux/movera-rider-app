@@ -8,7 +8,12 @@
 // quoted for. Inside it a pin move asks no new price and no address (no
 // Google call) and keeps the address text and the price; Confirm books the
 // same quote at the pin. Outside it the pin is looked up and re-priced as
-// before, and the new price's point is the centre of a new circle.
+// before.
+//
+// Owner FINAL 2026-12-14 ("The circle must stay around the first
+// location"): a re-quote outside never moves the circle (it used to become
+// the centre of a new 300 m circle); back inside the FIRST circle, the
+// first price shows and Confirm books the first quote again.
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -49,6 +54,9 @@ void main() {
   late _CountingGeocoder geocoder;
   late List<LatLng> quoteCalls;
   SetPickupResult? result;
+  // The camera Set pickup opened with (the map's initialPosition follows
+  // the pin after a re-quote, so it is read once).
+  late CameraPosition opening;
 
   Future<void> open(WidgetTester tester, {int lockMeters = 300}) async {
     geocoder = _CountingGeocoder();
@@ -115,6 +123,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.byKey(const ValueKey('set-pickup-confirm')), findsOneWidget);
+    opening = tester
+        .widget<CustomGoogleMap>(find.byType(CustomGoogleMap))
+        .initialPosition!;
   }
 
   Future<void> close(WidgetTester tester) async {
@@ -131,7 +142,6 @@ void main() {
   /// the camera moves by the same amount at the opening zoom (the pin sits
   /// a fixed number of pixels above the camera target).
   Future<void> movePinNorth(WidgetTester tester, double meters) async {
-    final opening = map(tester).initialPosition!;
     final m = map(tester);
     m.onCameraMoveStarted!();
     m.onCameraMove!(
@@ -218,8 +228,8 @@ void main() {
   );
 
   testWidgets(
-    'moving the pin 400 m: one quote call and one geocode call; the new '
-    'price point is the centre of a new circle',
+    'moving the pin 400 m: one quote call and one geocode call; the circle '
+    'stays around the FIRST pickup',
     (tester) async {
       await open(tester);
       await movePinNorth(tester, 400);
@@ -231,15 +241,44 @@ void main() {
         closeTo(400, 2),
       );
       final circle = (map(tester).circles ?? const <Circle>{}).single;
-      expect(circle.center.latitude, closeTo(quoteCalls.single.latitude, 1e-9));
-      // Back 100 m towards the start: inside the NEW circle, no call.
-      await movePinNorth(tester, 300);
+      expect(circle.center.latitude, closeTo(_start.latitude, 1e-9));
+      expect(circle.center.longitude, closeTo(_start.longitude, 1e-9));
+      // 350 m: 50 m from the new price's point but outside the FIRST
+      // circle: priced again (before, this was "inside the new circle").
+      await movePinNorth(tester, 350);
+      await tester.pump(const Duration(seconds: 2));
+      expect(quoteCalls, hasLength(2));
+      expect(
+        (map(tester).circles ?? const <Circle>{}).single.center.latitude,
+        closeTo(_start.latitude, 1e-9),
+      );
+      await tapConfirm(tester);
+      expect(result!.fareQuoteId, 'q-new');
+      expect(result!.keptQuote, isFalse);
+      await close(tester);
+    },
+  );
+
+  testWidgets(
+    'back inside the FIRST circle after a re-quote: no call, the first '
+    'price shows again and Confirm books the first quote at the pin',
+    (tester) async {
+      await open(tester);
+      await movePinNorth(tester, 400);
+      await tester.pump(const Duration(seconds: 2));
+      expect(quoteCalls, hasLength(1));
+      await movePinNorth(tester, 100);
       await tester.pump(const Duration(seconds: 2));
       expect(quoteCalls, hasLength(1));
       expect(geocoder.reverseCalls, 1);
       await tapConfirm(tester);
-      expect(result!.fareQuoteId, 'q-new');
+      expect(result!.fareQuoteId, 'q-first');
+      expect(result!.fareTotalKr, 231);
       expect(result!.keptQuote, isTrue);
+      expect(
+        (result!.position.latitude - _start.latitude) / _degPerMeter,
+        closeTo(100, 2),
+      );
       await close(tester);
     },
   );

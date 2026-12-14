@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
+import 'package:movera_rider/features/airport/presentation/airport_terminal_page.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
@@ -155,6 +156,12 @@ void main() {
     );
     await waitFor(tester, pick);
     await tester.tap(pick.first);
+    // AIRPORT-TERMINAL: Arlanda is an enabled airport in the demo (since
+    // its list is read at /api/v1/rider/airports): the terminal is picked
+    // first, then the categories open.
+    await waitFor(tester, find.byType(AirportTerminalPage));
+    await tester.tap(find.byKey(const ValueKey('airport-confirm')));
+    await tester.pump();
   }
 
   testWidgets('after the Where to search: two-part open, Back reverses', (

@@ -153,6 +153,20 @@ extension _SelectRideQuotes on _SelectRideState {
     SetPickupResult spot,
   ) {
     final soon = ServerClock.now().add(_SelectRideState._quoteMargin);
+    final root = _circleRoot;
+    // Owner FINAL 2026-12-14: back inside the FIRST circle after a pin
+    // re-quote, the first quote is booked again while it is still valid;
+    // once it has expired the pin is priced again (null).
+    if (root != null &&
+        root.quote.id == spot.fareQuoteId &&
+        _selection.authoritativeQuotes[ride.id]?.id != root.quote.id) {
+      if (!root.quote.expiresAt.isAfter(soon)) return null;
+      _selection.adoptQuote(
+        ride.id,
+        root.quote,
+        pickupPoint: _SelectRideState._geoPoint(root.at),
+      );
+    }
     final price = _selection.authoritativePriceFor(ride.id, now: soon);
     final quote = _selection.authoritativeQuotes[ride.id];
     if (price == null || quote == null || quote.id != spot.fareQuoteId) {
