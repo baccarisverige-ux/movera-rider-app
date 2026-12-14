@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/home/application/home_places_controller.dart';
-import 'package:movera_rider/features/airport/data/airport_repository.dart';
+import 'package:movera_rider/features/airport/application/airport_repository.dart';
 import 'package:movera_rider/features/airport/domain/airport.dart';
 import 'package:movera_rider/features/airport/presentation/airport_terminal_page.dart';
 import 'package:movera_rider/features/home/presentation/widgets/saved_places_row.dart';

@@ -24,7 +24,7 @@ import 'package:movera_rider/features/pickup/application/pickup_address.dart';
 import 'package:movera_rider/features/pickup/application/pickup_controller.dart';
 import 'package:movera_rider/features/pickup/application/pickup_spots_controller.dart';
 import 'package:movera_rider/features/pickup/domain/pickup_spot.dart';
-import 'package:movera_rider/features/airport/data/airport_repository.dart';
+import 'package:movera_rider/features/airport/application/airport_repository.dart';
 import 'package:movera_rider/features/airport/domain/airport.dart';
 import 'package:movera_rider/features/airport/presentation/airport_terminal_page.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';

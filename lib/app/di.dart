@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:movera_rider/features/airport/data/airport_repository.dart';
+import 'package:movera_rider/features/airport/application/airport_repository.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:movera_rider/core/realtime/call_events.dart';
