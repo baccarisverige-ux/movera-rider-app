@@ -24,6 +24,10 @@ import 'package:movera_rider/features/pickup/application/pickup_address.dart';
 import 'package:movera_rider/features/pickup/application/pickup_controller.dart';
 import 'package:movera_rider/features/pickup/application/pickup_spots_controller.dart';
 import 'package:movera_rider/features/pickup/domain/pickup_spot.dart';
+import 'package:movera_rider/features/airport/data/airport_repository.dart';
+import 'package:movera_rider/features/airport/domain/airport.dart';
+import 'package:movera_rider/features/airport/presentation/airport_terminal_page.dart';
+import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_hold.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
@@ -42,6 +46,7 @@ import 'package:movera_rider/l10n/l10n.dart';
 
 export 'package:movera_rider/features/pickup/presentation/set_pickup_hold.dart';
 
+part 'set_pickup_airport.dart';
 part 'set_pickup_pin.dart';
 part 'set_pickup_sheet.dart';
 part 'set_pickup_sheet_a.dart';
@@ -251,6 +256,7 @@ class SetPickupPage extends StatefulWidget {
     this.initialBagLevel = 0,
     this.home,
     this.spotsController,
+    this.airports,
     this.initialIsCurrentLocation = true,
     this.positionIsFallback = false,
     this.confirmLabel,
@@ -379,6 +385,9 @@ class SetPickupPage extends StatefulWidget {
 
   /// Suggests the pickup spots; the app's own controller when null.
   final PickupSpotsController? spotsController;
+
+  /// AIRPORT-TERMINAL: the enabled airports (null = the app's).
+  final AirportRepository? airports;
   final bool initialIsCurrentLocation;
 
   /// Button text: "Confirm and search" now, "Confirm and schedule" later.
@@ -438,19 +447,12 @@ class _SetPickupPageState extends State<SetPickupPage>
     duration: const Duration(milliseconds: 420),
     value: 0,
   );
-  late final AnimationController _lift = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 180),
-    reverseDuration: const Duration(milliseconds: 520),
-  );
+  late final AnimationController _lift = pickupPinLift(this);
+  String? _airportOffered;
 
   // rider-u143: built once, not on every build (each CurvedAnimation adds a
   // status listener to its parent until it is disposed).
-  late final CurvedAnimation _pinDrop = CurvedAnimation(
-    parent: _lift,
-    curve: Curves.easeOut,
-    reverseCurve: Curves.bounceIn,
-  );
+  late final CurvedAnimation _pinDrop = pickupPinDrop(_lift);
   final Map<(double, double), CurvedAnimation> _reveals = {};
   late final PickupMapController _pickup = PickupMapController(
     location: AppScope.instance.location,
@@ -697,6 +699,7 @@ class _SetPickupPageState extends State<SetPickupPage>
     if (!_moving) return;
     _moving = false;
     if (!_fingerDown) _lift.reverse();
+    unawaited(_checkAirport());
     if (_isAwayFrom(_center, _routeStart) && _insideLock(_center)) {
       // PICKUP-CIRCLE-300 (owner 2026-12-14): inside the circle the pin
       // moves freely: the address text and the price stay, no quote and
@@ -1190,6 +1193,7 @@ class _SetPickupPageState extends State<SetPickupPage>
                 child: _PickupPin(
                   key: const ValueKey('set-pickup-pin'),
                   lift: _pinDrop,
+                  color: RiderRouteStyle.pickup,
                 ),
               ),
             ),

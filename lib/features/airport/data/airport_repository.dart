@@ -1,0 +1,72 @@
+import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/features/airport/domain/airport.dart';
+
+/// AIRPORT-TERMINAL (contract v0.18.224): `GET /rider/airports` (the enabled
+/// airports, for the search "Airport" tag and the Set pickup check) and
+/// `GET /rider/airports/{airportId}` (its points and airlines). Kept for 5
+/// minutes (the server's cache time); a failed read is "no airport" (the
+/// screens then behave exactly as before).
+class AirportRepository {
+  AirportRepository({
+    required Future<Map<String, dynamic>> Function(String path) get,
+    DateTime Function()? clock,
+  }) : _get = get,
+       _clock = clock ?? DateTime.now;
+
+  final Future<Map<String, dynamic>> Function(String path) _get;
+  final DateTime Function() _clock;
+  static const keep = Duration(minutes: 5);
+
+  List<AirportPickup>? _list;
+  DateTime? _listAt;
+  final Map<String, (AirportPickup, DateTime)> _full = {};
+
+  /// The enabled airports (summary: no points), cached.
+  Future<List<AirportPickup>> enabled() async {
+    final at = _listAt;
+    if (_list != null && at != null && _clock().difference(at) < keep) {
+      return _list!;
+    }
+    try {
+      final body = await _get('/rider/airports');
+      final items = body['items'];
+      _list = [
+        if (items is List)
+          for (final raw in items) ?AirportPickup.fromJson(raw),
+      ];
+      _listAt = _clock();
+    } catch (_) {
+      return _list ?? const [];
+    }
+    return _list!;
+  }
+
+  /// The cached list only (no wait): for a synchronous row check.
+  List<AirportPickup> get known => _list ?? const [];
+
+  /// One airport with its points and airlines; null when it has none.
+  Future<AirportPickup?> airport(String airportId) async {
+    final hit = _full[airportId];
+    if (hit != null && _clock().difference(hit.$2) < keep) return hit.$1;
+    try {
+      final got = AirportPickup.fromJson(
+        await _get('/rider/airports/${Uri.encodeComponent(airportId)}'),
+      );
+      if (got == null || got.points.isEmpty) return null;
+      _full[airportId] = (got, _clock());
+      return got;
+    } catch (_) {
+      return hit?.$1;
+    }
+  }
+
+  /// The enabled airport whose radius holds [lat]/[lng], with its points.
+  Future<AirportPickup?> at(double lat, double lng) async {
+    for (final a in await enabled()) {
+      if (metersBetween(a.center, GeoPoint(lat, lng)) <= a.radiusMeters) {
+        return airport(a.airportId);
+      }
+    }
+    return null;
+  }
+}

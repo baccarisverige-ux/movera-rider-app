@@ -6,6 +6,9 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/home/application/home_places_controller.dart';
+import 'package:movera_rider/features/airport/data/airport_repository.dart';
+import 'package:movera_rider/features/airport/domain/airport.dart';
+import 'package:movera_rider/features/airport/presentation/airport_terminal_page.dart';
 import 'package:movera_rider/features/home/presentation/widgets/saved_places_row.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
@@ -108,7 +111,12 @@ class RoutePickerPage extends StatefulWidget {
     this.guestBooking,
     required this.onPickOnMap,
     required this.onFinish,
+    this.airports,
   });
+
+  /// AIRPORT-TERMINAL (contract v0.18.224): the enabled airports; null =
+  /// the app's ([AppScope.airports]).
+  final AirportRepository? airports;
 
   /// The rider's exact pickup address, or null while it is still unknown.
   final String? pickupAddress;
@@ -291,6 +299,11 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
   String _query = '';
   List<PlaceSuggestion> _results = const [];
 
+  /// AIRPORT-TERMINAL: the enabled airports (a result inside one that names
+  /// an airport shows the plane and the Airport tag).
+  AirportRepository? _airportRepo;
+  List<AirportPickup> _airports = const [];
+
   /// rider-u90: the query [_results] answer. They stay on screen while a
   /// longer query is on its way, so Enter checks they are for the text.
   String _resultsQuery = '';
@@ -326,6 +339,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
   @override
   void initState() {
     super.initState();
+    _loadAirports();
     // Sentry MOVERA-RIDER-4: the per-stop lists are built now, from the
     // stops as they come in, so they always match the stops. Built lazily,
     // the first read could come after a stop was already removed, and the
@@ -520,6 +534,35 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     if (fullA != null) _fullAddress[b] = fullA;
   }
 
+  void _loadAirports() {
+    try {
+      _airportRepo = widget.airports ?? AppScope.instance.airports;
+    } catch (_) {
+      return;
+    }
+    unawaited(
+      _airportRepo!.enabled().then((list) {
+        if (mounted) setState(() => _airports = list);
+      }),
+    );
+  }
+
+  /// AIRPORT-TERMINAL (owner 2026-12-14): an airport result opens the
+  /// airport screen; its chosen terminal point becomes the place.
+  Future<void> _openAirport(AirportPickup summary) async {
+    final repo = _airportRepo;
+    final airport = repo == null ? null : await repo.airport(summary.airportId);
+    if (!mounted || airport == null) return;
+    final point = await Navigator.of(context).push<AirportPoint>(
+      MaterialPageRoute(builder: (_) => AirportTerminalPage(airport: airport)),
+    );
+    if (point == null || !mounted) return;
+    await _choose(
+      '${airport.labelOf(point)}, ${airport.name}',
+      point: point.at,
+    );
+  }
+
   void _addStop() {
     if (_stops.length >= _maxStops) return;
     final controller = TextEditingController();
@@ -673,6 +716,30 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
       address: _expand(_activeController),
     );
     if (result == null || !mounted) return;
+    // AIRPORT-TERMINAL: a point set at an enabled airport opens the airport
+    // screen; its terminal point replaces the pin.
+    final at = result.point;
+    final airport = await _airportRepo?.at(at.latitude, at.longitude);
+    if (!mounted) return;
+    if (airport != null) {
+      final near = airport.nearest(at);
+      final point = await Navigator.of(context).push<AirportPoint>(
+        MaterialPageRoute(
+          builder: (_) => AirportTerminalPage(
+            airport: airport,
+            initialPointId: near.pointId,
+          ),
+        ),
+      );
+      if (!mounted) return;
+      if (point != null) {
+        await _choose(
+          '${airport.labelOf(point)}, ${airport.name}',
+          point: point.at,
+        );
+        return;
+      }
+    }
     await _choose(result.address, point: result.point);
   }
 

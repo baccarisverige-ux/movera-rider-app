@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:movera_rider/features/airport/domain/airport.dart';
 import 'dart:convert';
 
 import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
@@ -534,6 +535,10 @@ class ApiQuoteRepository implements QuoteRepository {
         'address': label.length > 512 ? label.substring(0, 512) : label,
       'lat': lat,
       'lng': lng,
+      // AIRPORT-TERMINAL (contract v0.18.224): a place at exactly a picked
+      // airport point names it; the server checks it and writes the label.
+      if (AirportPlaceMemory.pointIdAt(lat, lng) case final id?)
+        'airportPointId': id,
     };
   }
 

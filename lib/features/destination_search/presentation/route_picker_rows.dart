@@ -138,6 +138,48 @@ extension _RoutePickerRows on _RoutePickerPageState {
   /// A typed search result with its own pin.
   Widget _suggestionRow(int i, PlaceSuggestion s) {
     final km = _roadKm(s.address, s.point);
+    final airport = airportOfResult(_airports, s.title, s.subtitle, s.point);
+    if (airport != null) {
+      return _placeRow(
+        key: ValueKey('route-picker-row-$i'),
+        leading: Container(
+          key: const ValueKey('route-picker-airport-plane'),
+          width: 36,
+          height: 36,
+          decoration: const BoxDecoration(
+            color: Color(0xFFF3F4F6),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            Icons.flight_rounded,
+            color: _RoutePickerPageState._ink,
+            size: 19,
+          ),
+        ),
+        name: s.title,
+        address: s.subtitle,
+        title: Row(
+          children: [
+            Flexible(child: _placeTitle(s.title, highlight: true)),
+            const SizedBox(width: 8),
+            Container(
+              key: const ValueKey('route-picker-airport-tag'),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFFE3E6E8)),
+              ),
+              child: Text(
+                context.l10n.airportTag,
+                style: _t(12, weight: FontWeight.w500),
+              ),
+            ),
+          ],
+        ),
+        km: km == null ? null : formatDistanceKm(km),
+        onTap: () => _openAirport(airport),
+      );
+    }
     return _placeRow(
       key: ValueKey('route-picker-row-$i'),
       leading: const Icon(
