@@ -81,8 +81,7 @@
     const setter = (id) => (kind, prop, v) => { if (`${kind}:${prop}` in pro(id)) return; kind === "paint" ? map.setPaintProperty(id, prop, v) : map.setLayoutProperty(id, prop, v); };
     for (const [k, a] of Object.entries(AREAS)) {
       const id = ids.area(k), x = g.x3[k]; if (!map.getLayer(id)) continue;
-      map.setLayoutProperty(id, "visibility", x.on ? "visible" : "none");
-      if (!x.on) continue;
+      map.setLayoutProperty(id, "visibility", x.on ? "visible" : "none");   // properties written even while off
       const set = setter(id);
       set("paint", "fill-extrusion-color", ctx.colourExpr(x.c || ctx.palette[a.pal]));
       set("paint", "fill-extrusion-height", num(x.h));
@@ -93,8 +92,17 @@
     }
     // Raised roads: shadow away from the light, lighter top edge.
     const r3 = g.r3, look = +ctx.at(r3.look, zNow) || 0;
-    const dir = ((+ctx.at(g.la, zNow) || 0) + 180) * Math.PI / 180;
-    const shift = (d) => [+(Math.sin(dir) * d).toFixed(2), +(-Math.cos(dir) * d).toFixed(2)];
+    // The shadow moves away from the light; it follows a per-zoom light direction too.
+    const shiftAt = (z, mult) => {
+      const dir = ((+ctx.at(g.la, z) || 0) + 180) * Math.PI / 180, d = (+ctx.at(r3.so, z) || 0) * look * mult;
+      return [+(Math.sin(dir) * d).toFixed(2), +(-Math.cos(dir) * d).toFixed(2)];
+    };
+    const translate = (mult) => {
+      if (!ctx.isKf(g.la) && !ctx.isKf(r3.so)) return shiftAt(zNow, mult);
+      const e = ["interpolate", ["linear"], ["zoom"]];
+      for (let z = 0; z <= 22; z++) e.push(z, ["literal", shiftAt(z, mult)]);
+      return e;
+    };
     const anchor = g.lanchor === "map" ? "map" : "viewport";
     for (const [r, R] of Object.entries(ROADS)) for (const lid of R.layers) {
       const on = r3.on && r3.cls[r] && map.getLayoutProperty(lid, "visibility") !== "none";
@@ -102,14 +110,13 @@
       for (const [id, isShadow] of [[ids.shadow(lid), true], [ids.edge(lid), false]]) {
         if (!map.getLayer(id)) continue;
         map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
-        if (!on) continue;
         const set = setter(id);
         if (isShadow) {
           set("paint", "line-color", ctx.colourExpr(r3.sc));
           set("paint", "line-opacity", num(r3.sop));
           set("paint", "line-width", width);
           set("paint", "line-blur", num(r3.sb));
-          set("paint", "line-translate", shift((+ctx.at(r3.so, zNow) || 0) * look));
+          set("paint", "line-translate", translate(1));
           set("paint", "line-translate-anchor", anchor);
         } else {
           set("paint", "line-color", ctx.colourExpr(r3.hl));
@@ -123,13 +130,13 @@
     const b = "r3_shadow_bridges";
     if (map.getLayer(b)) {
       map.setLayoutProperty(b, "visibility", r3.on ? "visible" : "none");
-      if (r3.on) {
+      {
         const set = setter(b);
         set("paint", "line-color", ctx.colourExpr(r3.sc));
         set("paint", "line-opacity", num(r3.sop));
         set("paint", "line-width", map.getPaintProperty("road_secondary", "line-width"));
         set("paint", "line-blur", num(r3.sb));
-        set("paint", "line-translate", shift((+ctx.at(r3.so, zNow) || 0) * look * (+ctx.at(r3.br, zNow) || 1)));
+        set("paint", "line-translate", translate(+ctx.at(r3.br, zNow) || 1));
         set("paint", "line-translate-anchor", anchor);
       }
     }

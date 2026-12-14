@@ -172,6 +172,16 @@ Buttons:
 - Pro changes go on top of the Simple tab's, in the same link, undo/redo and export. Pro values are exact: night mode, saturation and brightness do not change them.
 - The search box finds layers (by name, id, type or data layer) and the selected layer's properties (by name or help text).
 
+## Audit: every control checked
+
+`AUDIT.md` (with the Pro tables in `AUDIT_PRO_1.md` and `AUDIT_PRO_2.md`) is an automated check of every control:
+- every Simple control (783), with its Z, per-zoom mode and − / +;
+- every property of every layer in Pro (1986), including the layers the editor adds for marks and 3D;
+- link, ★1 / ★2, Compare, export, fly-through, zoom bar, per-zoom banner;
+- the phone: every control reachable and tappable (11 216 checks).
+
+For each control it records whether the style changed as expected, whether the map looks different (pixels, at a view where that layer has features), undo / redo, and errors. Result: 0 failing. 18 bugs were found and fixed along the way (listed in the report). Properties that cannot act on a layer as it is are labelled in Pro ("No effect here: needs …"), and Simple settings that only act with another one on are named. The scripts are in `audit/`.
+
 ## Tap to inspect: edit what you see
 
 With the editor open, press **Tap to inspect** (top bar), then tap anything on the map: a street, its name, a park, water, a building, a place, a shield.

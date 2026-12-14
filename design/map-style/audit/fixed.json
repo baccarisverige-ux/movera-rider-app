@@ -1,0 +1,92 @@
+[
+ {
+  "title": "Pro: undo / ↺ on a property the Simple tab also sets",
+  "controls": 361,
+  "what": "Undo or reset of a Pro edit put back the style file's value, not the value the Simple tab gives (e.g. water colour, road widths, label sizes). Pro now remembers what it wrote and leaves the Simple tab's value."
+ },
+ {
+  "title": "Pro: Z on a property that changes with zoom",
+  "controls": 36,
+  "what": "Turning on per zoom replaced the style's zoom curve with one value at every zoom, and the value shown was the stop below the zoom, not the curve's value. Z now keeps the curve (keyframes at every whole zoom) and shows the real value."
+ },
+ {
+  "title": "Pro: Z on fill-outline-color without a value",
+  "controls": 15,
+  "what": "The outline turned black. It now starts from fill-color, as MapLibre draws it."
+ },
+ {
+  "title": "Simple: undo of blur, label max width, placement, icon size",
+  "controls": 79,
+  "what": "Undo / reset left the edited value on the map (the default path never wrote the file's value back)."
+ },
+ {
+  "title": "Simple: blur of a layer whose style blur changes with zoom",
+  "controls": 28,
+  "what": "The slider showed a fixed number and an edit replaced the curve; now it shows the value at this zoom and keyframes only apply between the first and last one."
+ },
+ {
+  "title": "Camera: undo of tilt / rotation / tilt follows zoom",
+  "controls": 3,
+  "what": "Undo did not move the camera back; moving the map by hand is now not an undo step."
+ },
+ {
+  "title": "Pro: properties that do nothing on a layer",
+  "controls": 506,
+  "what": "Now greyed with \"No effect here: needs …\" from the style specification's requires (e.g. icon-color without icon-image, line-gradient without a lineMetrics source)."
+ },
+ {
+  "title": "Per-zoom mode notes",
+  "controls": 130,
+  "what": "The \"visible from / to zoom\" boxes and Pro's font and text boxes changed every zoom without saying so; they now say \"can't change per zoom\"."
+ },
+ {
+  "title": "Pro: per zoom on a transparent colour",
+  "controls": 36,
+  "what": "rgba(0, 0, 0, 0) gave an invalid keyframe colour (\"#NAN…\") and MapLibre rejected the layer; then it became black. Keyframe colours now keep transparency (#RRGGBBAA)."
+ },
+ {
+  "title": "Pro: Z on a property that depends on the data",
+  "controls": 5,
+  "what": "Z replaced a data expression (3D building heights, one-way arrow rotation) with one number (heights became 0). Z is now disabled there with a note."
+ },
+ {
+  "title": "Pro: text on a layer without a font",
+  "controls": 1,
+  "what": "It asked for MapLibre's default font, which is not served (404); the current font is now set."
+ },
+ {
+  "title": "Buildings: opacity per zoom",
+  "controls": 1,
+  "what": "The 3D buildings followed the flat buildings' keyframes at 100 % instead of 85 %."
+ },
+ {
+  "title": "Marks and 3D: settings while switched off",
+  "controls": 58,
+  "what": "A change while the marks or 3D blocks were off was not written, so switching them on showed old values and undo of the switch did not return to the start."
+ },
+ {
+  "title": "Phone: touch targets",
+  "controls": 373,
+  "what": "Sliders were 16 px tall to touch (now 36 px), switches 22 px (now 26 px); − / + buttons are 44 px. After the final phone pass: the zoom bar slider (30 → 36 px) and the two \"upload my own icon\" buttons (21 → 56 px), checked again."
+ },
+ {
+  "title": "One-way arrows: the layer's own rows under the new marks",
+  "controls": 7,
+  "what": "Colour, opacity, icon size and \"visible from zoom\" in All layers › One-way arrows stopped doing anything once the marks took over; the marks now combine with them."
+ },
+ {
+  "title": "Pro: a font added for a text stayed after undo",
+  "controls": 1,
+  "what": "Undo / ↺ of a Pro text removed the text but left the font Pro had added for it."
+ },
+ {
+  "title": "Raised roads: shadow direction per zoom",
+  "controls": 1,
+  "what": "The shadow used the light direction at the current zoom only; it now follows a per-zoom light direction."
+ },
+ {
+  "title": "Pro: undo / ↺ on layers the editor adds (marks, 3D)",
+  "controls": 29,
+  "what": "Undo put MapLibre's default back (e.g. butt line caps) instead of the editor's value (round); Pro now remembers the value from before its first edit."
+ }
+]

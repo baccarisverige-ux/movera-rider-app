@@ -16,7 +16,9 @@ const M = () => window.__movera;
 let spec = null;
 let selected = null;           // the layer the Pro panel shows
 const applied = {};            // {layerId: Set of keys Pro last set} (to undo removed edits)
-const written = {};            // {layerId: {key: JSON of the value Pro last wrote}}
+const written = {};
+const autoFont = new Set();
+const preEdit = {};             // {layerId: {key: value before Pro's first edit}} for layers not in the style file     // layers that got a font only because Pro gave them a text            // {layerId: {key: JSON of the value Pro last wrote}}
 let appliedOrder = null;
 const appliedFilters = new Set();
 
@@ -65,21 +67,28 @@ function apply(map, settings) {
       // its value stands; otherwise back to the file's value.
       if (JSON.stringify(get(kind, prop)) === w[key]) {
         const f = fileLayer(id);
-        const v = f && f[kind] ? f[kind][prop] : undefined;
+        // A layer the editor adds itself (marks, 3D): back to its value before Pro's edit.
+        const own = preEdit[id] && key in preEdit[id];
+        const v = own ? preEdit[id][key] : f && f[kind] ? f[kind][prop] : undefined;
         try { kind === "paint" ? map.setPaintProperty(id, prop, v) : map.setLayoutProperty(id, prop, v); } catch (e) { /* ignore */ }
       }
       delete w[key];
     }
     for (const [key, v] of Object.entries(now)) {
       const [kind, prop] = key.split(":");
+      if (!(key in w) && !fileLayer(id)) { preEdit[id] = preEdit[id] || {}; if (!(key in preEdit[id])) preEdit[id][key] = get(kind, prop); }
       try { kind === "paint" ? map.setPaintProperty(id, prop, resolve(v)) : map.setLayoutProperty(id, prop, resolve(v)); w[key] = JSON.stringify(get(kind, prop)); }
       catch (e) { console.warn("pro", id, prop, e.message); }
     }
     applied[id] = new Set(Object.keys(now));
-    // A text on a layer without a font would ask for MapLibre's default font, which is not served here.
+    // A text on a layer without a font would ask for MapLibre's default font, which is not served here;
+    // the font added for it goes again with the text (undo / ↺).
     if (now["layout:text-field"] !== undefined && map.getLayer(id).type === "symbol" && !map.getLayoutProperty(id, "text-font")) {
       const f = M().FONTS[(settings.g || {}).f] || M().FONTS.noto;
-      map.setLayoutProperty(id, "text-font", [f.regular]);
+      map.setLayoutProperty(id, "text-font", [f.regular]); autoFont.add(id);
+    } else if (autoFont.has(id) && now["layout:text-field"] === undefined) {
+      if (!("layout:text-font" in now)) { const fl = fileLayer(id); map.setLayoutProperty(id, "text-font", fl && fl.layout ? fl.layout["text-font"] : undefined); }
+      autoFont.delete(id);
     }
   }
   // Filters.
@@ -148,8 +157,11 @@ function hexOf(c) {
   if (/^#[0-9a-f]{3}$/i.test(c)) return ("#" + c.slice(1).split("").map((x) => x + x).join("")).toUpperCase();
   const t = document.createElement("canvas").getContext("2d"); t.fillStyle = "#000000"; t.fillStyle = c;
   if (/^#/.test(t.fillStyle)) return t.fillStyle.toUpperCase();
-  const m = t.fillStyle.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/);
-  return m ? "#" + [m[1], m[2], m[3]].map((n) => Math.round(+n).toString(16).padStart(2, "0")).join("").toUpperCase() : "#000000";
+  const m = t.fillStyle.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
+  if (!m) return "#000000";
+  const a = m[4] === undefined ? 1 : +m[4];   // transparency kept as #RRGGBBAA
+  return ("#" + [m[1], m[2], m[3]].map((n) => Math.round(+n).toString(16).padStart(2, "0")).join("")
+    + (a < 1 ? Math.round(a * 255).toString(16).padStart(2, "0") : "")).toUpperCase();
 }
 // A value that depends on the data (["match", ["get", …]], ["+", …]): per zoom would replace it with one number.
 const isDataExpr = (v) => Array.isArray(v) && typeof v[0] === "string" && !isCurve(v) && v[0] !== "literal";

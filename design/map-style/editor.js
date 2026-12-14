@@ -87,11 +87,12 @@ const G_DEFAULTS = {
 
 // ---------- Colours ----------
 const hex2 = (n) => Math.round(Math.max(0, Math.min(255, n))).toString(16).padStart(2, "0");
+// Colours as [r, g, b, a]; "#RRGGBBAA" keeps transparency (e.g. a transparent halo in a keyframe).
 function rgb(hex) {
   const h = hex.replace("#", "");
-  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  return [0, 2, 4, 6].map((i) => (i === 6 && h.length < 8 ? 255 : parseInt(h.slice(i, i + 2), 16)));
 }
-const toHex = ([r, g, b]) => `#${hex2(r)}${hex2(g)}${hex2(b)}`.toUpperCase();
+const toHex = ([r, g, b, a = 255]) => `#${hex2(r)}${hex2(g)}${hex2(b)}${Math.round(a) >= 255 ? "" : hex2(a)}`.toUpperCase();
 function mix(a, b, t) {
   const x = rgb(a), y = rgb(b);
   return toHex(x.map((v, i) => v + (y[i] - v) * t));
@@ -172,7 +173,7 @@ function finalColour(hex, g) {
   if (g.night) l = 0.07 + (1 - l) * 0.83;
   s = clamp01(s * g.sat);
   l = clamp01(l * g.bri);
-  return toHex(fromHsl([h, s, l]));
+  return toHex([...fromHsl([h, s, l]), rgb(hex)[3]]);
 }
 
 // ---------- Street-level area (Sweden, France) ----------
@@ -583,7 +584,7 @@ function applyAll() {
   // after Pro so they can see its edits.
   {
     const g = settings.g;
-    const ctx = { zoomExpr, at, sdfImage, fileStyle, evalBase, palette: palette(settings), say,
+    const ctx = { zoomExpr, at, isKf, sdfImage, fileStyle, evalBase, palette: palette(settings), say,
       colourExpr: (c) => zoomExpr([c, g.sat, g.bri], (z) => finalColour(at(c, z), { night: g.night, sat: at(g.sat, z), bri: at(g.bri, z) })) };
     if (window.MoveraMarks) window.MoveraMarks.apply(map, settings, ctx);
     if (window.MoveraThree) window.MoveraThree.apply(map, settings, ctx);
@@ -733,7 +734,8 @@ function tiltByZoom() {
   if (!map || !settings.g.pz || flying) return;
   const z = map.getZoom();
   const want = Math.round(z <= 12 ? 0 : z >= 15 ? 55 : ((z - 12) / 3) * 55);
-  if (Math.abs(map.getPitch() - want) > 2) map.easeTo({ pitch: want, duration: 400 });
+  // The tilt is the setting's (not a hand move), so undo of the switch can tilt back.
+  if (Math.abs(map.getPitch() - want) > 2) { settings.g.pitch = want; map.easeTo({ pitch: want, duration: 400 }); }
 }
 
 // ---------- Zoom bar ----------
@@ -1016,7 +1018,8 @@ function buildEditor() {
     colour("Colour", P("building"), setP("building")),
     colour("Outline (flat buildings)", P("buildingLine"), setP("buildingLine")),
     range("Opacity", 0, 1, 0.05, () => (settings.L.building || {}).op ?? 1,
-      (v) => { layerEdit("building").op = v; layerEdit("building_3d").op = isKf(v) ? v : Math.max(0.05, v * 0.85); },
+      // 3D buildings follow at 85 % (per zoom too).
+      (v) => { layerEdit("building").op = v; layerEdit("building_3d").op = isKf(v) ? { ...v, k: v.k.map(([z, x]) => [z, Math.max(0.05, +(x * 0.85).toFixed(3))]) } : Math.max(0.05, v * 0.85); },
       (v) => `${Math.round(v * 100)}%`),
   );
 

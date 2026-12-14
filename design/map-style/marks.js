@@ -70,25 +70,32 @@
     for (const k of ["om", "mm"]) {
       const m = g[k], K = KIND[k];
       const off = m.t === "none" || (k === "om" && (g.oneway === false || (s.L.road_oneway || {}).v === false));
-      const colour = ctx.colourExpr(m.c || ctx.palette.oneway);
+      // One-way: the layer's own edits in "All layers" (colour, opacity, icon size) still count.
+      const L = k === "om" ? (s.L.road_oneway || {}) : {};
+      const ownOne = k === "om" ? (ctx.fileStyle.layers.find((l) => l.id === "road_oneway") || {}) : {};
+      const baseOp = typeof ((ownOne.paint || {})["icon-opacity"]) === "number" ? ownOne.paint["icon-opacity"] : 1;
+      const colour = ctx.colourExpr(m.c || L.c || ctx.palette.oneway);
+      const times = (a, b, base = 1) => (b == null ? scaled(a, base) : ctx.zoomExpr([a, b], (z) => +(base * ctx.at(a, z) * ctx.at(b, z)).toFixed(3)));
       // Symbol marks.
       {
         const id = K.symbol, p = pro(id);
         const set = (kind, prop, v) => { if (`${kind}:${prop}` in p) return; kind === "paint" ? map.setPaintProperty(id, prop, v) : map.setLayoutProperty(id, prop, v); };
         const on = !off && SYMBOL.has(m.t);
         map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
-        if (on) {
+        // Written even while hidden, so a change shows as soon as the marks are switched on.
+        {
           const own = (ctx.fileStyle.layers.find((l) => l.id === id) || {}).layout || {};
           const image = m.t === "default" ? (own["icon-image"] || "movera-oneway")
             : m.t === "arrow" ? `movera-arrow-${m.sh}` : m.t === "dots" ? "movera-arrow-dot" : m.t === "ticks" ? "movera-mark-tick" : "movera-arrow-custom";
           const base = m.t === "default" && typeof own["icon-size"] === "number" ? own["icon-size"] : 0.8;
           set("layout", "icon-image", image);
-          set("layout", "icon-size", scaled(m.sz, base));
+          set("layout", "icon-size", times(m.sz, L.is ?? L.s, base));
           set("layout", "symbol-spacing", Math.max(10, +ctx.at(m.sp, zNow) || 100));
           set("paint", "icon-color", colour);
-          set("paint", "icon-opacity", num(m.op));
+          set("paint", "icon-opacity", times(m.op, L.op ?? baseOp));
           if (k === "om" && !(`layout:icon-rotate` in p)) map.setLayoutProperty(id, "icon-rotate", ["match", ["get", "oneway"], -1, 180, 0]);
-          map.setLayerZoomRange(id, +ctx.at(m.mz, zNow) || 0, 24);
+          // From the later of the marks' own "from zoom" and the layer's "visible from zoom".
+          map.setLayerZoomRange(id, Math.max(+ctx.at(m.mz, zNow) || 0, L.mn ?? 0), L.mx ?? 24);
         }
       }
       // Line marks.
@@ -97,7 +104,7 @@
         const set = (kind, prop, v) => { if (`${kind}:${prop}` in p) return; kind === "paint" ? map.setPaintProperty(id, prop, v) : map.setLayoutProperty(id, prop, v); };
         const on = !off && LINE.has(m.t);
         map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
-        if (on) {
+        {
           const dl = Math.max(0.1, +ctx.at(m.dl, zNow) || 2), dg = Math.max(0.1, +ctx.at(m.dg, zNow) || 2);
           set("paint", "line-color", colour);
           set("paint", "line-opacity", num(m.op));
