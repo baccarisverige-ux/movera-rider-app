@@ -90,7 +90,28 @@ class NativeGlassTabBar extends StatefulWidget {
 
   /// True while the system bar can be used: iOS 26+, switched on, and it
   /// has not failed this session.
-  static bool get inUse => supported && enabled && !_failedThisSession;
+  static bool get inUse =>
+      supported && enabled && !forceFallback && !_failedThisSession;
+
+  /// LENS-BAR test build only: `--dart-define=MOVERA_FORCE_FALLBACK_TABBAR=true`
+  /// shows the Flutter bar on iOS 26 too (default false: the system bar).
+  static const bool forceFallbackDefine = bool.fromEnvironment(
+    'MOVERA_FORCE_FALLBACK_TABBAR',
+  );
+
+  /// [forceFallbackDefine], overridable in tests.
+  static bool get forceFallback => _forceFallback ?? forceFallbackDefine;
+  static bool? _forceFallback;
+
+  @visibleForTesting
+  static set debugForceFallback(bool? v) => _forceFallback = v;
+
+  /// Whether the system bar failed this session (today's bar stays).
+  static bool get failedThisSession => _failedThisSession;
+
+  /// Tests: the system bar failed (channel error or no view).
+  @visibleForTesting
+  static void debugMarkFailed() => _failedThisSession = true;
 
   @visibleForTesting
   static void debugResetFailure() {
@@ -528,7 +549,10 @@ class _AdaptiveGlassTabBarState extends State<AdaptiveGlassTabBar> {
 
   @override
   Widget build(BuildContext context) =>
-      NativeGlassTabBar.supported && NativeGlassTabBar.enabled
+      NativeGlassTabBar.supported &&
+          NativeGlassTabBar.enabled &&
+          !NativeGlassTabBar.forceFallback &&
+          !NativeGlassTabBar._failedThisSession
       ? widget.native(context)
       : widget.fallback;
 }
