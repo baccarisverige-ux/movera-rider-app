@@ -19,6 +19,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/core/location/location_repository.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 
+import '../airport/airport_step.dart';
+
 /// Job 7 idea 2 through the real Home flow. Copied scaffolding from
 /// home_route_flow_map_test.dart.
 /// Web lifecycle: on the web every Google map a screen mounts is a map the
@@ -120,6 +122,8 @@ void main() {
     );
     await _waitFor(tester, pick, tries: 30);
     await tester.tap(pick.first);
+    // AIRPORT-TERMINAL: Arlanda asks for the terminal first.
+    await pickAirportTerminal(tester);
     await _waitFor(tester, waitFor ?? find.byType(SelectRide), tries: 40);
     await _settle(tester);
   }
@@ -164,6 +168,8 @@ void main() {
     );
     await _waitFor(tester, pick, tries: 30);
     await tester.tap(pick.first);
+    // AIRPORT-TERMINAL: Arlanda asks for the terminal first.
+    await pickAirportTerminal(tester);
   }
 
   Future<void> finishPicker(WidgetTester tester) async {
