@@ -1,10 +1,11 @@
 // Review 2026-12-12 (793-PRICE): the confirm sheet (Option A) shows no
 // price while it is the one the rider chose on Choose your ride. When the
-// pin's new quote differs, the new price goes on Confirm, "Confirm pickup ·
+// pin's new quote differs, the new price goes on Confirm, "Confirm and pay ·
 // 231 kr" (owner 2026-12-13, design A: no decimals for a whole amount; the
 // price is never cut, the words give way at large text), with the sheet
-// down as well as up, and a screen reader says it once. While the price is being updated
-// Confirm does nothing; when the update fails the sheet says so (Try
+// down as well as up, and a screen reader says it once. Owner 2026-12-14:
+// the button reads "Confirm and pay"; after a move it says "Calculating" with
+// three dots, then shows the price for 4 s; a tap continues at any time; when the update fails the sheet says so (Try
 // again) and Confirm waits for a fresh price. Booking sends the total and
 // quote shown. The bag buttons are 44 pt tap targets.
 //
@@ -255,8 +256,9 @@ void main() {
   });
   tearDown(() => L10n.use('en'));
 
-  testWidgets('same price after the pin moves: no price on Confirm, it books '
-      'the new quote', (tester) async {
+  testWidgets('same price after the pin moves: the price shows on Confirm '
+      'for 4 s (owner 2026-12-14), then "Confirm and pay"; it books the new '
+      'quote', (tester) async {
     SetPickupResult? result;
     await _open(
       tester,
@@ -270,11 +272,13 @@ void main() {
     );
     await _movePin(tester);
     await tester.pump();
+    expect(_text(tester, 'set-pickup-confirm-price'), ' · 226 kr');
+    await tester.pump(SetPickupPage.priceFlash);
     expect(
       find.byKey(const ValueKey('set-pickup-confirm-price')),
       findsNothing,
     );
-    expect(_text(tester, 'set-pickup-confirm-label'), 'Confirm pickup');
+    expect(_text(tester, 'set-pickup-confirm-label'), 'Confirm and pay');
     expect(find.byKey(const ValueKey('set-pickup-price-failed')), findsNothing);
     expect(find.textContaining('226'), findsNothing, reason: 'no price');
     expect(_confirmButton(tester).onPressed, isNotNull);
@@ -286,9 +290,9 @@ void main() {
   });
 
   const words = {
-    'en': 'Confirm pickup',
-    'sv': 'Bekräfta upphämtning',
-    'fr': 'Confirmer la prise en charge',
+    'en': 'Confirm and pay',
+    'sv': 'Bekräfta och betala',
+    'fr': 'Confirmer et payer',
   };
   for (final language in words.keys) {
     for (final (what, total, shown) in [
@@ -439,7 +443,8 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('while the price is being updated Confirm does nothing', (
+  testWidgets('while the price is being calculated a tap continues once the '
+      'price is in (owner 2026-12-14: a tap continues at any time)', (
     tester,
   ) async {
     SetPickupResult? result;
@@ -454,28 +459,27 @@ void main() {
       },
     );
     await _movePin(tester);
-    expect(_confirmButton(tester).onPressed, isNull);
-    expect(_text(tester, 'set-pickup-confirm-label'), 'Updating price…');
-    await _tapConfirm(tester);
-    await tester.pump(const Duration(seconds: 4));
+    expect(_confirmButton(tester).onPressed, isNotNull);
+    expect(_text(tester, 'set-pickup-confirm-label'), 'Calculating');
+    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
+    await tester.pump(const Duration(seconds: 1));
     expect(returned, isFalse, reason: 'no booking at an unknown price');
     answer.complete(const SetPickupFare(totalKr: 251, quoteId: 'q2'));
     await tester.pump();
     await tester.pump();
-    expect(_confirmButton(tester).onPressed, isNotNull);
-    expect(
-      find.byKey(const ValueKey('set-pickup-confirm-price')),
-      findsOneWidget,
-    );
-    await _tapConfirm(tester);
-    expect(returned, isTrue);
+    // The address lookup never answers here: Confirm waits confirmWait.
+    await tester.pump(const Duration(seconds: 3));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(returned, isTrue, reason: 'the one tap continues');
     expect(result!.fareTotalKr, 251);
     expect(result!.fareQuoteId, 'q2');
     await _close(tester);
   });
 
-  testWidgets('Confirm tapped while the pin still moves books only a price '
-      'the rider saw', (tester) async {
+  testWidgets('Confirm tapped while the pin still moves waits for the pin '
+      'and its price, then continues (owner 2026-12-14)', (tester) async {
     SetPickupResult? result;
     var returned = false;
     await _open(
@@ -495,13 +499,12 @@ void main() {
     // Confirm waits (at most confirmWait) for the address and the price.
     await tester.pump(const Duration(seconds: 4));
     await tester.pump();
-    expect(returned, isFalse, reason: 'the new price was not seen yet');
-    expect(
-      find.byKey(const ValueKey('set-pickup-confirm-price')),
-      findsOneWidget,
-    );
-    await _tapConfirm(tester);
-    expect(returned, isTrue);
+    // Then (at most confirmWait) for the address, which never answers here.
+    await tester.pump(const Duration(seconds: 3));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(returned, isTrue, reason: 'the one tap continues once priced');
     expect(result!.fareTotalKr, 251);
     expect(result!.fareQuoteId, 'q2');
     await _close(tester);

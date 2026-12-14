@@ -172,21 +172,25 @@ void main() {
     // 793-PRICE (review 2026-12-12/13): + confirmSheetPriceFailed and
     // confirmSheetShort (general area; en 2795 -> 2799 with their @ notes,
     // fr and sv 2054 -> 2056).
+    // SET PICKUP BUTTON (owner 2026-12-14): + confirmSheetCalculating and
+    // setPickupMapLayers; confirmSheetPickup is now "Confirm and pay"
+    // (general area; en 2799 -> 2803 with their @ notes, fr and sv
+    // 2056 -> 2058).
     // PROMOTION TAB (owner 2026-12-11): + promoTabName, promoTabLabel,
     // promoTabNone, promoTabComingSoon, promoTabRidesLeft (general area;
     // en 2769 -> 2779 with their @ notes, fr and sv 2041 -> 2046).
     const before = {
       'en': (
-        '2974148dca42bf2047631b8e127e19c08ad1451ca524d5c57e2ca662015b48c5',
-        2799,
+        'c4f2dd32306d4c8c7382f1e44bef0a9f71238b7621921ddfe3dc6d5b87b6d746',
+        2803,
       ),
       'fr': (
-        'f52c1753261f77c407913d57775bd11ac2462bfd4885dbb0018627f12e39fe56',
-        2056,
+        'bdcaea0b90806b637a0d6f74e502dcfced73b5c828fb57580dbba312b9f8f18f',
+        2058,
       ),
       'sv': (
-        'f5408bc0d3aefd170ec8d6de338f72a3b0462d7fc908e94a0975ce951bc3f5ac',
-        2056,
+        '1fce71b52bd61b71f6eafec084c3904ecc12d6b440a2d3cfcfc38430fe3c02b4',
+        2058,
       ),
     };
     for (final lang in _langs) {

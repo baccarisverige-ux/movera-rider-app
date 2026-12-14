@@ -1294,7 +1294,7 @@
   "whenDoYouWantToRide": "When do you want to ride?",
   "confirmAndSchedule": "Confirm and schedule",
   "confirmAndSearch": "Confirm and search",
-  "confirmSheetPickup": "Confirm pickup",
+  "confirmSheetPickup": "Confirm and pay",
   "@confirmSheetPickup": {
     "description": "Owner 2026-12-12 (confirm sheet Option A, revised): the sheet's button, centred, no price."
   },
@@ -1305,6 +1305,14 @@
   "confirmSheetPriceFailed": "Couldn't update the price",
   "@confirmSheetPriceFailed": {
     "description": "Review 2026-12-12 (confirm sheet Option A): the pickup moved and its new price could not be fetched; Confirm waits, a Try again button follows."
+  },
+  "confirmSheetCalculating": "Calculating",
+  "@confirmSheetCalculating": {
+    "description": "PICKUP-CIRCLE-300 (owner 2026-12-14): on the Confirm button while the new price is worked out after the pin left the circle; three moving dots follow it."
+  },
+  "setPickupMapLayers": "Satellite view",
+  "@setPickupMapLayers": {
+    "description": "Owner 2026-12-14: the round layers button at the top right of Set pickup; a tap switches the map between normal and satellite (with labels), so the rider can place the pin exactly."
   },
   "showFewerRides": "Show fewer rides",
   "showAllRides": "Show all rides",
