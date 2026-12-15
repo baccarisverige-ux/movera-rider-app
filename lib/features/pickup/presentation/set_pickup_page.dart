@@ -1284,8 +1284,7 @@ class _SetPickupPageState extends State<SetPickupPage>
         );
       },
       onCameraIdle: _onCameraIdle,
-      // PICKUP-CIRCLE-300: the circle inside which the first price is kept;
-      // none at an airport (Bug 3), nor until the price after it is known.
+      // PICKUP-CIRCLE-300: none at an airport, nor before its price is known.
       circles: _airport != null || _relockOnQuote
           ? const <Circle>{}
           : setPickupCircles(_lockCenter, _lockFare.lockMeters),
