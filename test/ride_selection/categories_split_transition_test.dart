@@ -127,6 +127,20 @@ void main() {
       greaterThan(50),
       reason: 'sheet going back down',
     );
+    // Matrix 2026-12-15: the backdrop fades on the way back (no empty
+    // screen while header and sheet slide away).
+    final fade = tester
+        .widgetList<Opacity>(
+          find.ancestor(
+            of: find.byType(SelectRide, skipOffstage: false),
+            matching: find.byType(Opacity),
+          ),
+        )
+        .map((o) => o.opacity)
+        .where((v) => v < 1)
+        .toList();
+    expect(fade, isNotEmpty, reason: 'the categories fade on Back');
+    expect(fade.first, greaterThan(0));
     // The reverse is seen, not hidden: the categories still paint on top;
     // Matrix 2026-12-15: Plan your ride waits BEHIND them (no Home flash).
     final categoriesBox = find.byType(SelectRide, skipOffstage: false);
