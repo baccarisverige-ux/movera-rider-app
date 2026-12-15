@@ -31,8 +31,8 @@ void main() {
       ..suppressRestore = false;
   });
 
-  testWidgets('from the destination tap to the categories, Home never shows '
-      'alone; then Plan your ride is gone under the categories', (
+  testWidgets('from the destination tap to the categories and Back again, '
+      'Home never shows; Plan your ride stays under the categories', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(430, 932);
@@ -87,12 +87,44 @@ void main() {
     }
     expect(categories, findsOneWidget);
     expect(homeAlone, 0, reason: 'frames with Home alone on screen');
-    // The categories open, then Plan your ride leaves from under them.
+    // The categories open over Plan your ride, which stays under them.
     for (var i = 0; i < 40; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
-    expect(picker, findsNothing);
     expect(categories, findsOneWidget);
+    expect(picker, findsOneWidget);
+
+    // The real categories move the ride through its quote states while
+    // they load (TEST server run): that is no booking, Plan your ride stays.
+    final before = AppScope.instance.ride.status;
+    AppScope.instance.ride.status = RideStatus.quoteLoading;
+    await tester.pump();
+    AppScope.instance.ride.status = RideStatus.rideOptionsReady;
+    await tester.pump();
+    AppScope.instance.ride.status = before;
+    await tester.pump();
+    expect(picker, findsOneWidget, reason: 'still under the categories');
+
+    // Back: the categories leave onto Plan your ride, never onto Home.
+    moveraNavigatorKey.currentState!.pop();
+    var homeOnBack = 0;
+    for (var i = 0; i < 80; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      if (picker.evaluate().isEmpty) homeOnBack++;
+    }
+    expect(homeOnBack, 0, reason: 'frames with Home on screen after Back');
+    expect(categories, findsNothing);
+    // One Plan your ride, usable, with the same route.
+    expect(picker, findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(
+            find.byKey(const ValueKey('route-picker-field-destination')),
+          )
+          .controller!
+          .text,
+      contains('Odenplan'),
+    );
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 10));
     debugDefaultTargetPlatformOverride = null;

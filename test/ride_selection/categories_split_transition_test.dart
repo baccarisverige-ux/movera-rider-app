@@ -127,12 +127,48 @@ void main() {
       greaterThan(50),
       reason: 'sheet going back down',
     );
-    // Nothing (the address screen Home reopens on Back) covers the reverse.
-    expect(
-      find.byType(RoutePickerPage),
-      findsNothing,
-      reason: 'the reverse is seen, not hidden under the next screen',
-    );
+    // The reverse is seen, not hidden: the categories still paint on top;
+    // Matrix 2026-12-15: Plan your ride waits BEHIND them (no Home flash).
+    final categoriesBox = find.byType(SelectRide, skipOffstage: false);
+    expect(categoriesBox, findsOneWidget);
+    final behind = find.byType(RoutePickerPage, skipOffstage: false);
+    if (behind.evaluate().isNotEmpty) {
+      final overlay = tester.element(find.byType(Overlay).first);
+      int depth(Element e) {
+        var n = 0;
+        e.visitAncestorElements((a) {
+          n++;
+          return a != overlay;
+        });
+        return n;
+      }
+
+      // Paint order: the categories' overlay entry comes after the picker's.
+      final entries = find
+          .descendant(
+            of: find.byType(Overlay).first,
+            matching: find.byWidgetPredicate(
+              (w) => w.runtimeType.toString() == '_OverlayEntryWidget',
+            ),
+          )
+          .evaluate()
+          .toList();
+      int indexOf(Element e) => entries.indexWhere(
+        (entry) => find
+            .descendant(
+              of: find.byElementPredicate((x) => x == entry),
+              matching: find.byElementPredicate((x) => x == e),
+            )
+            .evaluate()
+            .isNotEmpty,
+      );
+      expect(depth(behind.evaluate().first), greaterThan(0));
+      expect(
+        indexOf(behind.evaluate().first),
+        lessThan(indexOf(categoriesBox.evaluate().first)),
+        reason: 'Plan your ride is behind the categories, not over them',
+      );
+    }
     await frames(tester, 6);
     expect(find.byType(SelectRide), findsNothing);
   }
