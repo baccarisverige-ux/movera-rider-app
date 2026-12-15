@@ -138,14 +138,15 @@ Future<void> _loadFonts() async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  // The shots run on request only (SET_PICKUP_SHOTS, a folder holding the
+  // Poppins files); otherwise there is nothing to load the fonts for.
+  final shots = Platform.environment['SET_PICKUP_SHOTS'] != null;
   setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
-    await _loadFonts();
+    if (shots) await _loadFonts();
   });
 
-  testWidgets('shots', skip: Platform.environment['SET_PICKUP_SHOTS'] == null, (
-    tester,
-  ) async {
+  testWidgets('shots', skip: !shots, (tester) async {
     debugDisableShadows = false;
     L10n.use('en');
     tester.view.physicalSize = const Size(390, 844);
