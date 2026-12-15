@@ -233,9 +233,8 @@ extension _HomeRouteFlow on _HomeState {
     await _persistAddressData();
     // Job 7 idea 2: the "+" on the categories screen reopens Plan your ride
     // with this route and a new empty stop.
-    var addStopAsked = false;
-    GeoPoint? addStopPickup;
-    Future<void> Function()? reopenCategories;
+    Route<dynamic>? categoriesRoute;
+    Future<void>? addStopFlow;
     await _withParkedHomeMap(() async {
       final pickupResult = await _prefillPickup(
         _pickupAddress ?? 'Current location',
@@ -291,7 +290,6 @@ extension _HomeRouteFlow on _HomeState {
       final confirmedDestinationPosition = destinationPosition;
       if (!mounted) return null;
       void askAddStop() {
-        addStopAsked = true;
         // ignore: invalid_use_of_protected_member
         setState(() {
           _destinationAddress = resolvedDestination;
@@ -303,26 +301,20 @@ extension _HomeRouteFlow on _HomeState {
             ),
           );
         });
-        addStopPickup = pickupResult.isFallback
-            ? null
-            : GeoPoint(
-                confirmedPickupPosition.latitude,
-                confirmedPickupPosition.longitude,
-              );
-        // Fable review item 1: Plan your ride closed with no change comes
-        // back to this same categories screen.
-        reopenCategories = () => _openCategoriesFromPicker(
-          pickup: bookingAddress,
-          destination: resolvedDestination,
-          pickupPosition: confirmedPickupPosition,
-          pickupIsFallback: pickupResult.isFallback,
-          destinationPosition: confirmedDestinationPosition,
-          stops: const <String>[],
-          stopPoints: const <GeoPoint?>[],
-          scheduledAt: null,
-          scheduled: false,
-          preferredCategoryId: preferredCategoryId,
-          offerSaveAddress: offerSave ? resolvedDestination : null,
+        // Fable (cause 6): Plan your ride opens over the categories, which
+        // stay under it: closed with no change, they show again (no Home
+        // in between).
+        addStopFlow = _showRouteAddressPicker(
+          initialField: 'destination',
+          pickupPoint: pickupResult.isFallback
+              ? null
+              : GeoPoint(
+                  confirmedPickupPosition.latitude,
+                  confirmedPickupPosition.longitude,
+                ),
+          openWithNewStop: true,
+          onClosedUnchanged: () async {},
+          over: categoriesRoute,
         );
       }
 
@@ -350,15 +342,10 @@ extension _HomeRouteFlow on _HomeState {
         ),
         settings: const RouteSettings(name: AppRoutes.selectRide),
         waitForClose: true,
+        onRoute: (route) => categoriesRoute = route,
       );
     });
-    if (!addStopAsked || !mounted || !_homeIsCurrent) return;
-    await _showRouteAddressPicker(
-      initialField: 'destination',
-      pickupPoint: addStopPickup,
-      openWithNewStop: true,
-      onClosedUnchanged: reopenCategories,
-    );
+    await addStopFlow;
   });
 
   Future<T?> _withParkedHomeMap<T>(Future<T?> Function() action) async {
@@ -688,6 +675,7 @@ extension _HomeRouteFlow on _HomeState {
     DateTime? keepScheduledAt,
     Future<void> Function()? onClosedUnchanged,
     Route<dynamic>? replacing,
+    Route<dynamic>? over,
   }) async {
     // Either the capture the caller started at tap time, or a fresh one for
     // entry points that open the picker directly.
@@ -954,6 +942,12 @@ extension _HomeRouteFlow on _HomeState {
           coveredBy: () {
             dropTimeScreen();
             covered.value++;
+            // Opened by "+" over the categories: the old ones leave, unseen,
+            // once the new ones cover this screen.
+            final old = over;
+            if (old != null && old.isActive && !old.isCurrent && mounted) {
+              Navigator.of(context).removeRoute(old);
+            }
           },
         );
       }
@@ -993,8 +987,11 @@ extension _HomeRouteFlow on _HomeState {
     final rideBefore = AppScope.instance.ride.rideId;
     final statusBefore = AppScope.instance.ride.status;
     var scheduledHere = false;
-    // Job 7 idea 2: the "+" in the categories bar.
-    var addStopAsked = false;
+    // Job 7 idea 2: the "+" in the categories bar opens Plan your ride
+    // over the categories (Fable, cause 6: no Home in between).
+    Route<dynamic>? categoriesRoute;
+    Future<void>? addStopFlow;
+    var addStopOpen = false;
     // Saved-places design step 7 (owner 2026-11-18): a saved place picked
     // here, now or Senare, opens with its fixed category like the pop-up.
     var fixedCategory = preferredCategoryId;
@@ -1047,7 +1044,24 @@ extension _HomeRouteFlow on _HomeState {
           preferredCategoryId: fixedCategory,
           offerSaveAddress: offerSaveAddress,
           onAddStop: _HomeState._stopsSupported
-              ? () => addStopAsked = true
+              ? () {
+                  addStopOpen = true;
+                  addStopFlow = _showRouteAddressPicker(
+                    initialField: 'destination',
+                    scheduled: scheduled,
+                    initialRideId: initialRideId,
+                    pickupPoint: pickupIsFallback
+                        ? null
+                        : GeoPoint(
+                            pickupPosition.latitude,
+                            pickupPosition.longitude,
+                          ),
+                    openWithNewStop: true,
+                    keepScheduledAt: scheduledAt,
+                    onClosedUnchanged: () async {},
+                    over: categoriesRoute,
+                  ).whenComplete(() => addStopOpen = false);
+                }
               : null,
           onScheduled: (context, id) {
             scheduledHere = true;
@@ -1065,6 +1079,7 @@ extension _HomeRouteFlow on _HomeState {
         // Back reopens the address screen after the reverse played out.
         waitForClose: true,
         onShown: coveredBy,
+        onRoute: (route) => categoriesRoute = route,
       );
     });
     coveredBy?.call();
@@ -1079,6 +1094,15 @@ extension _HomeRouteFlow on _HomeState {
       } else {
         Navigator.of(context).removeRoute(under);
       }
+    }
+
+    // Replaced by the categories of the route "+" changed: Plan your ride
+    // under them leaves too, and that flow goes on.
+    final handedOver = addStopFlow;
+    if (handedOver != null && addStopOpen) {
+      dropUnder();
+      await handedOver;
+      return;
     }
 
     // Owner round 1: Back (the arrow or the system back) on the
@@ -1098,21 +1122,6 @@ extension _HomeRouteFlow on _HomeState {
       dropUnder();
       return;
     }
-    Future<void> reopen() => _openCategoriesFromPicker(
-      pickup: pickup,
-      destination: destination,
-      pickupPosition: pickupPosition,
-      pickupIsFallback: pickupIsFallback,
-      destinationPosition: destinationPosition,
-      stops: stops,
-      stopPoints: stopPoints,
-      scheduledAt: scheduledAt,
-      scheduled: scheduled,
-      initialRideId: initialRideId,
-      preferredCategoryId: preferredCategoryId,
-      offerSaveAddress: offerSaveAddress,
-    );
-
     await _showRouteAddressPicker(
       initialField: 'destination',
       scheduled: scheduled,
@@ -1120,13 +1129,6 @@ extension _HomeRouteFlow on _HomeState {
       pickupPoint: pickupIsFallback
           ? null
           : GeoPoint(pickupPosition.latitude, pickupPosition.longitude),
-      // Job 7 idea 2: the same loop, opened on a new empty stop; a booked
-      // time stays.
-      openWithNewStop: addStopAsked,
-      keepScheduledAt: addStopAsked ? scheduledAt : null,
-      // Fable review item 1: closed with no change, this same screen
-      // comes back.
-      onClosedUnchanged: addStopAsked ? reopen : null,
       // The old Plan your ride (on screen again) gives way at once.
       replacing: pickerUnder && under.isActive ? under : null,
     );

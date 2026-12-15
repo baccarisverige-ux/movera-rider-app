@@ -474,8 +474,10 @@ Future<T?> pushCategories<T>(
   RouteSettings? settings,
   bool waitForClose = false,
   VoidCallback? onShown,
+  ValueChanged<Route<T>>? onRoute,
 }) async {
   final route = CategoriesSplitTransition<T>(page, settings: settings);
+  onRoute?.call(route);
   final pushed = Navigator.of(context).push<T>(route);
   // Matrix 2026-12-15: told once the categories fully cover the screen
   // (the caller then removes the screen under them, unseen).
