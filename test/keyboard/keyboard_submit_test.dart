@@ -18,9 +18,6 @@ import 'package:movera_rider/features/messages/domain/trip_messages_transport.da
 import 'package:movera_rider/features/messages/presentation/chat.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/features/auth/presentation/rider_name.dart';
-import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
-import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
-import 'package:movera_rider/features/payments/presentation/add_card_page.dart';
 import 'package:movera_rider/features/ride_complete/presentation/give_review.dart';
 import 'package:movera_rider/features/scheduled_rides/presentation/schedule_ride.dart';
 import 'package:movera_rider/features/support/application/support_contact.dart';
@@ -100,42 +97,6 @@ void main() {
     await _done(tester);
     expect(_focusOf(tester, fields.at(1)).hasFocus, isTrue);
     expect(_hides(tester), 0);
-  });
-
-  testWidgets('add card: number -> expiry -> CVC -> holder, keyboard stays, '
-      'saves once on the last', (tester) async {
-    phone(tester);
-    final cards = SavedCardsController(store: MemorySavedCardsStore());
-    await tester.pumpWidget(
-      MaterialApp(
-        home: AddCardPage(cards: cards, now: DateTime(2026, 10, 13)),
-      ),
-    );
-    await tester.pumpAndSettle();
-    const order = [
-      ('add-card-number', '4242424242424242'),
-      ('add-card-expiry', '0828'),
-      ('add-card-cvc', '123'),
-      ('add-card-holder', 'Anna Berg'),
-    ];
-    for (final (key, text) in order) {
-      await tester.enterText(find.byKey(ValueKey(key)), text);
-    }
-    await tester.pump();
-    await tester.showKeyboard(find.byKey(const ValueKey('add-card-number')));
-    tester.testTextInput.log.clear();
-    for (var i = 0; i < order.length - 1; i++) {
-      await _done(tester);
-      expect(
-        _focusOf(tester, find.byKey(ValueKey(order[i + 1].$1))).hasFocus,
-        isTrue,
-        reason: 'done on ${order[i].$1}',
-      );
-    }
-    expect(_hides(tester), 0);
-    await _done(tester);
-    await tester.pumpAndSettle();
-    expect(cards.list(), hasLength(1));
   });
 
   testWidgets('review comment: done closes the keyboard, no line break', (

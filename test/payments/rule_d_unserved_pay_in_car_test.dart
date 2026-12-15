@@ -14,7 +14,6 @@ import 'package:movera_rider/core/config/live_data_only.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
-import 'package:movera_rider/features/payments/application/card_entry_policy.dart';
 import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
 import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
 import 'package:movera_rider/features/payments/presentation/pay_with_page.dart';
@@ -50,17 +49,16 @@ void main() {
   });
   tearDown(() {
     LiveDataOnly.on = false;
-    CardEntryPolicy.debugOverride = null;
     debugDefaultTargetPlatformOverride = null;
     RiderZones.useSamples();
     ServerFeatures.clear();
     AppScope.instance.riderConfig = appConfig;
   });
 
-  /// The real app: sign-in required, live data only, no Add card.
+  /// The real app: sign-in required, live data only (no build has an Add
+  /// card form since Fable plan step 16).
   void realApp() {
     LiveDataOnly.on = true;
-    CardEntryPolicy.debugOverride = false;
   }
 
   RideSelectionController picker() {
@@ -219,24 +217,27 @@ void main() {
   });
 
   group('4. the demo build is as before', () {
-    testWidgets('iPhone: Apple Pay, Card and pay in car without settings', (
-      tester,
-    ) async {
+    // Fable plan step 16 (owner order): no Add card form and no generic
+    // Card row without a saved card; the demo lists its fixed fake card.
+    testWidgets('iPhone: Apple Pay, the demo card and pay in car without '
+        'settings', (tester) async {
       LiveDataOnly.on = false;
-      CardEntryPolicy.debugOverride = true;
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      final cards = SavedCardsController(store: const DemoSavedCardsStore());
+      await tester.runAsync(cards.load);
       final selection = RideSelectionController(
         flags: const FeatureFlags(),
-        savedCards: SavedCardsController(store: MemorySavedCardsStore()),
+        savedCards: cards,
       );
       addTearDown(selection.dispose);
-      expect(rows(selection), ['apple', 'cards', 'cash']);
+      expect(rows(selection), ['apple', 'card:demo-visa-4242', 'cash']);
 
       AppScope.instance.riderConfig = _NeverAnswers();
       await pumpPhone(tester, const WalletScreen());
       expect(find.text('Pay in car'), findsOneWidget);
       expect(find.text('Apple Pay'), findsOneWidget);
-      expect(find.text('Add card'), findsOneWidget);
+      expect(find.text('Visa •••• 4242'), findsOneWidget);
+      expect(find.text('Add card'), findsNothing);
       debugDefaultTargetPlatformOverride = null;
     });
 
@@ -268,15 +269,19 @@ void main() {
     ) async {
       realApp();
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      final cards = SavedCardsController(store: MemorySavedCardsStore());
-      await tester.runAsync(
-        () => cards.add(
-          number: '4242 4242 4242 4242',
-          expMonth: 8,
-          expYear: 2040,
-          holder: 'Rider A',
-        ),
+      final cards = SavedCardsController(
+        store: MemorySavedCardsStore(const [
+          SavedCard(
+            id: 'c1',
+            brand: 'visa',
+            last4: '4242',
+            expMonth: 8,
+            expYear: 2040,
+            holder: 'Rider A',
+          ),
+        ]),
       );
+      await tester.runAsync(cards.load);
       final card = cards.usable().single.methodBrand;
       final selection = RideSelectionController(
         flags: FeatureFlags.release,

@@ -1,7 +1,6 @@
-/// A card the rider saved on this device (demo). Only the brand, the last
-/// four digits, the expiry and the name are kept; the full number is never
-/// stored. When the payment partner is connected its vault holds the card
-/// and this becomes a reference to it.
+/// A saved card: only the brand, the last four digits, the expiry and the
+/// name; never a full number. The payment partner's vault holds the card
+/// and this is a reference to it. In the demo it is [SavedCard.demo].
 class SavedCard {
   const SavedCard({
     required this.id,
@@ -22,6 +21,26 @@ class SavedCard {
   /// Four digits, e.g. 2028.
   final int expYear;
   final String holder;
+
+  /// Fable plan step 16 (owner order): the demo's one fixed fake saved card
+  /// (Visa •••• 4242, the payment partner's public test number's last four).
+  static const demo = SavedCard(
+    id: 'demo-visa-4242',
+    brand: 'visa',
+    last4: '4242',
+    expMonth: 12,
+    expYear: 2034,
+    // No name: the demo card belongs to no one and the name is never shown.
+    holder: '',
+  );
+
+  /// A card is usable through the last day of its expiry month.
+  static bool expiryInFuture(int month, int year, {DateTime? now}) {
+    final today = now ?? DateTime.now();
+    if (year > today.year) return true;
+    if (year < today.year) return false;
+    return month >= today.month;
+  }
 
   /// The payment-method brand used across ride selection: `card:<id>`.
   String get methodBrand => 'card:$id';

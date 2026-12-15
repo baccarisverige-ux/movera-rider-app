@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/features/ride_booking/data/catalog_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
@@ -22,7 +23,11 @@ void main() {
   );
 
   group('rider-u184: a quote in another currency', () {
-    test('keeps the chosen method when the wallet row drops out', () {
+    test('keeps the chosen method when the wallet row drops out', () async {
+      // Fable plan step 16: the chosen card is a saved card (the demo's
+      // fixed fake card); no generic Card row without one.
+      await AppScope.instance.savedCards.load();
+      const card = 'card:demo-visa-4242';
       final selection = controller();
       selection.walletCurrency = 'SEK';
       selection.setWalletBalance(50);
@@ -30,8 +35,8 @@ void main() {
         selection.payments().map((item) => item.brand),
         contains('wallet'),
       );
-      selection.selectPaymentByBrand('cards');
-      expect(selection.selectedPaymentItem()?.brand, 'cards');
+      selection.selectPaymentByBrand(card);
+      expect(selection.selectedPaymentItem()?.brand, card);
 
       selection.adoptQuote('economy', eurQuote());
 
@@ -39,7 +44,7 @@ void main() {
         selection.payments().map((item) => item.brand),
         isNot(contains('wallet')),
       );
-      expect(selection.selectedPaymentItem()?.brand, 'cards');
+      expect(selection.selectedPaymentItem()?.brand, card);
     });
 
     test('falls back to Cash when the wallet itself was chosen', () {

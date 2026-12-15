@@ -9,8 +9,6 @@ import 'package:http/testing.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
-import 'package:movera_rider/features/payments/application/card_entry_policy.dart';
-import 'package:movera_rider/features/payments/presentation/add_card_page.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
 import 'package:movera_rider/features/reservations/data/local_reservation_repository.dart';
@@ -218,10 +216,12 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('rider-r4-34: Book for later with the generic Card row adds a '
-      'card first, as Book now does', (tester) async {
-    CardEntryPolicy.debugOverride = true;
-    addTearDown(() => CardEntryPolicy.debugOverride = null);
+  // rider-r4-34 changed by Fable plan step 16 (owner order): the in-app
+  // Add card form is gone, so the generic Card row (no card behind it) is
+  // never offered and Book for later can never be paid by "Card" with no
+  // card behind it.
+  testWidgets('rider-r4-34 / step 16: Book for later never offers the '
+      'generic Card row without a saved card', (tester) async {
     final selection = await pumpScheduled(
       tester,
       _PinQuotes(),
@@ -229,12 +229,9 @@ void main() {
         StockholmSchedule.stockholmNow().add(const Duration(days: 1)),
       ),
     );
+    expect(selection.payments().map((p) => p.brand), isNot(contains('cards')));
     selection.selectPaymentByBrand('cards');
-    expect(selection.selectedPaymentItem()?.brand, 'cards');
-    await tester.tap(find.text('Schedule Movera'));
-    await settleFor(tester, 30);
-    expect(find.byType(AddCardPage), findsOneWidget);
-    expect(find.byType(SetPickupPage), findsNothing);
+    expect(selection.selectedPaymentItem()?.brand, isNot('cards'));
     await unmount(tester);
   });
 }

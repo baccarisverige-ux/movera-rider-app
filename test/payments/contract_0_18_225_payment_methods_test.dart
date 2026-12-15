@@ -6,7 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/config/zone_settings.dart';
 import 'package:movera_rider/core/contracts/trip_transitions.dart';
-import 'package:movera_rider/features/payments/application/card_entry_policy.dart';
+import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
+import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
 import 'package:movera_rider/features/ride_selection/application/ride_selection_controller.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet.dart';
 
@@ -21,11 +22,13 @@ void main() {
       jsonDecode(File('contracts/contract.json').readAsStringSync())
           as Map<String, dynamic>;
 
-  setUp(() => CardEntryPolicy.debugOverride = true);
-  tearDown(() {
-    CardEntryPolicy.debugOverride = null;
-    debugDefaultTargetPlatformOverride = null;
-  });
+  tearDown(() => debugDefaultTargetPlatformOverride = null);
+
+  // Fable plan step 16: no generic Card row without a saved card; the card
+  // row is the saved one (here the demo's fixed fake card).
+  final cards = SavedCardsController(store: const DemoSavedCardsStore());
+  setUpAll(cards.load);
+  const card = 'card:demo-visa-4242';
 
   group('contract 0.18.225', () {
     test('the app claims the copy\'s version (X-Contract-Version)', () {
@@ -53,7 +56,7 @@ void main() {
     List<String>? zone,
   }) {
     debugDefaultTargetPlatformOverride = platform;
-    final selection = RideSelectionController()
+    final selection = RideSelectionController(savedCards: cards)
       ..setZonePaymentMethods(zone ?? ZoneDefaults.paymentMethods)
       ..setPaymentOptions(options);
     return selection.payments().map((p) => p.brand).toList();
@@ -91,9 +94,9 @@ void main() {
 
     test('listed: card everywhere, Apple Pay on iPhone only', () {
       final ios = rideBrands(TargetPlatform.iOS, all);
-      expect(ios, containsAll(<String>['cash', 'cards', 'apple']));
+      expect(ios, containsAll(<String>['cash', card, 'apple']));
       final android = rideBrands(TargetPlatform.android, all);
-      expect(android, containsAll(<String>['cash', 'cards']));
+      expect(android, containsAll(<String>['cash', card]));
       expect(android, isNot(contains('apple')));
     });
 
@@ -107,7 +110,7 @@ void main() {
     test('not listed: hidden, whatever the zone list says', () {
       const cardOnly = {'cash': 'available', 'card': 'available'};
       final ios = rideBrands(TargetPlatform.iOS, cardOnly);
-      expect(ios, containsAll(<String>['cash', 'cards']));
+      expect(ios, containsAll(<String>['cash', card]));
       expect(ios, isNot(contains('apple')));
       expect(ios, isNot(contains('google')));
       for (final method in ['apple_pay', 'google_pay']) {

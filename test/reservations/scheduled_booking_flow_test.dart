@@ -523,16 +523,19 @@ void main() {
   testWidgets('edit hydrates the saved payment instead of defaulting to Cash', (
     tester,
   ) async {
+    // Fable plan step 16: the saved card is the demo's fixed fake card; no
+    // generic Card row without one.
+    await tester.runAsync(AppScope.instance.savedCards.load);
     final c = reservations();
     final create = scheduledSelection();
-    create.selectPaymentNamed('Card');
+    create.selectPaymentNamed('Visa •••• 4242');
     final first = await ScheduledRideBooking.confirm(
       reservations: c,
       selection: create,
       pickup: const ReservationPlace(label: 'Current location'),
       destination: const ReservationPlace(label: 'Arlanda'),
     );
-    expect(first.paymentMethod, 'Card');
+    expect(first.paymentMethod, 'Visa •••• 4242');
     expect(first.reservationId, 'rsv_1');
 
     // rider-u238: SelectRide itself must hydrate the saved method when it
@@ -545,22 +548,26 @@ void main() {
         StockholmSchedule.stockholmNow().add(const Duration(days: 1)),
       ),
     );
-    expect(edit.payments()[edit.selectedPayment].name, 'Card');
-    // Booking it from here asks for a saved card first (rider-r4-34);
-    // that ScheduledRideBooking.confirm keeps the selection's method is
+    expect(edit.payments()[edit.selectedPayment].name, 'Visa •••• 4242');
+    // That ScheduledRideBooking.confirm keeps the selection's method is
     // covered above.
-    expect(c.all.single.paymentMethod, 'Card');
+    expect(c.all.single.paymentMethod, 'Visa •••• 4242');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));
   });
 
-  test('selectPaymentNamed ignores unknown methods', () {
+  test('selectPaymentNamed ignores unknown methods', () async {
+    // Fable plan step 16: the card is the demo's fixed fake saved card.
+    await AppScope.instance.savedCards.load();
     final selection = RideSelectionController();
     final before = selection.selectedPayment;
     selection.selectPaymentNamed('Not a method');
     expect(selection.selectedPayment, before);
-    selection.selectPaymentNamed('Card');
-    expect(selection.payments()[selection.selectedPayment].name, 'Card');
+    selection.selectPaymentNamed('Visa •••• 4242');
+    expect(
+      selection.payments()[selection.selectedPayment].name,
+      'Visa •••• 4242',
+    );
     // Bookings saved as "Cash" before the rename map to Cash.
     selection.selectPaymentNamed('Cash');
     expect(selection.payments()[selection.selectedPayment].name, 'Cash');

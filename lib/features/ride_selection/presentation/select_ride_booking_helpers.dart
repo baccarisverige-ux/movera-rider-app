@@ -210,17 +210,9 @@ extension _SelectRideBookingHelpers on _SelectRideState {
     }
   }
 
-  /// Add card for the generic Card row (no saved card yet): the new card
-  /// becomes the chosen method. Null: no card was added.
-  Future<SavedCard?> _addCardFirst() async {
-    final card = await AddCardPage.open(context);
-    if (card == null || !mounted) return null;
-    final index = _selection.payments().indexWhere(
-      (p) => p.brand == card.methodBrand,
-    );
-    if (index < 0) return null;
-    // ignore: invalid_use_of_protected_member
-    setState(() => _selection.selectPayment(index));
-    return card;
-  }
+  /// The generic Card row with no saved card behind it. Fable plan step 16
+  /// (owner order): the app has no card form of its own (a card is added
+  /// only through Stripe's sheet, not in this build), so nothing opens and
+  /// the booking stops (null). The row is only offered with a saved card.
+  Future<SavedCard?> _addCardFirst() async => null;
 }

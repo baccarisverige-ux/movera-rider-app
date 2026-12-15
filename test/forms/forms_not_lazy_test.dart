@@ -6,9 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
-import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
-import 'package:movera_rider/features/payments/presentation/add_card_page.dart';
 import 'package:movera_rider/features/profile/presentation/contact_change.dart';
 import 'package:movera_rider/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -61,20 +58,6 @@ void smallPhone(WidgetTester tester) {
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() => SharedPreferences.setMockInitialValues({}));
-
-  testWidgets('add card form is not lazy', (tester) async {
-    smallPhone(tester);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: AddCardPage(
-          cards: SavedCardsController(store: MemorySavedCardsStore()),
-          now: DateTime(2026, 12, 2),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await expectFormSafe(tester, 'add card');
-  });
 
   testWidgets('contact change form is not lazy', (tester) async {
     smallPhone(tester);

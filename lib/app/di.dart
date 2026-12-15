@@ -255,7 +255,11 @@ class AppScope {
             isOn: () => flags.scheduledRides || flags.bookingLater,
           )
         : LocalReservationRepository();
-    savedCardsStore = flags.savedCards || !release
+    // Fable plan step 16 (owner order): no in-app card form; demo, dev and
+    // test builds show one fixed fake saved card.
+    savedCardsStore = !release
+        ? const DemoSavedCardsStore()
+        : flags.savedCards
         ? const PrefsSavedCardsStore()
         : const DisabledSavedCardsStore();
     if (release) {
@@ -581,8 +585,7 @@ class AppScope {
     zoneId: riderLegalZoneId,
   );
 
-  /// Demo saved cards (stored on this device until the payment partner's
-  /// vault takes over).
+  /// Saved cards (the demo: one fixed fake card, [DemoSavedCardsStore]).
   late final SavedCardsController savedCards = SavedCardsController(
     store: savedCardsStore,
   );
