@@ -4,6 +4,45 @@ part of 'home.dart';
 // flow (destination tap, parked map, pickup picker, route and place
 // pickers), moved out of home.dart unchanged.
 extension _HomeRouteFlow on _HomeState {
+  /// AIRPORT-TERMINAL: [address] at [at] is an enabled airport (its text
+  /// names it, or it lies in its radius and names it): the airport screen
+  /// opens and the chosen terminal comes back as (label, point). Null = no
+  /// airport (or a terminal already picked); false = the rider closed it.
+  Future<Object?> _airportTerminalFor(String address, LatLng at) async {
+    if (AirportPlaceMemory.pointIdAt(at.latitude, at.longitude) != null) {
+      return null;
+    }
+    try {
+      final repo = AppScope.instance.airports;
+      final head = address.split(',').first.trim();
+      final summary = airportOfResult(
+        await repo.enabled(),
+        head,
+        address,
+        GeoPoint(at.latitude, at.longitude),
+      );
+      if (summary == null) return null;
+      final airport = await repo.airport(summary.airportId);
+      if (airport == null || !mounted) return null;
+      final near = airport.nearest(GeoPoint(at.latitude, at.longitude));
+      final point = await Navigator.of(context).push<AirportPoint>(
+        MaterialPageRoute(
+          builder: (_) => AirportTerminalPage(
+            airport: airport,
+            initialPointId: near.pointId,
+          ),
+        ),
+      );
+      if (point == null) return false;
+      return (
+        '${airport.labelOf(point)}, ${airport.name}',
+        LatLng(point.at.latitude, point.at.longitude),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _saveAddressFor(
     String target,
     String address, {
@@ -236,6 +275,18 @@ extension _HomeRouteFlow on _HomeState {
             MoveraToast.show(context, context.l10n.routeCouldNotReach);
           }
           return null;
+      }
+      // Bug 1, phone (2026-12-15): a Recent or saved place at an enabled
+      // airport asks for the terminal first, as on Plan your ride; closing
+      // the airport screen books nothing.
+      final terminal = await _airportTerminalFor(
+        resolvedDestination,
+        destinationPosition,
+      );
+      if (!mounted || terminal == false) return null;
+      if (terminal case (final String label, final LatLng at)) {
+        resolvedDestination = label;
+        destinationPosition = at;
       }
       final confirmedDestinationPosition = destinationPosition;
       if (!mounted) return null;

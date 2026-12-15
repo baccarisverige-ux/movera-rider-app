@@ -553,12 +553,60 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     );
   }
 
+  /// Bug 1, phone (TestFlight 126, 2026-12-15): EVERY place the rider taps
+  /// (a search row, a Recent, a saved place, Enter) is checked against the
+  /// enabled airports, with the list read again when it is still empty (it
+  /// loads once, after the first frame, and a slow or failed first read
+  /// left the page without airports). A Recent "Arlanda Airport (ARN)"
+  /// hid the same Google row and went straight to the categories.
+  Future<void> _pick(
+    String address, {
+    GeoPoint? point,
+    String? title,
+    String subtitle = '',
+  }) async {
+    if (_finishing) return;
+    final airport = await _airportOf(
+      title ?? _split(compactAddress(address)).$1,
+      title == null ? address : subtitle,
+      point,
+    );
+    if (!mounted) return;
+    if (airport != null) return _openAirport(airport, fallback: address);
+    await _choose(address, point: point);
+  }
+
+  Future<AirportPickup?> _airportOf(
+    String title,
+    String subtitle,
+    GeoPoint? point,
+  ) async {
+    // A terminal already picked is the place itself.
+    if (point != null &&
+        AirportPlaceMemory.pointIdAt(point.latitude, point.longitude) != null) {
+      return null;
+    }
+    var list = _airports;
+    final repo = _airportRepo;
+    if (list.isEmpty && repo != null) {
+      list = await repo.enabled();
+      if (mounted && list.isNotEmpty) setState(() => _airports = list);
+    }
+    return airportOfResult(list, title, subtitle, point);
+  }
+
   /// AIRPORT-TERMINAL (owner 2026-12-14): an airport result opens the
-  /// airport screen; its chosen terminal point becomes the place.
-  Future<void> _openAirport(AirportPickup summary) async {
+  /// airport screen; its chosen terminal point becomes the place. When the
+  /// airport's points cannot be read, the place is taken as tapped
+  /// ([fallback]) rather than nothing happening.
+  Future<void> _openAirport(AirportPickup summary, {String? fallback}) async {
     final repo = _airportRepo;
     final airport = repo == null ? null : await repo.airport(summary.airportId);
-    if (!mounted || airport == null) return;
+    if (!mounted) return;
+    if (airport == null) {
+      if (fallback != null) await _choose(fallback);
+      return;
+    }
     final point = await Navigator.of(context).push<AirportPoint>(
       MaterialPageRoute(builder: (_) => AirportTerminalPage(airport: airport)),
     );
@@ -701,7 +749,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
   void _chooseFirstRow() {
     final recent = _recentMatches();
     if (recent.isNotEmpty) {
-      _choose(recent.first);
+      _pick(recent.first);
       return;
     }
     if (_results.isEmpty ||
@@ -709,7 +757,12 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
       return;
     }
     final first = _results.first;
-    _choose(first.address, point: first.point);
+    _pick(
+      first.address,
+      point: first.point,
+      title: first.title,
+      subtitle: first.subtitle,
+    );
   }
 
   Future<void> _pickOnMap() async {
@@ -833,7 +886,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
           ),
           title: Text(label, style: _t(16)),
           subtitle: compactAddress(value),
-          onTap: () => _choose(value),
+          onTap: () => _pick(value),
         ),
       );
     }
@@ -850,7 +903,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
           ),
           title: Text(_savedPlaceTitle(place), style: _t(16)),
           subtitle: compactAddress(address),
-          onTap: () => _choose(address),
+          onTap: () => _pick(address),
         ),
       );
     }
