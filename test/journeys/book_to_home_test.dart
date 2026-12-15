@@ -320,6 +320,15 @@ void main() {
             ),
             findsNothing,
           );
+          // AIRPORT-TERMINAL (#804): the booked destination is the terminal
+          // label, which the bar does not keep either.
+          expect(
+            find.descendant(
+              of: find.byKey(const ValueKey('home-where-to')),
+              matching: find.textContaining('ARN · Terminals 2 & 3'),
+            ),
+            findsNothing,
+          );
           // ...and Home's Recent now starts with the trip just finished.
           await tester.runAsync(
             () => Future<void>.delayed(const Duration(milliseconds: 100)),
@@ -331,7 +340,9 @@ void main() {
               skipOffstage: false,
             ),
           );
-          expect(newest.data, contains('Arlanda'));
+          // AIRPORT-TERMINAL (#804): Arlanda's terminal was picked, so the
+          // trip's destination (and the newest Recent) is the terminal label.
+          expect(newest.data, 'ARN · Terminals 2 & 3');
         }
 
         // No delayed assignment or stage timer may leak out of this one journey.
