@@ -258,6 +258,8 @@ class SetPickupPage extends StatefulWidget {
     this.home,
     this.spotsController,
     this.airports,
+    this.initialAirport,
+    this.airportAsk,
     this.initialIsCurrentLocation = true,
     this.positionIsFallback = false,
     this.confirmLabel,
@@ -292,7 +294,9 @@ class SetPickupPage extends StatefulWidget {
     bool holdOnConfirm = false,
     bool showChangeCategory = false,
     AppGeocoding? geocoding,
+    AirportPickup? initialAirport,
   }) async {
+    final ask = _airportAskFor(initialAirport, initialPosition);
     // Owner decision "Confirm and search": with [holdOnConfirm], Confirm
     // answers at once and Set pickup stays, its button spinning, until the
     // caller replaces or closes it (SetPickupResult.hold).
@@ -300,6 +304,8 @@ class SetPickupPage extends StatefulWidget {
     late final SetPickupHold hold;
     final route = RightToLeftTransition<SetPickupResult>(
       SetPickupPage(
+        initialAirport: initialAirport,
+        airportAsk: ask?.future,
         initialPosition: initialPosition,
         initialAddress: initialAddress,
         destinationAddress: destinationAddress,
@@ -342,6 +348,7 @@ class SetPickupPage extends StatefulWidget {
     );
     hold = SetPickupHold(route);
     final shown = Navigator.of(context).push<SetPickupResult>(route);
+    _pushAirportAsk(context, initialAirport, ask, initialPosition);
     if (confirmed == null) {
       final result = await shown;
       await route.completed;
@@ -390,6 +397,8 @@ class SetPickupPage extends StatefulWidget {
 
   /// AIRPORT-TERMINAL: the enabled airports (null = the app's).
   final AirportRepository? airports;
+  final AirportPickup? initialAirport;
+  final Future<Object?>? airportAsk;
   final bool initialIsCurrentLocation;
 
   /// Button text: "Confirm and search" now, "Confirm and schedule" later.
@@ -502,7 +511,7 @@ class _SetPickupPageState extends State<SetPickupPage>
 
   /// Bug 3 (owner 2026-12-14): the enabled airport under the pin; there is
   /// no circle there, the rider picks the terminal.
-  AirportPickup? _airport;
+  late AirportPickup? _airport = widget.initialAirport;
 
   /// [pin] is inside the first price's circle: no new price, no lookup.
   bool _insideLock(LatLng pin) =>
@@ -554,6 +563,7 @@ class _SetPickupPageState extends State<SetPickupPage>
     _scheduleSpots(immediately: true);
     // Bug 3 (owner, TestFlight 125): opened at an airport, the terminal
     // choice shows at once (it only came after a pin move before).
+    _listenAirportAsk();
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _checkAirport(from: widget.initialPosition),
     );

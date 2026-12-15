@@ -64,11 +64,29 @@ extension _SetPickupAirport on _SetPickupPageState {
         ),
       ),
     );
-    if (point == null || !mounted) return;
+    await _onAirportChoice(found, point);
+  }
+
+  /// The terminal chosen on the airport screen becomes the pickup.
+  Future<void> _onAirportChoice(AirportPickup airport, Object? choice) async {
+    if (!mounted) return;
+    if (choice == _useLocationChoice) return _useCurrentLocation();
+    if (choice is! AirportPoint) return;
     await _glideTo(
-      LatLng(point.at.latitude, point.at.longitude),
-      address: '${found.labelOf(point)}, ${found.name}',
+      LatLng(choice.at.latitude, choice.at.longitude),
+      address: '${airport.labelOf(choice)}, ${airport.name}',
     );
+  }
+
+  /// Opened with [SetPickupPage.initialAirport]: the airport screen was
+  /// pushed together with Set pickup ([_pushAirportAsk]); its answer comes
+  /// here, and the check after the first frame asks nothing again.
+  void _listenAirportAsk() {
+    final ask = widget.airportAsk;
+    final airport = widget.initialAirport;
+    if (ask == null || airport == null) return;
+    _airportOffered = airport.airportId;
+    unawaited(ask.then((choice) => _onAirportChoice(airport, choice)));
   }
 
   /// Set pickup's My location (the button, and "Use current location" on
@@ -91,4 +109,46 @@ extension _SetPickupAirport on _SetPickupPageState {
     }
     await _glideTo(position, here: true);
   }
+}
+
+/// "Use current location" on the airport screen opened with Set pickup.
+const Object _useLocationChoice = #useCurrentLocation;
+
+/// The airport screen to open with Set pickup at [airport], unless the
+/// pickup is a terminal already chosen.
+Completer<Object?>? _airportAskFor(AirportPickup? airport, LatLng at) {
+  if (airport == null) return null;
+  if (AirportPlaceMemory.pointIdAt(at.latitude, at.longitude) != null) {
+    return null;
+  }
+  return Completer<Object?>();
+}
+
+/// Fable 2026-12-15: pushed in the same call as Set pickup and with the same
+/// slide, so both arrive together and only the airport screen is seen
+/// arriving (no normal Set pickup, no circle, before it).
+/// ([SetPickupPage.initialAirport], [SetPickupPage.airportAsk].)
+void _pushAirportAsk(
+  BuildContext context,
+  AirportPickup? airport,
+  Completer<Object?>? ask,
+  LatLng at,
+) {
+  if (airport == null || ask == null) return;
+  final near = airport.nearest(GeoPoint(at.latitude, at.longitude));
+  Navigator.of(context)
+      .push<AirportPoint>(
+        RightToLeftTransition<AirportPoint>(
+          AirportTerminalPage(
+            airport: airport,
+            initialPointId: near.pointId,
+            onUseCurrentLocation: () {
+              if (!ask.isCompleted) ask.complete(_useLocationChoice);
+            },
+          ),
+        ),
+      )
+      .then((point) {
+        if (!ask.isCompleted) ask.complete(point);
+      });
 }
