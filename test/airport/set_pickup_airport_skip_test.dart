@@ -23,7 +23,12 @@ import 'airport_search_row_test.dart' show fakeAirports;
 const _pickup = LatLng(59.6493928, 17.9342942);
 
 /// The rider's phone: at Arlanda, a few hundred metres away.
-const _gps = LatLng(59.6512, 17.9301);
+const _atArn = LatLng(59.6512, 17.9301);
+
+/// The rider's phone in the city, outside every airport.
+const _inCity = LatLng(59.3326, 18.0649);
+
+var _gps = _atArn;
 
 class _Gps extends GeolocatorPlatform {
   Position get position => Position(
@@ -65,17 +70,37 @@ class _Geocoder extends AppGeocoding {
       Future.value('Arlanda');
 }
 
+/// The pin's bubble colour (its first coloured circle).
+Color? blackOrNot(WidgetTester tester) {
+  for (final box in tester.widgetList<Container>(
+    find.descendant(
+      of: find.byKey(const ValueKey('set-pickup-pin')),
+      matching: find.byType(Container),
+    ),
+  )) {
+    final d = box.decoration;
+    if (d is BoxDecoration && d.shape == BoxShape.circle && d.color != null) {
+      if (d.color != Colors.white) return d.color;
+    }
+  }
+  return null;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   late GeolocatorPlatform original;
   setUp(() {
+    _gps = _atArn;
     AirportPlaceMemory.clear();
     LocationRepository.debugForgetSessionFix();
     original = GeolocatorPlatform.instance;
     GeolocatorPlatform.instance = _Gps();
   });
   tearDown(() => GeolocatorPlatform.instance = original);
+
+  Set<Circle> circlesAfterSkip = const {};
+  Color? pinColour;
 
   Future<SetPickupResult?> run(WidgetTester tester, String skipWith) async {
     tester.view.physicalSize = const Size(402, 874);
@@ -151,7 +176,11 @@ void main() {
     final map = tester.widget<CustomGoogleMap>(
       find.byKey(const ValueKey('set-pickup-map')),
     );
-    expect(map.circles ?? const <Circle>{}, isEmpty, reason: 'no circle');
+    circlesAfterSkip = map.circles ?? const <Circle>{};
+    pinColour = blackOrNot(tester);
+    if (_gps == _atArn || skipWith == 'airport-back') {
+      expect(circlesAfterSkip, isEmpty, reason: 'no circle at the airport');
+    }
     await tester.tap(
       find.byKey(const ValueKey('set-pickup-confirm')),
       warnIfMissed: false,
@@ -184,5 +213,83 @@ void main() {
     expect(result.position.longitude, closeTo(_gps.longitude, 1e-6));
     expect(result.fareQuoteId, 'q-pin');
     expect(result.keptQuote, isFalse);
+  });
+
+  testWidgets('"Use current location" OUTSIDE the airport: Set pickup is as '
+      'normal again, with the 300 m circle around the phone', (tester) async {
+    _gps = _inCity;
+    final result = await run(tester, 'airport-use-location');
+    expect(circlesAfterSkip, hasLength(1));
+    final circle = circlesAfterSkip.single;
+    expect(circle.radius, 300);
+    expect(circle.center.latitude, closeTo(_inCity.latitude, 1e-6));
+    expect(circle.center.longitude, closeTo(_inCity.longitude, 1e-6));
+    expect(result!.position.latitude, closeTo(_inCity.latitude, 1e-6));
+    expect(result.fareQuoteId, 'q-pin');
+  });
+
+  testWidgets('the Set pickup pin is black at the airport and after the '
+      'jump', (tester) async {
+    await run(tester, 'airport-use-location');
+    expect(pinColour, Colors.black);
+    _gps = _inCity;
+    await run(tester, 'airport-use-location');
+    expect(pinColour, Colors.black);
+  });
+
+  testWidgets('the Set pickup pin is black at a normal pickup too', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(402, 874);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    CustomGoogleMap.debugStandIn = (_) => const SizedBox.expand();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SetPickupPage(
+          initialPosition: _inCity,
+          initialAddress: 'Drottninggatan 1, Stockholm',
+          destinationAddress: 'Odenplan',
+          destinationPosition: const LatLng(59.3429, 18.0496),
+          ride: const SetPickupRide(
+            rideId: 'movera',
+            name: 'Movera',
+            image: 'movera',
+            seats: 4,
+            etaMin: 5,
+            tripMinutes: 12,
+            pickupMinutes: 5,
+          ),
+          fare: const SetPickupFare(
+            totalKr: 231,
+            currency: 'SEK',
+            quoteId: 'q1',
+            lockMeters: 300,
+          ),
+          payment: const SetPickupPayment(
+            brand: 'cash',
+            name: 'Cash',
+            detail: '',
+          ),
+          brandMark: (_) => const Icon(Icons.credit_card_rounded),
+          geocoding: _Geocoder(),
+          airports: fakeAirports(),
+        ),
+      ),
+    );
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(AirportTerminalPage), findsNothing);
+    expect(blackOrNot(tester), Colors.black);
+    final map = tester.widget<CustomGoogleMap>(
+      find.byKey(const ValueKey('set-pickup-map')),
+    );
+    expect(map.circles, hasLength(1), reason: 'a normal pickup: the circle');
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 9));
+    debugDefaultTargetPlatformOverride = null;
+    CustomGoogleMap.debugStandIn = null;
   });
 }

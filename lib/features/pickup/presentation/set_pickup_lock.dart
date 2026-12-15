@@ -13,4 +13,17 @@ extension _SetPickupLock on _SetPickupPageState {
     _requoteFailed = false;
     _fare = _lockFare;
   }
+
+  /// The pin left an airport (where there is no circle): the circle is
+  /// centred on [at] and keeps [fare], the price asked there; null = that
+  /// price is still on its way (the next quote fills it in).
+  void _relockAt(LatLng at, SetPickupFare? fare) {
+    _lockCenter = at;
+    if (fare == null) {
+      _relockOnQuote = true;
+      return;
+    }
+    _lockFare = fare;
+    _relockOnQuote = false;
+  }
 }

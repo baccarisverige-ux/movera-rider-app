@@ -496,7 +496,8 @@ class _SetPickupPageState extends State<SetPickupPage>
   /// around the first location"): the point Set pickup opened with and its
   /// quote; the circle of [SetPickupFare.lockMeters] stays around it, a pin
   /// re-quote outside never moves it.
-  late final LatLng _lockCenter = widget.initialPosition;
+  late LatLng _lockCenter = widget.initialPosition;
+  bool _relockOnQuote = false; // left an airport: the next price re-roots
   late SetPickupFare _lockFare = widget.fare;
 
   /// Bug 3 (owner 2026-12-14): the enabled airport under the pin; there is
@@ -788,8 +789,10 @@ class _SetPickupPageState extends State<SetPickupPage>
       _requoteFailed = fare == null;
       if (fare != null) {
         // Owner FINAL 2026-12-14: the circle stays around the first
-        // point; the new price does not move it.
+        // point; the new price does not move it (unless the pin left an
+        // airport, where there was no circle: then it starts here).
         _fare = fare;
+        if (_relockOnQuote) _relockAt(asked, fare);
         // Owner 2026-12-14: "Confirm and pay · price" for 4 s, then
         // "Confirm and pay" only.
         _flashPrice = true;
@@ -895,28 +898,12 @@ class _SetPickupPageState extends State<SetPickupPage>
     } catch (_) {
       // The map is gone or not ready; the pin still moved.
     }
+    // Owner 2026-12-15: a jump (My location, a spot, a search) checks the
+    // airport again: outside one, the 300 m circle is back, around here.
+    unawaited(_checkAirport(from: target));
     if (inside) return;
     if (address == null) unawaited(_resolveAddress());
     unawaited(_requote());
-  }
-
-  Future<void> _useCurrentLocation() async {
-    final at = _center;
-    final result = await _pickup.currentPosition();
-    if (!mounted) return;
-    // rider-u134: the rider moved the pin while the fix was coming; a late
-    // answer must not glide it away from there.
-    if (result.position != null && (_moving || _isAwayFrom(at, _center))) {
-      return;
-    }
-    final position = result.position;
-    if (position == null) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text(context.l10n.locationUnavailableMoveMap)),
-      );
-      return;
-    }
-    await _glideTo(position, here: true);
   }
 
   Future<void> _useSpot(PickupSpot spot) async {
@@ -1213,7 +1200,9 @@ class _SetPickupPageState extends State<SetPickupPage>
                 child: _PickupPin(
                   key: const ValueKey('set-pickup-pin'),
                   lift: _pinDrop,
-                  color: RiderRouteStyle.pickup,
+                  // Owner 2026-12-15: black on Set pickup at all times,
+                  // the same pin as the airport screen.
+                  color: Colors.black,
                 ),
               ),
             ),
