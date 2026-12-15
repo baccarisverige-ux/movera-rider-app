@@ -553,7 +553,9 @@ class _SetPickupPageState extends State<SetPickupPage>
     _scheduleSpots(immediately: true);
     // Bug 3 (owner, TestFlight 125): opened at an airport, the terminal
     // choice shows at once (it only came after a pin move before).
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkAirport());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _checkAirport(from: widget.initialPosition),
+    );
   }
 
   /// Loads the spots for the point under the pin. Debounced so a series of
