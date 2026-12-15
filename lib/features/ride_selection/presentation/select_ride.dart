@@ -12,7 +12,6 @@ import 'package:movera_rider/features/reservations/presentation/reservation_form
 import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/core/config/rider_zones_controller.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_price_roll.dart';
-import 'package:movera_rider/features/ride_selection/presentation/checking_area_view.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/presentation/pay_with_page.dart';
@@ -127,6 +126,7 @@ part 'select_ride_stops.dart';
 part 'select_ride_tile_lines.dart';
 part 'select_ride_tiles.dart';
 part 'select_ride_zone_check.dart';
+part 'select_ride_loading_frame.dart';
 part 'select_ride_top_bar.dart';
 part 'select_ride_v38_style.dart';
 
@@ -797,9 +797,7 @@ class _SelectRideState extends State<SelectRide>
   Widget build(BuildContext context) {
     // L-a R1/R3 (owner Q5 A): a live build before the server's zones: no
     // sample zone, no price; an error with Retry when the read fails.
-    if (!RiderZones.known) {
-      return CheckingAreaView(zones: _zones);
-    }
+    if (!RiderZones.known) return _checkingAreaFrame();
     // v0.11.0 §21: outside every open zone there is nothing to book. The
     // server's quote answer is final; a pickup outside the kept list is
     // checked against a fresh read first (owner 2026-11-10).
