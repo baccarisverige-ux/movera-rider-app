@@ -1,5 +1,5 @@
-// Fable item 10 (frame log at 600 ms latency), 2026-12-15: a Home Recent
-// or saved place at an airport ran three server reads (the airports, the
+// Fable item 10 (frame log at 600 ms latency), 2026-12-15: a saved place
+// (or, with Home Recent, a Recent) at an airport ran three server reads (the airports, the
 // airport's points, the pickup) with nothing on screen: Home sat still,
 // then the airport screen appeared. A small loader now shows over Home
 // meanwhile, and is gone before the airport screen opens.
@@ -12,32 +12,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
-import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/airport/application/airport_repository.dart';
 import 'package:movera_rider/features/airport/domain/airport.dart';
 import 'package:movera_rider/features/airport/presentation/airport_terminal_page.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
-import 'package:movera_rider/features/home/data/home_repository.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
-import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _recent = 'Arlanda Airport (ARN), Stockholm-Arlanda, Sverige';
+const _place = 'Stockholm Arlanda Airport';
 
 void main() {
-  final recentWas = HomeRecentPlaces.enabled;
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() {
-    HomeRecentPlaces.enabled = true;
     AirportPlaceMemory.clear();
     SharedPreferences.setMockInitialValues(<String, Object>{
-      'movera_recent_addresses': [_recent],
-      // Where the server's geocode put the owner's earlier pick.
-      recentPointsKey: encodeRecentPoints({
-        _recent: const GeoPoint(59.6498, 17.9238),
-      }),
+      'movera_home_address': _place,
     });
     FindingDriverController.active = null;
     AppScope.instance.ride
@@ -46,11 +37,10 @@ void main() {
       ..suppressRestore = false;
   });
   tearDown(() {
-    HomeRecentPlaces.enabled = recentWas;
     AirportRepository.debugBeforeRead = null;
   });
 
-  testWidgets('a Recent at an airport: a loader shows while it is read, '
+  testWidgets('a saved place at an airport: a loader shows while it is read, '
       'gone when the airport screen opens', (tester) async {
     // The server is slow: the airport reads wait until the test lets them.
     final server = Completer<void>();
@@ -70,13 +60,16 @@ void main() {
             MaterialApp(navigatorKey: moveraNavigatorKey, home: const Home()),
       ),
     );
-    final row = find.byKey(const ValueKey('home-recent-0'));
-    for (var i = 0; i < 40 && row.evaluate().isEmpty; i++) {
+    for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(row, findsOneWidget);
-    // The row's own handler (at this size the row sits under the tab bar).
-    tester.widget<InkWell>(row).onTap!();
+    await tester.tap(find.byKey(const ValueKey('home-places')));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.tap(
+      find.byKey(const ValueKey('places-popup-place-home-Home')),
+    );
     final loader = find.byKey(const ValueKey('home-place-loader'));
     final page = find.byType(AirportTerminalPage);
     var shown = 0;
