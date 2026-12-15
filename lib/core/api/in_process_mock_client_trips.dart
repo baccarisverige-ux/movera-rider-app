@@ -23,6 +23,14 @@ const List<(String, String, double, double)> _demoPlaces = [
   // can be priced in euros or dinars.
   ('Gare du Nord', '18 Rue de Dunkerque, Paris', 48.8809, 2.3553),
   ('Musée du Louvre', 'Rue de Rivoli, Paris', 48.8606, 2.3376),
+  // AIRPORT-TERMINAL: the Paris airports (the demo airport screen).
+  ('Paris Orly Airport', 'Orly, France · ORY', 48.7262, 2.3652),
+  (
+    'Paris Charles de Gaulle Airport',
+    'Roissy-en-France · CDG',
+    49.0097,
+    2.5479,
+  ),
   ('Avenue Habib Bourguiba', 'Tunis', 36.8008, 10.1865),
   ('Médina de Tunis', 'Tunis', 36.7983, 10.1700),
 ];

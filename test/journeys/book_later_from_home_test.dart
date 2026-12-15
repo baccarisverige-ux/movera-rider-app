@@ -13,6 +13,8 @@ import 'package:movera_rider/features/ride_selection/presentation/select_ride.da
 import 'package:movera_rider/features/scheduled_rides/presentation/select_date_time.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../airport/airport_step.dart';
+
 /// Book for later follows the Book now screens: Home "Later" → Where to →
 /// date & time → categories (scheduled) → Set pickup ("Confirm and
 /// schedule") → "Your ride is scheduled".
@@ -82,6 +84,8 @@ void main() {
       );
       await waitFor(tester, pick);
       await tester.tap(pick.first);
+      // AIRPORT-TERMINAL: Arlanda asks for the terminal first.
+      await pickAirportTerminal(tester);
 
       // Date & time. Review round 3 (owner "Yes, OK"): no arrival guess
       // before the server's quote gives the trip time.

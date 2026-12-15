@@ -142,7 +142,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('Confirm and search'));
+    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
     for (
       var i = 0;
       i < 40 && find.byType(FindingDrivers).evaluate().isEmpty;

@@ -56,22 +56,80 @@ extension _SelectRideBookingHelpers on _SelectRideState {
     _selection.cancelPendingQuotes();
   }
 
+  /// [work], or a TimeoutException after [limit]; the timer is cancelled
+  /// when the categories close (no timer outlives the screen).
+  Future<T> _limited<T>(Future<T> work, Duration limit) {
+    final done = Completer<T>();
+    late final Timer timer;
+    timer = Timer(limit, () {
+      _homeLimits.remove(timer);
+      if (!done.isCompleted) done.completeError(TimeoutException(null));
+    });
+    _homeLimits.add(timer);
+    work.then(
+      (value) {
+        timer.cancel();
+        _homeLimits.remove(timer);
+        if (!done.isCompleted) done.complete(value);
+      },
+      onError: (Object e) {
+        timer.cancel();
+        _homeLimits.remove(timer);
+        if (!done.isCompleted) done.completeError(e);
+      },
+    );
+    return done.future;
+  }
+
   /// Where the rider's Home is, so Set pickup can offer a "Near Home" spot.
   /// Best effort: no Home, or a slow lookup, simply means no such spot.
   Future<LatLng?> _homePosition() async {
     try {
       final places = AppScope.instance.savedPlaces;
-      await places.hydrate().timeout(const Duration(milliseconds: 600));
+      await _limited(places.hydrate(), const Duration(milliseconds: 600));
       final home = places.shortcuts().where((p) => p.kind == 'home');
       if (home.isEmpty) return null;
-      final found = await AppScope.instance.geocoding
-          .geocodeAddress(home.first.subtitle)
-          .timeout(const Duration(milliseconds: 900));
+      final geocoding = switch (widget.geocoding) {
+        final AppGeocoding own => own,
+        _ => AppScope.instance.geocoding,
+      };
+      final found = await _limited(
+        geocoding.geocodeAddress(home.first.subtitle),
+        const Duration(milliseconds: 900),
+      );
       if (found == null) return null;
       return LatLng(found.point.latitude, found.point.longitude);
     } catch (_) {
       return null;
     }
+  }
+
+  Future<void> _lookUpPickupAirport() async {
+    final at = _pickupPosition;
+    final repo = widget.airports ?? AppScope.instance.airports;
+    // The list the search already loaded: no extra call when the pickup is
+    // at no known airport (or the list is not loaded yet).
+    final near =
+        widget.airports != null ||
+        repo.known.any(
+          (a) =>
+              metersBetween(a.center, GeoPoint(at.latitude, at.longitude)) <=
+              a.radiusMeters,
+        );
+    if (!near) return;
+    try {
+      final airport = await repo.at(at.latitude, at.longitude);
+      if (mounted) _pickupAirport = (at: at, airport: airport);
+    } catch (_) {
+      // Not known: Set pickup checks by itself, as before.
+    }
+  }
+
+  /// The airport at the pickup Set pickup opens with, when already known.
+  AirportPickup? get _knownPickupAirport {
+    final known = _pickupAirport;
+    if (known == null || known.at != _pickupPosition) return null;
+    return known.airport;
   }
 
   Future<SetPickupResult?> _openSetPickup(
@@ -80,9 +138,11 @@ extension _SelectRideBookingHelpers on _SelectRideState {
     DateTime? scheduledPickup,
     bool holdOnConfirm = false,
   }) async {
-    final home = await _homePosition();
-    if (!mounted) return null;
+    // Fable 2026-12-15: Set pickup waited up to 1.5 s for Home's point
+    // after Select. Asked when the categories opened; used when known.
+    final home = _homeKnown;
     final quote = _selection.authoritativeQuotes[ride.id];
+    _circleRoot = quote == null ? null : (quote: quote, at: _pickupPosition);
     final promotion = _promotion;
     final applied = _appliedDiscountFor(ride);
     SetPickupPayment paymentLine() {
@@ -97,11 +157,13 @@ extension _SelectRideBookingHelpers on _SelectRideState {
     return SetPickupPage.open(
       context,
       initialPosition: _pickupPosition,
+      initialAirport: _knownPickupAirport,
       initialAddress: _pickupAddress,
       destinationAddress: widget.destinationAddress,
       destinationPosition: widget.destinationPosition,
       stops: [for (final stop in _locatedStops) stop.address],
       ride: SetPickupRide(
+        rideId: ride.id,
         name: ride.name,
         image: ride.image,
         seats: ride.seats,
@@ -125,6 +187,8 @@ extension _SelectRideBookingHelpers on _SelectRideState {
         currency: _selection.currency,
         // v0.18.174: the quote whose price Set pickup shows first.
         quoteId: quote?.id,
+        // PICKUP-CIRCLE-300: its circle, around the pickup it was priced at.
+        lockMeters: quote?.pickupLockMeters ?? 0,
       ),
       payment: paymentLine(),
       brandMark: _brandMark,
@@ -145,6 +209,7 @@ extension _SelectRideBookingHelpers on _SelectRideState {
         walletKr: _selection.walletAppliedKr(fare.totalKr),
         currency: fare.currency,
         quoteId: fare.quoteId,
+        lockMeters: fare.lockMeters,
       ),
       initialBagLevel: _notes.bagLevel,
       home: home,

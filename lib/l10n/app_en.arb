@@ -277,6 +277,64 @@
   "@accountClosed": {
     "description": "v0.18.134 (contract.json#accountDeletion.closeAtOnce): sign-in answered 403 account_closed."
   },
+  "airportSubtitle": "{city} · choose your terminal or airline",
+  "@airportSubtitle": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen.",
+    "placeholders": {
+      "city": {
+        "type": "String"
+      }
+    }
+  },
+  "airportTerminalTab": "Terminal",
+  "@airportTerminalTab": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen."
+  },
+  "airportAirlineTab": "Airline",
+  "@airportAirlineTab": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen."
+  },
+  "airportConfirm": "Confirm",
+  "@airportConfirm": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen."
+  },
+  "airportSearchAirlines": "Search airlines",
+  "@airportSearchAirlines": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen."
+  },
+  "airportPopular": "Popular",
+  "@airportPopular": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen."
+  },
+  "airportChooseTerminal": "Choose your terminal",
+  "@airportChooseTerminal": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen."
+  },
+  "airportCancel": "Cancel",
+  "@airportCancel": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen."
+  },
+  "airportTag": "Airport",
+  "@airportTag": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen."
+  },
+  "airportTerminals": "Terminals {list}",
+  "@airportTerminals": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen.",
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "airportBack": "Back",
+  "@airportBack": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen."
+  },
+  "airportNoAirline": "No airline found",
+  "@airportNoAirline": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen."
+  },
   "@@locale": "en",
   "appTitle": "Movera",
   "previewBanner": "Preview",
@@ -1294,6 +1352,26 @@
   "whenDoYouWantToRide": "When do you want to ride?",
   "confirmAndSchedule": "Confirm and schedule",
   "confirmAndSearch": "Confirm and search",
+  "confirmSheetPickup": "Confirm and pay",
+  "@confirmSheetPickup": {
+    "description": "Owner 2026-12-12 (confirm sheet Option A, revised): the sheet's button, centred, no price."
+  },
+  "confirmSheetShort": "Confirm",
+  "@confirmSheetShort": {
+    "description": "793-PRICE (review 2026-12-13): the confirm sheet's button with a new price, when \"Confirm pickup · price\" does not fit on one line (long price, large text): \"Confirm · 1 234,50 kr\"."
+  },
+  "confirmSheetPriceFailed": "Couldn't update the price",
+  "@confirmSheetPriceFailed": {
+    "description": "Review 2026-12-12 (confirm sheet Option A): the pickup moved and its new price could not be fetched; Confirm waits, a Try again button follows."
+  },
+  "confirmSheetCalculating": "Calculating",
+  "@confirmSheetCalculating": {
+    "description": "PICKUP-CIRCLE-300 (owner 2026-12-14): on the Confirm button while the new price is worked out after the pin left the circle; three moving dots follow it."
+  },
+  "setPickupMapLayers": "Satellite view",
+  "@setPickupMapLayers": {
+    "description": "Owner 2026-12-14: the round layers button at the top right of Set pickup; a tap switches the map between normal and satellite (with labels), so the rider can place the pin exactly."
+  },
   "showFewerRides": "Show fewer rides",
   "showAllRides": "Show all rides",
   "chooseYourRide": "Choose your ride",

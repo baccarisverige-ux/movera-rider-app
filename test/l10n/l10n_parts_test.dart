@@ -167,24 +167,38 @@ void main() {
     // and promotionOfferEnded (409 discount_not_available at booking).
     // Rider integration 2026-12-12 (#780, #790, #776-#788, #786 on main
     // f8347b7): the merged texts; counts and hashes recomputed (en 2793).
+    // CONFIRM SHEET A (owner 2026-12-12): + confirmSheetPickup (general
+    // area; en 2793 -> 2795 with its @ note, fr and sv 2053 -> 2054).
+    // 793-PRICE (review 2026-12-12/13): + confirmSheetPriceFailed and
+    // confirmSheetShort (general area; en 2795 -> 2799 with their @ notes,
+    // fr and sv 2054 -> 2056).
+    // SET PICKUP BUTTON (owner 2026-12-14): + confirmSheetCalculating and
+    // setPickupMapLayers; confirmSheetPickup is now "Confirm and pay"
+    // (general area; en 2799 -> 2803 with their @ notes, fr and sv
+    // 2056 -> 2058).
     // PROMOTION TAB (owner 2026-12-11): + promoTabName, promoTabLabel,
     // promoTabNone, promoTabComingSoon, promoTabRidesLeft (general area;
     // en 2769 -> 2779 with their @ notes, fr and sv 2041 -> 2046).
+    // AIRPORT-TERMINAL (v0.18.224): + the airport area (airport screen,
+    // Terminal | Airline, search, pop-up; en 2803 -> 2827 with their @
+    // notes, fr and sv 2058 -> 2070).
     // Fable security C1 (contract 0.18.225
     // cardPayments.refundDestinationCardTexts): + refundToCard (payments
     // area; en 2793 -> 2795 with its @ note, fr and sv 2053 -> 2054).
+    // (Merged with the airport release, main ed9f685: en 2827 -> 2829,
+    // fr and sv 2070 -> 2071.)
     const before = {
       'en': (
-        'd5e4160d492997b7c3c1e5638080e263ea68ebefe45d5062c13d4a54e31d10b0',
-        2795,
+        'cd39b096cff07edde17f2c243a5158bea2d7eeebd5035e083cba2de5cb0d1092',
+        2829,
       ),
       'fr': (
-        'd0f516d99b771f52977e2a842fb1e9b539ab8900c36ddf8f89a123bd0dd3311c',
-        2054,
+        '680716f941942c25d55c09d468be3116a42fc63de154e2dde820af680fccece4',
+        2071,
       ),
       'sv': (
-        '219270e23497e322e4f436df1577928b1a494f9d0bd5121887908ba7a5dfa6d9',
-        2054,
+        '44a5a3075ae7945e0053eb0d3a049cdafb6652abcfd1f6312ac9965562b73698',
+        2071,
       ),
     };
     for (final lang in _langs) {

@@ -110,7 +110,9 @@ extension _RoutePickerRows on _RoutePickerPageState {
           style: _t(16, weight: FontWeight.w600, color: colour),
         );
 
-  /// A recent row (before typing, or a typed match).
+  /// A recent row (before typing, or a typed match). At an enabled
+  /// airport it has the plane and the Airport tag, like a search row, and
+  /// opens the airport screen (Bug 1, phone).
   Widget _recentRow(
     String recent, {
     Key? key,
@@ -118,38 +120,92 @@ extension _RoutePickerRows on _RoutePickerPageState {
     bool last = false,
   }) {
     final (name, address) = _split(compactAddress(recent));
+    final point = widget.recentPoints[recent];
+    final atTerminal =
+        point != null &&
+        AirportPlaceMemory.pointIdAt(point.latitude, point.longitude) != null;
+    final airport = atTerminal
+        ? null
+        : airportOfResult(_airports, name, recent, point);
+    final title = _placeTitle(name, highlight: typed, colour: _recentTop);
     return _placeRow(
       key: key,
-      leading: const AppIconAsset(
-        AppAssets.solarClock,
-        size: 24,
-        color: _recentTop,
-      ),
+      leading: airport != null
+          ? _airportPlane()
+          : const AppIconAsset(
+              AppAssets.solarClock,
+              size: 24,
+              color: _recentTop,
+            ),
       name: name,
       address: address,
-      title: _placeTitle(name, highlight: typed, colour: _recentTop),
+      title: airport != null ? _withAirportTag(title) : title,
       lowColour: _recentBottom,
       km: _recentKm(recent),
-      onTap: () => _choose(recent),
+      onTap: () => _pick(recent, point: point),
       last: last,
     );
   }
 
+  Widget _airportPlane() => Container(
+    key: const ValueKey('route-picker-airport-plane'),
+    width: 36,
+    height: 36,
+    decoration: const BoxDecoration(
+      color: Color(0xFFF3F4F6),
+      shape: BoxShape.circle,
+    ),
+    child: const Icon(
+      Icons.flight_rounded,
+      color: _RoutePickerPageState._ink,
+      size: 19,
+    ),
+  );
+
+  Widget _withAirportTag(Widget title) => Row(
+    children: [
+      Flexible(child: title),
+      const SizedBox(width: 8),
+      Container(
+        key: const ValueKey('route-picker-airport-tag'),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0xFFE3E6E8)),
+        ),
+        child: Text(
+          context.l10n.airportTag,
+          style: _t(12, weight: FontWeight.w500),
+        ),
+      ),
+    ],
+  );
+
   /// A typed search result with its own pin.
   Widget _suggestionRow(int i, PlaceSuggestion s) {
     final km = _roadKm(s.address, s.point);
+    final airport = airportOfResult(_airports, s.title, s.subtitle, s.point);
+    final title = _placeTitle(s.title, highlight: true);
     return _placeRow(
       key: ValueKey('route-picker-row-$i'),
-      leading: const Icon(
-        Icons.location_on_outlined,
-        color: _RoutePickerPageState._muted,
-        size: 24,
-      ),
+      leading: airport != null
+          ? _airportPlane()
+          : const Icon(
+              Icons.location_on_outlined,
+              color: _RoutePickerPageState._muted,
+              size: 24,
+            ),
       name: s.title,
       address: s.subtitle,
-      title: _placeTitle(s.title, highlight: true),
+      title: airport != null ? _withAirportTag(title) : title,
       km: km == null ? null : formatDistanceKm(km),
-      onTap: () => _choose(s.address, point: s.point),
+      // The tap checks again (the list may have loaded since this frame).
+      onTap: () => _pick(
+        s.address,
+        point: s.point,
+        title: s.title,
+        subtitle: s.subtitle,
+      ),
     );
   }
 

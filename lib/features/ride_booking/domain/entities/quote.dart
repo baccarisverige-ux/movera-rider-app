@@ -28,7 +28,13 @@ class RideQuote {
     this.pickupEtaSeconds,
     this.availability,
     this.appliedDiscount,
+    this.pickupLockMeters = 0,
   });
+
+  /// PICKUP-CIRCLE-300 (owner 2026-12-14, contract.json#pickupLock.circle):
+  /// `Quote.pickupLockMeters`, the radius of this quote's circle on Set
+  /// pickup; 0 = off (also when the server sent none).
+  final int pickupLockMeters;
 
   final String id;
   final String rideType;

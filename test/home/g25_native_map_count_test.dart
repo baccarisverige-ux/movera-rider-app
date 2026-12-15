@@ -21,6 +21,8 @@ import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/shared/widgets/parkable_map.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../airport/airport_step.dart';
+
 /// G25 step A (supervisor NO-GO 2026-11-12, finding 2): on native a covered
 /// ride-stage map stays mounted (no new platform view on the way back), so
 /// the maps of the screens under the current one are all live at once. The
@@ -148,6 +150,8 @@ void main() {
     );
     expect(pick, findsWidgets);
     await tester.tap(pick.first);
+    // AIRPORT-TERMINAL: Arlanda asks for the terminal first.
+    await pickAirportTerminal(tester);
     // The route sheet closes, both addresses are normalized in parallel, and
     // the production category selector is pushed.
     for (var i = 0; i < 30 && find.byType(SelectRide).evaluate().isEmpty; i++) {
@@ -182,7 +186,7 @@ void main() {
       await pump(const Duration(milliseconds: 100));
     }
     expect(find.byType(SetPickupPage), findsOneWidget);
-    final confirmSearch = find.text('Confirm and search');
+    final confirmSearch = find.byKey(const ValueKey('set-pickup-confirm'));
     expect(confirmSearch, findsOneWidget);
     // P5-R6: Set pickup finishes opening before the rider confirms (a tap
     // while it slides in is the second tap of a double tap and is ignored).

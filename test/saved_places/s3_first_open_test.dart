@@ -14,6 +14,8 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:movera_rider/features/airport/presentation/airport_terminal_page.dart';
+
 /// A phone with a precise location fix.
 class _Geo extends GeolocatorPlatform {
   @override
@@ -98,6 +100,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     await tester.tap(find.byKey(const ValueKey('places-popup-recent-0')));
+    // AIRPORT-TERMINAL: the Recent is Arlanda; its terminal is picked first
+    // (confirmed with one frame, so the categories' first frames are seen).
+    final airport = find.byType(AirportTerminalPage);
+    for (var i = 0; i < 200 && airport.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(airport, findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('airport-confirm')));
     final categories = find.byType(SelectRide, skipOffstage: false);
     for (var i = 0; i < 2000 && categories.evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 4));
