@@ -592,7 +592,10 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     }
     var list = _airports;
     final repo = _airportRepo;
-    if (list.isEmpty && repo != null) {
+    // Read again only for a place that can be an airport (a point to check,
+    // or an airport word): an ordinary tap never waits on the network.
+    final maybe = point != null || namesAnAirport('$title $subtitle');
+    if (list.isEmpty && repo != null && maybe) {
       list = await repo.enabled();
       if (mounted && list.isNotEmpty) setState(() => _airports = list);
     }

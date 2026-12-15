@@ -201,6 +201,12 @@ double metersBetween(GeoPoint a, GeoPoint b) {
 /// enabled airport's radius).
 const _airportWords = ['airport', 'flygplats', 'aeroport', 'aeroporto'];
 
+/// [text] has an airport word ("airport", "flygplats", ...): the only
+/// pointless rows that can be an airport, so a tap on any other place never
+/// waits for the airport list.
+bool namesAnAirport(String text) =>
+    _airportWords.any(foldForSearch(text).contains);
+
 /// Whether a search row is an airport result.
 ///
 /// With a point: it lies inside the airport's radius and its text names an
