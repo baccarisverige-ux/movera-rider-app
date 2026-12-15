@@ -268,6 +268,8 @@ void main() {
     await tester.tap(
       find.byKey(const ValueKey('places-popup-place-home-Home')),
     );
+    // AIRPORT-TERMINAL: Home is Arlanda here; its terminal is picked first.
+    await pickAirportTerminal(tester);
     await _waitFor(tester, find.byType(SelectRide), tries: 200);
     expect(find.byType(SelectRide), findsOneWidget);
     await _settle(tester);

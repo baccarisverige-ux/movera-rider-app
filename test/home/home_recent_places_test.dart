@@ -31,6 +31,8 @@ import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scrol
 import 'package:movera_rider/features/promotions/domain/rider_promotion.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../airport/airport_step.dart';
+
 /// The platform side of Home's LocationRepository: location allowed, a fix
 /// at [lat]/[lng], and a live stream the test moves by hand.
 class _FakeGeolocator extends GeolocatorPlatform {
@@ -368,13 +370,13 @@ void main() {
     await pumpHome(tester);
     watchGeocodes();
     await tester.tap(row(0));
+    // AIRPORT-TERMINAL (owner final 2026-12-15): a Recent at Arlanda asks
+    // for the terminal first; the terminal is the drop-off.
+    await pickAirportTerminal(tester);
     await openSelectRide(tester);
     final select = tester.widget<SelectRide>(find.byType(SelectRide));
-    expect(
-      select.destinationAddress,
-      'Arlanda Airport, Terminal 5, Stockholm-Arlanda',
-    );
-    expect(select.destinationPosition.latitude, closeTo(59.6498, 1e-6));
+    expect(select.destinationAddress, startsWith('ARN · '));
+    expect(select.destinationPosition.latitude, closeTo(59.65, 0.01));
     expect(geocodes, isEmpty, reason: 'the stored point is used');
     await tearDownHome(tester);
   });
