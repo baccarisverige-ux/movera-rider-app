@@ -27,6 +27,8 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:movera_rider/features/airport/application/airport_repository.dart';
+import 'package:movera_rider/features/airport/domain/airport.dart';
 import 'package:movera_rider/shared/widgets/movera_map_markers.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
@@ -154,6 +156,7 @@ class SelectRide extends StatefulWidget {
     this.pickupAlreadyConfirmed = false,
     this.pickupIsFallback = false,
     this.geocoding,
+    this.airports,
     this.nearbyCars,
     this.pickupEta,
     this.activeTrips,
@@ -248,6 +251,9 @@ class SelectRide extends StatefulWidget {
 
   /// Looks the stops up; defaults to the app's geocoder.
   final GeocodingRepository? geocoding;
+
+  /// AIRPORT-TERMINAL: the enabled airports (null = the app's).
+  final AirportRepository? airports;
 
   /// Free cars around the pickup (§13); default `GET /rider/nearby-vehicles`.
   final NearbyCarsSource? nearbyCars;
@@ -448,6 +454,7 @@ class _SelectRideState extends State<SelectRide>
     _pickupPosition = widget.pickupPosition;
     unawaited(_refreshRoadRoute());
     unawaited(_homePosition().then((home) => _homeKnown = home));
+    unawaited(_lookUpPickupAirport());
     _nextMapReadyWatch = Stopwatch()..start();
     _pickupConfirmed = widget.pickupAlreadyConfirmed;
     // Q7: the pickup's zone decides the currency of every price here.
@@ -597,6 +604,14 @@ class _SelectRideState extends State<SelectRide>
   /// Home's point (the "Near Home" spot on Set pickup), once known.
   LatLng? _homeKnown;
 
+  /// The Home lookup's time limits; cancelled when the categories close.
+  final List<Timer> _homeLimits = [];
+
+  /// Fable 2026-12-15: the enabled airport at the pickup (with its points),
+  /// asked when the categories open, so Set pickup opens straight on the
+  /// airport screen with no circle; keyed by the pickup it was asked for.
+  ({LatLng at, AirportPickup? airport})? _pickupAirport;
+
   /// The latest pin re-quote still in flight, so booking can wait for it.
   Future<RideQuote?>? _pinQuote;
 
@@ -617,6 +632,9 @@ class _SelectRideState extends State<SelectRide>
     _zones.removeListener(_onZonesChanged);
     WidgetsBinding.instance.removeObserver(this);
     _glideTicker?.cancel();
+    for (final limit in _homeLimits) {
+      limit.cancel();
+    }
     _nearby.removeListener(_onNearbyCars);
     _nearby.dispose();
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_onAnyPointer);
