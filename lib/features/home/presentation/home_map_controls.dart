@@ -374,21 +374,29 @@ extension _HomeLowStopMap on _HomeState {
   /// bottom-left corner of the PADDED map, so the bottom padding puts it
   /// right on the sheet's top edge at the stop the sheet settled on: the
   /// map's lower edge is at H - lift, the sheet's top at H - stop, so the
-  /// bottom padding is stop - lift. The top padding takes the opposite
-  /// change, so the padded centre (the camera) stays where it was: the map
-  /// never moves, only the logo (owner 2026-12-10, no map jump).
+  /// bottom padding is stop - lift. The camera sits at the padded centre,
+  /// (top padding + box - bottom padding) / 2 from the map's top, so the top
+  /// padding takes the SAME change: the camera stays exactly where it was,
+  /// the map never moves, only the logo does (owner 2026-12-10). At LOW the
+  /// bottom drops by twice [_mapLowExtra], so the map is that much taller at
+  /// the top ([_mapTopRoom], a fixed size: the map view is never resized).
   EdgeInsets _homeMapPadding(double mapHeight) {
-    final top = _mapLowExtra;
+    final top = _mapTopRoom;
     final bottom = _mapPadBottom;
     final stop = _logoStop;
     if (!Home.logoAboveSheet || stop == null || !stop.isFinite) {
       return EdgeInsets.only(top: top, bottom: bottom);
     }
     final wanted = stop - _mapLiftAt(stop, mapHeight);
-    // Never a negative padding: the top can give only what it has.
-    final shift = (wanted - bottom).clamp(-bottom, top);
-    return EdgeInsets.only(top: top - shift, bottom: bottom + shift);
+    // Never a negative padding: both sides move by the same amount.
+    final shift = (wanted - bottom).clamp(-math.min(top, bottom), mapHeight);
+    return EdgeInsets.only(top: top + shift, bottom: bottom + shift);
   }
+
+  /// The map's extra height above the screen top: [_mapLowExtra] (it sits
+  /// that much lower at LOW), and as much again for the logo's padding.
+  double get _mapTopRoom =>
+      Home.logoAboveSheet ? 2 * _mapLowExtra : _mapLowExtra;
 
   /// The camera padding: the stop the sheet last settled on (never during a
   /// drag; owner 2026-12-03, no map jump), at most MIDDLE.

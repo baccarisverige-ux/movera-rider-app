@@ -1081,10 +1081,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                             Positioned(
                               // Taller at the top by how much lower the map
                               // sits at LOW ([_mapLowExtra]).
-                              top: -_mapLowExtra,
+                              top: -_mapTopRoom,
                               left: 0,
                               right: 0,
-                              height: mapHeight + _mapLowExtra,
+                              height: mapHeight + _mapTopRoom,
                               // Owner round 3: the map rises a little (a third of
                               // the way) as the sheet goes up, like the other ride
                               // apps, so the rider's spot stays above the sheet.
@@ -1103,7 +1103,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                           color: const Color(0xFFEEF1E8),
                                           child: Padding(
                                             padding: EdgeInsets.only(
-                                              top: _mapLowExtra,
+                                              top: _mapTopRoom,
                                             ),
                                             child: _locatingSurface(context),
                                           ),
