@@ -516,6 +516,7 @@ class _SetPickupPageState extends State<SetPickupPage>
   /// [pin] is inside the first price's circle: no new price, no lookup.
   bool _insideLock(LatLng pin) =>
       _airport == null &&
+      !_relockOnQuote &&
       _lockFare.quoteId != null &&
       insideSetPickupCircle(_lockCenter, _lockFare.lockMeters, pin);
 
@@ -1284,8 +1285,8 @@ class _SetPickupPageState extends State<SetPickupPage>
       },
       onCameraIdle: _onCameraIdle,
       // PICKUP-CIRCLE-300: the circle inside which the first price is kept;
-      // none at an airport (Bug 3: the rider picks the terminal there).
-      circles: _airport != null
+      // none at an airport (Bug 3), nor until the price after it is known.
+      circles: _airport != null || _relockOnQuote
           ? const <Circle>{}
           : setPickupCircles(_lockCenter, _lockFare.lockMeters),
     );
