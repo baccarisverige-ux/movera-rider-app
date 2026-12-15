@@ -431,8 +431,10 @@ class CategoriesSplitTransition<T> extends PageRouteBuilder<T> {
             animation: animation,
             curve: Curves.easeOutCubic,
             reverseCurve: Curves.easeInCubic,
-            builder: (curved) =>
-                CategoriesSplit(animation: curved, child: child),
+            builder: (curved) => _FadeOnReverse(
+              animation: curved,
+              child: CategoriesSplit(animation: curved, child: child),
+            ),
           );
         },
       );
@@ -517,4 +519,31 @@ class CategoriesSplit extends InheritedWidget {
 
   @override
   bool updateShouldNotify(CategoriesSplit old) => old.animation != animation;
+}
+
+/// Matrix 2026-12-15 (owner: "one WRONG screen appearing first"): on Back
+/// the categories' backdrop (map, background) stayed opaque while header
+/// and sheet slid away, an empty screen for a moment. On the way back only,
+/// the page fades with the split, so the screen under it shows through.
+class _FadeOnReverse extends StatelessWidget {
+  const _FadeOnReverse({required this.animation, required this.child});
+
+  final Animation<double> animation;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: animation,
+    child: child,
+    // Always the same Opacity (only its value changes): the page below it
+    // keeps its state.
+    builder: (context, child) => Opacity(
+      opacity:
+          animation.status == AnimationStatus.reverse ||
+              animation.status == AnimationStatus.dismissed
+          ? animation.value.clamp(0.0, 1.0)
+          : 1.0,
+      child: child,
+    ),
+  );
 }

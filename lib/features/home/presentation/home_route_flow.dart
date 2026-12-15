@@ -609,6 +609,7 @@ extension _HomeRouteFlow on _HomeState {
       );
     }
     DateTime? scheduledAt;
+    Route<dynamic>? scheduleRoute;
     if (scheduled) {
       if (!mounted) return null;
       // Q9: times are the pickup zone's local time, in the time zone its
@@ -640,16 +641,18 @@ extension _HomeRouteFlow on _HomeState {
       if (kept != null && schedule.isLegalPickup(kept)) {
         scheduledAt = kept;
       } else {
-        scheduledAt = await ScheduleDateTimeSelector.choose(
+        // Matrix 2026-12-15: the time screen stays until the categories
+        // cover it (no Plan your ride flashing in between); Home removes it.
+        // Review round 3: no client trip-time guess before a quote.
+        final picked = await ScheduleDateTimeSelector.chooseKeepingOpen(
           context,
           initial: kept,
           timeZone: window.timeZone,
           horizonDays: window.horizonDays,
           freeChangeBeforeMin: window.freeChangeBeforeMin,
-          // Review round 3: no client trip-time guess before a quote; the
-          // picker shows no arrival time until the server's.
-          tripMinutes: null,
         );
+        scheduledAt = picked?.at;
+        scheduleRoute = picked?.route;
       }
       // Backing out of the time picker returns to Where to.
       if (scheduledAt == null || !mounted) return null;
@@ -662,6 +665,7 @@ extension _HomeRouteFlow on _HomeState {
       'destination': destination,
       'destinationLat': destinationPoint.latitude,
       'destinationLng': destinationPoint.longitude,
+      'scheduleRoute': ?scheduleRoute,
       'stops': selection.stops,
       // rider-r5-36: the points the rider picked, so no stop is located
       // again from its label.
@@ -701,7 +705,20 @@ extension _HomeRouteFlow on _HomeState {
     // unseen when the flow ends another way.
     final ready = Completer<Map<String, dynamic>?>();
     PageRoute<Map<String, dynamic>>? pickerRoute;
+    Route<dynamic>? timeRoute;
+    void dropTimeScreen() {
+      final r = timeRoute;
+      timeRoute = null;
+      if (r == null || !r.isActive || !mounted) return;
+      if (r.isCurrent) {
+        Navigator.of(context).pop();
+      } else {
+        Navigator.of(context).removeRoute(r);
+      }
+    }
+
     void closePicker() {
+      dropTimeScreen();
       final open = pickerRoute;
       pickerRoute = null;
       if (open == null || !open.isActive || !mounted) return;
@@ -793,6 +810,7 @@ extension _HomeRouteFlow on _HomeState {
       final old = replacing;
       if (old != null && old.isActive) Navigator.of(context).removeRoute(old);
       draft = await ready.future;
+      timeRoute = draft?['scheduleRoute'] as Route<dynamic>?;
     } finally {
       if (ownsCapture) routeCapture.stop();
     }
@@ -923,8 +941,10 @@ extension _HomeRouteFlow on _HomeState {
         scheduledAt: scheduledAt,
         scheduled: scheduled,
         initialRideId: initialRideId,
-        // Plan your ride stays under the categories (Back shows it).
+        // Plan your ride stays under the categories (Back shows it); the
+        // time screen leaves once they cover it.
         under: pickerRoute,
+        coveredBy: dropTimeScreen,
       );
     }
     closePicker();
@@ -946,6 +966,7 @@ extension _HomeRouteFlow on _HomeState {
     String? preferredCategoryId,
     String? offerSaveAddress,
     ModalRoute<Object?>? under,
+    VoidCallback? coveredBy,
   }) async {
     // Owner round 1: what tells a plain Back on the categories screen from
     // a booking or a schedule, which leave it another way.
@@ -1023,8 +1044,10 @@ extension _HomeRouteFlow on _HomeState {
         settings: const RouteSettings(name: AppRoutes.selectRide),
         // Back reopens the address screen after the reverse played out.
         waitForClose: true,
+        onShown: coveredBy,
       );
     });
+    coveredBy?.call();
     if (under != null) rideStatus.removeListener(onRide);
     // Plan your ride under the categories is on top again after a Back.
     final pickerUnder = under != null && under.isActive;

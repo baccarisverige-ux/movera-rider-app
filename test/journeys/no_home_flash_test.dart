@@ -16,6 +16,7 @@ import 'package:movera_rider/features/finding_driver/application/finding_driver_
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
+import 'package:movera_rider/features/scheduled_rides/presentation/select_date_time.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -125,6 +126,75 @@ void main() {
           .text,
       contains('Odenplan'),
     );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 10));
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('Later: from Continue on the time screen to the categories, '
+      'Plan your ride never flashes in between', (tester) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    await tester.pumpWidget(
+      ScreenUtilInit(
+        designSize: const Size(390, 844),
+        builder: (_, __) =>
+            MaterialApp(navigatorKey: moveraNavigatorKey, home: const Home()),
+      ),
+    );
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.tap(find.text('Later'));
+    for (
+      var i = 0;
+      i < 40 && find.byType(TextField).evaluate().length < 2;
+      i++
+    ) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.enterText(find.byType(TextField).at(0), 'Stockholm Central');
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).at(1), 'Odenplan');
+    await tester.pump();
+    final row = find.descendant(
+      of: find.byKey(const ValueKey('route-picker-row-0')),
+      matching: find.textContaining('Odenplan', findRichText: true),
+    );
+    for (var i = 0; i < 60 && row.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.tap(row.first);
+    final time = find.byType(ScheduleDateTimeSelector, skipOffstage: false);
+    for (var i = 0; i < 60 && time.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(time, findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Continue'));
+    final categories = find.byType(SelectRide, skipOffstage: false);
+    var flashes = 0;
+    for (var i = 0; i < 400 && categories.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      if (categories.evaluate().isNotEmpty) break;
+      final shown = time.evaluate();
+      final leaving =
+          shown.isNotEmpty &&
+          ModalRoute.of(shown.first)?.animation?.status ==
+              AnimationStatus.reverse;
+      if (shown.isEmpty || leaving) flashes++;
+    }
+    expect(categories, findsOneWidget);
+    expect(flashes, 0, reason: 'frames without the time screen or categories');
+    // The categories open; the time screen leaves from under them.
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(time, findsNothing);
+    expect(categories, findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 10));
     debugDefaultTargetPlatformOverride = null;
