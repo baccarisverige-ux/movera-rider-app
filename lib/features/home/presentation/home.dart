@@ -147,6 +147,11 @@ class Home extends StatefulWidget {
   /// the stop). Off: the camera re-pads after a settle, as before (Rule 21).
   static bool mapFollowsLow = true;
 
+  /// Owner decision 2026-12-08: the Google logo sits just above the sheet
+  /// (the lower edge of the visible map) at every stop, never mid-map. Off:
+  /// the padding as before (Rule 21).
+  static bool logoAboveSheet = true;
+
   /// Tests only: sees (and may replace) each down-stop content measure.
   @visibleForTesting
   static double Function(double contentPx)? debugDownMeasure;
@@ -876,6 +881,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   double? _lowContentPx;
   double? _mapPadStop;
 
+  /// The stop the sheet last settled on (any height): the Google logo's.
+  double? _logoStop;
+
   /// Home has made its one move to LOW on opening ([Home.opensAtLow]).
   bool _openedAtLow = false;
   late bool _hiddenUntilLow = Home.opensAtLow && Home.hideUntilLow;
@@ -1109,10 +1117,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                           key: const ValueKey('home-map-layer'),
                                           location: _locationCtl,
                                           parked: _mapParked,
-                                          padding: EdgeInsets.only(
-                                            top: _mapLowExtra,
-                                            bottom: _mapPadBottom,
-                                          ),
+                                          padding: _homeMapPadding(mapHeight),
                                           initialPosition: _startCamera!,
                                           birthCamera: () {
                                             final camera = _mapBirthCamera;

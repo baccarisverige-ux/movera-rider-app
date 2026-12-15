@@ -270,6 +270,11 @@ extension _HomeMapControls on _HomeState {
     if (!_homeSheetController.hasClient) return 0;
     final offset = _homeSheetController.metrics?.offset;
     if (offset == null || !offset.isFinite) return 0;
+    return _mapLiftAt(offset, mapHeight);
+  }
+
+  /// [_mapLift] with the sheet at [offset].
+  double _mapLiftAt(double offset, double mapHeight) {
     final rise = offset - _sheetMinPixels;
     if (Home.mapFollowsLow) {
       // Owner 2026-12-10: between LOW and MIDDLE the map follows the sheet
@@ -390,6 +395,26 @@ extension _HomeLowStopMap on _HomeState {
     animation: _homeSheetController,
     builder: (_, __) => build(_liveLowerPixels),
   );
+
+  /// Owner decision 2026-12-08: the Google Maps SDK draws its logo in the
+  /// bottom-left corner of the PADDED map, so the bottom padding puts it
+  /// right on the sheet's top edge at the stop the sheet settled on: the
+  /// map's lower edge is at H - lift, the sheet's top at H - stop, so the
+  /// bottom padding is stop - lift. The top padding takes the opposite
+  /// change, so the padded centre (the camera) stays where it was: the map
+  /// never moves, only the logo (owner 2026-12-10, no map jump).
+  EdgeInsets _homeMapPadding(double mapHeight) {
+    final top = _mapLowExtra;
+    final bottom = _mapPadBottom;
+    final stop = _logoStop;
+    if (!Home.logoAboveSheet || stop == null || !stop.isFinite) {
+      return EdgeInsets.only(top: top, bottom: bottom);
+    }
+    final wanted = stop - _mapLiftAt(stop, mapHeight);
+    // Never a negative padding: the top can give only what it has.
+    final shift = (wanted - bottom).clamp(-bottom, top);
+    return EdgeInsets.only(top: top - shift, bottom: bottom + shift);
+  }
 
   /// The camera padding: the stop the sheet last settled on (never during a
   /// drag; owner 2026-12-03, no map jump), at most MIDDLE.
