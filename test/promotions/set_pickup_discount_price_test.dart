@@ -43,6 +43,10 @@ Future<void> _shotWithFareBox(WidgetTester tester, String name) async {
 }
 
 void main() {
+  // The sheet as it was before Option A (owner 2026-12-12), kept behind
+  // the flag (Rule 21); Option A: test/pickup/confirm_sheet_a_test.dart.
+  setUp(() => SetPickupPage.optionA = false);
+  tearDown(() => SetPickupPage.optionA = true);
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/observability/restart_watch.dart';
 import 'package:movera_rider/core/utils/stale_guard.dart';
@@ -14,7 +15,22 @@ class RideSession {
   RideSession({this.rideId});
 
   String? rideId;
-  RideStatus status = RideStatus.idle;
+
+  RideStatus _status = RideStatus.idle;
+
+  /// The ride's status; every change is also told to [statusListenable].
+  RideStatus get status => _status;
+  set status(RideStatus value) {
+    _status = value;
+    statusListenable.value = value;
+  }
+
+  /// Matrix 2026-12-15: Plan your ride, kept under the categories for Back,
+  /// leaves once a ride is booked from them (Home's route flow follows the
+  /// status while they are open).
+  final ValueNotifier<RideStatus> statusListenable = ValueNotifier(
+    RideStatus.idle,
+  );
   TripStatus tripStatus = TripStatus.draft;
   PaymentStatus paymentStatus = PaymentStatus.notStarted;
   RatingStatus ratingStatus = RatingStatus.notRequested;

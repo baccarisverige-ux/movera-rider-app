@@ -25,6 +25,7 @@ import 'package:movera_rider/features/ride_complete/presentation/give_review.dar
 import 'package:movera_rider/features/scheduled_rides/presentation/schedule_ride.dart';
 import 'package:movera_rider/features/support/application/support_contact.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
+import 'package:movera_rider/features/airport/application/airport_repository.dart';
 
 // Owner 2026-12-04 (Fable E): with the done key on every field, each
 // field's submit is unchanged: a focus chain moves on without the keyboard
@@ -228,6 +229,9 @@ void main() {
             homeAddress: null,
             workAddress: null,
             recent: const ['Stockholm Arlanda Airport, 190 45 Stockholm'],
+            // Not an airport test: no airport list (the app's own would call
+            // the real server from the test).
+            airports: AirportRepository(get: (_) async => {'items': []}),
             onPickOnMap: ({required pickup, required address}) async => null,
             onFinish: (selection) async {
               finished = selection;

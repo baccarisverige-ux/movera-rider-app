@@ -210,7 +210,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('Confirm and search'));
+    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
   }
 
   testWidgets('problem 3: after Confirm and search, Choose your ride is not '

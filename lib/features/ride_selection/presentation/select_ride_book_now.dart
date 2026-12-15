@@ -112,7 +112,11 @@ extension _SelectRideBookNow on _SelectRideState {
     }
 
     // Book the price Set pickup showed, not the one from before it.
-    var bookable = await _quoteAfterPickup(selected);
+    // PICKUP-CIRCLE-300 (owner 2026-12-14): a pin inside the shown quote's
+    // circle books that same quote at the pin (no new price, no call).
+    var bookable = spot.keptQuote
+        ? _keptQuoteAt(selected, spot) ?? await _quoteAfterPickup(selected)
+        : await _quoteAfterPickup(selected);
     if (!mounted) return;
     var shown = spot.fareTotalKr;
     // v0.18.174: the rider said yes to a higher price in the popup.
@@ -229,6 +233,19 @@ extension _SelectRideBookNow on _SelectRideState {
           setState(() {});
           unawaited(_loadQuotes());
           return;
+        }
+        // PICKUP-CIRCLE-300 (contract.json#pickupLock.circle.booking): the
+        // server did not take the shown quote at the moved pin (another
+        // price area, or beyond its circle): price the pin and book again,
+        // so a rise is asked before anything is booked.
+        if (spot.keptQuote && isPickupCircleRefused(error) && mounted) {
+          AppLog.info('booking.pickup_circle_refused');
+          return _bookConfirmedPickup(
+            selected,
+            spot.withoutKeptQuote(),
+            chosenPayment,
+            hold,
+          );
         }
         // Refused or unsure: back on Choose your ride, as before.
         await hold?.close();

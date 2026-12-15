@@ -18,6 +18,8 @@ void main() {
   /// loanwords). Everything else must be translated.
   const sameAsEnglish = <String, Set<String>>{
     'fr': {
+      // AIRPORT-TERMINAL v0.18.224: "Terminal" is the same word.
+      'airportTerminalTab',
       // v0.18.192: "OK" and "Score {score}" are the same in French.
       'payInCarInfoOk',
       // Owner 2026-12-03: the game's brand name is "Movera Race" everywhere.
@@ -52,6 +54,8 @@ void main() {
       'gamePuzzleTitle',
     },
     'sv': {
+      // AIRPORT-TERMINAL v0.18.224: "Terminal" is the same word.
+      'airportTerminalTab',
       // Owner 2026-12-03: the game's brand name is "Movera Race" everywhere.
       'raceName',
       // v0.18.192: "OK" is the same in Swedish.
