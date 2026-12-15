@@ -113,7 +113,15 @@ class RoutePickerPage extends StatefulWidget {
     required this.onFinish,
     this.airports,
     this.destinationSearch,
+    this.onReady,
   });
+
+  /// Matrix 2026-12-15 (owner: "one WRONG screen appearing first"): when
+  /// set, a finished route is handed here and this screen stays, busy,
+  /// until the next screen covers it (the caller removes it then); Home
+  /// never shows between Plan your ride and the categories. Null: pop
+  /// with the route, as before.
+  final ValueChanged<Map<String, dynamic>>? onReady;
 
   /// The address suggestions; null = the app's
   /// ([AppScope.destinationSearch]). Tests pass Google-like suggestions.
@@ -727,6 +735,8 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
       if (mounted && draft == null) setState(() => _finishing = false);
     }
     if (!mounted || draft == null) return;
+    final ready = widget.onReady;
+    if (ready != null) return ready(draft);
     Navigator.of(context).pop(draft);
   }
 
