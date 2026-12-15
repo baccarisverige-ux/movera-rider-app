@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:movera_rider/features/airport/domain/airport.dart';
 import 'dart:convert';
 
 import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
@@ -43,6 +44,25 @@ class ApiQuoteRepository implements QuoteRepository {
   /// The route [quoteId] was priced for, when this app asked for it.
   static QuotedRoute? routeOf(String? quoteId) =>
       quoteId == null ? null : _routes[quoteId];
+
+  /// PICKUP-CIRCLE-300 (contract.json#pickupLock.circle.booking): the pin
+  /// rests inside [quoteId]'s circle, so the trip books that quote with the
+  /// pin as its pickup (the server checks the circle and the price area).
+  static void movePickupWithinCircle(
+    String quoteId,
+    double lat,
+    double lng,
+    String? address,
+  ) {
+    final route = _routes[quoteId];
+    if (route == null) return;
+    _routes[quoteId] = QuotedRoute(
+      pickup: contractPlace(lat, lng, address),
+      dropoff: route.dropoff,
+      stops: route.stops,
+      expiresAt: route.expiresAt,
+    );
+  }
 
   /// [quoteId] went into a trip; it is never offered again.
   static void markBooked(String quoteId) {
@@ -273,6 +293,7 @@ class ApiQuoteRepository implements QuoteRepository {
           // route-eta-2026-12-01: the server's pickup time travels too.
           pickupEtaSeconds: found.pickupEtaSeconds,
           availability: found.availability,
+          pickupLockMeters: found.pickupLockMeters,
           serverHeld: true,
         );
       }
@@ -489,6 +510,11 @@ class ApiQuoteRepository implements QuoteRepository {
       },
       // v0.18.200 (contract.json#busyCategory): busy = no free driver now.
       availability: QuoteAvailability.fromWire(map['availability']),
+      // PICKUP-CIRCLE-300 (contract.json#pickupLock.circle.quoteField).
+      pickupLockMeters: switch (map['pickupLockMeters']) {
+        final num m when m.isFinite && m > 0 && m <= 1000 => m.round(),
+        _ => 0,
+      },
       // v0.18.167 (contract.json#googleRouteLine): the Google line only.
       routePolyline: switch ((map['routeSource'], map['routePolyline'])) {
         ('google', final String line) when line.isNotEmpty => line,
@@ -509,6 +535,10 @@ class ApiQuoteRepository implements QuoteRepository {
         'address': label.length > 512 ? label.substring(0, 512) : label,
       'lat': lat,
       'lng': lng,
+      // AIRPORT-TERMINAL (contract v0.18.224): a place at exactly a picked
+      // airport point names it; the server checks it and writes the label.
+      if (AirportPlaceMemory.pointIdAt(lat, lng) case final id?)
+        'airportPointId': id,
     };
   }
 

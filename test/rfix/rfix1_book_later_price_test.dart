@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
@@ -120,6 +121,11 @@ class _Server {
 /// the price of a ride now (176 kr) for a ride booked for later, which the
 /// server books at 204 kr; the rider saw 204 kr only after booking.
 void main() {
+  // These read the price off Set pickup: Option A shows none since owner
+  // 2026-12-12, so the shown price is checked on the sheet that shows it,
+  // kept behind the flag (Rule 21); quoting and booking are shared.
+  setUp(() => SetPickupPage.optionA = false);
+  tearDown(() => SetPickupPage.optionA = true);
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));

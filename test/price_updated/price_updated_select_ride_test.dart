@@ -20,6 +20,7 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/widgets/price_updated_dialog.dart';
+import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/features/booking/application/booking_controller.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
@@ -38,6 +39,7 @@ import 'package:movera_rider/features/ride_selection/presentation/select_ride.da
 import 'package:movera_rider/features/scheduled_rides/application/stockholm_schedule.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
+import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'shots.dart';
@@ -740,6 +742,112 @@ void main() {
     await settle(tester, 60);
     expect(app.booking.agreedQuoteIds.single, isNotNull);
     expect(app.booking.pricesAccepted.single, isTrue);
+    await close(tester);
+  });
+
+  // ---------------------------------------------------------------- case 5
+  // 793-PRICE (review 2026-12-13): the rider moves the pin on Set pickup
+  // and the sheet prices the new pickup. The "agreed" price is the last one
+  // DISPLAYED: Choose your ride's, or the one on Confirm once it shows a
+  // new price. A rise is shown once (Confirm, or the popup at booking);
+  // never both, and never neither.
+  Future<_App> case5(
+    WidgetTester tester,
+    _Server server, {
+    required int atPin,
+    Duration pinQuoteLife = const Duration(minutes: 5),
+  }) async {
+    final app = await _pumpSelect(tester, server);
+    await tester.tap(find.text(L10n.current.ctaSelect('Movera')));
+    await settle(tester, 30);
+    server
+      ..price = atPin
+      ..ttl = pinQuoteLife;
+    final map = tester.widget<CustomGoogleMap>(
+      find.byKey(const ValueKey('set-pickup-map')),
+    );
+    map.onCameraMoveStarted!();
+    map.onCameraMove!(
+      CameraPosition(
+        target: LatLng(_pickup.latitude + 0.004, _pickup.longitude),
+        zoom: 16,
+      ),
+    );
+    map.onCameraIdle!();
+    await settle(tester, 30);
+    return app;
+  }
+
+  final confirmPrice = find.byKey(const ValueKey('set-pickup-confirm-price'));
+
+  testWidgets('case5 pin move: a rise is shown on Confirm, then booked at '
+      'that price with no popup', (tester) async {
+    final server = _Server();
+    final app = await case5(tester, server, atPin: rise);
+    expect(confirmPrice, findsOneWidget);
+    expect(tester.widget<Text>(confirmPrice).data, ' · ${eur(rise)}');
+    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
+    await settle(tester, 60);
+    expect(find.byType(PriceUpdatedDialog), findsNothing);
+    expect(app.booking.submits, 1);
+    expect(app.booking.quoteTotalMinor, rise);
+    expect(app.booking.agreedQuoteIds.single, isNotNull);
+    expect(app.booking.pricesAccepted.single, isFalse);
+    await close(tester);
+  });
+
+  testWidgets('case5 pin move: a rise shown on Confirm, then a further rise '
+      'at booking opens the popup from the SHOWN price', (tester) async {
+    final server = _Server();
+    final app = await case5(
+      tester,
+      server,
+      atPin: rise,
+      pinQuoteLife: const Duration(seconds: 13),
+    );
+    expect(tester.widget<Text>(confirmPrice).data, ' · ${eur(rise)}');
+    // The pin's quote (shown on Confirm) runs out; the booking prices again
+    // (select_ride_book_now.dart) and finds a higher price.
+    server
+      ..ttl = const Duration(minutes: 5)
+      ..price = 8200;
+    await wait(tester, 14);
+    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
+    await settle(tester, 60);
+    expectPopup(rise, 8200);
+    expect(app.booking.submits, 0);
+    await tester.tap(_accept);
+    await settle(tester, 60);
+    expect(app.booking.submits, 1);
+    expect(app.booking.quoteTotalMinor, 8200);
+    expect(app.booking.pricesAccepted.single, isTrue);
+    await close(tester);
+  });
+
+  testWidgets('case5 pin move: the same price shows on Confirm for 4 s only '
+      '(owner 2026-12-14) and books with no popup', (tester) async {
+    final server = _Server();
+    final app = await case5(tester, server, atPin: first);
+    await tester.pump(SetPickupPage.priceFlash);
+    expect(confirmPrice, findsNothing);
+    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
+    await settle(tester, 60);
+    expect(find.byType(PriceUpdatedDialog), findsNothing);
+    expect(app.booking.submits, 1);
+    expect(app.booking.quoteTotalMinor, first);
+    await close(tester);
+  });
+
+  testWidgets('case5 pin move: a drop is shown on Confirm and books silently '
+      'at the lower price', (tester) async {
+    final server = _Server();
+    final app = await case5(tester, server, atPin: drop);
+    expect(tester.widget<Text>(confirmPrice).data, ' · ${eur(drop)}');
+    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
+    await settle(tester, 60);
+    expect(find.byType(PriceUpdatedDialog), findsNothing);
+    expect(app.booking.submits, 1);
+    expect(app.booking.quoteTotalMinor, drop);
     await close(tester);
   });
 }

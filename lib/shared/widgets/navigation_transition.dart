@@ -431,8 +431,10 @@ class CategoriesSplitTransition<T> extends PageRouteBuilder<T> {
             animation: animation,
             curve: Curves.easeOutCubic,
             reverseCurve: Curves.easeInCubic,
-            builder: (curved) =>
-                CategoriesSplit(animation: curved, child: child),
+            builder: (curved) => _FadeOnReverse(
+              animation: curved,
+              child: CategoriesSplit(animation: curved, child: child),
+            ),
           );
         },
       );
@@ -471,9 +473,24 @@ Future<T?> pushCategories<T>(
   Widget page, {
   RouteSettings? settings,
   bool waitForClose = false,
+  VoidCallback? onShown,
+  ValueChanged<Route<T>>? onRoute,
 }) async {
   final route = CategoriesSplitTransition<T>(page, settings: settings);
-  final result = await Navigator.of(context).push<T>(route);
+  onRoute?.call(route);
+  final pushed = Navigator.of(context).push<T>(route);
+  // Matrix 2026-12-15: told once the categories fully cover the screen
+  // (the caller then removes the screen under them, unseen).
+  if (onShown != null) {
+    void shown(AnimationStatus status) {
+      if (status != AnimationStatus.completed) return;
+      route.animation?.removeStatusListener(shown);
+      onShown();
+    }
+
+    route.animation?.addStatusListener(shown);
+  }
+  final result = await pushed;
   if (waitForClose) await route.completed;
   return result;
 }
@@ -504,4 +521,31 @@ class CategoriesSplit extends InheritedWidget {
 
   @override
   bool updateShouldNotify(CategoriesSplit old) => old.animation != animation;
+}
+
+/// Matrix 2026-12-15 (owner: "one WRONG screen appearing first"): on Back
+/// the categories' backdrop (map, background) stayed opaque while header
+/// and sheet slid away, an empty screen for a moment. On the way back only,
+/// the page fades with the split, so the screen under it shows through.
+class _FadeOnReverse extends StatelessWidget {
+  const _FadeOnReverse({required this.animation, required this.child});
+
+  final Animation<double> animation;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: animation,
+    child: child,
+    // Always the same Opacity (only its value changes): the page below it
+    // keeps its state.
+    builder: (context, child) => Opacity(
+      opacity:
+          animation.status == AnimationStatus.reverse ||
+              animation.status == AnimationStatus.dismissed
+          ? animation.value.clamp(0.0, 1.0)
+          : 1.0,
+      child: child,
+    ),
+  );
 }

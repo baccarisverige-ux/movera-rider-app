@@ -21,6 +21,8 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/scheduled_rides/application/stockholm_schedule.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../airport/airport_step.dart';
+
 /// Storage that can be told to fail its next writes.
 class _FlakyStorage extends MemoryReservationStorage {
   Object? failWith;
@@ -320,6 +322,8 @@ void main() {
       await tester.tap(cta);
       await tester.pump();
       await waitFor(find.byType(SetPickupPage));
+      // The return pickup is at Arlanda: its terminal is picked first.
+      await pickAirportTerminal(tester);
       // P5-R6: Set pickup finishes opening before the rider confirms (a tap
       // while it slides in is the second tap of a double tap and is ignored).
       await tester.pump(const Duration(milliseconds: 300));

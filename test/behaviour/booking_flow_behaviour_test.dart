@@ -18,6 +18,8 @@ import 'package:movera_rider/features/scheduled_rides/presentation/schedule_ride
 import 'package:movera_rider/features/scheduled_rides/presentation/select_date_time.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../airport/airport_step.dart';
+
 /// B16 (2026-11-04): Book now and Book for later, driven through the real
 /// Home on the in-process demo transport. These replace source-reading
 /// guards about which screens each mode may open (archived in
@@ -74,6 +76,8 @@ Future<void> _route(WidgetTester tester, {Finder? never}) async {
   );
   await _waitFor(tester, pick, never: never);
   await tester.tap(pick.first);
+  // AIRPORT-TERMINAL: Arlanda asks for the terminal first.
+  await pickAirportTerminal(tester);
 }
 
 Future<void> _end(WidgetTester tester) async {
@@ -119,11 +123,11 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(SetPickupPage), findsOneWidget);
-    expect(find.text('Confirm and search'), findsOneWidget);
+    expect(find.byKey(const ValueKey('set-pickup-confirm')), findsOneWidget);
     expect(find.byType(FindingDrivers), findsNothing);
     expect(AppScope.instance.ride.status, RideStatus.idle);
 
-    await tester.tap(find.text('Confirm and search'));
+    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
     await _waitFor(tester, find.byType(FindingDrivers));
     expect(find.byType(FindingDrivers), findsOneWidget);
     expect(AppScope.instance.ride.status, RideStatus.findingDriver);

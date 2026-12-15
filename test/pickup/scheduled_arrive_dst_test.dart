@@ -16,6 +16,11 @@ class _Geocoder extends AppGeocoding {
 /// rider-r5-9: a scheduled ride's arrival is the trip's real time after
 /// the pickup in its zone, so it holds across a clock change.
 void main() {
+  // The arrival time is read off the sheet: Option A shows no times since
+  // owner 2026-12-12, so it is checked on the sheet that shows them, kept
+  // behind the flag (Rule 21); the clock maths is shared.
+  setUp(() => SetPickupPage.optionA = false);
+  tearDown(() => SetPickupPage.optionA = true);
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 

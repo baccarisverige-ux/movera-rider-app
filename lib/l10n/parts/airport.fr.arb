@@ -1,0 +1,14 @@
+{
+  "airportSubtitle": "{city} · choisissez votre terminal ou compagnie",
+  "airportTerminalTab": "Terminal",
+  "airportAirlineTab": "Compagnie",
+  "airportConfirm": "Confirmer",
+  "airportSearchAirlines": "Rechercher une compagnie",
+  "airportPopular": "Populaires",
+  "airportChooseTerminal": "Choisissez votre terminal",
+  "airportCancel": "Annuler",
+  "airportTag": "Aéroport",
+  "airportTerminals": "Terminaux {list}",
+  "airportBack": "Retour",
+  "airportNoAirline": "Aucune compagnie trouvée"
+}
