@@ -23,6 +23,7 @@ import 'package:movera_rider/features/ride_complete/data/last_completed_ride.dar
 import 'package:movera_rider/features/ride_complete/data/ride_feedback_repository.dart';
 import 'package:movera_rider/features/ride_complete/presentation/ride_completed.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 
 import '../airport/airport_step.dart';
 
@@ -30,6 +31,12 @@ import '../airport/airport_step.dart';
 /// through real taps and the named Rider route contract. It intentionally does
 /// not recreate RideCompleted logic in a test stand-in.
 void main() {
+  // HOME-RECENT: the journey runs with the Recent flag off (today's Home)
+  // and on (the Home riders will see: the finished trip's destination is
+  // then the newest Recent row, while "Where to?" stays empty).
+  final recentWas = HomeRecentPlaces.enabled;
+  setUp(() => HomeRecentPlaces.enabled = false);
+  tearDown(() => HomeRecentPlaces.enabled = recentWas);
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() {
@@ -48,265 +55,308 @@ void main() {
     LastCompletedRide.clear();
   });
 
-  testWidgets(
-    'Phase 85 continuous Home -> destination -> quote -> Book -> Finding -> assigned -> Waiting -> trip -> Complete -> rating/tip -> Home',
-    (tester) async {
-      tester.view.physicalSize = const Size(430, 932);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+  for (final recentOn in [false, true]) {
+    testWidgets(
+      'Phase 85 continuous Home -> destination -> quote -> Book -> Finding -> assigned -> Waiting -> trip -> Complete -> rating/tip -> Home'
+      '${recentOn ? ' (Recent on)' : ''}',
+      (tester) async {
+        HomeRecentPlaces.enabled = recentOn;
+        tester.view.physicalSize = const Size(430, 932);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
 
-      // flutter_test defaults defaultTargetPlatform to android, which makes
-      // SecureTokenStore route the geocode/booking calls this journey makes
-      // through the live flutter_secure_storage platform channel. With no
-      // native host to answer it, that channel call never completes, hanging
-      // every authenticated request made from inside the pumped widget tree.
-      // Force a desktop platform so SecureTokenStore falls back to its
-      // in-memory store, matching how the app actually behaves on web/Linux.
-      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        // flutter_test defaults defaultTargetPlatform to android, which makes
+        // SecureTokenStore route the geocode/booking calls this journey makes
+        // through the live flutter_secure_storage platform channel. With no
+        // native host to answer it, that channel call never completes, hanging
+        // every authenticated request made from inside the pumped widget tree.
+        // Force a desktop platform so SecureTokenStore falls back to its
+        // in-memory store, matching how the app actually behaves on web/Linux.
+        debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
 
-      FindingDriverController.active = null;
-      AppScope.instance.ride
-        ..rideId = null
-        ..status = RideStatus.idle
-        ..suppressRestore = false
-        ..authoritativeVersion = null
-        ..authoritativeUpdatedAt = null;
+        FindingDriverController.active = null;
+        AppScope.instance.ride
+          ..rideId = null
+          ..status = RideStatus.idle
+          ..suppressRestore = false
+          ..authoritativeVersion = null
+          ..authoritativeUpdatedAt = null;
 
-      final realtime = AppScope.instance.rideRealtime;
-      expect(realtime, isA<MockRideRealtime>());
+        final realtime = AppScope.instance.rideRealtime;
+        expect(realtime, isA<MockRideRealtime>());
 
-      await tester.pumpWidget(
-        ScreenUtilInit(
-          designSize: const Size(390, 844),
-          minTextAdapt: true,
-          splitScreenMode: true,
-          builder: (_, __) =>
-              MaterialApp(navigatorKey: moveraNavigatorKey, home: const Home()),
-        ),
-      );
-      // Real frames, so Home can settle (the promotion ticket may seat the
-      // sheet a few frames after launch).
-      for (var i = 0; i < 8; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+        await tester.pumpWidget(
+          ScreenUtilInit(
+            designSize: const Size(390, 844),
+            minTextAdapt: true,
+            splitScreenMode: true,
+            builder: (_, __) => MaterialApp(
+              navigatorKey: moveraNavigatorKey,
+              home: const Home(),
+            ),
+          ),
+        );
+        // Real frames, so Home can settle (the promotion ticket may seat the
+        // sheet a few frames after launch).
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
 
-      expect(find.byType(Home), findsOneWidget);
-      expect(find.text('Where to?'), findsOneWidget);
+        expect(find.byType(Home), findsOneWidget);
+        expect(find.text('Where to?'), findsOneWidget);
 
-      await tester.tap(find.text('Where to?'));
-      for (
-        var i = 0;
-        i < 40 && find.byType(TextField).evaluate().length < 2;
-        i++
-      ) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+        await tester.tap(find.text('Where to?'));
+        for (
+          var i = 0;
+          i < 40 && find.byType(TextField).evaluate().length < 2;
+          i++
+        ) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
 
-      final routeFields = find.byType(TextField);
-      expect(routeFields, findsAtLeastNWidgets(2));
+        final routeFields = find.byType(TextField);
+        expect(routeFields, findsAtLeastNWidgets(2));
 
-      // The sheet fields exist before the smooth-sheet route has fully reached
-      // its resting position. Wait past the production 380 ms open motion so
-      // the test taps the same settled geometry a Rider sees.
-      await tester.pump(const Duration(milliseconds: 450));
+        // The sheet fields exist before the smooth-sheet route has fully reached
+        // its resting position. Wait past the production 380 ms open motion so
+        // the test taps the same settled geometry a Rider sees.
+        await tester.pump(const Duration(milliseconds: 450));
 
-      await tester.enterText(routeFields.at(0), 'Stockholm Central');
-      await tester.pump();
-      await tester.enterText(routeFields.at(1), 'Arlanda Airport');
-      await tester.pump();
+        await tester.enterText(routeFields.at(0), 'Stockholm Central');
+        await tester.pump();
+        await tester.enterText(routeFields.at(1), 'Arlanda Airport');
+        await tester.pump();
 
-      // No Next button: tapping a real suggested address moves on.
-      final suggestion = find.text('Airport Terminal 5', findRichText: true);
-      var arlanda = find.textContaining('Arlanda Airport', findRichText: true);
-      for (var i = 0; i < 30 && arlanda.evaluate().length < 2; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-        arlanda = find.textContaining('Arlanda Airport', findRichText: true);
-      }
-      expect(find.text('Next'), findsNothing);
-      expect(suggestion, findsNothing);
-      final pick = find.textContaining(
-        'Stockholm Arlanda Airport',
-        findRichText: true,
-      );
-      expect(pick, findsWidgets);
-      await tester.tap(pick.first);
-      // AIRPORT-TERMINAL: Arlanda asks for the terminal first.
-      await pickAirportTerminal(tester);
-      // The route sheet closes, both addresses are normalized in parallel, and
-      // the production category selector is pushed.
-      for (
-        var i = 0;
-        i < 30 && find.byType(SelectRide).evaluate().isEmpty;
-        i++
-      ) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      expect(find.byType(SelectRide), findsOneWidget);
-      // Owner 2026-11-18: let the two-part categories open finish (300 ms).
-      await tester.pump(const Duration(milliseconds: 350));
+        // No Next button: tapping a real suggested address moves on.
+        final suggestion = find.text('Airport Terminal 5', findRichText: true);
+        var arlanda = find.textContaining(
+          'Arlanda Airport',
+          findRichText: true,
+        );
+        for (var i = 0; i < 30 && arlanda.evaluate().length < 2; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+          arlanda = find.textContaining('Arlanda Airport', findRichText: true);
+        }
+        expect(find.text('Next'), findsNothing);
+        expect(suggestion, findsNothing);
+        final pick = find.textContaining(
+          'Stockholm Arlanda Airport',
+          findRichText: true,
+        );
+        expect(pick, findsWidgets);
+        await tester.tap(pick.first);
+        // AIRPORT-TERMINAL: Arlanda asks for the terminal first.
+        await pickAirportTerminal(tester);
+        // The route sheet closes, both addresses are normalized in parallel, and
+        // the production category selector is pushed.
+        for (
+          var i = 0;
+          i < 30 && find.byType(SelectRide).evaluate().isEmpty;
+          i++
+        ) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(find.byType(SelectRide), findsOneWidget);
+        // Owner 2026-11-18: let the two-part categories open finish (300 ms).
+        await tester.pump(const Duration(milliseconds: 350));
 
-      // Quotes are backend-authored even in demo/test composition. Wait for
-      // the category CTA to become actionable instead of bypassing selection.
-      Finder selectMovera = find.text('Select Movera');
-      for (var i = 0; i < 40 && selectMovera.evaluate().isEmpty; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-        selectMovera = find.text('Select Movera');
-      }
-      expect(selectMovera, findsOneWidget);
-      await tester.ensureVisible(selectMovera);
-      await tester.tap(selectMovera);
+        // Quotes are backend-authored even in demo/test composition. Wait for
+        // the category CTA to become actionable instead of bypassing selection.
+        Finder selectMovera = find.text('Select Movera');
+        for (var i = 0; i < 40 && selectMovera.evaluate().isEmpty; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+          selectMovera = find.text('Select Movera');
+        }
+        expect(selectMovera, findsOneWidget);
+        await tester.ensureVisible(selectMovera);
+        await tester.tap(selectMovera);
 
-      // Set pickup opens after Book, with the pickup preselected.
-      for (
-        var i = 0;
-        i < 40 && find.byType(SetPickupPage).evaluate().isEmpty;
-        i++
-      ) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      expect(find.byType(SetPickupPage), findsOneWidget);
-      final confirmSearch = find.byKey(const ValueKey('set-pickup-confirm'));
-      expect(confirmSearch, findsOneWidget);
-      // P5-R6: Set pickup finishes opening before the rider confirms (a tap
-      // while it slides in is the second tap of a double tap and is ignored).
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(confirmSearch);
+        // Set pickup opens after Book, with the pickup preselected.
+        for (
+          var i = 0;
+          i < 40 && find.byType(SetPickupPage).evaluate().isEmpty;
+          i++
+        ) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(find.byType(SetPickupPage), findsOneWidget);
+        final confirmSearch = find.byKey(const ValueKey('set-pickup-confirm'));
+        expect(confirmSearch, findsOneWidget);
+        // P5-R6: Set pickup finishes opening before the rider confirms (a tap
+        // while it slides in is the second tap of a double tap and is ignored).
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(confirmSearch);
 
-      for (
-        var i = 0;
-        i < 40 && find.byType(FindingDrivers).evaluate().isEmpty;
-        i++
-      ) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      expect(find.byType(FindingDrivers), findsOneWidget);
-      expect(AppScope.instance.ride.status, RideStatus.findingDriver);
-      final rideId = AppScope.instance.ride.rideId;
-      expect(rideId, isNotNull);
-      expect(rideId!.trim(), isNotEmpty);
+        for (
+          var i = 0;
+          i < 40 && find.byType(FindingDrivers).evaluate().isEmpty;
+          i++
+        ) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(find.byType(FindingDrivers), findsOneWidget);
+        expect(AppScope.instance.ride.status, RideStatus.findingDriver);
+        final rideId = AppScope.instance.ride.rideId;
+        expect(rideId, isNotNull);
+        expect(rideId!.trim(), isNotEmpty);
 
-      final mock = realtime as MockRideRealtime;
-      mock.assignNow();
-      for (
-        var i = 0;
-        i < 50 && find.byType(WaitingForDriver).evaluate().isEmpty;
-        i++
-      ) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      expect(find.byType(WaitingForDriver), findsOneWidget);
-      expect(AppScope.instance.ride.rideId, rideId);
-      expect(AppScope.instance.ride.status.isMatched, isTrue);
+        final mock = realtime as MockRideRealtime;
+        mock.assignNow();
+        for (
+          var i = 0;
+          i < 50 && find.byType(WaitingForDriver).evaluate().isEmpty;
+          i++
+        ) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(find.byType(WaitingForDriver), findsOneWidget);
+        expect(AppScope.instance.ride.rideId, rideId);
+        expect(AppScope.instance.ride.status.isMatched, isTrue);
 
-      mock.markArrivedForTest();
-      await tester.pump(const Duration(milliseconds: 200));
+        mock.markArrivedForTest();
+        await tester.pump(const Duration(milliseconds: 200));
 
-      // The driver-arrived sheet is a real pushed route: while it is open,
-      // WaitingForDriver.isCurrent is false and it deliberately withholds the
-      // trip-completed transition until the rider acknowledges arrival — the
-      // same "popup waits for a child route to return" contract certified
-      // elsewhere for this screen. Acknowledge it here or the trip timers
-      // below fire into a route that never drains them.
-      for (
-        var i = 0;
-        i < 20 && find.byType(DriverArrivedSheet).evaluate().isEmpty;
-        i++
-      ) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      expect(find.byType(DriverArrivedSheet), findsOneWidget);
-      // Let the sheet's entrance animation settle onto its resting geometry
-      // before hit-testing its CTA — the same wait every other sheet tap in
-      // this journey already needs.
-      await tester.pump(const Duration(milliseconds: 350));
-      final onTheWay = find.text("I'm on the way");
-      await tester.ensureVisible(onTheWay);
-      await tester.tap(onTheWay);
-      for (
-        var i = 0;
-        i < 20 && find.byType(DriverArrivedSheet).evaluate().isNotEmpty;
-        i++
-      ) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      expect(find.byType(DriverArrivedSheet), findsNothing);
+        // The driver-arrived sheet is a real pushed route: while it is open,
+        // WaitingForDriver.isCurrent is false and it deliberately withholds the
+        // trip-completed transition until the rider acknowledges arrival — the
+        // same "popup waits for a child route to return" contract certified
+        // elsewhere for this screen. Acknowledge it here or the trip timers
+        // below fire into a route that never drains them.
+        for (
+          var i = 0;
+          i < 20 && find.byType(DriverArrivedSheet).evaluate().isEmpty;
+          i++
+        ) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(find.byType(DriverArrivedSheet), findsOneWidget);
+        // Let the sheet's entrance animation settle onto its resting geometry
+        // before hit-testing its CTA — the same wait every other sheet tap in
+        // this journey already needs.
+        await tester.pump(const Duration(milliseconds: 350));
+        final onTheWay = find.text("I'm on the way");
+        await tester.ensureVisible(onTheWay);
+        await tester.tap(onTheWay);
+        for (
+          var i = 0;
+          i < 20 && find.byType(DriverArrivedSheet).evaluate().isNotEmpty;
+          i++
+        ) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(find.byType(DriverArrivedSheet), findsNothing);
 
-      await tester.pump(const Duration(seconds: 9));
-      for (var i = 0; i < 7; i++) {
-        await tester.pump(const Duration(seconds: 3));
-      }
-      await tester.pump(const Duration(seconds: 2));
+        await tester.pump(const Duration(seconds: 9));
+        for (var i = 0; i < 7; i++) {
+          await tester.pump(const Duration(seconds: 3));
+        }
+        await tester.pump(const Duration(seconds: 2));
 
-      for (
-        var i = 0;
-        i < 30 && find.byType(RideCompleted).evaluate().isEmpty;
-        i++
-      ) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      expect(find.byType(RideCompleted), findsOneWidget);
-      expect(AppScope.instance.ride.rideId, rideId);
+        for (
+          var i = 0;
+          i < 30 && find.byType(RideCompleted).evaluate().isEmpty;
+          i++
+        ) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(find.byType(RideCompleted), findsOneWidget);
+        expect(AppScope.instance.ride.rideId, rideId);
 
-      // Let the backend-authored post-trip payment/rating statuses settle.
-      for (
-        var i = 0;
-        i < 30 && find.text('How was your trip').evaluate().isEmpty;
-        i++
-      ) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      expect(find.text('How was your trip'), findsOneWidget);
-      // This journey completes with a real assigned driver, so the tip
-      // header reads "Tip <name>" rather than the driver-less "Tip your
-      // driver" fallback the standalone completion test below exercises.
-      expect(
-        find.textContaining('Tip ', findRichText: true),
-        findsWidgets,
-        reason: 'tip surface should greet the rider with a tip prompt',
-      );
+        // Let the backend-authored post-trip payment/rating statuses settle.
+        for (
+          var i = 0;
+          i < 30 && find.text('How was your trip').evaluate().isEmpty;
+          i++
+        ) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(find.text('How was your trip'), findsOneWidget);
+        // This journey completes with a real assigned driver, so the tip
+        // header reads "Tip <name>" rather than the driver-less "Tip your
+        // driver" fallback the standalone completion test below exercises.
+        expect(
+          find.textContaining('Tip ', findRichText: true),
+          findsWidgets,
+          reason: 'tip surface should greet the rider with a tip prompt',
+        );
 
-      final star = find.byIcon(Icons.star_rounded).first;
-      await tester.ensureVisible(star);
-      await tester.tap(star);
-      await tester.pump();
+        final star = find.byIcon(Icons.star_rounded).first;
+        await tester.ensureVisible(star);
+        await tester.tap(star);
+        await tester.pump();
 
-      final tip = find.text('20,00 kr').first;
-      await tester.ensureVisible(tip);
-      await tester.tap(tip);
-      await tester.pump();
-      expect(find.text('20,00 kr selected.'), findsOneWidget);
+        final tip = find.text('20,00 kr').first;
+        await tester.ensureVisible(tip);
+        await tester.tap(tip);
+        await tester.pump();
+        expect(find.text('20,00 kr selected.'), findsOneWidget);
 
-      final done = find.byKey(const ValueKey<String>('ride-completed-done'));
-      await tester.ensureVisible(done);
-      await tester.tap(done);
+        final done = find.byKey(const ValueKey<String>('ride-completed-done'));
+        await tester.ensureVisible(done);
+        await tester.tap(done);
 
-      for (var i = 0; i < 50 && find.byType(Home).evaluate().isEmpty; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+        for (var i = 0; i < 50 && find.byType(Home).evaluate().isEmpty; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
 
-      expect(find.byType(Home), findsOneWidget);
-      expect(moveraNavigatorKey.currentState!.canPop(), isFalse);
-      expect(AppScope.instance.ride.status, RideStatus.closed);
-      expect(AppScope.instance.ride.rideId, rideId);
-      expect(await RideSnapshotStore.read(), isNull);
-      // The next booking starts from "Where to?", not the last destination.
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Where to?'), findsOneWidget);
-      expect(find.textContaining('Arlanda'), findsNothing);
+        expect(find.byType(Home), findsOneWidget);
+        expect(moveraNavigatorKey.currentState!.canPop(), isFalse);
+        expect(AppScope.instance.ride.status, RideStatus.closed);
+        expect(AppScope.instance.ride.rideId, rideId);
+        expect(await RideSnapshotStore.read(), isNull);
+        // The next booking starts from "Where to?", not the last destination.
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.text('Where to?'), findsOneWidget);
+        if (!recentOn) {
+          expect(find.textContaining('Arlanda'), findsNothing);
+        } else {
+          // The bar does not hold the last destination...
+          expect(
+            find.descendant(
+              of: find.byKey(const ValueKey('home-where-to')),
+              matching: find.textContaining('Arlanda'),
+            ),
+            findsNothing,
+          );
+          // AIRPORT-TERMINAL (#804): the booked destination is the terminal
+          // label, which the bar does not keep either.
+          expect(
+            find.descendant(
+              of: find.byKey(const ValueKey('home-where-to')),
+              matching: find.textContaining('ARN · Terminals 2 & 3'),
+            ),
+            findsNothing,
+          );
+          // ...and Home's Recent now starts with the trip just finished.
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 100)),
+          );
+          await tester.pump(const Duration(milliseconds: 300));
+          final newest = tester.widget<Text>(
+            find.byKey(
+              const ValueKey('home-recent-name-0'),
+              skipOffstage: false,
+            ),
+          );
+          // AIRPORT-TERMINAL (#804): Arlanda's terminal was picked, so the
+          // trip's destination (and the newest Recent) is the terminal label.
+          expect(newest.data, 'ARN · Terminals 2 & 3');
+        }
 
-      // No delayed assignment or stage timer may leak out of this one journey.
-      mock.unsubscribe();
-      await tester.pump();
+        // No delayed assignment or stage timer may leak out of this one journey.
+        mock.unsubscribe();
+        await tester.pump();
 
-      // The framework's end-of-test invariant check runs synchronously right
-      // after this callback returns, before any addTearDown callback fires,
-      // so the override must be cleared here rather than relying on the
-      // addTearDown registered above.
-      debugDefaultTargetPlatformOverride = null;
-    },
-  );
+        // The framework's end-of-test invariant check runs synchronously right
+        // after this callback returns, before any addTearDown callback fires,
+        // so the override must be cleared here rather than relying on the
+        // addTearDown registered above.
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+  }
 
   testWidgets('completed ride -> rating/tip surface -> Done -> Home', (
     tester,
