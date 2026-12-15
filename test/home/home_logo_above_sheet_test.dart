@@ -10,7 +10,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:geolocator_platform_interface/geolocator_platform_interface.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
@@ -148,44 +148,58 @@ void main() {
     CustomGoogleMap.debugStandIn = null;
   });
 
-  testWidgets('the camera centre is where it was before the logo moved', (
-    t,
-  ) async {
-    Future<Offset> centreAtLow(bool logo) async {
-      Home.logoAboveSheet = logo;
-      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      CustomGoogleMap.debugStandIn = _map;
-      t.view.physicalSize = const Size(390 * 2, 844 * 2);
-      t.view.devicePixelRatio = 2;
-      t.view.padding = const FakeViewPadding(top: 47 * 2, bottom: 34 * 2);
-      t.view.viewPadding = const FakeViewPadding(top: 47 * 2, bottom: 34 * 2);
-      LocationRepository.debugForgetSessionFix();
-      await t.pumpWidget(
-        MoveraScreenUtilInit(
-          builder: (_, __) => MaterialApp(
-            navigatorKey: moveraNavigatorKey,
-            home: Home(key: ValueKey(logo)),
+  testWidgets(
+    'at LOW the camera centre is where it was before the logo moved',
+    (t) async {
+      Future<Offset> centreAtLow(bool logo) async {
+        Home.logoAboveSheet = logo;
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        CustomGoogleMap.debugStandIn = _map;
+        t.view.physicalSize = const Size(390 * 2, 844 * 2);
+        t.view.devicePixelRatio = 2;
+        t.view.padding = const FakeViewPadding(top: 47 * 2, bottom: 34 * 2);
+        t.view.viewPadding = const FakeViewPadding(top: 47 * 2, bottom: 34 * 2);
+        LocationRepository.debugForgetSessionFix();
+        await t.pumpWidget(
+          MoveraScreenUtilInit(
+            builder: (_, __) => MaterialApp(
+              navigatorKey: moveraNavigatorKey,
+              home: Home(key: ValueKey(logo)),
+            ),
           ),
-        ),
-      );
-      for (var i = 0; i < 40; i++) {
-        await t.pump(const Duration(milliseconds: 100));
+        );
+        for (var i = 0; i < 40; i++) {
+          await t.pump(const Duration(milliseconds: 100));
+        }
+        // At LOW, where the logo moves the most.
+        final sheet = find.byKey(const ValueKey('home-sheet-surface'));
+        final r = t.getRect(sheet);
+        await t.flingFrom(
+          Offset(r.left + 30, r.top + 12),
+          const Offset(0, 80),
+          2000,
+        );
+        for (var i = 0; i < 15; i++) {
+          await t.pump(const Duration(milliseconds: 100));
+        }
+        final centre = t
+            .getRect(find.byKey(const ValueKey('padded-map')))
+            .center;
+        await t.pumpWidget(const SizedBox.shrink());
+        await t.pump(const Duration(seconds: 30));
+        return centre;
       }
-      final centre = t.getRect(find.byKey(const ValueKey('padded-map'))).center;
-      await t.pumpWidget(const SizedBox.shrink());
-      await t.pump(const Duration(seconds: 30));
-      return centre;
-    }
 
-    try {
-      final before = await centreAtLow(false);
-      final after = await centreAtLow(true);
-      expect(after.dy, closeTo(before.dy, 1.0));
-    } finally {
-      Home.logoAboveSheet = true;
-      t.view.reset();
-      debugDefaultTargetPlatformOverride = null;
-      CustomGoogleMap.debugStandIn = null;
-    }
-  });
+      try {
+        final before = await centreAtLow(false);
+        final after = await centreAtLow(true);
+        expect(after.dy, closeTo(before.dy, 1.0));
+      } finally {
+        Home.logoAboveSheet = true;
+        t.view.reset();
+        debugDefaultTargetPlatformOverride = null;
+        CustomGoogleMap.debugStandIn = null;
+      }
+    },
+  );
 }
