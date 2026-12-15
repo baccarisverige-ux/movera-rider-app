@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/airport/domain/airport.dart';
 
@@ -22,6 +23,15 @@ class AirportRepository {
   /// 404 on the phone, read as "no airports").
   static const path = '/api/v1/rider/airports';
 
+  /// Tests only: each read waits for this first (a slow server).
+  @visibleForTesting
+  static Future<void> Function()? debugBeforeRead;
+
+  Future<Map<String, dynamic>> _read(String at) async {
+    await debugBeforeRead?.call();
+    return _get(at);
+  }
+
   List<AirportPickup>? _list;
   DateTime? _listAt;
   final Map<String, (AirportPickup, DateTime)> _full = {};
@@ -33,7 +43,7 @@ class AirportRepository {
       return _list!;
     }
     try {
-      final body = await _get(path);
+      final body = await _read(path);
       final items = body['items'];
       _list = [
         if (items is List)
@@ -55,7 +65,7 @@ class AirportRepository {
     if (hit != null && _clock().difference(hit.$2) < keep) return hit.$1;
     try {
       final got = AirportPickup.fromJson(
-        await _get('$path/${Uri.encodeComponent(airportId)}'),
+        await _read('$path/${Uri.encodeComponent(airportId)}'),
       );
       if (got == null || got.points.isEmpty) return null;
       _full[airportId] = (got, _clock());

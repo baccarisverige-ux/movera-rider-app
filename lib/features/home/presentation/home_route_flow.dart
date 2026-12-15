@@ -8,7 +8,11 @@ extension _HomeRouteFlow on _HomeState {
   /// names it, or it lies in its radius and names it): the airport screen
   /// opens and the chosen terminal comes back as (label, point). Null = no
   /// airport (or a terminal already picked); false = the rider closed it.
-  Future<Object?> _airportTerminalFor(String address, LatLng at) async {
+  Future<Object?> _airportTerminalFor(
+    String address,
+    LatLng at, {
+    VoidCallback? beforeScreen,
+  }) async {
     if (AirportPlaceMemory.pointIdAt(at.latitude, at.longitude) != null) {
       return null;
     }
@@ -25,6 +29,7 @@ extension _HomeRouteFlow on _HomeState {
       final airport = await repo.airport(summary.airportId);
       if (airport == null || !mounted) return null;
       final near = airport.nearest(GeoPoint(at.latitude, at.longitude));
+      beforeScreen?.call();
       final point = await Navigator.of(context).push<AirportPoint>(
         MaterialPageRoute(
           builder: (_) => AirportTerminalPage(
@@ -223,7 +228,32 @@ extension _HomeRouteFlow on _HomeState {
       await _showAddressPicker(target: target, customType: customType);
       return;
     }
+    // Fable item 10: the place's reads (pickup, the place, an airport and
+    // its points) can take seconds on a slow server: a loader shows over
+    // Home meanwhile, gone before the next screen opens.
+    final hideLoader = _showPlaceReadsLoader();
+    try {
+      await _savedPlaceFlow(
+        address,
+        hideLoader: hideLoader,
+        preferredCategoryId: preferredCategoryId,
+        offerSave: offerSave,
+        knownPoint: knownPoint,
+        alreadyNormalised: alreadyNormalised,
+      );
+    } finally {
+      hideLoader();
+    }
+  });
 
+  Future<void> _savedPlaceFlow(
+    String address, {
+    required VoidCallback hideLoader,
+    String? preferredCategoryId,
+    required bool offerSave,
+    GeoPoint? knownPoint,
+    required bool alreadyNormalised,
+  }) async {
     final destination = alreadyNormalised
         ? address
         : await _normaliseAddress(address);
@@ -296,6 +326,7 @@ extension _HomeRouteFlow on _HomeState {
       final terminal = await _airportTerminalFor(
         resolvedDestination,
         destinationPosition,
+        beforeScreen: hideLoader,
       );
       if (!mounted || terminal == false) return null;
       if (terminal case (final String label, final LatLng at)) {
@@ -333,6 +364,7 @@ extension _HomeRouteFlow on _HomeState {
         );
       }
 
+      hideLoader();
       return pushCategories(
         context,
         SelectRide(
@@ -361,7 +393,29 @@ extension _HomeRouteFlow on _HomeState {
       );
     });
     await addStopFlow;
-  });
+  }
+
+  /// Fable item 10: a small loader over Home (after 150 ms, so a quick
+  /// answer shows none); taps wait. Returns what takes it away (at once,
+  /// any number of times).
+  VoidCallback _showPlaceReadsLoader() {
+    OverlayEntry? entry;
+    var done = false;
+    final timer = Timer(const Duration(milliseconds: 150), () {
+      if (done || !mounted) return;
+      final shown = OverlayEntry(builder: (_) => const _PlaceReadsLoader());
+      entry = shown;
+      Overlay.of(context, rootOverlay: true).insert(shown);
+    });
+    return () {
+      if (done) return;
+      done = true;
+      timer.cancel();
+      entry?.remove();
+      entry?.dispose();
+      entry = null;
+    };
+  }
 
   Future<T?> _withParkedHomeMap<T>(Future<T?> Function() action) async {
     final parkedNow = _mapParkingGuard.enter();
@@ -1259,3 +1313,36 @@ extension _HomeRouteFlow on _HomeState {
 /// prepared; a throw stands for any unexpected failure there.
 @visibleForTesting
 Future<void> Function()? debugRouteFlowFault;
+
+/// Fable item 10: the loader over Home while a place's reads run.
+class _PlaceReadsLoader extends StatelessWidget {
+  const _PlaceReadsLoader();
+
+  @override
+  Widget build(BuildContext context) => const Positioned.fill(
+    child: AbsorbPointer(
+      child: ColoredBox(
+        color: Color(0x33FFFFFF),
+        child: Center(
+          child: Material(
+            key: ValueKey('home-place-loader'),
+            color: Colors.white,
+            elevation: 6,
+            shape: CircleBorder(),
+            child: Padding(
+              padding: EdgeInsets.all(14),
+              child: SizedBox(
+                width: 28,
+                height: 28,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.4,
+                  color: Color(0xFF2D5878),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
