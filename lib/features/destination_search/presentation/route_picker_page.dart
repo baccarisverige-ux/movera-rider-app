@@ -418,6 +418,8 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
   }
 
   void _idleAgain() {
+    // Covered by the next screen: the airport screen over this one leaves.
+    _dropAirportRoute();
     if (mounted && _finishing) setState(() => _finishing = false);
   }
 
@@ -646,14 +648,51 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
       if (fallback != null) await _choose(fallback);
       return;
     }
-    final point = await Navigator.of(context).push<AirportPoint>(
-      MaterialPageRoute(builder: (_) => AirportTerminalPage(airport: airport)),
+    // Fable item 5: with [RoutePickerPage.onReady] the airport screen stays
+    // (busy) after Confirm until the next screen covers it, so this
+    // screen never shows again in between.
+    final handed = Completer<AirportPoint?>();
+    final route = MaterialPageRoute<AirportPoint>(
+      builder: (_) => AirportTerminalPage(
+        airport: airport,
+        onConfirm: widget.onReady == null
+            ? null
+            : (p) {
+                if (!handed.isCompleted) handed.complete(p);
+              },
+      ),
     );
-    if (point == null || !mounted) return;
+    _airportRoute = route;
+    unawaited(
+      Navigator.of(context).push<AirportPoint>(route).then((p) {
+        if (!handed.isCompleted) handed.complete(p);
+      }),
+    );
+    final point = await handed.future;
+    if (point == null || !mounted) {
+      if (identical(_airportRoute, route)) _airportRoute = null;
+      return;
+    }
     await _choose(
       '${airport.labelOf(point)}, ${airport.name}',
       point: point.at,
     );
+    // Not handed on (the route was not finished): it closes, as before.
+    if (!_finishing) _dropAirportRoute();
+  }
+
+  /// The airport screen left open over this one (Fable item 5).
+  Route<AirportPoint>? _airportRoute;
+
+  void _dropAirportRoute() {
+    final route = _airportRoute;
+    _airportRoute = null;
+    if (route == null || !route.isActive || !mounted) return;
+    if (route.isCurrent) {
+      Navigator.of(context).pop();
+    } else {
+      Navigator.of(context).removeRoute(route);
+    }
   }
 
   void _addStop() {

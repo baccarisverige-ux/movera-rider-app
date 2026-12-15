@@ -388,9 +388,18 @@ class AirlineList extends StatelessWidget {
 
 /// The black Confirm button of the airport screen.
 class AirportConfirmButton extends StatelessWidget {
-  const AirportConfirmButton({super.key, required this.onPressed, this.label});
+  const AirportConfirmButton({
+    super.key,
+    required this.onPressed,
+    this.label,
+    this.busy = false,
+  });
   final VoidCallback onPressed;
   final String? label;
+
+  /// Fable item 5: the choice is on its way (the next screen opens over
+  /// this one): a small spinner instead of the label, no second tap.
+  final bool busy;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -402,11 +411,21 @@ class AirportConfirmButton extends StatelessWidget {
         foregroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
-      onPressed: onPressed,
-      child: Text(
-        label ?? context.l10n.airportConfirm,
-        style: airportText(16, w: FontWeight.w600, c: Colors.white),
-      ),
+      onPressed: busy ? () {} : onPressed,
+      child: busy
+          ? const SizedBox(
+              key: ValueKey('airport-confirm-busy'),
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.4,
+                color: Colors.white,
+              ),
+            )
+          : Text(
+              label ?? context.l10n.airportConfirm,
+              style: airportText(16, w: FontWeight.w600, c: Colors.white),
+            ),
     ),
   );
 }
