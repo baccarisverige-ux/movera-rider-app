@@ -4,23 +4,35 @@ part of 'set_pickup_page.dart';
 /// at, or the pin comes to rest at, an enabled airport: the airport screen
 /// opens (once per airport), the chosen terminal point becomes the pickup
 /// ("ARN · Terminal 5, Stockholm Arlanda"), and there is no 300 m circle.
+/// How far the pin must move during a check to count as the rider's move,
+/// not the native map's own first camera reports.
+const double _airportDriftMeters = 50;
+
 extension _SetPickupAirport on _SetPickupPageState {
-  Future<void> _checkAirport() async {
+  /// [from]: the point to check (Set pickup's opening pickup at first,
+  /// else the pin).
+  Future<void> _checkAirport({LatLng? from}) async {
     AirportRepository? repo;
     try {
       repo = widget.airports ?? AppScope.instance.airports;
     } catch (_) {
       return;
     }
-    final at = _center;
+    final at = from ?? _center;
     AirportPickup? airport;
     try {
       airport = await repo.at(at.latitude, at.longitude);
     } catch (_) {
       return;
     }
-    // The pin moved on meanwhile: its own check answers.
-    if (!mounted || _center != at) return;
+    // TestFlight 127 (phone only): the native map reports its first camera
+    // moves (a hair, recomputed) while the points load; "any change" gave
+    // up and nothing checked again. Only a real move (the rider dragged
+    // the pin away) leaves this check to the next one.
+    if (!mounted) return;
+    if (setPickupCircleMeters(at, _center) > _airportDriftMeters) {
+      return;
+    }
     // Bug 3 (owner 2026-12-14): no 300 m circle at an airport.
     if (_airport?.airportId != airport?.airportId) {
       // ignore: invalid_use_of_protected_member
