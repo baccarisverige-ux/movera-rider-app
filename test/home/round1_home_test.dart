@@ -373,6 +373,10 @@ void main() {
 
   testWidgets('the map keeps its size while the viewport height changes, '
       'and follows a new layout', (tester) async {
+    // The map's size only: with the logo padding off, the top padding is
+    // exactly the map's extra height (the logo shift moves it otherwise).
+    Home.logoAboveSheet = false;
+    addTearDown(() => Home.logoAboveSheet = true);
     await pumpHome(tester);
     final map = find.byKey(const ValueKey('home-map-layer'));
     // Owner 2026-12-10: the map is taller at the top by its top padding (it

@@ -39,7 +39,7 @@ extension _SelectRideZones on _SelectRideState {
         }
       });
     }
-    return CheckingAreaView(zones: _zones);
+    return _checkingAreaFrame();
   }
 
   /// The zone list changed (first known, a resume, a publish, a retry):

@@ -12,7 +12,6 @@ import 'package:movera_rider/features/reservations/presentation/reservation_form
 import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/core/config/rider_zones_controller.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_price_roll.dart';
-import 'package:movera_rider/features/ride_selection/presentation/checking_area_view.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/presentation/pay_with_page.dart';
@@ -27,6 +26,8 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:movera_rider/features/airport/application/airport_repository.dart';
+import 'package:movera_rider/features/airport/domain/airport.dart';
 import 'package:movera_rider/shared/widgets/movera_map_markers.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
@@ -125,6 +126,7 @@ part 'select_ride_stops.dart';
 part 'select_ride_tile_lines.dart';
 part 'select_ride_tiles.dart';
 part 'select_ride_zone_check.dart';
+part 'select_ride_loading_frame.dart';
 part 'select_ride_top_bar.dart';
 part 'select_ride_v38_style.dart';
 
@@ -154,6 +156,7 @@ class SelectRide extends StatefulWidget {
     this.pickupAlreadyConfirmed = false,
     this.pickupIsFallback = false,
     this.geocoding,
+    this.airports,
     this.nearbyCars,
     this.pickupEta,
     this.activeTrips,
@@ -248,6 +251,9 @@ class SelectRide extends StatefulWidget {
 
   /// Looks the stops up; defaults to the app's geocoder.
   final GeocodingRepository? geocoding;
+
+  /// AIRPORT-TERMINAL: the enabled airports (null = the app's).
+  final AirportRepository? airports;
 
   /// Free cars around the pickup (§13); default `GET /rider/nearby-vehicles`.
   final NearbyCarsSource? nearbyCars;
@@ -447,6 +453,8 @@ class _SelectRideState extends State<SelectRide>
     _pickupAddress = widget.pickupAddress;
     _pickupPosition = widget.pickupPosition;
     unawaited(_refreshRoadRoute());
+    unawaited(_homePosition().then((home) => _homeKnown = home));
+    unawaited(_lookUpPickupAirport());
     _nextMapReadyWatch = Stopwatch()..start();
     _pickupConfirmed = widget.pickupAlreadyConfirmed;
     // Q7: the pickup's zone decides the currency of every price here.
@@ -593,11 +601,27 @@ class _SelectRideState extends State<SelectRide>
   static GeoPoint _geoPoint(LatLng point) =>
       GeoPoint(point.latitude, point.longitude);
 
+  /// Home's point (the "Near Home" spot on Set pickup), once known.
+  LatLng? _homeKnown;
+
+  /// The Home lookup's time limits; cancelled when the categories close.
+  final List<Timer> _homeLimits = [];
+
+  /// Fable 2026-12-15: the enabled airport at the pickup (with its points),
+  /// asked when the categories open, so Set pickup opens straight on the
+  /// airport screen with no circle; keyed by the pickup it was asked for.
+  ({LatLng at, AirportPickup? airport})? _pickupAirport;
+
   /// The latest pin re-quote still in flight, so booking can wait for it.
   Future<RideQuote?>? _pinQuote;
 
   /// A pin quote was adopted for a point the rider has not confirmed yet.
   bool _pinQuoteAdopted = false;
+
+  /// PICKUP-CIRCLE-300 (owner FINAL 2026-12-14: "The circle must stay
+  /// around the first location"): the quote Set pickup opened with and
+  /// its pickup; a pin back inside its circle books it while it is valid.
+  ({RideQuote quote, LatLng at})? _circleRoot;
 
   /// A quote that is still good for the next [_quoteMargin], or null.
   static const _quoteMargin = Duration(seconds: 10);
@@ -608,6 +632,9 @@ class _SelectRideState extends State<SelectRide>
     _zones.removeListener(_onZonesChanged);
     WidgetsBinding.instance.removeObserver(this);
     _glideTicker?.cancel();
+    for (final limit in _homeLimits) {
+      limit.cancel();
+    }
     _nearby.removeListener(_onNearbyCars);
     _nearby.dispose();
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_onAnyPointer);
@@ -770,9 +797,7 @@ class _SelectRideState extends State<SelectRide>
   Widget build(BuildContext context) {
     // L-a R1/R3 (owner Q5 A): a live build before the server's zones: no
     // sample zone, no price; an error with Retry when the read fails.
-    if (!RiderZones.known) {
-      return CheckingAreaView(zones: _zones);
-    }
+    if (!RiderZones.known) return _checkingAreaFrame();
     // v0.11.0 §21: outside every open zone there is nothing to book. The
     // server's quote answer is final; a pickup outside the kept list is
     // checked against a fresh read first (owner 2026-11-10).

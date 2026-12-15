@@ -25,6 +25,8 @@ import 'package:movera_rider/features/ride_complete/presentation/ride_completed.
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 
+import '../airport/airport_step.dart';
+
 /// Phase 69 journey coverage must exercise the production completion surface
 /// through real taps and the named Rider route contract. It intentionally does
 /// not recreate RideCompleted logic in a test stand-in.
@@ -145,6 +147,8 @@ void main() {
         );
         expect(pick, findsWidgets);
         await tester.tap(pick.first);
+        // AIRPORT-TERMINAL: Arlanda asks for the terminal first.
+        await pickAirportTerminal(tester);
         // The route sheet closes, both addresses are normalized in parallel, and
         // the production category selector is pushed.
         for (
@@ -178,7 +182,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 100));
         }
         expect(find.byType(SetPickupPage), findsOneWidget);
-        final confirmSearch = find.text('Confirm and search');
+        final confirmSearch = find.byKey(const ValueKey('set-pickup-confirm'));
         expect(confirmSearch, findsOneWidget);
         // P5-R6: Set pickup finishes opening before the rider confirms (a tap
         // while it slides in is the second tap of a double tap and is ignored).

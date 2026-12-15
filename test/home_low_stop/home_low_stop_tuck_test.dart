@@ -592,8 +592,9 @@ void main() {
       // Owner 2026-12-10: from LOW to MIDDLE the map moves with the sheet,
       // frame by frame (Home.mapFollowsLow); the camera padding stays MIDDLE's
       // at every stop (it used to switch to LOW's after the settle).
-      testWidgets('g. the map padding never changes (MIDDLE\'s, at LOW too), '
-          'never during the drag; the location notice follows the live sheet top '
+      testWidgets('g. the camera never moves (the padded centre stays, at LOW '
+          'too), the padding never changes during the drag; the location notice '
+          'follows the live sheet top '
           'between LOW and MIDDLE', (t) async {
         // A located rider who panned the map away: the recenter button shows.
         final original = GeolocatorPlatform.instance;
@@ -610,7 +611,19 @@ void main() {
             )
             .padding
             .bottom;
+        // The padded centre, from the map's top: (box + top - bottom) / 2;
+        // the box is fixed, so top - bottom is the camera's place.
+        double centre() {
+          final p = t
+              .widget<HomeMapLayer>(
+                find.byType(HomeMapLayer, skipOffstage: false),
+              )
+              .padding;
+          return p.top - p.bottom;
+        }
+
         final middlePad = pad();
+        final middleCentre = centre();
         final middleTop = top(t);
         final g = await t.startGesture(grab(t));
         for (var k = 1; k <= 10; k++) {
@@ -632,7 +645,9 @@ void main() {
         expect(top(t), closeTo(middleTop, 0.6), reason: 'back at MIDDLE');
         final recenterGap = middleTop - t.getRect(recenter).bottom;
         await toLow(t);
-        expect(pad(), middlePad, reason: 'MIDDLE padding at LOW too');
+        // Owner 2026-12-08: the Google logo moves to the LOW sheet top (the
+        // bottom padding changes), but the camera does not (owner 2026-12-10).
+        expect(centre(), closeTo(middleCentre, 0.01), reason: 'no map jump');
         expect(
           top(t) - t.getRect(recenter).bottom,
           closeTo(recenterGap, 0.6),
@@ -640,6 +655,7 @@ void main() {
         );
         // From LOW up, held halfway: recenter and notice follow the live top.
         final low = top(t);
+        final lowPad = pad();
         final h = await t.startGesture(grab(t));
         for (var k = 1; k <= 10; k++) {
           await h.moveBy(Offset(0, -(low - middleTop) / 20));
@@ -654,7 +670,9 @@ void main() {
           t.widget<HomeLocationNotice>(notice).bottom,
           closeTo(size.height - top(t), 1),
         );
-        expect(pad(), middlePad, reason: 'no map jump');
+        // The padding changes only once the sheet settles, never in a drag.
+        expect(pad(), lowPad, reason: 'no padding change during the drag');
+        expect(centre(), closeTo(middleCentre, 0.01), reason: 'no map jump');
         await h.up();
         await frames(t, 30);
         expect(pad(), closeTo(middlePad, 0.6), reason: 'MIDDLE padding');

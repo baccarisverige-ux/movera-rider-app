@@ -17,6 +17,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/core/location/location_repository.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 
+import '../airport/airport_step.dart';
+
 /// Web lifecycle: on the web every Google map a screen mounts is a map the
 /// page keeps (google_maps_flutter_web registers each one for the life of
 /// the page), so Home must not mount one for the moment between Plan your
@@ -123,6 +125,8 @@ void main() {
       );
       await _waitFor(tester, pick, tries: 30);
       await tester.tap(pick.first);
+      // AIRPORT-TERMINAL: Arlanda asks for the terminal first.
+      await pickAirportTerminal(tester);
       await _waitFor(tester, find.byType(SelectRide), tries: 40);
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 100));

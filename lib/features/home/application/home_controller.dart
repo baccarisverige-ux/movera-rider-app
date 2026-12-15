@@ -17,6 +17,7 @@ import 'package:movera_rider/core/utils/stale_guard.dart';
 import 'package:movera_rider/features/pickup/application/pickup_address.dart'
     show isDroppedPinLabel, locationOffPickupLabel, pickupLocationFallbackLabel;
 import 'package:movera_rider/core/location/location_access_issue.dart';
+import 'package:movera_rider/features/airport/domain/airport.dart';
 import 'package:movera_rider/shared/services/device_heading.dart'
     as heading_service;
 
@@ -363,7 +364,11 @@ class HomeLocationController extends ChangeNotifier {
     // geocoder would swap it for some other place's name.
     if (isPlaceholderPickupLabel(clean) ||
         clean == pickupLocationFallbackLabel ||
-        isDroppedPinLabel(clean)) {
+        isDroppedPinLabel(clean) ||
+        // Matrix 2026-12-15: an airport terminal the rider chose ("ARN ·
+        // Terminals 2 & 3, Stockholm Arlanda") is the place; a geocode
+        // swapped it for "Stockholm Arlanda Airport (ARN), ...".
+        isAirportTerminalLabel(clean)) {
       return clean;
     }
     final scope = generation ?? _normaliseGuard.next();

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/features/home/presentation/widgets/lens_tab_bar.dart';
 import 'package:movera_rider/app/deferred_screens.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
@@ -15,7 +16,6 @@ import 'package:movera_rider/features/finding_driver/application/finding_driver_
 import 'package:movera_rider/features/history/presentation/ride_history.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_tab_page.dart';
-import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_bottom_nav_item.dart';
 import 'package:movera_rider/features/profile/presentation/account_home.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
@@ -86,9 +86,8 @@ void main() {
     }
   }
 
-  LiquidGlassNavRow bar(WidgetTester t) => t.widget<LiquidGlassNavRow>(
-    find.byType(LiquidGlassNavRow, skipOffstage: false),
-  );
+  LensTabBar bar(WidgetTester t) =>
+      t.widget<LensTabBar>(find.byType(LensTabBar, skipOffstage: false));
 
   Finder inBar(String label) =>
       find.descendant(of: barFinder, matching: find.text(label));

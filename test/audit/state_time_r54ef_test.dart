@@ -325,8 +325,14 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('rider-u189: a ride tapped while the booking is under way does '
-      'not change the selection', (tester) async {
+  testWidgets('rider-u189 (old sheet, kept behind the flag): a ride tapped '
+      'while the booking is under way does not change the selection', (
+    tester,
+  ) async {
+    // 793-PRICE: Option A does not book while the pin's price is on its way
+    // (the case below); the old sheet's path is kept (Rule 21).
+    SetPickupPage.optionA = false;
+    addTearDown(() => SetPickupPage.optionA = true);
     final quotes = _Quotes(slowPin: true);
     final selection = _selection(quotes);
     final booking = _Booking();
@@ -370,8 +376,53 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('rider-u190: a quote that ran out while Price updated was open '
-      'is priced again before booking', (tester) async {
+  testWidgets(
+    'rider-u189, Option A (793-PRICE): the new price at the pin is on '
+    'Confirm first; a ride tapped while the booking is under way does not '
+    'change the selection',
+    (tester) async {
+      expect(SetPickupPage.optionA, isTrue);
+      final quotes = _Quotes(slowPin: true);
+      final selection = _selection(quotes);
+      final booking = _Booking();
+      await _pumpSelectRide(tester, selection, booking);
+      await _openSetPickupAndMovePin(tester);
+      // The pin's price is on its way: Confirm does not book.
+      await _confirmPickup(tester);
+      expect(booking.booked, isEmpty);
+      quotes.pin!.complete();
+      await _settle(tester);
+      expect(
+        find.byKey(const ValueKey('set-pickup-confirm-price')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
+      await tester.pump();
+      expect(find.byType(SetPickupPage), findsOneWidget);
+      await tester.tap(
+        find.text('Comfort', skipOffstage: false).first,
+        warnIfMissed: false,
+      );
+      await tester.pump();
+      expect(selection.selectedRideId, 'economy');
+      await _settle(tester, 40);
+      // The price was shown on Confirm: no Price updated popup.
+      expect(
+        find.byKey(const ValueKey('select-ride-price-updated')),
+        findsNothing,
+      );
+      expect(booking.booked.single.ride, 'economy');
+      expect(booking.booked.single.quote, endsWith('-NEW'));
+      await _close(tester);
+    },
+  );
+
+  testWidgets('rider-u190 (old sheet, kept behind the flag): a quote that ran '
+      'out while Price updated was open is priced again before booking', (
+    tester,
+  ) async {
+    SetPickupPage.optionA = false;
+    addTearDown(() => SetPickupPage.optionA = true);
     addTearDown(ServerClock.reset);
     final quotes = _Quotes(slowPin: true);
     final selection = _selection(quotes);
@@ -394,6 +445,34 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('select-ride-price-accept')));
     await _settle(tester, 20);
+    final booked = booking.booked.single;
+    expect(booked.expires!.isAfter(ServerClock.now()), isTrue);
+    await _close(tester);
+  });
+
+  testWidgets('rider-u190, Option A (793-PRICE): the quote shown on Confirm '
+      'ran out before the tap; it is priced again before booking', (
+    tester,
+  ) async {
+    addTearDown(ServerClock.reset);
+    final quotes = _Quotes(slowPin: true);
+    final selection = _selection(quotes);
+    final booking = _Booking();
+    await _pumpSelectRide(tester, selection, booking);
+    await _openSetPickupAndMovePin(tester);
+    quotes.pin!.complete();
+    await _settle(tester);
+    expect(
+      find.byKey(const ValueKey('set-pickup-confirm-price')),
+      findsOneWidget,
+    );
+    // The rider waits three minutes on Set pickup.
+    final later = DateTime.now().toUtc().add(const Duration(minutes: 3));
+    ServerClock.observeDateHeader(
+      HttpDate.format(later),
+      receivedAt: DateTime.now(),
+    );
+    await _confirmPickup(tester);
     final booked = booking.booked.single;
     expect(booked.expires!.isAfter(ServerClock.now()), isTrue);
     await _close(tester);

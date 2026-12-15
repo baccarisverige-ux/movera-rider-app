@@ -44,6 +44,7 @@ jobs:
       contents: write # Only the generated web-live branch needs a repository write.
       pages: write
       id-token: write
+      actions: read # PAGES-WAIT: list this run's artifacts before the deploy.
     environment:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
@@ -252,11 +253,39 @@ jobs:
         with:
           enablement: true
 
+      # PAGES-WAIT (Fable, 2026-12-12): main 07a3627 failed 3 times at the
+      # deploy. The upload succeeded, but deploy-pages listed this run's
+      # artifacts 0.3 s later and got "Found 0 artifact(s)". A re-run then
+      # held two artifacts named github-pages ("count is 2"), so it could
+      # never succeed. Now the artifact is named per run attempt (a re-run
+      # uploads and deploys its own), and the deploy waits until GitHub
+      # lists it (at most 2 minutes).
       - name: Upload GitHub Pages site
         uses: actions/upload-pages-artifact@v3
         with:
           path: /tmp/movera-pages
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Wait until the site artifact is listed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          for i in $(seq 1 24); do
+            count=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/artifacts?name=${ARTIFACT}" --jq '.total_count' || echo 0)
+            if [ "${count:-0}" -ge 1 ]; then
+              echo "Artifact ${ARTIFACT} is listed for run ${RUN_ID} (after $(( (i - 1) * 5 )) s)."
+              exit 0
+            fi
+            echo "Waiting for artifact ${ARTIFACT} to be listed (${i}/24)..."
+            sleep 5
+          done
+          echo "::error::Artifact ${ARTIFACT} was not listed for run ${RUN_ID} after 2 minutes."
+          exit 1
 
       - name: Deploy GitHub Pages
         id: pages
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
