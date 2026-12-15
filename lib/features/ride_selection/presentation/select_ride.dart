@@ -447,6 +447,7 @@ class _SelectRideState extends State<SelectRide>
     _pickupAddress = widget.pickupAddress;
     _pickupPosition = widget.pickupPosition;
     unawaited(_refreshRoadRoute());
+    unawaited(_homePosition().then((home) => _homeKnown = home));
     _nextMapReadyWatch = Stopwatch()..start();
     _pickupConfirmed = widget.pickupAlreadyConfirmed;
     // Q7: the pickup's zone decides the currency of every price here.
@@ -592,6 +593,9 @@ class _SelectRideState extends State<SelectRide>
   /// ARCH-8: quotes carry the points, so the server prices the route itself.
   static GeoPoint _geoPoint(LatLng point) =>
       GeoPoint(point.latitude, point.longitude);
+
+  /// Home's point (the "Near Home" spot on Set pickup), once known.
+  LatLng? _homeKnown;
 
   /// The latest pin re-quote still in flight, so booking can wait for it.
   Future<RideQuote?>? _pinQuote;

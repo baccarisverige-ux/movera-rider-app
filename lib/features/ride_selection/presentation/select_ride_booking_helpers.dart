@@ -64,7 +64,11 @@ extension _SelectRideBookingHelpers on _SelectRideState {
       await places.hydrate().timeout(const Duration(milliseconds: 600));
       final home = places.shortcuts().where((p) => p.kind == 'home');
       if (home.isEmpty) return null;
-      final found = await AppScope.instance.geocoding
+      final geocoding = switch (widget.geocoding) {
+        final AppGeocoding own => own,
+        _ => AppScope.instance.geocoding,
+      };
+      final found = await geocoding
           .geocodeAddress(home.first.subtitle)
           .timeout(const Duration(milliseconds: 900));
       if (found == null) return null;
@@ -80,8 +84,9 @@ extension _SelectRideBookingHelpers on _SelectRideState {
     DateTime? scheduledPickup,
     bool holdOnConfirm = false,
   }) async {
-    final home = await _homePosition();
-    if (!mounted) return null;
+    // Fable 2026-12-15: Set pickup waited up to 1.5 s for Home's point
+    // after Select. Asked when the categories opened; used when known.
+    final home = _homeKnown;
     final quote = _selection.authoritativeQuotes[ride.id];
     _circleRoot = quote == null ? null : (quote: quote, at: _pickupPosition);
     final promotion = _promotion;
