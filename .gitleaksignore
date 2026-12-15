@@ -20,3 +20,6 @@ contracts/fixtures/map_cars.json:generic-api-key:22
 contracts/fixtures/map_cars.json:generic-api-key:23
 contracts/fixtures/map_cars.json:generic-api-key:24
 contracts/fixtures/map_cars.json:generic-api-key:25
+# test/screenshots/lens_tab_bar_shots_test.dart (main #802, LENS-BAR): screenshot file names passed after a `key` GlobalKey argument, not credentials
+test/screenshots/lens_tab_bar_shots_test.dart:generic-api-key:139
+test/screenshots/lens_tab_bar_shots_test.dart:generic-api-key:141

@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/airport/domain/airport.dart';
 import 'package:movera_rider/features/destination_search/domain/place_suggestion.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 
 /// AIRPORT-TERMINAL (owner 2026-12-14, confirmed mockups in Rules
 /// mockups/airport-select-airline-2026-12-14): the airport sheet's parts,
@@ -264,6 +265,10 @@ class _AirlineSearchFieldState extends State<AirlineSearchField> {
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
+              keyboardAppearance: MoveraKeyboard.appearance,
+              autocorrect: MoveraKeyboard.autocorrect,
+              enableSuggestions: MoveraKeyboard.enableSuggestions,
+              textInputAction: MoveraKeyboard.action,
               key: const ValueKey('airport-airline-search'),
               controller: widget.controller,
               focusNode: _focus,
