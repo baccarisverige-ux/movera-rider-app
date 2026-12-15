@@ -22,8 +22,15 @@ void main() {
     apiBaseUrl: 'https://api.staging.movera.example',
   );
 
-  test('Google Pay is gone from the zone methods', () {
-    expect(ZoneDefaults.paymentMethods, ['cash', 'card', 'apple_pay']);
+  // v0.18.223 (cardPayments.googlePay): google_pay is a zone method again;
+  // the app still never offers a Google Pay ride row (zoneMethodOf).
+  test('Google Pay is a zone method again, never a ride row', () {
+    expect(ZoneDefaults.paymentMethods, [
+      'cash',
+      'card',
+      'apple_pay',
+      'google_pay',
+    ]);
     expect(RideSelectionController.zoneMethodOf('google'), isNull);
     expect(BookingCoordinator.contractPaymentMethod('apple'), 'apple_pay');
   });
