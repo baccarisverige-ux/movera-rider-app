@@ -114,6 +114,7 @@ class RoutePickerPage extends StatefulWidget {
     this.airports,
     this.destinationSearch,
     this.onReady,
+    this.idleWhen,
   });
 
   /// Matrix 2026-12-15 (owner: "one WRONG screen appearing first"): when
@@ -122,6 +123,10 @@ class RoutePickerPage extends StatefulWidget {
   /// never shows between Plan your ride and the categories. Null: pop
   /// with the route, as before.
   final ValueChanged<Map<String, dynamic>>? onReady;
+
+  /// Fable (D): fires once the next screen fully covers this busy one; it
+  /// is idle again, unseen, so a Back from that screen shows no spinner.
+  final Listenable? idleWhen;
 
   /// The address suggestions; null = the app's
   /// ([AppScope.destinationSearch]). Tests pass Google-like suggestions.
@@ -351,6 +356,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
 
   @override
   void initState() {
+    widget.idleWhen?.addListener(_idleAgain);
     super.initState();
     _loadAirports();
     // Sentry MOVERA-RIDER-4: the per-stop lists are built now, from the
@@ -411,8 +417,13 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     }
   }
 
+  void _idleAgain() {
+    if (mounted && _finishing) setState(() => _finishing = false);
+  }
+
   @override
   void dispose() {
+    widget.idleWhen?.removeListener(_idleAgain);
     widget.capture.onChanged = null;
     widget.pickupUpdates?.removeListener(_onPickupUpdate);
     _suggestDebounce?.cancel();

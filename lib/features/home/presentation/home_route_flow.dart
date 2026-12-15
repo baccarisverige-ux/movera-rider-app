@@ -706,6 +706,8 @@ extension _HomeRouteFlow on _HomeState {
     final ready = Completer<Map<String, dynamic>?>();
     PageRoute<Map<String, dynamic>>? pickerRoute;
     Route<dynamic>? timeRoute;
+    // Fable (D): covered by the categories, Plan your ride is idle again.
+    final covered = ValueNotifier<int>(0);
     void dropTimeScreen() {
       final r = timeRoute;
       timeRoute = null;
@@ -780,6 +782,7 @@ extension _HomeRouteFlow on _HomeState {
         onReady: (finished) {
           if (!ready.isCompleted) ready.complete(finished);
         },
+        idleWhen: covered,
       );
       final PageRoute<Map<String, dynamic>> route = replacing != null
           // Back from the categories: the same route is already on screen
@@ -815,139 +818,156 @@ extension _HomeRouteFlow on _HomeState {
       if (ownsCapture) routeCapture.stop();
     }
 
-    if (!mounted) return;
-    if (draft == null) {
-      // Fable review item 1: opened by "+" and closed with no change: back
-      // to Choose your ride with the route it had.
-      if (onClosedUnchanged != null && _homeIsCurrent) {
-        await onClosedUnchanged();
-      } else if (onClosedUnchanged == null) {
-        // Guest booking R7: the booking was left, so is its guest.
-        GuestRiderDraft.instance.clear();
-      }
-      return;
-    }
-    final rawPickup = draft['pickup'] as String? ?? '';
-    final rawDestination = draft['destination'] as String? ?? '';
-    final rawStops = (draft['stops'] as List<dynamic>? ?? <dynamic>[])
-        .whereType<String>()
-        .toList();
-    final rawStopPoints = (draft['stopPoints'] as List<dynamic>? ?? const [])
-        .map((point) => point is GeoPoint ? point : null)
-        .toList();
-    final routePreparationWatch = Stopwatch()..start();
-    final normaliseBatch = _locationCtl.beginNormalisationBatch();
-    final normalizedRoute = await Future.wait<String>([
-      _normaliseAddress(rawPickup, generation: normaliseBatch),
-      _normaliseAddress(rawDestination, generation: normaliseBatch),
-      ...rawStops.map(
-        (stop) => _normaliseAddress(stop, generation: normaliseBatch),
-      ),
-    ]);
-    routePreparationWatch.stop();
-    RouteTransitionMetrics.routePreparation(
-      routePreparationWatch.elapsed,
-      stopCount: rawStops.length,
-    );
-    var pickup = normalizedRoute[0];
-    final destination = normalizedRoute[1];
-    final stops = <String>[];
-    final stopPoints = <GeoPoint?>[];
-    final normalizedStops = normalizedRoute.skip(2).toList();
-    for (var i = 0; i < normalizedStops.length; i++) {
-      if (normalizedStops[i].isEmpty) continue;
-      stops.add(normalizedStops[i]);
-      stopPoints.add(i < rawStopPoints.length ? rawStopPoints[i] : null);
-    }
-    if (!mounted) return;
-    final pickupLat = draft['pickupLat'] as double?;
-    final pickupLng = draft['pickupLng'] as double?;
-    final pickupIsFallback = draft['pickupIsFallback'] == true;
-    final exactPickupPosition = pickupLat != null && pickupLng != null
-        ? LatLng(pickupLat, pickupLng)
-        : (_tripPickupLatLng ?? _gpsPickup);
-    if (exactPickupPosition != null) {
-      pickup = await _bookingPickup(pickup, exactPickupPosition);
+    // Fable (B): whatever goes wrong after the pick, the busy Plan your
+    // ride never stays on screen.
+    try {
+      await debugRouteFlowFault?.call();
       if (!mounted) return;
-    }
-    final destinationLat = draft['destinationLat'] as double?;
-    final destinationLng = draft['destinationLng'] as double?;
-    final exactDestinationPosition =
-        destinationLat != null && destinationLng != null
-        ? LatLng(destinationLat, destinationLng)
-        : null;
-    // ignore: invalid_use_of_protected_member
-    setState(() {
-      if (pickup.isNotEmpty) _pickupAddress = pickup;
-      if (exactPickupPosition != null) {
-        _tripPickupLatLng = exactPickupPosition;
-      }
-      _destinationAddress = destination.isEmpty
-          ? _destinationAddress
-          : destination;
-      _routeStops = stops;
-      _stopFixes = (stops: List.of(stops), points: List.of(stopPoints));
-      if (destination.isNotEmpty && exactDestinationPosition != null) {
-        _destinationFix = (
-          address: destination,
-          point: GeoPoint(
-            exactDestinationPosition.latitude,
-            exactDestinationPosition.longitude,
-          ),
-        );
-      }
-      if (pickup.isNotEmpty) {
-        _rememberAddress(pickup, position: exactPickupPosition);
-      }
-      if (destination.isNotEmpty) {
-        _rememberAddress(destination, position: exactDestinationPosition);
-      }
-      for (final (i, stop) in stops.indexed) {
-        final point = stopPoints[i];
-        _rememberAddress(
-          stop,
-          position: point == null
-              ? null
-              : LatLng(point.latitude, point.longitude),
-        );
-      }
-    });
-    await _persistAddressData();
-    if (destination.isNotEmpty) {
-      final pickupPosition = exactPickupPosition;
-      final destinationPosition = exactDestinationPosition;
-      if (pickupPosition == null || destinationPosition == null || !mounted) {
-        if (mounted) {
-          closePicker();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.l10n.homeChooseValidRoute)),
-          );
+      if (draft == null) {
+        // Fable review item 1: opened by "+" and closed with no change: back
+        // to Choose your ride with the route it had.
+        if (onClosedUnchanged != null && _homeIsCurrent) {
+          await onClosedUnchanged();
+        } else if (onClosedUnchanged == null) {
+          // Guest booking R7: the booking was left, so is its guest.
+          GuestRiderDraft.instance.clear();
         }
         return;
       }
-      final scheduledAt = DateTime.tryParse(
-        draft['scheduledAt'] as String? ?? '',
+      final rawPickup = draft['pickup'] as String? ?? '';
+      final rawDestination = draft['destination'] as String? ?? '';
+      final rawStops = (draft['stops'] as List<dynamic>? ?? <dynamic>[])
+          .whereType<String>()
+          .toList();
+      final rawStopPoints = (draft['stopPoints'] as List<dynamic>? ?? const [])
+          .map((point) => point is GeoPoint ? point : null)
+          .toList();
+      final routePreparationWatch = Stopwatch()..start();
+      final normaliseBatch = _locationCtl.beginNormalisationBatch();
+      final normalizedRoute = await Future.wait<String>([
+        _normaliseAddress(rawPickup, generation: normaliseBatch),
+        _normaliseAddress(rawDestination, generation: normaliseBatch),
+        ...rawStops.map(
+          (stop) => _normaliseAddress(stop, generation: normaliseBatch),
+        ),
+      ]);
+      routePreparationWatch.stop();
+      RouteTransitionMetrics.routePreparation(
+        routePreparationWatch.elapsed,
+        stopCount: rawStops.length,
       );
-      await _openCategoriesFromPicker(
-        pickup: pickup.isNotEmpty
-            ? pickup
-            : (_pickupAddress ?? 'Current location'),
-        destination: destination,
-        pickupPosition: pickupPosition,
-        pickupIsFallback: pickupIsFallback,
-        destinationPosition: destinationPosition,
-        stops: stops,
-        stopPoints: stopPoints,
-        scheduledAt: scheduledAt,
-        scheduled: scheduled,
-        initialRideId: initialRideId,
-        // Plan your ride stays under the categories (Back shows it); the
-        // time screen leaves once they cover it.
-        under: pickerRoute,
-        coveredBy: dropTimeScreen,
+      var pickup = normalizedRoute[0];
+      final destination = normalizedRoute[1];
+      final stops = <String>[];
+      final stopPoints = <GeoPoint?>[];
+      final normalizedStops = normalizedRoute.skip(2).toList();
+      for (var i = 0; i < normalizedStops.length; i++) {
+        if (normalizedStops[i].isEmpty) continue;
+        stops.add(normalizedStops[i]);
+        stopPoints.add(i < rawStopPoints.length ? rawStopPoints[i] : null);
+      }
+      if (!mounted) return;
+      final pickupLat = draft['pickupLat'] as double?;
+      final pickupLng = draft['pickupLng'] as double?;
+      final pickupIsFallback = draft['pickupIsFallback'] == true;
+      final exactPickupPosition = pickupLat != null && pickupLng != null
+          ? LatLng(pickupLat, pickupLng)
+          : (_tripPickupLatLng ?? _gpsPickup);
+      if (exactPickupPosition != null) {
+        pickup = await _bookingPickup(pickup, exactPickupPosition);
+        if (!mounted) return;
+      }
+      final destinationLat = draft['destinationLat'] as double?;
+      final destinationLng = draft['destinationLng'] as double?;
+      final exactDestinationPosition =
+          destinationLat != null && destinationLng != null
+          ? LatLng(destinationLat, destinationLng)
+          : null;
+      // ignore: invalid_use_of_protected_member
+      setState(() {
+        if (pickup.isNotEmpty) _pickupAddress = pickup;
+        if (exactPickupPosition != null) {
+          _tripPickupLatLng = exactPickupPosition;
+        }
+        _destinationAddress = destination.isEmpty
+            ? _destinationAddress
+            : destination;
+        _routeStops = stops;
+        _stopFixes = (stops: List.of(stops), points: List.of(stopPoints));
+        if (destination.isNotEmpty && exactDestinationPosition != null) {
+          _destinationFix = (
+            address: destination,
+            point: GeoPoint(
+              exactDestinationPosition.latitude,
+              exactDestinationPosition.longitude,
+            ),
+          );
+        }
+        if (pickup.isNotEmpty) {
+          _rememberAddress(pickup, position: exactPickupPosition);
+        }
+        if (destination.isNotEmpty) {
+          _rememberAddress(destination, position: exactDestinationPosition);
+        }
+        for (final (i, stop) in stops.indexed) {
+          final point = stopPoints[i];
+          _rememberAddress(
+            stop,
+            position: point == null
+                ? null
+                : LatLng(point.latitude, point.longitude),
+          );
+        }
+      });
+      await _persistAddressData();
+      if (destination.isNotEmpty) {
+        final pickupPosition = exactPickupPosition;
+        final destinationPosition = exactDestinationPosition;
+        if (pickupPosition == null || destinationPosition == null || !mounted) {
+          if (mounted) {
+            closePicker();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(context.l10n.homeChooseValidRoute)),
+            );
+          }
+          return;
+        }
+        final scheduledAt = DateTime.tryParse(
+          draft['scheduledAt'] as String? ?? '',
+        );
+        await _openCategoriesFromPicker(
+          pickup: pickup.isNotEmpty
+              ? pickup
+              : (_pickupAddress ?? 'Current location'),
+          destination: destination,
+          pickupPosition: pickupPosition,
+          pickupIsFallback: pickupIsFallback,
+          destinationPosition: destinationPosition,
+          stops: stops,
+          stopPoints: stopPoints,
+          scheduledAt: scheduledAt,
+          scheduled: scheduled,
+          initialRideId: initialRideId,
+          // Plan your ride stays under the categories (Back shows it); the
+          // time screen leaves once they cover it.
+          under: pickerRoute,
+          coveredBy: () {
+            dropTimeScreen();
+            covered.value++;
+          },
+        );
+      }
+    } catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'route flow',
+        ),
       );
+    } finally {
+      closePicker();
     }
-    closePicker();
   }
 
   /// The categories screen for a route from Plan your ride; a plain Back
@@ -1217,3 +1237,8 @@ extension _HomeRouteFlow on _HomeState {
     await _showAddressPicker(target: 'custom', customType: type);
   }
 }
+
+/// Tests only: runs after Plan your ride answers, before the route is
+/// prepared; a throw stands for any unexpected failure there.
+@visibleForTesting
+Future<void> Function()? debugRouteFlowFault;
