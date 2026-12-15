@@ -566,6 +566,10 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     String subtitle = '',
   }) async {
     if (_finishing) return;
+    // OWNER FINAL AIRPORT FLOW (2026-12-15): only the DESTINATION field opens
+    // the airport screen here; an airport pickup (or stop) is taken as is,
+    // and its terminal is chosen on Set pickup.
+    if (_active != 'destination') return _choose(address, point: point);
     final airport = await _airportOf(
       title ?? _split(compactAddress(address)).$1,
       title == null ? address : subtitle,
@@ -778,7 +782,10 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     // AIRPORT-TERMINAL: a point set at an enabled airport opens the airport
     // screen; its terminal point replaces the pin.
     final at = result.point;
-    final airport = await _airportRepo?.at(at.latitude, at.longitude);
+    // OWNER FINAL AIRPORT FLOW: the destination only (pickup: Set pickup).
+    final airport = _active != 'destination'
+        ? null
+        : await _airportRepo?.at(at.latitude, at.longitude);
     if (!mounted) return;
     if (airport != null) {
       final near = airport.nearest(at);
