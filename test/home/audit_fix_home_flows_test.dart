@@ -249,6 +249,12 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
         expect(error, findsNothing);
       }
+      // AIRPORT-TERMINAL: Work is Arlanda; one airport screen, one terminal.
+      await pickAirportTerminal(tester);
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(error, findsNothing);
+      }
       expect(find.byType(SelectRide, skipOffstage: false), findsOneWidget);
       await tearDownHome(tester);
     });

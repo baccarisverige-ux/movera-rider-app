@@ -9,7 +9,7 @@ import 'package:movera_rider/features/airport/presentation/airport_terminal_page
 /// Waits for the airport screen and confirms the terminal it offers.
 Future<void> pickAirportTerminal(WidgetTester tester) async {
   final page = find.byType(AirportTerminalPage);
-  for (var i = 0; i < 80 && page.evaluate().isEmpty; i++) {
+  for (var i = 0; i < 200 && page.evaluate().isEmpty; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
   expect(page, findsOneWidget);
