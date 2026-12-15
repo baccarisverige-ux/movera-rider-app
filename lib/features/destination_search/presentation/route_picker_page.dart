@@ -573,20 +573,33 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     String? title,
     String subtitle = '',
   }) async {
-    if (_finishing) return;
+    if (_finishing || _picking) return;
     // OWNER FINAL AIRPORT FLOW (2026-12-15): only the DESTINATION field opens
     // the airport screen here; an airport pickup (or stop) is taken as is,
     // and its terminal is chosen on Set pickup.
     if (_active != 'destination') return _choose(address, point: point);
-    final airport = await _airportOf(
-      title ?? _split(compactAddress(address)).$1,
-      title == null ? address : subtitle,
-      point,
-    );
-    if (!mounted) return;
-    if (airport != null) return _openAirport(airport, fallback: address);
-    await _choose(address, point: point);
+    // Fable 2026-12-15: a second tap while the airport is looked up opened
+    // a second airport screen; one tap at a time.
+    _picking = true;
+    try {
+      final airport = await _airportOf(
+        title ?? _split(compactAddress(address)).$1,
+        title == null ? address : subtitle,
+        point,
+      );
+      if (!mounted) return;
+      if (airport != null) {
+        await _openAirport(airport, fallback: address);
+      } else {
+        await _choose(address, point: point);
+      }
+    } finally {
+      _picking = false;
+    }
   }
+
+  /// A tap is being looked up (airport list, its points, the map pick).
+  bool _picking = false;
 
   Future<AirportPickup?> _airportOf(
     String title,
@@ -783,6 +796,16 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
   }
 
   Future<void> _pickOnMap() async {
+    if (_picking) return;
+    _picking = true;
+    try {
+      await _pickOnMapNow();
+    } finally {
+      _picking = false;
+    }
+  }
+
+  Future<void> _pickOnMapNow() async {
     final pickup = _active == 'pickup';
     // rider-u89: the field shows the short, translated label; the caller
     // compares the address with the one it stored (English, in full) to
