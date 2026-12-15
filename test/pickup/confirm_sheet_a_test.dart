@@ -23,6 +23,7 @@ import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/features/airport/application/airport_repository.dart';
 
 import '../ride_selection/choose_ride_v38_step0_goldens_test.dart'
     show precacheShownImages;
@@ -142,6 +143,7 @@ Future<void> _pumpSheet(
         onChangePayment: () async => null,
         showChangeCategory: true,
         geocoding: _SilentGeocoder(),
+        airports: _noAirports,
       ),
     ),
   );
@@ -178,6 +180,10 @@ bool _shown(WidgetTester tester, Finder finder) {
   );
   return opacity.every((f) => f.opacity.value > 0.5);
 }
+
+/// Not an airport test: Set pickup's airport check gets no airports (the
+/// app's own list would call the real server from the test).
+final _noAirports = AirportRepository(get: (_) async => {'items': []});
 
 void main() {
   setUpAll(() async {

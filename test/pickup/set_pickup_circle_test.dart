@@ -24,6 +24,7 @@ import 'package:movera_rider/core/location/app_geocoding.dart';
 import 'package:movera_rider/core/location/geocoding_repository.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/features/airport/application/airport_repository.dart';
 
 const _start = LatLng(59.3326, 18.0649);
 
@@ -46,6 +47,10 @@ class _CountingGeocoder extends AppGeocoding {
     return Future.value(null);
   }
 }
+
+/// Not an airport test: Set pickup's airport check gets no airports (the
+/// app's own list would call the real server from the test).
+final _noAirports = AirportRepository(get: (_) async => {'items': []});
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -110,6 +115,7 @@ void main() {
                     );
                   },
                   geocoding: geocoder,
+                  airports: _noAirports,
                 );
               },
               child: const Text('open'),

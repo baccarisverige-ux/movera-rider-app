@@ -19,6 +19,7 @@ import 'package:movera_rider/core/location/app_geocoding.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/features/airport/application/airport_repository.dart';
 
 const _start = LatLng(59.3326, 18.0649);
 const _degPerMeter = 1 / 111195.08;
@@ -28,6 +29,10 @@ class _Geo extends AppGeocoding {
   Future<String?> reverseGeocodeAddress(double latitude, double longitude) =>
       Future.value('Vasagatan 10');
 }
+
+/// Not an airport test: Set pickup's airport check gets no airports (the
+/// app's own list would call the real server from the test).
+final _noAirports = AirportRepository(get: (_) async => {'items': []});
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -85,6 +90,7 @@ void main() {
                   brandMark: (_) => const Icon(Icons.credit_card_rounded),
                   onRequote: (_) => answer.future,
                   geocoding: _Geo(),
+                  airports: _noAirports,
                 );
                 closed = true;
               },

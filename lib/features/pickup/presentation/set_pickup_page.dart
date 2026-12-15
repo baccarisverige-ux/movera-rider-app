@@ -72,8 +72,7 @@ LatLng setPickupPointAbove(
   );
 }
 
-/// The camera centre that puts [pickup] at the pin (inverse of
-/// [setPickupPointAbove]).
+/// The camera centre that puts [pickup] at the pin (see above).
 LatLng setPickupCameraFor(
   LatLng pickup,
   double zoom,
@@ -207,8 +206,7 @@ class SetPickupResult {
   /// server accepts a pickup moved within its circle at the same price).
   final bool keptQuote;
 
-  /// The same pickup, priced again from the pin (the server refused the
-  /// kept quote there).
+  /// The same pickup, priced again at the pin (kept quote refused).
   SetPickupResult withoutKeptQuote() => SetPickupResult(
     position: position,
     address: address,
@@ -294,6 +292,7 @@ class SetPickupPage extends StatefulWidget {
     bool holdOnConfirm = false,
     bool showChangeCategory = false,
     AppGeocoding? geocoding,
+    AirportRepository? airports,
     AirportPickup? initialAirport,
   }) async {
     final ask = _airportAskFor(initialAirport, initialPosition);
@@ -304,6 +303,7 @@ class SetPickupPage extends StatefulWidget {
     late final SetPickupHold hold;
     final route = RightToLeftTransition<SetPickupResult>(
       SetPickupPage(
+        airports: airports,
         initialAirport: initialAirport,
         airportAsk: ask?.future,
         initialPosition: initialPosition,
