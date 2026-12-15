@@ -50,8 +50,12 @@ extension _SetPickupAirport on _SetPickupPageState {
     final near = found.nearest(GeoPoint(at.latitude, at.longitude));
     final point = await Navigator.of(context).push<AirportPoint>(
       MaterialPageRoute(
-        builder: (_) =>
-            AirportTerminalPage(airport: found, initialPointId: near.pointId),
+        builder: (_) => AirportTerminalPage(
+          airport: found,
+          initialPointId: near.pointId,
+          // Owner 2026-12-15: the terminal is optional for a pickup.
+          onUseCurrentLocation: () => unawaited(_useCurrentLocation()),
+        ),
       ),
     );
     if (point == null || !mounted) return;

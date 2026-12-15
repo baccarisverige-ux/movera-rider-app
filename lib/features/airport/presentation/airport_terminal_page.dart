@@ -47,10 +47,17 @@ class AirportTerminalPage extends StatefulWidget {
     required this.airport,
     this.initialPointId,
     this.mapBuilder,
+    this.onUseCurrentLocation,
   });
 
   final AirportPickup airport;
   final String? initialPointId;
+
+  /// Owner 2026-12-15 (airport PICKUP on Set pickup): the terminal is
+  /// optional. When set, "Use current location" under Confirm closes this
+  /// screen and runs it (Set pickup's My location); the back arrow keeps
+  /// the pin. Null (a destination): no such button.
+  final VoidCallback? onUseCurrentLocation;
 
   /// Null = the real Google map.
   final AirportMapBuilder? mapBuilder;
@@ -531,6 +538,20 @@ class AirportTerminalPageState extends State<AirportTerminalPage>
               key: const ValueKey('airport-confirm'),
               onPressed: _confirm,
             ),
+            if (widget.onUseCurrentLocation case final useLocation?)
+              Center(
+                child: TextButton(
+                  key: const ValueKey('airport-use-location'),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    useLocation();
+                  },
+                  child: Text(
+                    context.l10n.useCurrentLocation,
+                    style: airportText(14, w: FontWeight.w500, c: airportMuted),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
