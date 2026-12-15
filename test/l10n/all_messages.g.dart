@@ -1021,6 +1021,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'walletUsedFirst': l.walletUsedFirst,
   'refundWaitingTitle': l.refundWaitingTitle,
   'refundWaitingBody': l.refundWaitingBody('<amount>'),
+  'refundToCard': l.refundToCard,
   'refundChoiceTitle': l.refundChoiceTitle,
   'refundChoiceSwishDetail': l.refundChoiceSwishDetail,
   'refundChoiceBank': l.refundChoiceBank,
@@ -4430,6 +4431,8 @@ class _Exhaustive implements AppLocalizations {
   String get refundWaitingTitle => '';
   @override
   String refundWaitingBody(String amount) => '';
+  @override
+  String get refundToCard => '';
   @override
   String get refundChoiceTitle => '';
   @override

@@ -310,6 +310,8 @@
   "@refundWaitingTitle": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Wallet screen card: a refund waits for the rider's choice of where it goes."},
   "refundWaitingBody": "{amount} is yours. Choose where it goes.",
   "@refundWaitingBody": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Wallet screen card under refundWaitingTitle; {amount} is the server's refund amount.", "placeholders": {"amount": {"type": "String"}}},
+  "refundToCard": "A card refund goes back to the card; nothing to choose.",
+  "@refundToCard": {"description": "Fable security C1 (contract.json#cardPayments.refundDestinationCardTexts, exact contract text): Wallet screen row of a refund with destination card, under its amount; it goes back to the card and the rider chooses nothing."},
   "refundChoiceTitle": "Where should your refund go?",
   "@refundChoiceTitle": {"description": "BQ-V39 (contract.json#debtModel.refunds, owner Q-M4): Refund choice screen title."},
   "refundChoiceSwishDetail": "Movera sends it to your Swish number.",

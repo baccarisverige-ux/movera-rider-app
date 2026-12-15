@@ -1,9 +1,9 @@
 import 'package:movera_rider/core/contracts/money.dart';
 
-/// Where a refund may go (openapi `RefundDestination`). Only these three are
-/// in the contract today: a refund back to a card or Apple Pay waits for the
-/// card company (contract.json#debtModel.refunds, Q-M4), so the app offers
-/// nothing the server does not list in `RiderRefund.choices`.
+/// Where a refund may go (openapi `RefundDestination`): the rider's choices.
+/// A card refund is never a choice: the server sets `destination: card` on
+/// the card part itself (Fable security C1, [RiderRefund.toCard]), so the
+/// app offers nothing the server does not list in `RiderRefund.choices`.
 enum RefundChoice {
   wallet,
   swish,
@@ -45,8 +45,13 @@ class RiderRefund {
   final String reason;
   final String status;
 
-  /// `wallet`, `swish` or `bank`; null until the rider chooses.
+  /// `wallet`, `swish` or `bank` (the rider's choice), `card` (set by the
+  /// server, Fable security C1), or a value this app does not know; null
+  /// until the rider chooses.
   final String? destination;
+
+  /// The wire value of a card refund (openapi `RiderRefundDestination`).
+  static const cardDestination = 'card';
 
   /// Swish / bank only: `pending` until an admin marks it paid, then `paid`.
   final String? payoutStatus;
@@ -60,6 +65,12 @@ class RiderRefund {
 
   /// The refund still needs the rider's choice.
   bool get waiting => destination == null && choices.isNotEmpty;
+
+  /// Fable security C1 (contract.json#cardPayments.refundDestinationCard):
+  /// the card part of a refund goes back to the card. The rider chooses
+  /// nothing for it (the server answers 409 destination_chosen), so the app
+  /// never offers a choice or opens the choice page for it.
+  bool get toCard => destination == cardDestination;
 
   /// Which bank form the server takes (RefundDestinationCommand.bank: "SE:
   /// clearing + account number; other countries: IBAN"). `RiderRefund`
@@ -78,12 +89,21 @@ class RiderRefund {
     if (id is! String || id.isEmpty || trip is! String || amount == null) {
       return null;
     }
-    final destination = raw['destination'];
+    final rawDestination = raw['destination'];
+    // A destination this app does not know (another type, a later value) is
+    // kept as text: the refund is no longer waiting, and nothing is offered.
+    final destination = switch (rawDestination) {
+      null => null,
+      final String text when text.isEmpty => null,
+      final String text => text,
+      final other => '$other',
+    };
     final payoutStatus = raw['payoutStatus'];
     final payoutTo = raw['payoutTo'];
     final choices = <RefundChoice>[];
     final rawChoices = raw['choices'];
-    if (rawChoices is List) {
+    // A card refund has no choices (C1): even if some came, none is kept.
+    if (rawChoices is List && destination != cardDestination) {
       for (final item in rawChoices) {
         final choice = RefundChoice.fromWire(item);
         if (choice != null && !choices.contains(choice)) choices.add(choice);
@@ -95,9 +115,7 @@ class RiderRefund {
       amount: amount,
       reason: raw['reason']?.toString() ?? '',
       status: raw['status']?.toString() ?? '',
-      destination: destination is String && destination.isNotEmpty
-          ? destination
-          : null,
+      destination: destination,
       payoutStatus: payoutStatus is String ? payoutStatus : null,
       payoutTo: payoutTo is String ? payoutTo : null,
       choices: choices,

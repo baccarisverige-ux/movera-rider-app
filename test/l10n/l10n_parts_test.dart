@@ -170,18 +170,21 @@ void main() {
     // PROMOTION TAB (owner 2026-12-11): + promoTabName, promoTabLabel,
     // promoTabNone, promoTabComingSoon, promoTabRidesLeft (general area;
     // en 2769 -> 2779 with their @ notes, fr and sv 2041 -> 2046).
+    // Fable security C1 (contract 0.18.225
+    // cardPayments.refundDestinationCardTexts): + refundToCard (payments
+    // area; en 2793 -> 2795 with its @ note, fr and sv 2053 -> 2054).
     const before = {
       'en': (
-        'cc4db340434800dcc2a31227f6fad94541ad44f4d4430bd6f7c584eca51f317f',
-        2793,
+        'd5e4160d492997b7c3c1e5638080e263ea68ebefe45d5062c13d4a54e31d10b0',
+        2795,
       ),
       'fr': (
-        'edf73e36fdf5a35cdfd78fdbc88b8bed9ac33d66145025b0b81ed99b59ca1bde',
-        2053,
+        'd0f516d99b771f52977e2a842fb1e9b539ab8900c36ddf8f89a123bd0dd3311c',
+        2054,
       ),
       'sv': (
-        'be224d6537378b7a822d335621c845c2b559974fb129c9916a3bf66bd4a21461',
-        2053,
+        '219270e23497e322e4f436df1577928b1a494f9d0bd5121887908ba7a5dfa6d9',
+        2054,
       ),
     };
     for (final lang in _langs) {

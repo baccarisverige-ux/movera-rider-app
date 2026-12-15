@@ -105,6 +105,7 @@
   "walletUsedFirst": "Votre portefeuille est utilisé en premier",
   "refundWaitingTitle": "Remboursement en attente",
   "refundWaitingBody": "{amount} vous revient. Choisissez où l’envoyer.",
+  "refundToCard": "Un remboursement par carte revient sur la carte ; rien à choisir.",
   "refundChoiceTitle": "Où envoyer votre remboursement ?",
   "refundChoiceSwishDetail": "Movera l’envoie sur votre numéro Swish.",
   "refundChoiceBank": "Compte bancaire",
