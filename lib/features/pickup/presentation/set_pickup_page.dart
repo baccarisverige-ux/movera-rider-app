@@ -24,6 +24,10 @@ import 'package:movera_rider/features/pickup/application/pickup_address.dart';
 import 'package:movera_rider/features/pickup/application/pickup_controller.dart';
 import 'package:movera_rider/features/pickup/application/pickup_spots_controller.dart';
 import 'package:movera_rider/features/pickup/domain/pickup_spot.dart';
+import 'package:movera_rider/features/airport/application/airport_repository.dart';
+import 'package:movera_rider/features/airport/domain/airport.dart';
+import 'package:movera_rider/features/airport/presentation/airport_terminal_page.dart';
+import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_hold.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
@@ -42,6 +46,8 @@ import 'package:movera_rider/l10n/l10n.dart';
 
 export 'package:movera_rider/features/pickup/presentation/set_pickup_hold.dart';
 
+part 'set_pickup_airport.dart';
+part 'set_pickup_lock.dart';
 part 'set_pickup_pin.dart';
 part 'set_pickup_sheet.dart';
 part 'set_pickup_sheet_a.dart';
@@ -251,6 +257,7 @@ class SetPickupPage extends StatefulWidget {
     this.initialBagLevel = 0,
     this.home,
     this.spotsController,
+    this.airports,
     this.initialIsCurrentLocation = true,
     this.positionIsFallback = false,
     this.confirmLabel,
@@ -325,6 +332,7 @@ class SetPickupPage extends StatefulWidget {
                     bagLevel: result.bagLevel,
                     fareTotalKr: result.fareTotalKr,
                     fareQuoteId: result.fareQuoteId,
+                    keptQuote: result.keptQuote,
                     hold: hold,
                   ),
                 );
@@ -379,6 +387,9 @@ class SetPickupPage extends StatefulWidget {
 
   /// Suggests the pickup spots; the app's own controller when null.
   final PickupSpotsController? spotsController;
+
+  /// AIRPORT-TERMINAL: the enabled airports (null = the app's).
+  final AirportRepository? airports;
   final bool initialIsCurrentLocation;
 
   /// Button text: "Confirm and search" now, "Confirm and schedule" later.
@@ -438,19 +449,12 @@ class _SetPickupPageState extends State<SetPickupPage>
     duration: const Duration(milliseconds: 420),
     value: 0,
   );
-  late final AnimationController _lift = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 180),
-    reverseDuration: const Duration(milliseconds: 520),
-  );
+  late final AnimationController _lift = pickupPinLift(this);
+  String? _airportOffered;
 
   // rider-u143: built once, not on every build (each CurvedAnimation adds a
   // status listener to its parent until it is disposed).
-  late final CurvedAnimation _pinDrop = CurvedAnimation(
-    parent: _lift,
-    curve: Curves.easeOut,
-    reverseCurve: Curves.bounceIn,
-  );
+  late final CurvedAnimation _pinDrop = pickupPinDrop(_lift);
   final Map<(double, double), CurvedAnimation> _reveals = {};
   late final PickupMapController _pickup = PickupMapController(
     location: AppScope.instance.location,
@@ -488,14 +492,23 @@ class _SetPickupPageState extends State<SetPickupPage>
   bool _satellite = false;
   Timer? _flashTimer;
 
-  /// PICKUP-CIRCLE-300 (owner 2026-12-14): the point the shown price was
-  /// quoted for; the circle of [SetPickupFare.lockMeters] is around it.
+  /// PICKUP-CIRCLE-300 (owner FINAL 2026-12-14: "The circle must stay
+  /// around the first location"): the point Set pickup opened with and its
+  /// quote; the circle of [SetPickupFare.lockMeters] stays around it, a pin
+  /// re-quote outside never moves it.
   late LatLng _lockCenter = widget.initialPosition;
+  bool _relockOnQuote = false; // left an airport: the next price re-roots
+  late SetPickupFare _lockFare = widget.fare;
 
-  /// [pin] is inside the shown price's circle: no new price, no lookup.
+  /// Bug 3 (owner 2026-12-14): the enabled airport under the pin; there is
+  /// no circle there, the rider picks the terminal.
+  AirportPickup? _airport;
+
+  /// [pin] is inside the first price's circle: no new price, no lookup.
   bool _insideLock(LatLng pin) =>
-      _fare.quoteId != null &&
-      insideSetPickupCircle(_lockCenter, _fare.lockMeters, pin);
+      _airport == null &&
+      _lockFare.quoteId != null &&
+      insideSetPickupCircle(_lockCenter, _lockFare.lockMeters, pin);
 
   /// Option A (review 2026-12-12): the last re-quote failed, so the pin's
   /// price is not known; Confirm waits for a fresh one (Try again).
@@ -539,6 +552,11 @@ class _SetPickupPageState extends State<SetPickupPage>
       WidgetsBinding.instance.addPostFrameCallback((_) => _resolveAddress());
     }
     _scheduleSpots(immediately: true);
+    // Bug 3 (owner, TestFlight 125): opened at an airport, the terminal
+    // choice shows at once (it only came after a pin move before).
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _checkAirport(from: widget.initialPosition),
+    );
   }
 
   /// Loads the spots for the point under the pin. Debounced so a series of
@@ -697,12 +715,14 @@ class _SetPickupPageState extends State<SetPickupPage>
     if (!_moving) return;
     _moving = false;
     if (!_fingerDown) _lift.reverse();
+    unawaited(_checkAirport());
     if (_isAwayFrom(_center, _routeStart) && _insideLock(_center)) {
       // PICKUP-CIRCLE-300 (owner 2026-12-14): inside the circle the pin
       // moves freely: the address text and the price stay, no quote and
       // no address lookup (no Google call).
       HapticFeedback.lightImpact();
       setState(() {
+        _keepLockFare();
         _routeStart = _center;
         _usable = true;
         _atCurrentLocation =
@@ -768,9 +788,11 @@ class _SetPickupPageState extends State<SetPickupPage>
       _requoting = false;
       _requoteFailed = fare == null;
       if (fare != null) {
+        // Owner FINAL 2026-12-14: the circle stays around the first
+        // point; the new price does not move it (unless the pin left an
+        // airport, where there was no circle: then it starts here).
         _fare = fare;
-        // The new price's point is the centre of its circle.
-        _lockCenter = asked;
+        if (_relockOnQuote) _relockAt(asked, fare);
         // Owner 2026-12-14: "Confirm and pay · price" for 4 s, then
         // "Confirm and pay" only.
         _flashPrice = true;
@@ -844,6 +866,7 @@ class _SetPickupPageState extends State<SetPickupPage>
     // price and the address text (no quote, no lookup).
     final inside = _insideLock(target);
     setState(() {
+      if (inside) _keepLockFare();
       _center = target;
       _routeStart = target;
       _usable = true;
@@ -875,28 +898,12 @@ class _SetPickupPageState extends State<SetPickupPage>
     } catch (_) {
       // The map is gone or not ready; the pin still moved.
     }
+    // Owner 2026-12-15: a jump (My location, a spot, a search) checks the
+    // airport again: outside one, the 300 m circle is back, around here.
+    unawaited(_checkAirport(from: target));
     if (inside) return;
     if (address == null) unawaited(_resolveAddress());
     unawaited(_requote());
-  }
-
-  Future<void> _useCurrentLocation() async {
-    final at = _center;
-    final result = await _pickup.currentPosition();
-    if (!mounted) return;
-    // rider-u134: the rider moved the pin while the fix was coming; a late
-    // answer must not glide it away from there.
-    if (result.position != null && (_moving || _isAwayFrom(at, _center))) {
-      return;
-    }
-    final position = result.position;
-    if (position == null) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text(context.l10n.locationUnavailableMoveMap)),
-      );
-      return;
-    }
-    await _glideTo(position, here: true);
   }
 
   Future<void> _useSpot(PickupSpot spot) async {
@@ -990,7 +997,10 @@ class _SetPickupPageState extends State<SetPickupPage>
     final refresh = widget.fareAfterPaymentChange;
     setState(() {
       if (next != null) _payment = next;
-      if (refresh != null) _fare = refresh(_fare);
+      if (refresh != null) {
+        _fare = refresh(_fare);
+        _lockFare = refresh(_lockFare);
+      }
     });
   }
 
@@ -1190,6 +1200,9 @@ class _SetPickupPageState extends State<SetPickupPage>
                 child: _PickupPin(
                   key: const ValueKey('set-pickup-pin'),
                   lift: _pinDrop,
+                  // Owner 2026-12-15: black on Set pickup at all times,
+                  // the same pin as the airport screen.
+                  color: Colors.black,
                 ),
               ),
             ),
@@ -1260,8 +1273,11 @@ class _SetPickupPageState extends State<SetPickupPage>
         );
       },
       onCameraIdle: _onCameraIdle,
-      // PICKUP-CIRCLE-300: the circle inside which the price is kept.
-      circles: setPickupCircles(_lockCenter, _fare.lockMeters),
+      // PICKUP-CIRCLE-300: the circle inside which the first price is kept;
+      // none at an airport (Bug 3: the rider picks the terminal there).
+      circles: _airport != null
+          ? const <Circle>{}
+          : setPickupCircles(_lockCenter, _lockFare.lockMeters),
     );
   }
 

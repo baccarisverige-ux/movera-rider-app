@@ -89,6 +89,42 @@ class ScheduleDateTimeSelector extends StatefulWidget {
     );
   }
 
+  /// Matrix 2026-12-15: [choose], but this screen stays (Continue hands
+  /// the time over) so nothing flashes before the next screen covers it;
+  /// the caller removes [route] then. Null: the rider went back.
+  static Future<({DateTime at, Route<DateTime> route})?> chooseKeepingOpen(
+    BuildContext context, {
+    DateTime? initial,
+    String timeZone = ZoneClock.stockholm,
+    int horizonDays = RiderAppConfig.defaultBookingHorizonDays,
+    int freeChangeBeforeMin = RiderAppConfig.defaultFreeChangeBeforeMin,
+  }) {
+    final session = ScheduledRideSession()
+      ..scheduledAt = initial
+      ..timezone = timeZone;
+    final done = Completer<({DateTime at, Route<DateTime> route})?>();
+    late final MaterialPageRoute<DateTime> route;
+    route = MaterialPageRoute<DateTime>(
+      builder: (_) => ScheduleDateTimeSelector(
+        body: const SizedBox.shrink(),
+        session: session,
+        timeZone: timeZone,
+        horizonDays: horizonDays,
+        freeChangeBeforeMin: freeChangeBeforeMin,
+        onConfirm: () async {
+          final at = session.scheduledAt;
+          if (at != null && !done.isCompleted) {
+            done.complete((at: at, route: route));
+          }
+        },
+      ),
+    );
+    Navigator.of(context).push<DateTime>(route).then((_) {
+      if (!done.isCompleted) done.complete(null);
+    });
+    return done.future;
+  }
+
   @override
   State<ScheduleDateTimeSelector> createState() =>
       _ScheduleDateTimeSelectorState();

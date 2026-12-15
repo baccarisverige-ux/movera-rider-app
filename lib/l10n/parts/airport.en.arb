@@ -1,0 +1,60 @@
+{
+  "airportSubtitle": "{city} · choose your terminal or airline",
+  "@airportSubtitle": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen.",
+    "placeholders": {
+      "city": {
+        "type": "String"
+      }
+    }
+  },
+  "airportTerminalTab": "Terminal",
+  "@airportTerminalTab": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen."
+  },
+  "airportAirlineTab": "Airline",
+  "@airportAirlineTab": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen."
+  },
+  "airportConfirm": "Confirm",
+  "@airportConfirm": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen."
+  },
+  "airportSearchAirlines": "Search airlines",
+  "@airportSearchAirlines": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen."
+  },
+  "airportPopular": "Popular",
+  "@airportPopular": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen."
+  },
+  "airportChooseTerminal": "Choose your terminal",
+  "@airportChooseTerminal": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen."
+  },
+  "airportCancel": "Cancel",
+  "@airportCancel": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen."
+  },
+  "airportTag": "Airport",
+  "@airportTag": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen."
+  },
+  "airportTerminals": "Terminals {list}",
+  "@airportTerminals": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen.",
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "airportBack": "Back",
+  "@airportBack": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen."
+  },
+  "airportNoAirline": "No airline found",
+  "@airportNoAirline": {
+    "description": "AIRPORT-TERMINAL (owner 2026-12-14): the airport terminal / airline screen."
+  }
+}

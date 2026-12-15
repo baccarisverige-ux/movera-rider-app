@@ -17,6 +17,13 @@ on:
         description: 'LENS-BAR test build: show the Flutter lens tab bar on iOS 26 too (off = the system bar, as before)'
         type: boolean
         default: false
+      server:
+        description: 'Server the app talks to: real (MOVERA_PROD_API_URL, as before) or test (https://movera-server.onrender.com; owner 2026-12-14, airport branch only, for a phone test before merge)'
+        type: choice
+        options:
+          - real
+          - test
+        default: real
 
 permissions:
   contents: read
@@ -147,6 +154,11 @@ jobs:
           if [ "${PROD_API%/}" = "${LIVE_API%/}" ] || [ "${PROD_API%/}" = "https://movera-server.onrender.com" ]; then
             echo "::error::MOVERA_PROD_API_URL is the test server."; exit 1
           fi
+          # Owner 2026-12-14: server=test builds the same app against the TEST server (phone test before merge).
+          if [ "${{ inputs.server }}" = "test" ]; then
+            PROD_API="https://movera-server.onrender.com"
+            echo "::warning::TEST SERVER build: this app talks to $PROD_API, not the real server."
+          fi
           if [ -n "${MAP_ID:-}" ] && ! printf '%s' "$MAP_ID" | grep -Eq '^[A-Za-z0-9]+$'; then
             echo "::error::Invalid map id (letters and digits only)."; exit 1
           fi
@@ -187,7 +199,7 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :UIDeviceFamily:0' "$plist")" = 1
           ! /usr/libexec/PlistBuddy -c 'Print :UIDeviceFamily:1' "$plist" 2>/dev/null
           grep -aqF "${PROD_API%/}" build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app/Frameworks/App.framework/App \
-            || { echo "::error::The built app does not contain the real server address."; exit 1; }
+            || { echo "::error::The built app does not contain the chosen server address."; exit 1; }
 
       - name: Every permission the code references has a purpose string (ITMS-90683)
         run: |

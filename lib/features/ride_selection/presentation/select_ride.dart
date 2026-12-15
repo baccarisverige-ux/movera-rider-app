@@ -599,6 +599,11 @@ class _SelectRideState extends State<SelectRide>
   /// A pin quote was adopted for a point the rider has not confirmed yet.
   bool _pinQuoteAdopted = false;
 
+  /// PICKUP-CIRCLE-300 (owner FINAL 2026-12-14: "The circle must stay
+  /// around the first location"): the quote Set pickup opened with and
+  /// its pickup; a pin back inside its circle books it while it is valid.
+  ({RideQuote quote, LatLng at})? _circleRoot;
+
   /// A quote that is still good for the next [_quoteMargin], or null.
   static const _quoteMargin = Duration(seconds: 10);
 

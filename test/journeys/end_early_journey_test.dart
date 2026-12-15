@@ -22,6 +22,8 @@ import 'package:movera_rider/features/ride_complete/presentation/ride_completed.
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../airport/airport_step.dart';
+
 /// R-UI UI-01 (audit flow F3): Book now → driver → on board → "End trip".
 /// It used to say only "Cancelling will end this ride and return you to
 /// Home", send end-early, and drop the rider on Home with no amount, no
@@ -80,6 +82,8 @@ void main() {
     );
     await _waitFor(tester, pick, tries: 30);
     await tester.tap(pick.first);
+    // AIRPORT-TERMINAL: Arlanda asks for the terminal first.
+    await pickAirportTerminal(tester);
     await _waitFor(tester, find.byType(SelectRide), tries: 40);
     // Owner 2026-11-18: let the two-part categories open finish (300 ms).
     await tester.pump(const Duration(milliseconds: 350));

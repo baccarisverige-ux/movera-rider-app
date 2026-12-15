@@ -185,6 +185,7 @@ extension _HomeSheetMechanics on _HomeState {
       }
       _openedAtLow = true;
       _mapPadStop = low;
+      _logoStop = low;
       // Unseen ([_hiddenUntilLow]): Home shows once the sheet is there.
       unawaited(
         _homeSheetController
@@ -243,9 +244,12 @@ extension _HomeSheetMechanics on _HomeState {
         _gestureOrigin = null;
         // HOME-LOW-STOP-TUCK: the camera padding follows the settled stop.
         final pad = snap < _sheetMinPixels - 1.5 ? snap : null;
-        if (pad != _mapPadStop) {
+        if (pad != _mapPadStop || snap != _logoStop) {
           // ignore: invalid_use_of_protected_member
-          setState(() => _mapPadStop = pad);
+          setState(() {
+            _mapPadStop = pad;
+            _logoStop = snap;
+          });
         }
       }
       final last = _lastSettledSnap;

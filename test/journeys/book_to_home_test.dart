@@ -25,6 +25,8 @@ import 'package:movera_rider/features/ride_complete/presentation/ride_completed.
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 
+import '../airport/airport_step.dart';
+
 /// Phase 69 journey coverage must exercise the production completion surface
 /// through real taps and the named Rider route contract. It intentionally does
 /// not recreate RideCompleted logic in a test stand-in.
@@ -145,6 +147,8 @@ void main() {
         );
         expect(pick, findsWidgets);
         await tester.tap(pick.first);
+        // AIRPORT-TERMINAL: Arlanda asks for the terminal first.
+        await pickAirportTerminal(tester);
         // The route sheet closes, both addresses are normalized in parallel, and
         // the production category selector is pushed.
         for (
@@ -327,7 +331,8 @@ void main() {
               skipOffstage: false,
             ),
           );
-          expect(newest.data, contains('Arlanda'));
+          // AIRPORT-TERMINAL: the trip went to the Arlanda terminal picked.
+          expect(newest.data, startsWith('ARN · '));
         }
 
         // No delayed assignment or stage timer may leak out of this one journey.

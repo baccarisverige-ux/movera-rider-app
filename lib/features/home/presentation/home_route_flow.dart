@@ -4,6 +4,45 @@ part of 'home.dart';
 // flow (destination tap, parked map, pickup picker, route and place
 // pickers), moved out of home.dart unchanged.
 extension _HomeRouteFlow on _HomeState {
+  /// AIRPORT-TERMINAL: [address] at [at] is an enabled airport (its text
+  /// names it, or it lies in its radius and names it): the airport screen
+  /// opens and the chosen terminal comes back as (label, point). Null = no
+  /// airport (or a terminal already picked); false = the rider closed it.
+  Future<Object?> _airportTerminalFor(String address, LatLng at) async {
+    if (AirportPlaceMemory.pointIdAt(at.latitude, at.longitude) != null) {
+      return null;
+    }
+    try {
+      final repo = AppScope.instance.airports;
+      final head = address.split(',').first.trim();
+      final summary = airportOfResult(
+        await repo.enabled(),
+        head,
+        address,
+        GeoPoint(at.latitude, at.longitude),
+      );
+      if (summary == null) return null;
+      final airport = await repo.airport(summary.airportId);
+      if (airport == null || !mounted) return null;
+      final near = airport.nearest(GeoPoint(at.latitude, at.longitude));
+      final point = await Navigator.of(context).push<AirportPoint>(
+        MaterialPageRoute(
+          builder: (_) => AirportTerminalPage(
+            airport: airport,
+            initialPointId: near.pointId,
+          ),
+        ),
+      );
+      if (point == null) return false;
+      return (
+        '${airport.labelOf(point)}, ${airport.name}',
+        LatLng(point.at.latitude, point.at.longitude),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _saveAddressFor(
     String target,
     String address, {
@@ -251,6 +290,18 @@ extension _HomeRouteFlow on _HomeState {
             }
             return null;
         }
+      }
+      // Bug 1, phone (2026-12-15): a Recent or saved place at an enabled
+      // airport asks for the terminal first, as on Plan your ride; closing
+      // the airport screen books nothing.
+      final terminal = await _airportTerminalFor(
+        resolvedDestination,
+        destinationPosition,
+      );
+      if (!mounted || terminal == false) return null;
+      if (terminal case (final String label, final LatLng at)) {
+        resolvedDestination = label;
+        destinationPosition = at;
       }
       final confirmedDestinationPosition = destinationPosition;
       if (!mounted) return null;
@@ -573,6 +624,7 @@ extension _HomeRouteFlow on _HomeState {
       );
     }
     DateTime? scheduledAt;
+    Route<dynamic>? scheduleRoute;
     if (scheduled) {
       if (!mounted) return null;
       // Q9: times are the pickup zone's local time, in the time zone its
@@ -604,16 +656,18 @@ extension _HomeRouteFlow on _HomeState {
       if (kept != null && schedule.isLegalPickup(kept)) {
         scheduledAt = kept;
       } else {
-        scheduledAt = await ScheduleDateTimeSelector.choose(
+        // Matrix 2026-12-15: the time screen stays until the categories
+        // cover it (no Plan your ride flashing in between); Home removes it.
+        // Review round 3: no client trip-time guess before a quote.
+        final picked = await ScheduleDateTimeSelector.chooseKeepingOpen(
           context,
           initial: kept,
           timeZone: window.timeZone,
           horizonDays: window.horizonDays,
           freeChangeBeforeMin: window.freeChangeBeforeMin,
-          // Review round 3: no client trip-time guess before a quote; the
-          // picker shows no arrival time until the server's.
-          tripMinutes: null,
         );
+        scheduledAt = picked?.at;
+        scheduleRoute = picked?.route;
       }
       // Backing out of the time picker returns to Where to.
       if (scheduledAt == null || !mounted) return null;
@@ -626,6 +680,7 @@ extension _HomeRouteFlow on _HomeState {
       'destination': destination,
       'destinationLat': destinationPoint.latitude,
       'destinationLng': destinationPoint.longitude,
+      'scheduleRoute': ?scheduleRoute,
       'stops': selection.stops,
       // rider-r5-36: the points the rider picked, so no stop is located
       // again from its label.
@@ -647,6 +702,7 @@ extension _HomeRouteFlow on _HomeState {
     bool openWithNewStop = false,
     DateTime? keepScheduledAt,
     Future<void> Function()? onClosedUnchanged,
+    Route<dynamic>? replacing,
   }) async {
     // Either the capture the caller started at tap time, or a fresh one for
     // entry points that open the picker directly.
@@ -659,6 +715,36 @@ extension _HomeRouteFlow on _HomeState {
         pickupPoint ??
         (gps == null ? null : GeoPoint(gps.latitude, gps.longitude));
     Map<String, dynamic>? draft;
+    // Matrix 2026-12-15: Plan your ride stays (busy) under the categories,
+    // so neither the way in nor Back shows Home in between; it leaves
+    // unseen when the flow ends another way.
+    final ready = Completer<Map<String, dynamic>?>();
+    PageRoute<Map<String, dynamic>>? pickerRoute;
+    Route<dynamic>? timeRoute;
+    void dropTimeScreen() {
+      final r = timeRoute;
+      timeRoute = null;
+      if (r == null || !r.isActive || !mounted) return;
+      if (r.isCurrent) {
+        Navigator.of(context).pop();
+      } else {
+        Navigator.of(context).removeRoute(r);
+      }
+    }
+
+    void closePicker() {
+      dropTimeScreen();
+      final open = pickerRoute;
+      pickerRoute = null;
+      if (open == null || !open.isActive || !mounted) return;
+      if (identical(_flowRoute, open)) _flowRoute = null;
+      if (open.isCurrent) {
+        Navigator.of(context).pop();
+      } else {
+        Navigator.of(context).removeRoute(open);
+      }
+    }
+
     try {
       final page = RoutePickerPage(
         pickupAddress: _placeOrNull(_pickupAddress),
@@ -706,8 +792,22 @@ extension _HomeRouteFlow on _HomeState {
           scheduled: scheduled,
           keepScheduledAt: keepScheduledAt,
         ),
+        onReady: (finished) {
+          if (!ready.isCompleted) ready.complete(finished);
+        },
       );
-      final PageRoute<Map<String, dynamic>> route = fromBar
+      final PageRoute<Map<String, dynamic>> route = replacing != null
+          // Back from the categories: the same route is already on screen
+          // (the old Plan your ride under them); this one takes its place
+          // at once, then the old one leaves from under it.
+          ? PageRouteBuilder<Map<String, dynamic>>(
+              pageBuilder: (_, __, ___) => page,
+              transitionDuration: Duration.zero,
+              reverseTransitionDuration: whereToSplitDuration,
+              transitionsBuilder: (_, animation, __, child) =>
+                  FadeTransition(opacity: animation, child: child),
+            )
+          : fromBar
           ? WhereToSlideTransition(
               page,
               startFraction: _barTopFraction(),
@@ -716,7 +816,16 @@ extension _HomeRouteFlow on _HomeState {
           : BottomToTopTransition(page);
       // STEP 1: Home measures nothing until this route has fully left.
       _flowRoute = route;
-      draft = await Navigator.of(context).push<Map<String, dynamic>>(route);
+      pickerRoute = route;
+      unawaited(
+        Navigator.of(context).push<Map<String, dynamic>>(route).then((v) {
+          if (!ready.isCompleted) ready.complete(v);
+        }),
+      );
+      final old = replacing;
+      if (old != null && old.isActive) Navigator.of(context).removeRoute(old);
+      draft = await ready.future;
+      timeRoute = draft?['scheduleRoute'] as Route<dynamic>?;
     } finally {
       if (ownsCapture) routeCapture.stop();
     }
@@ -824,6 +933,7 @@ extension _HomeRouteFlow on _HomeState {
       final destinationPosition = exactDestinationPosition;
       if (pickupPosition == null || destinationPosition == null || !mounted) {
         if (mounted) {
+          closePicker();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(context.l10n.homeChooseValidRoute)),
           );
@@ -846,8 +956,13 @@ extension _HomeRouteFlow on _HomeState {
         scheduledAt: scheduledAt,
         scheduled: scheduled,
         initialRideId: initialRideId,
+        // Plan your ride stays under the categories (Back shows it); the
+        // time screen leaves once they cover it.
+        under: pickerRoute,
+        coveredBy: dropTimeScreen,
       );
     }
+    closePicker();
   }
 
   /// The categories screen for a route from Plan your ride; a plain Back
@@ -865,6 +980,8 @@ extension _HomeRouteFlow on _HomeState {
     String? initialRideId,
     String? preferredCategoryId,
     String? offerSaveAddress,
+    ModalRoute<Object?>? under,
+    VoidCallback? coveredBy,
   }) async {
     // Owner round 1: what tells a plain Back on the categories screen from
     // a booking or a schedule, which leave it another way.
@@ -880,6 +997,28 @@ extension _HomeRouteFlow on _HomeState {
       fixedCategory = await PlaceQuickSave().categoryForAddress(destination);
     }
     if (!mounted) return;
+    // Plan your ride under the categories is only for Back: once a ride is
+    // booked or scheduled it leaves at once, unseen (else the end of the
+    // ride, which pops back to Home, would slide it away over Home).
+    void leaveUnder() {
+      final r = under;
+      if (r == null || !r.isActive || r.isCurrent || !mounted) return;
+      if (identical(_flowRoute, r)) _flowRoute = null;
+      Navigator.of(context).removeRoute(r);
+    }
+
+    final rideStatus = AppScope.instance.ride.statusListenable;
+    void onRide() {
+      // A booking (bookingRequested and on), not the categories' own
+      // quote states (quoteLoading, rideOptionsReady...).
+      final status = AppScope.instance.ride.status;
+      if (status != statusBefore &&
+          status.index >= RideStatus.bookingRequested.index) {
+        leaveUnder();
+      }
+    }
+
+    if (under != null) rideStatus.addListener(onRide);
     // Park the Home map before opening categories. Two Google Maps at once
     // crashes the browser tab on Flutter web.
     final result = await _withParkedHomeMap(() {
@@ -907,6 +1046,7 @@ extension _HomeRouteFlow on _HomeState {
               : null,
           onScheduled: (context, id) {
             scheduledHere = true;
+            leaveUnder();
             _scheduledInFlow = true;
             return RideScheduledPage.open(
               context,
@@ -919,8 +1059,23 @@ extension _HomeRouteFlow on _HomeState {
         settings: const RouteSettings(name: AppRoutes.selectRide),
         // Back reopens the address screen after the reverse played out.
         waitForClose: true,
+        onShown: coveredBy,
       );
     });
+    coveredBy?.call();
+    if (under != null) rideStatus.removeListener(onRide);
+    // Plan your ride under the categories is on top again after a Back.
+    final pickerUnder = under != null && under.isActive;
+    void dropUnder() {
+      if (!pickerUnder || !under.isActive || !mounted) return;
+      if (identical(_flowRoute, under)) _flowRoute = null;
+      if (under.isCurrent) {
+        Navigator.of(context).pop();
+      } else {
+        Navigator.of(context).removeRoute(under);
+      }
+    }
+
     // Owner round 1: Back (the arrow or the system back) on the
     // categories screen returns to the address screen, filled with the
     // same route, instead of Home. Only for a plain Back: Home on top
@@ -931,10 +1086,13 @@ extension _HomeRouteFlow on _HomeState {
         mounted &&
         result == null &&
         !scheduledHere &&
-        _homeIsCurrent &&
+        (_homeIsCurrent || (pickerUnder && under.isCurrent)) &&
         ride.rideId == rideBefore &&
         ride.status == statusBefore;
-    if (!backedOut) return;
+    if (!backedOut) {
+      dropUnder();
+      return;
+    }
     Future<void> reopen() => _openCategoriesFromPicker(
       pickup: pickup,
       destination: destination,
@@ -964,6 +1122,8 @@ extension _HomeRouteFlow on _HomeState {
       // Fable review item 1: closed with no change, this same screen
       // comes back.
       onClosedUnchanged: addStopAsked ? reopen : null,
+      // The old Plan your ride (on screen again) gives way at once.
+      replacing: pickerUnder && under.isActive ? under : null,
     );
   }
 
