@@ -48,6 +48,7 @@ class AirportTerminalPage extends StatefulWidget {
     this.initialPointId,
     this.mapBuilder,
     this.onUseCurrentLocation,
+    this.onConfirm,
   });
 
   final AirportPickup airport;
@@ -58,6 +59,11 @@ class AirportTerminalPage extends StatefulWidget {
   /// screen and runs it (Set pickup's My location); the back arrow keeps
   /// the pin. Null (a destination): no such button.
   final VoidCallback? onUseCurrentLocation;
+
+  /// Fable item 5 (a destination): when set, Confirm hands the point here
+  /// and this screen stays, busy, until the next screen covers it (the
+  /// caller removes it then); null: Confirm closes it with the point.
+  final ValueChanged<AirportPoint>? onConfirm;
 
   /// Null = the real Google map.
   final AirportMapBuilder? mapBuilder;
@@ -264,9 +270,16 @@ class AirportTerminalPageState extends State<AirportTerminalPage>
   }
 
   void _confirm() {
+    if (_handedOn) return;
     AirportPlaceMemory.remember(selected);
-    Navigator.of(context).pop(selected);
+    final onConfirm = widget.onConfirm;
+    if (onConfirm == null) return Navigator.of(context).pop(selected);
+    setState(() => _handedOn = true);
+    onConfirm(selected);
   }
+
+  /// The choice went to [AirportTerminalPage.onConfirm].
+  bool _handedOn = false;
 
   // ---- layout ----
 
@@ -537,6 +550,7 @@ class AirportTerminalPageState extends State<AirportTerminalPage>
             AirportConfirmButton(
               key: const ValueKey('airport-confirm'),
               onPressed: _confirm,
+              busy: _handedOn,
             ),
             if (widget.onUseCurrentLocation case final useLocation?)
               Center(
