@@ -35,8 +35,14 @@ extension _SetPickupAirport on _SetPickupPageState {
     }
     // Bug 3 (owner 2026-12-14): no 300 m circle at an airport.
     if (_airport?.airportId != airport?.airportId) {
+      // Owner 2026-12-15: the pin left the airport (no circle there): the
+      // 300 m circle starts at this place, with its own price.
+      final left = _airport != null && airport == null;
       // ignore: invalid_use_of_protected_member
-      setState(() => _airport = airport);
+      setState(() {
+        _airport = airport;
+        if (left) _relockAt(at, _requoting || _requoteFailed ? null : _fare);
+      });
     }
     final found = airport;
     if (found == null) return;
@@ -63,5 +69,26 @@ extension _SetPickupAirport on _SetPickupPageState {
       LatLng(point.at.latitude, point.at.longitude),
       address: '${found.labelOf(point)}, ${found.name}',
     );
+  }
+
+  /// Set pickup's My location (the button, and "Use current location" on
+  /// the airport screen).
+  Future<void> _useCurrentLocation() async {
+    final at = _center;
+    final result = await _pickup.currentPosition();
+    if (!mounted) return;
+    // rider-u134: the rider moved the pin while the fix was coming; a late
+    // answer must not glide it away from there.
+    if (result.position != null && (_moving || _isAwayFrom(at, _center))) {
+      return;
+    }
+    final position = result.position;
+    if (position == null) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text(context.l10n.locationUnavailableMoveMap)),
+      );
+      return;
+    }
+    await _glideTo(position, here: true);
   }
 }
