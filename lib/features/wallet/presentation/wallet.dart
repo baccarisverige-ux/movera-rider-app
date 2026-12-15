@@ -4,8 +4,6 @@ import 'package:movera_rider/features/payments/presentation/card_brand_label.dar
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
-import 'package:movera_rider/features/payments/application/card_entry_policy.dart';
-import 'package:movera_rider/features/payments/presentation/add_card_page.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';

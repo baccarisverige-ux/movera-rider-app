@@ -23,8 +23,6 @@ import 'package:movera_rider/features/notifications/application/notification_nav
 import 'package:movera_rider/features/notifications/application/notifications_controller.dart';
 import 'package:movera_rider/features/notifications/data/notifications_repository.dart';
 import 'package:movera_rider/features/notifications/presentation/notifications.dart';
-import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
-import 'package:movera_rider/features/payments/presentation/add_card_page.dart';
 import 'package:movera_rider/features/pickup/application/pickup_address.dart';
 import 'package:movera_rider/features/pickup/application/pickup_spots_controller.dart';
 import 'package:movera_rider/features/pickup/presentation/confirm_pickup_spot.dart';
@@ -343,58 +341,6 @@ void main() {
         expect(find.text('ride.driver_arrived'), findsNothing);
       });
 
-      testWidgets('rider-53: the card brand error is translated', (
-        tester,
-      ) async {
-        await pumpIn(
-          tester,
-          code,
-          AddCardPage(
-            cards: SavedCardsController(),
-            now: DateTime(2026, 10, 13),
-          ),
-        );
-        await tester.enterText(
-          find.byKey(const ValueKey('add-card-number')),
-          '378282246310005',
-        );
-        await tester.pump();
-        expect(find.text(L10n.current.cardBrandsAccepted), findsOneWidget);
-        expect(find.text('We accept Visa and Mastercard'), findsNothing);
-      });
-
-      testWidgets('rider-52: a refused save shows the l10n error', (
-        tester,
-      ) async {
-        await pumpIn(
-          tester,
-          code,
-          AddCardPage(cards: _RefusingCards(), now: DateTime(2026, 10, 13)),
-        );
-        await tester.enterText(
-          find.byKey(const ValueKey('add-card-number')),
-          '4242424242424242',
-        );
-        await tester.enterText(
-          find.byKey(const ValueKey('add-card-expiry')),
-          '1230',
-        );
-        await tester.enterText(
-          find.byKey(const ValueKey('add-card-cvc')),
-          '123',
-        );
-        await tester.enterText(
-          find.byKey(const ValueKey('add-card-holder')),
-          'Alex Berg',
-        );
-        await tester.pump();
-        await tester.ensureVisible(find.byKey(const ValueKey('add-card-save')));
-        await tester.tap(find.byKey(const ValueKey('add-card-save')));
-        await tester.pump();
-        expect(find.text(L10n.current.cardCheckDetails), findsOneWidget);
-        expect(find.text(CardInput.brandError), findsNothing);
-      });
-
       test('rider-54: the dropped pin pickup label is translated', () {
         L10n.use(code);
         expect(
@@ -555,20 +501,6 @@ const _driver = MatchedDriver(
   vehicleMake: 'Volvo',
   vehicleModel: 'EX30',
 );
-
-/// Refuses every card the way [SavedCardsController.add] refuses a bad
-/// one: an [ArgumentError] with English developer text.
-class _RefusingCards extends SavedCardsController {
-  @override
-  Future<SavedCard> add({
-    required String number,
-    required int expMonth,
-    required int expYear,
-    required String holder,
-    DateTime? now,
-    String? id,
-  }) async => throw ArgumentError(CardInput.brandError);
-}
 
 /// The security endpoint is down.
 class _FailingSecurity extends AccountSecurityRepository {

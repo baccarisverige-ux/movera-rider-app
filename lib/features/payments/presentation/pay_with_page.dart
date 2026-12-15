@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
-import 'package:movera_rider/features/payments/application/card_entry_policy.dart';
-import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
-import 'package:movera_rider/features/payments/presentation/add_card_page.dart';
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
 import 'package:movera_rider/features/promotions/presentation/promotion_details_sheet.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
@@ -43,7 +40,6 @@ class PayWithPage extends StatefulWidget {
     this.walletCoversFare = true,
     this.useWalletFirst = true,
     this.onWalletFirstChanged,
-    this.savedCards,
     this.walletOwed,
   });
 
@@ -52,9 +48,6 @@ class PayWithPage extends StatefulWidget {
   /// Whether [walletBalance] pays the whole fare. When it does not, the
   /// wallet row says so and cannot be chosen (rider-74).
   final bool walletCoversFare;
-
-  /// Where "Add payment method" saves the card (defaults to the app's).
-  final SavedCardsController? savedCards;
 
   /// "Use wallet balance first" and what to do when the rider flips it.
   final bool useWalletFirst;
@@ -86,7 +79,6 @@ class PayWithPage extends StatefulWidget {
     bool walletCoversFare = true,
     bool useWalletFirst = true,
     ValueChanged<bool>? onWalletFirstChanged,
-    SavedCardsController? savedCards,
     Money? walletOwed,
   }) {
     return Navigator.of(context).push<String>(
@@ -101,7 +93,6 @@ class PayWithPage extends StatefulWidget {
           walletCoversFare: walletCoversFare,
           useWalletFirst: useWalletFirst,
           onWalletFirstChanged: onWalletFirstChanged,
-          savedCards: savedCards,
           walletOwed: walletOwed,
         ),
       ),
@@ -207,14 +198,6 @@ class _PayWithPageState extends State<PayWithPage> {
     if (_locked) return;
     setState(() => _walletFirst = value);
     widget.onWalletFirstChanged?.call(value);
-  }
-
-  /// Add card; when a card comes back it is the chosen method.
-  Future<void> _addCard() async {
-    final navigator = Navigator.of(context);
-    final card = await AddCardPage.open(context, cards: widget.savedCards);
-    if (card == null || !mounted) return;
-    navigator.pop(card.methodBrand);
   }
 
   @override
@@ -329,14 +312,9 @@ class _PayWithPageState extends State<PayWithPage> {
                   trailing: _radio(selectedBrand == method.brand),
                   onTap: () => Navigator.of(context).pop(method.brand),
                 ),
-            if (CardEntryPolicy.enabled &&
-                !methods.any((m) => m.comingSoon && m.brand == 'cards'))
-              _row(
-                key: const ValueKey('pay-with-add'),
-                leading: const Icon(Icons.add_rounded, color: _ink, size: 24),
-                title: context.l10n.addPaymentMethod,
-                onTap: _addCard,
-              ),
+            // Fable plan step 16 (owner order): no in-app card form. A card
+            // is added only through Stripe's own sheet (not in this build);
+            // the demo shows one fixed fake saved card instead.
             _section(context.l10n.vouchers),
             if (promo != null)
               _row(

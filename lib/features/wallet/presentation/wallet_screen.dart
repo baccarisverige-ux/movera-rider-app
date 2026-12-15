@@ -203,12 +203,6 @@ class _WalletScreenState extends State<WalletScreen> {
     _wallet.saveBusiness(business);
   }
 
-  Future<void> _openAddPaymentMethod() async {
-    final card = await AddCardPage.open(context, cards: _cards);
-    if (card == null || !mounted) return;
-    _selectMethod(card.methodBrand);
-  }
-
   /// "Remove this card?" then removes it; the default falls back to Pay in
   /// car when the removed card was the default.
   Future<void> _confirmRemoveCard(SavedCard card) async {
@@ -429,21 +423,9 @@ class _WalletScreenState extends State<WalletScreen> {
                               onRemove: () => _confirmRemoveCard(card),
                             ),
                           ],
-                          if (CardEntryPolicy.enabled &&
-                              _offers('card') &&
-                              !_soon('card')) ...[
-                            const Divider(
-                              height: 1,
-                              indent: 62,
-                              endIndent: 16,
-                              color: _line,
-                            ),
-                            _actionTile(
-                              icon: Icons.add_rounded,
-                              title: context.l10n.addCard,
-                              onTap: _openAddPaymentMethod,
-                            ),
-                          ],
+                          // Fable plan step 16 (owner order): no in-app
+                          // Add card form; the demo lists one fixed fake
+                          // saved card (DemoSavedCardsStore).
                         ],
                       ),
                     ),
@@ -755,7 +737,11 @@ class _WalletScreenState extends State<WalletScreen> {
                   key: ValueKey('wallet-remove-$id'),
                   tooltip: context.l10n.removeCard,
                   onPressed: onRemove,
-                  visualDensity: VisualDensity.compact,
+                  // 44 x 44, the tap target floor (compact was 40 x 40).
+                  visualDensity: const VisualDensity(
+                    horizontal: -1,
+                    vertical: -1,
+                  ),
                   icon: const Icon(
                     Icons.delete_outline_rounded,
                     color: _muted,
@@ -826,33 +812,6 @@ class _WalletScreenState extends State<WalletScreen> {
       child: brand == 'google'
           ? Transform.scale(scale: 1.18, child: logo)
           : logo,
-    );
-  }
-
-  Widget _actionTile({
-    required IconData icon,
-    required String title,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
-          child: Row(
-            children: [
-              Icon(icon, color: _ink, size: 21),
-              const SizedBox(width: 17),
-              Expanded(
-                child: Text(title, style: _style(12, weight: FontWeight.w600)),
-              ),
-              const Icon(Icons.chevron_right_rounded, color: _muted, size: 21),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

@@ -13,6 +13,7 @@ import 'package:movera_rider/features/history/data/ride_history_repositories.dar
 import 'package:movera_rider/features/payments/data/default_payment_store.dart';
 import 'package:movera_rider/features/payments/data/local_payment_repository.dart';
 import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
+import 'package:movera_rider/features/payments/domain/saved_card.dart';
 import 'package:movera_rider/features/profile/data/profile_repository.dart';
 import 'package:movera_rider/features/reservations/data/local_reservation_repository.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
@@ -120,7 +121,9 @@ void main() {
     expect(scope.flags.savedCards, isTrue);
     expect(scope.walletBalances, isA<LocalWalletRepository>());
     expect(scope.reservationRepository, isA<LocalReservationRepository>());
-    expect(scope.savedCardsStore, isA<PrefsSavedCardsStore>());
+    // Fable plan step 16 (owner order): the demo's saved cards are one
+    // fixed fake card (no in-app Add card form any more).
+    expect(scope.savedCardsStore, isA<DemoSavedCardsStore>());
     expect(scope.payments, isA<LocalPaymentRepository>());
     expect(scope.rideHistory, isA<LocalRideHistoryRepository>());
     expect(scope.activeTrips, isA<DeviceOnlyActiveTripRepository>());
@@ -131,6 +134,7 @@ void main() {
       'wallet': LocalWalletRepository(),
       'reservations': LocalReservationRepository(),
       'savedCards': const PrefsSavedCardsStore(),
+      'demoSavedCards': const DemoSavedCardsStore(),
       'paymentMethods': LocalPaymentRepository(),
       'defaultPayment': const PrefsDefaultPaymentStore(),
       'rideHistory': const LocalRideHistoryRepository(),
@@ -220,18 +224,26 @@ void main() {
     expect(prefs.getString(PrefsReservationStorage.key), isNull);
   });
 
+  // Fable plan step 16 (owner order): the in-app Add card form and its
+  // save method are gone; a release build still keeps no card on the
+  // device and lists none.
   test('a release saved card is refused and not listed', () async {
     final scope = AppScope.composeForEnvironment(production);
     addTearDown(scope.disposeForTest);
     await expectLater(
-      scope.savedCards.add(
-        number: '4242424242424242',
-        expMonth: 12,
-        expYear: DateTime.now().year + 2,
-        holder: 'Test Rider',
-      ),
+      scope.savedCardsStore.write(const [
+        SavedCard(
+          id: 'c1',
+          brand: 'visa',
+          last4: '4242',
+          expMonth: 12,
+          expYear: 2040,
+          holder: 'Test Rider',
+        ),
+      ]),
       throwsUnsupportedError,
     );
+    await scope.savedCards.load();
     expect(scope.savedCards.list(), isEmpty);
   });
 
