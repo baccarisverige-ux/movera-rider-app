@@ -31,6 +31,8 @@ import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scrol
 import 'package:movera_rider/features/promotions/domain/rider_promotion.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../airport/airport_step.dart';
+
 /// The platform side of Home's LocationRepository: location allowed, a fix
 /// at [lat]/[lng], and a live stream the test moves by hand.
 class _FakeGeolocator extends GeolocatorPlatform {
@@ -368,12 +370,13 @@ void main() {
     await pumpHome(tester);
     watchGeocodes();
     await tester.tap(row(0));
+    // AIRPORT-TERMINAL (#804, Bug 1): a Recent at an enabled airport asks
+    // for the terminal first; the stored point opens it at the nearest
+    // terminal (Terminal 5), and the booking goes to that terminal.
+    await pickAirportTerminal(tester);
     await openSelectRide(tester);
     final select = tester.widget<SelectRide>(find.byType(SelectRide));
-    expect(
-      select.destinationAddress,
-      'Arlanda Airport, Terminal 5, Stockholm-Arlanda',
-    );
+    expect(select.destinationAddress, 'ARN · Terminal 5, Stockholm Arlanda');
     expect(select.destinationPosition.latitude, closeTo(59.6498, 1e-6));
     expect(geocodes, isEmpty, reason: 'the stored point is used');
     await tearDownHome(tester);
