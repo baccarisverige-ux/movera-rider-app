@@ -710,6 +710,22 @@ extension _HomeRouteFlow on _HomeState {
         pickupPoint ??
         (gps == null ? null : GeoPoint(gps.latitude, gps.longitude));
     Map<String, dynamic>? draft;
+    // Matrix 2026-12-15: Plan your ride stays (busy) until the categories
+    // cover it, then leaves without its own animation: no Home in between.
+    final ready = Completer<Map<String, dynamic>?>();
+    PageRoute<Map<String, dynamic>>? pickerRoute;
+    void closePicker() {
+      final open = pickerRoute;
+      pickerRoute = null;
+      if (open == null || !open.isActive || !mounted) return;
+      if (identical(_flowRoute, open)) _flowRoute = null;
+      if (open.isCurrent) {
+        Navigator.of(context).pop();
+      } else {
+        Navigator.of(context).removeRoute(open);
+      }
+    }
+
     try {
       final page = RoutePickerPage(
         pickupAddress: _placeOrNull(_pickupAddress),
@@ -757,6 +773,9 @@ extension _HomeRouteFlow on _HomeState {
           scheduled: scheduled,
           keepScheduledAt: keepScheduledAt,
         ),
+        onReady: (finished) {
+          if (!ready.isCompleted) ready.complete(finished);
+        },
       );
       final PageRoute<Map<String, dynamic>> route = fromBar
           ? WhereToSlideTransition(
@@ -767,7 +786,13 @@ extension _HomeRouteFlow on _HomeState {
           : BottomToTopTransition(page);
       // STEP 1: Home measures nothing until this route has fully left.
       _flowRoute = route;
-      draft = await Navigator.of(context).push<Map<String, dynamic>>(route);
+      pickerRoute = route;
+      unawaited(
+        Navigator.of(context).push<Map<String, dynamic>>(route).then((v) {
+          if (!ready.isCompleted) ready.complete(v);
+        }),
+      );
+      draft = await ready.future;
     } finally {
       if (ownsCapture) routeCapture.stop();
     }
@@ -875,6 +900,7 @@ extension _HomeRouteFlow on _HomeState {
       final destinationPosition = exactDestinationPosition;
       if (pickupPosition == null || destinationPosition == null || !mounted) {
         if (mounted) {
+          closePicker();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(context.l10n.homeChooseValidRoute)),
           );
@@ -897,8 +923,11 @@ extension _HomeRouteFlow on _HomeState {
         scheduledAt: scheduledAt,
         scheduled: scheduled,
         initialRideId: initialRideId,
+        // Plan your ride leaves once the categories cover it.
+        onCovered: closePicker,
       );
     }
+    closePicker();
   }
 
   /// The categories screen for a route from Plan your ride; a plain Back
@@ -916,6 +945,7 @@ extension _HomeRouteFlow on _HomeState {
     String? initialRideId,
     String? preferredCategoryId,
     String? offerSaveAddress,
+    VoidCallback? onCovered,
   }) async {
     // Owner round 1: what tells a plain Back on the categories screen from
     // a booking or a schedule, which leave it another way.
@@ -970,8 +1000,11 @@ extension _HomeRouteFlow on _HomeState {
         settings: const RouteSettings(name: AppRoutes.selectRide),
         // Back reopens the address screen after the reverse played out.
         waitForClose: true,
+        onShown: onCovered,
       );
     });
+    // The screen under the categories is gone before Back is judged.
+    onCovered?.call();
     // Owner round 1: Back (the arrow or the system back) on the
     // categories screen returns to the address screen, filled with the
     // same route, instead of Home. Only for a plain Back: Home on top

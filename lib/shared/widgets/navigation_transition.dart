@@ -471,9 +471,22 @@ Future<T?> pushCategories<T>(
   Widget page, {
   RouteSettings? settings,
   bool waitForClose = false,
+  VoidCallback? onShown,
 }) async {
   final route = CategoriesSplitTransition<T>(page, settings: settings);
-  final result = await Navigator.of(context).push<T>(route);
+  final pushed = Navigator.of(context).push<T>(route);
+  // Matrix 2026-12-15: told once the categories fully cover the screen
+  // (the caller then removes the screen under them, unseen).
+  if (onShown != null) {
+    void shown(AnimationStatus status) {
+      if (status != AnimationStatus.completed) return;
+      route.animation?.removeStatusListener(shown);
+      onShown();
+    }
+
+    route.animation?.addStatusListener(shown);
+  }
+  final result = await pushed;
   if (waitForClose) await route.completed;
   return result;
 }

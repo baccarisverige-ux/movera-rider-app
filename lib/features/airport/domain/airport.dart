@@ -254,6 +254,11 @@ bool _namesAirport(String text, AirportPickup a) {
   return word(name) || word(short.replaceAll(RegExp(r'\s+'), ' '));
 }
 
+/// A label of a chosen terminal, as [AirportPickup.labelOf] writes it
+/// ("ARN · Terminal 5, Stockholm Arlanda"): never geocoded again.
+bool isAirportTerminalLabel(String text) =>
+    RegExp(r'^[A-Z]{3} · ').hasMatch(text.trim());
+
 /// The airport points the rider picked, by their exact coordinates, so the
 /// booking can send `Place.airportPointId` without threading it through every
 /// screen: a place sent at exactly a remembered point carries its id.
