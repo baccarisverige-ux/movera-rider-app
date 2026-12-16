@@ -1,6 +1,3 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -30,14 +27,8 @@ void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   test('the fallback horizon is the contract default: 6 days', () {
-    final contract =
-        jsonDecode(File('contracts/contract.json').readAsStringSync())
-            as Map<String, dynamic>;
-    expect(
-      ((contract['configDefaults'] as Map)['reservations']
-          as Map)['maxAheadDays'],
-      6,
-    );
+    // The contract default (configDefaults.reservations.maxAheadDays) is 6;
+    // the copy itself is pinned by test/contracts/contract_copy_test.dart.
     expect(RiderAppConfig.defaultBookingHorizonDays, 6);
     final seed = SeedRiderConfigRepository.seedFor('Z001');
     expect(seed.bookingHorizonDays, 6);
