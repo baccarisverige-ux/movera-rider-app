@@ -110,4 +110,49 @@ void main() {
     );
     expect(await confirmer.confirm('pi_9'), isA<CardActionCouldNotStart>());
   });
+
+  test(
+    'confirm() never throws: every failure is a result (Fable step-8)',
+    () async {
+      final throwers = <Object>[
+        StateError('x'),
+        ArgumentError('x'),
+        const FormatException('x'),
+        Exception('x'),
+        'a string',
+      ];
+      for (final thrown in throwers) {
+        final viaApi = StripeCardActionConfirmer(
+          api: _api((r) async => throw thrown),
+          nextAction: (_, _) async => const CardActionSucceeded(),
+        );
+        await expectLater(
+          viaApi.confirm('pi_9'),
+          completion(isA<CardActionResult>()),
+          reason: '$thrown',
+        );
+        final viaNext = StripeCardActionConfirmer(
+          api: _api((r) async => _intent()),
+          nextAction: (_, _) async => throw thrown,
+        );
+        await expectLater(
+          viaNext.confirm('pi_9'),
+          completion(isA<CardActionCouldNotStart>()),
+          reason: '$thrown',
+        );
+      }
+      // A body that is not the contract's shape.
+      final junk = StripeCardActionConfirmer(
+        api: _api(
+          (r) async => http.Response(
+            '{"clientSecret": 7}',
+            200,
+            headers: {'content-type': 'application/json'},
+          ),
+        ),
+        nextAction: (_, _) async => const CardActionSucceeded(),
+      );
+      expect(await junk.confirm('pi_9'), isA<CardActionCouldNotStart>());
+    },
+  );
 }
