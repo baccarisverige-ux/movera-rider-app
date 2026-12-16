@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
-import 'package:movera_rider/core/config/seed_rider_config_repository.dart';
 import 'package:movera_rider/core/config/zone_clock.dart';
 import 'package:movera_rider/features/reservations/application/reservation_error_message.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_errors.dart';
