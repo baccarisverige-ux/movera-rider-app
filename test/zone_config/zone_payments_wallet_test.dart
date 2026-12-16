@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
+import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/core/location/location_repository.dart';
@@ -36,20 +38,28 @@ void main() {
       }
     });
 
-    test('a method the zone config leaves out is not offered', () {
-      final selection = RideSelectionController(flags: const FeatureFlags());
+    test('a method the zone config leaves out is not offered', () async {
+      // Fable plan step 16: the card row is a saved card (the demo's fixed
+      // fake card); there is no generic Card row without one.
+      final cards = SavedCardsController(store: const DemoSavedCardsStore());
+      await cards.load();
+      const card = 'card:demo-visa-4242';
+      final selection = RideSelectionController(
+        flags: const FeatureFlags(),
+        savedCards: cards,
+      );
       addTearDown(selection.dispose);
       // Tests run as Android: Card, Cash (no Google Pay since G8).
-      expect(selection.payments().map((p) => p.brand), ['cards', 'cash']);
+      expect(selection.payments().map((p) => p.brand), [card, 'cash']);
 
       selection.setZonePaymentMethods(const ['cash', 'card']);
-      expect(selection.payments().map((p) => p.brand), ['cards', 'cash']);
+      expect(selection.payments().map((p) => p.brand), [card, 'cash']);
       expect(selection.selectedPaymentItem()?.brand, 'cash');
 
       selection.setZonePaymentMethods(const ['card']);
-      expect(selection.payments().map((p) => p.brand), ['cards']);
+      expect(selection.payments().map((p) => p.brand), [card]);
       // Cash is gone, so the choice falls back to the first offered.
-      expect(selection.selectedPaymentItem()?.brand, 'cards');
+      expect(selection.selectedPaymentItem()?.brand, card);
     });
 
     test('an old booking that said Swish or Pay in car books Cash', () {

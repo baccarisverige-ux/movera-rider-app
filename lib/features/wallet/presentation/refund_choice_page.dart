@@ -31,8 +31,8 @@ TextStyle _style(
 /// BQ-V39 (contract.json#debtModel.refunds, owner Q-M4
 /// decisions/session-2026-11-06.md:1102): where a refund goes. Only the
 /// server's `choices` are offered (SE: wallet, Swish, bank; elsewhere:
-/// wallet, bank); a card refund does not exist until a card company is
-/// chosen. The amount is the server's, in its currency's decimals.
+/// wallet, bank); a card refund (destination card, Fable security C1) has
+/// nothing to choose and never opens this page. The amount is the server's, in its currency's decimals.
 ///
 /// Pops with the chosen [RiderRefund] after a choice, `true` when the
 /// refund turned out to be no longer waiting (re-read the list), or null
@@ -470,6 +470,11 @@ class _RefundChoicePageState extends State<RefundChoicePage> {
 /// BQ-V39: the Wallet screen's "Refund waiting" card, one row per refund
 /// that waits for the rider's choice (GET /rider/refunds). Nothing shows
 /// when none waits or the refunds API is not served on this build.
+///
+/// Fable security C1 (contract.json#cardPayments.refundDestinationCard): a
+/// refund with destination card goes back to the card. It shows as a plain
+/// row (amount + the contract's text), never as a "choose where" row, and
+/// never opens [RefundChoicePage].
 class RefundsWaitingCard extends StatefulWidget {
   const RefundsWaitingCard({
     super.key,
@@ -494,6 +499,7 @@ class _RefundsWaitingCardState extends State<RefundsWaitingCard> {
   late final RiderRefundsRepository _repo =
       widget.repository ?? RiderRefundsRepository();
   List<RiderRefund> _waiting = const [];
+  List<RiderRefund> _toCard = const [];
   int _reads = 0;
 
   @override
@@ -512,8 +518,13 @@ class _RefundsWaitingCardState extends State<RefundsWaitingCard> {
     if (!_repo.available) return;
     final read = ++_reads;
     try {
-      final waiting = await _repo.waiting();
-      if (mounted && read == _reads) setState(() => _waiting = waiting);
+      final rows = await _repo.walletRows();
+      if (mounted && read == _reads) {
+        setState(() {
+          _waiting = rows.waiting;
+          _toCard = rows.toCard;
+        });
+      }
     } catch (error) {
       AppLog.warning(
         'refund.list_failed',
@@ -523,6 +534,8 @@ class _RefundsWaitingCardState extends State<RefundsWaitingCard> {
   }
 
   Future<void> _open(RiderRefund refund) async {
+    // C1: a card refund has nothing to choose (the server answers 409).
+    if (refund.toCard || !refund.waiting) return;
     final result = await Navigator.of(context).push<Object?>(
       RightToLeftTransition(
         RefundChoicePage(refund: refund, repository: _repo),
@@ -535,7 +548,7 @@ class _RefundsWaitingCardState extends State<RefundsWaitingCard> {
 
   @override
   Widget build(BuildContext context) {
-    if (_waiting.isEmpty) return const SizedBox.shrink();
+    if (_waiting.isEmpty && _toCard.isEmpty) return const SizedBox.shrink();
     final l = context.l10n;
     return Padding(
       padding: const EdgeInsets.only(bottom: 22),
@@ -589,7 +602,59 @@ class _RefundsWaitingCardState extends State<RefundsWaitingCard> {
                 ),
               ),
             ),
+          for (final refund in _toCard) _CardRefundRow(refund: refund),
         ],
+      ),
+    );
+  }
+}
+
+/// C1: a refund that goes back to the card. Information only: no tap, no
+/// chevron, no choice.
+class _CardRefundRow extends StatelessWidget {
+  const _CardRefundRow({required this.refund});
+
+  final RiderRefund refund;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      key: ValueKey('refund-card-${refund.refundId}'),
+      padding: const EdgeInsets.only(bottom: 8),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: const Color(0xFFEAF2F4),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Row(
+            children: [
+              const Icon(Icons.credit_card_rounded, color: _accent),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      formatMoneyFull(refund.amount),
+                      style: _style(15, weight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      context.l10n.refundToCard,
+                      style: _style(
+                        12.5,
+                        weight: FontWeight.w400,
+                        color: _muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

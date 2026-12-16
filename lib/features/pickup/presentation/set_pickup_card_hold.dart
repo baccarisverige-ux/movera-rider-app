@@ -1,0 +1,33 @@
+part of 'set_pickup_page.dart';
+
+/// Fable research M1 (contract.json#cardPayments.holdShown, PSD2 art. 75):
+/// the amount held on the rider's card, directly above Confirm, before she
+/// confirms. Only for a card, Apple Pay or Google Pay, and only when the
+/// shown fare's quote carries the server's cardHold; it follows the fare
+/// (a new price at a moved pin) and the payment chosen on this screen.
+extension _SetPickupCardHold on _SetPickupPageState {
+  /// The hold shown above Confirm now, or null when none is.
+  Money? get _cardHoldShown =>
+      CardHold.shownFor(_payment.brand, _fare.cardHold);
+
+  /// The line, or nothing at all (the sheet's tree is unchanged without it).
+  List<Widget> _cardHoldLine() {
+    final hold = _cardHoldShown;
+    // Not while the price is being updated or could not be: the hold of a
+    // price the rider does not see is never shown.
+    if (hold == null || _requoting || _requoteFailed) {
+      return const [];
+    }
+    return [
+      CardHoldNotice(
+        hold: hold,
+        padding: const EdgeInsets.only(bottom: 10, left: 2, right: 2),
+        style: GoogleFonts.roboto(
+          fontSize: 13.5,
+          color: const Color(0xFF48484A),
+          height: 1.3,
+        ),
+      ),
+    ];
+  }
+}

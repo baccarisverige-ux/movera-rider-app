@@ -27,9 +27,10 @@ void main() {
       store: MemorySavedCardsStore([visa, master]),
     );
     final selection = RideSelectionController(savedCards: cards);
-    // Before loading: no cards yet, so the generic Card row.
+    // Before loading: no cards yet. Fable plan step 16: no generic Card row
+    // without a saved card (there is no in-app card form behind it).
     expect(selection.hasSavedCard, isFalse);
-    expect(selection.payments().map((p) => p.brand), ['cards', 'cash']);
+    expect(selection.payments().map((p) => p.brand), ['cash']);
 
     await selection.loadSavedCards();
     expect(selection.hasSavedCard, isTrue);
@@ -82,7 +83,7 @@ void main() {
 
     await cards.remove('c1');
     expect(selection.hasSavedCard, isFalse);
-    expect(selection.payments().map((p) => p.brand), ['cards', 'cash']);
-    expect(selection.selectedPaymentItem(), isNotNull);
+    expect(selection.payments().map((p) => p.brand), ['cash']);
+    expect(selection.selectedPaymentItem()?.brand, 'cash');
   });
 }

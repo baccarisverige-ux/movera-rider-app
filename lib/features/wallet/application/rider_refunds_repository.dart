@@ -33,11 +33,36 @@ class RiderRefundsRepository {
     ];
   }
 
+  /// The refunds that still wait for the rider's choice, and the card
+  /// refunds (Fable security C1: back to the card, nothing to choose) the
+  /// Wallet shows as information, from one read of GET /rider/refunds.
+  Future<({List<RiderRefund> waiting, List<RiderRefund> toCard})>
+  walletRows() async {
+    final all = await list();
+    return (
+      waiting: [
+        for (final refund in all)
+          if (refund.waiting && !refund.toCard) refund,
+      ],
+      toCard: [
+        for (final refund in all)
+          if (refund.toCard && refund.status != 'rejected') refund,
+      ].take(cardRowsShown).toList(),
+    );
+  }
+
+  /// How many card refunds the Wallet lists at most (the newest; the server
+  /// sends the newest first).
+  static const cardRowsShown = 3;
+
   /// The refunds that still wait for the rider's choice (of [tripId] only,
   /// when given), newest first as the server sends them.
   Future<List<RiderRefund>> waiting({String? tripId}) async => [
     for (final refund in await list())
-      if (refund.waiting && (tripId == null || refund.tripId == tripId)) refund,
+      if (refund.waiting &&
+          !refund.toCard &&
+          (tripId == null || refund.tripId == tripId))
+        refund,
   ];
 
   /// The rider's choice. The key is derived from the refund and the exact

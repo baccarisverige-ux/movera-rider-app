@@ -10,6 +10,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/location/app_geocoding.dart';
 import 'package:movera_rider/core/location/geocoding_repository.dart';
@@ -87,6 +88,7 @@ class _CaptureBooking extends BookingController {
     int walletAmountMinor = 0,
     String? agreedQuoteId,
     bool priceAccepted = false,
+    Money? cardHoldShown,
   }) async {
     bookings.add('$quoteId $price');
     throw StateError('stop here');

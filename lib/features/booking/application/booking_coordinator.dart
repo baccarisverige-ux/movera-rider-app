@@ -22,6 +22,7 @@ import 'package:movera_rider/features/guest_booking/application/guest_rider_draf
 import 'package:movera_rider/features/fare/domain/fare_rules.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/data/pending_cancel_store.dart';
+import 'package:movera_rider/features/payments/domain/card_hold.dart';
 import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/active_trip_repository.dart';
@@ -168,6 +169,8 @@ class BookingCoordinator {
     bool walletFirst = false,
     String? agreedQuoteId,
     bool priceAccepted = false,
+    // Fable research M1: the card hold the rider saw above Confirm.
+    Money? cardHoldShown,
     String? guestName,
   }) {
     final route = ApiQuoteRepository.routeOf(quoteId);
@@ -213,6 +216,11 @@ class BookingCoordinator {
       // the server asks again (409 price_changed_ask) on any rise above it.
       if (agreedQuoteId != null) 'agreedQuoteId': agreedQuoteId,
       if (agreedQuoteId != null && priceAccepted) 'priceAccepted': true,
+      // Fable research M1 (contract.json#cardPayments.holdShown): the hold
+      // the rider saw above Confirm; a higher real hold is 409
+      // card_hold_changed (nothing booked, nothing held). Card only.
+      if (cardHoldShown != null && CardHold.paysByCard(paymentMethod))
+        'cardHoldShown': cardHoldShown.toJson(),
       // v0.18.205 (contract.json#guestBooking): who rides, when not the
       // account holder; absent = the holder.
       if (guestName != null) 'guestName': guestName,
@@ -397,6 +405,8 @@ class BookingCoordinator {
     // rider saw, and whether they accepted a higher price in the popup.
     String? agreedQuoteId,
     bool priceAccepted = false,
+    // Fable research M1: the card hold the rider saw above Confirm.
+    Money? cardHoldShown,
   }) {
     if (_inflight != null) return _inflight!;
     if (_findingAlreadyActive) {
@@ -426,6 +436,7 @@ class BookingCoordinator {
       walletAmountMinor: walletAmountMinor,
       agreedQuoteId: agreedQuoteId,
       priceAccepted: priceAccepted,
+      cardHoldShown: cardHoldShown,
     );
     _inflight = started;
     started.then<void>(
@@ -464,6 +475,8 @@ class BookingCoordinator {
     // rider saw, and whether they accepted a higher price in the popup.
     String? agreedQuoteId,
     bool priceAccepted = false,
+    // Fable research M1: the card hold the rider saw above Confirm.
+    Money? cardHoldShown,
   }) async {
     // v0.18.205 (guest booking R1/R9): read once; a retry resends the
     // first body, so the same name goes under the same key.
@@ -502,6 +515,8 @@ class BookingCoordinator {
       'useWalletFirst': useWalletFirst,
       // v0.18.174: a resend that accepts a higher price is another body.
       'priceAccepted': priceAccepted,
+      // Fable research M1: another hold shown is another body.
+      'cardHoldShown': cardHoldShown?.toJson(),
       // v0.18.205: another guest is another body (the server answers 409).
       'guestName': guestName,
     });
@@ -581,6 +596,7 @@ class BookingCoordinator {
           walletAmountMinor: walletMinor,
           agreedQuoteId: agreedQuoteId,
           priceAccepted: priceAccepted,
+          cardHoldShown: cardHoldShown,
           guestName: guestName,
           attempt: attempt,
           isReplay: isReplay,
@@ -817,6 +833,8 @@ class BookingCoordinator {
     // rider saw, and whether they accepted a higher price in the popup.
     String? agreedQuoteId,
     bool priceAccepted = false,
+    // Fable research M1: the card hold the rider saw above Confirm.
+    Money? cardHoldShown,
     String? guestName,
     required BookingAttempt attempt,
     bool isReplay = false,
@@ -856,6 +874,7 @@ class BookingCoordinator {
               walletFirst: useWalletFirst,
               agreedQuoteId: agreedQuoteId,
               priceAccepted: priceAccepted,
+              cardHoldShown: cardHoldShown,
               guestName: guestName,
             ),
             idempotencyKey: key,

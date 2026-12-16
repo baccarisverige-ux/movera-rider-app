@@ -15,7 +15,6 @@ import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/core/performance/performance_budgets.dart';
 import 'package:movera_rider/features/fare/application/fare_controller.dart';
-import 'package:movera_rider/features/payments/application/card_entry_policy.dart';
 import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
 import 'package:movera_rider/features/payments/data/default_payment_store.dart';
 import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
@@ -490,10 +489,9 @@ class RideSelectionController {
         .expand<RidePaymentItem>((item) {
           // The generic "Card" row becomes the saved cards once there are any.
           if (item.brand == 'cards') {
-            if (cards.isNotEmpty) return cards;
-            // Without Add card (staging/production until a payment partner
-            // holds cards) the generic row would lead nowhere.
-            return CardEntryPolicy.enabled ? [item] : const <RidePaymentItem>[];
+            // Step 16: there is no in-app Add card form, so without a saved
+            // card the generic row would lead nowhere.
+            return cards;
           }
           return [item];
         })

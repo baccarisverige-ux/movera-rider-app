@@ -6,6 +6,7 @@ import 'package:movera_rider/core/contracts/raise_limit.dart';
 import 'package:movera_rider/core/contracts/trip_status.dart';
 import 'package:movera_rider/core/contracts/wire_time.dart';
 import 'package:movera_rider/core/maps/quoted_route.dart';
+import 'package:movera_rider/features/payments/domain/card_hold.dart';
 import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
@@ -119,6 +120,8 @@ abstract final class RideProjection {
         currency: fare.currency,
         fareMinor: fare.amountMinor,
       ),
+      // Fable research M1: what is held on the card now (rider view).
+      cardHold: CardHold.fromWire(ride['cardHold'], currency: fare.currency),
     );
   }
 

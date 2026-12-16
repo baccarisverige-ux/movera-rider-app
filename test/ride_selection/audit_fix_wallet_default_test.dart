@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/features/payments/data/default_payment_store.dart';
@@ -44,14 +45,18 @@ void main() {
     });
 
     test('does not override a method the rider picked meanwhile', () async {
+      // Fable plan step 16: the card the rider picks is a saved card (the
+      // demo's fixed fake card); no generic Card row without one.
+      await AppScope.instance.savedCards.load();
+      const card = 'card:demo-visa-4242';
       final selection = controller(store: MemoryDefaultPaymentStore('wallet'));
       await selection.restoreDefaultPayment();
       selection.selectPayment(
-        selection.payments().indexWhere((item) => item.brand == 'cards'),
+        selection.payments().indexWhere((item) => item.brand == card),
       );
       selection.setWalletBalance(500);
 
-      expect(selection.selectedPaymentItem()?.brand, 'cards');
+      expect(selection.selectedPaymentItem()?.brand, card);
     });
 
     testWidgets('Select Ride opens on the saved wallet default', (

@@ -8,14 +8,13 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/core/location/geocoding_repository.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/booking/application/booking_controller.dart';
-import 'package:movera_rider/features/payments/application/card_entry_policy.dart';
-import 'package:movera_rider/features/payments/presentation/add_card_page.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
@@ -136,6 +135,7 @@ class _Booking extends BookingController {
     int walletAmountMinor = 0,
     String? agreedQuoteId,
     bool priceAccepted = false,
+    Money? cardHoldShown,
   }) async {
     booked.add((
       ride: rideType,
@@ -357,22 +357,18 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('rider-r3-6: the generic Card picked on Set pickup opens Add '
-      'card before booking', (tester) async {
-    CardEntryPolicy.debugOverride = true;
-    addTearDown(() => CardEntryPolicy.debugOverride = null);
+  // rider-r3-6 changed by Fable plan step 16 (owner order): the in-app Add
+  // card form is gone, so Set pickup's payment picker never offers the
+  // generic Card row (no card behind it) and nothing is booked by it.
+  testWidgets('rider-r3-6 / step 16: Set pickup never offers the generic '
+      'Card row without a saved card', (tester) async {
     final selection = _selection(_Quotes());
     final booking = _Booking();
     await _pumpSelectRide(tester, selection, booking);
     await tester.tap(find.text('Select Movera'));
     await _settle(tester, 30);
-    // The rider chooses "Card" in Set pickup's payment picker.
-    final cards = selection.payments().indexWhere((p) => p.brand == 'cards');
-    expect(cards, isNonNegative);
-    selection.selectPayment(cards);
-    await _confirmPickup(tester);
+    expect(selection.payments().map((p) => p.brand), isNot(contains('cards')));
     expect(booking.booked, isEmpty);
-    expect(find.byType(AddCardPage), findsOneWidget);
     await _close(tester);
   });
 

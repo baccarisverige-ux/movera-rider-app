@@ -9,6 +9,7 @@ import 'package:movera_rider/core/web/web_search_interrupted.dart';
 
 import 'package:movera_rider/core/storage/preferences_store.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
+import 'package:movera_rider/features/payments/domain/card_hold.dart';
 import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
@@ -51,6 +52,7 @@ class RideSnapshot {
     this.routePolyline,
     this.quoteId,
     this.moveraDiscountMinor = 0,
+    this.cardHold,
   }) : createdAt = createdAt ?? savedAt;
 
   final RideStatus status;
@@ -156,6 +158,11 @@ class RideSnapshot {
   /// [payPrice] before boarding. 0: none (as before).
   final int moveraDiscountMinor;
 
+  /// Fable research M1 (contract.json#cardPayments.holdShown):
+  /// `TripProjection.cardHold.amount`, what is held on the rider's card
+  /// now; null when nothing is (cash, or card payments off).
+  final Money? cardHold;
+
   DateTime get searchStart => searchStartedAt ?? createdAt;
 
   /// [price] as contract Money, with [currency]'s exponent.
@@ -219,6 +226,7 @@ class RideSnapshot {
     String? routePolyline,
     String? quoteId,
     int? moveraDiscountMinor,
+    Money? cardHold,
   }) {
     // v0.18.169: the line belongs to these places; another route drops it.
     final sameRoute =
@@ -260,6 +268,7 @@ class RideSnapshot {
       routePolyline: routePolyline ?? (sameRoute ? this.routePolyline : null),
       quoteId: quoteId ?? this.quoteId,
       moveraDiscountMinor: moveraDiscountMinor ?? this.moveraDiscountMinor,
+      cardHold: cardHold ?? this.cardHold,
     );
   }
 
@@ -309,6 +318,7 @@ class RideSnapshot {
     if (routePolyline != null) 'routePolyline': routePolyline,
     if (quoteId != null) 'quoteId': quoteId,
     if (moveraDiscountMinor > 0) 'moveraDiscountMinor': moveraDiscountMinor,
+    if (cardHold != null) 'cardHold': {'amount': cardHold!.toJson()},
   };
 
   static RideSnapshot? fromJson(Map<String, dynamic> json) {
@@ -403,6 +413,7 @@ class RideSnapshot {
       routePolyline: _nonEmpty(json['routePolyline']),
       quoteId: _nonEmpty(json['quoteId']),
       moveraDiscountMinor: _positiveMinor(json['moveraDiscountMinor']) ?? 0,
+      cardHold: CardHold.fromWire(json['cardHold']),
     );
   }
 }

@@ -174,6 +174,7 @@ class PromoBooking extends BookingController {
     int walletAmountMinor = 0,
     String? agreedQuoteId,
     bool priceAccepted = false,
+    Money? cardHoldShown,
   }) async {
     quoteIds.add(quoteId);
     totals.add(quoteTotalMinor);

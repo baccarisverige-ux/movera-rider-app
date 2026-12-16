@@ -87,8 +87,9 @@ Future<bool> openSupportTicketFromNotification(String ticketId) async {
 
 /// BQ-V39 (Q-M4): a refund notice (kind refund) opens the choice of where
 /// the trip's waiting refund goes, read from GET /rider/refunds. Returns
-/// false when no refund of [tripId] waits (already chosen, or the refunds
-/// API is not served on this build), so the caller falls back.
+/// false when no refund of [tripId] waits (already chosen, a card refund
+/// that goes back to the card, or the refunds API is not served on this
+/// build), so the caller falls back.
 Future<bool> openRefundFromNotification(
   String tripId, {
   RiderRefundsRepository? repository,
@@ -100,7 +101,12 @@ Future<bool> openRefundFromNotification(
   if (await navigationBlockedBySignIn()) return true;
   final repo = repository ?? RiderRefundsRepository();
   if (!repo.available) return false;
-  final waiting = await repo.waiting(tripId: id);
+  // C1: a card refund (destination card) goes back to the card; it never
+  // opens the choice page. Only a refund that still waits does.
+  final waiting = [
+    for (final refund in await repo.waiting(tripId: id))
+      if (!refund.toCard) refund,
+  ];
   if (waiting.isEmpty) return false;
   return pushPageOnce(
     () => RefundChoicePage(refund: waiting.first, repository: repo),

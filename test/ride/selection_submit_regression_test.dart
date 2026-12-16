@@ -26,10 +26,13 @@ void main() {
   test(
     'category and payment survive sub-flow changes and reach Book Now snapshot',
     () async {
+      // Fable plan step 16: the card is a saved card (the demo's fixed fake
+      // card); no generic Card row without one.
+      await AppScope.instance.savedCards.load();
       final selection = RideSelectionController(flags: const FeatureFlags());
       final xl = selection.rideById('xl');
       selection.selectRide(xl.id, xl.price);
-      selection.selectPaymentNamed('Card');
+      selection.selectPaymentNamed('Visa •••• 4242');
       final selectedPayment = selection
           .payments()[selection.selectedPayment]
           .name;
@@ -41,7 +44,7 @@ void main() {
       selection.setBookingMode(BookingMode.now);
 
       expect(selection.selectedRideId, 'xl');
-      expect(selectedPayment, 'Card');
+      expect(selectedPayment, 'Visa •••• 4242');
 
       final booking = BookingCoordinator(
         api: ApiClient(client: InProcessMockClient()),
@@ -62,7 +65,7 @@ void main() {
       expect(snapshot, isNotNull);
       expect(snapshot!.rideId, rideId);
       expect(snapshot.rideType, 'xl');
-      expect(snapshot.paymentMethod, 'Card');
+      expect(snapshot.paymentMethod, 'Visa •••• 4242');
     },
   );
 }

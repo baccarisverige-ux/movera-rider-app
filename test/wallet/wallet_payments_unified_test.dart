@@ -45,9 +45,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    final addMethod = find.text('Add card');
-    await tester.ensureVisible(addMethod);
-    await tester.tap(addMethod);
+    // Fable plan step 16: no Add card form; the demo's fixed fake card row
+    // is the last payment control and still fits.
+    expect(find.text('Add card'), findsNothing);
+    final card = find.text('Visa •••• 4242');
+    await tester.ensureVisible(card);
+    await tester.tap(card);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });

@@ -147,6 +147,7 @@ class _SpyBooking extends BookingController {
     int walletAmountMinor = 0,
     String? agreedQuoteId,
     bool priceAccepted = false,
+    Money? cardHoldShown,
   }) {
     agreed.add(agreedQuoteId);
     booked.add(quoteId);
@@ -174,6 +175,7 @@ class _SpyBooking extends BookingController {
       walletAmountMinor: walletAmountMinor,
       agreedQuoteId: agreedQuoteId,
       priceAccepted: priceAccepted,
+      cardHoldShown: cardHoldShown,
     );
   }
 }

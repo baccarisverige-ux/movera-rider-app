@@ -29,7 +29,13 @@ class RideQuote {
     this.availability,
     this.appliedDiscount,
     this.pickupLockMeters = 0,
+    this.cardHold,
   });
+
+  /// Fable research M1 (contract.json#cardPayments.holdShown): what the
+  /// server would hold on the rider's card for this quote
+  /// (`Quote.cardHold.amount`); null in a zone with card payments off.
+  final Money? cardHold;
 
   /// PICKUP-CIRCLE-300 (owner 2026-12-14, contract.json#pickupLock.circle):
   /// `Quote.pickupLockMeters`, the radius of this quote's circle on Set

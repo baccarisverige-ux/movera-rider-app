@@ -182,18 +182,27 @@ void main() {
     // AIRPORT-TERMINAL (v0.18.224): + the airport area (airport screen,
     // Terminal | Airline, search, pop-up; en 2803 -> 2827 with their @
     // notes, fr and sv 2058 -> 2070).
+    // Fable security C1 (contract 0.18.225
+    // cardPayments.refundDestinationCardTexts): + refundToCard (payments
+    // area; en 2793 -> 2795 with its @ note, fr and sv 2053 -> 2054).
+    // (Merged with the airport release, main ed9f685: en 2827 -> 2829,
+    // fr and sv 2070 -> 2071.)
+    // Fable research M1 (contract 0.18.225 cardPayments.holdShownTexts and
+    // errorTexts.card_hold_changed): + cardHoldShown, cardHoldChanged
+    // (payments area; en 2829 -> 2833 with their @ notes, fr and sv
+    // 2071 -> 2073).
     const before = {
       'en': (
-        '7cc531cb5aca9426425f23deb3ac015ff3d13e6c2474b730dac9b6113a3cfe4e',
-        2827,
+        'a3b03e399acd326e52f82b7aaedb3ac1c4f20f0bc12a5745d4ff9267bb7c03a1',
+        2833,
       ),
       'fr': (
-        '89e47584ad7da0f4d00f8270b702321e33c3cf9623a57e3712a5651ca28394b6',
-        2070,
+        'ae901072ee6bb83bd9d8fa6eead6018437291a7bf1659ba5a49bb6c659f4ea4e',
+        2073,
       ),
       'sv': (
-        '31a8ed6f1591d4b0b785c07a5454bc04f17fb33c08ec7a42ddf76767d57a9606',
-        2070,
+        '72adcfa5bd937839f1a395ff9073aa6a121d6379a103c513d090c5b48f72a04f',
+        2073,
       ),
     };
     for (final lang in _langs) {

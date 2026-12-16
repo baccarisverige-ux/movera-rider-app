@@ -41,13 +41,17 @@ import 'package:movera_rider/shared/styles/route_style.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
+import 'package:movera_rider/features/payments/domain/card_hold.dart';
+import 'package:movera_rider/features/payments/presentation/card_hold_notice.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 export 'package:movera_rider/features/pickup/presentation/set_pickup_hold.dart';
 
 part 'set_pickup_airport.dart';
+part 'set_pickup_card_hold.dart';
 part 'set_pickup_lock.dart';
+part 'set_pickup_models.dart';
 part 'set_pickup_pin.dart';
 part 'set_pickup_sheet.dart';
 part 'set_pickup_sheet_a.dart';
@@ -95,143 +99,6 @@ bool _isPlaceholder(String? label) {
   return clean.isEmpty ||
       clean == 'current location' ||
       clean.startsWith('location off');
-}
-
-/// The ride the rider picked on the categories screen, as Set pickup shows it.
-class SetPickupRide {
-  const SetPickupRide({
-    this.rideId,
-    required this.name,
-    required this.image,
-    required this.seats,
-    required this.etaMin,
-    required this.tripMinutes,
-    this.pickupMinutes,
-  });
-
-  /// route-eta-2026-12-01 (review round 2): the server's pickup time
-  /// (Quote.pickupEtaSeconds) in minutes; null = none known, the minutes
-  /// are not shown (never the catalogue's [etaMin]).
-  final int? pickupMinutes;
-
-  /// The category id ('movera', 'xl', …): the confirm sheet draws the
-  /// same car as the category list ([RidePicture]); null = from the name.
-  final String? rideId;
-
-  final String name;
-  final String image;
-  final int seats;
-
-  /// Minutes until the driver reaches the pickup.
-  final int etaMin;
-
-  /// Minutes from pickup to destination (the server quote's; null = not
-  /// known, no arrival time is shown — review round 3).
-  final int? tripMinutes;
-}
-
-/// The fare from the server quote. [discountKr] is 0 without a promotion.
-class SetPickupFare {
-  const SetPickupFare({
-    required this.totalKr,
-    this.discountKr = 0,
-    this.promotionPercent,
-    this.walletKr = 0,
-    this.currency = Money.defaultCurrency,
-    this.quoteId,
-    this.lockMeters = 0,
-  });
-
-  /// PICKUP-CIRCLE-300 (owner 2026-12-14, contract.json#pickupLock.circle):
-  /// the radius of this quote's circle (Quote.pickupLockMeters); 0 = off.
-  final int lockMeters;
-
-  /// v0.18.174 (contract.json#priceChangeAsk): the server quote this fare
-  /// shows, when known; the booking sends it as `agreedQuoteId`.
-  final String? quoteId;
-
-  /// Amounts are whole units of [currency] (the pickup's zone, Q7).
-  final double totalKr;
-  final double discountKr;
-  final int? promotionPercent;
-
-  /// The part of the total taken first from the Movera Wallet balance of
-  /// [currency] (Q8).
-  final double walletKr;
-
-  /// ISO-4217 code of every amount above.
-  final String currency;
-
-  double get remainderKr => totalKr - walletKr;
-
-  /// The same split in minor units, for display: its parts add up to the
-  /// total. Q8: the wallet part is the balance of the fare's currency.
-  WalletSplit get split => WalletSplit.booked(
-    totalMinor: Money.fromLegacyMajor(totalKr, currency).amountMinor,
-    walletMinor: Money.fromLegacyMajor(walletKr, currency).amountMinor,
-    currency: currency,
-  );
-
-  /// [major] in [currency], exact, as the fare is shown.
-  String format(double major) =>
-      formatMoney(Money.fromLegacyMajor(major, currency));
-}
-
-/// The payment line at the bottom of the sheet.
-class SetPickupPayment {
-  const SetPickupPayment({
-    required this.brand,
-    required this.name,
-    required this.detail,
-  });
-
-  final String brand;
-  final String name;
-  final String detail;
-}
-
-class SetPickupResult {
-  const SetPickupResult({
-    required this.position,
-    required this.address,
-    required this.bagLevel,
-    this.fareTotalKr,
-    this.fareQuoteId,
-    this.hold,
-    this.keptQuote = false,
-  });
-
-  /// PICKUP-CIRCLE-300: the pin rests inside the circle of the shown
-  /// price's quote ([fareQuoteId]): book that quote at [position] (the
-  /// server accepts a pickup moved within its circle at the same price).
-  final bool keptQuote;
-
-  /// The same pickup, priced again at the pin (kept quote refused).
-  SetPickupResult withoutKeptQuote() => SetPickupResult(
-    position: position,
-    address: address,
-    bagLevel: bagLevel,
-    fareTotalKr: fareTotalKr,
-    fareQuoteId: fareQuoteId,
-    hold: hold,
-  );
-
-  /// v0.18.174: the quote of the total shown at Confirm, when known.
-  final String? fareQuoteId;
-
-  /// Set pickup still on screen (opened with `holdOnConfirm`): the caller
-  /// replaces or closes it once the ride is booked or refused.
-  final SetPickupHold? hold;
-
-  final LatLng position;
-  final String address;
-
-  /// The total Set pickup showed when the rider confirmed, so the caller
-  /// can tell when the price it is about to book differs from it.
-  final double? fareTotalKr;
-
-  /// 0 = no bags, 1 = 1–2 bags, 2 = 3 or more.
-  final int bagLevel;
 }
 
 /// "Set pickup": shown every time after Book, with the current location
@@ -339,6 +206,7 @@ class SetPickupPage extends StatefulWidget {
                     fareTotalKr: result.fareTotalKr,
                     fareQuoteId: result.fareQuoteId,
                     keptQuote: result.keptQuote,
+                    cardHoldShown: result.cardHoldShown,
                     hold: hold,
                   ),
                 );
@@ -1039,6 +907,9 @@ class _SetPickupPageState extends State<SetPickupPage>
     HapticFeedback.mediumImpact();
     // Review 2026-12-12: the price the rider saw when tapping.
     final seenFare = _fare;
+    // Fable research M1: the card hold the rider saw when tapping (none
+    // while the price was being updated); a higher real hold is refused.
+    final seenHold = _requoting || _requoteFailed ? null : _cardHoldShown;
     // rider-u140: mid-glide the pin's street and fare are still the old
     // point's; only the idle marks them stale and asks again. Wait for it.
     if (_moving || _isAwayFrom(_center, _routeStart)) {
@@ -1116,6 +987,7 @@ class _SetPickupPageState extends State<SetPickupPage>
       fareTotalKr: _fare.totalKr,
       fareQuoteId: _fare.quoteId,
       keptQuote: _insideLock(_center),
+      cardHoldShown: seenHold ?? _cardHoldShown,
     );
     final held = widget.onHeldConfirm;
     if (held != null) {
@@ -1462,9 +1334,12 @@ class _SetPickupPageState extends State<SetPickupPage>
                   const SizedBox(height: 14),
                   if (SetPickupPage.optionA) ...[
                     _priceNoticeA(),
+                    ..._cardHoldLine(),
                     _confirmButtonA(),
-                  ] else
+                  ] else ...[
+                    ..._cardHoldLine(),
                     _confirmButton(),
+                  ],
                 ],
               ),
             ),
