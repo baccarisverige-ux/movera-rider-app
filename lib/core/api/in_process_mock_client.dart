@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:movera_rider/core/api/demo_airports.dart';
-import 'package:movera_rider/features/business_receipts/data/demo_business_receipt_email.dart';
+import 'package:movera_rider/core/api/demo_work_email.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 

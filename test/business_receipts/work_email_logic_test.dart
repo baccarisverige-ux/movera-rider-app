@@ -8,7 +8,7 @@ import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/in_process_mock_client.dart';
-import 'package:movera_rider/features/business_receipts/data/demo_business_receipt_email.dart';
+import 'package:movera_rider/core/api/demo_work_email.dart';
 import 'package:movera_rider/features/business_receipts/application/business_receipt_email_controller.dart';
 import 'package:movera_rider/features/business_receipts/data/business_receipt_email_repository.dart';
 import 'package:movera_rider/features/business_receipts/domain/work_email.dart';
