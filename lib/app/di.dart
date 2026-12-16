@@ -72,6 +72,7 @@ import 'package:movera_rider/features/messages/domain/trip_call_transport.dart';
 import 'package:movera_rider/features/messages/domain/trip_messages_transport.dart';
 import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
 import 'package:movera_rider/features/payments/data/api_payment_method_repository.dart';
+import 'package:movera_rider/features/payments/data/api_saved_cards_store.dart';
 import 'package:movera_rider/features/payments/data/default_payment_store.dart';
 import 'package:movera_rider/features/payments/data/local_payment_repository.dart';
 import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
@@ -257,12 +258,16 @@ class AppScope {
           )
         : LocalReservationRepository();
     // Fable plan step 16 (owner order): no in-app card form; demo, dev and
-    // test builds show one fixed fake saved card.
+    // test builds show one fixed fake saved card. Payment screens D-1:
+    // release reads the rider's cards from the server while the zone offers
+    // card (no rows, no error otherwise).
     savedCardsStore = !release
         ? const DemoSavedCardsStore()
-        : flags.savedCards
-        ? const PrefsSavedCardsStore()
-        : const DisabledSavedCardsStore();
+        : ApiSavedCardsStore(
+            api: api,
+            cardOffered: () async =>
+                (await _servedConfig()).paymentStatus('card') == 'available',
+          );
     if (release) {
       final methods = ApiPaymentMethodRepository(api: api);
       payments = methods;
