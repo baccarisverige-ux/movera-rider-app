@@ -170,7 +170,11 @@ extension _SelectRidePickers on _SelectRideState {
       ),
     );
     if (!mounted) return;
-    setState(() => _selection.selectPaymentByBrand('cash'));
+    // v0.18.227: an older server's business_profile_card_only refused Pay
+    // in car itself; the rider picks another method (no loop).
+    if (PaymentRefusal.choosesPayInCar(reason)) {
+      setState(() => _selection.selectPaymentByBrand('cash'));
+    }
     await _showPaymentPicker();
   }
 
