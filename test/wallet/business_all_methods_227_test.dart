@@ -16,17 +16,21 @@ import '../ride_selection/choose_ride_v38_harness.dart';
 
 /// The method tiles the Payments tab draws (`wallet-method-<id>` keys).
 Set<String> _methodTiles(WidgetTester tester) => {
-  for (final element in find
-      .byWidgetPredicate(
-        (w) =>
-            w.key is ValueKey<String> &&
-            (w.key! as ValueKey<String>).value.startsWith('wallet-method-'),
-      )
-      .evaluate())
+  for (final element
+      in find
+          .byWidgetPredicate(
+            (w) =>
+                w.key is ValueKey<String> &&
+                (w.key! as ValueKey<String>).value.startsWith('wallet-method-'),
+          )
+          .evaluate())
     (element.widget.key! as ValueKey<String>).value,
 };
 
-Future<Set<String>> _tilesFor(WidgetTester tester, {required bool business}) async {
+Future<Set<String>> _tilesFor(
+  WidgetTester tester, {
+  required bool business,
+}) async {
   SharedPreferences.setMockInitialValues({RideProfileChoice.key: business});
   await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(const MaterialApp(home: WalletScreen()));
