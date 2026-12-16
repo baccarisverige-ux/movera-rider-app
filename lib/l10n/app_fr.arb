@@ -1063,6 +1063,7 @@
   "priceUpdatedRecalculated": "Mis à jour selon votre point de prise en charge et le trafic actuel.",
   "bookCategoryForPrice": "Réserver {category} · {price}",
   "priceUpdatedClose": "Fermer",
+  "payInCarCashOrCard": "Espèces ou carte au chauffeur",
   "ridePriceNowWas": "Maintenant {price}, au lieu de {oldPrice}",
   "promotionOfferEnded": "Cette offre vient de se terminer. Voici le nouveau prix.",
   "scheduleForLater": "Programmer pour plus tard",

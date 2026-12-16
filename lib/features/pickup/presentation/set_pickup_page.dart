@@ -11,7 +11,6 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
-import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/core/config/zone_clock.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
@@ -44,6 +43,8 @@ import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/features/payments/domain/card_hold.dart';
 import 'package:movera_rider/features/payments/presentation/card_hold_notice.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
+import 'package:movera_rider/features/payments/presentation/pay_in_car_icon.dart';
+import 'package:movera_rider/features/payments/presentation/ride_profile_chip.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 export 'package:movera_rider/features/pickup/presentation/set_pickup_hold.dart';

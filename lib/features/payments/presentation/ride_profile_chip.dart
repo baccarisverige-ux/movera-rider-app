@@ -1,0 +1,145 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/features/wallet/application/ride_profile_choice.dart';
+import 'package:movera_rider/l10n/l10n.dart';
+
+/// Payment screens D-6 (owner pictures Bs, 6a, 6b, 2026-12-15): the
+/// "Personal ⌄" / "Business ⌄" chip at the right of a pay row. It only
+/// SHOWS the rider's current profile ([RideProfileChoice], read only); a
+/// tap does what a tap on the row does (the row's own action).
+///
+/// Shown only while the Business profile is switched on
+/// (`flags.businessProfile`). [reload] makes it read the profile again,
+/// e.g. after the rider comes back from the payment page.
+class RideProfileChip extends StatefulWidget {
+  const RideProfileChip({super.key, this.onTap, this.reload});
+
+  final VoidCallback? onTap;
+  final Listenable? reload;
+
+  /// Business light blue (owner 2026-12-15).
+  static const Color businessFill = Color(0xFFEAF2FF);
+  static const Color businessInk = Color(0xFF1D4ED8);
+  static const Color personalInk = Color(0xFF111111);
+
+  /// Whether the chip shows at all (the flag; tests switch it).
+  static bool Function() enabled = _flagOn;
+
+  static bool _flagOn() => AppScope.instance.flags.businessProfile;
+
+  /// The saved profile (tests answer without a phone store).
+  @visibleForTesting
+  static Future<bool> Function() loadBusiness = RideProfileChoice.load;
+
+  @override
+  State<RideProfileChip> createState() => _RideProfileChipState();
+}
+
+class _RideProfileChipState extends State<RideProfileChip> {
+  bool _business = false;
+  int _reads = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.reload?.addListener(_read);
+    _read();
+  }
+
+  @override
+  void didUpdateWidget(RideProfileChip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.reload != widget.reload) {
+      oldWidget.reload?.removeListener(_read);
+      widget.reload?.addListener(_read);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.reload?.removeListener(_read);
+    super.dispose();
+  }
+
+  void _read() {
+    final read = ++_reads;
+    unawaited(
+      RideProfileChip.loadBusiness().then((business) {
+        // Only the newest read counts; an older, slower one is dropped.
+        if (!mounted || read != _reads || business == _business) return;
+        setState(() => _business = business);
+      }),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final business = _business;
+    final ink = business
+        ? RideProfileChip.businessInk
+        : RideProfileChip.personalInk;
+    final label = business
+        ? l10n.rideProfileBusiness
+        : l10n.rideProfilePersonal;
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        key: ValueKey(
+          business
+              ? 'ride-profile-chip-business'
+              : 'ride-profile-chip-personal',
+        ),
+        color: business ? RideProfileChip.businessFill : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(color: ink, width: 1.5),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: widget.onTap,
+          child: ConstrainedBox(
+            // The whole pay row around it is the larger tap target.
+            constraints: const BoxConstraints(minHeight: 36),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    business
+                        ? Icons.business_center_rounded
+                        : Icons.person_rounded,
+                    size: 17,
+                    color: ink,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.roboto(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        color: ink,
+                        height: 1.2,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: ink),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
