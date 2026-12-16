@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:movera_rider/core/api/demo_airports.dart';
+import 'package:movera_rider/features/business_receipts/data/demo_business_receipt_email.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -302,6 +303,9 @@ class InProcessMockClient extends http.BaseClient {
     // AIRPORT-TERMINAL (contract v0.18.224): the demo's airports.
     final airport = demoAirportAnswer(path, method);
     if (airport != null) return _json(airport.$1, airport.$2, requestId);
+    if (demoWorkEmailAnswer(path, method, body) case final w?) {
+      return _json(w.$1, w.$2, requestId);
+    }
     if (path == '/api/v1/rider/nearby-vehicles' && method == 'GET') {
       final lat = double.tryParse(request.url.queryParameters['lat'] ?? '');
       final lng = double.tryParse(request.url.queryParameters['lng'] ?? '');
