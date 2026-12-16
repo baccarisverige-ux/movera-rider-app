@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/features/home/presentation/widgets/lens_tab_bar.dart';
 import 'package:movera_rider/app/deferred_screens.dart';
 import 'package:movera_rider/features/history/presentation/ride_history.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -12,7 +13,6 @@ import 'package:movera_rider/features/finding_driver/application/finding_driver_
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/profile/presentation/account_home.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet.dart';
-import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -247,9 +247,7 @@ void main() {
       'the sheet\'s left swipe', (tester) async {
     await pumpHome(tester);
     final g = await tester.startGesture(labelOf(tester, 'Account'));
-    final state = tester.state<LiquidGlassNavRowState>(
-      find.byType(LiquidGlassNavRow),
-    );
+    final state = tester.state<LensTabBarState>(find.byType(LensTabBar));
     expect(state.position, 0);
     final home = labelOf(tester, 'Home');
     final account = labelOf(tester, 'Account');
@@ -269,18 +267,14 @@ void main() {
     tester,
   ) async {
     await pumpHome(tester);
-    final before = tester.widget<LiquidGlassNavRow>(
-      find.byType(LiquidGlassNavRow),
-    );
+    final before = tester.widget<LensTabBar>(find.byType(LensTabBar));
     final from = tester.getCenter(find.byKey(const ValueKey('home-where-to')));
     final g = await tester.startGesture(from);
     var rebuilds = 0;
     for (var i = 0; i < 20; i++) {
       await g.moveBy(const Offset(0, -20));
       await tester.pump(const Duration(milliseconds: 16));
-      final now = tester.widget<LiquidGlassNavRow>(
-        find.byType(LiquidGlassNavRow),
-      );
+      final now = tester.widget<LensTabBar>(find.byType(LensTabBar));
       if (!identical(now, before)) rebuilds++;
     }
     await g.up();
@@ -293,19 +287,15 @@ void main() {
     tester,
   ) async {
     await pumpHome(tester);
-    final before = tester.widget<LiquidGlassNavRow>(
-      find.byType(LiquidGlassNavRow),
-    );
+    final before = tester.widget<LensTabBar>(find.byType(LensTabBar));
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pump();
-    final after = tester.widget<LiquidGlassNavRow>(
-      find.byType(LiquidGlassNavRow),
-    );
+    final after = tester.widget<LensTabBar>(find.byType(LensTabBar));
     expect(identical(before, after), isFalse);
     expect(
       MediaQuery.textScalerOf(
-        tester.element(find.byType(LiquidGlassNavRow)),
+        tester.element(find.byType(LensTabBar)),
       ).scale(10),
       closeTo(13, 0.01),
     );

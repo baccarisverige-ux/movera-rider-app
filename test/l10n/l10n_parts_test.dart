@@ -167,21 +167,33 @@ void main() {
     // and promotionOfferEnded (409 discount_not_available at booking).
     // Rider integration 2026-12-12 (#780, #790, #776-#788, #786 on main
     // f8347b7): the merged texts; counts and hashes recomputed (en 2793).
+    // CONFIRM SHEET A (owner 2026-12-12): + confirmSheetPickup (general
+    // area; en 2793 -> 2795 with its @ note, fr and sv 2053 -> 2054).
+    // 793-PRICE (review 2026-12-12/13): + confirmSheetPriceFailed and
+    // confirmSheetShort (general area; en 2795 -> 2799 with their @ notes,
+    // fr and sv 2054 -> 2056).
+    // SET PICKUP BUTTON (owner 2026-12-14): + confirmSheetCalculating and
+    // setPickupMapLayers; confirmSheetPickup is now "Confirm and pay"
+    // (general area; en 2799 -> 2803 with their @ notes, fr and sv
+    // 2056 -> 2058).
     // PROMOTION TAB (owner 2026-12-11): + promoTabName, promoTabLabel,
     // promoTabNone, promoTabComingSoon, promoTabRidesLeft (general area;
     // en 2769 -> 2779 with their @ notes, fr and sv 2041 -> 2046).
+    // AIRPORT-TERMINAL (v0.18.224): + the airport area (airport screen,
+    // Terminal | Airline, search, pop-up; en 2803 -> 2827 with their @
+    // notes, fr and sv 2058 -> 2070).
     const before = {
       'en': (
-        'cc4db340434800dcc2a31227f6fad94541ad44f4d4430bd6f7c584eca51f317f',
-        2793,
+        '7cc531cb5aca9426425f23deb3ac015ff3d13e6c2474b730dac9b6113a3cfe4e',
+        2827,
       ),
       'fr': (
-        'edf73e36fdf5a35cdfd78fdbc88b8bed9ac33d66145025b0b81ed99b59ca1bde',
-        2053,
+        '89e47584ad7da0f4d00f8270b702321e33c3cf9623a57e3712a5651ca28394b6',
+        2070,
       ),
       'sv': (
-        'be224d6537378b7a822d335621c845c2b559974fb129c9916a3bf66bd4a21461',
-        2053,
+        '31a8ed6f1591d4b0b785c07a5454bc04f17fb33c08ec7a42ddf76767d57a9606',
+        2070,
       ),
     };
     for (final lang in _langs) {

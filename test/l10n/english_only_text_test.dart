@@ -31,6 +31,8 @@ const _dataFiles = {
   'lib/core/api/in_process_mock_client_pricing.dart',
   'lib/core/api/in_process_mock_client_trips.dart',
   'lib/core/api/safety_mock_api.dart',
+  // AIRPORT-TERMINAL v0.18.224: the demo server's airport seed (data).
+  'lib/core/api/demo_airports.dart',
   'lib/core/realtime/mock_driver_pool.dart',
   'lib/features/auth/domain/phone_country_list.dart',
   'lib/core/config/rider_zones.dart',

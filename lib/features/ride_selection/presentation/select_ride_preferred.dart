@@ -44,12 +44,12 @@ extension _SelectRidePreferred on _SelectRideState {
   }
 
   /// Step 5 "skip": while a fixed category is being opened the categories
-  /// are never drawn; this plain screen (prices loading) is all there is
-  /// under Set pickup. "Byt kategori" (Set pickup's back) shows them.
-  Widget _preferredHolding() => const Scaffold(
-    key: ValueKey('select-ride-preferred-holding'),
-    backgroundColor: Colors.white,
-    body: Center(child: CircularProgressIndicator(strokeWidth: 2.4)),
+  /// list is never drawn; their frame with a small loader (prices loading)
+  /// is all there is under Set pickup (Fable item 8: no white page of its
+  /// own). "Byt kategori" (Set pickup's back) shows the list.
+  Widget _preferredHolding() => _loadingFrame(
+    key: const ValueKey('select-ride-preferred-holding'),
+    below: _SelectRideLoadingFrame._sheetLoader,
   );
 
   /// Step 3b / 4 / 4b: the S3 save sheet over the screen. It is the last

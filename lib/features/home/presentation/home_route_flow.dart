@@ -4,6 +4,50 @@ part of 'home.dart';
 // flow (destination tap, parked map, pickup picker, route and place
 // pickers), moved out of home.dart unchanged.
 extension _HomeRouteFlow on _HomeState {
+  /// AIRPORT-TERMINAL: [address] at [at] is an enabled airport (its text
+  /// names it, or it lies in its radius and names it): the airport screen
+  /// opens and the chosen terminal comes back as (label, point). Null = no
+  /// airport (or a terminal already picked); false = the rider closed it.
+  Future<Object?> _airportTerminalFor(
+    String address,
+    LatLng at, {
+    VoidCallback? beforeScreen,
+  }) async {
+    if (AirportPlaceMemory.pointIdAt(at.latitude, at.longitude) != null) {
+      return null;
+    }
+    try {
+      final repo = AppScope.instance.airports;
+      final head = address.split(',').first.trim();
+      final summary = airportOfResult(
+        await repo.enabled(),
+        head,
+        address,
+        GeoPoint(at.latitude, at.longitude),
+      );
+      if (summary == null) return null;
+      final airport = await repo.airport(summary.airportId);
+      if (airport == null || !mounted) return null;
+      final near = airport.nearest(GeoPoint(at.latitude, at.longitude));
+      beforeScreen?.call();
+      final point = await Navigator.of(context).push<AirportPoint>(
+        MaterialPageRoute(
+          builder: (_) => AirportTerminalPage(
+            airport: airport,
+            initialPointId: near.pointId,
+          ),
+        ),
+      );
+      if (point == null) return false;
+      return (
+        '${airport.labelOf(point)}, ${airport.name}',
+        LatLng(point.at.latitude, point.at.longitude),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _saveAddressFor(
     String target,
     String address, {
@@ -167,20 +211,52 @@ extension _HomeRouteFlow on _HomeState {
     }
   }
 
+  /// HOME-RECENT (owner 2026-12-12): a Recent row passes [knownPoint] when
+  /// the place has one (no lookup at all) and [alreadyNormalised] (a
+  /// Recent was stored after normalising: one lookup at most).
   Future<void> _useSavedPlaceAsDestination(
     String? savedAddress, {
     required String target,
     String? customType,
     String? preferredCategoryId,
     bool offerSave = false,
+    GeoPoint? knownPoint,
+    bool alreadyNormalised = false,
   }) => _runRouteFlow(() async {
     final address = _placeOrNull(savedAddress) ?? '';
     if (address.isEmpty) {
       await _showAddressPicker(target: target, customType: customType);
       return;
     }
+    // Fable item 10: the place's reads (pickup, the place, an airport and
+    // its points) can take seconds on a slow server: a loader shows over
+    // Home meanwhile, gone before the next screen opens.
+    final hideLoader = _showPlaceReadsLoader();
+    try {
+      await _savedPlaceFlow(
+        address,
+        hideLoader: hideLoader,
+        preferredCategoryId: preferredCategoryId,
+        offerSave: offerSave,
+        knownPoint: knownPoint,
+        alreadyNormalised: alreadyNormalised,
+      );
+    } finally {
+      hideLoader();
+    }
+  });
 
-    final destination = await _normaliseAddress(address);
+  Future<void> _savedPlaceFlow(
+    String address, {
+    required VoidCallback hideLoader,
+    String? preferredCategoryId,
+    required bool offerSave,
+    GeoPoint? knownPoint,
+    required bool alreadyNormalised,
+  }) async {
+    final destination = alreadyNormalised
+        ? address
+        : await _normaliseAddress(address);
     if (destination.isEmpty || !mounted) return;
 
     // ignore: invalid_use_of_protected_member
@@ -194,9 +270,8 @@ extension _HomeRouteFlow on _HomeState {
     await _persistAddressData();
     // Job 7 idea 2: the "+" on the categories screen reopens Plan your ride
     // with this route and a new empty stop.
-    var addStopAsked = false;
-    GeoPoint? addStopPickup;
-    Future<void> Function()? reopenCategories;
+    Route<dynamic>? categoriesRoute;
+    Future<void>? addStopFlow;
     await _withParkedHomeMap(() async {
       final pickupResult = await _prefillPickup(
         _pickupAddress ?? 'Current location',
@@ -217,30 +292,50 @@ extension _HomeRouteFlow on _HomeState {
       final confirmedPickupPosition = pickupPosition;
       var resolvedDestination = destination;
       LatLng? destinationPosition;
-      switch (await _locationCtl.resolvePlace(destination)) {
-        case GeocodeFound(:final value):
-          resolvedDestination = value.address;
-          destinationPosition = value.point;
-        case GeocodeStale():
-          // RIDE-18: a newer flow owns the geocode; stop without an error.
-          return null;
-        case GeocodeNotFound():
-          if (mounted) {
-            MoveraToast.show(context, context.l10n.homeChooseValidDestination);
-          }
-          return null;
-        case GeocodeFailed():
-          // rider-45: offline or the lookup failed; say so, never abort
-          // silently.
-          if (mounted) {
-            MoveraToast.show(context, context.l10n.routeCouldNotReach);
-          }
-          return null;
+      final known = knownPoint;
+      if (known != null) {
+        destinationPosition = LatLng(known.latitude, known.longitude);
+      } else {
+        switch (await _locationCtl.resolvePlace(destination)) {
+          case GeocodeFound(:final value):
+            resolvedDestination = value.address;
+            destinationPosition = value.point;
+          case GeocodeStale():
+            // RIDE-18: a newer flow owns the geocode; stop without an error.
+            return null;
+          case GeocodeNotFound():
+            if (mounted) {
+              MoveraToast.show(
+                context,
+                context.l10n.homeChooseValidDestination,
+              );
+            }
+            return null;
+          case GeocodeFailed():
+            // rider-45: offline or the lookup failed; say so, never abort
+            // silently.
+            if (mounted) {
+              MoveraToast.show(context, context.l10n.routeCouldNotReach);
+            }
+            return null;
+        }
+      }
+      // Bug 1, phone (2026-12-15): a Recent or saved place at an enabled
+      // airport asks for the terminal first, as on Plan your ride; closing
+      // the airport screen books nothing.
+      final terminal = await _airportTerminalFor(
+        resolvedDestination,
+        destinationPosition,
+        beforeScreen: hideLoader,
+      );
+      if (!mounted || terminal == false) return null;
+      if (terminal case (final String label, final LatLng at)) {
+        resolvedDestination = label;
+        destinationPosition = at;
       }
       final confirmedDestinationPosition = destinationPosition;
       if (!mounted) return null;
       void askAddStop() {
-        addStopAsked = true;
         // ignore: invalid_use_of_protected_member
         setState(() {
           _destinationAddress = resolvedDestination;
@@ -252,29 +347,24 @@ extension _HomeRouteFlow on _HomeState {
             ),
           );
         });
-        addStopPickup = pickupResult.isFallback
-            ? null
-            : GeoPoint(
-                confirmedPickupPosition.latitude,
-                confirmedPickupPosition.longitude,
-              );
-        // Fable review item 1: Plan your ride closed with no change comes
-        // back to this same categories screen.
-        reopenCategories = () => _openCategoriesFromPicker(
-          pickup: bookingAddress,
-          destination: resolvedDestination,
-          pickupPosition: confirmedPickupPosition,
-          pickupIsFallback: pickupResult.isFallback,
-          destinationPosition: confirmedDestinationPosition,
-          stops: const <String>[],
-          stopPoints: const <GeoPoint?>[],
-          scheduledAt: null,
-          scheduled: false,
-          preferredCategoryId: preferredCategoryId,
-          offerSaveAddress: offerSave ? resolvedDestination : null,
+        // Fable (cause 6): Plan your ride opens over the categories, which
+        // stay under it: closed with no change, they show again (no Home
+        // in between).
+        addStopFlow = _showRouteAddressPicker(
+          initialField: 'destination',
+          pickupPoint: pickupResult.isFallback
+              ? null
+              : GeoPoint(
+                  confirmedPickupPosition.latitude,
+                  confirmedPickupPosition.longitude,
+                ),
+          openWithNewStop: true,
+          onClosedUnchanged: () async {},
+          over: categoriesRoute,
         );
       }
 
+      hideLoader();
       return pushCategories(
         context,
         SelectRide(
@@ -299,16 +389,33 @@ extension _HomeRouteFlow on _HomeState {
         ),
         settings: const RouteSettings(name: AppRoutes.selectRide),
         waitForClose: true,
+        onRoute: (route) => categoriesRoute = route,
       );
     });
-    if (!addStopAsked || !mounted || !_homeIsCurrent) return;
-    await _showRouteAddressPicker(
-      initialField: 'destination',
-      pickupPoint: addStopPickup,
-      openWithNewStop: true,
-      onClosedUnchanged: reopenCategories,
-    );
-  });
+    await addStopFlow;
+  }
+
+  /// Fable item 10: a small loader over Home (after 150 ms, so a quick
+  /// answer shows none); taps wait. Returns what takes it away (at once,
+  /// any number of times).
+  VoidCallback _showPlaceReadsLoader() {
+    OverlayEntry? entry;
+    var done = false;
+    final timer = Timer(const Duration(milliseconds: 150), () {
+      if (done || !mounted) return;
+      final shown = OverlayEntry(builder: (_) => const _PlaceReadsLoader());
+      entry = shown;
+      Overlay.of(context, rootOverlay: true).insert(shown);
+    });
+    return () {
+      if (done) return;
+      done = true;
+      timer.cancel();
+      entry?.remove();
+      entry?.dispose();
+      entry = null;
+    };
+  }
 
   Future<T?> _withParkedHomeMap<T>(Future<T?> Function() action) async {
     final parkedNow = _mapParkingGuard.enter();
@@ -558,6 +665,7 @@ extension _HomeRouteFlow on _HomeState {
       );
     }
     DateTime? scheduledAt;
+    Route<dynamic>? scheduleRoute;
     if (scheduled) {
       if (!mounted) return null;
       // Q9: times are the pickup zone's local time, in the time zone its
@@ -589,16 +697,18 @@ extension _HomeRouteFlow on _HomeState {
       if (kept != null && schedule.isLegalPickup(kept)) {
         scheduledAt = kept;
       } else {
-        scheduledAt = await ScheduleDateTimeSelector.choose(
+        // Matrix 2026-12-15: the time screen stays until the categories
+        // cover it (no Plan your ride flashing in between); Home removes it.
+        // Review round 3: no client trip-time guess before a quote.
+        final picked = await ScheduleDateTimeSelector.chooseKeepingOpen(
           context,
           initial: kept,
           timeZone: window.timeZone,
           horizonDays: window.horizonDays,
           freeChangeBeforeMin: window.freeChangeBeforeMin,
-          // Review round 3: no client trip-time guess before a quote; the
-          // picker shows no arrival time until the server's.
-          tripMinutes: null,
         );
+        scheduledAt = picked?.at;
+        scheduleRoute = picked?.route;
       }
       // Backing out of the time picker returns to Where to.
       if (scheduledAt == null || !mounted) return null;
@@ -611,6 +721,7 @@ extension _HomeRouteFlow on _HomeState {
       'destination': destination,
       'destinationLat': destinationPoint.latitude,
       'destinationLng': destinationPoint.longitude,
+      'scheduleRoute': ?scheduleRoute,
       'stops': selection.stops,
       // rider-r5-36: the points the rider picked, so no stop is located
       // again from its label.
@@ -632,6 +743,8 @@ extension _HomeRouteFlow on _HomeState {
     bool openWithNewStop = false,
     DateTime? keepScheduledAt,
     Future<void> Function()? onClosedUnchanged,
+    Route<dynamic>? replacing,
+    Route<dynamic>? over,
   }) async {
     // Either the capture the caller started at tap time, or a fresh one for
     // entry points that open the picker directly.
@@ -644,6 +757,38 @@ extension _HomeRouteFlow on _HomeState {
         pickupPoint ??
         (gps == null ? null : GeoPoint(gps.latitude, gps.longitude));
     Map<String, dynamic>? draft;
+    // Matrix 2026-12-15: Plan your ride stays (busy) under the categories,
+    // so neither the way in nor Back shows Home in between; it leaves
+    // unseen when the flow ends another way.
+    final ready = Completer<Map<String, dynamic>?>();
+    PageRoute<Map<String, dynamic>>? pickerRoute;
+    Route<dynamic>? timeRoute;
+    // Fable (D): covered by the categories, Plan your ride is idle again.
+    final covered = ValueNotifier<int>(0);
+    void dropTimeScreen() {
+      final r = timeRoute;
+      timeRoute = null;
+      if (r == null || !r.isActive || !mounted) return;
+      if (r.isCurrent) {
+        Navigator.of(context).pop();
+      } else {
+        Navigator.of(context).removeRoute(r);
+      }
+    }
+
+    void closePicker() {
+      dropTimeScreen();
+      final open = pickerRoute;
+      pickerRoute = null;
+      if (open == null || !open.isActive || !mounted) return;
+      if (identical(_flowRoute, open)) _flowRoute = null;
+      if (open.isCurrent) {
+        Navigator.of(context).pop();
+      } else {
+        Navigator.of(context).removeRoute(open);
+      }
+    }
+
     try {
       final page = RoutePickerPage(
         pickupAddress: _placeOrNull(_pickupAddress),
@@ -691,8 +836,23 @@ extension _HomeRouteFlow on _HomeState {
           scheduled: scheduled,
           keepScheduledAt: keepScheduledAt,
         ),
+        onReady: (finished) {
+          if (!ready.isCompleted) ready.complete(finished);
+        },
+        idleWhen: covered,
       );
-      final PageRoute<Map<String, dynamic>> route = fromBar
+      final PageRoute<Map<String, dynamic>> route = replacing != null
+          // Back from the categories: the same route is already on screen
+          // (the old Plan your ride under them); this one takes its place
+          // at once, then the old one leaves from under it.
+          ? PageRouteBuilder<Map<String, dynamic>>(
+              pageBuilder: (_, __, ___) => page,
+              transitionDuration: Duration.zero,
+              reverseTransitionDuration: whereToSplitDuration,
+              transitionsBuilder: (_, animation, __, child) =>
+                  FadeTransition(opacity: animation, child: child),
+            )
+          : fromBar
           ? WhereToSlideTransition(
               page,
               startFraction: _barTopFraction(),
@@ -701,137 +861,175 @@ extension _HomeRouteFlow on _HomeState {
           : BottomToTopTransition(page);
       // STEP 1: Home measures nothing until this route has fully left.
       _flowRoute = route;
-      draft = await Navigator.of(context).push<Map<String, dynamic>>(route);
+      pickerRoute = route;
+      unawaited(
+        Navigator.of(context).push<Map<String, dynamic>>(route).then((v) {
+          if (!ready.isCompleted) ready.complete(v);
+        }),
+      );
+      final old = replacing;
+      if (old != null && old.isActive) Navigator.of(context).removeRoute(old);
+      draft = await ready.future;
+      timeRoute = draft?['scheduleRoute'] as Route<dynamic>?;
     } finally {
       if (ownsCapture) routeCapture.stop();
     }
 
-    if (!mounted) return;
-    if (draft == null) {
-      // Fable review item 1: opened by "+" and closed with no change: back
-      // to Choose your ride with the route it had.
-      if (onClosedUnchanged != null && _homeIsCurrent) {
-        await onClosedUnchanged();
-      } else if (onClosedUnchanged == null) {
-        // Guest booking R7: the booking was left, so is its guest.
-        GuestRiderDraft.instance.clear();
-      }
-      return;
-    }
-    final rawPickup = draft['pickup'] as String? ?? '';
-    final rawDestination = draft['destination'] as String? ?? '';
-    final rawStops = (draft['stops'] as List<dynamic>? ?? <dynamic>[])
-        .whereType<String>()
-        .toList();
-    final rawStopPoints = (draft['stopPoints'] as List<dynamic>? ?? const [])
-        .map((point) => point is GeoPoint ? point : null)
-        .toList();
-    final routePreparationWatch = Stopwatch()..start();
-    final normaliseBatch = _locationCtl.beginNormalisationBatch();
-    final normalizedRoute = await Future.wait<String>([
-      _normaliseAddress(rawPickup, generation: normaliseBatch),
-      _normaliseAddress(rawDestination, generation: normaliseBatch),
-      ...rawStops.map(
-        (stop) => _normaliseAddress(stop, generation: normaliseBatch),
-      ),
-    ]);
-    routePreparationWatch.stop();
-    RouteTransitionMetrics.routePreparation(
-      routePreparationWatch.elapsed,
-      stopCount: rawStops.length,
-    );
-    var pickup = normalizedRoute[0];
-    final destination = normalizedRoute[1];
-    final stops = <String>[];
-    final stopPoints = <GeoPoint?>[];
-    final normalizedStops = normalizedRoute.skip(2).toList();
-    for (var i = 0; i < normalizedStops.length; i++) {
-      if (normalizedStops[i].isEmpty) continue;
-      stops.add(normalizedStops[i]);
-      stopPoints.add(i < rawStopPoints.length ? rawStopPoints[i] : null);
-    }
-    if (!mounted) return;
-    final pickupLat = draft['pickupLat'] as double?;
-    final pickupLng = draft['pickupLng'] as double?;
-    final pickupIsFallback = draft['pickupIsFallback'] == true;
-    final exactPickupPosition = pickupLat != null && pickupLng != null
-        ? LatLng(pickupLat, pickupLng)
-        : (_tripPickupLatLng ?? _gpsPickup);
-    if (exactPickupPosition != null) {
-      pickup = await _bookingPickup(pickup, exactPickupPosition);
+    // Fable (B): whatever goes wrong after the pick, the busy Plan your
+    // ride never stays on screen.
+    try {
+      await debugRouteFlowFault?.call();
       if (!mounted) return;
-    }
-    final destinationLat = draft['destinationLat'] as double?;
-    final destinationLng = draft['destinationLng'] as double?;
-    final exactDestinationPosition =
-        destinationLat != null && destinationLng != null
-        ? LatLng(destinationLat, destinationLng)
-        : null;
-    // ignore: invalid_use_of_protected_member
-    setState(() {
-      if (pickup.isNotEmpty) _pickupAddress = pickup;
-      if (exactPickupPosition != null) {
-        _tripPickupLatLng = exactPickupPosition;
-      }
-      _destinationAddress = destination.isEmpty
-          ? _destinationAddress
-          : destination;
-      _routeStops = stops;
-      _stopFixes = (stops: List.of(stops), points: List.of(stopPoints));
-      if (destination.isNotEmpty && exactDestinationPosition != null) {
-        _destinationFix = (
-          address: destination,
-          point: GeoPoint(
-            exactDestinationPosition.latitude,
-            exactDestinationPosition.longitude,
-          ),
-        );
-      }
-      if (pickup.isNotEmpty) {
-        _rememberAddress(pickup, position: exactPickupPosition);
-      }
-      if (destination.isNotEmpty) {
-        _rememberAddress(destination, position: exactDestinationPosition);
-      }
-      for (final (i, stop) in stops.indexed) {
-        final point = stopPoints[i];
-        _rememberAddress(
-          stop,
-          position: point == null
-              ? null
-              : LatLng(point.latitude, point.longitude),
-        );
-      }
-    });
-    await _persistAddressData();
-    if (destination.isNotEmpty) {
-      final pickupPosition = exactPickupPosition;
-      final destinationPosition = exactDestinationPosition;
-      if (pickupPosition == null || destinationPosition == null || !mounted) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.l10n.homeChooseValidRoute)),
-          );
+      if (draft == null) {
+        // Fable review item 1: opened by "+" and closed with no change: back
+        // to Choose your ride with the route it had.
+        if (onClosedUnchanged != null && _homeIsCurrent) {
+          await onClosedUnchanged();
+        } else if (onClosedUnchanged == null) {
+          // Guest booking R7: the booking was left, so is its guest.
+          GuestRiderDraft.instance.clear();
         }
         return;
       }
-      final scheduledAt = DateTime.tryParse(
-        draft['scheduledAt'] as String? ?? '',
+      final rawPickup = draft['pickup'] as String? ?? '';
+      final rawDestination = draft['destination'] as String? ?? '';
+      final rawStops = (draft['stops'] as List<dynamic>? ?? <dynamic>[])
+          .whereType<String>()
+          .toList();
+      final rawStopPoints = (draft['stopPoints'] as List<dynamic>? ?? const [])
+          .map((point) => point is GeoPoint ? point : null)
+          .toList();
+      final routePreparationWatch = Stopwatch()..start();
+      final normaliseBatch = _locationCtl.beginNormalisationBatch();
+      final normalizedRoute = await Future.wait<String>([
+        _normaliseAddress(rawPickup, generation: normaliseBatch),
+        _normaliseAddress(rawDestination, generation: normaliseBatch),
+        ...rawStops.map(
+          (stop) => _normaliseAddress(stop, generation: normaliseBatch),
+        ),
+      ]);
+      routePreparationWatch.stop();
+      RouteTransitionMetrics.routePreparation(
+        routePreparationWatch.elapsed,
+        stopCount: rawStops.length,
       );
-      await _openCategoriesFromPicker(
-        pickup: pickup.isNotEmpty
-            ? pickup
-            : (_pickupAddress ?? 'Current location'),
-        destination: destination,
-        pickupPosition: pickupPosition,
-        pickupIsFallback: pickupIsFallback,
-        destinationPosition: destinationPosition,
-        stops: stops,
-        stopPoints: stopPoints,
-        scheduledAt: scheduledAt,
-        scheduled: scheduled,
-        initialRideId: initialRideId,
+      var pickup = normalizedRoute[0];
+      final destination = normalizedRoute[1];
+      final stops = <String>[];
+      final stopPoints = <GeoPoint?>[];
+      final normalizedStops = normalizedRoute.skip(2).toList();
+      for (var i = 0; i < normalizedStops.length; i++) {
+        if (normalizedStops[i].isEmpty) continue;
+        stops.add(normalizedStops[i]);
+        stopPoints.add(i < rawStopPoints.length ? rawStopPoints[i] : null);
+      }
+      if (!mounted) return;
+      final pickupLat = draft['pickupLat'] as double?;
+      final pickupLng = draft['pickupLng'] as double?;
+      final pickupIsFallback = draft['pickupIsFallback'] == true;
+      final exactPickupPosition = pickupLat != null && pickupLng != null
+          ? LatLng(pickupLat, pickupLng)
+          : (_tripPickupLatLng ?? _gpsPickup);
+      if (exactPickupPosition != null) {
+        pickup = await _bookingPickup(pickup, exactPickupPosition);
+        if (!mounted) return;
+      }
+      final destinationLat = draft['destinationLat'] as double?;
+      final destinationLng = draft['destinationLng'] as double?;
+      final exactDestinationPosition =
+          destinationLat != null && destinationLng != null
+          ? LatLng(destinationLat, destinationLng)
+          : null;
+      // ignore: invalid_use_of_protected_member
+      setState(() {
+        if (pickup.isNotEmpty) _pickupAddress = pickup;
+        if (exactPickupPosition != null) {
+          _tripPickupLatLng = exactPickupPosition;
+        }
+        _destinationAddress = destination.isEmpty
+            ? _destinationAddress
+            : destination;
+        _routeStops = stops;
+        _stopFixes = (stops: List.of(stops), points: List.of(stopPoints));
+        if (destination.isNotEmpty && exactDestinationPosition != null) {
+          _destinationFix = (
+            address: destination,
+            point: GeoPoint(
+              exactDestinationPosition.latitude,
+              exactDestinationPosition.longitude,
+            ),
+          );
+        }
+        if (pickup.isNotEmpty) {
+          _rememberAddress(pickup, position: exactPickupPosition);
+        }
+        if (destination.isNotEmpty) {
+          _rememberAddress(destination, position: exactDestinationPosition);
+        }
+        for (final (i, stop) in stops.indexed) {
+          final point = stopPoints[i];
+          _rememberAddress(
+            stop,
+            position: point == null
+                ? null
+                : LatLng(point.latitude, point.longitude),
+          );
+        }
+      });
+      await _persistAddressData();
+      if (destination.isNotEmpty) {
+        final pickupPosition = exactPickupPosition;
+        final destinationPosition = exactDestinationPosition;
+        if (pickupPosition == null || destinationPosition == null || !mounted) {
+          if (mounted) {
+            closePicker();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(context.l10n.homeChooseValidRoute)),
+            );
+          }
+          return;
+        }
+        final scheduledAt = DateTime.tryParse(
+          draft['scheduledAt'] as String? ?? '',
+        );
+        await _openCategoriesFromPicker(
+          pickup: pickup.isNotEmpty
+              ? pickup
+              : (_pickupAddress ?? 'Current location'),
+          destination: destination,
+          pickupPosition: pickupPosition,
+          pickupIsFallback: pickupIsFallback,
+          destinationPosition: destinationPosition,
+          stops: stops,
+          stopPoints: stopPoints,
+          scheduledAt: scheduledAt,
+          scheduled: scheduled,
+          initialRideId: initialRideId,
+          // Plan your ride stays under the categories (Back shows it); the
+          // time screen leaves once they cover it.
+          under: pickerRoute,
+          coveredBy: () {
+            dropTimeScreen();
+            covered.value++;
+            // Opened by "+" over the categories: the old ones leave, unseen,
+            // once the new ones cover this screen.
+            final old = over;
+            if (old != null && old.isActive && !old.isCurrent && mounted) {
+              Navigator.of(context).removeRoute(old);
+            }
+          },
+        );
+      }
+    } catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'route flow',
+        ),
       );
+    } finally {
+      closePicker();
     }
   }
 
@@ -850,14 +1048,19 @@ extension _HomeRouteFlow on _HomeState {
     String? initialRideId,
     String? preferredCategoryId,
     String? offerSaveAddress,
+    ModalRoute<Object?>? under,
+    VoidCallback? coveredBy,
   }) async {
     // Owner round 1: what tells a plain Back on the categories screen from
     // a booking or a schedule, which leave it another way.
     final rideBefore = AppScope.instance.ride.rideId;
     final statusBefore = AppScope.instance.ride.status;
     var scheduledHere = false;
-    // Job 7 idea 2: the "+" in the categories bar.
-    var addStopAsked = false;
+    // Job 7 idea 2: the "+" in the categories bar opens Plan your ride
+    // over the categories (Fable, cause 6: no Home in between).
+    Route<dynamic>? categoriesRoute;
+    Future<void>? addStopFlow;
+    var addStopOpen = false;
     // Saved-places design step 7 (owner 2026-11-18): a saved place picked
     // here, now or Senare, opens with its fixed category like the pop-up.
     var fixedCategory = preferredCategoryId;
@@ -865,6 +1068,28 @@ extension _HomeRouteFlow on _HomeState {
       fixedCategory = await PlaceQuickSave().categoryForAddress(destination);
     }
     if (!mounted) return;
+    // Plan your ride under the categories is only for Back: once a ride is
+    // booked or scheduled it leaves at once, unseen (else the end of the
+    // ride, which pops back to Home, would slide it away over Home).
+    void leaveUnder() {
+      final r = under;
+      if (r == null || !r.isActive || r.isCurrent || !mounted) return;
+      if (identical(_flowRoute, r)) _flowRoute = null;
+      Navigator.of(context).removeRoute(r);
+    }
+
+    final rideStatus = AppScope.instance.ride.statusListenable;
+    void onRide() {
+      // A booking (bookingRequested and on), not the categories' own
+      // quote states (quoteLoading, rideOptionsReady...).
+      final status = AppScope.instance.ride.status;
+      if (status != statusBefore &&
+          status.index >= RideStatus.bookingRequested.index) {
+        leaveUnder();
+      }
+    }
+
+    if (under != null) rideStatus.addListener(onRide);
     // Park the Home map before opening categories. Two Google Maps at once
     // crashes the browser tab on Flutter web.
     final result = await _withParkedHomeMap(() {
@@ -888,10 +1113,28 @@ extension _HomeRouteFlow on _HomeState {
           preferredCategoryId: fixedCategory,
           offerSaveAddress: offerSaveAddress,
           onAddStop: _HomeState._stopsSupported
-              ? () => addStopAsked = true
+              ? () {
+                  addStopOpen = true;
+                  addStopFlow = _showRouteAddressPicker(
+                    initialField: 'destination',
+                    scheduled: scheduled,
+                    initialRideId: initialRideId,
+                    pickupPoint: pickupIsFallback
+                        ? null
+                        : GeoPoint(
+                            pickupPosition.latitude,
+                            pickupPosition.longitude,
+                          ),
+                    openWithNewStop: true,
+                    keepScheduledAt: scheduledAt,
+                    onClosedUnchanged: () async {},
+                    over: categoriesRoute,
+                  ).whenComplete(() => addStopOpen = false);
+                }
               : null,
           onScheduled: (context, id) {
             scheduledHere = true;
+            leaveUnder();
             _scheduledInFlow = true;
             return RideScheduledPage.open(
               context,
@@ -904,8 +1147,33 @@ extension _HomeRouteFlow on _HomeState {
         settings: const RouteSettings(name: AppRoutes.selectRide),
         // Back reopens the address screen after the reverse played out.
         waitForClose: true,
+        onShown: coveredBy,
+        onRoute: (route) => categoriesRoute = route,
       );
     });
+    coveredBy?.call();
+    if (under != null) rideStatus.removeListener(onRide);
+    // Plan your ride under the categories is on top again after a Back.
+    final pickerUnder = under != null && under.isActive;
+    void dropUnder() {
+      if (!pickerUnder || !under.isActive || !mounted) return;
+      if (identical(_flowRoute, under)) _flowRoute = null;
+      if (under.isCurrent) {
+        Navigator.of(context).pop();
+      } else {
+        Navigator.of(context).removeRoute(under);
+      }
+    }
+
+    // Replaced by the categories of the route "+" changed: Plan your ride
+    // under them leaves too, and that flow goes on.
+    final handedOver = addStopFlow;
+    if (handedOver != null && addStopOpen) {
+      dropUnder();
+      await handedOver;
+      return;
+    }
+
     // Owner round 1: Back (the arrow or the system back) on the
     // categories screen returns to the address screen, filled with the
     // same route, instead of Home. Only for a plain Back: Home on top
@@ -916,25 +1184,13 @@ extension _HomeRouteFlow on _HomeState {
         mounted &&
         result == null &&
         !scheduledHere &&
-        _homeIsCurrent &&
+        (_homeIsCurrent || (pickerUnder && under.isCurrent)) &&
         ride.rideId == rideBefore &&
         ride.status == statusBefore;
-    if (!backedOut) return;
-    Future<void> reopen() => _openCategoriesFromPicker(
-      pickup: pickup,
-      destination: destination,
-      pickupPosition: pickupPosition,
-      pickupIsFallback: pickupIsFallback,
-      destinationPosition: destinationPosition,
-      stops: stops,
-      stopPoints: stopPoints,
-      scheduledAt: scheduledAt,
-      scheduled: scheduled,
-      initialRideId: initialRideId,
-      preferredCategoryId: preferredCategoryId,
-      offerSaveAddress: offerSaveAddress,
-    );
-
+    if (!backedOut) {
+      dropUnder();
+      return;
+    }
     await _showRouteAddressPicker(
       initialField: 'destination',
       scheduled: scheduled,
@@ -942,13 +1198,8 @@ extension _HomeRouteFlow on _HomeState {
       pickupPoint: pickupIsFallback
           ? null
           : GeoPoint(pickupPosition.latitude, pickupPosition.longitude),
-      // Job 7 idea 2: the same loop, opened on a new empty stop; a booked
-      // time stays.
-      openWithNewStop: addStopAsked,
-      keepScheduledAt: addStopAsked ? scheduledAt : null,
-      // Fable review item 1: closed with no change, this same screen
-      // comes back.
-      onClosedUnchanged: addStopAsked ? reopen : null,
+      // The old Plan your ride (on screen again) gives way at once.
+      replacing: pickerUnder && under.isActive ? under : null,
     );
   }
 
@@ -1056,4 +1307,42 @@ extension _HomeRouteFlow on _HomeState {
     if (type == null || !mounted) return;
     await _showAddressPicker(target: 'custom', customType: type);
   }
+}
+
+/// Tests only: runs after Plan your ride answers, before the route is
+/// prepared; a throw stands for any unexpected failure there.
+@visibleForTesting
+Future<void> Function()? debugRouteFlowFault;
+
+/// Fable item 10: the loader over Home while a place's reads run.
+class _PlaceReadsLoader extends StatelessWidget {
+  const _PlaceReadsLoader();
+
+  @override
+  Widget build(BuildContext context) => const Positioned.fill(
+    child: AbsorbPointer(
+      child: ColoredBox(
+        color: Color(0x33FFFFFF),
+        child: Center(
+          child: Material(
+            key: ValueKey('home-place-loader'),
+            color: Colors.white,
+            elevation: 6,
+            shape: CircleBorder(),
+            child: Padding(
+              padding: EdgeInsets.all(14),
+              child: SizedBox(
+                width: 28,
+                height: 28,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.4,
+                  color: Color(0xFF2D5878),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

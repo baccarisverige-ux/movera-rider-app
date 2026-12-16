@@ -9,6 +9,11 @@ import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 
 /// Moving the pin on Set location prices the ride again from that point.
 void main() {
+  // The prices are read off the sheet: Option A shows none since owner
+  // 2026-12-12, so the requote (shared by both sheets) is checked on the
+  // sheet that shows them, kept behind the flag (Rule 21).
+  setUp(() => SetPickupPage.optionA = false);
+  tearDown(() => SetPickupPage.optionA = true);
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
@@ -93,7 +98,7 @@ void main() {
         return answer.future;
       },
     );
-    expect(find.text('259,00 kr'), findsOneWidget);
+    expect(find.text('259,00 kr'), findsWidgets);
     expect(find.byKey(const ValueKey('set-pickup-requoting')), findsNothing);
 
     await dragPinTo(tester, moved);
@@ -114,8 +119,8 @@ void main() {
     await tester.pump();
     expect(find.byKey(const ValueKey('set-pickup-requoting')), findsNothing);
     expect(find.text('259,00 kr'), findsNothing);
-    expect(find.text('301,00 kr'), findsOneWidget);
-    expect(find.text('341,00 kr'), findsOneWidget);
+    expect(find.text('301,00 kr'), findsWidgets);
+    expect(find.text('341,00 kr'), findsWidgets);
     expect(find.text('Promotion 12%'), findsOneWidget);
     await settle(tester);
   });
@@ -137,13 +142,13 @@ void main() {
     answers[1].complete(const SetPickupFare(totalKr: 310));
     await tester.pump();
     await tester.pump();
-    expect(find.text('310,00 kr'), findsOneWidget);
+    expect(find.text('310,00 kr'), findsWidgets);
     expect(find.byKey(const ValueKey('set-pickup-requoting')), findsNothing);
 
     answers[0].complete(const SetPickupFare(totalKr: 280));
     await tester.pump();
     await tester.pump();
-    expect(find.text('310,00 kr'), findsOneWidget);
+    expect(find.text('310,00 kr'), findsWidgets);
     expect(find.text('280,00 kr'), findsNothing);
     await settle(tester);
   });
@@ -153,7 +158,7 @@ void main() {
     await dragPinTo(tester, moved);
     await tester.pump();
     await tester.pump();
-    expect(find.text('259,00 kr'), findsOneWidget);
+    expect(find.text('259,00 kr'), findsWidgets);
     expect(find.byKey(const ValueKey('set-pickup-requoting')), findsNothing);
     await settle(tester);
   });

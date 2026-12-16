@@ -64,10 +64,12 @@ void main() {
         lat: 59.19,
         lng: 17.62,
       ),
+      // Not an airport: these tests are about the return time, and a
+      // pickup at Arlanda now asks for the terminal first (AIRPORT-TERMINAL).
       destination: const ReservationPlace(
-        label: 'Arlanda Express',
-        lat: 59.65,
-        lng: 17.93,
+        label: 'Stockholm Central',
+        lat: 59.3303,
+        lng: 18.0586,
       ),
       categoryId: 'economy',
       categoryName: 'Movera',
@@ -613,9 +615,9 @@ void main() {
         tester,
         SelectRide(
           pickupAddress: 'Klockarvägen 37',
-          destinationAddress: 'Arlanda Express',
+          destinationAddress: 'Stockholm Central',
           pickupPosition: const LatLng(59.19, 17.62),
-          destinationPosition: const LatLng(59.65, 17.93),
+          destinationPosition: const LatLng(59.3303, 18.0586),
           bookingMode: BookingMode.scheduled,
           lockBookingMode: true,
           initialScheduledFor: picked,
