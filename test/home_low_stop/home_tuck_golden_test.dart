@@ -13,12 +13,18 @@ import 'package:movera_rider/features/home/presentation/widgets/where_to_card.da
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 
 /// HOME-LOW-STOP-TUCK goldens (Fable PLAN OK 5: new names, never
 /// home_rest_*_low.png): the LOW stop on 320x568, 390x844, 402x874 and
 /// Android 360x800, without a promotion (the owner's picture: grab line +
 /// Where to + bar) and, once, with one (the row above Where to).
 void main() {
+  // HOME-RECENT: this file pins today's Home (the journey sections below
+  // Plan ahead), so it runs with the Recent flag off.
+  final recentWas = HomeRecentPlaces.enabled;
+  setUp(() => HomeRecentPlaces.enabled = false);
+  tearDown(() => HomeRecentPlaces.enabled = recentWas);
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() {

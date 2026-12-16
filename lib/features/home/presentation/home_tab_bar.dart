@@ -34,6 +34,7 @@ extension _HomeTabBar on _HomeState {
       inset,
       ResSize.w,
       ResSize.h,
+      NativeGlassTabBar.forceFallback,
       Localizations.localeOf(context),
       MediaQuery.textScalerOf(context),
       keyboard,
@@ -76,29 +77,28 @@ extension _HomeTabBar on _HomeState {
         onTap: () => _selectTab(HomeTabs.account),
       ),
     ];
-    // Today's bar: older iOS, Android, web, and the system bar's fallback.
+    // LENS-BAR (owner approved mockup 2026-12-13): today's bar on older
+    // iOS, Android, web, as the system bar's backup, and on iOS 26 with
+    // MOVERA_FORCE_FALLBACK_TABBAR=true (test build). A floating capsule
+    // with a grey bubble at rest and a glass lens on touch.
+    // Its own layer so the lens repaints without the sheet. The previous
+    // bar (FrostedTabBarSurface + LiquidGlassNavRow) is kept unused, Rule 21.
+    // Drawn at 84% from its bottom edge in the 62-unit slot, the rect of
+    // the previous bar (the sheet's stops and the white below are measured
+    // against it).
     final Widget todayBar = Transform.scale(
       scale: 0.84,
       alignment: Alignment.bottomCenter,
-      // Owner 2026-12-03: a frosted, slightly transparent 3D
-      // pill at every sheet position. Its own layer so the blur
-      // and the lens repaint without the sheet.
-      child: RepaintBoundary(
-        child: FrostedTabBarSurface(
-          key: const ValueKey('home-tab-bar-surface'),
-          radius: 32,
-          // UI-4: the vertical padding is passed to the items as
-          // hitSlop, so the targets reach the bar's edges.
-          padding: EdgeInsets.symmetric(horizontal: ResSize.w * 4),
+      child: SizedBox(
+        height: ResSize.h * 62,
+        child: RepaintBoundary(
           child: ValueListenableBuilder<int>(
             valueListenable: _tab,
-            builder: (context, tab, _) => LiquidGlassNavRow(
+            builder: (context, tab, _) => LensTabBar(
+              surfaceKey: const ValueKey('home-tab-bar-surface'),
               selectedIndex: tab,
               selectedInk: NativeGlassTabBar.tabBlue,
               unselectedInk: NativeGlassTabBar.tabBlack,
-              floatingFraction: 1,
-              hitSlop: ResSize.h * 5,
-              itemHeight: ResSize.h * 52,
               entries: entries,
             ),
           ),

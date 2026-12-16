@@ -73,8 +73,29 @@ class AppGeocoding implements GeocodingRepository {
   final Map<String, Future<PlaceResult?>> _forwardInFlight = {};
   final Map<String, Future<String?>> _reverseInFlight = {};
 
+  /// Test seam (HOME-RECENT, owner 2026-12-12): told of every forward
+  /// lookup asked for, before the cache. Observes only. Null in the app.
+  @visibleForTesting
+  static void Function(String query)? debugOnForward;
+
+  /// Test seam (HOME-RECENT): when set, answers every forward lookup
+  /// (null = not found). Read only inside an `assert`, so a release build
+  /// (asserts stripped) can never take this path, even if it were set.
+  /// Home builds its location controller from the app-wide geocoder (a
+  /// `late final`), and the in-process demo geocoder always finds a
+  /// point, so the "not found" and "offline" cases need this seam.
+  @visibleForTesting
+  static Future<PlaceResult?> Function(String query)? debugForward;
+
   @override
   Future<PlaceResult?> forward(String query) async {
+    debugOnForward?.call(query);
+    Future<PlaceResult?> Function(String query)? answer;
+    assert(() {
+      answer = debugForward;
+      return true;
+    }());
+    if (answer case final debugAnswer?) return debugAnswer(query);
     final normalized = query.trim();
     if (normalized.isEmpty) return null;
     final key = normalized.toLowerCase();

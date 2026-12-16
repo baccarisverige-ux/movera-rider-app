@@ -20,6 +20,7 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/widgets/price_updated_dialog.dart';
+import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/features/booking/application/booking_controller.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
@@ -837,10 +838,11 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('case5 pin move: the same price shows nothing new and books '
-      'with no popup', (tester) async {
+  testWidgets('case5 pin move: the same price shows on Confirm for 4 s only '
+      '(owner 2026-12-14) and books with no popup', (tester) async {
     final server = _Server();
     final app = await case5(tester, server, atPin: first);
+    await tester.pump(SetPickupPage.priceFlash);
     expect(confirmPrice, findsNothing);
     await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
     await settle(tester, 60);

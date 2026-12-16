@@ -40,8 +40,82 @@ extension _HomeMapControls on _HomeState {
     }());
   }
 
-  /// The pin bitmap the camera's tilt asks for.
-  int get _pinBucket => MoveraRiderPuckMarker.tiltsWithCamera
+  /// Paints the rider's pin: a screen-fixed bitmap, the same size at every
+  /// zoom ("Blue must be same in all zoom steps"). It is round, so the
+  /// heading does not turn it (no cone). Owner 2026-12-12: with
+  /// [RiderPositionDot.enabled] the zoom-driven dot paints instead.
+  void _updateLocationVisuals() {
+    if (RiderPositionDot.enabled) {
+      _paintPositionDot();
+      return;
+    }
+    final target = _currentLatLng;
+    var bucket = _pinBucket;
+    if (_pins[bucket] == null) bucket = 0;
+    final icon = _pins[bucket];
+    if (!mounted || target == null || icon == null) return;
+    _paintedPinBucket = bucket;
+    _locationCtl.paintUserPuck(
+      target: target,
+      icon: icon,
+      heading: 0,
+      anchor: MoveraRiderPuckMarker.anchorFor(bucket.toDouble()),
+      haloIcon: _halo,
+    );
+  }
+
+  /// Owner 2026-12-12 (dot animation): the zoom step of [RiderPositionDot].
+  /// Reduce motion snaps it to far or near.
+  int get _dotStep => RiderPositionDot.stepFor(
+    RiderPositionDot.phaseFor(
+      _locationCtl.lastMapZoom,
+      reduceMotion: MediaQuery.maybeDisableAnimationsOf(context) ?? false,
+    ),
+  );
+
+  /// The beam is turned by the marker, against the map's bearing, so a
+  /// turned map repaints it on every camera move.
+  bool get _beamFollowsBearing =>
+      RiderPositionDot.enabled &&
+      _locationCtl.hasArcHeading &&
+      !kIsWeb &&
+      _locationCtl.lastMapBearing != 0;
+
+  /// The dot, its accuracy circle and the orientation arc with the beam,
+  /// as screen-fixed markers drawn for the camera's zoom step.
+  void _paintPositionDot() {
+    final target = _currentLatLng;
+    if (!mounted || target == null) return;
+    final step = _dotStep;
+    final compass = _locationCtl.hasArcHeading;
+    final icons = RiderPositionDot.iconsFor(
+      step,
+      MediaQuery.maybeDevicePixelRatioOf(context) ?? markerPixelRatio,
+      headingDegrees: compass ? _locationCtl.heading : null,
+      onReady: () {
+        if (mounted) _updateLocationVisuals();
+      },
+    );
+    if (icons == null) return;
+    _paintedPinBucket = 1000 + step;
+    // The web ignores marker rotation: there the heading is in the bitmap.
+    final turn = kIsWeb
+        ? 0.0
+        : _locationCtl.heading - _locationCtl.lastMapBearing;
+    _locationCtl.paintUserPuck(
+      target: target,
+      icon: icons.pin,
+      heading: 0,
+      haloIcon: icons.circle,
+      beamIcon: icons.beam,
+      beamRotation: (turn % 360 + 360) % 360,
+    );
+  }
+
+  /// The pin bitmap the camera's tilt (or, for the dot, zoom) asks for.
+  int get _pinBucket => RiderPositionDot.enabled
+      ? 1000 + _dotStep
+      : MoveraRiderPuckMarker.tiltsWithCamera
       ? MoveraRiderPuckMarker.tiltBucket(_locationCtl.lastMapTilt)
       : 0;
 
@@ -196,6 +270,11 @@ extension _HomeMapControls on _HomeState {
     if (!_homeSheetController.hasClient) return 0;
     final offset = _homeSheetController.metrics?.offset;
     if (offset == null || !offset.isFinite) return 0;
+    return _mapLiftAt(offset, mapHeight);
+  }
+
+  /// [_mapLift] with the sheet at [offset].
+  double _mapLiftAt(double offset, double mapHeight) {
     final rise = offset - _sheetMinPixels;
     if (Home.mapFollowsLow) {
       // Owner 2026-12-10: between LOW and MIDDLE the map follows the sheet
@@ -281,6 +360,9 @@ extension _HomeLowStopMap on _HomeState {
         promotion: AppScope.instance.promotion.active,
         onOpenSearch: _handleDestinationTap,
         imageOrigin: AppScope.instance.environment.apiBaseUrl,
+        // Owner 2026-12-13: dragged up, the tab's top stops level with
+        // the menu/places buttons (same top as in home.dart).
+        topLimit: ResSize.h * PremiumTopActions.topDesign,
       ),
     ),
   );
@@ -290,6 +372,34 @@ extension _HomeLowStopMap on _HomeState {
     animation: _homeSheetController,
     builder: (_, __) => build(_liveLowerPixels),
   );
+
+  /// Owner decision 2026-12-08: the Google Maps SDK draws its logo in the
+  /// bottom-left corner of the PADDED map, so the bottom padding puts it
+  /// right on the sheet's top edge at the stop the sheet settled on: the
+  /// map's lower edge is at H - lift, the sheet's top at H - stop, so the
+  /// bottom padding is stop - lift. The camera sits at the padded centre,
+  /// (top padding + box - bottom padding) / 2 from the map's top, so the top
+  /// padding takes the SAME change: the camera stays exactly where it was,
+  /// the map never moves, only the logo does (owner 2026-12-10). At LOW the
+  /// bottom drops by twice [_mapLowExtra], so the map is that much taller at
+  /// the top ([_mapTopRoom], a fixed size: the map view is never resized).
+  EdgeInsets _homeMapPadding(double mapHeight) {
+    final top = _mapTopRoom;
+    final bottom = _mapPadBottom;
+    final stop = _logoStop;
+    if (!Home.logoAboveSheet || stop == null || !stop.isFinite) {
+      return EdgeInsets.only(top: top, bottom: bottom);
+    }
+    final wanted = stop - _mapLiftAt(stop, mapHeight);
+    // Never a negative padding: both sides move by the same amount.
+    final shift = (wanted - bottom).clamp(-math.min(top, bottom), mapHeight);
+    return EdgeInsets.only(top: top + shift, bottom: bottom + shift);
+  }
+
+  /// The map's extra height above the screen top: [_mapLowExtra] (it sits
+  /// that much lower at LOW), and as much again for the logo's padding.
+  double get _mapTopRoom =>
+      Home.logoAboveSheet ? 2 * _mapLowExtra : _mapLowExtra;
 
   /// The camera padding: the stop the sheet last settled on (never during a
   /// drag; owner 2026-12-03, no map jump), at most MIDDLE.

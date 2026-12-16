@@ -17,6 +17,8 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../airport/airport_step.dart';
+
 /// The platform side of Home's LocationRepository: location allowed, a fix
 /// at [lat]/[lng], and a live stream the test moves by hand.
 class _FakeGeolocator extends GeolocatorPlatform {
@@ -159,6 +161,8 @@ void main() {
       );
     }
     await tester.tap(pick.first);
+    // AIRPORT-TERMINAL: Arlanda asks for the terminal first.
+    await pickAirportTerminal(tester);
     for (var i = 0; i < 30 && find.byType(SelectRide).evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }

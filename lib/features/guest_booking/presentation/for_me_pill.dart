@@ -25,13 +25,20 @@ class _ForMePillState extends State<ForMePill> {
   static const _line = Color(0xFFE3E6E8);
   static const _black = Color(0xFF000000);
 
-  bool _on = false;
+  /// Matrix 2026-12-15: the answer of each [ForMePill.on] once known. The
+  /// chips row is built again after every search; a new pill waited a
+  /// frame for the same answer, so "For me" blinked out for that frame.
+  static final Expando<bool> _known = Expando<bool>('ForMePill.on');
+
+  late bool _on = _known[widget.on] ?? false;
 
   @override
   void initState() {
     super.initState();
-    widget.on.then((on) {
-      if (mounted && on) setState(() => _on = true);
+    final on = widget.on;
+    on.then((value) {
+      _known[on] = value;
+      if (mounted && value && !_on) setState(() => _on = true);
     }, onError: (Object _) {});
   }
 

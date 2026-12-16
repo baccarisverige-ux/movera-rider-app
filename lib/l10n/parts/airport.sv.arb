@@ -1,0 +1,14 @@
+{
+  "airportSubtitle": "{city} · välj terminal eller flygbolag",
+  "airportTerminalTab": "Terminal",
+  "airportAirlineTab": "Flygbolag",
+  "airportConfirm": "Bekräfta",
+  "airportSearchAirlines": "Sök flygbolag",
+  "airportPopular": "Populära",
+  "airportChooseTerminal": "Välj din terminal",
+  "airportCancel": "Avbryt",
+  "airportTag": "Flygplats",
+  "airportTerminals": "Terminaler {list}",
+  "airportBack": "Tillbaka",
+  "airportNoAirline": "Inget flygbolag hittades"
+}

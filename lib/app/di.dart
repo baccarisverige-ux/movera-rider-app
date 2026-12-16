@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:movera_rider/features/airport/application/airport_repository.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:movera_rider/core/realtime/call_events.dart';
@@ -423,6 +424,10 @@ class AppScope {
   final MotionEngine motion;
   final RideSession ride;
   late final ApiClient api;
+
+  /// AIRPORT-TERMINAL (contract v0.18.224): the enabled airports and their
+  /// terminal points and airlines.
+  late final AirportRepository airports = AirportRepository(get: api.get);
   final TokenStore tokens;
   final RealtimeConnection realtime;
   late final SocketClient sockets;

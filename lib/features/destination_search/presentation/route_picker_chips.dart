@@ -91,7 +91,7 @@ extension _RoutePickerChips on _RoutePickerPageState {
   /// pickup: finish only when a drop-off is there).
   void _chooseChip(String address) {
     if (_finishing) return;
-    unawaited(_choose(address));
+    unawaited(_pick(address));
   }
 
   Widget _chip({

@@ -15,9 +15,14 @@ extension _HomeSheetMechanics on _HomeState {
       // touch slop and drops that distance; give it back to the sheet once,
       // so the finger keeps its grab point.
       final down = _pointerDownY;
-      // Not while the content scrolls (large text at full): there the
-      // scroll view drives the drag and owns the slop.
-      if (down != null && !_glideCaught && !_sheetScrolls) {
+      // Not while the content scrolls (large text at full), nor on the
+      // capped Recent list: there the scroll view drives the drag; the
+      // list's drag starts at the finger's down point, so it loses no slop
+      // (a carry would also break smooth_sheets' |applied| <= |delta|).
+      if (down != null &&
+          !_glideCaught &&
+          !_sheetScrolls &&
+          !_onRecentList(down)) {
         final lost = down - n.dragDetails.globalPosition.dy;
         if (lost.abs() <= 48) _homeSheetPhysics.carryOnce(lost);
       }
@@ -180,6 +185,7 @@ extension _HomeSheetMechanics on _HomeState {
       }
       _openedAtLow = true;
       _mapPadStop = low;
+      _logoStop = low;
       // Unseen ([_hiddenUntilLow]): Home shows once the sheet is there.
       unawaited(
         _homeSheetController
@@ -238,9 +244,12 @@ extension _HomeSheetMechanics on _HomeState {
         _gestureOrigin = null;
         // HOME-LOW-STOP-TUCK: the camera padding follows the settled stop.
         final pad = snap < _sheetMinPixels - 1.5 ? snap : null;
-        if (pad != _mapPadStop) {
+        if (pad != _mapPadStop || snap != _logoStop) {
           // ignore: invalid_use_of_protected_member
-          setState(() => _mapPadStop = pad);
+          setState(() {
+            _mapPadStop = pad;
+            _logoStop = snap;
+          });
         }
       }
       final last = _lastSettledSnap;

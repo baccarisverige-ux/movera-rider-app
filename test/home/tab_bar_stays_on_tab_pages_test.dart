@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/features/home/presentation/widgets/lens_tab_bar.dart';
 import 'package:movera_rider/app/deferred_screens.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
@@ -17,7 +18,6 @@ import 'package:movera_rider/features/history/presentation/ride_history.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_map_layer.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_tab_page.dart';
-import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
 import 'package:movera_rider/features/notifications/application/notification_navigation.dart';
 import 'package:movera_rider/features/profile/presentation/account_home.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
@@ -85,15 +85,11 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   }
 
-  LiquidGlassNavRow bar(WidgetTester tester) =>
-      tester.widget<LiquidGlassNavRow>(
-        find.byType(LiquidGlassNavRow, skipOffstage: false),
-      );
+  LensTabBar bar(WidgetTester tester) =>
+      tester.widget<LensTabBar>(find.byType(LensTabBar, skipOffstage: false));
   int tab(WidgetTester tester) => bar(tester).selectedIndex;
   double lens(WidgetTester tester) => tester
-      .state<LiquidGlassNavRowState>(
-        find.byType(LiquidGlassNavRow, skipOffstage: false),
-      )
+      .state<LensTabBarState>(find.byType(LensTabBar, skipOffstage: false))
       .position;
 
   /// The tab layer's opacity (0 when it shows nothing).
@@ -115,7 +111,7 @@ void main() {
       find.byType(CustomGoogleMap, skipOffstage: false).evaluate().length;
 
   void expectOneStillBar(WidgetTester tester, String where) {
-    expect(find.byType(LiquidGlassNavRow), findsOneWidget, reason: where);
+    expect(find.byType(LensTabBar), findsOneWidget, reason: where);
     expect(barFinder, findsOneWidget, reason: where);
     final r = tester.getRect(barFinder);
     expect(r.left, closeTo(barRect.left, 0.06), reason: '$where $r');

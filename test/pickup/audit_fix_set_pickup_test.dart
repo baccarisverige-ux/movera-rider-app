@@ -131,9 +131,11 @@ void main() {
     expect(picked.position.latitude, closeTo(quotes.last.latitude, 1e-9));
   });
 
-  testWidgets('rider-u140, Option A (793-PRICE): Confirm during a glide '
-      'waits for the pin; a new price is shown first, and the next Confirm '
-      'books it at its own street', (tester) async {
+  testWidgets('rider-u140, Option A, owner 2026-12-14 (a tap continues at '
+      'any time): Confirm during a glide waits for the pin and its new '
+      'price, then books it at its own street with no second tap', (
+    tester,
+  ) async {
     expect(SetPickupPage.optionA, isTrue);
     final quotes = <LatLng>[];
     var done = false;
@@ -152,13 +154,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     map(tester).onCameraIdle!();
     await settle(tester);
-    expect(done, isFalse, reason: 'the rider has not seen 301 yet');
-    expect(
-      find.byKey(const ValueKey('set-pickup-confirm-price')),
-      findsOneWidget,
-    );
-    await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
-    await settle(tester);
+    expect(done, isTrue, reason: 'the one tap continues once priced');
     final picked = await result;
     expect(picked, isNotNull);
     expect(picked!.address, isNot('Klockarvägen 37'));

@@ -6,6 +6,9 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/home/application/home_places_controller.dart';
+import 'package:movera_rider/features/airport/application/airport_repository.dart';
+import 'package:movera_rider/features/airport/domain/airport.dart';
+import 'package:movera_rider/features/airport/presentation/airport_terminal_page.dart';
 import 'package:movera_rider/features/home/presentation/widgets/saved_places_row.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
@@ -108,7 +111,30 @@ class RoutePickerPage extends StatefulWidget {
     this.guestBooking,
     required this.onPickOnMap,
     required this.onFinish,
+    this.airports,
+    this.destinationSearch,
+    this.onReady,
+    this.idleWhen,
   });
+
+  /// Matrix 2026-12-15 (owner: "one WRONG screen appearing first"): when
+  /// set, a finished route is handed here and this screen stays, busy,
+  /// until the next screen covers it (the caller removes it then); Home
+  /// never shows between Plan your ride and the categories. Null: pop
+  /// with the route, as before.
+  final ValueChanged<Map<String, dynamic>>? onReady;
+
+  /// Fable (D): fires once the next screen fully covers this busy one; it
+  /// is idle again, unseen, so a Back from that screen shows no spinner.
+  final Listenable? idleWhen;
+
+  /// The address suggestions; null = the app's
+  /// ([AppScope.destinationSearch]). Tests pass Google-like suggestions.
+  final DestinationSearchController? destinationSearch;
+
+  /// AIRPORT-TERMINAL (contract v0.18.224): the enabled airports; null =
+  /// the app's ([AppScope.airports]).
+  final AirportRepository? airports;
 
   /// The rider's exact pickup address, or null while it is still unknown.
   final String? pickupAddress;
@@ -279,16 +305,22 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
   ];
   final FocusNode _pickupFocus = FocusNode();
   final FocusNode _destinationFocus = FocusNode();
-  late final List<FocusNode> _stopFocus = [for (final _ in _stops) FocusNode()];
-  late final List<GeoPoint?> _stopPoints = [
-    for (var i = 0; i < _stops.length; i++)
-      i < widget.stopPoints.length ? widget.stopPoints[i] : null,
-  ];
+
+  /// One focus node and one point per stop, built in [initState] from the
+  /// stops as they come in (Sentry MOVERA-RIDER-4: built lazily, the first
+  /// read could come after a stop was already removed).
+  late final List<FocusNode> _stopFocus;
+  late final List<GeoPoint?> _stopPoints;
 
   late String _active = widget.initialField;
   int _activeStop = -1;
   String _query = '';
   List<PlaceSuggestion> _results = const [];
+
+  /// AIRPORT-TERMINAL: the enabled airports (a result inside one that names
+  /// an airport shows the plane and the Airport tag).
+  AirportRepository? _airportRepo;
+  List<AirportPickup> _airports = const [];
 
   /// rider-u90: the query [_results] answer. They stay on screen while a
   /// longer query is on its way, so Enter checks they are for the text.
@@ -324,7 +356,19 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
 
   @override
   void initState() {
+    widget.idleWhen?.addListener(_idleAgain);
     super.initState();
+    _loadAirports();
+    // Sentry MOVERA-RIDER-4: the per-stop lists are built now, from the
+    // stops as they come in, so they always match the stops. Built lazily,
+    // the first read could come after a stop was already removed, and the
+    // lists then disagreed (a RangeError on removing the last stop, or the
+    // wrong stop's point).
+    _stopFocus = [for (final _ in _stops) FocusNode()];
+    _stopPoints = [
+      for (var i = 0; i < _stops.length; i++)
+        i < widget.stopPoints.length ? widget.stopPoints[i] : null,
+    ];
     _pickupPoint = widget.here;
     unawaited(_loadMaxStops());
     // Step 5e: the road km priced per place (prefs only, no network).
@@ -373,8 +417,15 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     }
   }
 
+  void _idleAgain() {
+    // Covered by the next screen: the airport screen over this one leaves.
+    _dropAirportRoute();
+    if (mounted && _finishing) setState(() => _finishing = false);
+  }
+
   @override
   void dispose() {
+    widget.idleWhen?.removeListener(_idleAgain);
     widget.capture.onChanged = null;
     widget.pickupUpdates?.removeListener(_onPickupUpdate);
     _suggestDebounce?.cancel();
@@ -433,28 +484,29 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     _suggestDebounce = Timer(RoutePickerPage.suggestDebounce, () {
       if (!mounted || value != _activeController.text) return;
       unawaited(
-        AppScope.instance.destinationSearch.suggest(
-          value,
-          near: widget.here,
-          onReady: (query, results) {
-            if (!mounted || query != _activeController.text) return;
-            setState(() {
-              _results = results;
-              _resultsQuery = query;
-              _searching = false;
-              _lookupFailed = false;
-            });
-          },
-          onFailed: (query) {
-            if (!mounted || query != _activeController.text) return;
-            setState(() {
-              _results = const [];
-              _resultsQuery = query;
-              _searching = false;
-              _lookupFailed = true;
-            });
-          },
-        ),
+        (widget.destinationSearch ?? AppScope.instance.destinationSearch)
+            .suggest(
+              value,
+              near: widget.here,
+              onReady: (query, results) {
+                if (!mounted || query != _activeController.text) return;
+                setState(() {
+                  _results = results;
+                  _resultsQuery = query;
+                  _searching = false;
+                  _lookupFailed = false;
+                });
+              },
+              onFailed: (query) {
+                if (!mounted || query != _activeController.text) return;
+                setState(() {
+                  _results = const [];
+                  _resultsQuery = query;
+                  _searching = false;
+                  _lookupFailed = true;
+                });
+              },
+            ),
       );
     });
   }
@@ -509,6 +561,140 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     if (fullA != null) _fullAddress[b] = fullA;
   }
 
+  void _loadAirports() {
+    try {
+      _airportRepo = widget.airports ?? AppScope.instance.airports;
+    } catch (_) {
+      return;
+    }
+    unawaited(
+      _airportRepo!.enabled().then((list) {
+        if (mounted) setState(() => _airports = list);
+      }),
+    );
+  }
+
+  /// Bug 1, phone (TestFlight 126, 2026-12-15): EVERY place the rider taps
+  /// (a search row, a Recent, a saved place, Enter) is checked against the
+  /// enabled airports, with the list read again when it is still empty (it
+  /// loads once, after the first frame, and a slow or failed first read
+  /// left the page without airports). A Recent "Arlanda Airport (ARN)"
+  /// hid the same Google row and went straight to the categories.
+  Future<void> _pick(
+    String address, {
+    GeoPoint? point,
+    String? title,
+    String subtitle = '',
+  }) async {
+    if (_finishing || _picking) return;
+    // OWNER FINAL AIRPORT FLOW (2026-12-15): only the DESTINATION field opens
+    // the airport screen here; an airport pickup (or stop) is taken as is,
+    // and its terminal is chosen on Set pickup.
+    if (_active != 'destination') return _choose(address, point: point);
+    // Fable 2026-12-15: a second tap while the airport is looked up opened
+    // a second airport screen; one tap at a time.
+    _picking = true;
+    try {
+      final airport = await _airportOf(
+        title ?? _split(compactAddress(address)).$1,
+        title == null ? address : subtitle,
+        point,
+      );
+      if (!mounted) return;
+      if (airport != null) {
+        await _openAirport(airport, fallback: address);
+      } else {
+        await _choose(address, point: point);
+      }
+    } finally {
+      _picking = false;
+    }
+  }
+
+  /// A tap is being looked up (airport list, its points, the map pick).
+  bool _picking = false;
+
+  Future<AirportPickup?> _airportOf(
+    String title,
+    String subtitle,
+    GeoPoint? point,
+  ) async {
+    // A terminal already picked is the place itself.
+    if (point != null &&
+        AirportPlaceMemory.pointIdAt(point.latitude, point.longitude) != null) {
+      return null;
+    }
+    var list = _airports;
+    final repo = _airportRepo;
+    // Read again only for a place that can be an airport (a point to check,
+    // or an airport word): an ordinary tap never waits on the network.
+    final maybe = point != null || namesAnAirport('$title $subtitle');
+    if (list.isEmpty && repo != null && maybe) {
+      list = await repo.enabled();
+      if (mounted && list.isNotEmpty) setState(() => _airports = list);
+    }
+    return airportOfResult(list, title, subtitle, point);
+  }
+
+  /// AIRPORT-TERMINAL (owner 2026-12-14): an airport result opens the
+  /// airport screen; its chosen terminal point becomes the place. When the
+  /// airport's points cannot be read, the place is taken as tapped
+  /// ([fallback]) rather than nothing happening.
+  Future<void> _openAirport(AirportPickup summary, {String? fallback}) async {
+    final repo = _airportRepo;
+    final airport = repo == null ? null : await repo.airport(summary.airportId);
+    if (!mounted) return;
+    if (airport == null) {
+      if (fallback != null) await _choose(fallback);
+      return;
+    }
+    // Fable item 5: with [RoutePickerPage.onReady] the airport screen stays
+    // (busy) after Confirm until the next screen covers it, so this
+    // screen never shows again in between.
+    final handed = Completer<AirportPoint?>();
+    final route = MaterialPageRoute<AirportPoint>(
+      builder: (_) => AirportTerminalPage(
+        airport: airport,
+        onConfirm: widget.onReady == null
+            ? null
+            : (p) {
+                if (!handed.isCompleted) handed.complete(p);
+              },
+      ),
+    );
+    _airportRoute = route;
+    unawaited(
+      Navigator.of(context).push<AirportPoint>(route).then((p) {
+        if (!handed.isCompleted) handed.complete(p);
+      }),
+    );
+    final point = await handed.future;
+    if (point == null || !mounted) {
+      if (identical(_airportRoute, route)) _airportRoute = null;
+      return;
+    }
+    await _choose(
+      '${airport.labelOf(point)}, ${airport.name}',
+      point: point.at,
+    );
+    // Not handed on (the route was not finished): it closes, as before.
+    if (!_finishing) _dropAirportRoute();
+  }
+
+  /// The airport screen left open over this one (Fable item 5).
+  Route<AirportPoint>? _airportRoute;
+
+  void _dropAirportRoute() {
+    final route = _airportRoute;
+    _airportRoute = null;
+    if (route == null || !route.isActive || !mounted) return;
+    if (route.isCurrent) {
+      Navigator.of(context).pop();
+    } else {
+      Navigator.of(context).removeRoute(route);
+    }
+  }
+
   void _addStop() {
     if (_stops.length >= _maxStops) return;
     final controller = TextEditingController();
@@ -522,13 +708,32 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) => focus.requestFocus());
   }
 
+  /// Sentry MOVERA-RIDER-4 (fatal, build +97): two quick taps on a stop's
+  /// x reached this twice before the rows were built again, with the old
+  /// index: `removeAt` threw a RangeError, or took the next stop. The x
+  /// now names its stop by its controller ([index] is looked up again from
+  /// it), a stop already gone is skipped, the lists change in a
+  /// [setState], and the stop's controller and focus are disposed after
+  /// the frame that drops its row.
   void _removeStop(int index) {
-    final controller = _stops.removeAt(index);
-    _fullAddress.remove(controller);
-    final focus = _stopFocus.removeAt(index);
-    _stopPoints.removeAt(index);
-    controller.dispose();
-    focus.dispose();
+    if (index < 0 ||
+        index >= _stops.length ||
+        index >= _stopFocus.length ||
+        index >= _stopPoints.length) {
+      return;
+    }
+    final controller = _stops[index];
+    final focus = _stopFocus[index];
+    setState(() {
+      _stops.removeAt(index);
+      _stopFocus.removeAt(index);
+      _stopPoints.removeAt(index);
+      _fullAddress.remove(controller);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      controller.dispose();
+      focus.dispose();
+    });
     _activate('destination');
     _destinationFocus.requestFocus();
   }
@@ -593,6 +798,8 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
       if (mounted && draft == null) setState(() => _finishing = false);
     }
     if (!mounted || draft == null) return;
+    final ready = widget.onReady;
+    if (ready != null) return ready(draft);
     Navigator.of(context).pop(draft);
   }
 
@@ -622,7 +829,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
   void _chooseFirstRow() {
     final recent = _recentMatches();
     if (recent.isNotEmpty) {
-      _choose(recent.first);
+      _pick(recent.first);
       return;
     }
     if (_results.isEmpty ||
@@ -630,10 +837,25 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
       return;
     }
     final first = _results.first;
-    _choose(first.address, point: first.point);
+    _pick(
+      first.address,
+      point: first.point,
+      title: first.title,
+      subtitle: first.subtitle,
+    );
   }
 
   Future<void> _pickOnMap() async {
+    if (_picking) return;
+    _picking = true;
+    try {
+      await _pickOnMapNow();
+    } finally {
+      _picking = false;
+    }
+  }
+
+  Future<void> _pickOnMapNow() async {
     final pickup = _active == 'pickup';
     // rider-u89: the field shows the short, translated label; the caller
     // compares the address with the one it stored (English, in full) to
@@ -643,6 +865,33 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
       address: _expand(_activeController),
     );
     if (result == null || !mounted) return;
+    // AIRPORT-TERMINAL: a point set at an enabled airport opens the airport
+    // screen; its terminal point replaces the pin.
+    final at = result.point;
+    // OWNER FINAL AIRPORT FLOW: the destination only (pickup: Set pickup).
+    final airport = _active != 'destination'
+        ? null
+        : await _airportRepo?.at(at.latitude, at.longitude);
+    if (!mounted) return;
+    if (airport != null) {
+      final near = airport.nearest(at);
+      final point = await Navigator.of(context).push<AirportPoint>(
+        MaterialPageRoute(
+          builder: (_) => AirportTerminalPage(
+            airport: airport,
+            initialPointId: near.pointId,
+          ),
+        ),
+      );
+      if (!mounted) return;
+      if (point != null) {
+        await _choose(
+          '${airport.labelOf(point)}, ${airport.name}',
+          point: point.at,
+        );
+        return;
+      }
+    }
     await _choose(result.address, point: result.point);
   }
 
@@ -730,7 +979,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
           ),
           title: Text(label, style: _t(16)),
           subtitle: compactAddress(value),
-          onTap: () => _choose(value),
+          onTap: () => _pick(value),
         ),
       );
     }
@@ -747,7 +996,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
           ),
           title: Text(_savedPlaceTitle(place), style: _t(16)),
           subtitle: compactAddress(address),
-          onTap: () => _choose(address),
+          onTap: () => _pick(address),
         ),
       );
     }

@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
+import 'package:movera_rider/features/airport/presentation/airport_terminal_page.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
@@ -126,12 +127,62 @@ void main() {
       greaterThan(50),
       reason: 'sheet going back down',
     );
-    // Nothing (the address screen Home reopens on Back) covers the reverse.
-    expect(
-      find.byType(RoutePickerPage),
-      findsNothing,
-      reason: 'the reverse is seen, not hidden under the next screen',
-    );
+    // Matrix 2026-12-15: the backdrop fades on the way back (no empty
+    // screen while header and sheet slide away).
+    final fade = tester
+        .widgetList<Opacity>(
+          find.ancestor(
+            of: find.byType(SelectRide, skipOffstage: false),
+            matching: find.byType(Opacity),
+          ),
+        )
+        .map((o) => o.opacity)
+        .where((v) => v < 1)
+        .toList();
+    expect(fade, isNotEmpty, reason: 'the categories fade on Back');
+    expect(fade.first, greaterThan(0));
+    // The reverse is seen, not hidden: the categories still paint on top;
+    // Matrix 2026-12-15: Plan your ride waits BEHIND them (no Home flash).
+    final categoriesBox = find.byType(SelectRide, skipOffstage: false);
+    expect(categoriesBox, findsOneWidget);
+    final behind = find.byType(RoutePickerPage, skipOffstage: false);
+    if (behind.evaluate().isNotEmpty) {
+      final overlay = tester.element(find.byType(Overlay).first);
+      int depth(Element e) {
+        var n = 0;
+        e.visitAncestorElements((a) {
+          n++;
+          return a != overlay;
+        });
+        return n;
+      }
+
+      // Paint order: the categories' overlay entry comes after the picker's.
+      final entries = find
+          .descendant(
+            of: find.byType(Overlay).first,
+            matching: find.byWidgetPredicate(
+              (w) => w.runtimeType.toString() == '_OverlayEntryWidget',
+            ),
+          )
+          .evaluate()
+          .toList();
+      int indexOf(Element e) => entries.indexWhere(
+        (entry) => find
+            .descendant(
+              of: find.byElementPredicate((x) => x == entry),
+              matching: find.byElementPredicate((x) => x == e),
+            )
+            .evaluate()
+            .isNotEmpty,
+      );
+      expect(depth(behind.evaluate().first), greaterThan(0));
+      expect(
+        indexOf(behind.evaluate().first),
+        lessThan(indexOf(categoriesBox.evaluate().first)),
+        reason: 'Plan your ride is behind the categories, not over them',
+      );
+    }
     await frames(tester, 6);
     expect(find.byType(SelectRide), findsNothing);
   }
@@ -155,6 +206,12 @@ void main() {
     );
     await waitFor(tester, pick);
     await tester.tap(pick.first);
+    // AIRPORT-TERMINAL: Arlanda is an enabled airport in the demo (since
+    // its list is read at /api/v1/rider/airports): the terminal is picked
+    // first, then the categories open.
+    await waitFor(tester, find.byType(AirportTerminalPage));
+    await tester.tap(find.byKey(const ValueKey('airport-confirm')));
+    await tester.pump();
   }
 
   testWidgets('after the Where to search: two-part open, Back reverses', (

@@ -3,6 +3,7 @@ import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/booking/application/booking_coordinator.dart';
 import 'package:movera_rider/features/booking/data/booking_repository.dart';
+import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/active_trip_repository.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
@@ -11,6 +12,16 @@ import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 
 class BookingController {
+  /// PICKUP-CIRCLE-300 (contract.json#pickupLock.circle.booking): the pin
+  /// rests inside the shown quote's circle; the booking of [quoteId] names
+  /// the pin as its pickup (the server checks the circle and price area).
+  static void movePickupWithinCircle(
+    String quoteId,
+    double lat,
+    double lng,
+    String? address,
+  ) => ApiQuoteRepository.movePickupWithinCircle(quoteId, lat, lng, address);
+
   BookingController({BookingRepository? store})
     : _store = store ?? BookingRepository();
   final BookingRepository _store;

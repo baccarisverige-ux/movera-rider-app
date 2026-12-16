@@ -17,6 +17,7 @@ import 'package:movera_rider/core/utils/stale_guard.dart';
 import 'package:movera_rider/features/pickup/application/pickup_address.dart'
     show isDroppedPinLabel, locationOffPickupLabel, pickupLocationFallbackLabel;
 import 'package:movera_rider/core/location/location_access_issue.dart';
+import 'package:movera_rider/features/airport/domain/airport.dart';
 import 'package:movera_rider/shared/services/device_heading.dart'
     as heading_service;
 
@@ -332,6 +333,15 @@ class HomeLocationController extends ChangeNotifier {
   Future<bool>? _headingStartInFlight;
   bool _compassStarted = false;
   bool hasCompassHeading = false;
+
+  /// Owner 2026-12-12 (rider dot): no compass, but the rider moves faster
+  /// than [courseHeadingMinSpeed]: [heading] is the GPS course, good
+  /// enough for the orientation arc. Standing still it is not.
+  bool hasCourseHeading = false;
+  static const double courseHeadingMinSpeed = 1.5;
+
+  /// The dot's orientation arc shows only with a real direction.
+  bool get hasArcHeading => hasCompassHeading || hasCourseHeading;
   double heading = 0;
   double lastMapZoom = 13.0;
   LatLng lastMapTarget = const LatLng(59.3293, 18.0686);
@@ -354,7 +364,11 @@ class HomeLocationController extends ChangeNotifier {
     // geocoder would swap it for some other place's name.
     if (isPlaceholderPickupLabel(clean) ||
         clean == pickupLocationFallbackLabel ||
-        isDroppedPinLabel(clean)) {
+        isDroppedPinLabel(clean) ||
+        // Matrix 2026-12-15: an airport terminal the rider chose ("ARN ·
+        // Terminals 2 & 3, Stockholm Arlanda") is the place; a geocode
+        // swapped it for "Stockholm Arlanda Airport (ARN), ...".
+        isAirportTerminalLabel(clean)) {
       return clean;
     }
     final scope = generation ?? _normaliseGuard.next();
@@ -831,6 +845,12 @@ class HomeLocationController extends ChangeNotifier {
         ? LatLng(position.latitude, position.longitude)
         : LatLng(pose.position.latitude, pose.position.longitude);
     lastFixAccuracyMeters = pose?.cone.accuracy ?? position.accuracy;
+    final course =
+        position.heading.isFinite &&
+        position.heading >= 0 &&
+        position.speed.isFinite &&
+        position.speed > courseHeadingMinSpeed;
+    hasCourseHeading = !hasCompassHeading && course;
     if (!hasCompassHeading &&
         position.heading.isFinite &&
         position.heading >= 0) {
@@ -898,6 +918,7 @@ class HomeLocationController extends ChangeNotifier {
     final blended = blendHeading(heading, next);
     if ((blended - heading).abs() < 0.01 && hasCompassHeading) return;
     hasCompassHeading = true;
+    hasCourseHeading = false;
     heading = blended;
     reportPuckHeading(heading, compass: true);
     // UI-12: each delivery builds a new marker set and an update over the
@@ -994,22 +1015,28 @@ class HomeLocationController extends ChangeNotifier {
     required double heading,
     Offset anchor = const Offset(0.5, 0.5),
     BitmapDescriptor? haloIcon,
+    BitmapDescriptor? beamIcon,
+    double beamRotation = 0,
   }) {
     if (_livePaused) return;
     // UI-12: the same puck again changes nothing, so it does not notify (a
     // new set identity rebuilds the map widget).
     Marker? painted;
     Marker? paintedHalo;
+    Marker? paintedBeam;
     for (final marker in markers) {
       if (marker.markerId == userPinId) painted = marker;
       if (marker.markerId == userHaloId) paintedHalo = marker;
+      if (marker.markerId == userBeamId) paintedBeam = marker;
     }
     if (painted != null &&
         painted.position == target &&
         identical(painted.icon, icon) &&
         painted.anchor == anchor &&
         painted.rotation == heading &&
-        identical(paintedHalo?.icon, haloIcon)) {
+        identical(paintedHalo?.icon, haloIcon) &&
+        identical(paintedBeam?.icon, beamIcon) &&
+        (beamIcon == null || paintedBeam?.rotation == beamRotation)) {
       return;
     }
     locationCircles = {};
@@ -1036,6 +1063,18 @@ class HomeLocationController extends ChangeNotifier {
         rotation: heading,
         zIndexInt: 20,
       ),
+      // Owner 2026-12-12 (RiderPositionDot): the orientation arc on the
+      // ring and the beam, turned to the phone's heading.
+      if (beamIcon != null)
+        Marker(
+          markerId: userBeamId,
+          position: target,
+          icon: beamIcon,
+          anchor: const Offset(0.5, 0.5),
+          rotation: beamRotation,
+          zIndexInt: 21,
+          consumeTapEvents: true,
+        ),
     };
     notifyListeners();
   }
@@ -1043,6 +1082,7 @@ class HomeLocationController extends ChangeNotifier {
   /// The rider's pin and the halo under it.
   static const MarkerId userPinId = MarkerId('live_user_location');
   static const MarkerId userHaloId = MarkerId('live_user_halo');
+  static const MarkerId userBeamId = MarkerId('live_user_beam');
 
   @override
   void dispose() {

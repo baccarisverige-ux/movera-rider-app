@@ -18,6 +18,8 @@ import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/features/airport/domain/airport.dart';
+import 'package:movera_rider/features/airport/presentation/airport_terminal_page.dart';
 import 'package:movera_rider/features/home/application/home_presence.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/features/scheduled_rides/application/stockholm_schedule.dart';
@@ -58,6 +60,7 @@ import 'package:movera_rider/features/reservations/presentation/home_reservation
 import 'package:movera_rider/features/reservations/presentation/ride_scheduled.dart';
 import 'package:movera_rider/features/home/presentation/side_menu.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_journey_section.dart';
+import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_location_notice.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_tab_page.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_sheet_scroll.dart';
@@ -68,6 +71,7 @@ import 'package:movera_rider/shared/widgets/horizontal_swipe.dart';
 import 'package:movera_rider/features/home/presentation/widgets/advance_booking_card.dart';
 import 'package:movera_rider/features/home/presentation/widgets/liquid_glass_nav.dart';
 import 'package:movera_rider/features/home/presentation/widgets/native_glass_tab_bar.dart';
+import 'package:movera_rider/features/home/presentation/widgets/lens_tab_bar.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_top_actions.dart';
 import 'package:movera_rider/features/home/presentation/widgets/places_popup.dart';
 import 'package:movera_rider/features/saved_places/application/quick_save.dart';
@@ -82,6 +86,7 @@ import 'package:movera_rider/features/promotions/presentation/promotion_ticket.d
 import 'package:movera_rider/features/home/presentation/widgets/premium_route_location_badge.dart';
 import 'package:movera_rider/shared/widgets/map_cars_animator.dart';
 import 'package:movera_rider/shared/widgets/movera_map_markers.dart';
+import 'package:movera_rider/shared/widgets/rider_position_dot.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_sheet_physics.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
@@ -104,6 +109,7 @@ part 'home_route_flow.dart';
 part 'home_start_camera.dart';
 part 'home_tab_bar.dart';
 part 'home_routes.dart';
+part 'home_recent_section.dart';
 
 typedef _SavedPlaceData = SavedPlaceData;
 
@@ -140,6 +146,11 @@ class Home extends StatefulWidget {
   /// frame by frame, as it does from MIDDLE to full (no camera move after
   /// the stop). Off: the camera re-pads after a settle, as before (Rule 21).
   static bool mapFollowsLow = true;
+
+  /// Owner decision 2026-12-08: the Google logo sits just above the sheet
+  /// (the lower edge of the visible map) at every stop, never mid-map. Off:
+  /// the padding as before (Rule 21).
+  static bool logoAboveSheet = true;
 
   /// Tests only: sees (and may replace) each down-stop content measure.
   @visibleForTesting
@@ -644,27 +655,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     return visual.icon;
   }
 
-  /// Paints the rider's pin: a screen-fixed bitmap, the same size at every
-  /// zoom ("Blue must be same in all zoom steps"). It is round, so the
-  /// heading does not turn it (no cone).
-  void _updateLocationVisuals() {
-    final target = _currentLatLng;
-    var bucket = _pinBucket;
-    if (_pins[bucket] == null) bucket = 0;
-    final icon = _pins[bucket];
-    if (!mounted || target == null || icon == null) return;
-    _paintedPinBucket = bucket;
-    _locationCtl.paintUserPuck(
-      target: target,
-      icon: icon,
-      heading: 0,
-      anchor: MoveraRiderPuckMarker.anchorFor(bucket.toDouble()),
-      haloIcon: _halo,
-    );
-  }
-
   void _onHomeMapCreated(GoogleMapController controller) {
     AppScope.instance.maps.attach(controller, owner: MapOwners.home);
+    // The dot's look follows the zoom: a new map is born at its opening
+    // zoom, before any camera move reports one.
+    _lastMapZoom = homeOpeningZoom;
     final view = mapViewOf(controller);
     _locationCtl.mapBusy = () => view.touching || view.easing;
     AppScope.instance.mapLifecycle.created();
@@ -740,7 +735,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     _lastMapZoom = camera.zoom;
     _lastMapTarget = camera.target;
     _locationCtl.noteCameraMove(bearing: camera.bearing, tilt: camera.tilt);
-    if (_paintedPinBucket != null && _paintedPinBucket != _pinBucket) {
+    if (_paintedPinBucket != null &&
+        (_paintedPinBucket != _pinBucket || _beamFollowsBearing)) {
       _updateLocationVisuals();
     }
     final user = _currentLatLng;
@@ -867,6 +863,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   final GlobalKey _sheetContentKey = GlobalKey();
   final GlobalKey _fitSavedKey = GlobalKey();
   final GlobalKey _fitDetailKey = GlobalKey();
+  final GlobalKey _recentRowsKey = GlobalKey();
+  final GlobalKey _recentListKey = GlobalKey();
+  double? _recentListMax;
 
   /// APPLEBAR 1.3: the content column and the Plan ahead card, to size the
   /// down stop from the laid-out content.
@@ -881,6 +880,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// the stop the map padding was last settled for.
   double? _lowContentPx;
   double? _mapPadStop;
+
+  /// The stop the sheet last settled on (any height): the Google logo's.
+  double? _logoStop;
 
   /// Home has made its one move to LOW on opening ([Home.opensAtLow]).
   bool _openedAtLow = false;
@@ -1084,10 +1086,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                             Positioned(
                               // Taller at the top by how much lower the map
                               // sits at LOW ([_mapLowExtra]).
-                              top: -_mapLowExtra,
+                              top: -_mapTopRoom,
                               left: 0,
                               right: 0,
-                              height: mapHeight + _mapLowExtra,
+                              height: mapHeight + _mapTopRoom,
                               // Owner round 3: the map rises a little (a third of
                               // the way) as the sheet goes up, like the other ride
                               // apps, so the rider's spot stays above the sheet.
@@ -1106,7 +1108,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                           color: const Color(0xFFEEF1E8),
                                           child: Padding(
                                             padding: EdgeInsets.only(
-                                              top: _mapLowExtra,
+                                              top: _mapTopRoom,
                                             ),
                                             child: _locatingSurface(context),
                                           ),
@@ -1115,10 +1117,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                           key: const ValueKey('home-map-layer'),
                                           location: _locationCtl,
                                           parked: _mapParked,
-                                          padding: EdgeInsets.only(
-                                            top: _mapLowExtra,
-                                            bottom: _mapPadBottom,
-                                          ),
+                                          padding: _homeMapPadding(mapHeight),
                                           initialPosition: _startCamera!,
                                           birthCamera: () {
                                             final camera = _mapBirthCamera;
@@ -1276,15 +1275,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                   key: _planAheadKey,
                                   onOpenSchedule: _openSchedule,
                                 ),
-                                SizedBox(height: HomeSheetLayout.sectionGap),
-                                HomeJourneySection(
-                                  onDestinationTap: _handleDestinationTap,
-                                  onOpenSchedule: _openSchedule,
-                                  onRideTypeTap: (rideId) =>
-                                      _handleDestinationTap(
-                                        initialRideId: rideId,
-                                      ),
-                                ),
+                                // HOME-RECENT: Recent, or today's sections.
+                                ..._sectionsBelowPlanAhead(),
                               ],
                             );
                             return NotificationListener<SheetNotification>(

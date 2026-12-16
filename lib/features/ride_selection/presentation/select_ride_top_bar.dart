@@ -79,7 +79,15 @@ extension _SelectRideTopBar on _SelectRideState {
     if (onAddStop == null || _addStopAsked || _bookingInFlight) return;
     _addStopAsked = true;
     onAddStop();
-    Navigator.pop(context);
+    // Fable (cause 6): the caller may open Plan your ride over this screen
+    // at once; it then stays under it (closing with no change shows it
+    // again, "+" working). Otherwise it closes, as before.
+    final route = ModalRoute.of(context);
+    if (route == null || route.isCurrent) {
+      Navigator.pop(context);
+    } else {
+      _addStopAsked = false;
+    }
   }
 
   /// The top bar over the map (job 7 idea 2: measured for the camera).
