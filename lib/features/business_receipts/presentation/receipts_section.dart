@@ -211,16 +211,41 @@ class _ReceiptsSectionState extends State<ReceiptsSection> {
     trailing: const Icon(Icons.chevron_right_rounded, size: 24, color: _ink),
   );
 
-  /// 9g (and above the field while a new address is checked).
+  /// 9g (and above the field while a new address is checked). Owner
+  /// 2026-12-16, option (a): a tap on the verified row opens the field for
+  /// a new address; screen readers hear one button
+  /// "Work e-mail, Verified, <address>, Change".
   Widget _verifiedRow(
     AppLocalizations l10n,
     String email, {
     required bool tappable,
-  }) => _rowShell(
+  }) {
+    final opensChange = tappable && ReceiptsSection.verifiedRowOpensChange;
+    final row = _verifiedRowBody(l10n, email, tappable, opensChange);
+    if (!opensChange) return row;
+    return Semantics(
+      container: true,
+      button: true,
+      label: [
+        l10n.workEmailTitle,
+        l10n.workEmailVerified,
+        email,
+        l10n.workEmailChange,
+      ].join(', '),
+      onTap: _c.beginChange,
+      excludeSemantics: true,
+      child: row,
+    );
+  }
+
+  Widget _verifiedRowBody(
+    AppLocalizations l10n,
+    String email,
+    bool tappable,
+    bool opensChange,
+  ) => _rowShell(
     key: ValueKey(tappable ? 'receipts-verified' : 'receipts-verified-kept'),
-    onTap: tappable && ReceiptsSection.verifiedRowOpensChange
-        ? _c.beginChange
-        : null,
+    onTap: opensChange ? _c.beginChange : null,
     leading: const Icon(Icons.mail_outline_rounded, size: 24, color: _ink),
     title: Text(
       email,

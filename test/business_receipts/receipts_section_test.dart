@@ -245,6 +245,81 @@ void main() {
     expect(find.text(_address), findsOneWidget);
   });
 
+  testWidgets('9g (owner: option a): the verified row is one button for '
+      'screen readers, "Work e-mail, Verified, <address>, Change"', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final server = _Server(
+      WorkEmailState(
+        verified: VerifiedWorkEmail(email: _address, verifiedAt: _t0),
+      ),
+    );
+    await _pump(tester, server);
+    final row = find.bySemanticsLabel(
+      'Work e-mail, Verified, $_address, Change',
+    );
+    expect(row, findsOneWidget);
+    expect(
+      tester.getSemantics(row),
+      matchesSemantics(
+        label: 'Work e-mail, Verified, $_address, Change',
+        isButton: true,
+        hasTapAction: true,
+        textDirection: TextDirection.ltr,
+      ),
+    );
+    // The kept row above an open field is not a button.
+    await tester.tap(find.byKey(const ValueKey('receipts-verified')));
+    await tester.pump();
+    expect(
+      find.bySemanticsLabel('Work e-mail, Verified, $_address, Change'),
+      findsNothing,
+    );
+    handle.dispose();
+  });
+
+  testWidgets('9g: going back without verifying leaves the old address '
+      'verified and shown', (tester) async {
+    final server = _Server(
+      WorkEmailState(
+        verified: VerifiedWorkEmail(email: _address, verifiedAt: _t0),
+      ),
+    );
+    // Back while the field is open (nothing sent).
+    var c = await _pump(tester, server);
+    await tester.tap(find.byKey(const ValueKey('receipts-verified')));
+    await tester.pump();
+    await tester.enterText(
+      find.byKey(const ValueKey('receipts-address')),
+      'anna.b@company.se',
+    );
+    c.cancel();
+    await tester.pump();
+    expect(find.byKey(const ValueKey('receipts-verified')), findsOneWidget);
+    expect(find.byKey(const ValueKey('receipts-address')), findsNothing);
+    expect(find.text(_address), findsOneWidget);
+    expect(server.calls, isEmpty);
+
+    // Back while a code for the new address is open: the screen is left
+    // and opened again; the old address is still the verified one.
+    await tester.tap(find.byKey(const ValueKey('receipts-verified')));
+    await tester.pump();
+    await tester.enterText(
+      find.byKey(const ValueKey('receipts-address')),
+      'anna.b@company.se',
+    );
+    await tester.tap(find.byKey(const ValueKey('receipts-verify')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('receipts-code-box')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    c = await _pump(tester, server);
+    expect(c.verified?.email, _address);
+    expect(find.text(_address), findsOneWidget);
+    expect(find.textContaining('Verified'), findsOneWidget);
+    expect(server.calls.where((x) => x.startsWith('verify')), isEmpty);
+  });
+
   for (final (answer, text) in <(Object, String)>[
     (
       const ApiError(
