@@ -37,12 +37,14 @@ String formatMoney(Money money) {
   }
 }
 
-/// 793-PRICE (owner 2026-12-13, design A): [formatMoney] for the new price
-/// on the confirm sheet's button ONLY ("Confirm pickup · 231 kr"). A whole
-/// amount is written without its decimals ("231 kr", "8 €", "5 DT"); any
-/// other amount exactly as [formatMoney] ("231,50 kr", "7,41 €",
-/// "5.250 DT"). The app-wide rule (decimals always, contract
-/// `moneyDisplay.wholeAmounts`) is unchanged everywhere else.
+/// 793-PRICE (owner 2026-12-13, design A; contract
+/// `moneyDisplay.confirmButton`, movera-contracts #252): [formatMoney] for
+/// the price on the confirm sheet's button ONLY ("Confirm pickup · 231 kr").
+/// A whole SEK or EUR amount is written without its decimals ("231 kr",
+/// "8 €"); any other amount, and every dinar amount, exactly as
+/// [formatMoney] ("231,50 kr", "7,41 €", "5.000 DT"). The app-wide rule
+/// (decimals always, `moneyDisplay.wholeAmounts`) is unchanged everywhere
+/// else.
 String formatMoneyOnConfirmButton(Money money) {
   final perMajor = Money.minorPerMajor(money.currency);
   if (money.amountMinor % perMajor != 0) return formatMoney(money);
@@ -50,8 +52,7 @@ String formatMoneyOnConfirmButton(Money money) {
   return switch (money.currency) {
     'SEK' => '$whole kr',
     'EUR' => '$whole €',
-    'TND' => '$whole DT',
-    _ => '$whole ${money.currency}',
+    _ => formatMoney(money),
   };
 }
 

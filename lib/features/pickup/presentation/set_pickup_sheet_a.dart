@@ -520,8 +520,10 @@ extension _SetPickupSheetA on _SetPickupPageState {
     );
   }
 
-  /// The price on Confirm (owner 2026-12-13): "231 kr" for a whole amount,
-  /// "231,50 kr" otherwise ([formatMoneyOnConfirmButton], used only here).
+  /// The price on Confirm (owner 2026-12-13, contract
+  /// `moneyDisplay.confirmButton`): "231 kr" for a whole SEK / EUR amount,
+  /// "231,50 kr" otherwise, dinars always "5.000 DT"
+  /// ([formatMoneyOnConfirmButton], used only here).
   String _buttonPriceA(SetPickupFare fare) => formatMoneyOnConfirmButton(
     Money.fromLegacyMajor(fare.totalKr, fare.currency),
   );
