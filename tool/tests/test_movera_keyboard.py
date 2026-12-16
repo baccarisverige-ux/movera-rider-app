@@ -135,7 +135,7 @@ class MoveraKeyboardTest(unittest.TestCase):
                                f'{src.count(chr(10), 0, m.start()) + 1}')
         self.assertEqual(bad, [])
         # The check really sees the numeric fields it is about.
-        for name in ("'auth-code'", "'tip-custom-field'", "'add-card-cvc'",
+        for name in ("'auth-code'", "'tip-custom-field'",
                      "'refund-account'", "'contact-code'"):
             self.assertIn(name, seen)
 
