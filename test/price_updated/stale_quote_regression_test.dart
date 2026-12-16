@@ -162,6 +162,7 @@ class StaleBooking extends BookingController {
     int walletAmountMinor = 0,
     String? agreedQuoteId,
     bool priceAccepted = false,
+    Money? cardHoldShown,
   }) async {
     submits++;
     this.price = price;

@@ -344,6 +344,13 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
                 oldPrice: quote?.oldPriceKr,
                 newPrice: quote?.newPriceKr,
                 currency: quote?.currency ?? _match.currency,
+                // Fable research M1: the extra card hold, never for cash.
+                cardHold:
+                    isCashPayment(
+                      widget.paymentMethodId ?? widget.paymentMethod,
+                    )
+                    ? null
+                    : quote?.cardHold,
                 onSearch: () => unawaited(_searchPickup()),
                 onConfirm: _editBeyond && quote == null
                     ? null

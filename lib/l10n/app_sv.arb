@@ -1033,6 +1033,8 @@
   "refundWaitingTitle": "Återbetalning väntar",
   "refundWaitingBody": "{amount} är ditt. Välj vart det ska gå.",
   "refundToCard": "En kortåterbetalning går tillbaka till kortet; du behöver inte välja något.",
+  "cardHoldShown": "Vi reserverar {amount} på ditt kort. Du betalar bara slutpriset.",
+  "cardHoldChanged": "Beloppet som reserveras på ditt kort har ändrats. Kontrollera det och bekräfta igen.",
   "refundChoiceTitle": "Vart ska återbetalningen gå?",
   "refundChoiceSwishDetail": "Movera skickar det till ditt Swish-nummer.",
   "refundChoiceBank": "Bankkonto",

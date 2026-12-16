@@ -40,6 +40,21 @@ extension _SelectRideBookingHelpers on _SelectRideState {
     unawaited(_loadQuotes());
   }
 
+  /// Fable research M1 (409 `card_hold_changed`): says the amount held on
+  /// the card changed and prices Choose your ride again, as [_offerEnded].
+  void _cardHoldChanged() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        key: const ValueKey('booking-card-hold-changed'),
+        content: Text(context.l10n.cardHoldChanged),
+      ),
+    );
+    _selection.forgetQuoteAnswers();
+    // ignore: invalid_use_of_protected_member
+    setState(() {});
+    unawaited(_loadQuotes());
+  }
+
   String? _driverNote(String? extra) {
     final parts = <String>[
       if (extra != null && extra.trim().isNotEmpty) extra.trim(),
@@ -189,6 +204,8 @@ extension _SelectRideBookingHelpers on _SelectRideState {
         quoteId: quote?.id,
         // PICKUP-CIRCLE-300: its circle, around the pickup it was priced at.
         lockMeters: quote?.pickupLockMeters ?? 0,
+        // Fable research M1: the card hold of that quote (shown for card).
+        cardHold: quote?.cardHold,
       ),
       payment: paymentLine(),
       brandMark: _brandMark,
@@ -210,6 +227,7 @@ extension _SelectRideBookingHelpers on _SelectRideState {
         currency: fare.currency,
         quoteId: fare.quoteId,
         lockMeters: fare.lockMeters,
+        cardHold: fare.cardHold,
       ),
       initialBagLevel: _notes.bagLevel,
       home: home,

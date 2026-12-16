@@ -111,6 +111,8 @@ extension _SelectRideQuotes on _SelectRideState {
       currency: quote.currency,
       quoteId: quote.id,
       lockMeters: quote.pickupLockMeters,
+      // Fable research M1: the card hold of the pin's quote.
+      cardHold: quote.cardHold,
     );
   }
 
@@ -272,8 +274,9 @@ extension _SelectRideQuotes on _SelectRideState {
   Future<bool> _acceptNewPrice(
     double shown,
     double next,
-    _RideOption ride,
-  ) async {
+    _RideOption ride, {
+    Money? hold,
+  }) async {
     // rider-r4-33: the exact öre / cents ("81,50 €", "815 kr").
     String exact(double value) => formatMoney(_selection.moneyOf(value));
     return PriceUpdatedDialog.show(
@@ -281,6 +284,10 @@ extension _SelectRideQuotes on _SelectRideState {
       categoryName: rideNameFor(ride.name),
       price: exact(next),
       keyPrefix: 'select-ride',
+      // Fable research M1: the card hold of the new price, for a card.
+      holdNote: hold == null
+          ? null
+          : context.l10n.cardHoldShown(formatMoney(hold)),
     );
   }
 

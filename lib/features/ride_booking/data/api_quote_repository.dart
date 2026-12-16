@@ -10,6 +10,7 @@ import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/core/maps/quoted_route.dart';
 import 'package:movera_rider/features/destination_search/data/place_road_ratio_store.dart';
+import 'package:movera_rider/features/payments/domain/card_hold.dart';
 import 'package:movera_rider/features/promotions/domain/applied_discount.dart';
 import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
@@ -294,6 +295,8 @@ class ApiQuoteRepository implements QuoteRepository {
           pickupEtaSeconds: found.pickupEtaSeconds,
           availability: found.availability,
           pickupLockMeters: found.pickupLockMeters,
+          // Fable research M1: the card hold travels too.
+          cardHold: found.cardHold,
           serverHeld: true,
         );
       }
@@ -489,6 +492,9 @@ class ApiQuoteRepository implements QuoteRepository {
           debt,
         _ => null,
       },
+      // Fable research M1 (contract.json#cardPayments.holdShown): the
+      // card hold, in the quote's currency; absent when card is off.
+      cardHold: CardHold.fromWire(map['cardHold'], currency: total.currency),
       serverHeld: true,
       pickupAt: WireTime.tryParse(map['pickupAt']),
       samePointWarning: samePointWarning,

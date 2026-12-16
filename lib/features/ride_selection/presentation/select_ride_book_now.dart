@@ -125,6 +125,10 @@ extension _SelectRideBookNow on _SelectRideState {
     // rider SAW (Set pickup's, then the one a yes was given to); it is sent
     // as agreedQuoteId, never simply the quote being booked.
     var seenQuoteId = spot.fareQuoteId;
+    // Fable research M1 (contract.json#cardPayments.holdShown): the card
+    // hold the rider saw above Confirm (then in the popup she said yes
+    // to); sent as cardHoldShown, so the server never holds more.
+    var holdShown = spot.cardHoldShown;
     // v0.18.174 (owner 2026-11-28): only a RISE is asked; a drop or the
     // same price books silently at the fresh (lower) price.
     while (bookable != null &&
@@ -134,7 +138,13 @@ extension _SelectRideBookNow on _SelectRideState {
           _selection.moneyOf(shown),
           Money(bookable.quote.payMinor, bookable.quote.currency),
         )) {
-      if (!await _acceptNewPrice(shown, _quotePay(bookable.quote), selected)) {
+      final newHold = CardHold.shownFor(payment.brand, bookable.quote.cardHold);
+      if (!await _acceptNewPrice(
+        shown,
+        _quotePay(bookable.quote),
+        selected,
+        hold: newHold,
+      )) {
         if (!mounted) return;
         // ignore: invalid_use_of_protected_member
         setState(() {});
@@ -146,6 +156,7 @@ extension _SelectRideBookNow on _SelectRideState {
       if (!mounted) return;
       priceAccepted = true;
       seenQuoteId = bookable.quote.id;
+      holdShown = newHold;
       // rider-u190: the dialog has no time limit. A quote that ran out
       // while it was open is priced again; a new price is asked again.
       shown = _quotePay(bookable.quote);
@@ -200,6 +211,7 @@ extension _SelectRideBookNow on _SelectRideState {
           walletAmountMinor: walletSplit.walletMinor,
           agreedQuoteId: seenQuoteId ?? quote.id,
           priceAccepted: priceAccepted,
+          cardHoldShown: holdShown,
         );
         if (rideId.trim().isEmpty) {
           throw StateError('Booking response did not contain a ride id.');
@@ -259,6 +271,13 @@ extension _SelectRideBookNow on _SelectRideState {
         // ride is priced again, so the next booking is at a price shown.
         if (isDiscountNotAvailable(error)) {
           _offerEnded();
+          return;
+        }
+        // Fable research M1: the real card hold is above the one shown.
+        // Nothing was booked or held; the rider is told (the contract's
+        // words) and gets a fresh price, as for an ended offer.
+        if (isCardHoldChanged(error)) {
+          _cardHoldChanged();
           return;
         }
         // v0.18.10 (owner G8 item 2): a payment method the server does

@@ -13,6 +13,7 @@ import 'package:movera_rider/core/location/geocoding_repository.dart';
 import 'package:movera_rider/core/maps/geo_distance.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/fare/domain/fare_rules.dart';
+import 'package:movera_rider/features/payments/domain/card_hold.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
@@ -38,7 +39,13 @@ class RouteChangeQuote {
     this.expectedVersion,
     this.currency = Money.defaultCurrency,
     this.leavesFixedPrice = false,
+    this.cardHold,
   });
+
+  /// Fable research M1 (contract.json#cardPayments.holdShown):
+  /// `RouteQuote.cardHold.amount`, the EXTRA amount this change would hold
+  /// on the ride's card; null when none is needed (or not a card ride).
+  final Money? cardHold;
 
   /// v0.18.9 `RouteQuote.leavesFixedPrice`: the new route ends the trip's
   /// fixed price (`fixedPriceTrips: switch_to_normal`); said before confirm.
@@ -417,6 +424,10 @@ class RouteChangeController {
       expectedVersion: version,
       currency: ride.currency,
       leavesFixedPrice: response['leavesFixedPrice'] == true,
+      cardHold: CardHold.fromWire(
+        response['cardHold'],
+        currency: ride.currency,
+      ),
     );
   }
 

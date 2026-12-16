@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
+import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching_map_marks.dart';
+import 'package:movera_rider/features/payments/presentation/card_hold_notice.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/tokens.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
@@ -20,7 +22,13 @@ class PickupEditCard extends StatelessWidget {
     this.newPrice,
     this.currency = 'SEK',
     this.busy = false,
+    this.cardHold,
   });
+
+  /// Fable research M1 (contract.json#cardPayments.holdShown): the EXTRA
+  /// card hold of this move (`RouteQuote.cardHold`), shown above Confirm;
+  /// the caller passes none for a cash ride.
+  final Money? cardHold;
 
   final String address;
   final VoidCallback onSearch;
@@ -158,6 +166,15 @@ class PickupEditCard extends StatelessWidget {
                     ),
                   ],
                   const SizedBox(height: 10),
+                  if (cardHold case final hold?)
+                    CardHoldNotice(
+                      hold: hold,
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12.5,
+                        color: MoveraTokens.muted,
+                      ),
+                    ),
                   SizedBox(
                     width: double.infinity,
                     height: 52,

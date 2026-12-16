@@ -128,6 +128,7 @@ class _Booking extends BookingController {
     int walletAmountMinor = 0,
     String? agreedQuoteId,
     bool priceAccepted = false,
+    Money? cardHoldShown,
   }) async {
     askedQuoteIds.add(quoteId);
     askedTotals.add(quoteTotalMinor);

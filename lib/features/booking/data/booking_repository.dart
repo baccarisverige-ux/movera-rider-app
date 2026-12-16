@@ -36,6 +36,8 @@ class BookingRepository {
     // rider saw, and whether they accepted a higher price in the popup.
     String? agreedQuoteId,
     bool priceAccepted = false,
+    // Fable research M1: the card hold the rider saw above Confirm.
+    Money? cardHoldShown,
   }) {
     return _coordinator.submitFinding(
       pickupAddress: pickupAddress,
@@ -60,6 +62,7 @@ class BookingRepository {
       walletAmountMinor: walletAmountMinor,
       agreedQuoteId: agreedQuoteId,
       priceAccepted: priceAccepted,
+      cardHoldShown: cardHoldShown,
     );
   }
 

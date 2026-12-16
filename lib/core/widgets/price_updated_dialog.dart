@@ -59,7 +59,13 @@ class PriceUpdatedDialog extends StatelessWidget {
     required this.categoryName,
     required this.price,
     required this.keyPrefix,
+    this.holdNote,
   });
+
+  /// Fable research M1 (contract.json#cardPayments.holdShown): the card
+  /// hold line of the new price ("We reserve … on your card. …"), shown
+  /// directly above the button when the rider pays by card; null: none.
+  final String? holdNote;
 
   /// The selected ride's name as the rider reads it (`rideNameFor`).
   final String categoryName;
@@ -82,6 +88,7 @@ class PriceUpdatedDialog extends StatelessWidget {
     required String categoryName,
     required String price,
     required String keyPrefix,
+    String? holdNote,
   }) async {
     final accepted = await showDialog<bool>(
       context: context,
@@ -90,6 +97,7 @@ class PriceUpdatedDialog extends StatelessWidget {
         categoryName: categoryName,
         price: price,
         keyPrefix: keyPrefix,
+        holdNote: holdNote,
       ),
     );
     return accepted == true;
@@ -154,6 +162,14 @@ class PriceUpdatedDialog extends StatelessWidget {
                     style: text(14.5, FontWeight.w400, grey),
                   ),
                   const SizedBox(height: 24),
+                  if (holdNote case final note?) ...[
+                    Text(
+                      note,
+                      key: const ValueKey('card-hold-shown'),
+                      style: text(13.5, FontWeight.w400, grey),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                   SizedBox(
                     width: double.infinity,
                     height: 52,

@@ -187,18 +187,22 @@ void main() {
     // area; en 2793 -> 2795 with its @ note, fr and sv 2053 -> 2054).
     // (Merged with the airport release, main ed9f685: en 2827 -> 2829,
     // fr and sv 2070 -> 2071.)
+    // Fable research M1 (contract 0.18.225 cardPayments.holdShownTexts and
+    // errorTexts.card_hold_changed): + cardHoldShown, cardHoldChanged
+    // (payments area; en 2829 -> 2833 with their @ notes, fr and sv
+    // 2071 -> 2073).
     const before = {
       'en': (
-        'cd39b096cff07edde17f2c243a5158bea2d7eeebd5035e083cba2de5cb0d1092',
-        2829,
+        'a3b03e399acd326e52f82b7aaedb3ac1c4f20f0bc12a5745d4ff9267bb7c03a1',
+        2833,
       ),
       'fr': (
-        '680716f941942c25d55c09d468be3116a42fc63de154e2dde820af680fccece4',
-        2071,
+        'ae901072ee6bb83bd9d8fa6eead6018437291a7bf1659ba5a49bb6c659f4ea4e',
+        2073,
       ),
       'sv': (
-        '44a5a3075ae7945e0053eb0d3a049cdafb6652abcfd1f6312ac9965562b73698',
-        2071,
+        '72adcfa5bd937839f1a395ff9073aa6a121d6379a103c513d090c5b48f72a04f',
+        2073,
       ),
     };
     for (final lang in _langs) {

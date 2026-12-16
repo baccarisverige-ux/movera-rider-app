@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/active_ride/application/route_change_controller.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
+import 'package:movera_rider/features/payments/presentation/card_hold_notice.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -94,6 +95,21 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
   String get paymentMethod => widget.paymentMethod;
   bool get _cash => isCashPayment(widget.paymentMethodId ?? paymentMethod);
   double get _diff => quote.differenceKr;
+
+  /// Fable research M1 (contract.json#cardPayments.holdShown): the EXTRA
+  /// hold this change places on the ride's card (`RouteQuote.cardHold`),
+  /// directly above Confirm; never on a cash ride, never without one.
+  List<Widget> _holdLine() {
+    final hold = quote.cardHold;
+    if (hold == null || _cash) return const [];
+    return [
+      CardHoldNotice(
+        hold: hold,
+        padding: const EdgeInsets.only(bottom: 10),
+        style: GoogleFonts.poppins(fontSize: 12.5, color: _muted),
+      ),
+    ];
+  }
 
   /// [value] whole units of the trip's currency, as the fare is shown.
   String _kr(double value) => formatMajor(value, quote.currency);
@@ -253,6 +269,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
           ),
         ],
         const SizedBox(height: 18),
+        ..._holdLine(),
         _primary(
           key: const ValueKey('route-change-confirm'),
           label: priceChanged
@@ -337,6 +354,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
       ],
       actions: [
         const SizedBox(height: 18),
+        ..._holdLine(),
         _primary(
           key: const ValueKey('route-change-pay'),
           label: more
