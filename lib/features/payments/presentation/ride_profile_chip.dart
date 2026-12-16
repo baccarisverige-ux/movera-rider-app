@@ -15,10 +15,19 @@ import 'package:movera_rider/l10n/l10n.dart';
 /// (`flags.businessProfile`). [reload] makes it read the profile again,
 /// e.g. after the rider comes back from the payment page.
 class RideProfileChip extends StatefulWidget {
-  const RideProfileChip({super.key, this.onTap, this.reload});
+  const RideProfileChip({
+    super.key,
+    this.onTap,
+    this.reload,
+    this.compact = false,
+  });
 
   final VoidCallback? onTap;
   final Listenable? reload;
+
+  /// A narrow phone: the icon and the arrow only (the colour and the icon
+  /// still show the profile; a screen reader says its name).
+  final bool compact;
 
   /// Business light blue (owner 2026-12-15).
   static const Color businessFill = Color(0xFFEAF2FF);
@@ -118,20 +127,22 @@ class _RideProfileChipState extends State<RideProfileChip> {
                     size: 17,
                     color: ink,
                   ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.roboto(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                        color: ink,
-                        height: 1.2,
+                  if (!widget.compact) ...[
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.roboto(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                          color: ink,
+                          height: 1.2,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                   const SizedBox(width: 2),
                   Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: ink),
                 ],

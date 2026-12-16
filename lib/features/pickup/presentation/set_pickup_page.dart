@@ -1249,10 +1249,12 @@ class _SetPickupPageState extends State<SetPickupPage>
               key: const ValueKey('set-pickup-sheet'),
               width: double.infinity,
               constraints: BoxConstraints(maxHeight: media.size.height * 0.72),
+              // D-6 (picture Bs): in Option A the hairlines run to the
+              // sheet's right edge, so the right inset is on each row.
               padding: EdgeInsets.fromLTRB(
                 20,
                 10,
-                20,
+                SetPickupPage.optionA ? 0 : 20,
                 16 + media.padding.bottom,
               ),
               decoration: const BoxDecoration(
@@ -1280,22 +1282,24 @@ class _SetPickupPageState extends State<SetPickupPage>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Center(
-                            child: GestureDetector(
-                              key: const ValueKey('set-pickup-handle'),
-                              onTap: () => _settleSheet(_sheet.value < 0.5),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 6,
-                                  horizontal: 24,
-                                ),
-                                color: Colors.transparent,
+                          _handleInsetA(
+                            Center(
+                              child: GestureDetector(
+                                key: const ValueKey('set-pickup-handle'),
+                                onTap: () => _settleSheet(_sheet.value < 0.5),
                                 child: Container(
-                                  width: 40,
-                                  height: 4,
-                                  decoration: BoxDecoration(
-                                    color: _line,
-                                    borderRadius: BorderRadius.circular(8),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 6,
+                                    horizontal: 24,
+                                  ),
+                                  color: Colors.transparent,
+                                  child: Container(
+                                    width: 40,
+                                    height: 4,
+                                    decoration: BoxDecoration(
+                                      color: _line,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -1333,11 +1337,20 @@ class _SetPickupPageState extends State<SetPickupPage>
                     ),
                   ),
                   const SizedBox(height: 14),
-                  if (SetPickupPage.optionA) ...[
-                    _priceNoticeA(),
-                    ..._cardHoldLine(),
-                    _confirmButtonA(),
-                  ] else ...[
+                  if (SetPickupPage.optionA)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _priceNoticeA(),
+                          ..._cardHoldLine(),
+                          _confirmButtonA(),
+                        ],
+                      ),
+                    )
+                  else ...[
                     ..._cardHoldLine(),
                     _confirmButton(),
                   ],

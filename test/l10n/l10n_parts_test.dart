@@ -191,18 +191,20 @@ void main() {
     // errorTexts.card_hold_changed): + cardHoldShown, cardHoldChanged
     // (payments area; en 2829 -> 2833 with their @ notes, fr and sv
     // 2071 -> 2073).
+    // Payment screens D-6 (picture Bs): + payInCarCashOrCard (payments
+    // area; en 2833 -> 2835 with its @ note, fr and sv 2073 -> 2074).
     const before = {
       'en': (
-        'a3b03e399acd326e52f82b7aaedb3ac1c4f20f0bc12a5745d4ff9267bb7c03a1',
-        2833,
+        '9e0bef377dfde8746f26e0d25410fa2f0feb3ae650d944fad20ddccf6284568e',
+        2835,
       ),
       'fr': (
-        'ae901072ee6bb83bd9d8fa6eead6018437291a7bf1659ba5a49bb6c659f4ea4e',
-        2073,
+        'b4468abc839ac9f92ecf3941bb30253f28bc425161c6556f5500078bf6778d50',
+        2074,
       ),
       'sv': (
-        '72adcfa5bd937839f1a395ff9073aa6a121d6379a103c513d090c5b48f72a04f',
-        2073,
+        '7b713523c3bb0e483a16e0013d0b90ee5646015e5e22cb64efc116799bef219e',
+        2074,
       ),
     };
     for (final lang in _langs) {

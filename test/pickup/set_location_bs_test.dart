@@ -12,6 +12,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -19,6 +20,8 @@ import 'package:movera_rider/core/location/app_geocoding.dart';
 import 'package:movera_rider/features/airport/application/airport_repository.dart';
 import 'package:movera_rider/features/payments/presentation/pay_in_car_icon.dart';
 import 'package:movera_rider/features/payments/presentation/ride_profile_chip.dart';
+import 'package:movera_rider/features/pickup/application/pickup_spots_controller.dart';
+import 'package:movera_rider/features/pickup/domain/pickup_spot.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
@@ -59,6 +62,39 @@ class _MapStandIn extends CustomPainter {
 
 final _noAirports = AirportRepository(get: (_) async => {'items': []});
 
+/// The address's pickup spots as the live app names them (the approximate
+/// entrances and Parking), so the chips can be compared with picture Bs.
+class _ThreeSpots extends PickupSpotsController {
+  @override
+  Future<List<PickupSpot>> forAddress({
+    required LatLng at,
+    required String address,
+    LatLng? home,
+  }) async {
+    final l10n = L10n.current;
+    PickupSpot spot(String id, String title, double northM) => PickupSpot(
+      id: id,
+      title: title,
+      subtitle: '',
+      kind: PickupSpotKind.entrance,
+      position: LatLng(at.latitude + northM / 111320, at.longitude),
+    );
+    return [
+      spot(
+        'entrance-main',
+        l10n.pickupSpotApproximate(l10n.pickupSpotMainEntrance),
+        25,
+      ),
+      spot(
+        'entrance-side',
+        l10n.pickupSpotApproximate(l10n.pickupSpotSideEntrance),
+        -25,
+      ),
+      spot('parking', l10n.pickupSpotParking, 40),
+    ];
+  }
+}
+
 /// The saved profile the chip reads (Business when true).
 bool _business = false;
 
@@ -77,6 +113,7 @@ Future<void> _pump(
   bool open = true,
   Future<SetPickupPayment?> Function()? onChangePayment,
   bool settleImages = false,
+  bool spots = false,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -118,6 +155,7 @@ Future<void> _pump(
         showChangeCategory: true,
         geocoding: _SilentGeocoder(),
         airports: _noAirports,
+        spotsController: spots ? _ThreeSpots() : null,
       ),
     ),
   );
@@ -127,6 +165,17 @@ Future<void> _pump(
   if (open) {
     await tester.tap(find.byKey(const ValueKey('set-pickup-handle')));
     await _frames(tester, 40);
+  }
+  if (spots) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await _frames(tester, 10);
+    // The rider chose "Main entrance" (picture Bs).
+    await tester.tap(
+      find.byKey(const ValueKey('set-pickup-spot-entrance-main')),
+    );
+    await _frames(tester, 60);
   }
   if (settleImages) {
     await precacheShownImages(tester);
@@ -338,10 +387,102 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         expect(find.byType(RideProfileChip), findsOneWidget);
+        // A narrow phone: the chip is icon + arrow, the name stays whole.
+        expect(find.text('Business'), findsNothing);
+        final title = tester.renderObject<RenderParagraph>(
+          find.text(L10n.current.payCash),
+        );
+        expect(title.didExceedMaxLines, isFalse);
         await _close(tester);
       });
     }
   }
+
+  // The chip shows its word from 360 pt wide (also at text x1.3); below,
+  // icon + arrow only so the method's name is never cut.
+  for (final (width, scale, word) in [
+    (359.0, 1.0, false),
+    (360.0, 1.0, true),
+    (360.0, 1.3, true),
+    (402.0, 1.3, true),
+  ]) {
+    testWidgets(
+      '$width pt, text x$scale: chip word ${word ? 'shown' : 'hidden'}, '
+      'method name whole',
+      (tester) async {
+        _business = true;
+        await _pump(tester, size: Size(width, 760), textScale: scale);
+        expect(tester.takeException(), isNull);
+        expect(find.text('Business'), word ? findsOneWidget : findsNothing);
+        final title = tester.renderObject<RenderParagraph>(
+          find.text(L10n.current.payCash),
+        );
+        expect(title.didExceedMaxLines, isFalse);
+        await _close(tester);
+      },
+    );
+  }
+
+  // Picture Bs with its entrance chips: Main entrance chosen (outlined),
+  // the others grey, "On map" last; sheet up.
+  for (final (name, platform, size) in [
+    ('iphone', TargetPlatform.iOS, const Size(402, 874)),
+    ('android', TargetPlatform.android, const Size(412, 915)),
+  ]) {
+    testWidgets('golden: Set location Bs with entrance chips, $name', (
+      tester,
+    ) async {
+      debugDisableShadows = false;
+      await _pump(
+        tester,
+        size: size,
+        platform: platform,
+        spots: true,
+        settleImages: true,
+      );
+      expect(tester.takeException(), isNull);
+      final chosen = tester.widget<Material>(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('set-pickup-spot-entrance-main')),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(chosen.color, Colors.white);
+      expect(
+        (chosen.shape! as RoundedRectangleBorder).side.color,
+        const Color(0xFF111111),
+      );
+      await expectLater(
+        find.byType(SetPickupPage),
+        matchesGoldenFile('goldens/set_location_bs_${name}_spots_up.png'),
+      );
+      await _close(tester);
+      debugDisableShadows = true;
+    });
+  }
+
+  testWidgets('golden: 320 pt wide, text x1.3, en, Business chip, sheet up', (
+    tester,
+  ) async {
+    debugDisableShadows = false;
+    _business = true;
+    await _pump(
+      tester,
+      size: const Size(320, 640),
+      textScale: 1.3,
+      spots: true,
+      settleImages: true,
+    );
+    expect(tester.takeException(), isNull);
+    await expectLater(
+      find.byType(SetPickupPage),
+      matchesGoldenFile('goldens/set_location_bs_320_x1.3_en_up.png'),
+    );
+    await _close(tester);
+    debugDisableShadows = true;
+  });
 
   // Screenshots beside picture Bs (iPhone 402 x 874, Android 412 x 915).
   for (final (name, platform, size) in [

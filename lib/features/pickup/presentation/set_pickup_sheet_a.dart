@@ -47,16 +47,26 @@ extension _SetPickupSheetA on _SetPickupPageState {
         height: 1.25,
       );
 
+  /// D-6 (picture Bs): the rows keep the sheet's 20 pt right inset; only
+  /// the hairlines run to the sheet's right edge.
   List<Widget> _sheetListA() => [
-    _rideRowA(),
+    _insetA(_rideRowA()),
     _hairlineA(),
-    _pickupRowA(),
-    _reveal(0.15, 0.75, _spotChipsA()),
+    _insetA(_pickupRowA()),
+    _reveal(0.15, 0.75, _insetA(_spotChipsA())),
     _reveal(0.25, 0.85, _hairlineA(indent: _aIconColumn + _aIconGap)),
-    _reveal(0.25, 0.85, _bagsRowA()),
+    _reveal(0.25, 0.85, _insetA(_bagsRowA())),
     _reveal(0.4, 1.0, _hairlineA(indent: _aIconColumn + _aIconGap)),
-    _reveal(0.4, 1.0, _payRowA()),
+    _reveal(0.4, 1.0, _insetA(_payRowA())),
   ];
+
+  /// The handle keeps its place in Option A (the sheet's right inset moved
+  /// onto the rows); the old sheet's tree stays as it was.
+  Widget _handleInsetA(Widget handle) =>
+      SetPickupPage.optionA ? _insetA(handle) : handle;
+
+  Widget _insetA(Widget row) =>
+      Padding(padding: const EdgeInsets.only(right: 20), child: row);
 
   Widget _hairlineA({double indent = 0}) => Container(
     height: 1,
@@ -455,7 +465,8 @@ extension _SetPickupSheetA on _SetPickupPageState {
               name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: _a(15.5, strong: true),
+              // D-6 (picture Bs): regular weight, as "Bags".
+              style: _a(15.5),
             ),
           ),
           if (canChange)
@@ -480,7 +491,7 @@ extension _SetPickupSheetA on _SetPickupPageState {
                       key: split.usesWallet
                           ? const ValueKey('set-pickup-wallet-part')
                           : null,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: _a(13, color: _aGrey),
                     ),
@@ -495,6 +506,8 @@ extension _SetPickupSheetA on _SetPickupPageState {
                 key: const ValueKey('set-pickup-profile-chip'),
                 onTap: canChange ? () => unawaited(change()) : null,
                 reload: reload,
+                // A narrow phone keeps the method's name whole.
+                compact: MediaQuery.sizeOf(context).width < 360,
               ),
             )
           : null,
