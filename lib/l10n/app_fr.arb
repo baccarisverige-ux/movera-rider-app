@@ -305,6 +305,7 @@
   "cardDebtDisputed": "Notre support examine ce montant. Vous n'avez pas besoin de le payer maintenant.",
   "cardDebtCardStopped": "Cette carte ne peut pas être utilisée pour ce paiement. Choisissez un autre moyen.",
   "cardDebtTooManyTries": "Trop de tentatives échouées. Réessayez demain ou contactez le support.",
+  "cardDebtPayNowNoCard": "Ajoutez une carte pour payer maintenant. Il est aussi prélevé avec votre prochaine course payée par carte.",
   "driveGameFilbyteHint": "Glisse à gauche/droite · évite les voitures · prends les pièces",
   "driveGameStart": "Démarrer",
   "driveGameWin": "Bien conduit !",

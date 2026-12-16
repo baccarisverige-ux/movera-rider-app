@@ -39,6 +39,28 @@ class _CardDebtRowsState extends State<CardDebtRows> {
   /// One payment at a time: every Pay now is disabled while one runs.
   String? _running;
 
+  /// Fable (P2 constraint): saved cards only through SavedCardsController;
+  /// read once here so a rider with none sees the plain line, not a button.
+  late final SavedCardsController _cards =
+      widget.savedCards ?? AppScope.instance.savedCards;
+
+  @override
+  void initState() {
+    super.initState();
+    _cards.addListener(_cardsChanged);
+    if (!_cards.isLoaded) _cards.load();
+  }
+
+  @override
+  void dispose() {
+    _cards.removeListener(_cardsChanged);
+    super.dispose();
+  }
+
+  void _cardsChanged() {
+    if (mounted) setState(() {});
+  }
+
   CardDebtPayer get _payer =>
       widget.payer ?? CardDebtPayer.forApi(AppScope.instance.api);
 
@@ -56,10 +78,9 @@ class _CardDebtRowsState extends State<CardDebtRows> {
     if (_running != null) return;
     // Double-tap safe: every Pay now is off from the first tap.
     setState(() => _running = debt.tripId);
-    final cards = widget.savedCards ?? AppScope.instance.savedCards;
-    if (!cards.isLoaded) await cards.load();
+    if (!_cards.isLoaded) await _cards.load();
     if (!mounted) return;
-    final card = await chooseCardForDebt(context, cards.usable());
+    final card = await chooseCardForDebt(context, _cards.usable());
     if (!mounted) return;
     if (card == null) {
       setState(() => _running = null);
@@ -81,6 +102,7 @@ class _CardDebtRowsState extends State<CardDebtRows> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final hasCard = _cards.usable().isNotEmpty;
     return Padding(
       key: const ValueKey('wallet-card-debts'),
       padding: const EdgeInsets.only(top: 8),
@@ -112,6 +134,17 @@ class _CardDebtRowsState extends State<CardDebtRows> {
                                 alpha: 0.72,
                               ),
                             ),
+                          // No saved card: a plain line, no button (Fable; debtWallet.texts.payNowNoCard).
+                          if (debt.payable && !hasCard)
+                            Text(
+                              l10n.cardDebtPayNowNoCard,
+                              key: ValueKey('card-debt-no-card-${debt.tripId}'),
+                              style: _style(
+                                11,
+                                weight: FontWeight.w400,
+                                alpha: 0.72,
+                              ),
+                            ),
                         ],
                       ),
                     ),
@@ -120,7 +153,7 @@ class _CardDebtRowsState extends State<CardDebtRows> {
                       formatMoney(debt.amount),
                       style: _style(13, weight: FontWeight.w600),
                     ),
-                    if (debt.payable) ...[
+                    if (debt.payable && hasCard) ...[
                       const SizedBox(width: 8),
                       TextButton(
                         key: ValueKey('card-debt-pay-${debt.tripId}'),

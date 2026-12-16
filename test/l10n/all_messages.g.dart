@@ -311,6 +311,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'cardDebtDisputed': l.cardDebtDisputed,
   'cardDebtCardStopped': l.cardDebtCardStopped,
   'cardDebtTooManyTries': l.cardDebtTooManyTries,
+  'cardDebtPayNowNoCard': l.cardDebtPayNowNoCard,
   'driveGameFilbyteHint': l.driveGameFilbyteHint,
   'driveGameStart': l.driveGameStart,
   'driveGameWin': l.driveGameWin,
@@ -3047,6 +3048,8 @@ class _Exhaustive implements AppLocalizations {
   String get cardDebtCardStopped => '';
   @override
   String get cardDebtTooManyTries => '';
+  @override
+  String get cardDebtPayNowNoCard => '';
   @override
   String get driveGameFilbyteHint => '';
   @override

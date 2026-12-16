@@ -968,6 +968,10 @@
   "@cardDebtTooManyTries": {
     "description": "P3 (contract 0.18.228 contract.json#debtWallet.errorTexts.card_debt_too_many_tries (429))"
   },
+  "cardDebtPayNowNoCard": "Add a card to pay this now. It is also taken with your next ride paid by card.",
+  "@cardDebtPayNowNoCard": {
+    "description": "P3 (contract 0.18.228 contract.json#debtWallet.texts.payNowNoCard): the Wallet card debt row with no saved card (no Pay now button)"
+  },
   "driveGameFilbyteHint": "Swipe left/right · avoid cars · take coins",
   "@driveGameFilbyteHint": {
     "description": "Hint bar at the bottom of game 1."

@@ -8,5 +8,6 @@
   "cardDebtNotOpen": "Beloppet är redan betalt.",
   "cardDebtDisputed": "Vår support tittar på det här beloppet. Du behöver inte betala det nu.",
   "cardDebtCardStopped": "Det här kortet kan inte användas för betalningen. Välj ett annat sätt.",
-  "cardDebtTooManyTries": "För många misslyckade försök. Försök igen i morgon eller kontakta supporten."
+  "cardDebtTooManyTries": "För många misslyckade försök. Försök igen i morgon eller kontakta supporten.",
+  "cardDebtPayNowNoCard": "Lägg till ett kort för att betala nu. Det dras också med din nästa resa som betalas med kort."
 }

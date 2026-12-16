@@ -193,19 +193,20 @@ void main() {
     // 2071 -> 2073).
     // P3 (contract 0.18.228 debtWallet.texts / errorTexts): + 10 cardDebt*
     // texts (new card_debt area; en 2833 -> 2853 with their @ notes, fr and
-    // sv 2073 -> 2083).
+    // sv 2073 -> 2083); + cardDebtPayNowNoCard (texts.payNowNoCard; en 2853
+    // -> 2855, fr and sv 2083 -> 2084).
     const before = {
       'en': (
-        'e0301abbb3de3f1503eba426bd07bf4def4c2107549f533e3219f8e528c27cbe',
-        2853,
+        '4544ec79cf90644fa28c0cf31b257ba9974b08167333cda000da0b12ab77b56a',
+        2855,
       ),
       'fr': (
-        '95e1789c1a0a01b21150dbc10df3dbfe7d65d66412b3dbc55f9d7fc27d20b6e1',
-        2083,
+        'b382d765397bc330e5b2ae76d5a4e014e920704eeba71b902bb5006b7de462b4',
+        2084,
       ),
       'sv': (
-        'cb7d7bf1c0d97286c4d525ba930bf3e98c2655ac133e4562386c3d8496f4d0f2',
-        2083,
+        '31f3736afc2d0bf520aa400746e3b90c1348f0ff5389056ad4fa0095385e310c',
+        2084,
       ),
     };
     for (final lang in _langs) {
