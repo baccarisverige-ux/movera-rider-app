@@ -22,6 +22,11 @@ class ReceiptsSection extends StatefulWidget {
   /// The orange of "Add work e-mail to get receipts" (picture 9d).
   static const Color hint = Color(0xFFB54708);
 
+  /// How a verified rider changes the address (9g; owner decision pending,
+  /// option (a)): a tap on the verified row opens the address field under
+  /// the kept verified row. The only place this behaviour is switched.
+  static const bool verifiedRowOpensChange = true;
+
   @override
   State<ReceiptsSection> createState() => _ReceiptsSectionState();
 }
@@ -213,7 +218,9 @@ class _ReceiptsSectionState extends State<ReceiptsSection> {
     required bool tappable,
   }) => _rowShell(
     key: ValueKey(tappable ? 'receipts-verified' : 'receipts-verified-kept'),
-    onTap: tappable ? _c.beginChange : null,
+    onTap: tappable && ReceiptsSection.verifiedRowOpensChange
+        ? _c.beginChange
+        : null,
     leading: const Icon(Icons.mail_outline_rounded, size: 24, color: _ink),
     title: Text(
       email,

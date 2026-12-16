@@ -372,12 +372,20 @@ void main() {
     ('iphone', TargetPlatform.iOS),
     ('android', TargetPlatform.android),
   ]) {
-    for (final state in ['9d_add', '9e_email', '9f_code', '9g_verified']) {
+    for (final state in [
+      '9d_add',
+      '9e_email',
+      '9f_code',
+      '9g_verified',
+      // 9g option (a), owner decision pending: verified row tapped → the
+      // field for a new address opens under the kept verified row.
+      '9g_change_open',
+    ]) {
       testWidgets('golden: receipts $state, $name', (tester) async {
         final server = _Server(
           state == '9f_code'
               ? _pendingAt(const Duration(seconds: 42))
-              : state == '9g_verified'
+              : state.startsWith('9g_')
               ? WorkEmailState(
                   verified: VerifiedWorkEmail(email: _address, verifiedAt: _t0),
                 )
@@ -390,6 +398,20 @@ void main() {
           await tester.enterText(
             find.byKey(const ValueKey('receipts-address')),
             _address,
+          );
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pump();
+        }
+        if (state == '9g_change_open') {
+          await tester.tap(find.byKey(const ValueKey('receipts-verified')));
+          await tester.pump();
+          expect(
+            find.byKey(const ValueKey('receipts-verified-kept')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const ValueKey('receipts-address')),
+            findsOneWidget,
           );
           FocusManager.instance.primaryFocus?.unfocus();
           await tester.pump();
