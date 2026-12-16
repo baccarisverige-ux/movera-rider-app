@@ -284,6 +284,8 @@ class ApiQuoteRepository implements QuoteRepository {
           outstandingFeeMinor: found.outstandingFeeMinor,
           // J10 (v0.18.84): the debt line under the price, never in it.
           walletDebt: found.walletDebt,
+          // P3 (v0.18.228 Quote.cardDebt): travels too.
+          cardDebt: found.cardDebt,
           // v0.18.163 (contract.json#liveTraffic.rider): the trip time.
           tripSeconds: found.tripSeconds,
           // Plan your ride step 5a: the road distance travels too.
@@ -488,6 +490,13 @@ class ApiQuoteRepository implements QuoteRepository {
       walletDebt: switch (Money.fromWire(map['walletDebt'])) {
         // J10 (v0.18.84 `debtModel.quoteInfo`): in the quote's currency
         // and above 0, as the server sends it; anything else shows none.
+        final debt? when debt.currency == total.currency && debt.isPositive =>
+          debt,
+        _ => null,
+      },
+      // P3 (v0.18.228 `Quote.cardDebt`, debtWallet.nextRide): in the
+      // quote's currency and above 0; anything else shows none.
+      cardDebt: switch (Money.fromWire(map['cardDebt'])) {
         final debt? when debt.currency == total.currency && debt.isPositive =>
           debt,
         _ => null,
