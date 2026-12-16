@@ -48,13 +48,22 @@ abstract interface class WalletHistorySource {
 /// contract.json#walletCredit.riderText.historyLabel "Credit from Movera";
 /// fee and debt_paid are contract.json#debtModel.texts walletFee and
 /// walletDebtPaid.
-String walletEntryLabel(String kind, AppLocalizations l10n) => switch (kind) {
-  'adjustment' => l10n.walletEntryCreditFromMovera,
-  'refund' => l10n.walletEntryRefund,
-  'charge' => l10n.walletEntryTripPayment,
-  'topup' => l10n.walletEntryTopUp,
-  'payout' => l10n.walletEntryPayout,
-  'fee' => l10n.walletEntryFee,
-  'debt_paid' => l10n.walletEntryDebtPaid,
-  _ => l10n.walletEntryOther,
-};
+///
+/// P3 (v0.18.228 debtWallet.texts.entryCardDebtPaid): card_debt_paid is
+/// Movera credit paying a card debt, "Paid with Movera credit: ride on
+/// {date}" with [at] (the entry's date: the history does not carry the
+/// ride's); without [at] the general label.
+String walletEntryLabel(String kind, AppLocalizations l10n, {DateTime? at}) =>
+    switch (kind) {
+      'card_debt_paid' when at != null => l10n.cardDebtEntryPaid(
+        L10n.formatDate(at.toLocal(), 'yMMMd'),
+      ),
+      'adjustment' => l10n.walletEntryCreditFromMovera,
+      'refund' => l10n.walletEntryRefund,
+      'charge' => l10n.walletEntryTripPayment,
+      'topup' => l10n.walletEntryTopUp,
+      'payout' => l10n.walletEntryPayout,
+      'fee' => l10n.walletEntryFee,
+      'debt_paid' => l10n.walletEntryDebtPaid,
+      _ => l10n.walletEntryOther,
+    };

@@ -26,36 +26,39 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///
 /// Update the no-debt goldens ONLY from main's code:
 ///   flutter test --update-goldens test/card_debt_228/wallet_tab_card_debt_test.dart
-Map<String, dynamic> _debt(String trip, int minor, String status, String at) => {
-  'tripId': trip,
-  'amount': {'amountMinor': minor, 'currency': 'SEK'},
-  'status': status,
-  'createdAt': at,
-  'nextRetryAt': null,
-};
+Map<String, dynamic> _debt(String trip, int minor, String status, String at) =>
+    {
+      'tripId': trip,
+      'amount': {'amountMinor': minor, 'currency': 'SEK'},
+      'status': status,
+      'createdAt': at,
+      'nextRetryAt': null,
+    };
 
-WalletController _wallet({required int shown, Map<String, dynamic>? cardDebt}) =>
-    WalletController(
-      balances: ApiWalletRepository(
-        api: ApiClient(
-          env: const AppEnv(
-            flavor: AppFlavor.staging,
-            apiBaseUrl: 'https://x.invalid',
-          ),
-          client: MockClient(
-            (_) async => http.Response(
-              jsonEncode({
-                'ownerId': 'rdr_1',
-                'balance': {'amountMinor': shown, 'currency': 'SEK'},
-                'updatedAt': '2026-12-16T10:00:00Z',
-                'cardDebt': ?cardDebt,
-              }),
-              200,
-            ),
-          ),
+WalletController _wallet({
+  required int shown,
+  Map<String, dynamic>? cardDebt,
+}) => WalletController(
+  balances: ApiWalletRepository(
+    api: ApiClient(
+      env: const AppEnv(
+        flavor: AppFlavor.staging,
+        apiBaseUrl: 'https://x.invalid',
+      ),
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'ownerId': 'rdr_1',
+            'balance': {'amountMinor': shown, 'currency': 'SEK'},
+            'updatedAt': '2026-12-16T10:00:00Z',
+            'cardDebt': ?cardDebt,
+          }),
+          200,
         ),
       ),
-    );
+    ),
+  ),
+);
 
 class _NoHistory implements WalletHistorySource {
   @override
@@ -98,40 +101,60 @@ void main() {
       );
     });
 
-    testWidgets('a fee debt only (older model): "You owe" as on main, no rows', (tester) async {
-      await _pump(tester, _wallet(shown: -3500));
-      expect(find.text('You owe ${formatMoney(const Money(3500, 'SEK'))}'), findsOneWidget);
-      expect(find.byKey(const ValueKey('wallet-card-debts')), findsNothing);
-      await expectLater(
-        find.byType(WalletHome),
-        matchesGoldenFile('goldens/wallet_tab_no_debt_fee.png'),
-      );
-    });
+    testWidgets(
+      'a fee debt only (older model): "You owe" as on main, no rows',
+      (tester) async {
+        await _pump(tester, _wallet(shown: -3500));
+        expect(
+          find.text('You owe ${formatMoney(const Money(3500, 'SEK'))}'),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('wallet-card-debts')), findsNothing);
+        await expectLater(
+          find.byType(WalletHome),
+          matchesGoldenFile('goldens/wallet_tab_no_debt_fee.png'),
+        );
+      },
+    );
   });
 
-  testWidgets('card debts: "You owe" the shown balance, one row per debt, Pay now only on a payable one', (tester) async {
-    await _pump(
-      tester,
-      _wallet(
-        shown: -25000,
-        cardDebt: {
-          'total': {'amountMinor': 25000, 'currency': 'SEK'},
-          'debts': [
-            _debt('trp_a', 18000, 'next_payment', '2026-12-10T08:00:00Z'),
-            _debt('trp_b', 7000, 'open', '2026-12-12T08:00:00Z'),
-            _debt('trp_c', 3000, 'disputed', '2026-12-13T08:00:00Z'),
-          ],
-        },
-      ),
-    );
-    expect(find.text('You owe ${formatMoney(const Money(25000, 'SEK'))}'), findsOneWidget);
-    expect(find.byKey(const ValueKey('wallet-card-debts')), findsOneWidget);
-    final date = L10n.formatDate(DateTime.utc(2026, 12, 10, 8).toLocal(), 'yMMMd');
-    expect(find.text('Ride on $date'), findsOneWidget);
-    expect(find.text(formatMoney(const Money(18000, 'SEK'))), findsOneWidget);
-    expect(find.text('Pay now'), findsNWidgets(2));
-    expect(find.byKey(const ValueKey('card-debt-pay-trp_c')), findsNothing);
-    expect(find.text('Our support team is looking at this amount. You do not need to pay it now.'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'card debts: "You owe" the shown balance, one row per debt, Pay now only on a payable one',
+    (tester) async {
+      await _pump(
+        tester,
+        _wallet(
+          shown: -25000,
+          cardDebt: {
+            'total': {'amountMinor': 25000, 'currency': 'SEK'},
+            'debts': [
+              _debt('trp_a', 18000, 'next_payment', '2026-12-10T08:00:00Z'),
+              _debt('trp_b', 7000, 'open', '2026-12-12T08:00:00Z'),
+              _debt('trp_c', 3000, 'disputed', '2026-12-13T08:00:00Z'),
+            ],
+          },
+        ),
+      );
+      expect(
+        find.text('You owe ${formatMoney(const Money(25000, 'SEK'))}'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('wallet-card-debts')), findsOneWidget);
+      final date = L10n.formatDate(
+        DateTime.utc(2026, 12, 10, 8).toLocal(),
+        'yMMMd',
+      );
+      expect(find.text('Ride on $date'), findsOneWidget);
+      expect(find.text(formatMoney(const Money(18000, 'SEK'))), findsOneWidget);
+      expect(find.text('Pay now'), findsNWidgets(2));
+      expect(find.byKey(const ValueKey('card-debt-pay-trp_c')), findsNothing);
+      expect(
+        find.text(
+          'Our support team is looking at this amount. You do not need to pay it now.',
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

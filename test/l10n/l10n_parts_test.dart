@@ -191,18 +191,21 @@ void main() {
     // errorTexts.card_hold_changed): + cardHoldShown, cardHoldChanged
     // (payments area; en 2829 -> 2833 with their @ notes, fr and sv
     // 2071 -> 2073).
+    // P3 (contract 0.18.228 debtWallet.texts / errorTexts): + 10 cardDebt*
+    // texts (new card_debt area; en 2833 -> 2853 with their @ notes, fr and
+    // sv 2073 -> 2083).
     const before = {
       'en': (
-        'a3b03e399acd326e52f82b7aaedb3ac1c4f20f0bc12a5745d4ff9267bb7c03a1',
-        2833,
+        'e0301abbb3de3f1503eba426bd07bf4def4c2107549f533e3219f8e528c27cbe',
+        2853,
       ),
       'fr': (
-        'ae901072ee6bb83bd9d8fa6eead6018437291a7bf1659ba5a49bb6c659f4ea4e',
-        2073,
+        '95e1789c1a0a01b21150dbc10df3dbfe7d65d66412b3dbc55f9d7fc27d20b6e1',
+        2083,
       ),
       'sv': (
-        '72adcfa5bd937839f1a395ff9073aa6a121d6379a103c513d090c5b48f72a04f',
-        2073,
+        'cb7d7bf1c0d97286c4d525ba930bf3e98c2655ac133e4562386c3d8496f4d0f2',
+        2083,
       ),
     };
     for (final lang in _langs) {

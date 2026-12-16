@@ -146,3 +146,16 @@ class WalletShown {
   final Money balance;
   final WalletCardDebt? cardDebt;
 }
+
+/// Owner W4b (debtWallet.nextRide, Q15): the quote's card debt is taken only
+/// by a ride paid in the app by card (a saved card), Apple Pay or Google Pay;
+/// pay in car and the wallet alone never take it.
+Money? cardDebtForMethod(String? brand, Money? debt) {
+  if (debt == null || brand == null) return null;
+  final byCard =
+      brand == 'card' ||
+      brand.startsWith('card:') ||
+      brand == 'apple' ||
+      brand == 'google';
+  return byCard ? debt : null;
+}

@@ -1,0 +1,12 @@
+{
+  "cardDebtWalletRow": "Resa {date}",
+  "cardDebtPayNow": "Betala nu",
+  "cardDebtQuoteLine": "Obetalt från en tidigare resa: {amount}. Det dras tillsammans med den här resan.",
+  "cardDebtEntryPaid": "Betalt med Movera-saldo: resa {date}",
+  "cardDebtPaid": "Tack. {amount} för din resa {date} är betalt. Ditt kvitto finns under Aktivitet.",
+  "cardDebtNotFound": "Betalningen hittades inte.",
+  "cardDebtNotOpen": "Beloppet är redan betalt.",
+  "cardDebtDisputed": "Vår support tittar på det här beloppet. Du behöver inte betala det nu.",
+  "cardDebtCardStopped": "Det här kortet kan inte användas för betalningen. Välj ett annat sätt.",
+  "cardDebtTooManyTries": "För många misslyckade försök. Försök igen i morgon eller kontakta supporten."
+}

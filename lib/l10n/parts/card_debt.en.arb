@@ -1,0 +1,65 @@
+{
+  "cardDebtWalletRow": "Ride on {date}",
+  "@cardDebtWalletRow": {
+    "description": "P3 (contract 0.18.228 contract.json#debtWallet.texts.walletRow: one Wallet tab row per card debt under \"You owe X\")",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDebtPayNow": "Pay now",
+  "@cardDebtPayNow": {
+    "description": "P3 (contract 0.18.228 contract.json#debtWallet.texts.payNow: the Pay now button of a card debt row)"
+  },
+  "cardDebtQuoteLine": "Unpaid from an earlier ride: {amount}. It is charged together with this ride.",
+  "@cardDebtQuoteLine": {
+    "description": "P3 (contract 0.18.228 contract.json#debtWallet.texts.quoteLine: before confirm, when the ride is paid by card / Apple Pay / Google Pay and Quote.cardDebt is sent)",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDebtEntryPaid": "Paid with Movera credit: ride on {date}",
+  "@cardDebtEntryPaid": {
+    "description": "P3 (contract 0.18.228 contract.json#debtWallet.texts.entryCardDebtPaid: wallet history label of a card_debt_paid entry)",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDebtPaid": "Thank you. {amount} for your ride on {date} is paid. Your receipt is in your Activity.",
+  "@cardDebtPaid": {
+    "description": "P3 (contract 0.18.228 contract.json#debtWallet.texts.paid: shown after Pay now succeeded)",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDebtNotFound": "This payment was not found.",
+  "@cardDebtNotFound": {
+    "description": "P3 (contract 0.18.228 contract.json#debtWallet.errorTexts.card_debt_not_found (404))"
+  },
+  "cardDebtNotOpen": "This amount is already paid.",
+  "@cardDebtNotOpen": {
+    "description": "P3 (contract 0.18.228 contract.json#debtWallet.errorTexts.card_debt_not_open (409))"
+  },
+  "cardDebtDisputed": "Our support team is looking at this amount. You do not need to pay it now.",
+  "@cardDebtDisputed": {
+    "description": "P3 (contract 0.18.228 contract.json#debtWallet.errorTexts.card_debt_disputed (409; also the text of a disputed row))"
+  },
+  "cardDebtCardStopped": "This card cannot be used for this payment. Choose another method.",
+  "@cardDebtCardStopped": {
+    "description": "P3 (contract 0.18.228 contract.json#debtWallet.errorTexts.card_debt_card_stopped (409))"
+  },
+  "cardDebtTooManyTries": "Too many failed tries. Try again tomorrow or contact support.",
+  "@cardDebtTooManyTries": {
+    "description": "P3 (contract 0.18.228 contract.json#debtWallet.errorTexts.card_debt_too_many_tries (429))"
+  }
+}

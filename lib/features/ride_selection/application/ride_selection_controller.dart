@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 import 'package:movera_rider/features/profile/domain/rider_outstanding.dart';
 import 'package:movera_rider/core/config/live_data_only.dart';
 import 'package:movera_rider/features/scheduled_rides/application/stockholm_schedule.dart';
@@ -84,6 +85,13 @@ class RideSelectionController {
   /// under the price as information only: it is not in the price and is
   /// paid once, at payment. Null when the quote has none.
   Money? quoteDebtFor(String id) => authoritativeQuotes[id]?.walletDebt;
+
+  /// P3 (v0.18.228 `Quote.cardDebt`, owner W4b): the unpaid card rides [id]'s
+  /// quote takes, only when the chosen method is card / Apple Pay / Google Pay.
+  Money? quoteCardDebtFor(String id) => cardDebtForMethod(
+    selectedPaymentItem()?.brand,
+    authoritativeQuotes[id]?.cardDebt,
+  );
 
   /// J10 (v0.18.84 `debtModel.walletSwitch`, owner Q-M1 "when wallet is
   /// negative so can't switch it off"): the rider owes in this trip's

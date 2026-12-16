@@ -219,6 +219,16 @@ void main() {
     () {
       final l10n = lookupAppLocalizations(const Locale('en'));
       expect(walletEntryLabel('card_debt_paid', l10n), l10n.walletEntryOther);
+      // Fable Q3 (contract debtWallet.texts.entryCardDebtPaid, added after this test was first written): with its date.
+      L10n.use('en');
+      expect(
+        walletEntryLabel(
+          'card_debt_paid',
+          l10n,
+          at: DateTime.utc(2026, 12, 10, 12),
+        ),
+        startsWith('Paid with Movera credit: ride on '),
+      );
       expect(walletEntryLabel('some_future_kind', l10n), l10n.walletEntryOther);
     },
   );

@@ -21,11 +21,22 @@ Map<String, dynamic> _quote({Object? cardDebt}) => {
   'categoryId': 'economy',
   'total': {'amountMinor': 12900, 'currency': 'SEK'},
   'fareLines': [
-    {'code': 'base', 'amount': {'amountMinor': 12900, 'currency': 'SEK'}},
+    {
+      'code': 'base',
+      'amount': {'amountMinor': 12900, 'currency': 'SEK'},
+    },
   ],
-  'expiresAt': DateTime.now().toUtc().add(const Duration(minutes: 5)).toIso8601String(),
+  'expiresAt': DateTime.now()
+      .toUtc()
+      .add(const Duration(minutes: 5))
+      .toIso8601String(),
   'cardDebt': ?cardDebt,
 };
+
+// Read once at the top (not inside a test case), like the J10 tests.
+String get _tiles => File(
+  'lib/features/ride_selection/presentation/select_ride_tiles.dart',
+).readAsStringSync();
 
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -34,42 +45,73 @@ void main() {
     L10n.use('en');
   });
 
-  test('only card, a saved card, Apple Pay or Google Pay take the card debt', () {
-    const debt = Money(18000, 'SEK');
-    for (final brand in ['card', 'card:pm_1', 'apple', 'google']) {
-      expect(cardDebtForMethod(brand, debt), debt, reason: brand);
-    }
-    for (final brand in [null, 'cash', 'wallet', 'swish', '']) {
-      expect(cardDebtForMethod(brand, debt), isNull, reason: '$brand');
-    }
-    expect(cardDebtForMethod('card', null), isNull);
-  });
+  test(
+    'only card, a saved card, Apple Pay or Google Pay take the card debt',
+    () {
+      const debt = Money(18000, 'SEK');
+      for (final brand in ['card', 'card:pm_1', 'apple', 'google']) {
+        expect(cardDebtForMethod(brand, debt), debt, reason: brand);
+      }
+      for (final brand in [null, 'cash', 'wallet', 'swish', '']) {
+        expect(cardDebtForMethod(brand, debt), isNull, reason: '$brand');
+      }
+      expect(cardDebtForMethod('card', null), isNull);
+    },
+  );
 
   test('the controller getter follows the chosen method', () {
     final selection = RideSelectionController(currency: 'SEK');
     addTearDown(selection.dispose);
-    selection.adoptQuote('economy', ApiQuoteRepository.contractQuoteOf(_quote(cardDebt: {'amountMinor': 18000, 'currency': 'SEK'}))!);
+    selection.adoptQuote(
+      'economy',
+      ApiQuoteRepository.contractQuoteOf(
+        _quote(cardDebt: {'amountMinor': 18000, 'currency': 'SEK'}),
+      )!,
+    );
     final brand = selection.selectedPaymentItem()?.brand;
-    expect(selection.quoteCardDebtFor('economy'), cardDebtForMethod(brand, const Money(18000, 'SEK')));
+    expect(
+      selection.quoteCardDebtFor('economy'),
+      cardDebtForMethod(brand, const Money(18000, 'SEK')),
+    );
     selection.selectPaymentByBrand('cash');
     if (selection.selectedPaymentItem()?.brand == 'cash') {
-      expect(selection.quoteCardDebtFor('economy'), isNull, reason: 'pay in car never collects a card debt (Q15)');
+      expect(
+        selection.quoteCardDebtFor('economy'),
+        isNull,
+        reason: 'pay in car never collects a card debt (Q15)',
+      );
     }
-    selection.adoptQuote('economy', ApiQuoteRepository.contractQuoteOf(_quote())!);
+    selection.adoptQuote(
+      'economy',
+      ApiQuoteRepository.contractQuoteOf(_quote())!,
+    );
     expect(selection.quoteCardDebtFor('economy'), isNull);
   });
 
-  testWidgets('the line reads debtWallet.texts.quoteLine with the amount', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: CardDebtQuoteLine(rideId: 'economy', debt: Money(18000, 'SEK')))));
+  testWidgets('the line reads debtWallet.texts.quoteLine with the amount', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: CardDebtQuoteLine(rideId: 'economy', debt: Money(18000, 'SEK')),
+        ),
+      ),
+    );
     expect(
-      find.text('Unpaid from an earlier ride: ${formatMoney(const Money(18000, 'SEK'))}. It is charged together with this ride.'),
+      find.text(
+        'Unpaid from an earlier ride: ${formatMoney(const Money(18000, 'SEK'))}. It is charged together with this ride.',
+      ),
       findsOneWidget,
     );
-    expect(find.byKey(const ValueKey('select-ride-card-debt-economy')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('select-ride-card-debt-economy')),
+      findsOneWidget,
+    );
   });
 
   test('Choose your ride calls it once, beside the walletDebt line', () {
-    final tiles = File('lib/features/ride_selection/presentation/select_ride_tiles.dart').readAsStringSync();
+    final tiles = _tiles;
     expect(RegExp('CardDebtQuoteLine\\(').allMatches(tiles).length, 1);
     final debtCall = tiles.indexOf('_quoteDebtLine(ride, debt)');
     final cardCall = tiles.indexOf('CardDebtQuoteLine(');
