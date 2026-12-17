@@ -51,6 +51,40 @@ class BookingCoordinator {
   String? _autoQuoteIntent;
   _BookingQuoteBinding? _autoQuoteBinding;
 
+  /// Payment screens D-4a (contract.json#cardPayments.hold): the bank-checked
+  /// PaymentIntent the next [submitFinding] books with, bound to the card
+  /// booking it was made for. One-shot.
+  ({String id, String booking, DateTime at})? _cardCheck;
+
+  /// D-4a: the last card booking sent (its quote, card, wallet choice and
+  /// trip), which a bank check belongs to.
+  String? _lastCardBooking;
+
+  /// D-4a (Fable money-safety rule): a bank check older than this is never
+  /// sent; the repeat follows at once (the server's limit is 30 minutes).
+  static const cardCheckMaxAge = Duration(seconds: 60);
+
+  /// D-4a: the clock of [cardCheckMaxAge] (tests move it).
+  DateTime Function() cardCheckClock = DateTime.now;
+
+  /// D-4a: after 402 payment_action_required and a finished bank check, the
+  /// next [submitFinding] repeats THE SAME booking with paymentMethodId = the
+  /// pi_ id and a new Idempotency-Key; everything else of the body is
+  /// unchanged. Used once, then forgotten; dropped (never sent) for another
+  /// booking or when older than [cardCheckMaxAge]. Never logged.
+  void useCardCheck(String paymentIntentId) {
+    final booking = _lastCardBooking;
+    _cardCheck = booking == null
+        ? null
+        : (id: paymentIntentId, booking: booking, at: cardCheckClock());
+  }
+
+  /// D-4a: forgets a bank check not used yet (every way out of a booking).
+  void clearCardCheck() => _cardCheck = null;
+
+  /// D-4a: whether a bank check waits for its repeat (never the id).
+  bool get holdsCardCheck => _cardCheck != null;
+
   ApiClient get _client => _api ?? AppScope.instance.api;
 
   /// Lock only while the Finding UI is actually mounted.
@@ -158,6 +192,8 @@ class BookingCoordinator {
     required String quoteId,
     required String categoryId,
     required String paymentMethod,
+    // D-4a: the bank-checked PaymentIntent of a card booking's repeat.
+    String? cardCheck,
     required double pickupLat,
     required double pickupLng,
     required double destinationLat,
@@ -205,8 +241,9 @@ class BookingCoordinator {
           ? 'cash'
           : contractPaymentMethod(paymentMethod),
       // A saved card is a method of its own (`card:<id>`).
+      // D-4a: the repeat after a bank check names the checked hold.
       if (paymentMethod.startsWith('card:'))
-        'paymentMethodId': paymentMethod.substring(5),
+        'paymentMethodId': cardCheck ?? paymentMethod.substring(5),
       // Fix job 5 (v0.18.33, owner Q6): always sent; the server's default
       // is on, so a rider who switched it off for this ride says so.
       'walletFirst': walletFirst || paymentMethod == 'wallet',
@@ -494,6 +531,21 @@ class BookingCoordinator {
       'stops': [for (final stop in stops) stop.toJson()],
       'useWalletFirst': useWalletFirst,
     });
+    // D-4a: the bank check is used once, and only for the card booking it
+    // was made for (same quote, card, wallet choice, trip, guest), while
+    // younger than cardCheckMaxAge; otherwise this is a normal first POST.
+    final cardBooking = paymentMethod.startsWith('card:')
+        ? jsonEncode([baseIntent, quoteId, guestName])
+        : null;
+    final held = _cardCheck;
+    _cardCheck = null;
+    _lastCardBooking = cardBooking;
+    final cardCheck =
+        held != null &&
+            held.booking == cardBooking &&
+            cardCheckClock().difference(held.at) < cardCheckMaxAge
+        ? held.id
+        : null;
 
     // RIDE-3: the key belongs to the rider's trip, not to the quote. A
     // retry after a timeout is the same booking, so it reuses the key and
@@ -504,6 +556,8 @@ class BookingCoordinator {
     // them is a different request.
     final intentKey = jsonEncode(<String, Object?>{
       'operation': 'submitFinding',
+      // D-4a: the repeat after a bank check is another request.
+      'cardCheck': cardCheck,
       'pickup': _intentPoint(pickupLat, pickupLng),
       'destination': _intentPoint(destinationLat, destinationLng),
       'categoryId': rideType,
@@ -574,6 +628,7 @@ class BookingCoordinator {
             ? walletAmountMinor.clamp(0, binding.totalMinor).toInt()
             : 0;
         Future<String> send({bool isReplay = false}) => _submitFinding(
+          cardCheck: cardCheck,
           pickupAddress: pickupAddress,
           destinationAddress: destinationAddress,
           pickupLat: pickupLat,
@@ -809,6 +864,8 @@ class BookingCoordinator {
   }
 
   Future<String> _submitFinding({
+    // D-4a: the bank-checked PaymentIntent (card only), else null.
+    String? cardCheck,
     required String pickupAddress,
     required String destinationAddress,
     required double pickupLat,
@@ -863,6 +920,7 @@ class BookingCoordinator {
               quoteId: quoteId,
               categoryId: rideType,
               paymentMethod: paymentMethod,
+              cardCheck: cardCheck,
               pickupLat: pickupLat,
               pickupLng: pickupLng,
               destinationLat: destinationLat,

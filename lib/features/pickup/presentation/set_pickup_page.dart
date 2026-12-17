@@ -11,7 +11,6 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
-import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/core/config/zone_clock.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
@@ -28,6 +27,7 @@ import 'package:movera_rider/features/airport/application/airport_repository.dar
 import 'package:movera_rider/features/airport/domain/airport.dart';
 import 'package:movera_rider/features/airport/presentation/airport_terminal_page.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/features/pickup/presentation/set_pickup_booking_overlay.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_hold.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
@@ -44,6 +44,8 @@ import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/features/payments/domain/card_hold.dart';
 import 'package:movera_rider/features/payments/presentation/card_hold_notice.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
+import 'package:movera_rider/features/payments/presentation/pay_in_car_icon.dart';
+import 'package:movera_rider/features/payments/presentation/ride_profile_chip.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 export 'package:movera_rider/features/pickup/presentation/set_pickup_hold.dart';
@@ -132,6 +134,7 @@ class SetPickupPage extends StatefulWidget {
     this.geocoding,
     this.stops = const <String>[],
     this.onHeldConfirm,
+    this.bookingStage,
     this.showChangeCategory = false,
   });
 
@@ -168,8 +171,11 @@ class SetPickupPage extends StatefulWidget {
     // caller replaces or closes it (SetPickupResult.hold).
     final confirmed = holdOnConfirm ? Completer<SetPickupResult?>() : null;
     late final SetPickupHold hold;
+    // D-4a: the booking stage the held page shows over its map.
+    final bookingStage = ValueNotifier<HeldBookingStage?>(null);
     final route = RightToLeftTransition<SetPickupResult>(
       SetPickupPage(
+        bookingStage: bookingStage,
         airports: airports,
         initialAirport: initialAirport,
         airportAsk: ask?.future,
@@ -214,7 +220,7 @@ class SetPickupPage extends StatefulWidget {
       ),
       settings: const RouteSettings(name: AppRoutes.confirmPickup),
     );
-    hold = SetPickupHold(route);
+    hold = SetPickupHold(route, bookingStage);
     final shown = Navigator.of(context).push<SetPickupResult>(route);
     _pushAirportAsk(context, initialAirport, ask, initialPosition);
     if (confirmed == null) {
@@ -286,6 +292,10 @@ class SetPickupPage extends StatefulWidget {
   /// Set by [open] with `holdOnConfirm`: Confirm hands the pickup over here
   /// and the page stays, its button spinning, instead of closing.
   final ValueChanged<SetPickupResult>? onHeldConfirm;
+
+  /// Payment screens D-4a: set while a card / Apple Pay / Google Pay ride is
+  /// booked from the held page (D15); null otherwise.
+  final ValueListenable<HeldBookingStage?>? bookingStage;
 
   /// Saved-places design step 5: opened straight from a saved place's
   /// fixed category; a "Byt kategori" link goes back to the categories.
@@ -424,6 +434,7 @@ class _SetPickupPageState extends State<SetPickupPage>
   @override
   void initState() {
     super.initState();
+    widget.bookingStage?.addListener(_bookingStageChanged);
     setWebOverlayOpen(false);
     _mapTouch = watchMapTouch(onDown: _onMapFingerDown, onUp: _onMapFingerUp);
     if (_isPlaceholder(_address) || isUnusablePickupLabel(_address)) {
@@ -488,6 +499,7 @@ class _SetPickupPageState extends State<SetPickupPage>
 
   @override
   void dispose() {
+    widget.bookingStage?.removeListener(_bookingStageChanged);
     _flashTimer?.cancel();
     _spotsTimer?.cancel();
     _mapTouch?.cancel();
@@ -1110,7 +1122,10 @@ class _SetPickupPageState extends State<SetPickupPage>
               ),
             ),
           ),
-          Align(alignment: Alignment.bottomCenter, child: _sheetView(media)),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: _bookingSheet(_sheetView(media)),
+          ),
           // Held while the ride is booked: the pickup handed over can no
           // longer be changed under the spinner (last, so nothing above
           // is rebuilt).
@@ -1121,9 +1136,48 @@ class _SetPickupPageState extends State<SetPickupPage>
                 child: const AbsorbPointer(child: SizedBox.expand()),
               ),
             ),
+          // D-4a (D15): the booking stage over the map, the sheet hidden;
+          // above the hold, so the declined sheet's buttons answer.
+          if (widget.bookingStage case final stage? when _staged)
+            Positioned.fill(
+              key: const ValueKey('set-pickup-booking-stage'),
+              child: SetPickupBookingOverlay(
+                stage: stage,
+                pinY: pinY,
+                onZoomOut: _zoomOutForBooking,
+              ),
+            ),
         ],
       ),
     );
+  }
+
+  /// D-4a: a booking stage shows (D15); until then Set pickup's tree is
+  /// exactly as before.
+  bool _staged = false;
+
+  void _bookingStageChanged() {
+    final staged = widget.bookingStage?.value != null;
+    if (staged != _staged && mounted) setState(() => _staged = staged);
+  }
+
+  /// D-4a: Set pickup's own sheet slides away while a booking stage shows.
+  Widget _bookingSheet(Widget sheet) {
+    if (!_staged) return sheet;
+    return TweenAnimationBuilder<Offset>(
+      key: const ValueKey('set-pickup-sheet-slide'),
+      tween: Tween(begin: Offset.zero, end: const Offset(0, 1.05)),
+      duration: const Duration(milliseconds: 550),
+      curve: Curves.easeIn,
+      child: sheet,
+      builder: (context, offset, child) =>
+          FractionalTranslation(translation: offset, child: child),
+    );
+  }
+
+  /// D15-b: the map zooms out once while the ride is confirmed.
+  void _zoomOutForBooking() {
+    _map?.animateCamera(CameraUpdate.zoomBy(-1.5)).ignore();
   }
 
   Widget _liveMap() {
@@ -1248,10 +1302,12 @@ class _SetPickupPageState extends State<SetPickupPage>
               key: const ValueKey('set-pickup-sheet'),
               width: double.infinity,
               constraints: BoxConstraints(maxHeight: media.size.height * 0.72),
+              // D-6 (picture Bs): in Option A the hairlines run to the
+              // sheet's right edge, so the right inset is on each row.
               padding: EdgeInsets.fromLTRB(
                 20,
                 10,
-                20,
+                SetPickupPage.optionA ? 0 : 20,
                 16 + media.padding.bottom,
               ),
               decoration: const BoxDecoration(
@@ -1279,22 +1335,24 @@ class _SetPickupPageState extends State<SetPickupPage>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Center(
-                            child: GestureDetector(
-                              key: const ValueKey('set-pickup-handle'),
-                              onTap: () => _settleSheet(_sheet.value < 0.5),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 6,
-                                  horizontal: 24,
-                                ),
-                                color: Colors.transparent,
+                          _handleInsetA(
+                            Center(
+                              child: GestureDetector(
+                                key: const ValueKey('set-pickup-handle'),
+                                onTap: () => _settleSheet(_sheet.value < 0.5),
                                 child: Container(
-                                  width: 40,
-                                  height: 4,
-                                  decoration: BoxDecoration(
-                                    color: _line,
-                                    borderRadius: BorderRadius.circular(8),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 6,
+                                    horizontal: 24,
+                                  ),
+                                  color: Colors.transparent,
+                                  child: Container(
+                                    width: 40,
+                                    height: 4,
+                                    decoration: BoxDecoration(
+                                      color: _line,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -1332,11 +1390,20 @@ class _SetPickupPageState extends State<SetPickupPage>
                     ),
                   ),
                   const SizedBox(height: 14),
-                  if (SetPickupPage.optionA) ...[
-                    _priceNoticeA(),
-                    ..._cardHoldLine(),
-                    _confirmButtonA(),
-                  ] else ...[
+                  if (SetPickupPage.optionA)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _priceNoticeA(),
+                          ..._cardHoldLine(),
+                          _confirmButtonA(),
+                        ],
+                      ),
+                    )
+                  else ...[
                     ..._cardHoldLine(),
                     _confirmButton(),
                   ],

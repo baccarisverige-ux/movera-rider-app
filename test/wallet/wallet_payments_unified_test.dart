@@ -20,7 +20,9 @@ void main() {
     expect(find.text('Available balance'), findsOneWidget);
     await tester.tap(find.widgetWithText(OutlinedButton, 'Payments'));
     await tester.pumpAndSettle();
-    expect(find.text('How would you like\nto pay?'), findsOneWidget);
+    // Payment screens D-2 (pictures 1a/1l): the Payments tab is the Payment
+    // methods body.
+    expect(find.text('Payment methods'), findsOneWidget);
     await tester.tap(find.widgetWithText(OutlinedButton, 'Wallet'));
     await tester.pumpAndSettle();
     expect(find.text('Available balance'), findsOneWidget);

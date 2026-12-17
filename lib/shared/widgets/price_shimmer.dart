@@ -6,10 +6,19 @@ import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
 /// be. A soft light sweeps across it; with reduce motion on it stands
 /// still. Screen readers skip it.
 class PriceShimmer extends StatefulWidget {
-  const PriceShimmer({super.key, required this.width, required this.height});
+  const PriceShimmer({
+    super.key,
+    required this.width,
+    required this.height,
+    this.borderRadius,
+  });
 
   final double width;
   final double height;
+
+  /// The corners; a pill (half the height) when null. D-4a: the Confirming
+  /// row's square.
+  final BorderRadius? borderRadius;
 
   static const Color base = Color(0xFFE7EBEE);
   static const Color highlight = Color(0xFFF4F6F7);
@@ -44,7 +53,8 @@ class _PriceShimmerState extends State<PriceShimmer>
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(widget.height / 2);
+    final radius =
+        widget.borderRadius ?? BorderRadius.circular(widget.height / 2);
     return ExcludeSemantics(
       child: SizedBox(
         width: widget.width,

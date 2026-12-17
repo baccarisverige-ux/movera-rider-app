@@ -191,18 +191,36 @@ void main() {
     // errorTexts.card_hold_changed): + cardHoldShown, cardHoldChanged
     // (payments area; en 2829 -> 2833 with their @ notes, fr and sv
     // 2071 -> 2073).
+    // P3 (contract 0.18.228 debtWallet.texts / errorTexts): + 10 cardDebt*
+    // texts (new card_debt area; en 2833 -> 2853 with their @ notes, fr and
+    // sv 2073 -> 2083); + cardDebtPayNowNoCard (texts.payNowNoCard; en 2853
+    // -> 2855, fr and sv 2083 -> 2084).
+    // Payment screens D-5 (business_receipts area, pictures 9a–9g): + 20
+    // Receipts / work e-mail texts; D-6 (picture Bs): + payInCarCashOrCard;
+    // D-2 (payment_screen area): + 8 Payment screen texts (en 2833 -> 2891
+    // with their @ notes, fr and sv 2073 -> 2102).
+    // D-3 (payment_screen area): + 29 Add card / Add Payment Method texts
+    // (en 2891 -> 2949 with their @ notes, fr and sv 2102 -> 2131).
+    // D-V (payment_screen area): + 8 voucher sheet texts (en 2949 -> 2965,
+    // fr and sv 2131 -> 2139).
+    // Merged with P3 #810 (D-4 base): en 2965 + 22 = 2987, fr and sv
+    // 2139 + 11 = 2150.
+    // D-4a (payment_screen area): + 4 Confirming / declined sheet texts
+    // (en 2987 -> 2995, fr and sv 2150 -> 2154).
+    // D-4b (payment_screen area): + 2 payment agreement sheet texts
+    // (en 2995 -> 2999, fr and sv 2154 -> 2156).
     const before = {
       'en': (
-        'a3b03e399acd326e52f82b7aaedb3ac1c4f20f0bc12a5745d4ff9267bb7c03a1',
-        2833,
+        'e6c7099f3ed4229971425dade059414d85f51661956eecf58ecce9e2cc5f68c9',
+        2999,
       ),
       'fr': (
-        'ae901072ee6bb83bd9d8fa6eead6018437291a7bf1659ba5a49bb6c659f4ea4e',
-        2073,
+        'c46f3d7963b88a47fbd14edc30f690981602386dd97a9fbf32b077b7eb04a4fa',
+        2156,
       ),
       'sv': (
-        '72adcfa5bd937839f1a395ff9073aa6a121d6379a103c513d090c5b48f72a04f',
-        2073,
+        'ff2f4296f5816fda3a35760cee9a9ec5df70dee98cd6a15d4b72a2970aac9d7f',
+        2156,
       ),
     };
     for (final lang in _langs) {
