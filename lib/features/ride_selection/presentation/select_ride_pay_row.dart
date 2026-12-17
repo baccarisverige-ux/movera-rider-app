@@ -72,9 +72,17 @@ class SelectRidePayRow extends StatelessWidget {
   /// A phone narrower than this shows the compact chip (icon and arrow).
   static const double compactChipBelow = 340;
 
+  /// Or narrower than this in text points (width ÷ text scale).
+  static const double compactChipBelowTextWidth = 260;
+
   @override
   Widget build(BuildContext context) {
-    final narrow = MediaQuery.sizeOf(context).width < compactChipBelow;
+    // A narrow phone, or text so large that the width left in text points
+    // is small (390 pt at 200 %), shows the compact chip: it never clips.
+    final width = MediaQuery.sizeOf(context).width;
+    final textWidth = width / MediaQuery.textScalerOf(context).scale(1);
+    final narrow =
+        width < compactChipBelow || textWidth < compactChipBelowTextWidth;
     // The chip shows only while the Business profile is switched on (a
     // "Personal" chip that can switch to nothing would be a dead control).
     final showChip = RideProfileChip.enabled();
