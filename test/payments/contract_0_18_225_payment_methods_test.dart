@@ -40,13 +40,10 @@ void main() {
 
     test('zone methods equal the contract, google_pay included', () {
       // v0.18.229: the three app methods are kept apart (P2 K5a).
-      expect(
-        [
-          ...ZoneDefaults.paymentMethods,
-          ...((contract['appPaymentMethods'] as Map)['methods'] as List),
-        ],
-        (contract['zonePaymentMethods'] as Map)['values'],
-      );
+      expect([
+        ...ZoneDefaults.paymentMethods,
+        ...((contract['appPaymentMethods'] as Map)['methods'] as List),
+      ], (contract['zonePaymentMethods'] as Map)['values']);
       expect(ZoneDefaults.paymentMethods, contains('google_pay'));
       expect(
         readZonePaymentMethods(['cash', 'card', 'apple_pay', 'google_pay']),
