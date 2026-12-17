@@ -1,0 +1,10 @@
+{
+  "payingAs": "Betalar som",
+  "moveraBalance": "Movera-saldo",
+  "moveraCreditAmount": "Movera-kredit: {amount}",
+  "usedFirstRestPaidWith": "Används först, resten betalas med {method}",
+  "savedDefaultPersonal": "Sparat som standard för privata resor",
+  "savedDefaultBusiness": "Sparat som standard för företagsresor",
+  "cardExpiredUpdate": "Har gått ut · Uppdatera kortet",
+  "moveraCreditTile": "kredit"
+}

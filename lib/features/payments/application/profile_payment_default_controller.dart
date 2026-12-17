@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
+import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
+import 'package:movera_rider/features/payments/data/api_saved_cards_store.dart';
 import 'package:movera_rider/features/payments/data/default_payment_store.dart';
+import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
 import 'package:movera_rider/features/payments/data/profile_payment_defaults_repository.dart';
 import 'package:movera_rider/features/payments/domain/payment_default.dart';
-import 'package:movera_rider/features/payments/domain/saved_card.dart';
 
 /// The zone's offer of a method as far as the app knows it (Fable D-1
 /// fix 2): `off` = the config was loaded and does not list the method;
@@ -153,3 +155,16 @@ class ProfilePaymentDefaultController {
 }
 
 enum _Verdict { usable, notHere, cardGone }
+
+/// Payment screens D-2 (found while wiring D-1): the saved cards the
+/// per-profile default is checked against. Null (= not read) when the
+/// server store's last read failed: an unread list is never "card removed",
+/// so a card default is never written back because of a failed read.
+Future<List<SavedCard>?> cardsForDefaults(
+  SavedCardsController controller,
+  SavedCardsStore store,
+) async {
+  await controller.load();
+  if (store is ApiSavedCardsStore && !store.lastReadOk) return null;
+  return controller.list();
+}

@@ -192,20 +192,21 @@ void main() {
     // (payments area; en 2829 -> 2833 with their @ notes, fr and sv
     // 2071 -> 2073).
     // Payment screens D-5 (business_receipts area, pictures 9a–9g): + 20
-    // Receipts / work e-mail texts; D-6 (picture Bs): + payInCarCashOrCard
-    // (en 2833 -> 2875 with their @ notes, fr and sv 2073 -> 2094).
+    // Receipts / work e-mail texts; D-6 (picture Bs): + payInCarCashOrCard;
+    // D-2 (payment_screen area): + 8 Payment screen texts (en 2833 -> 2891
+    // with their @ notes, fr and sv 2073 -> 2102).
     const before = {
       'en': (
-        'fc83f6c22eaf3e5e4a0c288b6274a8c3be321e6dbfd7f8355f059b05837b1251',
-        2875,
+        'd07d176a6ee4bce1c8515ae109eeb9125a95c553f88a79ce0461e19fda8a1542',
+        2891,
       ),
       'fr': (
-        'd2250dbba8942b9eacde1ad7a0b34cb5cdff0f1c7344648825dae37eab1915b4',
-        2094,
+        'b48894ed140ebcd03e506abee272d299a69c192366a065a1306298b178f574f1',
+        2102,
       ),
       'sv': (
-        '2c15c6cf0639ad4e6931a71d737e88cd207907c3b67ce598bb330e4a25fed7a6',
-        2094,
+        'b260ee53c62f1ea3084128e1169f184be7388c78e8796a8832a21444570a6803',
+        2102,
       ),
     };
     for (final lang in _langs) {

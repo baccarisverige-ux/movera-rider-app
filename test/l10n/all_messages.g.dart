@@ -952,6 +952,14 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'receiptPaidToDriver': l.receiptPaidToDriver,
   'receiptMoveraPromotionNote': l.receiptMoveraPromotionNote('<trip>'),
   'receiptNumberLabel': l.receiptNumberLabel,
+  'payingAs': l.payingAs,
+  'moveraBalance': l.moveraBalance,
+  'moveraCreditAmount': l.moveraCreditAmount('<amount>'),
+  'usedFirstRestPaidWith': l.usedFirstRestPaidWith('<method>'),
+  'savedDefaultPersonal': l.savedDefaultPersonal,
+  'savedDefaultBusiness': l.savedDefaultBusiness,
+  'cardExpiredUpdate': l.cardExpiredUpdate,
+  'moveraCreditTile': l.moveraCreditTile,
   'priceUpdated': l.priceUpdated,
   'priceUpdatedBody': l.priceUpdatedBody('<now>', '<was>'),
   'priceUnavailableRefreshing': l.priceUnavailableRefreshing,
@@ -2254,6 +2262,8 @@ const messagePlaceholders = <String, List<String>>{
   'liveAdjustPickupTitle': ['meters'],
   'liveRiderShareBody': ['driver'],
   'receiptMoveraPromotionNote': ['trip'],
+  'moveraCreditAmount': ['amount'],
+  'usedFirstRestPaidWith': ['method'],
   'priceUpdatedBody': ['now', 'was'],
   'cardExpires': ['date'],
   'walletWrongCurrency': ['wallet', 'ride'],
@@ -4339,6 +4349,22 @@ class _Exhaustive implements AppLocalizations {
   String receiptMoveraPromotionNote(String trip) => '';
   @override
   String get receiptNumberLabel => '';
+  @override
+  String get payingAs => '';
+  @override
+  String get moveraBalance => '';
+  @override
+  String moveraCreditAmount(String amount) => '';
+  @override
+  String usedFirstRestPaidWith(String method) => '';
+  @override
+  String get savedDefaultPersonal => '';
+  @override
+  String get savedDefaultBusiness => '';
+  @override
+  String get cardExpiredUpdate => '';
+  @override
+  String get moveraCreditTile => '';
   @override
   String get priceUpdated => '';
   @override

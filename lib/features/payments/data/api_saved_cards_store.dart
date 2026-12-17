@@ -45,6 +45,11 @@ class ApiSavedCardsStore implements SavedCardsStore, ServerBackedRepository {
 
   static const path = '/api/v1/rider/cards';
 
+  /// The most recent read succeeded (an empty list then really means "no
+  /// cards"); false after a failed read or before any read. The per-profile
+  /// default never treats an unread list as "card removed".
+  bool get lastReadOk => _known != null;
+
   @override
   Future<List<SavedCard>> read() async {
     try {

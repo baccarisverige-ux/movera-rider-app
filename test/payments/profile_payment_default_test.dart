@@ -684,6 +684,59 @@ void main() {
     );
   });
 
+  test(
+    'D-2 (lastReadOk): a FAILED card read never writes a card default back (unread ≠ removed)',
+    () async {
+      var fail = false;
+      final api = ApiClient(
+        env: const AppEnv(
+          flavor: AppFlavor.staging,
+          apiBaseUrl: 'https://x.invalid',
+        ),
+        client: MockClient((r) async {
+          if (fail) throw const SocketLikeError();
+          return http.Response(
+            jsonEncode({
+              'cards': [
+                {
+                  'paymentMethodId': 'pm_visa',
+                  'brand': 'visa',
+                  'last4': '4242',
+                  'expMonth': 12,
+                  'expYear': 2030,
+                },
+              ],
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
+      final store = ApiSavedCardsStore(api: api, cardOffered: () async => true);
+      final cards = SavedCardsController(store: store);
+      final server = _Server(
+        ProfilePaymentDefaults(personal: _card('pm_visa')),
+      );
+      final c = ProfilePaymentDefaultController(
+        repository: server,
+        legacy: MemoryDefaultPaymentStore('cash'),
+        offer: (method) async => MethodOffer.available,
+        cards: () => cardsForDefaults(cards, store),
+        platform: () => TargetPlatform.iOS,
+        clock: () => _now,
+      );
+      expect(await c.defaultFor(RideProfileKind.personal), _card('pm_visa'));
+      fail = true;
+      expect(
+        await c.defaultFor(RideProfileKind.personal),
+        const PaymentDefault(method: 'apple_pay'),
+      );
+      expect(store.lastReadOk, isFalse);
+      expect(server.puts, isEmpty);
+      expect(server.defaults!.personal, _card('pm_visa'));
+    },
+  );
+
   test('SavedCard.expired: end of the expiry month', () {
     expect(_oldCard.expiredAt(_now), isTrue);
     expect(_visa.expiredAt(_now), isFalse);
