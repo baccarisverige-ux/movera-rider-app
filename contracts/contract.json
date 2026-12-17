@@ -1,6 +1,6 @@
 {
   "contract": "movera",
-  "version": "0.18.225",
+  "version": "0.18.226",
   "note": "Canonical cross-app contract for Rider, Driver and Admin. Frontend-only today; a future single backend implements it. Every app ships an identical copy under contracts/ and runs contract tests against it.",
   "wire": {
     "ids": {
@@ -724,6 +724,12 @@
     {
       "from": "pending",
       "to": "skipped"
+    },
+    {
+      "from": "skipped",
+      "to": "submitted",
+      "rater": "rider",
+      "note": "v0.18.226 P1b 2D (owner 2026-12-16, rider trip details 'Rate your ride'): the rider's skipped rating may be submitted once later; a second skip stays 409 already_rated; submitted is final; the driver's skip stays final."
     }
   ],
   "ratingAllowed": {
@@ -2865,7 +2871,8 @@
         "fleet_invitation": "v0.18.5 (G2-D5.6): waiting: an owner invited this driver (invitationId, fleetName); actions accept_invitation and decline_invitation; text texts.fleet_invitation; the line goes when he answers or it expires",
         "email_not_verified": "v0.18.76 (G30, owner Q3 \"show on sheet home screen as no verify\"): the driver has an e-mail without emailVerifiedAt; no expiresAt; fix verify_email (Account › E-mail, the code check with his address filled); the line goes once emailVerifiedAt is set. Level (owner 2026-11-12 ~14:10, S2): blocks_online (red) with text texts.email_not_verified_approval (\"needed for approval\") when his country's OnboardingSettings.emailVerifiedForApproval is on and he was never active before (pending or on_hold, or suspended without ever having been active; contract.json#emailVerified.neverActive), because Movera cannot approve him until it is verified; otherwise due_soon (orange, still works) with text texts.email_not_verified. Sent only to driver apps whose X-Contract-Version is 0.18.76 or higher (an older app would show an unknown line). The line itself never blocks going online: a red one is only sent to a driver who is not active yet.",
         "owes_movera_over_limit": "v0.18.84 (owner Q-S5-1 'Both' + 2026-11-13 14:54, contract.json#debtModel.driverOwes.homeLine): due_soon (orange warning) while his country's CountryRules.driverOwesLimit is on and what he owes Movera is at or above its max — he gets no cash trips until he pays (driverOwes.cashOffers); it never stops going online. owed and limit (Money) on the line; no fix target; text texts.owes_movera_over_limit ({owed}, {limit}). Sent only to driver apps whose X-Contract-Version is 0.18.84 or higher.",
-        "fleet_no_car": "v0.18.159 (owner 2026-11-24, Rules decisions/driver-g2.md \"Fleet owner must add a car\": \"Why fleet owner after sign in don't know that he need to add car ?\"; mockup PROPOSAL-fleet-add-car-2026-11-24.html approved \"Fleet partner add card reminder add\"): blocks_online: the FLEET OWNER (fleet.ownerDriverId = the driver) of a fleet with ZERO cars (no vehicle with this fleetId, whatever its status), while the fleet is NOT approved (pending, rejected, blocked), from the first sign-in (an approved fleet with no car keeps fleet_no_approved_car: \"before Movera can approve it\" would be false); text texts.fleet_no_car + texts.fleet_no_car_body, button texts.fleet_add_car; fix fleet_vehicles (My fleet › Add car). Never sent to a member. Sent only to apps that send X-Contract-Version 0.18.159 or later (contract.json#fleetNeedsCar.since); an older app keeps the lines it had. While it is sent, account_not_active is not sent (the owner still has to act; \"Everything is sent\" would be false). The line goes once the fleet has a car (then the car's own document / photo lines, and fleet_no_approved_car once the fleet is approved, as before)."
+        "fleet_no_car": "v0.18.159 (owner 2026-11-24, Rules decisions/driver-g2.md \"Fleet owner must add a car\": \"Why fleet owner after sign in don't know that he need to add car ?\"; mockup PROPOSAL-fleet-add-car-2026-11-24.html approved \"Fleet partner add card reminder add\"): blocks_online: the FLEET OWNER (fleet.ownerDriverId = the driver) of a fleet with ZERO cars (no vehicle with this fleetId, whatever its status), while the fleet is NOT approved (pending, rejected, blocked), from the first sign-in (an approved fleet with no car keeps fleet_no_approved_car: \"before Movera can approve it\" would be false); text texts.fleet_no_car + texts.fleet_no_car_body, button texts.fleet_add_car; fix fleet_vehicles (My fleet › Add car). Never sent to a member. Sent only to apps that send X-Contract-Version 0.18.159 or later (contract.json#fleetNeedsCar.since); an older app keeps the lines it had. While it is sent, account_not_active is not sent (the owner still has to act; \"Everything is sent\" would be false). The line goes once the fleet has a car (then the car's own document / photo lines, and fleet_no_approved_car once the fleet is approved, as before).",
+        "fleet_address_missing": "v0.18.226 (contract.json#sellerDetails): driverOnboarding.reminders kind fleet_address_missing, to the fleet OWNER only, while Fleet.address is empty: blocks_online (red) while the fleet is not approved (it then counts, like fleet_no_car, as a line that waits on the driver, so account_not_active is not sent with it), due_soon (orange) once approved; fix fleet_seller_details (My fleet > Company details). Sent only to driver apps whose X-Contract-Version is 0.18.226 or higher (an older app never gets a kind it does not know). Members never get it."
       },
       "fixTargets": [
         "document",
@@ -2876,7 +2883,8 @@
         "start_company",
         "accept_invitation",
         "decline_invitation",
-        "verify_email"
+        "verify_email",
+        "fleet_seller_details"
       ],
       "scope": "driver (Driver.requiredDocuments), fleet (requiredFleetDocuments), vehicle (the picked car, or for a fleet owner every car of the fleet)",
       "texts": {
@@ -2910,6 +2918,11 @@
             "sv": "Avböj",
             "fr": "Refuser",
             "en": "Decline"
+          },
+          "fleet_seller_details": {
+            "sv": "Lägg till adress",
+            "fr": "Ajouter l'adresse",
+            "en": "Add address"
           }
         },
         "fleet_invitation": {
@@ -2966,6 +2979,11 @@
           "sv": "Lägg till en bil så att ditt åkeri kan godkännas och köra.",
           "fr": "Ajoutez une voiture pour que votre flotte soit approuvée et puisse rouler.",
           "en": "Add a car so your fleet can be approved and drive."
+        },
+        "fleet_address_missing": {
+          "sv": "Lägg till företagets adress. Den behövs för att åkeriet ska godkännas.",
+          "fr": "Ajoutez l'adresse de l'entreprise. Elle est nécessaire pour l'approbation de la flotte.",
+          "en": "Add the company address. It is needed for the fleet to be approved."
         }
       },
       "actions": "v0.18.3 (owner decisions of 2026-10-30, driver group 2 re-check R4): DriverReminder.actions, when present, are the buttons of the line in order (each a ReminderFix); fix stays the tap on the line itself. join_fleet = My fleet › Join a fleet (code, owner's name and e-mail); start_company = My fleet › Start my own company (POST /driver/fleet/start-company).",
@@ -8024,7 +8042,10 @@
           "fr": "Payé avec le solde",
           "en": "Paid with balance"
         }
-      }
+      },
+      "fields226": "v0.18.226 P1b (owner 2026-12-16, the simple receipt like Uber; all optional, old apps unaffected): Receipt.startedAt (boarded, else started), Receipt.endedAt, Receipt.durationSeconds (endedAt - startedAt), Receipt.categoryLabel, Receipt.vehicle { plate, make, model } (the accept snapshot), Receipt.driver { firstName, rating? } where rating is the PUBLIC rule riders already see (the average to one decimal, only with at least 5 ratings; else absent), Receipt.payment { brand, last4 } for a card ride with a saved card (Apple Pay / Google Pay: absent, nothing is stored). No company name or number is on the receipt; the seller is on the invoice (contract.json#sellerDetails.invoice). Receipt.pickedUp (rider view): true when the pickup happened (the rule of contract.json#sellerDetails.invoice.seller) — the rider app shows the lost-items row only then. Receipt.invoiceAvailable (rider view): true when this trip can have an invoice (pickup happened, price above 0, the seller is a fleet, a seller snapshot exists) — the app shows the download only then; incomplete invoice settings do not change it (the download then answers 409 with its reason).",
+      "rating226": "v0.18.226 P1b 2D (owner 2026-12-16, the rider's trip details page: 'Rate your ride' / 'Your rating'): the RIDER's skipped rating may still be submitted ONCE later (POST /trips/{tripId}/rating with stars; rating status skipped -> submitted); a second skip stays 409 already_rated; a submitted rating is final (409 already_rated). The driver's side is unchanged: the DRIVER's skip stays final (his skip is final). Old rider apps are unaffected: they never send a rating for a skipped ride. The lifecycle row is contract.json#ratingTransitions (skipped -> submitted, rater rider). Receipt.myRating { stars } (rider view only): the rider's own stars on this trip, shown to him even when the rating is hidden; absent before he rates. TripProjection.pickedUp (rider view only, ended trips only): true when the pickup happened (boarded, else started), false for a ride cancelled before pickup (it has no receipt; the app hides the lost-items row); absent while the trip is live. The cancelled ride's facts are the existing TripProjection.status and cancellation { actor, reasonCode, at, fee, feeStatus, reversal, refundedAt, refundedToWallet } with their existing texts.",
+      "driverPlaces226": "Step 2E (orchestrator ruling after the owner's \"hide exact addresses in the driver's trip history\", 2026-12-16): for an ENDED trip (driverTripHistory.statuses) GET /driver/trips and GET /driver/trips/{tripId}/receipt send every place (pickup, dropoff, stops[], routeChange.pickup/dropoff/stops[]) as { address: the street WITHOUT its house number and the town (postcode, region and country dropped), lat, lng rounded to 3 decimals } and nothing else of the place — same rule as driverTripDetails.places.mask. GET /trips/{tripId} (also for the driver), the waybill, and the rider's and the admin's receipts keep the exact places; old driver apps only show the shorter text."
     },
     "driverMoney": {
       "rule": "Owner G8 Q3 'One number (Recommended)': everywhere the server sends the driver's money for a trip it also sends driverTotal = driverEarnings + pickupPay + driverBonus + tip + Movera's changes (adjustments, incl. a refund taken from the driver), with earningsBreakdown [{ code: trip | pickup_pay | bonus | tip | adjustment, amount }] (only lines that are not 0, trip always). Apps show driverTotal as 'Your share' (texts.yourShare) on the offer-free screens: cash sheet (CompletePreview.driverTotal), finished screen, trip history, admin; the breakdown under it. driverEarnings keeps its old meaning (the fare part only) for older apps.",
@@ -15410,5 +15431,622 @@
     "riderApp": "Search: a result inside an enabled airport (or of type airport) shows a plane icon and an 'Airport' tag; tapping it as pickup or destination (and Set pickup / Set location with the pin at an airport) opens the airport screen: map + draggable sheet (keeps the top 15% map), title '<name> (<code>)', Terminal | Airline switch (Terminal default, selected #3D72EE white text), a 3D wheel with a tick sound and a light haptic per row, an airline A-Z list with Popular and initials circles, a pop-up for airlines with several terminals; the Set location pin (black) snaps only to the points.",
     "seed": "fixtures/airport_pickup.json: ARN (Terminals 2 & 3, Terminal 4, Terminal 5), BMA (one point), CDG (1, 2A-2G, 3), ORY (1-4). Every coordinate and airline is UNCONFIRMED (confirmed false); all seeded airports start disabled; the admin edits and enables them.",
     "migration": "Additive: one new table airport_pickups (one row per airport, the document as JSON, version, enabled). A never-saved airport reads as the seed (version 0, disabled) on the admin side; PUT with expectedVersion 0 creates it. The trip keeps airportPointId / airportLabel inside its pickup / drop-off place (no new trip column)."
+  },
+  "sellerDetails": {
+    "since": "0.18.226",
+    "note": "Fix-plan step 10 (owner Q3 2026-12-16 and the owner answers of 2026-12-16 in Rules decisions/session-2026-12-15-answers.md): THE SELLER OF A RIDE IS THE DRIVER'S FLEET (COMPANY). Every driver who drives is in a fleet (a member, or the owner: a driver with his own car and company owns a one-car fleet; driverOnboarding.reminders no_fleet), so the seller details are the fleet's: Fleet.name, Fleet.orgNumber, Fleet.address, Fleet.vatNumber (if any). This version adds the fleet's VAT number and VAT answer, makes the address required for a NEW fleet approval, and lets the owner fill a missing address; name and org number stay in Movera's review flow. What the rider's receipt and the invoice print comes later (finish.receipt is unchanged here). Additive, optional; X-Api-Version stays `0.5`; server migration 0185 (fleets.vat_number, fleets.vat_registered, seller_details_history); openapi part 2345.",
+    "who": "A fleet member and the fleet owner sell through the fleet; a member reads it (GET /driver/fleet, as My fleet shows it today) and never changes it. An old account without account type and without a fleet has no seller details (owner question open; nothing is built for it here).",
+    "fields": "Fleet.vatNumber? (canonical, contract.json#sellerDetails.normalise; absent = none), Fleet.vatRegistered? (true = VAT registered, with a vatNumber; false = the owner or an admin said \"not VAT registered\"; absent = not answered yet: never read as false), Fleet.vatRegisteredFrom? (YYYY-MM-DD, the day the current VAT answer is valid from; contract.json#sellerDetails.vatFrom), Fleet.address (one line, as before; required for approval, contract.json#sellerDetails.approval). The VAT number stays optional (\"if he has one\").",
+    "normalise": "A VAT number is normalised before it is checked and only the canonical form is stored and returned: spaces, dots and dashes removed, upper case; an empty value = no VAT number. The org-number rules below give the canonical org number the VAT check compares with (digits only); a stored Fleet.orgNumber is never re-checked or rewritten (fleets before v0.18.226 had a length check only) and the sign-up check of FleetCompany.orgNumber is unchanged in this version. An address is trimmed, inner spaces collapsed to one.",
+    "validation": {
+      "SE": "Org number: 10 digits (a 12-digit form starting 16, 19 or 20 drops those 2) whose last digit is the Luhn check digit of the 10; canonical NNNNNN-NNNN. VAT number: SE + the 10 digits of a valid org number + 01 (SE556036079301), else 400 invalid_vat_number; its 10 digits must be the fleet's org number's, else 400 vat_org_mismatch.",
+      "FR": "Org number: SIREN (9 digits, Luhn) or SIRET (14 digits: its first 9 a valid SIREN and the 14 Luhn-valid; La Poste's SIRET 356000000xxxxx instead has a digit sum that is a multiple of 5); canonical = the digits. VAT number: FR + a 2-character key + the SIREN; a numeric key must be (12 + 3 x (SIREN mod 97)) mod 97 (FR44732829320), a key with a letter (0-9 and A-Z without I and O, the newer French form) is accepted as written WITHOUT a key check; else invalid_vat_number; its SIREN must be the first 9 digits of the fleet's org number, else vat_org_mismatch.",
+      "other": "Any other country (TN): org number 1..32 characters as typed; VAT number 2..32 letters and digits. No check digit."
+    },
+    "country": "The rules of Fleet.country decide the check.",
+    "examples": {
+      "orgNumber": [
+        {
+          "country": "SE",
+          "input": "556036-0793",
+          "canonical": "556036-0793"
+        },
+        {
+          "country": "SE",
+          "input": " 556036 0793 ",
+          "canonical": "556036-0793"
+        },
+        {
+          "country": "SE",
+          "input": "165560360793",
+          "canonical": "556036-0793"
+        },
+        {
+          "country": "SE",
+          "input": "811218-9876",
+          "canonical": "811218-9876"
+        },
+        {
+          "country": "SE",
+          "input": "556036-0794",
+          "canonical": null
+        },
+        {
+          "country": "SE",
+          "input": "55603607",
+          "canonical": null
+        },
+        {
+          "country": "FR",
+          "input": "732 829 320",
+          "canonical": "732829320"
+        },
+        {
+          "country": "FR",
+          "input": "732 829 320 00074",
+          "canonical": "73282932000074"
+        },
+        {
+          "country": "FR",
+          "input": "35600000049837",
+          "canonical": "35600000049837"
+        },
+        {
+          "country": "FR",
+          "input": "732829321",
+          "canonical": null
+        },
+        {
+          "country": "FR",
+          "input": "73282932000075",
+          "canonical": null
+        },
+        {
+          "country": "TN",
+          "input": " 1234567/A ",
+          "canonical": "1234567/A"
+        },
+        {
+          "country": "TN",
+          "input": "   ",
+          "canonical": null
+        }
+      ],
+      "vatNumber": [
+        {
+          "country": "SE",
+          "input": "se 5560 3607 9301",
+          "orgNumber": "556036-0793",
+          "result": "ok",
+          "canonical": "SE556036079301"
+        },
+        {
+          "country": "SE",
+          "input": "SE556036079302",
+          "orgNumber": "556036-0793",
+          "result": "invalid_vat_number"
+        },
+        {
+          "country": "SE",
+          "input": "SE556677889901",
+          "orgNumber": "556036-0793",
+          "result": "vat_org_mismatch"
+        },
+        {
+          "country": "SE",
+          "input": "FR44732829320",
+          "orgNumber": "556036-0793",
+          "result": "invalid_vat_number"
+        },
+        {
+          "country": "FR",
+          "input": "fr 44 732 829 320",
+          "orgNumber": "73282932000074",
+          "result": "ok",
+          "canonical": "FR44732829320"
+        },
+        {
+          "country": "FR",
+          "input": "FR45732829320",
+          "orgNumber": "732829320",
+          "result": "invalid_vat_number"
+        },
+        {
+          "country": "FR",
+          "input": "FRA1732829320",
+          "orgNumber": "732829320",
+          "result": "ok",
+          "canonical": "FRA1732829320"
+        },
+        {
+          "country": "FR",
+          "input": "FR40303265045",
+          "orgNumber": "732829320",
+          "result": "vat_org_mismatch"
+        },
+        {
+          "country": "TN",
+          "input": "1234567a",
+          "orgNumber": "1234567/A",
+          "result": "ok",
+          "canonical": "1234567A"
+        }
+      ]
+    },
+    "vatAnswer": "vatRegistered true needs a vatNumber (in the same write or already stored), else 400 vat_number_required; vatRegistered false removes a stored vatNumber, and vatRegistered false sent WITH a non-empty vatNumber -> 400 vat_number_without_registration; a vatNumber sent without vatRegistered sets vatRegistered true; vatNumber null or \"\" with vatRegistered absent removes the number and leaves the answer unanswered (absent).",
+    "ownerWrite": "PUT /driver/fleet/seller-details { expectedVersion (Fleet.version), address?, vatRegistered?, vatNumber? } (driver, the fleet's OWNER only, Idempotency-Key; at least one of the three) -> Fleet (owner view). Not the owner -> 403 not_fleet_owner. The owner may FILL an empty address only: a fleet that already has an address -> 409 invalid_transition, reason fleet_address_set (he asks Movera; an admin changes it). An address that is empty after trimming -> 400 fleet_address_required. Name and org number are never changed here. A stale expectedVersion -> 409 version_mismatch with the Fleet in projection. Each saved change writes a history row (sellerDetails.history).",
+    "adminWrite": "PUT /admin/fleets/{fleetId}/seller-details { expectedVersion, address?, vatRegistered?, vatNumber?, reason (3..500) } (drivers.activate, the fleet's zone, Idempotency-Key) -> Fleet (admin view). Same checks as ownerWrite, but an admin may change a non-empty address; 400 reason_required. Audited (sellerDetails.audit).",
+    "startCompany": "FleetCompany.vatNumber? (optional, additive): POST /driver/onboarding (accountType fleet) and POST /driver/fleet/start-company may send it; it is normalised and checked against FleetCompany.orgNumber as ownerWrite (400 invalid_vat_number / vat_org_mismatch) and sets vatRegistered true. FleetCompany.address keeps its old rules; an empty one is caught at approval.",
+    "approval": "A NEW fleet approval needs a non-empty Fleet.address (owner 2026-12-16: \"seller details are required for approval, like the documents\"): POST /admin/fleets/{fleetId}/review with decision approved on a fleet that is not approved yet and whose address is empty -> 409 invalid_transition, reason fleet_address_missing (after the fleet_has_no_car check). Fleet.addressMissing (true, admin and owner views; absent otherwise) shows an empty address at any status; Fleet.approvalBlockedReason keeps its one value fleet_has_no_car (v0.18.159), so an admin app reads the address block from addressMissing on a fleet that is not approved. A fleet ALREADY approved with an empty address is never blocked or put on hold by this: it gets the due_soon reminder and the admin list filter only. VAT number and VAT answer are not needed for approval (an unanswered VAT question only holds back the invoice, later).",
+    "reminder": "driverOnboarding.reminders kind fleet_address_missing, to the fleet OWNER only, while Fleet.address is empty: blocks_online (red) while the fleet is not approved (it then counts, like fleet_no_car, as a line that waits on the driver, so account_not_active is not sent with it), due_soon (orange) once approved; fix fleet_seller_details (My fleet > Company details). Sent only to driver apps whose X-Contract-Version is 0.18.226 or higher (an older app never gets a kind it does not know). Members never get it.",
+    "adminList": "GET /admin/fleets?addressMissing=true: only fleets whose address is empty (any status; combine with status=approved for the already-approved ones).",
+    "history": "Every saved change of a fleet's address, VAT answer or VAT number keeps one seller_details_history row { at, by driver | admin, adminId?, reason?, before { address, vatRegistered, vatRegisteredFrom, vatNumber }, after { ... }, erased? } } with the FULL old and new values (who changed what and when must be provable). GET /admin/fleets/{fleetId}/seller-details/history (drivers.viewSensitive, the fleet's zone) -> SellerDetailsHistory { items, newest first, at most 200 }. A write that changes nothing writes no row and keeps the version.",
+    "audit": "Admin writes are audited as fleet.seller_details, detail { reason, fields (the names that changed), vatNumberEnd? } where the VAT number is only its last 4 characters; the audit never holds a full VAT or org number or an address.",
+    "privacy": "An org or VAT number is a legal identifier (for a Swedish sole trader the org number is his personnummer): it is never written to the server log, Sentry, a push or SMS text, an error message or an audit detail in full.",
+    "erase": "A fleet's details are a company's and are not erased with the owner's account (today the fleet row, its status, name, org number and address stay as they are, and its members stay in it). ONE rule since v0.18.226: when the owner's account is erased and the fleet has no other member (no other driver, not erased, in it), its VAT number, VAT answer and VAT from-date are emptied and the address and VAT number in its seller_details_history rows are blanked (rows kept, erased true); a fleet with other members lives on untouched. What an old invoice printed is a per-trip snapshot that stays for the bookkeeping years (owner 2026-12-16; later step).",
+    "reasons": [
+      "invalid_vat_number",
+      "vat_org_mismatch",
+      "vat_number_required",
+      "vat_number_without_registration",
+      "invalid_vat_from_date",
+      "fleet_address_required",
+      "fleet_address_set",
+      "fleet_address_missing",
+      "not_fleet_owner",
+      "reason_required",
+      "version_mismatch"
+    ],
+    "apps": {
+      "driver": "My fleet > Company details: the owner fills an empty address, answers \"VAT registered?\" (yes with the VAT number, or no) and edits the VAT number; a member sees the fleet's name, org number, address and VAT number read-only with texts.fromFleet. The Home reminder fleet_address_missing opens it. Sign-up and Start my own company may send the VAT number. No invoice in the driver app (owner 2026-12-16).",
+      "admin": "Fleet page: address (edit, reason), VAT registered + VAT number (edit, reason), History (drivers.viewSensitive); the review sheet shows fleet_address_missing like fleet_has_no_car; the fleets list filter \"Address missing\".",
+      "server": "Stores, normalises, checks, audits and keeps the history; the approval check; the reminder; the list filter.",
+      "rider": "Nothing in this version."
+    },
+    "texts": {
+      "title": {
+        "sv": "Företagsuppgifter",
+        "fr": "Informations de l'entreprise",
+        "en": "Company details"
+      },
+      "whyNeeded": {
+        "sv": "Ditt företag är säljaren av resorna. Uppgifterna används på kundens faktura.",
+        "fr": "Votre entreprise est le vendeur des courses. Ces informations figurent sur la facture du client.",
+        "en": "Your company is the seller of the rides. These details are used on the rider's invoice."
+      },
+      "address": {
+        "sv": "Företagets adress",
+        "fr": "Adresse de l'entreprise",
+        "en": "Company address"
+      },
+      "addressMissing": {
+        "sv": "Lägg till företagets adress. Den behövs för att åkeriet ska godkännas.",
+        "fr": "Ajoutez l'adresse de l'entreprise. Elle est nécessaire pour l'approbation de la flotte.",
+        "en": "Add the company address. It is needed for the fleet to be approved."
+      },
+      "vatRegistered": {
+        "sv": "Är företaget momsregistrerat?",
+        "fr": "L'entreprise est-elle assujettie à la TVA ?",
+        "en": "Is the company registered for VAT?"
+      },
+      "yes": {
+        "sv": "Ja",
+        "fr": "Oui",
+        "en": "Yes"
+      },
+      "no": {
+        "sv": "Nej",
+        "fr": "Non",
+        "en": "No"
+      },
+      "vatNumber": {
+        "sv": "Momsregistreringsnummer",
+        "fr": "Numéro de TVA intracommunautaire",
+        "en": "VAT number"
+      },
+      "save": {
+        "sv": "Spara",
+        "fr": "Enregistrer",
+        "en": "Save"
+      },
+      "saved": {
+        "sv": "Företagsuppgifterna är sparade.",
+        "fr": "Informations de l'entreprise enregistrées.",
+        "en": "Company details saved."
+      },
+      "fromFleet": {
+        "sv": "Dina resor säljs av ditt åkeri. Uppgifterna kommer från åkeriet.",
+        "fr": "Vos courses sont vendues par votre flotte. Ces informations viennent de la flotte.",
+        "en": "Your rides are sold by your fleet. These details come from your fleet."
+      },
+      "askMovera": {
+        "sv": "Kontakta Movera för att ändra namn, organisationsnummer eller adress.",
+        "fr": "Contactez Movera pour modifier le nom, le numéro ou l'adresse.",
+        "en": "Contact Movera to change the name, number or address."
+      },
+      "reasons": {
+        "invalid_vat_number": {
+          "sv": "Momsnumret stämmer inte. Kontrollera det.",
+          "fr": "Ce numéro de TVA n'est pas valide. Vérifiez-le.",
+          "en": "This VAT number is not valid. Check it."
+        },
+        "vat_org_mismatch": {
+          "sv": "Momsnumret hör inte till organisationsnumret.",
+          "fr": "Ce numéro de TVA ne correspond pas au numéro SIREN.",
+          "en": "This VAT number does not belong to the registration number."
+        },
+        "vat_number_required": {
+          "sv": "Skriv momsregistreringsnumret.",
+          "fr": "Indiquez le numéro de TVA.",
+          "en": "Enter the VAT number."
+        },
+        "fleet_address_required": {
+          "sv": "Skriv företagets adress.",
+          "fr": "Indiquez l'adresse de l'entreprise.",
+          "en": "Enter the company address."
+        },
+        "fleet_address_set": {
+          "sv": "Adressen finns redan. Kontakta Movera för att ändra den.",
+          "fr": "L'adresse est déjà enregistrée. Contactez Movera pour la modifier.",
+          "en": "The address is already saved. Contact Movera to change it."
+        },
+        "fleet_address_missing": {
+          "sv": "Företagets adress saknas.",
+          "fr": "L'adresse de l'entreprise manque.",
+          "en": "The company address is missing."
+        },
+        "not_fleet_owner": {
+          "sv": "Bara åkeriets ägare kan ändra det.",
+          "fr": "Seul le propriétaire de la flotte peut le modifier.",
+          "en": "Only the fleet owner can change it."
+        },
+        "reason_required": {
+          "sv": "Skriv varför.",
+          "fr": "Indiquez pourquoi.",
+          "en": "Say why."
+        },
+        "version_mismatch": {
+          "sv": "Uppgifterna har ändrats. Försök igen.",
+          "fr": "Les informations ont changé. Réessayez.",
+          "en": "The details changed. Try again."
+        },
+        "vat_number_without_registration": {
+          "sv": "Ta bort momsnumret eller svara Ja på momsfrågan.",
+          "fr": "Supprimez le numéro de TVA ou répondez Oui à la question TVA.",
+          "en": "Remove the VAT number or answer Yes to the VAT question."
+        },
+        "invalid_vat_from_date": {
+          "sv": "Datumet kan inte vara efter i dag.",
+          "fr": "La date ne peut pas être après aujourd'hui.",
+          "en": "The date cannot be after today."
+        }
+      },
+      "vatRegisteredFrom": {
+        "sv": "Momsregistrerad från",
+        "fr": "Assujetti à la TVA depuis",
+        "en": "VAT registered from"
+      },
+      "invoice": {
+        "title": {
+          "sv": "Faktura",
+          "fr": "Facture",
+          "en": "Invoice"
+        },
+        "download": {
+          "sv": "Ladda ner faktura",
+          "fr": "Télécharger la facture",
+          "en": "Download invoice"
+        },
+        "creditNote": {
+          "sv": "Kreditfaktura",
+          "fr": "Avoir",
+          "en": "Credit note"
+        },
+        "no_invoice_for_trip": {
+          "sv": "Den här resan har ingen faktura.",
+          "fr": "Cette course n'a pas de facture.",
+          "en": "This trip has no invoice."
+        },
+        "invoice_vat_rules_missing": {
+          "sv": "Fakturan kan inte göras ännu. Försök igen senare.",
+          "fr": "La facture n'est pas encore disponible. Réessayez plus tard.",
+          "en": "The invoice is not available yet. Try again later."
+        },
+        "invoice_seller_vat_unknown": {
+          "sv": "Fakturan kan inte göras ännu. Försök igen senare.",
+          "fr": "La facture n'est pas encore disponible. Réessayez plus tard.",
+          "en": "The invoice is not available yet. Try again later."
+        },
+        "invoice_seller_details_missing": {
+          "sv": "Fakturan kan inte göras ännu. Försök igen senare.",
+          "fr": "La facture n'est pas encore disponible. Réessayez plus tard.",
+          "en": "The invoice is not available yet. Try again later."
+        },
+        "pdf": {
+          "invoiceDate": {
+            "sv": "Fakturadatum",
+            "fr": "Date de facture",
+            "en": "Invoice date"
+          },
+          "rideDate": {
+            "sv": "Resedatum",
+            "fr": "Date de la course",
+            "en": "Ride date"
+          },
+          "recipient": {
+            "sv": "Mottagare",
+            "fr": "Destinataire",
+            "en": "Recipient"
+          },
+          "seller": {
+            "sv": "Säljare (utförare av resan)",
+            "fr": "Vendeur (exploitant de la course)",
+            "en": "Seller (operator of the ride)"
+          },
+          "orgNumber": {
+            "sv": "Organisationsnr",
+            "fr": "N° d’entreprise (SIREN)",
+            "en": "Company number"
+          },
+          "vatNumber": {
+            "sv": "Momsregistreringsnr",
+            "fr": "N° de TVA intracommunautaire",
+            "en": "VAT number"
+          },
+          "licenceNumber": {
+            "sv": "Trafiktillstånd",
+            "fr": "N° d’inscription au registre VTC (REVTC)",
+            "en": "Licence number"
+          },
+          "plate": {
+            "sv": "Bilens registreringsnummer",
+            "fr": "Immatriculation du véhicule",
+            "en": "Vehicle registration"
+          },
+          "start": {
+            "sv": "Start",
+            "fr": "Départ",
+            "en": "Start"
+          },
+          "end": {
+            "sv": "Slut",
+            "fr": "Arrivée",
+            "en": "End"
+          },
+          "distance": {
+            "sv": "Total sträcka",
+            "fr": "Distance totale",
+            "en": "Total distance"
+          },
+          "minutes": {
+            "sv": "{n} minuter",
+            "fr": "{n} minutes",
+            "en": "{n} minutes"
+          },
+          "item": {
+            "sv": "Titel",
+            "fr": "Désignation",
+            "en": "Item"
+          },
+          "amountExVat": {
+            "sv": "Belopp exkl. moms",
+            "fr": "Montant HT",
+            "en": "Amount excl. VAT"
+          },
+          "vatPct": {
+            "sv": "Moms %",
+            "fr": "TVA %",
+            "en": "VAT %"
+          },
+          "lineTotal": {
+            "sv": "Totalt",
+            "fr": "Montant TTC",
+            "en": "Total"
+          },
+          "totalExVat": {
+            "sv": "Totalt exkl. moms",
+            "fr": "Total HT",
+            "en": "Total excl. VAT"
+          },
+          "vatAt": {
+            "sv": "Moms {pct} %",
+            "fr": "TVA {pct} %",
+            "en": "VAT {pct} %"
+          },
+          "vat": {
+            "sv": "Moms",
+            "fr": "TVA",
+            "en": "VAT"
+          },
+          "totalIncVat": {
+            "sv": "Totalt inkl. moms",
+            "fr": "Total TTC",
+            "en": "Total incl. VAT"
+          },
+          "totalDue": {
+            "sv": "Att betala",
+            "fr": "Total à payer",
+            "en": "Total due"
+          },
+          "promotion": {
+            "sv": "Movera-kampanj (betalas av Movera)",
+            "fr": "Promotion Movera (payée par Movera)",
+            "en": "Movera promotion (paid by Movera)"
+          },
+          "paidWith": {
+            "sv": "Betalt med {method}",
+            "fr": "Payé avec {method}",
+            "en": "Paid with {method}"
+          },
+          "creditFor": {
+            "sv": "Avser faktura {number} ({date})",
+            "fr": "Se rapporte à la facture {number} du {date}",
+            "en": "Relates to invoice {number} ({date})"
+          },
+          "page": {
+            "sv": "Sida {n} av {m}",
+            "fr": "Page {n} sur {m}",
+            "en": "Page {n} of {m}"
+          },
+          "groups": {
+            "ride": {
+              "sv": "Resa",
+              "fr": "Course",
+              "en": "Ride"
+            },
+            "waiting": {
+              "sv": "Väntetid",
+              "fr": "Temps d’attente",
+              "en": "Waiting time"
+            },
+            "airport": {
+              "sv": "Flygplatsavgift",
+              "fr": "Frais d’aéroport",
+              "en": "Airport fee"
+            },
+            "reservation_fee": {
+              "sv": "Bokningsavgift",
+              "fr": "Frais de réservation",
+              "en": "Booking fee"
+            },
+            "pickup_fee": {
+              "sv": "Upphämtningsavgift",
+              "fr": "Frais d’approche",
+              "en": "Pickup fee"
+            },
+            "extras": {
+              "sv": "Tillägg",
+              "fr": "Suppléments",
+              "en": "Extras"
+            },
+            "app_fee": {
+              "sv": "Serviceavgift",
+              "fr": "Frais de service",
+              "en": "Service fee"
+            },
+            "outstanding_fee": {
+              "sv": "Tidigare obetald avgift",
+              "fr": "Frais impayés antérieurs",
+              "en": "Earlier unpaid fee"
+            },
+            "tip": {
+              "sv": "Dricks",
+              "fr": "Pourboire",
+              "en": "Tip"
+            },
+            "cancel": {
+              "sv": "Avbokningsavgift",
+              "fr": "Frais d’annulation",
+              "en": "Cancellation fee"
+            },
+            "no_show": {
+              "sv": "Avgift för utebliven resa",
+              "fr": "Frais de non-présentation",
+              "en": "No-show fee"
+            }
+          }
+        }
+      }
+    },
+    "vatFrom": "A seller's VAT status counts from a date (a seller passes the small-business limit on a given day, SE and FR): Fleet.vatRegisteredFrom is the day the current vatRegistered answer is valid from. When the answer changes (unanswered -> yes / no, yes -> no, no -> yes) it is set to the day of the change in the time zone of the fleet's zone; when the answer goes back to unanswered it is removed. The OWNER never sends it (owner writes have no such field; he cannot back-date). An ADMIN may send vatRegisteredFrom (YYYY-MM-DD, not after today in the fleet's zone, else 400 invalid_vat_from_date) with the reason, alone or with a new answer; it is audited and kept in the history. The history rows (before / after carry vatRegisteredFrom) are the VAT status periods; the invoice (later step) uses the status valid on the ride's end date.",
+    "invoice": {
+      "note": "v0.18.226 P1b step 2B (owner 2026-12-16: a simple RECEIPT like Uber for every ride, and an INVOICE (\"Faktura\" / \"Facture\") like Bolt on request, the SELLER = the fleet company, no Movera company block; Fable rulings 2026-12-16 after the SE/FR VAT research, Rules audits/receipts/FABLE-INVOICE-VAT-SE-FR-2026-12-16.md). The invoice is DATA in this version (JSON); the PDF comes after the owner approves the pictures. Server migration 0186.",
+      "snapshot": "At every paid end (complete, early end, the driver's cancel with the rider on board) and every fee end (cancel / no-show fee) the server writes ONE seller snapshot per trip, in the same transaction: seller (the driver's fleet at that moment: name, org number, address, and its VAT answer, from-date and VAT number at that moment; licenceNumber slot, always absent today), car (plate, make, model from the accept snapshot), category label, route (pickup, dropoff, startedAt, endedAt), distanceMeters, durationSeconds, recipient (rider first name, guestName), the fare lines, the fee kind (cancel / no_show) and the driver's fee share, currency, country, the ride's end DAY in the zone's time zone. It is never rewritten (a later plate, address or VAT change, or an erased account, changes nothing in it) and is kept for the invoice retention years of the country (setting). No number is given at the end. Trips that ended before this release have no snapshot and never get an invoice. The snapshot never breaks the end of a ride: it is written in a savepoint of the ending transaction, and if it fails (e.g. a zone without a country or time zone: no default country is ever assumed) it is left out, logged at error level with the trip id, and the ride ends as without it (that trip then has no invoice: no_invoice_for_trip).",
+      "seller": "Owner 2026-12-16 (replaces the earlier fee rule): an invoice exists ONLY for a ride where the PICKUP HAPPENED (trips.boarded_at set, else trips.started_at set: the rider was in the car — so a ride ended early or cancelled by the driver with the rider on board counts) AND whose own price is above 0 (the invoice lines add up to more than 0; a ride with a positive price paid 100 % by a Movera promotion keeps its invoice). No invoice for a ride cancelled before pickup, also when a cancel or no-show fee was charged, whoever keeps it (receipt only), and none when the price is 0. The seller is then the driver's fleet; a driver in no fleet at the end (old account) gives no invoice either. Such trips answer 409 invalid_transition, reason no_invoice_for_trip. The seller snapshot is still written for every paid or fee end (record), with pickedUp. Also none when no line is left after the country's line rules (every line 'not on invoice'): 409 no_invoice_for_trip, no number used (Fable 2C n1).",
+      "number": "The invoice is made on the FIRST request (rider or admin) and then fixed forever: its number is the next of the SELLER's own running series <prefix>-<NNNNNN> (prefix = the fleet's code when it has one (fleets.code, unique, MV-XXXXX), else F + a number from a database sequence (unique), fixed at the first number of that fleet), allocated in the transaction that creates the invoice: unique and without gaps (two first requests at the same time -> one invoice, one number). Invoice date = its creation day; the ride day is printed separately. The receipt's receiptNumber (finish.receipt) is unchanged and separate.",
+      "vat": "Computed ONCE when the invoice is made and stored on it. Seller VAT status = the one valid on the ride's end day from the history periods replayed in write order (an entry replaces every earlier-written entry dated on or after its from-date, so an admin's later back-dated correction counts; contract.json#sellerDetails.vatFrom); when that gives nothing, or 'registered' without a number (after the owner's erasure), the seller's answer stored in the snapshot at the ride's end; still unknown -> 409 invoice_seller_vat_unknown. A seller address that is empty in the snapshot -> 409 invoice_seller_details_missing (Error.details [address]); an empty address is never printed. Line rules = the country's invoice settings at creation time (contract.json#sellerDetails.invoice.settings). Each line's amount INCLUDES VAT; per line: vat = the amount x r / (100 + r) rounded half away from zero to the minor unit, ex = amount - vat, so ex + vat = the amount exactly, per line and in the totals. A seller not registered for VAT: every line has VAT 0 and the invoice carries the country's exempt sentence (setting). Any line type of the ride whose rule is unset, a country_rate line while the country rate is unset, or (not registered) an unset exempt sentence -> 409 invoice_vat_rules_missing with Error.details = the missing names (line types, vatRatePct, exemptText).",
+      "lineTypes": [
+        "base",
+        "distance",
+        "time",
+        "fixed_route",
+        "surge",
+        "minimum_adjust",
+        "maximum_adjust",
+        "stops",
+        "extras",
+        "airport",
+        "reservation_fee",
+        "waiting",
+        "stop_waiting",
+        "rider_raise",
+        "app_fee",
+        "pickup_fee",
+        "rounding",
+        "outstanding_fee",
+        "tip",
+        "cancel",
+        "no_show"
+      ],
+      "lineTypesNote": "The invoice line types = the fare line codes that are part of Trip.fare / Receipt.total (not discount, which Movera pays outside the total; not pickup_pay or driver_bonus, which are the driver's), the tip (trips.tip, when there is one at creation) and the fee split by cancellation.feeKind into cancel and no_show. Which of them are the fleet's sale and their VAT is the accountant's answer, entered as settings; every rule starts unset.",
+      "promotion": "A promotion paid by Movera (fare line discount, paidBy movera) is not a line: the invoice keeps total (all lines), paidByPromotion and charged = total - paidByPromotion, with the payment method (and card brand / last 4 when known). Which total the document prints is a setting slot for the accountant (not decided).",
+      "creditNotes": "A refund done AFTER the invoice was made -> a credit note with its own number from the same seller series, naming the invoice number and date and the reduction ex VAT, VAT and total (the same rates as the invoice, pro rata over its VAT lines, the same rounding). The invoice is never rewritten. A refund done BEFORE the invoice was made -> no credit note; the invoice shows refundedBefore. The credit notes of an invoice never add up to more than the invoice (a refund may also cover the tip or lines not on the invoice; what is above is not a credit to it). In this version credit notes are made when the invoice is next read (rider or admin) and are listed with it; one server function makes them so the refund can call it later.",
+      "routes": "GET /trips/{tripId}/invoice (rider, own trip) and GET /admin/trips/{tripId}/invoice (trips.read, the trip's zone). No invoice in the driver app (owner 2026-12-16): there is no driver or fleet-owner invoice route -> RideInvoiceView { invoice RideInvoice, creditNotes [CreditNote] }. The first read makes the invoice (audit invoice.create, adminId when an admin made it); every admin read is audited (invoice.download). Errors 409 invalid_transition with reason no_invoice_for_trip, invoice_vat_rules_missing (Error.details = what is missing), invoice_seller_vat_unknown. The data has no texts; the PDF: sellerDetails.invoice.pdf.",
+      "settings": "Per country, an admin setting, every value UNSET at the start (no number written in code): vatRatePct (the country rate, e.g. what the admin enters: SE 6, FR 10), lineRules { <lineType>: { rule country_rate | other_rate (with pct) | no_vat | not_on_invoice } }, exemptText { sv, fr, en } (the legal sentence of a seller not registered for VAT), onBehalfOn (true / false, default false for every country) with onBehalfText { sv, fr, en } (the line \"issued by Movera in the name and on behalf of the seller\"; owner 2026-12-16 \"Do like Bolt\": OFF by default, it can be switched on per country if the lawyer or accountant requires it; on needs a text, else 400 invalid_request), invoiceRetentionYears (the fleet invoice snapshots) and platformRetentionYears (Movera's own platform sales record). GET /admin/invoice-settings/{country} (settings.read) -> InvoiceSettings; PUT /admin/invoice-settings/{country} { expectedVersion, the values, reason 3..500 } (settings.publish, Idempotency-Key) -> InvoiceSettings, audited invoice.settings with the reason and the changed names. Countries: SE, FR (others 404 country_unknown).",
+      "export": "Each invoice line keeps lineType, ratePct, exMinor, vatMinor with the seller id and the ride's end day, so the per-seller, per-day, per-rate sums of French e-reporting (from September 2027) are a plain sum later; no export in this version.",
+      "reasons": [
+        "no_invoice_for_trip",
+        "invoice_vat_rules_missing",
+        "invoice_seller_vat_unknown",
+        "invoice_seller_details_missing",
+        "country_unknown",
+        "reason_required",
+        "version_mismatch"
+      ],
+      "pdf": {
+        "note": "v0.18.226 P1b 2C (Fable 2C answers 2026-12-16; layout = the owner-approved pictures invoice-se-sv-no-footer, invoice-fr-fr, invoice-fr-fr-exempt): the invoice as a PDF, made from the stored invoice data (RideInvoice) at each request and never stored. A4, the Inter font (SIL OFL 1.1, the licence file ships with the server), no network or file read while rendering. Texts: sellerDetails.texts.invoice + texts.invoice.pdf (sv/fr/en); the exempt sentence and the on-behalf sentence come from the country's invoice settings as stored on the invoice. Language: ?lang=sv|fr|en, else the rider's app language (rider route), else the country's default language (configDefaults.countries.<cc>.defaultLanguage, the one notice-language rule), else en. Dates: sv YYYY-MM-DD, fr DD/MM/YYYY, en YYYY-MM-DD; times in the trip zone's time zone; money in the invoice currency with the language's number format.",
+        "groups": {
+          "ride": [
+            "base",
+            "distance",
+            "time",
+            "fixed_route",
+            "surge",
+            "minimum_adjust",
+            "maximum_adjust",
+            "stops",
+            "rider_raise",
+            "rounding"
+          ],
+          "waiting": [
+            "waiting",
+            "stop_waiting"
+          ],
+          "airport": [
+            "airport"
+          ],
+          "reservation_fee": [
+            "reservation_fee"
+          ],
+          "pickup_fee": [
+            "pickup_fee"
+          ],
+          "extras": [
+            "extras"
+          ],
+          "app_fee": [
+            "app_fee"
+          ],
+          "outstanding_fee": [
+            "outstanding_fee"
+          ],
+          "tip": [
+            "tip"
+          ],
+          "cancel": [
+            "cancel"
+          ],
+          "no_show": [
+            "no_show"
+          ]
+        },
+        "groupsNote": "Presentation only: the stored invoice data keeps every line type. Invoice lines of the same group AND the same VAT % are printed as one row (amounts added); a group's title is texts.invoice.pdf.groups.<group>. A line type in no group (a future type) is printed under the extras title, never dropped.",
+        "layout": "Top: the Movera word mark left; the document title and number right, under it the invoice date and the ride date. Then the recipient (left: rider first name, the guest name when booked for a guest) and the seller (right: name, address, org number, VAT number when registered, licence number only when the invoice has one, the car's plate). Then the route (start and end with time, total distance and minutes). Then the table (item, amount excl. VAT, VAT %, total; a VAT-exempt seller prints a dash for the VAT %). Then the totals (excl. VAT, one VAT row per rate, total incl. VAT; for an exempt seller: excl. VAT, VAT dash, total due). Under the totals: the Movera promotion row when paidByPromotion > 0, and one 'paid with' row per payment part the invoice knows (today the snapshot knows the method and, for a saved card, brand and last 4; it cannot tell a wallet part of a card ride apart, so there is one row with the method) with the charged amount. Then the exempt sentence (exempt seller) and the on-behalf sentence (only when the country's switch was on when the invoice was made). A long name or address wraps; more lines than fit go to a next page with the table head repeated; every page has 'page n of m' when there are 2 or more.",
+        "paidWith": "card with brand + last 4: texts.invoice.pdf.paidWith with {method} = '<BRAND> •••• <last4>'; card without them: {method} = finish.paymentMethods.texts.card; apple_pay / google_pay: {method} = finish.paymentMethods.texts.apple_pay / google_pay; cash: finish.receipt.texts.paidInCar; wallet: finish.receipt.texts.paidWallet.",
+        "routes": "GET /trips/{tripId}/invoice.pdf (rider, own trip) and GET /admin/trips/{tripId}/invoice.pdf (trips.read, the trip's zone; audited invoice.download with format pdf), siblings of the JSON routes, which are unchanged. The first read of either makes the invoice like the JSON route (one invoice, one number). Errors are JSON error bodies with the same 409 reasons as the JSON route (no_invoice_for_trip, invoice_vat_rules_missing, invoice_seller_vat_unknown, invoice_seller_details_missing). The credit note PDF is admin only for now: GET /admin/trips/{tripId}/credit-notes/{creditNoteId}.pdf (trips.read, audited creditnote.download; a credit note id that is not one of this trip's: 404 credit_note_not_found); the rider cannot get a credit note himself yet (the admin sends it) — open item. ?lang other than sv, fr or en: 400.",
+        "headers": "200 answers: Content-Type application/pdf; Content-Disposition attachment; filename=\"<number>.pdf\" (the invoice or credit note NUMBER only; no rider or company name); Cache-Control private, no-store."
+      },
+      "status": "Fable admin plan C (2026-12-16): GET /admin/trips/{tripId}/invoice/status (trips.read, the trip's zone) -> InvoiceStatus { exists, number?, issuedAt?, creditNotes (count of credit notes made so far), invoiceable, reason?, details? }. Read-only: it creates no invoice, uses no number, makes no credit note and is not audited. When the invoice is not made yet, invoiceable and reason come from the SAME checks as the create path (the reasons of the JSON route: no_invoice_for_trip, invoice_vat_rules_missing with details, invoice_seller_vat_unknown, invoice_seller_details_missing). The admin panel shows 'Create invoice' with a confirm (it uses the seller's next number; no number is shown in advance) only when exists is false and invoiceable is true."
+    }
   }
 }
