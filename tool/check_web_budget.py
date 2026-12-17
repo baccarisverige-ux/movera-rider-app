@@ -43,6 +43,16 @@ screen, the expandable ride cards, the Personal | Business switch.
   Measured 2026-12-11, ci.yml production build: 6,945,604 / 1,992,194
   (54,084 / 22,018 bytes over the old budget).
   New budget: raw 7,085,056, gzip 2,032,640 (ci.yml and publish-web-live.yml).
+
+Raised on purpose 2026-12-17 (same rule). Reason: payment screens D-2 / D-3
+(rider PRs #814 / #816): the Payment screens and the Add payment method /
+Add card texts in en / sv / fr (the Add pages and Stripe's card call are a
+deferred part, loaded on first use).
+  Old budget: raw 7,085,056, gzip 2,032,640.
+  Measured 2026-12-17, ci.yml production build: 7,102,322 / 2,038,529
+  (17,266 / 5,889 bytes over the old budget).
+  New budget: raw 7,244,800, gzip 2,079,744 (ci.yml and publish-web-live.yml).
+  Whoever merges after this re-measures (other open rider PRs add bytes).
 """
 import argparse
 import gzip

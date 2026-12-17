@@ -1,4 +1,4 @@
-enum PushDestination { ride, support, refund, notifications }
+enum PushDestination { ride, support, refund, wallet, notifications }
 
 class PushPayload {
   const PushPayload({
@@ -182,7 +182,27 @@ class PushPayload {
     return _clean(uri.pathSegments.first);
   }
 
+  /// P3 (contract v0.18.228 debtWallet.notices; server deepLink
+  /// movera-rider://wallet): the card debt notices open the Wallet, never a
+  /// ride (they carry the debt's tripId).
+  static const Set<String> cardDebtKinds = {
+    'card_debt_paid',
+    'card_debt_paid_by_credit',
+    'card_debt_try_failed',
+    'card_debt_try_stopped',
+    'card_debt_try_needs_you',
+  };
+
+  static const String walletLink = 'movera-rider://wallet';
+
+  /// The same rule for a push and for a bell row.
+  static bool opensWalletFor(String kind, String? deepLink) =>
+      cardDebtKinds.contains(kind) || _clean(deepLink) == walletLink;
+
+  bool get opensWallet => opensWalletFor(type, deepLink);
+
   PushDestination get destination {
+    if (opensWallet) return PushDestination.wallet;
     if (routedRideId != null) return PushDestination.ride;
     if (routedTicketId != null) return PushDestination.support;
     if (routedRefundTripId != null) return PushDestination.refund;

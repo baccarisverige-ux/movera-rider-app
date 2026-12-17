@@ -618,6 +618,101 @@
   "@accountStatusSignOut": {
     "description": "v0.18.43 §64: contract.json#riderModeration.riderText.signOut"
   },
+  "receiptsTitle": "Receipts",
+  "@receiptsTitle": {
+    "description": "Payment screens D-5 (owner pictures 9a–9g): the title of the Receipts section at the bottom of the Payments tab and the Payment sheet (Business)."
+  },
+  "workEmailTitle": "Work e-mail",
+  "@workEmailTitle": {
+    "description": "D-5 9d: the row title of the work e-mail for Business receipts."
+  },
+  "workEmailAddHint": "Add work e-mail to get receipts",
+  "@workEmailAddHint": {
+    "description": "D-5 9d: the orange line under Work e-mail while none is verified."
+  },
+  "workEmailFieldLabel": "Work e-mail",
+  "@workEmailFieldLabel": {
+    "description": "D-5 9e: screen-reader label of the address field."
+  },
+  "workEmailVerify": "Verify",
+  "@workEmailVerify": {
+    "description": "D-5 9e: the button at the end of the address field."
+  },
+  "workEmailWeSend": "We send a code to this e-mail.",
+  "@workEmailWeSend": {
+    "description": "D-5 9e: the line under the address field."
+  },
+  "workEmailCodeLabel": "Code from the e-mail",
+  "@workEmailCodeLabel": {
+    "description": "D-5 9f: screen-reader label of the 6-digit code field."
+  },
+  "workEmailResendIn": "Resend {time}",
+  "@workEmailResendIn": {
+    "description": "D-5 9f: Resend with the server's wait, e.g. \"Resend 0:42\". {time} is m:ss.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "workEmailResend": "Resend",
+  "@workEmailResend": {
+    "description": "D-5 9f: Resend once the server allows a new code."
+  },
+  "workEmailCodeSentTo": "Code sent to {email}",
+  "@workEmailCodeSentTo": {
+    "description": "D-5 9f: under the code field; {email} is the address typed by the rider.",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "workEmailChange": "Change",
+  "@workEmailChange": {
+    "description": "D-5 9f: after \"Code sent to …\": back to the address field."
+  },
+  "workEmailVerified": "Verified",
+  "@workEmailVerified": {
+    "description": "D-5 9g: under the verified address."
+  },
+  "workEmailInvalid": "Enter a valid e-mail.",
+  "@workEmailInvalid": {
+    "description": "D-5: the address is not an e-mail (server reason invalid_email or checked on the phone)."
+  },
+  "workEmailWrongCode": "That code is not right.",
+  "@workEmailWrongCode": {
+    "description": "D-5: server reason invalid_otp_code. Says nothing about tries left (the server does not send it)."
+  },
+  "workEmailExpired": "The code expired. Ask for a new one.",
+  "@workEmailExpired": {
+    "description": "D-5: otp_expired or invalid_email_challenge."
+  },
+  "workEmailTooManyWrong": "Too many wrong codes. Try again later.",
+  "@workEmailTooManyWrong": {
+    "description": "D-5: otp_too_many_attempts."
+  },
+  "workEmailTooManyCodes": "Too many codes asked. Try again later.",
+  "@workEmailTooManyCodes": {
+    "description": "D-5: change_too_many (per hour, per rider or address)."
+  },
+  "workEmailWaitIn": "You can ask for a new code in {time}.",
+  "@workEmailWaitIn": {
+    "description": "D-5: otp_resend_too_soon; {time} from the server's Retry-After.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "workEmailNotSent": "We could not send the e-mail right now. Try again in a moment.",
+  "@workEmailNotSent": {
+    "description": "D-5: delivery pending_provider: the e-mail service did not take the e-mail."
+  },
+  "workEmailFailed": "Something went wrong. Try again.",
+  "@workEmailFailed": {
+    "description": "D-5: any other refusal."
+  },
   "callFailed": "Call failed",
   "@callFailed": {
     "description": "v0.18.38 §62 in-app call screen (fix job 8)."
@@ -904,6 +999,73 @@
   "cancelFreeChained": "Cancel for free: your driver is finishing another trip first",
   "@cancelFreeChained": {
     "description": "Fix job 5 (v0.18.33, owner Q3 + Q5): waiting screen cancel line for a trip queued behind the driver's current trip, or a late chained trip."
+  },
+  "cardDebtWalletRow": "Ride on {date}",
+  "@cardDebtWalletRow": {
+    "description": "P3 (contract 0.18.228 contract.json#debtWallet.texts.walletRow: one Wallet tab row per card debt under \"You owe X\")",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDebtPayNow": "Pay now",
+  "@cardDebtPayNow": {
+    "description": "P3 (contract 0.18.228 contract.json#debtWallet.texts.payNow: the Pay now button of a card debt row)"
+  },
+  "cardDebtQuoteLine": "Unpaid from an earlier ride: {amount}. It is charged together with this ride.",
+  "@cardDebtQuoteLine": {
+    "description": "P3 (contract 0.18.228 contract.json#debtWallet.texts.quoteLine: before confirm, when the ride is paid by card / Apple Pay / Google Pay and Quote.cardDebt is sent)",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDebtEntryPaid": "Paid with Movera credit: ride on {date}",
+  "@cardDebtEntryPaid": {
+    "description": "P3 (contract 0.18.228 contract.json#debtWallet.texts.entryCardDebtPaid: wallet history label of a card_debt_paid entry)",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDebtPaid": "Thank you. {amount} for your ride on {date} is paid. Your receipt is in your Activity.",
+  "@cardDebtPaid": {
+    "description": "P3 (contract 0.18.228 contract.json#debtWallet.texts.paid: shown after Pay now succeeded)",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDebtNotFound": "This payment was not found.",
+  "@cardDebtNotFound": {
+    "description": "P3 (contract 0.18.228 contract.json#debtWallet.errorTexts.card_debt_not_found (404))"
+  },
+  "cardDebtNotOpen": "This amount is already paid.",
+  "@cardDebtNotOpen": {
+    "description": "P3 (contract 0.18.228 contract.json#debtWallet.errorTexts.card_debt_not_open (409))"
+  },
+  "cardDebtDisputed": "Our support team is looking at this amount. You do not need to pay it now.",
+  "@cardDebtDisputed": {
+    "description": "P3 (contract 0.18.228 contract.json#debtWallet.errorTexts.card_debt_disputed (409; also the text of a disputed row))"
+  },
+  "cardDebtCardStopped": "This card cannot be used for this payment. Choose another method.",
+  "@cardDebtCardStopped": {
+    "description": "P3 (contract 0.18.228 contract.json#debtWallet.errorTexts.card_debt_card_stopped (409))"
+  },
+  "cardDebtTooManyTries": "Too many failed tries. Try again tomorrow or contact support.",
+  "@cardDebtTooManyTries": {
+    "description": "P3 (contract 0.18.228 contract.json#debtWallet.errorTexts.card_debt_too_many_tries (429))"
+  },
+  "cardDebtPayNowNoCard": "Add a card to pay this now. It is also taken with your next ride paid by card.",
+  "@cardDebtPayNowNoCard": {
+    "description": "P3 (contract 0.18.228 contract.json#debtWallet.texts.payNowNoCard): the Wallet card debt row with no saved card (no Pay now button)"
   },
   "driveGameFilbyteHint": "Swipe left/right · avoid cars · take coins",
   "@driveGameFilbyteHint": {
@@ -2456,6 +2618,227 @@
   "@receiptNumberLabel": {
     "description": "Contract v0.18.209 moveraCredit.receiptNumber (owner 2026-12-11): label of the running receipt number (CC-YYYY-NNNNNN) on the receipt. Verbatim contract moveraCredit.receiptNumber.texts.label."
   },
+  "payingAs": "Paying as",
+  "@payingAs": {
+    "description": "Payment screens D-2 (pictures 1a/3a): small grey label above Personal / Business on the profile card."
+  },
+  "moveraBalance": "Movera balance",
+  "@moveraBalance": {
+    "description": "Payment screens D-2: section heading with the wallet-first switch."
+  },
+  "moveraCreditAmount": "Movera credit: {amount}",
+  "@moveraCreditAmount": {
+    "description": "Payment screens D-2: the Movera credit row; {amount} is the formatted balance.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "usedFirstRestPaidWith": "Used first, the rest is paid with {method}",
+  "@usedFirstRestPaidWith": {
+    "description": "Payment screens D-2 (picture 4a): under the credit row while the switch is on; {method} is the selected method's name.",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "savedDefaultPersonal": "Saved as your default for Personal rides",
+  "@savedDefaultPersonal": {
+    "description": "Payment screens D-2 (picture Ac): under Payment methods after a tap saved the Personal default."
+  },
+  "savedDefaultBusiness": "Saved as your default for Business rides",
+  "@savedDefaultBusiness": {
+    "description": "Payment screens D-2 (picture Ad): under Payment methods after a tap saved the Business default."
+  },
+  "cardExpiredUpdate": "Expired · Update card",
+  "@cardExpiredUpdate": {
+    "description": "Payment screens D-2: red subtitle of a saved card past its expiry month."
+  },
+  "moveraCreditTile": "credit",
+  "@moveraCreditTile": {
+    "description": "Payment screens D-2 (picture 1a): the small word under the M of the Movera credit tile."
+  },
+  "addPaymentMethodTitle": "Add Payment Method",
+  "@addPaymentMethodTitle": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): title of the Add Payment Method page."
+  },
+  "yourCards": "Your cards",
+  "@yourCards": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): heading above the saved cards on Add Payment Method (picture 1n)."
+  },
+  "addNewHeading": "Add new",
+  "@addNewHeading": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): heading above the methods to add, shown only with saved cards (picture 1n)."
+  },
+  "creditOrDebitCard": "Credit or debit card",
+  "@creditOrDebitCard": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the card row on Add Payment Method."
+  },
+  "cardBrandsShort": "Visa, Mastercard, Amex",
+  "@cardBrandsShort": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): grey line under Credit or debit card."
+  },
+  "internationalCard": "International card",
+  "@internationalCard": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the row of the Add card pop-up (picture Cc)."
+  },
+  "internationalCardDetail": "International card: Visa, Mastercard, Amex, others",
+  "@internationalCardDetail": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): grey line of the Add card pop-up row (picture Cc)."
+  },
+  "addPmTermsBefore": "By adding a payment method, you agree to the ",
+  "@addPmTermsBefore": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): Terms line on Add Payment Method only, the words before the Terms of Use link (keep the trailing space)."
+  },
+  "termsOfUse": "Terms of Use",
+  "@termsOfUse": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the Terms of Use link of the Add Payment Method Terms line."
+  },
+  "addPmTermsAnd": " and ",
+  "@addPmTermsAnd": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): Terms line: the words between the two links (keep the spaces)."
+  },
+  "addPmTermsEnd": ".",
+  "@addPmTermsEnd": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): Terms line: the end after the Privacy Policy link."
+  },
+  "poweredByStripe": "Powered by Stripe",
+  "@poweredByStripe": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the Stripe badge's words, shown as text until the official badge file is added."
+  },
+  "cardInformation": "Card information",
+  "@cardInformation": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): label above Stripe's card field on Add card."
+  },
+  "cardCheckNoMoney": "No money is taken (0 kr). We only check your card.",
+  "@cardCheckNoMoney": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the green-check line under the card field (0 kr card check)."
+  },
+  "cardStoredByStripe": "Your card details are stored by Stripe, a certified payment provider (PCI DSS Level 1). Movera never sees or stores your full card number.",
+  "@cardStoredByStripe": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the line at the bottom of Add card."
+  },
+  "cardConsentFallback": "By saving this card you allow Movera to charge it for the final price of your rides and for any amount you still owe after a ride, also when you are not in the app.",
+  "@cardConsentFallback": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the consent text above Add card when the server sent none (contract cardPayments.consentTexts; the server's own text is shown when it sends one)."
+  },
+  "cardAttemptsBlocked": "Too many card attempts. Choose another way to pay, or try a card again later.",
+  "@cardAttemptsBlocked": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): 429 card_attempts_blocked (P1 text cardPayments.errorTexts.card_attempts_blocked; placeholder key until P1's)."
+  },
+  "cardSetupRateLimited": "Too many tries to add a card. Wait a while and try again.",
+  "@cardSetupRateLimited": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): 429 card_setup_rate_limited (or 429 without a reason) on Add card."
+  },
+  "cardLimitReached": "You can save up to 10 cards. Remove one to add another.",
+  "@cardLimitReached": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): 409 card_limit_reached on Add card."
+  },
+  "cardNotAdded": "This card could not be added. Try another card.",
+  "@cardNotAdded": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the server refused the checked card (card_not_found)."
+  },
+  "cardCheckDeclined": "Your bank declined this card. Try another card.",
+  "@cardCheckDeclined": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): Stripe or the bank refused the card check."
+  },
+  "cardCheckCouldNotStart": "The card check could not start. Try again later.",
+  "@cardCheckCouldNotStart": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the card check could not start (no Stripe key, no Stripe here)."
+  },
+  "cardAddNotAvailable": "Cards can't be added right now.",
+  "@cardAddNotAvailable": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the server refused to start a card check (card off)."
+  },
+  "cardAddNoConnection": "No connection. Go back and try again.",
+  "@cardAddNoConnection": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the card check could not start: no answer from the server."
+  },
+  "cardSavePending": "Your card was checked but not saved yet. Tap Try again.",
+  "@cardSavePending": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): Stripe checked the card but the save did not reach the server; the button reads Try again."
+  },
+  "removeThisCardQ": "Remove this card?",
+  "@removeThisCardQ": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): title of the remove dialog (picture Ab)."
+  },
+  "cardWillBeRemoved": "{card} will be removed.",
+  "@cardWillBeRemoved": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): line of the remove dialog (picture Ab); {card} is e.g. Visa •••• 4242.",
+    "placeholders": {
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "cardInUseRemove": "This card is used by a ride or an amount you owe. Remove it after that is paid.",
+  "@cardInUseRemove": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): 409 card_in_use when removing a card."
+  },
+  "cardRemoveFailed": "We could not remove this card. Try again.",
+  "@cardRemoveFailed": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): removing a card failed."
+  },
+  "voucherSheetTitle": "Add voucher code",
+  "@voucherSheetTitle": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): the sheet's title (texts.title)."
+  },
+  "voucherCodeField": "Voucher code",
+  "@voucherCodeField": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): the code field's label (texts.field)."
+  },
+  "voucherAdd": "Add",
+  "@voucherAdd": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): the sheet's button (texts.add)."
+  },
+  "voucherAdded": "{amount} added to Movera credit.",
+  "@voucherAdded": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): success (texts.success); {amount} = the credited amount formatted like the Movera balance.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "voucherInvalid": "This code is not valid. Check it and try again.",
+  "@voucherInvalid": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): 400 voucher_invalid (texts.voucher_invalid)."
+  },
+  "voucherExpired": "This code has expired.",
+  "@voucherExpired": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): 409 voucher_expired (texts.voucher_expired)."
+  },
+  "voucherUsed": "This code has already been used.",
+  "@voucherUsed": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): 409 voucher_used, and an answer with alreadyRedeemed true (texts.voucher_used)."
+  },
+  "voucherNetwork": "Could not add the code. Check your connection and try again.",
+  "@voucherNetwork": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): no answer / server error (texts.network)."
+  },
+  "confirmingYourRide": "Confirming your ride",
+  "@confirmingYourRide": {
+    "description": "Payment screens D-4a (owner video D15 v2, pictures D15-d / D15-e1; sv/fr proposed by Fable P2 until the owner answers): title of the sheet shown while a card / Apple Pay / Google Pay booking is sent (D15-d)."
+  },
+  "declinedTitle": "Try another payment method",
+  "@declinedTitle": {
+    "description": "Payment screens D-4a (owner video D15 v2, pictures D15-d / D15-e1; sv/fr proposed by Fable P2 until the owner answers): title of the declined sheet (D15-e1)."
+  },
+  "declinedBody": "{card} was declined. No money was taken. Please use another payment method to continue.",
+  "@declinedBody": {
+    "description": "Payment screens D-4a (owner video D15 v2, pictures D15-d / D15-e1; sv/fr proposed by Fable P2 until the owner answers): body of the declined sheet; {card} is e.g. Visa •••• 9890.",
+    "placeholders": {
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "declinedChange": "Change payment method",
+  "@declinedChange": {
+    "description": "Payment screens D-4a (owner video D15 v2, pictures D15-d / D15-e1; sv/fr proposed by Fable P2 until the owner answers): black button of the declined sheet: opens the Payment sheet."
+  },
   "priceUpdated": "Price updated",
   "priceUpdatedBody": "The price for this pickup is now {now} (was {was}).",
   "@priceUpdatedBody": {
@@ -2854,6 +3237,8 @@
   "@bookCategoryForPrice": {"description": "v0.18.174 (owner v8): the black button of the price popup; {category} is the ride name, {price} the new price with its exact cents or öre.", "placeholders": {"category": {"type": "String"}, "price": {"type": "String"}}},
   "priceUpdatedClose": "Close",
   "@priceUpdatedClose": {"description": "v0.18.174 (owner v8): screen-reader label of the ✕ that closes the price popup (does what Not now did)."},
+  "payInCarCashOrCard": "Cash or card to the driver",
+  "@payInCarCashOrCard": {"description": "Payment screens D-6 / D-2 (owner pictures Bs, 1a, 3a, 2026-12-15): the line under \"Pay in car\" on the Set location pay row, the Payment sheet and the Payments tab."},
   "ridePriceNowWas": "Now {price}, was {oldPrice}",
   "@ridePriceNowWas": {"description": "PROMOTIONS wire (contract 0.18.213 Quote.appliedDiscount): what a screen reader says for the price on a Choose your ride row with a promotion discount: the price the rider pays, then the crossed-out full price. Both come formatted with their currency.", "placeholders": {"price": {"type": "String"}, "oldPrice": {"type": "String"}}},
   "promotionOfferEnded": "This offer just ended. Here is the new price.",
