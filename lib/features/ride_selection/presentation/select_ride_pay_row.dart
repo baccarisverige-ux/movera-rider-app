@@ -83,10 +83,12 @@ class SelectRidePayRow extends StatelessWidget {
       child: InkWell(
         key: const ValueKey('select-ride-payment'),
         onTap: onTap,
+        // The row before it was 63 pt plus 4 above and below: the footer
+        // keeps its 142 pt, so the sheet's stops do not move.
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 52),
+          constraints: const BoxConstraints(minHeight: 63),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
               children: [
                 const SizedBox(width: 2),
