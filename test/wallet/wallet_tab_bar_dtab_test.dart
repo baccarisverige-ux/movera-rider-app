@@ -3,7 +3,7 @@
 // put my pic I asked"): the Wallet | Payments tab bar is a light grey track
 // (#F1F1F1, 42 pt, radius 12); the SELECTED tab is WHITE with a thin BLACK
 // outline (1.5 pt) and fills its half; the other one has no fill and no
-// outline on the track. Both words are black, regular, 15 pt. A tap still
+// outline on the track. Both words are black, medium, 15 pt. A tap still
 // switches the tab; the selected tab says so to a screen reader.
 //
 // Fail-before on 1d8dce2: the selected tab is a dark filled pill with white
@@ -11,6 +11,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/app/theme/app_theme.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,6 +37,8 @@ Future<void> _pump(
   addTearDown(() => L10n.use('en'));
   await tester.pumpWidget(
     MaterialApp(
+      // The app's own theme, so the words are in the app's font.
+      theme: moveraTheme(),
       locale: Locale(language),
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(
@@ -71,7 +74,7 @@ void _expectSelected(WidgetTester tester, int selected) {
         reason: 'tab $index: no outline',
       );
     }
-    // Both words black, regular, 15 pt.
+    // Both words black, medium, 15 pt (the pictures' weight).
     final text = tester.widget<Text>(
       find.descendant(of: _tab(index), matching: find.byType(Text)),
     );
@@ -81,12 +84,14 @@ void _expectSelected(WidgetTester tester, int selected) {
       ),
     ).style.merge(text.style);
     expect(painted.color, _ink, reason: 'tab $index word black');
-    expect(painted.fontWeight, FontWeight.w400);
+    expect(painted.fontWeight, FontWeight.w500);
     expect(painted.fontSize, 15);
     // The selected tab says so to a screen reader.
     expect(
-      tester.getSemantics(_tab(index)).flagsCollection.isSelected,
-      index == selected,
+      tester.getSemantics(_tab(index)),
+      index == selected
+          ? isSemantics(isSelected: true)
+          : isNot(isSemantics(isSelected: true)),
       reason: 'tab $index selected semantics',
     );
   }
@@ -97,10 +102,18 @@ void _expectSelected(WidgetTester tester, int selected) {
   expect(box.borderRadius, BorderRadius.circular(12));
   final trackRect = tester.getRect(track);
   expect(trackRect.height, 42);
-  final a = tester.getRect(_tab(0));
-  final b = tester.getRect(_tab(1));
+  // The drawn tab (its Material) is 42 pt; the tap target around it stays
+  // at least 44 (the app's iOS tap-target rule).
+  Rect drawn(int index) => tester.getRect(
+    find.descendant(of: _tab(index), matching: find.byType(Material)).first,
+  );
+  final a = drawn(0);
+  final b = drawn(1);
   expect(a.height, 42);
   expect(b.height, 42);
+  expect(a.top, trackRect.top);
+  expect(tester.getSize(_tab(0)).height, greaterThanOrEqualTo(44));
+  expect(tester.getSize(_tab(1)).height, greaterThanOrEqualTo(44));
   expect(a.left, trackRect.left);
   expect(b.right, trackRect.right);
   expect(b.left, closeTo(a.right, 0.5), reason: 'the halves touch');
@@ -150,7 +163,11 @@ void main() {
         find.byKey(const ValueKey('wallet-tab-track')),
       );
       for (final index in const [0, 1]) {
-        final r = tester.getRect(_tab(index));
+        final r = tester.getRect(
+          find
+              .descendant(of: _tab(index), matching: find.byType(Material))
+              .first,
+        );
         expect(r.left, greaterThanOrEqualTo(track.left - 0.5));
         expect(r.right, lessThanOrEqualTo(track.right + 0.5));
       }
