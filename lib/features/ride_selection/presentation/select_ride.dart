@@ -68,6 +68,7 @@ import 'package:movera_rider/features/ride_selection/presentation/ride_picture.d
 // CHOOSE-RIDE-REDESIGN R-4: the new top bar, address and pay row widgets.
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_profile_switch.dart';
+import 'package:movera_rider/features/ride_selection/presentation/select_ride_pay_row.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_badge.dart';
 import 'package:movera_rider/shared/styles/contrast.dart';
 import 'package:movera_rider/features/ride_selection/presentation/top_bar_address.dart';

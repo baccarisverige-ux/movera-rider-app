@@ -35,6 +35,9 @@ void main() {
   ]) {
     testWidgets('D-7 golden $picture', (tester) async {
       debugDisableShadows = false;
+      // The rows show an arrival clock: one fixed time for the picture.
+      v38PinClock();
+      addTearDown(v38UnpinClock);
       await pumpPayRow(tester, state, businessFlag: flag);
       await v38JumpTo(tester, 'middle');
       await precacheShownImages(tester);
@@ -44,6 +47,7 @@ void main() {
         matchesGoldenFile('goldens/pay_row_d7_$picture.png'),
       );
       await v38Close(tester);
+      debugDisableShadows = true;
     });
   }
 }

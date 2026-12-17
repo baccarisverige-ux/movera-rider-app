@@ -101,23 +101,6 @@ Future<RideSelectionController> pumpPayRow(
     currency: 'SEK',
   );
   addTearDown(selection.dispose);
-  switch (state) {
-    case PayRowState.payInCar:
-    case PayRowState.creditFirst:
-      selection.selectPaymentByBrand('cash');
-    case PayRowState.visaBusiness:
-      selection.selectPaymentByBrand('card:${payRowVisa.id}');
-    case PayRowState.applePay:
-      selection.selectPaymentByBrand('apple');
-  }
-  selection
-    ..walletCurrency = 'SEK'
-    ..useWalletFirst = state == PayRowState.creditFirst
-    ..walletBalance = owes
-        ? -50
-        : state == PayRowState.creditFirst
-        ? 120
-        : 0;
   AppScope.instance.promotion.value = null;
   await tester.pumpWidget(
     RepaintBoundary(
@@ -142,6 +125,28 @@ Future<RideSelectionController> pumpPayRow(
     ),
   );
   await v38Frames(tester, 30);
+  // The screen picks its default method and reads the wallet when it
+  // opens: the picture's state is set after that, then the screen redraws.
+  switch (state) {
+    case PayRowState.payInCar:
+    case PayRowState.creditFirst:
+      selection.selectPaymentByBrand('cash');
+    case PayRowState.visaBusiness:
+      selection.selectPaymentByBrand('card:${payRowVisa.id}');
+    case PayRowState.applePay:
+      selection.selectPaymentByBrand('apple');
+  }
+  selection
+    ..walletCurrency = 'SEK'
+    ..useWalletFirst = state == PayRowState.creditFirst
+    ..walletBalance = owes
+        ? -50
+        : state == PayRowState.creditFirst
+        ? 120
+        : 0;
+  // ignore: avoid_dynamic_calls
+  (tester.state(find.byType(SelectRide)) as dynamic).setState(() {});
+  await v38Frames(tester, 10);
   return selection;
 }
 

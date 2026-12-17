@@ -1537,6 +1537,9 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'payInCarSubline': l.payInCarSubline,
   'rideProfilePersonal': l.rideProfilePersonal,
   'rideProfileBusiness': l.rideProfileBusiness,
+  'payRowTapToChange': l.payRowTapToChange,
+  'payRowMoveraCredit': l.payRowMoveraCredit,
+  'payRowCreditFirst': l.payRowCreditFirst('<amount>', '<method>'),
   'rcYes': l.rcYes,
   'rcNo': l.rcNo,
   'rcNotSure': l.rcNotSure,
@@ -2412,6 +2415,7 @@ const messagePlaceholders = <String, List<String>>{
   'topBarDropoffArriveIn': [],
   'topBarPickupAt': ['time'],
   'rideRowArrivalAndMinutes': ['arrival'],
+  'payRowCreditFirst': ['amount', 'method'],
   'rcReasonFromPlace': ['place'],
   'rcHeaderCapsWith': ['heading'],
   'rcRecordingClock': ['clock'],
@@ -5564,6 +5568,12 @@ class _Exhaustive implements AppLocalizations {
   String get rideProfilePersonal => '';
   @override
   String get rideProfileBusiness => '';
+  @override
+  String get payRowTapToChange => '';
+  @override
+  String get payRowMoveraCredit => '';
+  @override
+  String payRowCreditFirst(String amount, String method) => '';
   @override
   String get rcYes => '';
   @override

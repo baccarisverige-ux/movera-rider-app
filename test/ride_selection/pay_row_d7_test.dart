@@ -114,7 +114,9 @@ void main() {
         expect(
           find.byKey(
             ValueKey(
-              business ? 'ride-profile-chip-business' : 'ride-profile-chip-personal',
+              business
+                  ? 'ride-profile-chip-business'
+                  : 'ride-profile-chip-personal',
             ),
           ),
           findsOneWidget,
@@ -125,7 +127,10 @@ void main() {
         );
         // No profile switch and no light-blue card any more (6b is white).
         expect(find.byKey(const ValueKey('ride-profile-switch')), findsNothing);
-        expect(find.byKey(const ValueKey('select-ride-pay-card')), findsNothing);
+        expect(
+          find.byKey(const ValueKey('select-ride-pay-card')),
+          findsNothing,
+        );
         expect(tester.takeException(), isNull);
         await v38Close(tester);
       });
