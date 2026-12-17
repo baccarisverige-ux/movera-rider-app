@@ -219,6 +219,26 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'accountStatusBody': l.accountStatusBody,
   'accountStatusContactSupport': l.accountStatusContactSupport,
   'accountStatusSignOut': l.accountStatusSignOut,
+  'receiptsTitle': l.receiptsTitle,
+  'workEmailTitle': l.workEmailTitle,
+  'workEmailAddHint': l.workEmailAddHint,
+  'workEmailFieldLabel': l.workEmailFieldLabel,
+  'workEmailVerify': l.workEmailVerify,
+  'workEmailWeSend': l.workEmailWeSend,
+  'workEmailCodeLabel': l.workEmailCodeLabel,
+  'workEmailResendIn': l.workEmailResendIn('<time>'),
+  'workEmailResend': l.workEmailResend,
+  'workEmailCodeSentTo': l.workEmailCodeSentTo('<email>'),
+  'workEmailChange': l.workEmailChange,
+  'workEmailVerified': l.workEmailVerified,
+  'workEmailInvalid': l.workEmailInvalid,
+  'workEmailWrongCode': l.workEmailWrongCode,
+  'workEmailExpired': l.workEmailExpired,
+  'workEmailTooManyWrong': l.workEmailTooManyWrong,
+  'workEmailTooManyCodes': l.workEmailTooManyCodes,
+  'workEmailWaitIn': l.workEmailWaitIn('<time>'),
+  'workEmailNotSent': l.workEmailNotSent,
+  'workEmailFailed': l.workEmailFailed,
   'callFailed': l.callFailed,
   'callCalling': l.callCalling,
   'callConnecting': l.callConnecting,
@@ -2143,6 +2163,9 @@ const messagePlaceholders = <String, List<String>>{
   'bioScanUnavailable': ['method'],
   'bioScanFailed': ['method'],
   'accountPausedUntil': ['date'],
+  'workEmailResendIn': ['time'],
+  'workEmailCodeSentTo': ['email'],
+  'workEmailWaitIn': ['time'],
   'cancelCostsNow': ['amount'],
   'cancelNoShowCostsNow': ['amount'],
   'cancelFreeMinutes': ['minutes'],
@@ -2849,6 +2872,46 @@ class _Exhaustive implements AppLocalizations {
   String get accountStatusContactSupport => '';
   @override
   String get accountStatusSignOut => '';
+  @override
+  String get receiptsTitle => '';
+  @override
+  String get workEmailTitle => '';
+  @override
+  String get workEmailAddHint => '';
+  @override
+  String get workEmailFieldLabel => '';
+  @override
+  String get workEmailVerify => '';
+  @override
+  String get workEmailWeSend => '';
+  @override
+  String get workEmailCodeLabel => '';
+  @override
+  String workEmailResendIn(String time) => '';
+  @override
+  String get workEmailResend => '';
+  @override
+  String workEmailCodeSentTo(String email) => '';
+  @override
+  String get workEmailChange => '';
+  @override
+  String get workEmailVerified => '';
+  @override
+  String get workEmailInvalid => '';
+  @override
+  String get workEmailWrongCode => '';
+  @override
+  String get workEmailExpired => '';
+  @override
+  String get workEmailTooManyWrong => '';
+  @override
+  String get workEmailTooManyCodes => '';
+  @override
+  String workEmailWaitIn(String time) => '';
+  @override
+  String get workEmailNotSent => '';
+  @override
+  String get workEmailFailed => '';
   @override
   String get callFailed => '';
   @override
