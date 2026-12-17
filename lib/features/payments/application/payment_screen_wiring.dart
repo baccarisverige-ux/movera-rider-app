@@ -1,11 +1,17 @@
+import 'package:flutter/foundation.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
-import 'package:movera_rider/core/config/zone_settings.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/features/business_receipts/application/business_receipt_email_controller.dart';
 import 'package:movera_rider/features/business_receipts/data/business_receipt_email_repository.dart';
+import 'package:movera_rider/features/payments/application/add_card_controller.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
+import 'package:movera_rider/features/payments/application/profile_payment_default_controller.dart';
+import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
+import 'package:movera_rider/features/payments/data/api_saved_cards_store.dart';
+import 'package:movera_rider/features/payments/data/stripe_card_setup.dart';
 import 'package:movera_rider/features/payments/application/zone_method_offer.dart';
 import 'package:movera_rider/features/ride_selection/application/ride_selection_controller.dart';
 import 'package:movera_rider/features/wallet/application/ride_profile_choice.dart';
@@ -47,6 +53,7 @@ PaymentScreenController appPaymentScreenController({
     // The ride sheet lists the ride's own methods only.
     initialMethods: ride == null ? UnservedPaymentMethods.current : null,
     ride: ride,
+    cardAddable: ride == null ? appCardAddable : null,
     shownBalance: shownBalance,
     loadBusiness: RideProfileChoice.load,
     saveBusiness: RideProfileChoice.save,
@@ -56,11 +63,67 @@ PaymentScreenController appPaymentScreenController({
 
 /// The ride's payment choice, read-only (Fable D-2 fault 2): the sheet
 /// opened from Choose a ride lists exactly what the ride can select.
-RideMethods rideMethodsOf(RideSelectionController ride) => RideMethods(
+RideMethods rideMethodsOf(
+  RideSelectionController ride, {
+  bool? cardsOnServer,
+}) => RideMethods(
   selectable: [for (final p in ride.payments()) p.brand],
   comingSoon: [for (final p in ride.comingSoonPayments()) p.brand],
   current: ride.selectedPaymentItem()?.brand,
+  // D-3: a card can be added for this ride only where its trip zone takes
+  // card now (the server's paymentOptions say available); never on the web
+  // (no Stripe card field there).
+  cardAddable:
+      !kIsWeb &&
+      (cardsOnServer ?? appCardsOnServer()) &&
+      ride.zonePaymentMethods.contains('card') &&
+      ride.paymentStatusOf('cards') == 'available',
 );
+
+/// D-3, Wallet & Payments: a card can be added in the rider's zone now (its
+/// config says card available); not readable, off, coming soon or the web:
+/// no "+ Add payment method".
+Future<bool> appCardAddable() async {
+  try {
+    final zone = await currentRiderZone();
+    return cardAddableIn(
+      await AppScope.instance.riderConfig.forZone(zone.id),
+      cardsOnServer: appCardsOnServer(),
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
+/// D-3: the rule of [appCardAddable] for one zone config: card available in
+/// the config, the saved cards on the server, not the web.
+bool cardAddableIn(
+  RiderAppConfig config, {
+  required bool cardsOnServer,
+  bool web = kIsWeb,
+}) =>
+    !web &&
+    cardsOnServer &&
+    methodOfferIn(config, 'card') == MethodOffer.available;
+
+/// D-3: the saved cards come from the server (release builds). A demo or
+/// test build has no server to add a card to: no "+ Add payment method".
+bool appCardsOnServer() =>
+    AppScope.instance.savedCardsStore is ApiSavedCardsStore;
+
+/// D-3: the app's saved cards (Add Payment Method's "Your cards").
+SavedCardsController appSavedCards() => AppScope.instance.savedCards;
+
+/// D-3: the Add card page's controller (setup-intent, Stripe's own confirm,
+/// the saved cards read again after the save).
+AddCardController appAddCardController() {
+  final scope = AppScope.instance;
+  return AddCardController(
+    setup: scope.cardSetup,
+    confirm: stripeConfirmCardSetup,
+    refreshCards: scope.savedCards.load,
+  );
+}
 
 /// The Receipts controller (D-5) the Payment screens mount, loading.
 BusinessReceiptEmailController appReceiptsController() =>

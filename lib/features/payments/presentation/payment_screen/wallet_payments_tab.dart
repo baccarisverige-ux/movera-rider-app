@@ -9,6 +9,8 @@ import 'package:movera_rider/features/payments/presentation/payment_screen/payme
 import 'package:movera_rider/features/wallet/application/rider_refunds_repository.dart';
 import 'package:movera_rider/features/wallet/application/wallet_controller.dart';
 import 'package:movera_rider/features/wallet/presentation/refund_choice_page.dart';
+// D-3: Wallet & Payments opens Add Payment Method through this file.
+export 'package:movera_rider/features/payments/presentation/add_card/add_payment_flow.dart';
 
 /// Payment screens D-2 (pictures 1a / 1b / 1i / 2i / 1l / 2l, 9d–9g): the
 /// Payments tab of Wallet & Payments (opened from the Home tab bar). The
@@ -45,7 +47,9 @@ class WalletPaymentsTab extends StatefulWidget {
   /// pictures pass them so the pictures can be compared.
   final bool walletFirst;
   final ValueChanged<bool>? onWalletFirstChanged;
-  final VoidCallback? onAddPaymentMethod;
+
+  /// D-3: opens Add Payment Method; true when a card was added or removed.
+  final Future<bool> Function()? onAddPaymentMethod;
   final VoidCallback? onAddVoucher;
   final Widget? receipts;
 
@@ -81,6 +85,14 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
     if (oldWidget.refreshToken != widget.refreshToken) _controller.load();
   }
 
+  VoidCallback? get _addPaymentMethod {
+    final add = widget.onAddPaymentMethod;
+    if (add == null) return null;
+    return () async {
+      if (await add() && mounted) _controller.load();
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
@@ -97,7 +109,7 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
         receipts: _receipts,
         walletFirst: widget.walletFirst,
         onWalletFirstChanged: widget.onWalletFirstChanged,
-        onAddPaymentMethod: widget.onAddPaymentMethod,
+        onAddPaymentMethod: _addPaymentMethod,
         onAddVoucher: widget.onAddVoucher,
       ),
     );

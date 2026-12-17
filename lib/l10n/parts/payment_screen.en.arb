@@ -40,5 +40,126 @@
   "moveraCreditTile": "credit",
   "@moveraCreditTile": {
     "description": "Payment screens D-2 (picture 1a): the small word under the M of the Movera credit tile."
+  },
+  "addPaymentMethodTitle": "Add Payment Method",
+  "@addPaymentMethodTitle": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): title of the Add Payment Method page."
+  },
+  "yourCards": "Your cards",
+  "@yourCards": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): heading above the saved cards on Add Payment Method (picture 1n)."
+  },
+  "addNewHeading": "Add new",
+  "@addNewHeading": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): heading above the methods to add, shown only with saved cards (picture 1n)."
+  },
+  "creditOrDebitCard": "Credit or debit card",
+  "@creditOrDebitCard": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the card row on Add Payment Method."
+  },
+  "cardBrandsShort": "Visa, Mastercard, Amex",
+  "@cardBrandsShort": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): grey line under Credit or debit card."
+  },
+  "internationalCard": "International card",
+  "@internationalCard": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the row of the Add card pop-up (picture Cc)."
+  },
+  "internationalCardDetail": "International card: Visa, Mastercard, Amex, others",
+  "@internationalCardDetail": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): grey line of the Add card pop-up row (picture Cc)."
+  },
+  "addPmTermsBefore": "By adding a payment method, you agree to the ",
+  "@addPmTermsBefore": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): Terms line on Add Payment Method only, the words before the Terms of Use link (keep the trailing space)."
+  },
+  "termsOfUse": "Terms of Use",
+  "@termsOfUse": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the Terms of Use link of the Add Payment Method Terms line."
+  },
+  "addPmTermsAnd": " and ",
+  "@addPmTermsAnd": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): Terms line: the words between the two links (keep the spaces)."
+  },
+  "addPmTermsEnd": ".",
+  "@addPmTermsEnd": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): Terms line: the end after the Privacy Policy link."
+  },
+  "poweredByStripe": "Powered by Stripe",
+  "@poweredByStripe": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the Stripe badge's words, shown as text until the official badge file is added."
+  },
+  "cardInformation": "Card information",
+  "@cardInformation": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): label above Stripe's card field on Add card."
+  },
+  "cardCheckNoMoney": "No money is taken (0 kr). We only check your card.",
+  "@cardCheckNoMoney": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the green-check line under the card field (0 kr card check)."
+  },
+  "cardStoredByStripe": "Your card details are stored by Stripe, a certified payment provider (PCI DSS Level 1). Movera never sees or stores your full card number.",
+  "@cardStoredByStripe": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the line at the bottom of Add card."
+  },
+  "cardConsentFallback": "By saving this card you allow Movera to charge it for the final price of your rides and for any amount you still owe after a ride, also when you are not in the app.",
+  "@cardConsentFallback": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the consent text above Add card when the server sent none (contract cardPayments.consentTexts; the server's own text is shown when it sends one)."
+  },
+  "cardAttemptsBlocked": "Too many card attempts. Choose another way to pay, or try a card again later.",
+  "@cardAttemptsBlocked": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): 429 card_attempts_blocked (P1 text cardPayments.errorTexts.card_attempts_blocked; placeholder key until P1's)."
+  },
+  "cardSetupRateLimited": "Too many tries to add a card. Wait a while and try again.",
+  "@cardSetupRateLimited": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): 429 card_setup_rate_limited (or 429 without a reason) on Add card."
+  },
+  "cardLimitReached": "You can save up to 10 cards. Remove one to add another.",
+  "@cardLimitReached": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): 409 card_limit_reached on Add card."
+  },
+  "cardNotAdded": "This card could not be added. Try another card.",
+  "@cardNotAdded": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the server refused the checked card (card_not_found)."
+  },
+  "cardCheckDeclined": "Your bank declined this card. Try another card.",
+  "@cardCheckDeclined": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): Stripe or the bank refused the card check."
+  },
+  "cardCheckCouldNotStart": "The card check could not start. Try again later.",
+  "@cardCheckCouldNotStart": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the card check could not start (no Stripe key, no Stripe here)."
+  },
+  "cardAddNotAvailable": "Cards can't be added right now.",
+  "@cardAddNotAvailable": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the server refused to start a card check (card off)."
+  },
+  "cardAddNoConnection": "No connection. Go back and try again.",
+  "@cardAddNoConnection": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the card check could not start: no answer from the server."
+  },
+  "cardSavePending": "Your card was checked but not saved yet. Tap Try again.",
+  "@cardSavePending": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): Stripe checked the card but the save did not reach the server; the button reads Try again."
+  },
+  "removeThisCardQ": "Remove this card?",
+  "@removeThisCardQ": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): title of the remove dialog (picture Ab)."
+  },
+  "cardWillBeRemoved": "{card} will be removed.",
+  "@cardWillBeRemoved": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): line of the remove dialog (picture Ab); {card} is e.g. Visa •••• 4242.",
+    "placeholders": {
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "cardInUseRemove": "This card is used by a ride or an amount you owe. Remove it after that is paid.",
+  "@cardInUseRemove": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): 409 card_in_use when removing a card."
+  },
+  "cardRemoveFailed": "We could not remove this card. Try again.",
+  "@cardRemoveFailed": {
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): removing a card failed."
   }
 }

@@ -120,7 +120,7 @@ void main() {
             body: WalletPaymentsTab(
               controller: h.controller,
               onWalletFirstChanged: (_) {},
-              onAddPaymentMethod: () {},
+              onAddPaymentMethod: () async => false,
               onAddVoucher: () {},
               receipts: ReceiptsSection(controller: receipts),
             ),

@@ -45,11 +45,16 @@ class RideMethods {
     required this.selectable,
     this.comingSoon = const [],
     this.current,
+    this.cardAddable = false,
   });
 
   final List<String> selectable;
   final List<String> comingSoon;
   final String? current;
+
+  /// D-3: a card can be added for this ride (its trip zone takes card now,
+  /// and not on the web).
+  final bool cardAddable;
 }
 
 /// Payment screens D-2 (pictures 1a/1b/1i/2i/1l/2l, 3a/3b/3c/4a/Ac/Ad): the
@@ -79,6 +84,7 @@ class PaymentScreenController extends ChangeNotifier {
     this.businessAllowed = true,
     this.initialMethods,
     this.ride,
+    this.cardAddable,
     TargetPlatform Function()? platform,
     DateTime Function()? clock,
   }) : _defaults = defaults,
@@ -106,6 +112,10 @@ class PaymentScreenController extends ChangeNotifier {
   /// the ride's method shown selected, a plain close answers nothing.
   final RideMethods Function()? ride;
 
+  /// D-3: whether "+ Add payment method" is shown (the zone takes card now,
+  /// not the web). Null = never; the ride sheet asks [ride] instead.
+  final Future<bool> Function()? cardAddable;
+
   /// Rule D: the methods listed at once, before the zone's config answers
   /// (a live build: Pay in car only); null = nothing until it answers.
   final List<String>? initialMethods;
@@ -122,6 +132,10 @@ class PaymentScreenController extends ChangeNotifier {
   /// A tap or a profile switch happened on this screen.
   bool _changed = false;
   bool _switched = false;
+  bool _canAddCard = false;
+
+  /// D-3: "+ Add payment method" is shown (card is on in this zone now).
+  bool get canAddCard => _canAddCard;
 
   bool get business => businessAllowed && _business;
   RideProfileKind get profile =>
@@ -182,6 +196,8 @@ class PaymentScreenController extends ChangeNotifier {
     if (edits != _edits) return;
     _rows = rows;
     _loaded = true;
+    _canAddCard = await _cardAddable();
+    if (edits != _edits) return;
     // Until the default answers, Pay in car is marked (as the Payments tab
     // always did); a tap meanwhile wins over the late answer.
     _selected ??= rows.any((r) => r.kind == PaymentRowKind.cash)
@@ -209,6 +225,16 @@ class PaymentScreenController extends ChangeNotifier {
     }
     _selected = selected;
     notifyListeners();
+  }
+
+  Future<bool> _cardAddable() async {
+    final ride = this.ride;
+    if (ride != null) return ride().cardAddable;
+    try {
+      return await cardAddable?.call() ?? false;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<Money?> _readBalance() async {

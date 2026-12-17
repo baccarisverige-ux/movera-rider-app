@@ -70,6 +70,8 @@ class _WalletScreenState extends State<WalletScreen> {
                 wallet: widget.wallet,
                 refreshToken: widget.refreshToken,
                 flags: widget.flags,
+                // D-3: Add Payment Method (shown only where card is on).
+                onAddPaymentMethod: () => openAppAddPaymentMethod(context),
               ),
             ),
           ],

@@ -22,7 +22,8 @@ void main() {
     );
     expect(tab.controller, isNull, reason: 'the app wiring, not a test one');
     expect(tab.onWalletFirstChanged, isNull, reason: 'no switch as it ships');
-    expect(tab.onAddPaymentMethod, isNull, reason: 'Add page comes in D-3');
+    // D-3: wired; shown only where card is on (here: not readable → none).
+    expect(tab.onAddPaymentMethod, isNotNull);
     expect(tab.onAddVoucher, isNull, reason: 'waits for the owner');
     expect(find.byType(PaymentMethodsBody), findsOneWidget);
     expect(find.text('Payment methods'), findsOneWidget);

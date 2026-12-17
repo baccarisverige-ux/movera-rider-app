@@ -75,6 +75,7 @@ import 'package:movera_rider/features/payments/application/saved_cards_controlle
 import 'package:movera_rider/features/payments/application/zone_method_offer.dart';
 import 'package:movera_rider/features/payments/data/api_payment_method_repository.dart';
 import 'package:movera_rider/features/payments/data/api_saved_cards_store.dart';
+import 'package:movera_rider/features/payments/data/card_setup_repository.dart';
 import 'package:movera_rider/features/payments/data/default_payment_store.dart';
 import 'package:movera_rider/features/payments/data/local_payment_repository.dart';
 import 'package:movera_rider/features/payments/data/profile_payment_defaults_repository.dart';
@@ -602,6 +603,9 @@ class AppScope {
   late final SavedCardsController savedCards = SavedCardsController(
     store: savedCardsStore,
   );
+
+  /// Payment screens D-3: the card check (setup-intent) and the card save.
+  late final CardSetupRepository cardSetup = ApiCardSetupRepository(api: api);
 
   /// Payment screens D-1 / D-2: the rider's default payment method per
   /// profile (`GET / PUT /rider/payment-defaults`; an older server's 404 →

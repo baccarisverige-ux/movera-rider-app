@@ -124,7 +124,8 @@ class PaymentMethodsBody extends StatelessWidget {
                     style: paymentText(13.5, color: _red),
                   ),
                 ),
-              if (onAddPaymentMethod != null) ...[
+              // D-3: only where a card can be added now (card off: none).
+              if (onAddPaymentMethod != null && c.canAddCard) ...[
                 const SizedBox(height: 14),
                 _addButton(context),
               ],

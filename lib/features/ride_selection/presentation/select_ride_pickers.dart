@@ -121,6 +121,17 @@ extension _SelectRidePickers on _SelectRideState {
         if (!mounted) return;
         setState(() => _selection.useWalletFirst = value);
       },
+      // D-3: after a card is added or removed the ride reads its cards again
+      // (its public loadSavedCards), so the sheet lists the new card.
+      onAddPaymentMethod: () async {
+        // The ride keeps its method by brand: a new or removed card shifts
+        // the list the ride's choice points into.
+        final before = _selection.selectedPaymentItem()?.brand;
+        final changed = await openAppAddPaymentMethod(context);
+        if (changed) await _selection.loadSavedCards();
+        _selection.selectPaymentByBrand(before);
+        return changed;
+      },
       receipts: appReceiptsSection(),
     );
     if (brand == null || !mounted) return;

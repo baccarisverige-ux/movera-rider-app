@@ -3,6 +3,8 @@ import 'package:movera_rider/features/payments/application/payment_screen_contro
 import 'package:movera_rider/features/business_receipts/presentation/receipts_section.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_wiring.dart';
 export 'package:movera_rider/features/payments/application/payment_screen_wiring.dart';
+// D-3: the hosts open Add Payment Method through this file.
+export 'package:movera_rider/features/payments/presentation/add_card/add_payment_flow.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -28,7 +30,10 @@ class PaymentScreenPage extends StatefulWidget {
   final PaymentScreenController controller;
   final bool walletFirst;
   final ValueChanged<bool>? onWalletFirstChanged;
-  final VoidCallback? onAddPaymentMethod;
+
+  /// D-3: opens Add Payment Method; true when a card was added or removed
+  /// (the list is read again). Null = no "+ Add payment method".
+  final Future<bool> Function()? onAddPaymentMethod;
   final VoidCallback? onAddVoucher;
   final Widget? receipts;
 
@@ -39,6 +44,7 @@ class PaymentScreenPage extends StatefulWidget {
     required PaymentScreenController controller,
     bool walletFirst = true,
     ValueChanged<bool>? onWalletFirstChanged,
+    Future<bool> Function()? onAddPaymentMethod,
     Widget? receipts,
   }) {
     return Navigator.of(context).push<String>(
@@ -47,6 +53,7 @@ class PaymentScreenPage extends StatefulWidget {
           controller: controller,
           walletFirst: walletFirst,
           onWalletFirstChanged: onWalletFirstChanged,
+          onAddPaymentMethod: onAddPaymentMethod,
           receipts: receipts,
         ),
       ),
@@ -69,6 +76,14 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
   /// The ride sheet answers only a tap or a profile switch; a plain close
   /// leaves the ride's method as it was (Fable D-2 fault 1).
   void _close() => Navigator.of(context).pop(widget.controller.rideAnswer);
+
+  VoidCallback? get _addPaymentMethod {
+    final add = widget.onAddPaymentMethod;
+    if (add == null) return null;
+    return () async {
+      if (await add() && mounted) widget.controller.load();
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -115,7 +130,7 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
                         setState(() => _walletFirst = value);
                         change(value);
                       },
-                onAddPaymentMethod: widget.onAddPaymentMethod,
+                onAddPaymentMethod: _addPaymentMethod,
                 onAddVoucher: widget.onAddVoucher,
                 receipts: widget.receipts,
               ),

@@ -62,6 +62,7 @@ class Harness {
     this.businessAllowed = true,
     this.business = false,
     this.balance,
+    this.cardAddable = true,
   }) : offer =
            offer ??
            const {
@@ -78,6 +79,9 @@ class Harness {
   final FakeDefaults server;
   final MemorySavedCardsStore store;
   final bool businessAllowed;
+
+  /// D-3: "+ Add payment method" shown (card on in the zone).
+  final bool cardAddable;
   bool business;
   Money? balance;
   final businessSaves = <bool>[];
@@ -106,6 +110,7 @@ class Harness {
       business = value;
     },
     businessAllowed: businessAllowed,
+    cardAddable: () async => cardAddable,
     platform: () => platform,
     clock: () => paymentNow,
   );
