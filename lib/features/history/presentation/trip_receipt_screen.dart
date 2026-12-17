@@ -6,7 +6,6 @@ import 'package:movera_rider/features/history/presentation/past_ride_route_map.d
 import 'package:movera_rider/features/history/presentation/trip_details_parts.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
-import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// P1b (owner 2026-12-16, approved picture "receipt v2"): the simple
@@ -51,7 +50,7 @@ class TripReceiptScreen extends StatelessWidget {
     final receipt = model.receipt;
     final base = receipt?.base;
     final picked = receipt?.pickedUp ?? model.facts?.pickedUp ?? true;
-    final category = receipt?.categoryLabel ?? rideNameFor(ride.categoryName);
+    final category = TripText.category(ride);
     final name = model.source.riderFirstName().trim();
     final total = base?.total;
     final credit = base?.moveraCredit;

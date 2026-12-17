@@ -12,7 +12,6 @@ import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
-import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/features/support/presentation/ride_help_screen.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
@@ -132,7 +131,8 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
     final receipt = _model.receipt;
     final driver = receipt?.driverFirstName ?? _ride.driver?.firstName;
     final status = ReservationFormat.historyStatus(_ride);
-    final category = receipt?.categoryLabel ?? rideNameFor(_ride.categoryName);
+    final category = TripText.category(_ride);
+    final named = driver != null && driver.trim().isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -140,9 +140,7 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
           children: [
             Expanded(
               child: Text(
-                driver != null && driver.trim().isNotEmpty
-                    ? l10n.tripRideWith(driver)
-                    : category,
+                named ? l10n.tripRideWith(driver) : category,
                 style: reservationText(20, weight: FontWeight.w700),
               ),
             ),
@@ -153,7 +151,8 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
         Text(
           TripText.when(
             receipt?.startedAt ?? _ride.scheduledPickupAt,
-            category,
+            // Without a driver name the title is the category: not twice.
+            named ? category : null,
           ),
           style: reservationText(13.5, color: kReservationMuted),
         ),
@@ -220,7 +219,10 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
     final whoWord = who != null && who.startsWith('cancelled')
         ? statusWord(l10n, 'tripStatus', who)
         : null;
-    final reason = _ride.cancellationReason?.trim();
+    final raw = _ride.cancellationReason?.trim();
+    final reason = raw == null || raw.isEmpty
+        ? null
+        : ReservationFormat.knownReasonLabel(raw);
     final at = _ride.cancelledAt;
     final muted = reservationText(13.5, color: kReservationMuted);
     return TripCard(
@@ -255,12 +257,12 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
             padding: const EdgeInsets.only(top: 6),
             child: Text(whoWord, style: muted),
           ),
-        if (reason != null && reason.isNotEmpty)
+        if (reason != null)
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              '${l10n.endedEarlyReason}: '
-              '${ReservationFormat.reasonLabel(reason)}',
+              '${l10n.endedEarlyReason}: $reason',
+              key: const ValueKey('trip-cancel-reason'),
               style: muted,
             ),
           ),

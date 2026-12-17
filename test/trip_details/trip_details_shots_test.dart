@@ -85,7 +85,7 @@ Reservation _cancelled({Money? fee, bool reversed = false}) => Reservation(
   price: 589,
   paymentMethod: 'Visa •••• 4242',
   status: ReservationStatus.cancelled,
-  cancellationReason: 'Changed my mind',
+  cancellationReason: 'plans_changed',
   cancellationFee: fee,
   noShowReversed: reversed,
   refundedToWallet: reversed ? fee : null,
@@ -112,6 +112,12 @@ void main() {
     // 2. Details, not rated.
     await page.pumpPage(t, completed, page.completedSource());
     await _shot(t, '2-details-not-rated');
+    // 2b. Four stars chosen, not sent yet ("Skicka" on).
+    final star = find.byKey(const ValueKey('trip-rate-star-4'));
+    await t.ensureVisible(star);
+    await t.tap(star);
+    await t.pump();
+    await _shot(t, '2b-details-stars-chosen');
 
     // 3. Details, rated.
     final rated = page.completedSource(rating: 'submitted');

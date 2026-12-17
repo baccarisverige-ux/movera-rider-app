@@ -75,9 +75,12 @@ class FakeSource implements TripDetailsSource {
     return json == null ? null : TripReceipt.tryParse(json);
   }
 
+  Completer<void>? rateGate;
+
   @override
   Future<void> rate(String tripId, int stars) async {
     calls.add('rate $tripId $stars');
+    await rateGate?.future;
     if (rateError case final error?) throw error;
     tripJson?['ratingStatus'] = 'submitted';
     receipt?['myRating'] = {'stars': stars};
@@ -167,11 +170,16 @@ Future<void> pumpPage(
         designSize: const Size(390, 844),
         builder: (_, __) => MaterialApp(
           debugShowCheckedModeBanner: false,
-          home: TripDetailsPage(
-            ride: ride,
-            source: source,
-            saveInvoice: _saver,
-          ),
+          // Pushed over a first page, as in the app (back arrow shown).
+          initialRoute: '/trip',
+          routes: {
+            '/': (_) => const Scaffold(),
+            '/trip': (_) => TripDetailsPage(
+              ride: ride,
+              source: source,
+              saveInvoice: _saver,
+            ),
+          },
         ),
       ),
     ),
@@ -439,6 +447,8 @@ void main() {
         await t.ensureVisible(star);
         await t.tap(star);
         await t.pumpAndSettle();
+        await t.tap(find.byKey(const ValueKey('trip-rate-send')));
+        await t.pumpAndSettle();
         expect(source.calls, contains('rate trip_arlanda 4'));
         // The trip is read again after the rating.
         expect(source.calls.where((c) => c == 'trip trip_arlanda').length, 2);
@@ -472,8 +482,37 @@ void main() {
       await t.ensureVisible(star);
       await t.tap(star);
       await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('trip-rate-send')));
+      await t.pumpAndSettle();
       expect(find.text('Du har redan betygsatt resan.'), findsOneWidget);
       expect(find.byKey(const ValueKey('trip-rate-box')), findsNothing);
+    });
+
+    testWidgets('two steps: stars send nothing; Skicka sends once', (t) async {
+      final source = completedSource()..rateGate = Completer<void>();
+      await pumpPage(t, testRide(), source);
+      final send = find.byKey(const ValueKey('trip-rate-send'));
+      await t.ensureVisible(send);
+      expect(find.text('Skicka'), findsOneWidget);
+      // Nothing chosen yet: the button is off.
+      expect(t.widget<ButtonStyleButton>(send).onPressed, isNull);
+      await t.tap(find.byKey(const ValueKey('trip-rate-star-1')));
+      await t.pump();
+      await t.tap(find.byKey(const ValueKey('trip-rate-star-4')));
+      await t.pump();
+      expect(source.calls.where((c) => c.startsWith('rate')), isEmpty);
+      await t.tap(send);
+      await t.pump();
+      // Sending: the button and the stars are off; a second tap sends nothing.
+      expect(t.widget<ButtonStyleButton>(send).onPressed, isNull);
+      await t.tap(send, warnIfMissed: false);
+      await t.pump();
+      source.rateGate!.complete();
+      await t.pumpAndSettle();
+      expect(source.calls.where((c) => c.startsWith('rate')), [
+        'rate trip_arlanda 4',
+      ]);
+      expect(find.text('Ditt betyg'), findsOneWidget);
     });
 
     testWidgets('not_requested: no box', (t) async {
@@ -496,10 +535,7 @@ void main() {
     testWidgets('free: no receipt, invoice, lost items or rating', (t) async {
       await pumpPage(
         t,
-        testRide(
-          status: ReservationStatus.cancelled,
-          reason: 'Changed my mind',
-        ),
+        testRide(status: ReservationStatus.cancelled, reason: 'plans_changed'),
         cancelledSource(),
       );
       expect(find.text('Avbokad'), findsWidgets);
@@ -519,7 +555,7 @@ void main() {
         testRide(
           status: ReservationStatus.cancelled,
           fee: const Money(5000, _sek),
-          reason: 'Changed my mind',
+          reason: 'plans_changed',
         ),
         cancelledSource(
           receipt: {
@@ -533,7 +569,7 @@ void main() {
       );
       expect(find.byKey(const ValueKey('trip-cancel-fee')), findsOneWidget);
       expect(find.text('Avbokningsavgift'), findsOneWidget);
-      expect(find.textContaining('Orsak'), findsOneWidget);
+      expect(find.text('Orsak: Ändrade planer'), findsOneWidget);
       expect(find.text('Avbokad 14:02'), findsOneWidget);
       expect(find.text('Visa kvitto'), findsOneWidget);
       expect(find.byKey(const ValueKey('trip-invoice-button')), findsNothing);
@@ -562,6 +598,75 @@ void main() {
       expect(find.byKey(const ValueKey('trip-fee-refunded')), findsOneWidget);
       expect(find.text('Avgift återbetald till saldot'), findsOneWidget);
     });
+  });
+
+  group('cancel reason: translated label only', () {
+    FakeSource free() => FakeSource(
+      tripJson: {
+        'tripId': 'trip_arlanda',
+        'status': 'cancelled_by_rider',
+        'ratingStatus': 'not_requested',
+        'pickedUp': false,
+      },
+    );
+
+    testWidgets('sv: a known code', (t) async {
+      await pumpPage(
+        t,
+        testRide(status: ReservationStatus.cancelled, reason: 'plans_changed'),
+        free(),
+      );
+      expect(find.text('Orsak: Ändrade planer'), findsOneWidget);
+    });
+
+    testWidgets('fr: a known code', (t) async {
+      L10n.use('fr');
+      await pumpPage(
+        t,
+        testRide(status: ReservationStatus.cancelled, reason: 'plans_changed'),
+        free(),
+      );
+      final line = t.widget<Text>(
+        find.byKey(const ValueKey('trip-cancel-reason')),
+      );
+      expect(line.data, endsWith('Changement de programme'));
+    });
+
+    for (final raw in ['Changed my mind', 'some_new_code']) {
+      testWidgets('sv: "$raw" (unknown) shows no reason line', (t) async {
+        await pumpPage(
+          t,
+          testRide(status: ReservationStatus.cancelled, reason: raw),
+          free(),
+        );
+        expect(find.byKey(const ValueKey('trip-cancel-reason')), findsNothing);
+        expect(find.textContaining('Changed'), findsNothing);
+      });
+    }
+  });
+
+  testWidgets('no driver name: the category is the title, not repeated', (
+    t,
+  ) async {
+    await pumpPage(
+      t,
+      testRide(status: ReservationStatus.cancelled),
+      FakeSource(
+        tripJson: {
+          'tripId': 'trip_arlanda',
+          'status': 'cancelled_by_rider',
+          'ratingStatus': 'not_requested',
+          'pickedUp': false,
+        },
+      ),
+    );
+    expect(find.text('Komfort'), findsOneWidget);
+    expect(find.textContaining('· Komfort'), findsNothing);
+  });
+
+  testWidgets('the pushed page has the back arrow', (t) async {
+    await pumpPage(t, testRide(), completedSource());
+    expect(find.byType(BackButton), findsOneWidget);
   });
 
   testWidgets('an OLD server: the page opens with what it has, no invoice', (

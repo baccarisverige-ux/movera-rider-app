@@ -8,6 +8,7 @@ import 'package:movera_rider/features/payments/presentation/payment_labels.dart'
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
+import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// P1b: the card around a group of lines (money, rating).
@@ -81,10 +82,17 @@ abstract final class TripText {
     return paymentLabelFor(ride.paymentMethod);
   }
 
-  /// "16 dec. 2026 · 14:05 · Movera Comfort".
-  static String when(DateTime at, String category) =>
-      '${L10n.formatDate(at, 'd MMM y')} · ${ReservationFormat.time(at)} · '
-      '$category';
+  /// "16 dec. 2026 · 14:05 · Komfort" (without the category when null).
+  static String when(DateTime at, String? category) => [
+    L10n.formatDate(at, 'd MMM y'),
+    ReservationFormat.time(at),
+    ?category,
+  ].join(' · ');
+
+  /// The ride's name: ONE source on the page and the receipt, the same as
+  /// the Activity card (the app's translated name of the ride's category;
+  /// every ride has it, also a free cancel without a receipt).
+  static String category(Reservation ride) => rideNameFor(ride.categoryName);
 
   static String money(Money amount) => ReservationFormat.money(amount);
 
@@ -132,7 +140,7 @@ class TripRatingBox extends StatelessWidget {
               ),
             ),
           )
-        else if (model.canRate)
+        else if (model.canRate) ...[
           Row(
             key: const ValueKey('trip-rate-box'),
             children: [
@@ -140,15 +148,46 @@ class TripRatingBox extends StatelessWidget {
                 IconButton(
                   key: ValueKey('trip-rate-star-$i'),
                   tooltip: l10n.ratingStarsValue(i),
-                  onPressed: model.rating ? null : () => model.rate(i),
-                  icon: const Icon(
-                    Icons.star_outline_rounded,
-                    color: kReservationMuted,
+                  onPressed: model.rating ? null : () => model.choose(i),
+                  icon: Icon(
+                    i <= (model.chosen ?? 0)
+                        ? Icons.star_rounded
+                        : Icons.star_outline_rounded,
+                    color: i <= (model.chosen ?? 0)
+                        ? const Color(0xFFF5B301)
+                        : kReservationMuted,
                     size: 32,
                   ),
                 ),
             ],
           ),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 44,
+            child: ElevatedButton(
+              key: const ValueKey('trip-rate-send'),
+              onPressed: model.rating || model.chosen == null
+                  ? null
+                  : model.send,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: kReservationCta,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              child: Text(
+                l10n.send,
+                style: reservationText(
+                  14.5,
+                  weight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+        ],
         if (message != null)
           Padding(
             padding: const EdgeInsets.only(top: 6),

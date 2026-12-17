@@ -54,6 +54,23 @@ class TripDetailsModel extends ChangeNotifier {
         (f.status == 'cancelled_by_rider' && receipt?.base.endedEarly == true);
   }
 
+  /// The stars chosen, not sent yet (Fable X1: two steps, so a slip of
+  /// the finger can still be changed before "Send").
+  int? chosen;
+
+  void choose(int stars) {
+    if (rating || !canRate || stars < 1 || stars > 5) return;
+    chosen = stars;
+    _notify();
+  }
+
+  /// Sends [chosen] once (a given rating is final).
+  Future<void> send() async {
+    final stars = chosen;
+    if (stars == null) return;
+    await rate(stars);
+  }
+
   Future<void> rate(int stars) async {
     if (rating || !canRate) return;
     rating = true;
