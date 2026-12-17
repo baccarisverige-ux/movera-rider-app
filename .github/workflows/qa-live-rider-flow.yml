@@ -265,7 +265,7 @@ jobs:
 
           await tapNamed(page,'Select Movera','Select ride');
           await waitOwner(page,'pickup','Pickup');await page.waitForTimeout(1200);await shot('pickup');
-          await tapNamed(page,'Confirm and search','Confirm pickup');
+          await tapNamed(page,/^Confirm and pay( · .+)?$/,'Confirm pickup');
           await waitOwner(page,'finding','Finding',15000);await page.waitForTimeout(1500);
           const findingDrivers=await shot('after-final-booking-cta');await dump('after-final-booking-cta');
           if(fatalErrors().length)throw new Error('Fatal runtime error after final booking CTA: '+fatalErrors().join(' | '));
@@ -382,7 +382,7 @@ jobs:
           forbidOwner(selectOwner, ['waiting','finding'], 'select-ride');
           await tapNamed(stressPage,'Select Movera','Map flow: Select ride');
           await waitOwner(stressPage,'pickup','Map flow: pickup');await stressPage.waitForTimeout(1000);
-          await tapNamed(stressPage,'Confirm and search','Map flow: Confirm pickup');
+          await tapNamed(stressPage,/^Confirm and pay( · .+)?$/,'Map flow: Confirm pickup');
           await waitOwner(stressPage,'finding','Map flow: finding');
           await stressPage.screenshot({path:'qa-map-stress-finding.png',fullPage:true});
           const findingOwner=await stressPage.evaluate(()=>window.moveraMapOwner);
