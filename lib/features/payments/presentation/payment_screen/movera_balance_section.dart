@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/features/payments/presentation/movera_credit_tile.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
@@ -73,7 +74,7 @@ class MoveraBalanceSection extends StatelessWidget {
         const SizedBox(height: 6),
         Row(
           children: [
-            const _CreditTile(),
+            const MoveraCreditTile(),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
@@ -123,37 +124,4 @@ class MoveraBalanceSection extends StatelessWidget {
       ],
     );
   }
-}
-
-/// The Movera credit tile ("M" / "credit"), Movera's own mark.
-class _CreditTile extends StatelessWidget {
-  const _CreditTile();
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Container(
-      width: 30,
-      height: 30,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFFE3E5E8)),
-      ),
-      alignment: Alignment.center,
-      padding: const EdgeInsets.all(2),
-      // A mark: it fits its tile at any text size.
-      child: FittedBox(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('M', style: paymentText(12, weight: FontWeight.w600)),
-            Text(
-              context.l10n.moveraCreditTile,
-              style: paymentText(5.5, weight: FontWeight.w600),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
 }
