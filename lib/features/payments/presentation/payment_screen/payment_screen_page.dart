@@ -5,6 +5,9 @@ import 'package:movera_rider/features/payments/application/payment_screen_wiring
 export 'package:movera_rider/features/payments/application/payment_screen_wiring.dart';
 // D-3: the hosts open Add Payment Method through this file.
 export 'package:movera_rider/features/payments/presentation/add_card/add_payment_flow.dart';
+// D-V: the hosts open the voucher sheet through this file.
+export 'package:movera_rider/features/vouchers/presentation/voucher_sheet.dart'
+    show openAppVoucherSheet;
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -34,7 +37,10 @@ class PaymentScreenPage extends StatefulWidget {
   /// D-3: opens Add Payment Method; true when a card was added or removed
   /// (the list is read again). Null = no "+ Add payment method".
   final Future<bool> Function()? onAddPaymentMethod;
-  final VoidCallback? onAddVoucher;
+
+  /// D-V: opens the voucher sheet; true when a code was credited (the
+  /// credit line is read again). Null = no voucher row.
+  final Future<bool> Function()? onAddVoucher;
   final Widget? receipts;
 
   /// Opens the page; answers the selected brand when it closes (null when
@@ -45,6 +51,7 @@ class PaymentScreenPage extends StatefulWidget {
     bool walletFirst = true,
     ValueChanged<bool>? onWalletFirstChanged,
     Future<bool> Function()? onAddPaymentMethod,
+    Future<bool> Function()? onAddVoucher,
     Widget? receipts,
   }) {
     return Navigator.of(context).push<String>(
@@ -54,6 +61,7 @@ class PaymentScreenPage extends StatefulWidget {
           walletFirst: walletFirst,
           onWalletFirstChanged: onWalletFirstChanged,
           onAddPaymentMethod: onAddPaymentMethod,
+          onAddVoucher: onAddVoucher,
           receipts: receipts,
         ),
       ),
@@ -77,11 +85,12 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
   /// leaves the ride's method as it was (Fable D-2 fault 1).
   void _close() => Navigator.of(context).pop(widget.controller.rideAnswer);
 
-  VoidCallback? get _addPaymentMethod {
-    final add = widget.onAddPaymentMethod;
-    if (add == null) return null;
+  /// The host's action; when it changed something (a card added or removed,
+  /// a code credited) the list and the credit line are read again.
+  VoidCallback? _reloading(Future<bool> Function()? action) {
+    if (action == null) return null;
     return () async {
-      if (await add() && mounted) widget.controller.load();
+      if (await action() && mounted) widget.controller.load();
     };
   }
 
@@ -130,8 +139,8 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
                         setState(() => _walletFirst = value);
                         change(value);
                       },
-                onAddPaymentMethod: _addPaymentMethod,
-                onAddVoucher: widget.onAddVoucher,
+                onAddPaymentMethod: _reloading(widget.onAddPaymentMethod),
+                onAddVoucher: _reloading(widget.onAddVoucher),
                 receipts: widget.receipts,
               ),
             ],

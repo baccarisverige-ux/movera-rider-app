@@ -197,18 +197,20 @@ void main() {
     // with their @ notes, fr and sv 2073 -> 2102).
     // D-3 (payment_screen area): + 29 Add card / Add Payment Method texts
     // (en 2891 -> 2949 with their @ notes, fr and sv 2102 -> 2131).
+    // D-V (payment_screen area): + 8 voucher sheet texts (en 2949 -> 2965,
+    // fr and sv 2131 -> 2139).
     const before = {
       'en': (
-        '10added3a4907673db3b493dfceb33332a56377100d73826bbcffd174b9ea8af',
-        2949,
+        '141de821e5065d2b8e8c749dd3018ead987371c84807e44ea73ab60776a04237',
+        2965,
       ),
       'fr': (
-        '6fef6f744a75041516dd84e61817853aaebe2a194e810d6252f0614397e06310',
-        2131,
+        '96a1d3703356f4aae5386020c550d934a62d4373db1b1d34616a07fa1bcee1dc',
+        2139,
       ),
       'sv': (
-        '98608bbc4293cdfd348d1815fa95b5e9c857387d6df136a0d996ac6689b5a693',
-        2131,
+        'd27845a30527bad124b0c65aead24335396e41ee730948ab92388aefac9a82be',
+        2139,
       ),
     };
     for (final lang in _langs) {

@@ -35,5 +35,13 @@
   "removeThisCardQ": "Ta bort kortet?",
   "cardWillBeRemoved": "{card} tas bort.",
   "cardInUseRemove": "Kortet används för en resa eller ett belopp du är skyldig. Ta bort det när det är betalt.",
-  "cardRemoveFailed": "Vi kunde inte ta bort kortet. Försök igen."
+  "cardRemoveFailed": "Vi kunde inte ta bort kortet. Försök igen.",
+  "voucherSheetTitle": "Lägg till rabattkod",
+  "voucherCodeField": "Rabattkod",
+  "voucherAdd": "Lägg till",
+  "voucherAdded": "{amount} har lagts till i din Movera-kredit.",
+  "voucherInvalid": "Koden är inte giltig. Kontrollera den och försök igen.",
+  "voucherExpired": "Koden har gått ut.",
+  "voucherUsed": "Koden har redan använts.",
+  "voucherNetwork": "Det gick inte att lägga till koden. Kontrollera anslutningen och försök igen."
 }

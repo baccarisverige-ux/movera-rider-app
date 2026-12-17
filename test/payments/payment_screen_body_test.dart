@@ -472,7 +472,7 @@ void main() {
           walletFirst: name.startsWith('4a'),
           onWalletFirstChanged: (_) {},
           onAddPaymentMethod: () async => false,
-          onAddVoucher: () {},
+          onAddVoucher: () async => false,
           receipts: _receipts(),
         ),
       );

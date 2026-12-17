@@ -35,5 +35,13 @@
   "removeThisCardQ": "Supprimer cette carte ?",
   "cardWillBeRemoved": "{card} sera supprimée.",
   "cardInUseRemove": "Cette carte sert à une course ou à un montant dû. Supprimez-la une fois réglé.",
-  "cardRemoveFailed": "Impossible de supprimer cette carte. Réessayez."
+  "cardRemoveFailed": "Impossible de supprimer cette carte. Réessayez.",
+  "voucherSheetTitle": "Ajouter un code promo",
+  "voucherCodeField": "Code promo",
+  "voucherAdd": "Ajouter",
+  "voucherAdded": "{amount} ajoutés à votre crédit Movera.",
+  "voucherInvalid": "Ce code n'est pas valide. Vérifiez-le et réessayez.",
+  "voucherExpired": "Ce code a expiré.",
+  "voucherUsed": "Ce code a déjà été utilisé.",
+  "voucherNetwork": "Impossible d'ajouter le code. Vérifiez votre connexion et réessayez."
 }

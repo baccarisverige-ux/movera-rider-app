@@ -989,6 +989,14 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'cardWillBeRemoved': l.cardWillBeRemoved('<card>'),
   'cardInUseRemove': l.cardInUseRemove,
   'cardRemoveFailed': l.cardRemoveFailed,
+  'voucherSheetTitle': l.voucherSheetTitle,
+  'voucherCodeField': l.voucherCodeField,
+  'voucherAdd': l.voucherAdd,
+  'voucherAdded': l.voucherAdded('<amount>'),
+  'voucherInvalid': l.voucherInvalid,
+  'voucherExpired': l.voucherExpired,
+  'voucherUsed': l.voucherUsed,
+  'voucherNetwork': l.voucherNetwork,
   'priceUpdated': l.priceUpdated,
   'priceUpdatedBody': l.priceUpdatedBody('<now>', '<was>'),
   'priceUnavailableRefreshing': l.priceUnavailableRefreshing,
@@ -2294,6 +2302,7 @@ const messagePlaceholders = <String, List<String>>{
   'moveraCreditAmount': ['amount'],
   'usedFirstRestPaidWith': ['method'],
   'cardWillBeRemoved': ['card'],
+  'voucherAdded': ['amount'],
   'priceUpdatedBody': ['now', 'was'],
   'cardExpires': ['date'],
   'walletWrongCurrency': ['wallet', 'ride'],
@@ -4453,6 +4462,22 @@ class _Exhaustive implements AppLocalizations {
   String get cardInUseRemove => '';
   @override
   String get cardRemoveFailed => '';
+  @override
+  String get voucherSheetTitle => '';
+  @override
+  String get voucherCodeField => '';
+  @override
+  String get voucherAdd => '';
+  @override
+  String voucherAdded(String amount) => '';
+  @override
+  String get voucherInvalid => '';
+  @override
+  String get voucherExpired => '';
+  @override
+  String get voucherUsed => '';
+  @override
+  String get voucherNetwork => '';
   @override
   String get priceUpdated => '';
   @override
