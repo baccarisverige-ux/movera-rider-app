@@ -11,7 +11,8 @@ enum VoucherStage { editing, submitting, added, refused }
 /// one code, one redeem. "Add" works only for a code the server's pattern
 /// accepts (codePattern after trim and upper case), so no request is sent for
 /// an impossible code; two fast taps make one request (the stage changes
-/// before anything is awaited, and the same code reuses its Idempotency-Key).
+/// before anything is awaited, and the same code reuses its Idempotency-Key,
+/// which never contains the code).
 /// No retry loop.
 ///
 /// [reason]: `voucher_invalid`, `voucher_expired`, `voucher_used` (also when
@@ -37,6 +38,11 @@ class VoucherController extends ChangeNotifier {
   String? _reason;
   Money? _credited;
   bool _disposed = false;
+
+  /// Fable D-V fix B: the code never travels in a header. Each distinct code
+  /// typed in this sheet gets a number; the Idempotency-Key names that number
+  /// (the same code again, or a retry after "network", reuses its key).
+  final Map<String, int> _codeNumbers = {};
 
   VoucherStage get stage => _stage;
   String? get reason => _reason;
@@ -77,7 +83,8 @@ class VoucherController extends ChangeNotifier {
     try {
       answer = await _repository.redeem(
         code,
-        idempotencyKey: 'voucher:$_sheetId:$code',
+        idempotencyKey:
+            'voucher:$_sheetId:${_codeNumbers.putIfAbsent(code, () => _codeNumbers.length + 1)}',
       );
     } catch (error) {
       AppLog.warning(

@@ -205,11 +205,11 @@ void main() {
         2965,
       ),
       'fr': (
-        '96a1d3703356f4aae5386020c550d934a62d4373db1b1d34616a07fa1bcee1dc',
+        '8c17d37f3678d63cebbc5329844f3bba5257b7f5ce0b7b2d5a92df85e6e0df53',
         2139,
       ),
       'sv': (
-        'd27845a30527bad124b0c65aead24335396e41ee730948ab92388aefac9a82be',
+        'b2dfd222c593845584330e6817666fffd507643a19016b251dc5ca4a24bd83b5',
         2139,
       ),
     };

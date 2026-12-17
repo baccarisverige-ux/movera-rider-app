@@ -61,7 +61,7 @@ void main() {
       final c = make()..codeChanged(' gift-50 ');
       expect(c.canSubmit, isTrue);
       expect(await c.submit(), isTrue);
-      expect(repo.calls, [('GIFT-50', 'voucher:s1:GIFT-50')]);
+      expect(repo.calls, [('GIFT-50', 'voucher:s1:1')]);
       expect(c.stage, VoucherStage.added);
       expect(c.credited, const Money(2500, 'SEK'));
       expect(credited, 1);
@@ -113,6 +113,31 @@ void main() {
       expect(c.canSubmit, isTrue);
     });
   }
+
+  test(
+    'fix B: the Idempotency-Key never holds the code; a changed code gets a new key; a retry after network reuses its key',
+    () async {
+      repo.error = _api(null, code: 'NETWORK');
+      final c = make()..codeChanged('GIFT-50');
+      await c.submit();
+      await c.submit(); // retry after "network"
+      c.codeChanged('OTHER-77');
+      await c.submit();
+      c.codeChanged('gift-50'); // the first code typed again
+      await c.submit();
+      final keys = [for (final call in repo.calls) call.$2];
+      expect(keys, [
+        'voucher:s1:1',
+        'voucher:s1:1',
+        'voucher:s1:2',
+        'voucher:s1:1',
+      ]);
+      for (final k in keys) {
+        expect(k, isNot(contains('GIFT')));
+        expect(k, isNot(contains('OTHER')));
+      }
+    },
+  );
 
   test('double tap: one POST', () async {
     repo.gate = Completer();
@@ -188,11 +213,11 @@ void main() {
       );
       final answer = await ApiVoucherRepository(
         api: api,
-      ).redeem('GIFT-50', idempotencyKey: 'voucher:s1:GIFT-50');
+      ).redeem('GIFT-50', idempotencyKey: 'voucher:s1:1');
       expect(seen.single.method, 'POST');
       expect(seen.single.url.path, '/api/v1/rider/vouchers/redeem');
       expect(jsonDecode(seen.single.body), {'code': 'GIFT-50'});
-      expect(seen.single.headers['Idempotency-Key'], 'voucher:s1:GIFT-50');
+      expect(seen.single.headers['Idempotency-Key'], 'voucher:s1:1');
       expect(answer.credited, const Money(2500, 'SEK'));
       expect(answer.alreadyRedeemed, isFalse);
     },
