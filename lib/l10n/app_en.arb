@@ -2818,6 +2818,27 @@
   "@voucherNetwork": {
     "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): no answer / server error (texts.network)."
   },
+  "confirmingYourRide": "Confirming your ride",
+  "@confirmingYourRide": {
+    "description": "Payment screens D-4a (owner video D15 v2, pictures D15-d / D15-e1; sv/fr proposed by Fable P2 until the owner answers): title of the sheet shown while a card / Apple Pay / Google Pay booking is sent (D15-d)."
+  },
+  "declinedTitle": "Try another payment method",
+  "@declinedTitle": {
+    "description": "Payment screens D-4a (owner video D15 v2, pictures D15-d / D15-e1; sv/fr proposed by Fable P2 until the owner answers): title of the declined sheet (D15-e1)."
+  },
+  "declinedBody": "{card} was declined. No money was taken. Please use another payment method to continue.",
+  "@declinedBody": {
+    "description": "Payment screens D-4a (owner video D15 v2, pictures D15-d / D15-e1; sv/fr proposed by Fable P2 until the owner answers): body of the declined sheet; {card} is e.g. Visa •••• 9890.",
+    "placeholders": {
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "declinedChange": "Change payment method",
+  "@declinedChange": {
+    "description": "Payment screens D-4a (owner video D15 v2, pictures D15-d / D15-e1; sv/fr proposed by Fable P2 until the owner answers): black button of the declined sheet: opens the Payment sheet."
+  },
   "priceUpdated": "Price updated",
   "priceUpdatedBody": "The price for this pickup is now {now} (was {was}).",
   "@priceUpdatedBody": {

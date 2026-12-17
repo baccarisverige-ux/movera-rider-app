@@ -1,4 +1,8 @@
 import 'package:flutter/widgets.dart';
+import 'package:movera_rider/features/pickup/presentation/set_pickup_booking_overlay.dart';
+
+export 'package:movera_rider/features/pickup/presentation/set_pickup_booking_overlay.dart'
+    show DeclinedChoice;
 
 /// Owner decision "Confirm and search" (2026-11-07, "Chargement sur le
 /// bouton"): after Confirm and search, Set pickup stays on screen with a
@@ -7,9 +11,28 @@ import 'package:flutter/widgets.dart';
 /// ([replaceWith], Finding your driver) or closes it ([close]) and shows its
 /// message on the screen below, as before.
 class SetPickupHold {
-  SetPickupHold(this._route);
+  SetPickupHold(this._route, [ValueNotifier<HeldBookingStage?>? stage])
+    : stage = stage ?? ValueNotifier<HeldBookingStage?>(null);
 
   final Route<Object?> _route;
+
+  /// Payment screens D-4a: what Set pickup shows over its map while a card,
+  /// Apple Pay or Google Pay ride is booked (null: the page as before).
+  final ValueNotifier<HeldBookingStage?> stage;
+
+  /// D15-a/b/d: the veil, the spinner, the zoom-out, "Confirming your ride".
+  void startConfirming() {
+    if (stage.value is! HeldConfirming) stage.value = const HeldConfirming();
+  }
+
+  /// D15-e1: the declined sheet naming [card]; answers the rider's choice
+  /// (Close when Set pickup is already gone).
+  Future<DeclinedChoice> showDeclined(String card) {
+    if (!isOpen) return Future.value(DeclinedChoice.close);
+    final declined = HeldDeclined(card);
+    stage.value = declined;
+    return declined.choice.future;
+  }
 
   /// Whether Set pickup is still on the stack.
   bool get isOpen => _route.isActive;

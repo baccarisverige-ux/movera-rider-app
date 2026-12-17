@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
@@ -73,6 +74,16 @@ class BookingController {
     destinationLng: destinationLng,
     stops: stops,
   );
+
+  /// D-4a: the next [submitFinding] repeats the booking with this
+  /// bank-checked PaymentIntent (BookingCoordinator.useCardCheck).
+  void useCardCheck(String paymentIntentId) =>
+      _store.useCardCheck(paymentIntentId);
+
+  /// D-4a: the bank check (3-D Secure) of a booking: P3's helper (tests
+  /// override this).
+  CardActionConfirmer get cardActionConfirmer =>
+      StripeCardActionConfirmer(api: AppScope.instance.api);
 
   Future<String> submitFinding({
     required String pickupAddress,

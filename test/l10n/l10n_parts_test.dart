@@ -205,18 +205,20 @@ void main() {
     // fr and sv 2131 -> 2139).
     // Merged with P3 #810 (D-4 base): en 2965 + 22 = 2987, fr and sv
     // 2139 + 11 = 2150.
+    // D-4a (payment_screen area): + 4 Confirming / declined sheet texts
+    // (en 2987 -> 2995, fr and sv 2150 -> 2154).
     const before = {
       'en': (
-        '445b45ab574652f3bcdd0a33a0c31303afe64353a99cc9fa38517a475541e3a2',
-        2987,
+        '6a85a2bf799be811ec5609d7db10fa381a01288478c7b03ee742deef5dadff94',
+        2995,
       ),
       'fr': (
-        'ada3ca5d9d0fb38a1c6b6a8d12b9dd29803d5837c1bf68e0d3a57a24b8750a14',
-        2150,
+        'b9afbbb3b532cf825777204973b645596974dddec68fa33b2d364eb20c242aa4',
+        2154,
       ),
       'sv': (
-        'c0ae304aea5a6c52497b11fb4e475e734d031b84904898a5035e38ec713fa126',
-        2150,
+        'f8ac5919d76869ca6f31565cc0a5ce2924d7779ce9c5d31bd1e61949dc6630ee',
+        2154,
       ),
     };
     for (final lang in _langs) {

@@ -51,6 +51,16 @@ class BookingCoordinator {
   String? _autoQuoteIntent;
   _BookingQuoteBinding? _autoQuoteBinding;
 
+  /// Payment screens D-4a (contract.json#cardPayments.hold): the bank-checked
+  /// PaymentIntent the next [submitFinding] books with. One-shot.
+  String? _cardCheck;
+
+  /// D-4a: after 402 payment_action_required and a finished bank check, the
+  /// next [submitFinding] repeats the booking with paymentMethodId = the
+  /// pi_ id and a new Idempotency-Key; everything else of the body is
+  /// unchanged. Used once, then forgotten. Never logged.
+  void useCardCheck(String paymentIntentId) => _cardCheck = paymentIntentId;
+
   ApiClient get _client => _api ?? AppScope.instance.api;
 
   /// Lock only while the Finding UI is actually mounted.
@@ -158,6 +168,8 @@ class BookingCoordinator {
     required String quoteId,
     required String categoryId,
     required String paymentMethod,
+    // D-4a: the bank-checked PaymentIntent of a card booking's repeat.
+    String? cardCheck,
     required double pickupLat,
     required double pickupLng,
     required double destinationLat,
@@ -205,8 +217,9 @@ class BookingCoordinator {
           ? 'cash'
           : contractPaymentMethod(paymentMethod),
       // A saved card is a method of its own (`card:<id>`).
+      // D-4a: the repeat after a bank check names the checked hold.
       if (paymentMethod.startsWith('card:'))
-        'paymentMethodId': paymentMethod.substring(5),
+        'paymentMethodId': cardCheck ?? paymentMethod.substring(5),
       // Fix job 5 (v0.18.33, owner Q6): always sent; the server's default
       // is on, so a rider who switched it off for this ride says so.
       'walletFirst': walletFirst || paymentMethod == 'wallet',
@@ -478,6 +491,10 @@ class BookingCoordinator {
     // Fable research M1: the card hold the rider saw above Confirm.
     Money? cardHoldShown,
   }) async {
+    // D-4a: the bank check this booking repeats with (one-shot).
+    final cardCheck = _cardCheck;
+    _cardCheck = null;
+
     // v0.18.205 (guest booking R1/R9): read once; a retry resends the
     // first body, so the same name goes under the same key.
     final guestName = GuestRiderDraft.instance.nameToSend;
@@ -504,6 +521,8 @@ class BookingCoordinator {
     // them is a different request.
     final intentKey = jsonEncode(<String, Object?>{
       'operation': 'submitFinding',
+      // D-4a: the repeat after a bank check is another request.
+      'cardCheck': cardCheck,
       'pickup': _intentPoint(pickupLat, pickupLng),
       'destination': _intentPoint(destinationLat, destinationLng),
       'categoryId': rideType,
@@ -574,6 +593,7 @@ class BookingCoordinator {
             ? walletAmountMinor.clamp(0, binding.totalMinor).toInt()
             : 0;
         Future<String> send({bool isReplay = false}) => _submitFinding(
+          cardCheck: cardCheck,
           pickupAddress: pickupAddress,
           destinationAddress: destinationAddress,
           pickupLat: pickupLat,
@@ -809,6 +829,8 @@ class BookingCoordinator {
   }
 
   Future<String> _submitFinding({
+    // D-4a: the bank-checked PaymentIntent (card only), else null.
+    String? cardCheck,
     required String pickupAddress,
     required String destinationAddress,
     required double pickupLat,
@@ -863,6 +885,7 @@ class BookingCoordinator {
               quoteId: quoteId,
               categoryId: rideType,
               paymentMethod: paymentMethod,
+              cardCheck: cardCheck,
               pickupLat: pickupLat,
               pickupLng: pickupLng,
               destinationLat: destinationLat,

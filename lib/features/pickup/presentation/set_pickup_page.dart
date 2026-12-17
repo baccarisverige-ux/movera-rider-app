@@ -27,6 +27,7 @@ import 'package:movera_rider/features/airport/application/airport_repository.dar
 import 'package:movera_rider/features/airport/domain/airport.dart';
 import 'package:movera_rider/features/airport/presentation/airport_terminal_page.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/features/pickup/presentation/set_pickup_booking_overlay.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_hold.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
@@ -133,6 +134,7 @@ class SetPickupPage extends StatefulWidget {
     this.geocoding,
     this.stops = const <String>[],
     this.onHeldConfirm,
+    this.bookingStage,
     this.showChangeCategory = false,
   });
 
@@ -169,8 +171,11 @@ class SetPickupPage extends StatefulWidget {
     // caller replaces or closes it (SetPickupResult.hold).
     final confirmed = holdOnConfirm ? Completer<SetPickupResult?>() : null;
     late final SetPickupHold hold;
+    // D-4a: the booking stage the held page shows over its map.
+    final bookingStage = ValueNotifier<HeldBookingStage?>(null);
     final route = RightToLeftTransition<SetPickupResult>(
       SetPickupPage(
+        bookingStage: bookingStage,
         airports: airports,
         initialAirport: initialAirport,
         airportAsk: ask?.future,
@@ -215,7 +220,7 @@ class SetPickupPage extends StatefulWidget {
       ),
       settings: const RouteSettings(name: AppRoutes.confirmPickup),
     );
-    hold = SetPickupHold(route);
+    hold = SetPickupHold(route, bookingStage);
     final shown = Navigator.of(context).push<SetPickupResult>(route);
     _pushAirportAsk(context, initialAirport, ask, initialPosition);
     if (confirmed == null) {
@@ -287,6 +292,10 @@ class SetPickupPage extends StatefulWidget {
   /// Set by [open] with `holdOnConfirm`: Confirm hands the pickup over here
   /// and the page stays, its button spinning, instead of closing.
   final ValueChanged<SetPickupResult>? onHeldConfirm;
+
+  /// Payment screens D-4a: set while a card / Apple Pay / Google Pay ride is
+  /// booked from the held page (D15); null otherwise.
+  final ValueListenable<HeldBookingStage?>? bookingStage;
 
   /// Saved-places design step 5: opened straight from a saved place's
   /// fixed category; a "Byt kategori" link goes back to the categories.
@@ -425,6 +434,7 @@ class _SetPickupPageState extends State<SetPickupPage>
   @override
   void initState() {
     super.initState();
+    widget.bookingStage?.addListener(_bookingStageChanged);
     setWebOverlayOpen(false);
     _mapTouch = watchMapTouch(onDown: _onMapFingerDown, onUp: _onMapFingerUp);
     if (_isPlaceholder(_address) || isUnusablePickupLabel(_address)) {
@@ -489,6 +499,7 @@ class _SetPickupPageState extends State<SetPickupPage>
 
   @override
   void dispose() {
+    widget.bookingStage?.removeListener(_bookingStageChanged);
     _flashTimer?.cancel();
     _spotsTimer?.cancel();
     _mapTouch?.cancel();
@@ -1111,7 +1122,10 @@ class _SetPickupPageState extends State<SetPickupPage>
               ),
             ),
           ),
-          Align(alignment: Alignment.bottomCenter, child: _sheetView(media)),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: _bookingSheet(_sheetView(media)),
+          ),
           // Held while the ride is booked: the pickup handed over can no
           // longer be changed under the spinner (last, so nothing above
           // is rebuilt).
@@ -1122,9 +1136,48 @@ class _SetPickupPageState extends State<SetPickupPage>
                 child: const AbsorbPointer(child: SizedBox.expand()),
               ),
             ),
+          // D-4a (D15): the booking stage over the map, the sheet hidden;
+          // above the hold, so the declined sheet's buttons answer.
+          if (widget.bookingStage case final stage? when _staged)
+            Positioned.fill(
+              key: const ValueKey('set-pickup-booking-stage'),
+              child: SetPickupBookingOverlay(
+                stage: stage,
+                pinY: pinY,
+                onZoomOut: _zoomOutForBooking,
+              ),
+            ),
         ],
       ),
     );
+  }
+
+  /// D-4a: a booking stage shows (D15); until then Set pickup's tree is
+  /// exactly as before.
+  bool _staged = false;
+
+  void _bookingStageChanged() {
+    final staged = widget.bookingStage?.value != null;
+    if (staged != _staged && mounted) setState(() => _staged = staged);
+  }
+
+  /// D-4a: Set pickup's own sheet slides away while a booking stage shows.
+  Widget _bookingSheet(Widget sheet) {
+    if (!_staged) return sheet;
+    return TweenAnimationBuilder<Offset>(
+      key: const ValueKey('set-pickup-sheet-slide'),
+      tween: Tween(begin: Offset.zero, end: const Offset(0, 1.05)),
+      duration: const Duration(milliseconds: 550),
+      curve: Curves.easeIn,
+      child: sheet,
+      builder: (context, offset, child) =>
+          FractionalTranslation(translation: offset, child: child),
+    );
+  }
+
+  /// D15-b: the map zooms out once while the ride is confirmed.
+  void _zoomOutForBooking() {
+    _map?.animateCamera(CameraUpdate.zoomBy(-1.5)).ignore();
   }
 
   Widget _liveMap() {

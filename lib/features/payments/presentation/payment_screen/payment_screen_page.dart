@@ -8,6 +8,11 @@ export 'package:movera_rider/features/payments/presentation/add_card/add_payment
 // D-V: the hosts open the voucher sheet through this file.
 export 'package:movera_rider/features/vouchers/presentation/voucher_sheet.dart'
     show openAppVoucherSheet;
+// D-4a: the booking (Choose a ride) reads the card refusals through this file.
+export 'package:movera_rider/features/booking/application/card_booking_refusal.dart';
+export 'package:movera_rider/features/payments/presentation/declined/card_attempts_blocked_dialog.dart';
+export 'package:movera_rider/features/payments/presentation/declined/declined_sheet.dart'
+    show DeclinedChoice;
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 

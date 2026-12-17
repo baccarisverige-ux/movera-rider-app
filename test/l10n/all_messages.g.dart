@@ -1008,6 +1008,10 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'voucherExpired': l.voucherExpired,
   'voucherUsed': l.voucherUsed,
   'voucherNetwork': l.voucherNetwork,
+  'confirmingYourRide': l.confirmingYourRide,
+  'declinedTitle': l.declinedTitle,
+  'declinedBody': l.declinedBody('<card>'),
+  'declinedChange': l.declinedChange,
   'priceUpdated': l.priceUpdated,
   'priceUpdatedBody': l.priceUpdatedBody('<now>', '<was>'),
   'priceUnavailableRefreshing': l.priceUnavailableRefreshing,
@@ -2318,6 +2322,7 @@ const messagePlaceholders = <String, List<String>>{
   'usedFirstRestPaidWith': ['method'],
   'cardWillBeRemoved': ['card'],
   'voucherAdded': ['amount'],
+  'declinedBody': ['card'],
   'priceUpdatedBody': ['now', 'was'],
   'cardExpires': ['date'],
   'walletWrongCurrency': ['wallet', 'ride'],
@@ -4515,6 +4520,14 @@ class _Exhaustive implements AppLocalizations {
   String get voucherUsed => '';
   @override
   String get voucherNetwork => '';
+  @override
+  String get confirmingYourRide => '';
+  @override
+  String get declinedTitle => '';
+  @override
+  String declinedBody(String card) => '';
+  @override
+  String get declinedChange => '';
   @override
   String get priceUpdated => '';
   @override

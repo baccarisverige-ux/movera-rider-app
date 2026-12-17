@@ -11,6 +11,11 @@ class BookingRepository {
 
   final BookingCoordinator _coordinator;
 
+  /// D-4a: the next [submitFinding] repeats the booking with this
+  /// bank-checked PaymentIntent (BookingCoordinator.useCardCheck).
+  void useCardCheck(String paymentIntentId) =>
+      _coordinator.useCardCheck(paymentIntentId);
+
   Future<String> submitFinding({
     required String pickupAddress,
     required String destinationAddress,

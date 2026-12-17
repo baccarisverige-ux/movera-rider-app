@@ -186,9 +186,15 @@ extension _SelectRideBookNow on _SelectRideState {
     // the rider saw; a server that books a higher one answers 409
     // price_changed_ask, the v8 popup shows the server's price and a yes
     // sends it again with priceAccepted (asked once; a second 409 fails).
+    // D-4a: one booking controller for the first request and the repeat
+    // after a bank check; Set pickup shows D15 for card / Apple / Google Pay
+    // (a pay-in-car or wallet-only booking is as before).
+    final booking = widget.booking ?? BookingController();
+    final cardRefusal = CardBookingRefusal();
+    if (CardHold.paysByCard(payment.brand)) hold?.startConfirming();
     for (var priceAsk = 0; ; priceAsk++) {
       try {
-        rideId = await (widget.booking ?? BookingController()).submitFinding(
+        rideId = await booking.submitFinding(
           stops: stops,
           pickupAddress: _pickupAddress,
           destinationAddress: widget.destinationAddress,
@@ -260,6 +266,49 @@ extension _SelectRideBookNow on _SelectRideState {
           );
         }
         // Refused or unsure: back on Choose your ride, as before.
+        // D-4a: a card refusal (declined, bank check, too many attempts).
+        if (CardHold.paysByCard(payment.brand)) {
+          final step = await cardRefusal.handle(
+            error,
+            booking.cardActionConfirmer,
+          );
+          if (step != null && !mounted) {
+            await hold?.close();
+            return;
+          }
+          switch (step) {
+            case CardBookingRetry(:final paymentIntentId):
+              booking.useCardCheck(paymentIntentId);
+              continue;
+            case CardBookingDeclined():
+              final choice =
+                  await hold?.showDeclined(payment.name) ??
+                  DeclinedChoice.close;
+              await hold?.close();
+              if (mounted && choice == DeclinedChoice.changeMethod) {
+                await _showPaymentPicker();
+              }
+              return;
+            case CardBookingCancelled():
+              await hold?.close();
+              return;
+            case CardBookingBlocked():
+              await hold?.close();
+              if (!mounted) return;
+              final cash = _selection.payments().any((p) => p.brand == 'cash');
+              if (await CardAttemptsBlockedDialog.show(
+                    context,
+                    offerPayInCar: cash,
+                  ) &&
+                  mounted) {
+                // ignore: invalid_use_of_protected_member
+                setState(() => _selection.selectPaymentByBrand('cash'));
+              }
+              return;
+            case null:
+              break;
+          }
+        }
         await hold?.close();
         if (!mounted) return;
         if (error is ApiError && error.detail == 'active_trip_exists') {
