@@ -205,6 +205,91 @@ void main() {
     );
   }
 
+  group('Fable FIX 1: a decline drops the SetupIntent', () {
+    test(
+      'decline → Add card again → a NEW setup-intent, then the confirm (2 + 2)',
+      () async {
+        final f = AddFlow();
+        final c = await ready(f);
+        f.confirm.result = const CardSetupFailed(declineCode: 'do_not_honor');
+        await c.submit();
+        expect(c.reason, 'card_declined');
+        f.confirm.result = const CardSetupAdded(testPm);
+        expect(await c.submit(), newCard);
+        expect(f.setup.starts, 2);
+        expect(f.confirm.calls, hasLength(2));
+      },
+    );
+
+    for (final (name, reason) in [
+      ('429 card_attempts_blocked', 'card_attempts_blocked'),
+      ('429 card_setup_rate_limited', 'card_setup_rate_limited'),
+    ]) {
+      test(
+        'decline → the new setup-intent answers $name → its text, NO Stripe call',
+        () async {
+          final f = AddFlow();
+          final c = await ready(f);
+          f.confirm.result = const CardSetupFailed();
+          await c.submit();
+          f.setup.startError = apiError(
+            429,
+            code: 'rate_limited',
+            reason: reason,
+          );
+          expect(await c.submit(), isNull);
+          expect(f.setup.starts, 2);
+          expect(
+            f.confirm.calls,
+            hasLength(1),
+            reason: 'no Stripe call after the block',
+          );
+          expect(c.reason, reason);
+          expect(c.stage, AddCardStage.failed);
+          expect(c.canSubmit, isFalse);
+        },
+      );
+    }
+
+    test(
+      'decline → the new setup-intent is lost → its text; the next tap asks again',
+      () async {
+        final f = AddFlow();
+        final c = await ready(f);
+        f.confirm.result = const CardSetupFailed();
+        await c.submit();
+        f.setup.startError = apiError(null, code: 'NETWORK');
+        expect(await c.submit(), isNull);
+        expect(c.reason, 'network');
+        expect(f.confirm.calls, hasLength(1));
+        f.setup.startError = null;
+        f.confirm.result = const CardSetupAdded(testPm);
+        expect(await c.submit(), newCard);
+        expect(f.setup.starts, 3);
+        expect(f.confirm.calls, hasLength(2));
+      },
+    );
+
+    for (final (name, result) in [
+      ('cancel', const CardSetupCancelled()),
+      ('could not start', const CardSetupCouldNotStart()),
+    ]) {
+      test(
+        '$name → Add card again → still ONE setup-intent (no bank refusal)',
+        () async {
+          final f = AddFlow();
+          final c = await ready(f);
+          f.confirm.result = result;
+          await c.submit();
+          f.confirm.result = const CardSetupAdded(testPm);
+          expect(await c.submit(), newCard);
+          expect(f.setup.starts, 1);
+          expect(f.confirm.calls, hasLength(2));
+        },
+      );
+    }
+  });
+
   test(
     'the key is checked: not pk_test_ / pk_live_ → could not start (no Stripe call)',
     () async {

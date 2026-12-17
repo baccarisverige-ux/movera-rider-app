@@ -119,9 +119,27 @@ class AddCardController extends ChangeNotifier {
     if (_stage == AddCardStage.saveFailed && checked != null) {
       return _save(checked);
     }
-    final intent = _intent;
-    if (intent == null) return null;
     _set(AddCardStage.checking);
+    var intent = _intent;
+    if (intent == null) {
+      // Fable D-3 FIX 1: after a decline every new try starts with a NEW
+      // setup-intent, so the server's limiter (429 card_attempts_blocked)
+      // sees it; a refusal there means no Stripe call at all.
+      try {
+        intent = _intent = await _setup.start();
+      } catch (error) {
+        final reason = _reasonOf(error, starting: true);
+        final blocked =
+            reason == 'card_attempts_blocked' ||
+            reason == 'card_setup_rate_limited';
+        _set(
+          blocked ? AddCardStage.failed : AddCardStage.ready,
+          reason: reason,
+        );
+        return null;
+      }
+      if (_disposed) return null;
+    }
     final result = await _confirm(intent.clientSecret, intent.publishableKey);
     // Left the page meanwhile: the card is dropped, nothing is saved and
     // nothing is shown (Fable D-3 rule c).
@@ -133,6 +151,8 @@ class AddCardController extends ChangeNotifier {
       case CardSetupCancelled():
         _set(AddCardStage.ready);
       case CardSetupFailed():
+        // The bank refused: this SetupIntent is not tried again.
+        _intent = null;
         _set(AddCardStage.ready, reason: 'card_declined');
       case CardSetupCouldNotStart():
         _set(AddCardStage.ready, reason: 'could_not_start');

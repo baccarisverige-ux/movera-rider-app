@@ -129,7 +129,9 @@ extension _SelectRidePickers on _SelectRideState {
         final before = _selection.selectedPaymentItem()?.brand;
         final changed = await openAppAddPaymentMethod(context);
         if (changed) await _selection.loadSavedCards();
-        _selection.selectPaymentByBrand(before);
+        keepRideMethod(_selection, before);
+        // Choose a ride shows the ride's method as it is now.
+        if (mounted) setState(() {});
         return changed;
       },
       receipts: appReceiptsSection(),

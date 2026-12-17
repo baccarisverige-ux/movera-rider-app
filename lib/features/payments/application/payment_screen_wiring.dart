@@ -113,3 +113,19 @@ BusinessReceiptEmailController appReceiptsController() =>
     BusinessReceiptEmailController(
       ApiBusinessReceiptEmailRepository(AppScope.instance.api),
     )..load();
+
+/// D-3 (Fable FIX 3): after the Add flow added or removed a card, the ride
+/// keeps its method by brand ([before]). The ride's choice is an index into
+/// its list, so a new or removed card shifts it. When [before] itself was
+/// removed, the ride's own rule for a method that is gone: Pay in car, else
+/// the first row (as its `_keepPayment`); never another card by index.
+/// Public members only (ride_selection_controller.dart is not edited).
+void keepRideMethod(RideSelectionController ride, String? before) {
+  final list = ride.payments();
+  if (before != null && list.any((item) => item.brand == before)) {
+    ride.selectPaymentByBrand(before);
+    return;
+  }
+  final cash = list.indexWhere((item) => item.brand == 'cash');
+  ride.selectedPayment = cash >= 0 ? cash : 0;
+}

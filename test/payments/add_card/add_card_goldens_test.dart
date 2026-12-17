@@ -155,6 +155,7 @@ void main() {
   }
 
   keyboardRule();
+  noPartlyCoveredText();
 }
 
 /// D-3 keyboard rule (owner, 320 wide, text ×1.3, keyboard open): the button
@@ -212,5 +213,91 @@ void keyboardRule() {
         }
       });
     });
+  }
+}
+
+/// Fable D-3 FIX 2: with the keyboard open no text is partly hidden by the
+/// button (each text is fully above it or not on screen); the bottom note
+/// and the badge are not drawn and come back when it closes; the field does
+/// not move.
+void noPartlyCoveredText() {
+  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    for (final (size, scale, keyboard) in [
+      (const Size(320, 568), 1.3, 216.0),
+      (const Size(402, 874), 1.0, 336.0),
+    ]) {
+      testWidgets(
+        'FIX 2: keyboard open ${size.width.toInt()}×${size.height.toInt()} ×$scale (${platform.name}): no text cut by the button',
+        (tester) async {
+          await _withPlatform(platform, () async {
+            tester.view.physicalSize = size;
+            tester.view.devicePixelRatio = 1;
+            addTearDown(tester.view.reset);
+            // The long contract consent text (the real length).
+            final f = AddFlow(consentText: null);
+            final controller = f.controller();
+            Future<void> pump() async {
+              await tester.pumpWidget(
+                MaterialApp(
+                  localizationsDelegates:
+                      AppLocalizations.localizationsDelegates,
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  home: MediaQuery.withClampedTextScaling(
+                    minScaleFactor: scale,
+                    maxScaleFactor: scale,
+                    child: CardSetupPage(
+                      key: const ValueKey('page'),
+                      controller: controller,
+                      cardInput: standInCardInput,
+                    ),
+                  ),
+                ),
+              );
+              await tester.pumpAndSettle();
+            }
+
+            await pump();
+            const pci = ValueKey('add-card-pci');
+            expect(find.byKey(pci), findsOneWidget);
+            final fieldClosed = tester.getRect(
+              find.byKey(const ValueKey('add-card-field')),
+            );
+            tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+            await pump();
+            expect(find.byKey(pci), findsNothing);
+            expect(
+              find.byKey(const ValueKey('stripe-badge-text')),
+              findsNothing,
+            );
+            expect(
+              tester.getRect(find.byKey(const ValueKey('add-card-field'))).top,
+              fieldClosed.top,
+              reason: 'the field does not move',
+            );
+            final button = tester.getRect(
+              find.byKey(const ValueKey('add-card-submit')),
+            );
+            final inButton = find.descendant(
+              of: find.byKey(const ValueKey('add-card-submit')),
+              matching: find.byType(Text),
+            );
+            final cut = <String>[];
+            for (final e in find.byType(Text).evaluate()) {
+              if (inButton.evaluate().contains(e)) continue;
+              final text = e.widget as Text;
+              final r = tester.getRect(find.byWidget(text));
+              final top = button.top - 8; // the pinned area starts here
+              if (r.top < top - 0.5 && r.bottom > top + 0.5) {
+                cut.add('${text.data ?? text.textSpan?.toPlainText()}');
+              }
+            }
+            expect(cut, isEmpty, reason: 'partly hidden: $cut');
+            tester.view.resetViewInsets();
+            await pump();
+            expect(find.byKey(pci), findsOneWidget, reason: 'back when closed');
+          });
+        },
+      );
+    }
   }
 }

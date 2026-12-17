@@ -174,21 +174,30 @@ class _CardSetupPageState extends State<CardSetupPage> {
                             ),
                           ),
                           const Spacer(),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(28, 24, 28, 16),
-                            child: Column(
-                              children: [
-                                Text(
-                                  l10n.cardStoredByStripe,
-                                  key: const ValueKey('add-card-pci'),
-                                  textAlign: TextAlign.center,
-                                  style: paymentText(14, color: addGrey),
-                                ),
-                                const SizedBox(height: 14),
-                                const PoweredByStripeBadge(),
-                              ],
+                          // Keyboard open: the note and the badge are not
+                          // drawn (never half a sentence behind the button,
+                          // Fable D-3 FIX 2); they come back when it closes.
+                          if (!keyboard)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                28,
+                                24,
+                                28,
+                                16,
+                              ),
+                              child: Column(
+                                children: [
+                                  Text(
+                                    l10n.cardStoredByStripe,
+                                    key: const ValueKey('add-card-pci'),
+                                    textAlign: TextAlign.center,
+                                    style: paymentText(14, color: addGrey),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  const PoweredByStripeBadge(),
+                                ],
+                              ),
                             ),
-                          ),
                         ],
                       ),
                     ),
