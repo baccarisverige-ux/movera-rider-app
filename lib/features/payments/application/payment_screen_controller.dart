@@ -134,8 +134,13 @@ class PaymentScreenController extends ChangeNotifier {
   RideProfileKind? get savedFor => _savedFor;
 
   /// What the ride sheet answers when it closes: the selected brand after a
-  /// tap or a profile switch, else null (the ride stays as it was).
-  String? get rideAnswer => _changed ? _selected?.brand : null;
+  /// tap or a profile switch, else null (the ride stays as it was); null too
+  /// when it is the ride's method already.
+  String? get rideAnswer {
+    final brand = _selected?.brand;
+    if (!_changed || brand == ride?.call().current) return null;
+    return brand;
+  }
 
   /// The last tap's save failed (the selection went back).
   bool get saveFailed => _saveFailed;
@@ -190,10 +195,18 @@ class PaymentScreenController extends ChangeNotifier {
     // The ride sheet shows the ride's own method until a profile switch;
     // elsewhere (and when the ride has none) the profile's default.
     final current = ride?.call().current;
-    final selected = ride != null && !_switched && current != null
+    var selected = ride != null && !_switched && current != null
         ? PaymentDefault.fromBrand(current)
         : await _defaults.defaultFor(profile);
     if (edits != _edits) return;
+    // After Switch on the ride sheet: the other profile's default only when
+    // the ride can use it; else the ride's own method stays (Fable D-3
+    // carry-over).
+    if (ride != null &&
+        current != null &&
+        !rows.any((r) => r.selectable && r.value.brand == selected.brand)) {
+      selected = PaymentDefault.fromBrand(current);
+    }
     _selected = selected;
     notifyListeners();
   }
