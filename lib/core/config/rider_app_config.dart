@@ -7,6 +7,7 @@ import 'package:movera_rider/core/contracts/category_ids.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/contracts/raise_limit.dart';
 
+import 'package:movera_rider/core/config/app_payment_method_ids.dart';
 import 'zone_settings.dart';
 
 export 'seed_rider_config_repository.dart';
@@ -197,6 +198,9 @@ class RiderAppConfig {
     this.raiseMaxFactor = RaiseLimit.defaultMaxFactor,
     this.cancelAfterArrivedIsNoShow = true,
     this.paymentOptions,
+    this.appPaymentMethods = const [],
+    this.appPaymentOptions = const {},
+    this.paymentMaxAheadDays = const {},
     this.tipRules = const TipRules(),
     this.liveLocation = const LiveLocationSettings(),
     this.searchingSheet = const SearchingSheetSettings(),
@@ -304,6 +308,49 @@ class RiderAppConfig {
   /// The wallet balance (one per currency) pays first (Q7/Q8).
   final bool walletUsedFirst;
 
+  /// v0.18.229: the app methods a zone lists, in its order, once each.
+  static List<String> _appMethods(Object? raw) {
+    if (raw is! List) return const [];
+    final out = <String>[];
+    for (final id in raw) {
+      if (id is String && kAppMethods.contains(id.trim())) {
+        if (!out.contains(id.trim())) out.add(id.trim());
+      }
+    }
+    return out;
+  }
+
+  /// v0.18.229: the paymentOptions status of the app methods.
+  static Map<String, String> _appOptions(Object? raw) {
+    if (raw is! List) return const {};
+    final out = <String, String>{};
+    for (final item in raw) {
+      if (item is! Map) continue;
+      final method = item['method'];
+      final status = item['status'];
+      if (method is! String || !kAppMethods.contains(method)) continue;
+      if (status != 'available' && status != 'coming_soon') continue;
+      out[method] = status as String;
+    }
+    return out;
+  }
+
+  /// v0.18.229 `PaymentOption.maxAheadDays` (whole days 1-365).
+  static Map<String, int> _maxAheadDays(Object? raw) {
+    if (raw is! List) return const {};
+    final out = <String, int>{};
+    for (final item in raw) {
+      if (item is! Map) continue;
+      final method = item['method'];
+      final days = item['maxAheadDays'];
+      if (method is! String || days is! int || days < 1 || days > 365) {
+        continue;
+      }
+      out[method] = days;
+    }
+    return out;
+  }
+
   static Map<String, String>? _paymentOptions(Object? raw) {
     if (raw is! List) return null;
     final out = <String, String>{};
@@ -353,6 +400,19 @@ class RiderAppConfig {
   /// from an older server: then only cash is taken and card / Apple Pay
   /// read as coming soon.
   final Map<String, String>? paymentOptions;
+
+  /// v0.18.229 (`appPaymentMethods`, P2 K5a): Klarna, Revolut Pay and Link as
+  /// the zone lists them, kept OUT of [paymentMethods] / [paymentOptions] so
+  /// every screen that reads those lists is unchanged. Read through
+  /// `appMethodsServed` (features/payments/domain/app_payment_methods.dart).
+  final List<String> appPaymentMethods;
+
+  /// Their `paymentOptions` status (`available` / `coming_soon`).
+  final Map<String, String> appPaymentOptions;
+
+  /// `PaymentOption.maxAheadDays` (1-365) where the server sends it (Revolut
+  /// Pay: 5); kept for the later Revolut Pay booking check.
+  final Map<String, int> paymentMaxAheadDays;
 
   /// v0.18.10 `RiderAppConfig.tipRules` (Admin › Tips & limits).
   final TipRules tipRules;
@@ -582,6 +642,9 @@ class RiderAppConfig {
           const {},
       usesStandard: raw['usesStandard'] == true,
       paymentOptions: _paymentOptions(raw['paymentOptions']),
+      appPaymentMethods: _appMethods(raw['paymentMethods']),
+      appPaymentOptions: _appOptions(raw['paymentOptions']),
+      paymentMaxAheadDays: _maxAheadDays(raw['paymentOptions']),
       tipRules:
           TipRules.read(raw['tipRules'], money, country) ??
           base?.tipRules ??
