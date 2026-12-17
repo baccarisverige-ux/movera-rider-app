@@ -78,6 +78,7 @@ class ExpandableRideCard extends StatefulWidget {
     required this.onGetHelp,
     this.pathLoader,
     this.summaryLoader,
+    this.onDetails,
   });
 
   final Reservation ride;
@@ -85,6 +86,10 @@ class ExpandableRideCard extends StatefulWidget {
   final VoidCallback onToggle;
   final VoidCallback onRebook;
   final VoidCallback onGetHelp;
+
+  /// P1b (owner 2026-12-16): the "Details" badge on the map, and a tap on
+  /// the map, open the trip details page. Null: no badge (as before).
+  final VoidCallback? onDetails;
 
   /// `GET /trips/{tripId}/path` (tests give their own).
   final Future<TripPath?> Function(String tripId)? pathLoader;
@@ -165,18 +170,24 @@ class _ExpandableRideCardState extends State<ExpandableRideCard> {
       padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
       child: Stack(
         children: [
-          PastRideRouteMap(
-            key: ValueKey('ride-card-map-${widget.ride.reservationId}'),
-            tripId: _tripId,
-            pickup: widget.ride.pickup,
-            destination: widget.ride.destination,
-            height: 156,
-            loader: widget.pathLoader,
-            onPath: (path) {
-              final m = RideRouteSummary.metersAlong(path);
-              if (mounted && m != null) setState(() => _measured = m);
-            },
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onDetails,
+            child: PastRideRouteMap(
+              key: ValueKey('ride-card-map-${widget.ride.reservationId}'),
+              tripId: _tripId,
+              pickup: widget.ride.pickup,
+              destination: widget.ride.destination,
+              height: 156,
+              loader: widget.pathLoader,
+              onPath: (path) {
+                final m = RideRouteSummary.metersAlong(path);
+                if (mounted && m != null) setState(() => _measured = m);
+              },
+            ),
           ),
+          if (widget.onDetails case final open?)
+            Positioned(right: 10, top: 10, child: _detailsBadge(open)),
           if (label != null)
             Positioned(
               left: 10,
@@ -208,6 +219,35 @@ class _ExpandableRideCardState extends State<ExpandableRideCard> {
       ),
     );
   }
+
+  Widget _detailsBadge(VoidCallback open) => Material(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(20),
+    elevation: 2,
+    shadowColor: const Color(0x33000000),
+    child: InkWell(
+      key: ValueKey('ride-card-details-${widget.ride.reservationId}'),
+      borderRadius: BorderRadius.circular(20),
+      onTap: open,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              context.l10n.tripDetailsBadge,
+              style: reservationText(12.5, weight: FontWeight.w600),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: kReservationInk,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Widget _lines(BuildContext context) {
     final ride = widget.ride;

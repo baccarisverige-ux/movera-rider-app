@@ -191,24 +191,31 @@ void main() {
     // errorTexts.card_hold_changed): + cardHoldShown, cardHoldChanged
     // (payments area; en 2829 -> 2833 with their @ notes, fr and sv
     // 2071 -> 2073).
+    // P1b (contract 0.18.226 seller details / invoices): + the trip_details
+    // area (17 keys: Details badge, rating box, receipt, invoice words; en
+    // 2833 -> 2867 with their @ notes, fr and sv 2073 -> 2090).
+    // Payment screens D-6 (picture Bs): + payInCarCashOrCard (payments
+    // area; en 2867 -> 2869 with its @ note, fr and sv 2090 -> 2091).
     // Payment screens D-5 (business_receipts area, pictures 9a–9g): + 20
     // Receipts / work e-mail texts; D-6 (picture Bs): + payInCarCashOrCard;
-    // D-2 (payment_screen area): + 8 Payment screen texts (en 2833 -> 2891
-    // with their @ notes, fr and sv 2073 -> 2102).
+    // D-2 (payment_screen area): + 8 Payment screen texts (on top of main's
+    // trip_details: en 2869 -> 2925 with their @ notes, fr and sv 2091 ->
+    // 2119).
     // D-3 (payment_screen area): + 29 Add card / Add Payment Method texts
-    // (en 2891 -> 2949 with their @ notes, fr and sv 2102 -> 2131).
+    // (on top of the above: en 2925 -> 2983 with their @ notes, fr and sv
+    // 2119 -> 2148).
     const before = {
       'en': (
-        '10added3a4907673db3b493dfceb33332a56377100d73826bbcffd174b9ea8af',
-        2949,
+        '7aaf55ac3a2f7cbbc437bdec7fa8a84eae7676032dc2b65dc58620c837fbf5a8',
+        2983,
       ),
       'fr': (
-        '6fef6f744a75041516dd84e61817853aaebe2a194e810d6252f0614397e06310',
-        2131,
+        'b2deefd788c7572baf58cf322e4dfcccf00ec57818622933ff96df99755119af',
+        2148,
       ),
       'sv': (
-        '98608bbc4293cdfd348d1815fa95b5e9c857387d6df136a0d996ac6689b5a693',
-        2131,
+        '4af64e2ad1c1452a8a679da3a533501d94da07e635b7524bd3b353314bda0efc',
+        2148,
       ),
     };
     for (final lang in _langs) {
