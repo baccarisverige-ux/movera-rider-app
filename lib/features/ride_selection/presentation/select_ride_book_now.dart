@@ -191,6 +191,8 @@ extension _SelectRideBookNow on _SelectRideState {
     // (a pay-in-car or wallet-only booking is as before).
     final booking = widget.booking ?? BookingController();
     final cardRefusal = CardBookingRefusal();
+    // A bank check never outlives its booking: each booking starts clean.
+    booking.clearCardCheck();
     if (CardHold.paysByCard(payment.brand)) hold?.startConfirming();
     for (var priceAsk = 0; ; priceAsk++) {
       try {
@@ -272,6 +274,8 @@ extension _SelectRideBookNow on _SelectRideState {
             error,
             booking.cardActionConfirmer,
           );
+          // Every way out but the repeat forgets the bank check.
+          if (step is! CardBookingRetry) booking.clearCardCheck();
           if (step != null && !mounted) {
             await hold?.close();
             return;

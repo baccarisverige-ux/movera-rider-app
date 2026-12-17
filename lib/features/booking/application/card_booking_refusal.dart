@@ -1,7 +1,6 @@
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
-import 'package:movera_rider/features/payments/data/payment_action_details.dart';
 
 /// What a card / Apple Pay / Google Pay booking does after POST /trips
 /// refused it (payment screens D-4a, contract.json#cardPayments.hold).
@@ -53,8 +52,11 @@ class CardBookingRefusal {
       case 'payment_declined':
         return const CardBookingDeclined();
       case 'payment_action_required':
-        final intent = paymentIntentIdOf(error);
-        if (_checked || intent == null) return const CardBookingDeclined();
+        final intent = _paymentIntentIdOf(error);
+        // Missing or not a pi_ id: the declined sheet, never a crash.
+        if (_checked || intent == null || !_paymentIntent.hasMatch(intent)) {
+          return const CardBookingDeclined();
+        }
         _checked = true;
         final result = await confirmer.confirm(intent);
         AppLog.info(
@@ -70,4 +72,22 @@ class CardBookingRefusal {
     }
     return null;
   }
+}
+
+/// D-4a: the shape of a PaymentIntent id; anything else is never confirmed.
+final _paymentIntent = RegExp(r'^pi_[A-Za-z0-9_]{1,120}$');
+
+/// D-4a (contract.json#cardPayments.hold): a 402 `payment_action_required`
+/// names the bank check only in its details, `["paymentIntentId:<id>"]`
+/// (never the client secret): the id, trimmed, or null when absent or
+/// empty. Never logged. Same name and behaviour as P3's planned shared
+/// helper in card_action_confirmer.dart; it moves there at the rebase on
+/// #810 (Fable P2 / P3 agreement 2026-12-17).
+String? _paymentIntentIdOf(ApiError error) {
+  for (final line in error.details ?? const <String>[]) {
+    if (!line.startsWith('paymentIntentId:')) continue;
+    final id = line.substring('paymentIntentId:'.length).trim();
+    return id.isEmpty ? null : id;
+  }
+  return null;
 }

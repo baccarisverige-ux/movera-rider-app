@@ -14,7 +14,6 @@ import 'package:movera_rider/features/booking/application/card_booking_refusal.d
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
-import 'package:movera_rider/features/payments/data/payment_action_details.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/active_trip_repository.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
@@ -65,40 +64,49 @@ void main() {
       ..status = RideStatus.idle;
   });
 
-  group('402 details helper', () {
-    test('reads the pi_ id; missing or malformed → null', () {
-      expect(
-        paymentIntentIdOf(
-          apiError('payment_action_required', details: ['paymentIntentId:$pi']),
-        ),
-        pi,
-      );
-      expect(
-        paymentIntentIdOf(
-          apiError(
-            'payment_action_required',
-            details: ['x:y', 'paymentIntentId: $pi '],
-          ),
-        ),
-        pi,
-      );
+  group('402 details (paymentIntentIdOf, private until the #810 rebase)', () {
+    test('the trimmed pi_ id is confirmed', () async {
       for (final details in [
-        null,
-        <String>[],
-        ['paymentIntentId:'],
-        ['paymentIntentId:seti_1'],
-        ['paymentIntentId:pi_ bad'],
-        ['pi_3TestIntent'],
+        ['paymentIntentId:$pi'],
+        ['x:y', 'paymentIntentId: $pi '],
       ]) {
+        final c = FakeConfirmer();
         expect(
-          paymentIntentIdOf(
+          await CardBookingRefusal().handle(
             apiError('payment_action_required', details: details),
+            c,
           ),
-          isNull,
-          reason: '$details',
+          isA<CardBookingRetry>(),
         );
+        expect(c.calls, [pi], reason: '$details');
       }
     });
+
+    test(
+      'absent, empty or not a pi_ id → declined, nothing confirmed',
+      () async {
+        for (final details in [
+          null,
+          <String>[],
+          ['paymentIntentId:'],
+          ['paymentIntentId:   '],
+          ['paymentIntentId:seti_1'],
+          ['paymentIntentId:pi_ bad'],
+          ['pi_3TestIntent'],
+        ]) {
+          final c = FakeConfirmer();
+          expect(
+            await CardBookingRefusal().handle(
+              apiError('payment_action_required', details: details),
+              c,
+            ),
+            isA<CardBookingDeclined>(),
+            reason: '$details',
+          );
+          expect(c.calls, isEmpty, reason: '$details');
+        }
+      },
+    );
   });
 
   group('CardBookingRefusal', () {
@@ -181,64 +189,94 @@ void main() {
   });
 
   group('the repeat of POST /trips (BookingCoordinator.useCardCheck)', () {
-    Future<String> book(BookingCoordinator booking) => booking.submitFinding(
+    Future<String> book(
+      BookingCoordinator booking, {
+      String card = 'card:pm_visa',
+      String quote = 'q1',
+      double destinationLat = 59.34,
+      bool walletFirst = true,
+    }) => booking.submitFinding(
       pickupAddress: 'A',
       destinationAddress: 'B',
       pickupLat: 59.3293,
       pickupLng: 18.0686,
-      destinationLat: 59.34,
+      destinationLat: destinationLat,
       destinationLng: 18.07,
       rideType: 'standard',
       price: 120,
-      paymentMethod: 'card:pm_visa',
-      quoteId: 'q1',
+      paymentMethod: card,
+      quoteId: quote,
       quoteSignedPayload: 'sig',
       quoteExpiresAt: DateTime.now().add(const Duration(minutes: 5)),
       quoteTotalMinor: 12000,
-      useWalletFirst: true,
+      useWalletFirst: walletFirst,
       walletAmountMinor: 500,
     );
+
+    void freshRide() {
+      AppScope.instance.ride
+        ..rideId = null
+        ..status = RideStatus.idle;
+      FindingDriverController.active = null;
+    }
+
+    /// POST /trips answers [script] in order ('402' = payment_action_required
+    /// with the pi_, 'net' = no answer), then 201.
+    (BookingCoordinator, List<Map<String, dynamic>>, List<String?>) wire(
+      List<String> script,
+    ) {
+      final keys = <String?>[];
+      final bodies = <Map<String, dynamic>>[];
+      final api = ApiClient(
+        client: MockClient((req) async {
+          keys.add(req.headers['Idempotency-Key']);
+          bodies.add(Map<String, dynamic>.from(jsonDecode(req.body) as Map));
+          final step = bodies.length <= script.length
+              ? script[bodies.length - 1]
+              : 'ok';
+          if (step == '402') {
+            return http.Response(
+              jsonEncode({
+                'code': 'conflict',
+                'message': 'm',
+                'reason': 'payment_action_required',
+                'details': ['paymentIntentId:$pi'],
+              }),
+              402,
+            );
+          }
+          if (step == 'net') throw http.ClientException('offline');
+          return http.Response(
+            jsonEncode({
+              'ride': {
+                'id': 'r${bodies.length}',
+                'status': 'searching',
+                'version': 1,
+              },
+            }),
+            201,
+          );
+        }),
+        env: const AppEnv(
+          flavor: AppFlavor.staging,
+          apiBaseUrl: 'https://x.invalid',
+        ),
+      );
+      return (
+        BookingCoordinator(api: api, activeTrips: _NoActive()),
+        bodies,
+        keys,
+      );
+    }
+
+    Future<Object> attempt(Future<String> f) =>
+        f.then<Object>((v) => v, onError: (Object e) => e);
 
     test(
       '402 → useCardCheck(pi) → ONE repeat: paymentMethodId = pi_, new key, the rest unchanged; then forgotten',
       () async {
-        final keys = <String?>[];
-        final bodies = <Map<String, dynamic>>[];
-        var answer = 0;
-        final api = ApiClient(
-          client: MockClient((req) async {
-            keys.add(req.headers['Idempotency-Key']);
-            bodies.add(Map<String, dynamic>.from(jsonDecode(req.body) as Map));
-            answer++;
-            if (answer == 1) {
-              return http.Response(
-                jsonEncode({
-                  'code': 'conflict',
-                  'message': 'm',
-                  'reason': 'payment_action_required',
-                  'details': ['paymentIntentId:$pi'],
-                }),
-                402,
-              );
-            }
-            return http.Response(
-              jsonEncode({
-                'ride': {'id': 'r$answer', 'status': 'searching', 'version': 1},
-              }),
-              201,
-            );
-          }),
-          env: const AppEnv(
-            flavor: AppFlavor.staging,
-            apiBaseUrl: 'https://x.invalid',
-          ),
-        );
-        final booking = BookingCoordinator(api: api, activeTrips: _NoActive());
-        final first = await book(
-          booking,
-        ).then<Object>((v) => v, onError: (Object e) => e);
-        expect(first, isA<ApiError>());
-        expect(paymentIntentIdOf(first as ApiError), pi);
+        final (booking, bodies, keys) = wire(['402']);
+        expect(await attempt(book(booking)), isA<ApiError>());
         booking.useCardCheck(pi);
         expect(await book(booking), 'r2');
         expect(bodies, hasLength(2));
@@ -250,13 +288,86 @@ void main() {
           reason: 'same quote, wallet-first, everything else',
         );
         expect(keys[1], isNot(keys[0]), reason: 'a new Idempotency-Key');
-        // One-shot: a later booking names the card again.
-        AppScope.instance.ride
-          ..rideId = null
-          ..status = RideStatus.idle;
-        FindingDriverController.active = null;
+        // Consumed: the third POST names the card again.
+        freshRide();
         await book(booking);
         expect(bodies.last['paymentMethodId'], 'pm_visa');
+      },
+    );
+
+    for (final (name, change)
+        in <(String, Future<String> Function(BookingCoordinator))>[
+          ('another destination', (b) => book(b, destinationLat: 59.5)),
+          ('another card', (b) => book(b, card: 'card:pm_mc')),
+          ('another quote', (b) => book(b, quote: 'q2')),
+          ('another wallet-first choice', (b) => book(b, walletFirst: false)),
+        ]) {
+      test(
+        'a bank check never rides along with $name: no pi_ in the body',
+        () async {
+          final (booking, bodies, _) = wire(['402']);
+          await attempt(book(booking));
+          booking.useCardCheck(pi);
+          await attempt(change(booking));
+          expect(bodies, hasLength(2));
+          expect(bodies[1]['paymentMethodId'], isNot(pi));
+          expect(jsonEncode(bodies[1]), isNot(contains('pi_')));
+          // Dropped, not kept for later: the same booking again has none.
+          freshRide();
+          await attempt(book(booking));
+          expect(bodies.last['paymentMethodId'], 'pm_visa');
+        },
+      );
+    }
+
+    test('after Close (clearCardCheck) the same booking has no pi_', () async {
+      final (booking, bodies, _) = wire(['402']);
+      await attempt(book(booking));
+      booking.useCardCheck(pi);
+      booking.clearCardCheck();
+      await attempt(book(booking));
+      expect(bodies.last['paymentMethodId'], 'pm_visa');
+    });
+
+    test('older than 10 minutes → dropped; younger → used', () async {
+      var now = DateTime(2026, 12, 17, 12);
+      final (booking, bodies, _) = wire(['402', '402']);
+      booking.cardCheckClock = () => now;
+      await attempt(book(booking));
+      booking.useCardCheck(pi);
+      now = now.add(const Duration(minutes: 10, seconds: 1));
+      await attempt(book(booking));
+      expect(bodies[1]['paymentMethodId'], 'pm_visa');
+      booking.useCardCheck(pi);
+      now = now.add(const Duration(minutes: 9));
+      await attempt(book(booking));
+      expect(bodies[2]['paymentMethodId'], pi);
+    });
+
+    test(
+      'the repeat lost to the network → a further retry has no pi_',
+      () async {
+        final (booking, bodies, _) = wire(['402', 'net', 'net', 'net']);
+        await attempt(book(booking));
+        booking.useCardCheck(pi);
+        expect(await attempt(book(booking)), isNot(isA<String>()));
+        final sentWithPi = bodies.where((b) => b['paymentMethodId'] == pi);
+        expect(sentWithPi, isNotEmpty);
+        final before = bodies.length;
+        freshRide();
+        await attempt(book(booking));
+        expect(bodies.length, greaterThan(before));
+        expect(bodies.last['paymentMethodId'], 'pm_visa');
+      },
+    );
+
+    test(
+      'useCardCheck before any card booking → nothing is sent with a pi_',
+      () async {
+        final (booking, bodies, _) = wire(const []);
+        booking.useCardCheck(pi);
+        await attempt(book(booking));
+        expect(bodies.single['paymentMethodId'], 'pm_visa');
       },
     );
   });

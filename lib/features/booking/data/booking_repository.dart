@@ -16,6 +16,9 @@ class BookingRepository {
   void useCardCheck(String paymentIntentId) =>
       _coordinator.useCardCheck(paymentIntentId);
 
+  /// D-4a: forgets a bank check not used yet (every way out of a booking).
+  void clearCardCheck() => _coordinator.clearCardCheck();
+
   Future<String> submitFinding({
     required String pickupAddress,
     required String destinationAddress,

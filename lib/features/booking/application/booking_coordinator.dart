@@ -52,14 +52,35 @@ class BookingCoordinator {
   _BookingQuoteBinding? _autoQuoteBinding;
 
   /// Payment screens D-4a (contract.json#cardPayments.hold): the bank-checked
-  /// PaymentIntent the next [submitFinding] books with. One-shot.
-  String? _cardCheck;
+  /// PaymentIntent the next [submitFinding] books with, bound to the card
+  /// booking it was made for. One-shot.
+  ({String id, String booking, DateTime at})? _cardCheck;
+
+  /// D-4a: the last card booking sent (its quote, card, wallet choice and
+  /// trip), which a bank check belongs to.
+  String? _lastCardBooking;
+
+  /// D-4a (Fable money-safety rule): a bank check older than this is never
+  /// sent (the server's limit is 30 minutes).
+  static const cardCheckMaxAge = Duration(minutes: 10);
+
+  /// D-4a: the clock of [cardCheckMaxAge] (tests move it).
+  DateTime Function() cardCheckClock = DateTime.now;
 
   /// D-4a: after 402 payment_action_required and a finished bank check, the
-  /// next [submitFinding] repeats the booking with paymentMethodId = the
+  /// next [submitFinding] repeats THE SAME booking with paymentMethodId = the
   /// pi_ id and a new Idempotency-Key; everything else of the body is
-  /// unchanged. Used once, then forgotten. Never logged.
-  void useCardCheck(String paymentIntentId) => _cardCheck = paymentIntentId;
+  /// unchanged. Used once, then forgotten; dropped (never sent) for another
+  /// booking or when older than [cardCheckMaxAge]. Never logged.
+  void useCardCheck(String paymentIntentId) {
+    final booking = _lastCardBooking;
+    _cardCheck = booking == null
+        ? null
+        : (id: paymentIntentId, booking: booking, at: cardCheckClock());
+  }
+
+  /// D-4a: forgets a bank check not used yet (every way out of a booking).
+  void clearCardCheck() => _cardCheck = null;
 
   ApiClient get _client => _api ?? AppScope.instance.api;
 
@@ -491,10 +512,6 @@ class BookingCoordinator {
     // Fable research M1: the card hold the rider saw above Confirm.
     Money? cardHoldShown,
   }) async {
-    // D-4a: the bank check this booking repeats with (one-shot).
-    final cardCheck = _cardCheck;
-    _cardCheck = null;
-
     // v0.18.205 (guest booking R1/R9): read once; a retry resends the
     // first body, so the same name goes under the same key.
     final guestName = GuestRiderDraft.instance.nameToSend;
@@ -511,6 +528,21 @@ class BookingCoordinator {
       'stops': [for (final stop in stops) stop.toJson()],
       'useWalletFirst': useWalletFirst,
     });
+    // D-4a: the bank check is used once, and only for the card booking it
+    // was made for (same quote, card, wallet choice, trip, guest), while
+    // younger than cardCheckMaxAge; otherwise this is a normal first POST.
+    final cardBooking = paymentMethod.startsWith('card:')
+        ? jsonEncode([baseIntent, quoteId, guestName])
+        : null;
+    final held = _cardCheck;
+    _cardCheck = null;
+    _lastCardBooking = cardBooking;
+    final cardCheck =
+        held != null &&
+            held.booking == cardBooking &&
+            cardCheckClock().difference(held.at) < cardCheckMaxAge
+        ? held.id
+        : null;
 
     // RIDE-3: the key belongs to the rider's trip, not to the quote. A
     // retry after a timeout is the same booking, so it reuses the key and

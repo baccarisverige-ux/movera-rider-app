@@ -80,6 +80,9 @@ class BookingController {
   void useCardCheck(String paymentIntentId) =>
       _store.useCardCheck(paymentIntentId);
 
+  /// D-4a: forgets a bank check not used yet (every way out of a booking).
+  void clearCardCheck() => _store.clearCardCheck();
+
   /// D-4a: the bank check (3-D Secure) of a booking: P3's helper (tests
   /// override this).
   CardActionConfirmer get cardActionConfirmer =>
