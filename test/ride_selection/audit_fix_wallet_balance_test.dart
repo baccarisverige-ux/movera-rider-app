@@ -10,6 +10,7 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/features/payments/data/default_payment_store.dart';
 import 'package:movera_rider/features/payments/presentation/pay_with_page.dart';
+import 'package:movera_rider/features/payments/presentation/payment_screen/payment_screen_page.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:movera_rider/features/ride_booking/data/catalog_quote_repository.dart';
 import 'package:movera_rider/features/ride_selection/application/ride_catalog_controller.dart';
@@ -80,13 +81,25 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(find.byType(PayWithPage), findsOneWidget);
-    expect(find.text('Balance too low for this ride'), findsOneWidget);
-    await tester.tap(find.text('Balance: 50,00 kr'));
+    // Payment screens D-2 (pictures 3a / 4a): the Payment screen; the
+    // wallet is the Movera balance section, never a method to select.
+    expect(find.byType(PaymentScreenPage), findsOneWidget);
+    expect(find.text('Movera credit: 50,00 kr'), findsOneWidget);
+    expect(find.byKey(const ValueKey('payment-row-wallet')), findsNothing);
+    await tester.tap(find.text('Movera credit: 50,00 kr'));
+    final balanceSwitch = find.byKey(const ValueKey('movera-balance-switch'));
+    await tester.tap(balanceSwitch);
+    await tester.tap(balanceSwitch);
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(s.selectedPaymentItem()?.brand, 'cash');
+    await tester.tap(find.byKey(const ValueKey('payment-screen-close')));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(s.selectedPaymentItem()?.brand, 'cash');
+    expect(s.selectedPaymentItem()?.brand, isNot('wallet'));
     await close(tester);
   });
 

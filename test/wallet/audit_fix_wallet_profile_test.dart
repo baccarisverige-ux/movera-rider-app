@@ -50,7 +50,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(OutlinedButton, 'Payments'));
     await tester.pumpAndSettle();
-    expect(find.text('Movera Wallet'), findsNothing);
+    // Payment screens D-2 (picture 1a): the wallet is the Movera credit row.
+    expect(find.text('Movera credit: 0,00 kr'), findsOneWidget);
+    expect(find.text('Movera credit: 150,00 kr'), findsNothing);
 
     // A top-up lands while the Payments tab is already built.
     await tester.tap(find.widgetWithText(OutlinedButton, 'Wallet'));
@@ -62,6 +64,7 @@ void main() {
     await tester.tap(find.widgetWithText(OutlinedButton, 'Payments'));
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
-    expect(find.text('Movera Wallet'), findsOneWidget);
+    expect(find.text('Movera credit: 150,00 kr'), findsOneWidget);
+    expect(find.text('Movera credit: 0,00 kr'), findsNothing);
   });
 }

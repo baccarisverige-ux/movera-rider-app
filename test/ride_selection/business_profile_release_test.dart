@@ -52,10 +52,12 @@ void main() {
     // Wallet & Payments opens on the choice made on Choose a ride.
     await tester.pumpWidget(const MaterialApp(home: WalletScreen()));
     await tester.pumpAndSettle();
+    // Payment screens D-2 (picture 1i): the Paying-as card says Business.
     expect(
-      tester.getSemantics(find.text('Business')),
-      isSemantics(isSelected: true, hasSelectedState: true),
+      find.byKey(const ValueKey('paying-as-business')),
+      findsOneWidget,
       reason: 'Business is the selected profile in Wallet & Payments',
     );
+    expect(find.byKey(const ValueKey('paying-as-personal')), findsNothing);
   });
 }
