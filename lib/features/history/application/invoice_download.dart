@@ -1,5 +1,5 @@
-import 'package:movera_rider/features/history/data/invoice_download_io.dart'
-    if (dart.library.js_interop) 'package:movera_rider/features/history/data/invoice_download_web.dart';
+import 'package:movera_rider/features/history/application/invoice_download_io.dart'
+    if (dart.library.js_interop) 'package:movera_rider/features/history/application/invoice_download_web.dart';
 
 /// Saves an invoice PDF where the rider can keep it.
 typedef InvoiceSaver = Future<void> Function(String number, List<int> bytes);

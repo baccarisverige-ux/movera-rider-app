@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/history/application/trip_details_model.dart';
-import 'package:movera_rider/features/history/data/invoice_download.dart';
+import 'package:movera_rider/features/history/application/invoice_download.dart';
 import 'package:movera_rider/features/history/presentation/expandable_ride_card.dart';
 import 'package:movera_rider/features/history/presentation/past_ride_route_map.dart';
 import 'package:movera_rider/features/history/presentation/trip_details_parts.dart';

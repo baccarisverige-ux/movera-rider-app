@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -31,7 +32,10 @@ Future<File> writeInvoiceFile(
       if (old is File && old.path.endsWith('.pdf')) {
         try {
           old.deleteSync();
-        } catch (_) {}
+        } catch (error) {
+          // A file still open elsewhere stays; the new one is written anyway.
+          AppLog.warning('invoice.old_file.kept', extra: {'error': '$error'});
+        }
       }
     }
   } else {

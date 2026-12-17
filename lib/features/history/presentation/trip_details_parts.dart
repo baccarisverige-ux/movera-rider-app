@@ -3,7 +3,7 @@ import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/history/application/trip_details_data.dart';
 import 'package:movera_rider/features/history/application/trip_details_model.dart';
-import 'package:movera_rider/features/history/data/invoice_download.dart';
+import 'package:movera_rider/features/history/application/invoice_download.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
