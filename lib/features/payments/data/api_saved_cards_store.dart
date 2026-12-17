@@ -80,14 +80,14 @@ class ApiSavedCardsStore implements SavedCardsStore, ServerBackedRepository {
       throw UnsupportedError('A card is added through the card sheet (D-3).');
     }
     if (known == null) {
-      throw const SavedCardsWriteRefused('no successful read');
+      throw const SavedCardsWriteRefused('no_successful_read');
     }
     final dropped = [
       for (final c in known)
         if (!keep.contains(c.id)) c,
     ];
     if (dropped.length > 1) {
-      throw const SavedCardsWriteRefused('more than one card');
+      throw const SavedCardsWriteRefused('more_than_one_card');
     }
     for (final card in dropped) {
       await _api.delete('$path/${Uri.encodeComponent(card.id)}');
