@@ -81,7 +81,8 @@ void main() {
           findsOneWidget,
         );
         expect(find.textContaining('PCI DSS Level 1'), findsOneWidget);
-        expect(find.text('Powered by Stripe'), findsOneWidget);
+        // The official "Powered by Stripe" badge file (brand_marks).
+        expect(find.byKey(const ValueKey('stripe-badge-mark')), findsOneWidget);
         expect(enabled(tester), isFalse);
         await tester.tap(find.byKey(standInComplete));
         await tester.pump();
@@ -268,7 +269,8 @@ void main() {
           find.textContaining('By adding a payment method, you agree to the'),
           findsOneWidget,
         );
-        expect(find.text('Powered by Stripe'), findsOneWidget);
+        // The official "Powered by Stripe" badge file (brand_marks).
+        expect(find.byKey(const ValueKey('stripe-badge-mark')), findsOneWidget);
         await tester.tapOnText(find.textRange.ofSubstring('Terms of Use'));
         await tester.tapOnText(find.textRange.ofSubstring('Privacy Policy'));
         expect(legal, ['terms', 'privacy']);

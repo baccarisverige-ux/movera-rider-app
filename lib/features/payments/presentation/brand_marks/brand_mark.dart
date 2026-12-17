@@ -7,7 +7,19 @@ import 'package:movera_rider/features/payments/presentation/card_brand_label.dar
 /// by brand id. A brand without a file shows its name as text, as the app
 /// does today; adding the official file is this one line plus its README
 /// row.
-const Map<String, String> brandMarkFiles = {'apple_pay': 'apple_pay_mark.svg'};
+const Map<String, String> brandMarkFiles = {
+  'apple_pay': 'apple_pay_mark.svg',
+  'google_pay': 'google_pay_mark.svg',
+  'powered_by_stripe': 'powered_by_stripe_black.svg',
+};
+
+/// The official file of [brand] at [height], or null without a file (the
+/// only place that loads a mark file; the CI brand gate allows it here).
+Widget? brandMarkImage(String brand, {required double height, Key? key}) {
+  final file = brandMarkFiles[brand];
+  if (file == null) return null;
+  return SvgPicture.asset('$brandMarkDir/$file', key: key, height: height);
+}
 
 const String brandMarkDir =
     'lib/features/payments/presentation/brand_marks/files';

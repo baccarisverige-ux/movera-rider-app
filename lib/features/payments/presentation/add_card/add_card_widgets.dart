@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/features/payments/presentation/brand_marks/brand_mark.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -149,14 +148,13 @@ class PoweredByStripeBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final file = brandMarkFiles['powered_by_stripe'];
-    if (file != null) {
-      return SvgPicture.asset(
-        '$brandMarkDir/$file',
-        key: const ValueKey('stripe-badge-mark'),
-        height: 26,
-      );
-    }
+    final mark = brandMarkImage(
+      'powered_by_stripe',
+      // The picture's badge: 25 pt high (150 × 34 file).
+      height: 25,
+      key: const ValueKey('stripe-badge-mark'),
+    );
+    if (mark != null) return mark;
     return Container(
       key: const ValueKey('stripe-badge-text'),
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
