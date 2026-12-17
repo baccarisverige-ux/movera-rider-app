@@ -330,6 +330,11 @@ void main() {
         await attempt(book(booking, card: 'cash'));
         expect(bodies.last.containsKey('paymentMethodId'), isFalse);
         expect(jsonEncode(bodies.last), isNot(contains('pi_')));
+        // Dropped, not kept: a card booking after it names the card only.
+        freshRide();
+        await attempt(book(booking));
+        expect(bodies.last['paymentMethodId'], 'pm_visa');
+        expect(jsonEncode(bodies.last), isNot(contains('pi_')));
       },
     );
 
