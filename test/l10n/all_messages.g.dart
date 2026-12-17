@@ -554,7 +554,12 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'completeRateBody': l.completeRateBody,
   'readyForFeedback': l.readyForFeedback,
   'completeDefaultBody': l.completeDefaultBody,
-  'droppedPinLabel': l.droppedPinLabel('<lat>', '<latSide>', '<lng>', '<lngSide>'),
+  'droppedPinLabel': l.droppedPinLabel(
+    '<lat>',
+    '<latSide>',
+    '<lng>',
+    '<lngSide>',
+  ),
   'compassNorth': l.compassNorth,
   'compassSouth': l.compassSouth,
   'compassEast': l.compassEast,
@@ -1860,7 +1865,11 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'scSearchingEdit': l.scSearchingEdit,
   'scSearchingCancel': l.scSearchingCancel,
   'scUpgradeCardTitle': l.scUpgradeCardTitle,
-  'scUpgradeCardLine': l.scUpgradeCardLine('<category>', '<price>', '<minutes>'),
+  'scUpgradeCardLine': l.scUpgradeCardLine(
+    '<category>',
+    '<price>',
+    '<minutes>',
+  ),
   'scUpgradeCardLineNoEta': l.scUpgradeCardLineNoEta('<category>', '<price>'),
   'scUpgradeSwitch': l.scUpgradeSwitch,
   'scUpgradeConfirmTitle': l.scUpgradeConfirmTitle('<category>'),
@@ -2023,7 +2032,10 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'supportExit': l.supportExit,
   'supportFailed': l.supportFailed,
   'supportPriceCancelled': l.supportPriceCancelled('<price>'),
-  'supportPriceCancelledExtra': l.supportPriceCancelledExtra('<price>', '<extra>'),
+  'supportPriceCancelledExtra': l.supportPriceCancelledExtra(
+    '<price>',
+    '<extra>',
+  ),
   'supportIssueAck': l.supportIssueAck,
   'supportFollowUp': l.supportFollowUp,
   'supportWelcomeRide': l.supportWelcomeRide,
@@ -2064,6 +2076,23 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rideHelpSend': l.rideHelpSend,
   'rideHelpSent': l.rideHelpSent,
   'rideHelpOpenMessages': l.rideHelpOpenMessages,
+  'tripDetailsBadge': l.tripDetailsBadge,
+  'tripRideWith': l.tripRideWith('<name>'),
+  'tripRateYourRide': l.tripRateYourRide,
+  'tripYourRating': l.tripYourRating,
+  'tripRateFailed': l.tripRateFailed,
+  'tripShowReceipt': l.tripShowReceipt,
+  'tripLostItems': l.tripLostItems,
+  'tripCancellationFee': l.tripCancellationFee,
+  'tripFeeRefunded': l.tripFeeRefunded,
+  'tripCancelledAt': l.tripCancelledAt('<time>'),
+  'tripReceiptRide': l.tripReceiptRide,
+  'tripThanks': l.tripThanks,
+  'tripThanksName': l.tripThanksName('<name>'),
+  'tripInvoiceDownload': l.tripInvoiceDownload,
+  'tripInvoiceNone': l.tripInvoiceNone,
+  'tripInvoiceNotYet': l.tripInvoiceNotYet,
+  'tripInvoiceFailed': l.tripInvoiceFailed,
   'walletHistoryTitle': l.walletHistoryTitle,
   'walletHistoryEmpty': l.walletHistoryEmpty,
   'walletHistoryEmptyBody': l.walletHistoryEmptyBody,
@@ -2388,6 +2417,9 @@ const messagePlaceholders = <String, List<String>>{
   'rideHelpLineTo': ['value'],
   'rideHelpLinePrice': ['value'],
   'rideHelpLinePayment': ['value'],
+  'tripRideWith': ['name'],
+  'tripCancelledAt': ['time'],
+  'tripThanksName': ['name'],
 };
 
 /// The count placeholders (rendered as 37) of each message, by key.
@@ -3520,7 +3552,12 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get completeDefaultBody => '';
   @override
-  String droppedPinLabel(String lat, String latSide, String lng, String lngSide) => '';
+  String droppedPinLabel(
+    String lat,
+    String latSide,
+    String lng,
+    String lngSide,
+  ) => '';
   @override
   String get compassNorth => '';
   @override
@@ -6539,6 +6576,40 @@ class _Exhaustive implements AppLocalizations {
   String get rideHelpSent => '';
   @override
   String get rideHelpOpenMessages => '';
+  @override
+  String get tripDetailsBadge => '';
+  @override
+  String tripRideWith(String name) => '';
+  @override
+  String get tripRateYourRide => '';
+  @override
+  String get tripYourRating => '';
+  @override
+  String get tripRateFailed => '';
+  @override
+  String get tripShowReceipt => '';
+  @override
+  String get tripLostItems => '';
+  @override
+  String get tripCancellationFee => '';
+  @override
+  String get tripFeeRefunded => '';
+  @override
+  String tripCancelledAt(String time) => '';
+  @override
+  String get tripReceiptRide => '';
+  @override
+  String get tripThanks => '';
+  @override
+  String tripThanksName(String name) => '';
+  @override
+  String get tripInvoiceDownload => '';
+  @override
+  String get tripInvoiceNone => '';
+  @override
+  String get tripInvoiceNotYet => '';
+  @override
+  String get tripInvoiceFailed => '';
   @override
   String get walletHistoryTitle => '';
   @override

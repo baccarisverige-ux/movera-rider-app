@@ -3,6 +3,7 @@
 // invoice download and the cancelled variants.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -11,6 +12,8 @@ import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/history/application/trip_details_data.dart';
 import 'package:movera_rider/features/history/application/trip_path.dart';
+import 'package:movera_rider/features/history/data/invoice_download.dart';
+import 'package:movera_rider/features/history/data/invoice_download_io.dart';
 import 'package:movera_rider/features/history/presentation/ride_history.dart';
 import 'package:movera_rider/features/history/presentation/trip_details_page.dart';
 import 'package:movera_rider/features/history/presentation/trip_receipt_screen.dart';
@@ -101,7 +104,7 @@ class FakeSource implements TripDetailsSource {
   String riderFirstName() => 'Sara';
 }
 
-Reservation _ride({
+Reservation testRide({
   String id = 'trip_arlanda',
   ReservationStatus status = ReservationStatus.completed,
   Money? fee,
@@ -138,21 +141,38 @@ Reservation _ride({
       : null,
 );
 
+/// Around every pumped screen (the screenshots read it).
+final shotKey = GlobalKey();
+
 final saved = <(String, List<int>)>[];
 
 Future<void> _saver(String number, List<int> bytes) async {
   saved.add((number, bytes));
 }
 
-Future<void> pumpPage(WidgetTester t, Reservation ride, FakeSource source) async {
+Future<void> pumpPage(
+  WidgetTester t,
+  Reservation ride,
+  FakeSource source,
+) async {
   t.view.physicalSize = const Size(402, 1400);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
+  // A fresh page each time (the screenshots pump several in one test).
+  await t.pumpWidget(const SizedBox());
   await t.pumpWidget(
-    ScreenUtilInit(
-      designSize: const Size(390, 844),
-      builder: (_, __) => MaterialApp(
-        home: TripDetailsPage(ride: ride, source: source, saveInvoice: _saver),
+    RepaintBoundary(
+      key: shotKey,
+      child: ScreenUtilInit(
+        designSize: const Size(390, 844),
+        builder: (_, __) => MaterialApp(
+          debugShowCheckedModeBanner: false,
+          home: TripDetailsPage(
+            ride: ride,
+            source: source,
+            saveInvoice: _saver,
+          ),
+        ),
       ),
     ),
   );
@@ -172,33 +192,39 @@ Future<void> pumpActivity(
   final storage = MemoryReservationStorage(
     jsonEncode([for (final r in booked) r.toJson()]),
   );
+  final reservations = ReservationController(
+    store: LocalReservationRepository(storage: storage),
+  );
+  await reservations.hydrate();
   await t.pumpWidget(
-    ScreenUtilInit(
-      designSize: const Size(390, 844),
-      builder: (_, __) => MaterialApp(
-        home: Stack(
-          children: [
-            HomeTabLayer(
-              tab: layerTab,
-              onSelect: (_) {},
-              pageFor: (_) => RideHistory(
-                reservations: ReservationController(
-                  store: LocalReservationRepository(storage: storage),
+    RepaintBoundary(
+      key: shotKey,
+      child: ScreenUtilInit(
+        designSize: const Size(390, 844),
+        builder: (_, __) => MaterialApp(
+          debugShowCheckedModeBanner: false,
+          home: Stack(
+            children: [
+              HomeTabLayer(
+                tab: layerTab,
+                onSelect: (_) {},
+                pageFor: (_) => RideHistory(
+                  reservations: reservations,
+                  onDemandReader: () async => [
+                    ...completedRides,
+                    ...cancelledRides,
+                  ],
+                  receiptLoader: (_) async => null,
+                  pathLoader: sketchPath,
+                  summaryLoader: sketchSummary,
+                  initialTab: tab,
+                  showBackButton: false,
+                  expandableCards: true,
+                  detailsSource: source,
                 ),
-                onDemandReader: () async => [
-                  ...completedRides,
-                  ...cancelledRides,
-                ],
-                receiptLoader: (_) async => null,
-                pathLoader: sketchPath,
-                summaryLoader: sketchSummary,
-                initialTab: tab,
-                showBackButton: false,
-                expandableCards: true,
-                detailsSource: source,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),
@@ -207,16 +233,18 @@ Future<void> pumpActivity(
   await t.pumpAndSettle();
 }
 
-FakeSource completedSource({String id = 'trip_arlanda', String rating = 'pending'}) =>
-    FakeSource(
-      tripJson: {
-        'tripId': id,
-        'status': 'completed',
-        'ratingStatus': rating,
-        'pickedUp': true,
-      },
-      receipt: receiptJson(id),
-    );
+FakeSource completedSource({
+  String id = 'trip_arlanda',
+  String rating = 'pending',
+}) => FakeSource(
+  tripJson: {
+    'tripId': id,
+    'status': 'completed',
+    'ratingStatus': rating,
+    'pickedUp': true,
+  },
+  receipt: receiptJson(id),
+);
 
 void main() {
   setUp(() {
@@ -226,7 +254,9 @@ void main() {
   tearDown(() => L10n.use('en'));
 
   group('Activity: every past ride opens the details page', () {
-    testWidgets('completed ride-now ride: the Detaljer badge opens it', (t) async {
+    testWidgets('completed ride-now ride: the Detaljer badge opens it', (
+      t,
+    ) async {
       final source = completedSource();
       await pumpActivity(t, source, tab: 1);
       final badge = find.byKey(
@@ -274,7 +304,7 @@ void main() {
     testWidgets('a booked ride (reservation) opens it with its trip id', (
       t,
     ) async {
-      final booked = _ride(
+      final booked = testRide(
         id: 'trip_booked',
         onDemand: false,
       ).copyWith(scheduledPickupAt: DateTime(2026, 12, 20, 9));
@@ -289,9 +319,9 @@ void main() {
     });
 
     test('the trip id of both list kinds', () {
-      expect(TripDetailsPage.tripIdOf(_ride()), 'trip_arlanda');
+      expect(TripDetailsPage.tripIdOf(testRide()), 'trip_arlanda');
       expect(
-        TripDetailsPage.tripIdOf(_ride(id: 'trip_x', onDemand: false)),
+        TripDetailsPage.tripIdOf(testRide(id: 'trip_x', onDemand: false)),
         'trip_x',
       );
     });
@@ -302,7 +332,7 @@ void main() {
       t,
     ) async {
       final source = completedSource();
-      await pumpPage(t, _ride(), source);
+      await pumpPage(t, testRide(), source);
       expect(find.text('Resedetaljer'), findsOneWidget);
       expect(find.text('Resa med Ali'), findsOneWidget);
       expect(find.text('Slutförd'), findsOneWidget);
@@ -320,7 +350,7 @@ void main() {
       t,
     ) async {
       final source = completedSource()..invoiceGate = Completer<void>();
-      await pumpPage(t, _ride(), source);
+      await pumpPage(t, testRide(), source);
       final button = find.byKey(const ValueKey('trip-invoice-button'));
       await t.ensureVisible(button);
       await t.tap(button);
@@ -362,13 +392,15 @@ void main() {
             statusCode: 409,
             reason: reason,
           );
-        await pumpPage(t, _ride(), source);
+        await pumpPage(t, testRide(), source);
         final button = find.byKey(const ValueKey('trip-invoice-button'));
         await t.ensureVisible(button);
         await t.tap(button);
         await t.pumpAndSettle();
         expect(
-          t.widget<Text>(find.byKey(const ValueKey('trip-invoice-message'))).data,
+          t
+              .widget<Text>(find.byKey(const ValueKey('trip-invoice-message')))
+              .data,
           words,
         );
         expect(saved, isEmpty);
@@ -377,7 +409,7 @@ void main() {
 
     testWidgets('any other failure: a plain retry text', (t) async {
       final source = completedSource()..pdf = null;
-      await pumpPage(t, _ride(), source);
+      await pumpPage(t, testRide(), source);
       final button = find.byKey(const ValueKey('trip-invoice-button'));
       await t.ensureVisible(button);
       await t.tap(button);
@@ -392,7 +424,7 @@ void main() {
     testWidgets('no invoiceAvailable: no button', (t) async {
       final source = completedSource();
       source.receipt!['invoiceAvailable'] = false;
-      await pumpPage(t, _ride(), source);
+      await pumpPage(t, testRide(), source);
       expect(find.byKey(const ValueKey('trip-invoice-button')), findsNothing);
     });
   });
@@ -401,7 +433,7 @@ void main() {
     for (final status in ['pending', 'skipped']) {
       testWidgets('$status: rate, re-read, then "Ditt betyg"', (t) async {
         final source = completedSource(rating: status);
-        await pumpPage(t, _ride(), source);
+        await pumpPage(t, testRide(), source);
         expect(find.text('Betygsätt din resa'), findsOneWidget);
         final star = find.byKey(const ValueKey('trip-rate-star-4'));
         await t.ensureVisible(star);
@@ -419,7 +451,7 @@ void main() {
     testWidgets('submitted: "Ditt betyg", cannot be changed', (t) async {
       final source = completedSource(rating: 'submitted');
       source.receipt!['myRating'] = {'stars': 5};
-      await pumpPage(t, _ride(), source);
+      await pumpPage(t, testRide(), source);
       expect(find.text('Ditt betyg'), findsOneWidget);
       expect(find.byKey(const ValueKey('trip-rate-box')), findsNothing);
       expect(find.byKey(const ValueKey('trip-rate-star-4')), findsNothing);
@@ -435,7 +467,7 @@ void main() {
           statusCode: 409,
           reason: 'already_rated',
         );
-      await pumpPage(t, _ride(), source);
+      await pumpPage(t, testRide(), source);
       final star = find.byKey(const ValueKey('trip-rate-star-5'));
       await t.ensureVisible(star);
       await t.tap(star);
@@ -445,7 +477,7 @@ void main() {
     });
 
     testWidgets('not_requested: no box', (t) async {
-      await pumpPage(t, _ride(), completedSource(rating: 'not_requested'));
+      await pumpPage(t, testRide(), completedSource(rating: 'not_requested'));
       expect(find.byKey(const ValueKey('trip-rate-box')), findsNothing);
     });
   });
@@ -464,7 +496,10 @@ void main() {
     testWidgets('free: no receipt, invoice, lost items or rating', (t) async {
       await pumpPage(
         t,
-        _ride(status: ReservationStatus.cancelled, reason: 'Changed my mind'),
+        testRide(
+          status: ReservationStatus.cancelled,
+          reason: 'Changed my mind',
+        ),
         cancelledSource(),
       );
       expect(find.text('Avbokad'), findsWidgets);
@@ -481,7 +516,7 @@ void main() {
     ) async {
       await pumpPage(
         t,
-        _ride(
+        testRide(
           status: ReservationStatus.cancelled,
           fee: const Money(5000, _sek),
           reason: 'Changed my mind',
@@ -508,7 +543,7 @@ void main() {
     testWidgets('a reversed fee: refunded to the balance', (t) async {
       await pumpPage(
         t,
-        _ride(
+        testRide(
           status: ReservationStatus.cancelled,
           fee: const Money(5000, _sek),
           reversed: true,
@@ -544,7 +579,7 @@ void main() {
         'paymentMethod': 'card',
       },
     );
-    await pumpPage(t, _ride(), source);
+    await pumpPage(t, testRide(), source);
     expect(find.byKey(const ValueKey('trip-details-page')), findsOneWidget);
     expect(find.byKey(const ValueKey('trip-total')), findsOneWidget);
     expect(find.byKey(const ValueKey('trip-invoice-button')), findsNothing);
@@ -552,14 +587,14 @@ void main() {
   });
 
   testWidgets('no server answer at all: the page still opens', (t) async {
-    await pumpPage(t, _ride(), FakeSource());
+    await pumpPage(t, testRide(), FakeSource());
     expect(find.byKey(const ValueKey('trip-details-page')), findsOneWidget);
     expect(find.byKey(const ValueKey('trip-invoice-button')), findsNothing);
     expect(find.text('Visa kvitto'), findsNothing);
   });
 
   testWidgets('Visa kvitto opens the receipt', (t) async {
-    await pumpPage(t, _ride(), completedSource(rating: 'submitted'));
+    await pumpPage(t, testRide(), completedSource(rating: 'submitted'));
     final row = find.byKey(const ValueKey('trip-row-receipt'));
     await t.ensureVisible(row);
     await t.tap(row);
@@ -573,14 +608,16 @@ void main() {
   });
 
   testWidgets('Hittegods opens help on lost items; help as today', (t) async {
-    await pumpPage(t, _ride(), completedSource());
+    await pumpPage(t, testRide(), completedSource());
     final lost = find.byKey(const ValueKey('trip-row-lost'));
     await t.ensureVisible(lost);
     await t.tap(lost);
     await t.pumpAndSettle();
-    expect(t.widget<RideHelpScreen>(find.byType(RideHelpScreen)).initialChoice,
-        'lost_item');
-    await t.pageBack();
+    expect(
+      t.widget<RideHelpScreen>(find.byType(RideHelpScreen)).initialChoice,
+      'lost_item',
+    );
+    t.state<NavigatorState>(find.byType(Navigator).last).pop();
     await t.pumpAndSettle();
     final help = find.byKey(const ValueKey('trip-row-help'));
     await t.ensureVisible(help);
@@ -598,13 +635,20 @@ void main() {
       ScreenUtilInit(
         designSize: const Size(390, 844),
         builder: (_, __) => MaterialApp(
+          debugShowCheckedModeBanner: false,
           home: RideHelpScreen(
-            ride: _ride(),
+            ride: testRide(),
             topics: () async => ['payment', 'lost_item', 'other'],
             initialChoice: 'lost_item',
-            send: ({tripId, required category, required subject, required text}) async {
-              sentCategory = category;
-            },
+            send:
+                ({
+                  tripId,
+                  required category,
+                  required subject,
+                  required text,
+                }) async {
+                  sentCategory = category;
+                },
           ),
         ),
       ),
@@ -618,8 +662,9 @@ void main() {
   });
 
   test('TripReceipt parses the 0.18.226 keys and ignores missing ones', () {
-    final r = TripReceipt.tryParse(receiptJson('t1')
-      ..['myRating'] = {'stars': 3})!;
+    final r = TripReceipt.tryParse(
+      receiptJson('t1')..['myRating'] = {'stars': 3},
+    )!;
     expect(r.invoiceAvailable, isTrue);
     expect(r.pickedUp, isTrue);
     expect(r.driverFirstName, 'Ali');
@@ -642,5 +687,19 @@ void main() {
     })!;
     expect(facts.ratingStatus, 'skipped');
     expect(facts.pickedUp, isTrue);
+  });
+
+  test('invoice file: <number>.pdf, older invoice files deleted', () async {
+    final temp = Directory.systemTemp.createTempSync('inv');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    expect(safeInvoiceName('MOV1-000007'), 'MOV1-000007.pdf');
+    expect(safeInvoiceName('A/B 1'), 'A_B_1.pdf');
+    final first = await writeInvoiceFile(temp, 'MOV1-000006.pdf', [1]);
+    final second = await writeInvoiceFile(temp, 'MOV1-000007.pdf', [2, 3]);
+    expect(first.existsSync(), isFalse);
+    expect(second.readAsBytesSync(), [2, 3]);
+    final again = await writeInvoiceFile(temp, 'MOV1-000007.pdf', [4]);
+    expect(again.readAsBytesSync(), [4]);
+    expect(Directory('${temp.path}/invoices').listSync().length, 1);
   });
 }

@@ -27,7 +27,17 @@ typedef RideHelpSender =
 /// holding the ride's details, then "Send to Movera support": a support
 /// ticket on the trip, listed afterwards in Support messages.
 class RideHelpScreen extends StatefulWidget {
-  const RideHelpScreen({super.key, required this.ride, this.topics, this.send});
+  const RideHelpScreen({
+    super.key,
+    required this.ride,
+    this.topics,
+    this.send,
+    this.initialChoice,
+  });
+
+  /// P1b: the topic already chosen ("Lost items" opens on lost_item);
+  /// null = none, as before.
+  final String? initialChoice;
 
   final Reservation ride;
 
@@ -78,7 +88,7 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
   );
   late final Future<List<String>> _topics =
       (widget.topics ?? SupportTicketRepository().topics)();
-  String? _choice;
+  late String? _choice = widget.initialChoice;
   bool _sending = false;
   bool _sent = false;
   String? _error;
