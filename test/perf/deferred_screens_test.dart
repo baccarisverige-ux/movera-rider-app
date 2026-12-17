@@ -78,7 +78,8 @@ void main() {
 
   testWidgets('Payments tab still opens, through its loader', (tester) async {
     await open(tester, () => walletAndPaymentsScreen(initialTab: 1));
-    expect(find.text('How would you like\nto pay?'), findsOneWidget);
+    // Payment screens D-2 (pictures 1a/1l): the Payments tab's body.
+    expect(find.text('Payment methods'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
