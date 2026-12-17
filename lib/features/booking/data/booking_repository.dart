@@ -19,6 +19,11 @@ class BookingRepository {
   /// D-4a: forgets a bank check not used yet (every way out of a booking).
   void clearCardCheck() => _coordinator.clearCardCheck();
 
+  /// D-4b: this flow's wallet agreement (BookingCoordinator
+  /// .useWalletAgreement).
+  void useWalletAgreement(int version, String method) =>
+      _coordinator.useWalletAgreement(version, method);
+
   Future<String> submitFinding({
     required String pickupAddress,
     required String destinationAddress,

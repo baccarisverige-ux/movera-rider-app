@@ -25,6 +25,10 @@ class ApiWalletAgreementRepository implements WalletAgreementRepository {
     required String method,
     required String zoneId,
   }) async {
+    // No zone known: never a GET for a guessed zone.
+    if (zoneId.trim().isEmpty) {
+      throw const FormatException('wallet_agreement_zone');
+    }
     final query = Uri(
       queryParameters: {'method': method, 'zoneId': zoneId},
     ).query;

@@ -193,9 +193,42 @@ extension _SelectRideBookNow on _SelectRideState {
     final cardRefusal = CardBookingRefusal();
     // A bank check never outlives its booking: each booking starts clean.
     booking.clearCardCheck();
-    if (CardHold.paysByCard(payment.brand)) hold?.startConfirming();
+    // D-4b (R2): Apple Pay / Google Pay: the payment agreement first, then
+    // POST. One step per booking flow; a refused version is read again and
+    // asked once more ([walletAgain]).
+    final wallet = walletWireOf(payment.brand);
+    final walletStep = wallet == null
+        ? null
+        : WalletAgreementStep(
+            repository: booking.walletAgreements,
+            ask: (agreement) => WalletAgreementSheet.show(context, agreement),
+          );
+    var walletAgain = false;
+    var walletRefused = 0;
     for (var priceAsk = 0; ; priceAsk++) {
       try {
+        if (walletStep != null) {
+          final agreed = await walletStep.run(
+            method: wallet!,
+            zoneId: _zoneConfig?.zoneId ?? '',
+            again: walletAgain,
+          );
+          walletAgain = false;
+          switch (agreed) {
+            case WalletAgreementAgreed(:final version):
+              booking.useWalletAgreement(version, wallet);
+            case WalletAgreementDismissed():
+              // R6: nothing sent, no text, the method unchanged.
+              booking.clearCardCheck();
+              await hold?.close();
+              return;
+            case WalletAgreementUnread(:final error):
+              // R3: not read = nothing booked; the booking's own texts.
+              Error.throwWithStackTrace(error, StackTrace.current);
+          }
+          if (!mounted) return;
+        }
+        if (CardHold.paysByCard(payment.brand)) hold?.startConfirming();
         rideId = await booking.submitFinding(
           stops: stops,
           pickupAddress: _pickupAddress,
@@ -266,6 +299,24 @@ extension _SelectRideBookNow on _SelectRideState {
             chosenPayment,
             hold,
           );
+        }
+        // D-4b (R5): the agreement refused (missing or outdated): read it
+        // again, ask with the new text and resend once; a second refusal
+        // says the server's text. Nothing was booked or held.
+        if (walletStep != null && isWalletAgreementRefused(error)) {
+          if (walletRefused++ == 0 && mounted) {
+            walletAgain = true;
+            // The price may still be asked once after this resend.
+            priceAsk--;
+            continue;
+          }
+          booking.clearCardCheck();
+          await hold?.close();
+          if (!mounted) return;
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text((error as ApiError).message)));
+          return;
         }
         // Refused or unsure: back on Choose your ride, as before.
         // D-4a: a card refusal (declined, bank check, too many attempts).

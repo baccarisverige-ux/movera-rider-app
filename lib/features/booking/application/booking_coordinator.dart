@@ -23,6 +23,7 @@ import 'package:movera_rider/features/fare/domain/fare_rules.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/data/pending_cancel_store.dart';
 import 'package:movera_rider/features/payments/domain/card_hold.dart';
+import 'package:movera_rider/features/payments/domain/wallet_agreement.dart';
 import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/active_trip_repository.dart';
@@ -79,11 +80,31 @@ class BookingCoordinator {
         : (id: paymentIntentId, booking: booking, at: cardCheckClock());
   }
 
-  /// D-4a: forgets a bank check not used yet (every way out of a booking).
-  void clearCardCheck() => _cardCheck = null;
+  /// D-4a: forgets a bank check not used yet (every way out of a booking);
+  /// D-4b: and the flow's wallet agreement.
+  void clearCardCheck() {
+    _cardCheck = null;
+    _walletAgreement = null;
+  }
 
   /// D-4a: whether a bank check waits for its repeat (never the id).
   bool get holdsCardCheck => _cardCheck != null;
+
+  /// Payment screens D-4b (contract.json#cardPayments.walletAgreement.rule):
+  /// the payment agreement the rider gave for this booking flow's wallet
+  /// ([method], the wire name). It binds to the first booking it goes out
+  /// with, and every POST of that same booking carries it (first POST,
+  /// lost-answer retry, price_changed_ask repeat, bank-check repeat);
+  /// another booking or method drops it. Cleared with [clearCardCheck].
+  ({int version, String method, String? booking})? _walletAgreement;
+
+  /// D-4b: the rider agreed to [version] for [method] (`apple_pay` /
+  /// `google_pay`) in this booking flow.
+  void useWalletAgreement(int version, String method) =>
+      _walletAgreement = (version: version, method: method, booking: null);
+
+  /// D-4b: whether an agreement waits for this flow's booking.
+  bool get holdsWalletAgreement => _walletAgreement != null;
 
   ApiClient get _client => _api ?? AppScope.instance.api;
 
@@ -194,6 +215,8 @@ class BookingCoordinator {
     required String paymentMethod,
     // D-4a: the bank-checked PaymentIntent of a card booking's repeat.
     String? cardCheck,
+    // D-4b: the payment agreement version of a wallet booking.
+    int? walletAgreement,
     required double pickupLat,
     required double pickupLng,
     required double destinationLat,
@@ -244,6 +267,9 @@ class BookingCoordinator {
       // D-4a: the repeat after a bank check names the checked hold.
       if (paymentMethod.startsWith('card:'))
         'paymentMethodId': cardCheck ?? paymentMethod.substring(5),
+      // D-4b: Apple Pay / Google Pay carry the rider's agreement.
+      if (walletAgreement != null && walletWireOf(paymentMethod) != null)
+        'walletAgreement': {'version': walletAgreement, 'accepted': true},
       // Fix job 5 (v0.18.33, owner Q6): always sent; the server's default
       // is on, so a rider who switched it off for this ride says so.
       'walletFirst': walletFirst || paymentMethod == 'wallet',
@@ -546,6 +572,23 @@ class BookingCoordinator {
             cardCheckClock().difference(held.at) < cardCheckMaxAge
         ? held.id
         : null;
+    // D-4b: the agreement goes with every POST of the booking it first went
+    // out with, for its own wallet only; anything else drops it.
+    final agreement = _walletAgreement;
+    final agreementBooking = jsonEncode([baseIntent, quoteId, guestName]);
+    final walletAgreement =
+        agreement != null &&
+            agreement.method == walletWireOf(paymentMethod) &&
+            (agreement.booking ?? agreementBooking) == agreementBooking
+        ? agreement.version
+        : null;
+    _walletAgreement = walletAgreement == null
+        ? null
+        : (
+            version: walletAgreement,
+            method: agreement!.method,
+            booking: agreementBooking,
+          );
 
     // RIDE-3: the key belongs to the rider's trip, not to the quote. A
     // retry after a timeout is the same booking, so it reuses the key and
@@ -573,6 +616,8 @@ class BookingCoordinator {
       'cardHoldShown': cardHoldShown?.toJson(),
       // v0.18.205: another guest is another body (the server answers 409).
       'guestName': guestName,
+      // D-4b: another agreement version is another body.
+      if (walletAgreement != null) 'walletAgreement': walletAgreement,
     });
     // rider-u80: the last attempt was sent and never answered (it may have
     // created the ride) and this one would get a new key: a moved pin, or
@@ -629,6 +674,7 @@ class BookingCoordinator {
             : 0;
         Future<String> send({bool isReplay = false}) => _submitFinding(
           cardCheck: cardCheck,
+          walletAgreement: walletAgreement,
           pickupAddress: pickupAddress,
           destinationAddress: destinationAddress,
           pickupLat: pickupLat,
@@ -866,6 +912,8 @@ class BookingCoordinator {
   Future<String> _submitFinding({
     // D-4a: the bank-checked PaymentIntent (card only), else null.
     String? cardCheck,
+    // D-4b: the wallet agreement version (wallet only), else null.
+    int? walletAgreement,
     required String pickupAddress,
     required String destinationAddress,
     required double pickupLat,
@@ -921,6 +969,7 @@ class BookingCoordinator {
               categoryId: rideType,
               paymentMethod: paymentMethod,
               cardCheck: cardCheck,
+              walletAgreement: walletAgreement,
               pickupLat: pickupLat,
               pickupLng: pickupLng,
               destinationLat: destinationLat,

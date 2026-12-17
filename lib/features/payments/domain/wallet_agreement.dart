@@ -1,3 +1,5 @@
+import 'package:movera_rider/core/api/api_error.dart';
+
 /// Payment screens D-4b (contract.json#cardPayments.walletAgreement, since
 /// 0.18.226): the later-charge agreement of Apple Pay / Google Pay. [text]
 /// is the server's, already in the rider's language with the wallet's name
@@ -14,3 +16,19 @@ class WalletAgreement {
   final String text;
   final bool accepted;
 }
+
+/// D-4b: the wire name of a wallet payment method (`apple_pay` /
+/// `google_pay`) for an app brand, else null.
+String? walletWireOf(String brand) => switch (brand) {
+  'apple' || 'apple_pay' => 'apple_pay',
+  'google' || 'google_pay' => 'google_pay',
+  _ => null,
+};
+
+/// D-4b (contract.json#cardPayments.walletAgreement.rule): POST /trips
+/// refused the agreement sent (400 wallet_agreement_required / 409
+/// wallet_agreement_outdated); nothing was booked or held.
+bool isWalletAgreementRefused(Object error) =>
+    error is ApiError &&
+    (error.detail == 'wallet_agreement_required' ||
+        error.detail == 'wallet_agreement_outdated');

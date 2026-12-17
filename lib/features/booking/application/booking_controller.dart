@@ -1,4 +1,5 @@
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
+import 'package:movera_rider/features/payments/data/wallet_agreement_repository.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
@@ -82,6 +83,15 @@ class BookingController {
 
   /// D-4a: forgets a bank check not used yet (every way out of a booking).
   void clearCardCheck() => _store.clearCardCheck();
+
+  /// D-4b: this flow's wallet agreement (BookingCoordinator
+  /// .useWalletAgreement).
+  void useWalletAgreement(int version, String method) =>
+      _store.useWalletAgreement(version, method);
+
+  /// D-4b: GET /rider/wallet-agreement (tests override this).
+  WalletAgreementRepository get walletAgreements =>
+      ApiWalletAgreementRepository(api: AppScope.instance.api);
 
   /// D-4a: the bank check (3-D Secure) of a booking: P3's helper (tests
   /// override this).
