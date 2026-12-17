@@ -22,7 +22,8 @@ String reservationErrorMessage(Object error, ReservationAction action) {
     final l = L10n.current;
     return switch (error.reason) {
       'booking_too_soon' => l.resErrTooSoon(error.limit ?? 15),
-      'booking_too_far' => l.resErrTooFar(error.limit ?? 90),
+      // v0.18.227: the server's number, else the contract default 6.
+      'booking_too_far' => l.resErrTooFar(error.limit ?? 6),
       'trip_too_long' => l.resErrTripTooLong,
       'reservations_off' => l.resErrZoneOff,
       // B1.34 (v0.18.81): default 3 = contract configDefaults.reservations.
