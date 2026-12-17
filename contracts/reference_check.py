@@ -748,7 +748,7 @@ if set(_ot['routeChange']['statuses']) - set(c['tripStatus']['values'] if isinst
 _fi = c['finish']
 # v0.18.223 (owner 2026-12-14, cardPayments.googlePay): google_pay is back after apple_pay; the alias 'google' stays removed.
 if 'google_pay' not in c['paymentMethods'] or 'google_pay' not in c['zonePaymentMethods']['values'] or 'google' in c['paymentMethodAliases']: bad += 1; print('GOOGLE PAY v0.18.223')
-if c['zonePaymentMethods']['values'] != ['cash', 'card', 'apple_pay', 'google_pay'] or _fi['paymentMethods']['values'] != c['zonePaymentMethods']['values']: bad += 1; print('PAYMENT METHODS v0.18.10')
+if c['zonePaymentMethods']['values'] != ['cash', 'card', 'apple_pay', 'google_pay', 'klarna', 'revolut_pay', 'link'] or _fi['paymentMethods']['values'] != c['zonePaymentMethods']['values']: bad += 1; print('PAYMENT METHODS v0.18.10')
 for _d in (rcfg, dcfg):
     if not set(_d['paymentMethods']) <= set(c['zonePaymentMethods']['values']): bad += 1; print('FIXTURE payment methods')
 if [t['amountMinor'] for t in c['configDefaults']['countries']['SE']['tips']] != [1000, 2000, 3000] or [t['amountMinor'] for t in c['configDefaults']['countries']['FR']['tips']] != [100, 200, 500]: bad += 1; print('TIP defaults SE 10/20/30 kr, FR 1/2/5 EUR')
@@ -807,10 +807,10 @@ for case in _blf['driverTimes']:
     go = at - _td(minutes=case['onlineBeforeMin'])
     if {'reminders': rem, 'goOnlineAt': _iso(go), 'offlineCheckAt': _iso(go + _td(minutes=case['offlineBackupAfterMin']))} != case['expect']: bad += 1; print('BOOK LATER DRIVER', case['id'])
 _R = c['configDefaults']['reservations']
-if (_R['minAheadMin'], _R['maxAheadDays'], _R['soonBeforeMin'], _R['noDriverAlertMin'], _R['riderReminderMin'], _R['freeChangeBeforeMin'], _R['rideTypes']['normal']['onlineBeforeMin']) != (15, 90, 30, 10, 60, 60, 60): bad += 1; print('BOOK LATER defaults (owner Q1-Q6)')
+if (_R['minAheadMin'], _R['maxAheadDays'], _R['soonBeforeMin'], _R['noDriverAlertMin'], _R['riderReminderMin'], _R['freeChangeBeforeMin'], _R['rideTypes']['normal']['onlineBeforeMin']) != (15, 6, 30, 10, 60, 60, 60): bad += 1; print('BOOK LATER defaults (v0.18.227 maxAheadDays 6; owner Q1-Q6)')
 if any(t['reminderMin'][0] != 120 for t in _R['rideTypes'].values()): bad += 1; print('BOOK LATER driver reminder 2 h (owner Q5)')
 if dcfg['reservations'] != {k: v for k, v in _R.items() if k != 'note'}: bad += 1; print('BOOK LATER driver fixture reservations')
-if (rcfg['booking']['minAheadMin'], rcfg['booking']['maxAheadDays'], rcfg['booking']['freeChangeBeforeMin']) != (15, 90, 60): bad += 1; print('BOOK LATER rider fixture booking')
+if (rcfg['booking']['minAheadMin'], rcfg['booking']['maxAheadDays'], rcfg['booking']['freeChangeBeforeMin']) != (15, 6, 60): bad += 1; print('BOOK LATER rider fixture booking')
 if set(_bl['push']['texts']) != set(_bl['push']['kinds']): bad += 1; print('BOOK LATER push kinds')
 for _name, _t in _bl['push']['texts'].items():
     for _part in ('title', 'body'):

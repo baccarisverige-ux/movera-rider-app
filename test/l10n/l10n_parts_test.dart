@@ -191,18 +191,22 @@ void main() {
     // errorTexts.card_hold_changed): + cardHoldShown, cardHoldChanged
     // (payments area; en 2829 -> 2833 with their @ notes, fr and sv
     // 2071 -> 2073).
+    // Payment screens D-5 (business_receipts area, pictures 9a–9g): + 20
+    // Receipts / work e-mail texts; D-6 (picture Bs): + payInCarCashOrCard;
+    // D-2 (payment_screen area): + 8 Payment screen texts (en 2833 -> 2891
+    // with their @ notes, fr and sv 2073 -> 2102).
     const before = {
       'en': (
-        'a3b03e399acd326e52f82b7aaedb3ac1c4f20f0bc12a5745d4ff9267bb7c03a1',
-        2833,
+        'd07d176a6ee4bce1c8515ae109eeb9125a95c553f88a79ce0461e19fda8a1542',
+        2891,
       ),
       'fr': (
-        'ae901072ee6bb83bd9d8fa6eead6018437291a7bf1659ba5a49bb6c659f4ea4e',
-        2073,
+        'b48894ed140ebcd03e506abee272d299a69c192366a065a1306298b178f574f1',
+        2102,
       ),
       'sv': (
-        '72adcfa5bd937839f1a395ff9073aa6a121d6379a103c513d090c5b48f72a04f',
-        2073,
+        'b260ee53c62f1ea3084128e1169f184be7388c78e8796a8832a21444570a6803',
+        2102,
       ),
     };
     for (final lang in _langs) {

@@ -1,0 +1,280 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
+import 'package:movera_rider/features/payments/domain/payment_default.dart';
+import 'package:movera_rider/features/payments/presentation/brand_marks/brand_mark.dart';
+import 'package:movera_rider/features/payments/presentation/pay_in_car_icon.dart';
+import 'package:movera_rider/features/payments/presentation/payment_screen/movera_balance_section.dart';
+import 'package:movera_rider/features/payments/presentation/payment_screen/paying_as_card.dart';
+import 'package:movera_rider/l10n/l10n.dart';
+
+const Color _ink = Color(0xFF111111);
+const Color _grey = Color(0xFF6E6E73);
+const Color _line = Color(0xFFE5E5EA);
+const Color _red = Color(0xFFD92D20);
+
+TextStyle paymentText(
+  double size, {
+  FontWeight weight = FontWeight.w400,
+  Color color = _ink,
+}) => GoogleFonts.roboto(
+  fontSize: size,
+  fontWeight: weight,
+  color: color,
+  height: 1.25,
+);
+
+/// The section heading of the Payment screens ("Payment methods",
+/// "Receipts", Fable: the SAME style): ReceiptsSection's title style.
+TextStyle get paymentSectionHeading => paymentText(22, weight: FontWeight.w600);
+
+/// Payment screens D-2 (owner pictures 1a/1b/1i/2i/1l/2l, 3a/3b/3c/4a/Ac/Ad,
+/// receipts 9a–9g): the ONE body of the "Payment" sheet (from the category
+/// pay row) and of the Payments tab of Wallet & Payments.
+/// - [onAddPaymentMethod] / [onAddVoucher]: null = that row is not shown
+///   (no dead button; the Add page comes in D-3, the voucher screen waits
+///   for the owner).
+/// - [onWalletFirstChanged]: null = the Movera balance section shows the
+///   credit line without the switch (Wallet & Payments until the owner
+///   answers Q6); the category host drives the per-ride switch.
+/// - [receipts]: shown at the bottom for Business only.
+/// - [top]: shown above everything (the refund waiting card).
+class PaymentMethodsBody extends StatelessWidget {
+  const PaymentMethodsBody({
+    super.key,
+    required this.controller,
+    this.walletFirst = false,
+    this.onWalletFirstChanged,
+    this.onAddPaymentMethod,
+    this.onAddVoucher,
+    this.receipts,
+    this.top,
+    this.padding = const EdgeInsets.fromLTRB(20, 4, 20, 30),
+  });
+
+  final PaymentScreenController controller;
+  final bool walletFirst;
+  final ValueChanged<bool>? onWalletFirstChanged;
+  final VoidCallback? onAddPaymentMethod;
+  final VoidCallback? onAddVoucher;
+  final Widget? receipts;
+  final Widget? top;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) => _build(context),
+    );
+  }
+
+  Widget _build(BuildContext context) {
+    final l10n = context.l10n;
+    final c = controller;
+    final savedFor = c.savedFor;
+    return Column(
+      key: const ValueKey('payment-methods-body'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: padding.copyWith(bottom: 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ?top,
+              if (c.businessAllowed) ...[
+                PayingAsCard(business: c.business, onSwitch: c.switchProfile),
+                const SizedBox(height: 22),
+              ],
+              MoveraBalanceSection(
+                balance: c.balance,
+                walletFirst: walletFirst,
+                onWalletFirstChanged: onWalletFirstChanged,
+                paidWith: _methodName(context, c.selectedRow),
+                onAddVoucher: onAddVoucher,
+              ),
+              const SizedBox(height: 30),
+              Text(
+                l10n.paymentMethods,
+                key: const ValueKey('payment-methods-heading'),
+                style: paymentSectionHeading,
+              ),
+              if (savedFor != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    savedFor == RideProfileKind.business
+                        ? l10n.savedDefaultBusiness
+                        : l10n.savedDefaultPersonal,
+                    key: const ValueKey('payment-saved-default'),
+                    style: paymentText(14, color: _grey),
+                  ),
+                ),
+              const SizedBox(height: 8),
+              for (final row in c.rows) _row(context, row),
+              if (c.saveFailed)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    l10n.saveFailed,
+                    key: const ValueKey('payment-save-failed'),
+                    style: paymentText(13.5, color: _red),
+                  ),
+                ),
+              if (onAddPaymentMethod != null) ...[
+                const SizedBox(height: 14),
+                _addButton(context),
+              ],
+            ],
+          ),
+        ),
+        // Receipts keeps its own 20 pt side padding (D-5).
+        if (c.business && receipts != null) ...[
+          const SizedBox(height: 34),
+          receipts!,
+        ],
+        SizedBox(height: padding.bottom),
+      ],
+    );
+  }
+
+  static String? _methodName(BuildContext context, PaymentRow? row) {
+    if (row == null) return null;
+    return switch (row.kind) {
+      PaymentRowKind.applePay => BrandMarkTile.nameOf('apple_pay'),
+      PaymentRowKind.googlePay => BrandMarkTile.nameOf('google_pay'),
+      PaymentRowKind.cash => context.l10n.payCash,
+      PaymentRowKind.card => row.card?.displayName ?? context.l10n.payCard,
+    };
+  }
+
+  Widget _row(BuildContext context, PaymentRow row) {
+    final l10n = context.l10n;
+    final selected = controller.isSelected(row);
+    final (Widget leading, String title, String? subtitle) = switch (row.kind) {
+      PaymentRowKind.applePay => (
+        const BrandMarkTile('apple_pay'),
+        BrandMarkTile.nameOf('apple_pay'),
+        null,
+      ),
+      PaymentRowKind.googlePay => (
+        const BrandMarkTile('google_pay'),
+        BrandMarkTile.nameOf('google_pay'),
+        null,
+      ),
+      PaymentRowKind.cash => (
+        const PayInCarIcon(),
+        l10n.payCash,
+        l10n.payInCarCashOrCard,
+      ),
+      PaymentRowKind.card when row.card == null => (
+        const SizedBox(
+          width: 30,
+          child: Icon(Icons.credit_card_rounded, size: 24, color: _ink),
+        ),
+        l10n.payCard,
+        null,
+      ),
+      PaymentRowKind.card => (
+        BrandMarkTile(row.card!.brand),
+        row.card!.displayName,
+        row.expired ? null : l10n.cardExpires(row.card!.expiryLabel),
+      ),
+    };
+    final muted = row.comingSoon;
+    return Semantics(
+      button: row.selectable,
+      selected: selected,
+      child: InkWell(
+        key: ValueKey('payment-row-${row.value.brand}'),
+        onTap: row.selectable ? () => controller.select(row) : null,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              child: Row(
+                children: [
+                  Opacity(opacity: muted ? 0.45 : 1, child: leading),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: paymentText(16.5, color: muted ? _grey : _ink),
+                        ),
+                        if (row.comingSoon)
+                          Text(
+                            l10n.paymentComingSoon,
+                            style: paymentText(14, color: _grey),
+                          )
+                        else if (row.expired)
+                          Text(
+                            l10n.cardExpiredUpdate,
+                            key: ValueKey('payment-expired-${row.value.brand}'),
+                            style: paymentText(14, color: _red),
+                          )
+                        else if (subtitle != null)
+                          Text(
+                            subtitle,
+                            maxLines: 2,
+                            style: paymentText(14, color: _grey),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (selected)
+                    const Icon(
+                      Icons.check_circle_outline_rounded,
+                      key: ValueKey('payment-row-selected'),
+                      size: 24,
+                      color: _ink,
+                    ),
+                ],
+              ),
+            ),
+            // Every row has its line under it (pictures 1a / 3a).
+            const Padding(
+              padding: EdgeInsets.only(left: 46),
+              child: Divider(height: 1, thickness: 1, color: _line),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _addButton(BuildContext context) {
+    return OutlinedButton(
+      key: const ValueKey('payment-add-method'),
+      onPressed: onAddPaymentMethod,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(50),
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        side: const BorderSide(color: _ink, width: 1.4),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        foregroundColor: _ink,
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.add_rounded, size: 24, color: _ink),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              context.l10n.addPaymentMethod,
+              style: paymentText(16.5),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

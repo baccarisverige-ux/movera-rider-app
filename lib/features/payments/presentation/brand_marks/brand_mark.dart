@@ -1,0 +1,75 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/features/payments/presentation/card_brand_label.dart';
+
+/// The official mark files in `files/` (see README.md: source, date, terms),
+/// by brand id. A brand without a file shows its name as text, as the app
+/// does today; adding the official file is this one line plus its README
+/// row.
+const Map<String, String> brandMarkFiles = {'apple_pay': 'apple_pay_mark.svg'};
+
+const String brandMarkDir =
+    'lib/features/payments/presentation/brand_marks/files';
+
+/// Payment screens D-2: a payment brand in its 30×30 tile (pictures
+/// 1a/1l/3a). [brand] is `apple_pay`, `google_pay`, `visa`, `mastercard`
+/// or another card brand.
+class BrandMarkTile extends StatelessWidget {
+  const BrandMarkTile(this.brand, {super.key});
+
+  final String brand;
+
+  static const double size = 30;
+
+  @override
+  Widget build(BuildContext context) {
+    final file = brandMarkFiles[brand];
+    if (file != null) {
+      return SizedBox(
+        width: size,
+        height: size,
+        child: Center(
+          child: SvgPicture.asset(
+            '$brandMarkDir/$file',
+            key: ValueKey('brand-mark-$brand'),
+            width: size,
+            fit: BoxFit.contain,
+          ),
+        ),
+      );
+    }
+    return Container(
+      key: ValueKey('brand-text-$brand'),
+      width: size,
+      height: size,
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: const Color(0xFFE3E5E8)),
+      ),
+      alignment: Alignment.center,
+      // No mark yet: the name as text, as the app shows it today.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          nameOf(brand),
+          maxLines: 1,
+          style: GoogleFonts.roboto(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: const Color(0xFF11181D),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The brand's name as written today (no mark).
+  static String nameOf(String brand) => switch (brand) {
+    'google_pay' => 'Google Pay',
+    'apple_pay' => 'Apple Pay',
+    _ => CardBrandLabel.nameOf(brand),
+  };
+}

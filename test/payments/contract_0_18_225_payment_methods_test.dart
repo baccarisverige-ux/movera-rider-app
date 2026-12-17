@@ -32,16 +32,18 @@ void main() {
 
   group('contract 0.18.225', () {
     test('the app claims the copy\'s version (X-Contract-Version)', () {
-      expect(contract['version'], '0.18.225');
-      expect(TripStateMachine.contractVersion, '0.18.225');
-      expect(ApiClient.contractVersion, contract['version']);
+      // P2 K5a: the copy is 0.18.229; the app claims 0.18.227 until K5b.
+      expect(contract['version'], '0.18.229');
+      expect(TripStateMachine.contractVersion, '0.18.227');
+      expect(ApiClient.contractVersion, TripStateMachine.contractVersion);
     });
 
     test('zone methods equal the contract, google_pay included', () {
-      expect(
-        ZoneDefaults.paymentMethods,
-        (contract['zonePaymentMethods'] as Map)['values'],
-      );
+      // v0.18.229: the three app methods are kept apart (P2 K5a).
+      expect([
+        ...ZoneDefaults.paymentMethods,
+        ...((contract['appPaymentMethods'] as Map)['methods'] as List),
+      ], (contract['zonePaymentMethods'] as Map)['values']);
       expect(ZoneDefaults.paymentMethods, contains('google_pay'));
       expect(
         readZonePaymentMethods(['cash', 'card', 'apple_pay', 'google_pay']),

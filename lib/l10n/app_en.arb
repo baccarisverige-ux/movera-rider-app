@@ -618,6 +618,101 @@
   "@accountStatusSignOut": {
     "description": "v0.18.43 §64: contract.json#riderModeration.riderText.signOut"
   },
+  "receiptsTitle": "Receipts",
+  "@receiptsTitle": {
+    "description": "Payment screens D-5 (owner pictures 9a–9g): the title of the Receipts section at the bottom of the Payments tab and the Payment sheet (Business)."
+  },
+  "workEmailTitle": "Work e-mail",
+  "@workEmailTitle": {
+    "description": "D-5 9d: the row title of the work e-mail for Business receipts."
+  },
+  "workEmailAddHint": "Add work e-mail to get receipts",
+  "@workEmailAddHint": {
+    "description": "D-5 9d: the orange line under Work e-mail while none is verified."
+  },
+  "workEmailFieldLabel": "Work e-mail",
+  "@workEmailFieldLabel": {
+    "description": "D-5 9e: screen-reader label of the address field."
+  },
+  "workEmailVerify": "Verify",
+  "@workEmailVerify": {
+    "description": "D-5 9e: the button at the end of the address field."
+  },
+  "workEmailWeSend": "We send a code to this e-mail.",
+  "@workEmailWeSend": {
+    "description": "D-5 9e: the line under the address field."
+  },
+  "workEmailCodeLabel": "Code from the e-mail",
+  "@workEmailCodeLabel": {
+    "description": "D-5 9f: screen-reader label of the 6-digit code field."
+  },
+  "workEmailResendIn": "Resend {time}",
+  "@workEmailResendIn": {
+    "description": "D-5 9f: Resend with the server's wait, e.g. \"Resend 0:42\". {time} is m:ss.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "workEmailResend": "Resend",
+  "@workEmailResend": {
+    "description": "D-5 9f: Resend once the server allows a new code."
+  },
+  "workEmailCodeSentTo": "Code sent to {email}",
+  "@workEmailCodeSentTo": {
+    "description": "D-5 9f: under the code field; {email} is the address typed by the rider.",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "workEmailChange": "Change",
+  "@workEmailChange": {
+    "description": "D-5 9f: after \"Code sent to …\": back to the address field."
+  },
+  "workEmailVerified": "Verified",
+  "@workEmailVerified": {
+    "description": "D-5 9g: under the verified address."
+  },
+  "workEmailInvalid": "Enter a valid e-mail.",
+  "@workEmailInvalid": {
+    "description": "D-5: the address is not an e-mail (server reason invalid_email or checked on the phone)."
+  },
+  "workEmailWrongCode": "That code is not right.",
+  "@workEmailWrongCode": {
+    "description": "D-5: server reason invalid_otp_code. Says nothing about tries left (the server does not send it)."
+  },
+  "workEmailExpired": "The code expired. Ask for a new one.",
+  "@workEmailExpired": {
+    "description": "D-5: otp_expired or invalid_email_challenge."
+  },
+  "workEmailTooManyWrong": "Too many wrong codes. Try again later.",
+  "@workEmailTooManyWrong": {
+    "description": "D-5: otp_too_many_attempts."
+  },
+  "workEmailTooManyCodes": "Too many codes asked. Try again later.",
+  "@workEmailTooManyCodes": {
+    "description": "D-5: change_too_many (per hour, per rider or address)."
+  },
+  "workEmailWaitIn": "You can ask for a new code in {time}.",
+  "@workEmailWaitIn": {
+    "description": "D-5: otp_resend_too_soon; {time} from the server's Retry-After.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "workEmailNotSent": "We could not send the e-mail right now. Try again in a moment.",
+  "@workEmailNotSent": {
+    "description": "D-5: delivery pending_provider: the e-mail service did not take the e-mail."
+  },
+  "workEmailFailed": "Something went wrong. Try again.",
+  "@workEmailFailed": {
+    "description": "D-5: any other refusal."
+  },
   "callFailed": "Call failed",
   "@callFailed": {
     "description": "v0.18.38 §62 in-app call screen (fix job 8)."
@@ -2456,6 +2551,48 @@
   "@receiptNumberLabel": {
     "description": "Contract v0.18.209 moveraCredit.receiptNumber (owner 2026-12-11): label of the running receipt number (CC-YYYY-NNNNNN) on the receipt. Verbatim contract moveraCredit.receiptNumber.texts.label."
   },
+  "payingAs": "Paying as",
+  "@payingAs": {
+    "description": "Payment screens D-2 (pictures 1a/3a): small grey label above Personal / Business on the profile card."
+  },
+  "moveraBalance": "Movera balance",
+  "@moveraBalance": {
+    "description": "Payment screens D-2: section heading with the wallet-first switch."
+  },
+  "moveraCreditAmount": "Movera credit: {amount}",
+  "@moveraCreditAmount": {
+    "description": "Payment screens D-2: the Movera credit row; {amount} is the formatted balance.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "usedFirstRestPaidWith": "Used first, the rest is paid with {method}",
+  "@usedFirstRestPaidWith": {
+    "description": "Payment screens D-2 (picture 4a): under the credit row while the switch is on; {method} is the selected method's name.",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "savedDefaultPersonal": "Saved as your default for Personal rides",
+  "@savedDefaultPersonal": {
+    "description": "Payment screens D-2 (picture Ac): under Payment methods after a tap saved the Personal default."
+  },
+  "savedDefaultBusiness": "Saved as your default for Business rides",
+  "@savedDefaultBusiness": {
+    "description": "Payment screens D-2 (picture Ad): under Payment methods after a tap saved the Business default."
+  },
+  "cardExpiredUpdate": "Expired · Update card",
+  "@cardExpiredUpdate": {
+    "description": "Payment screens D-2: red subtitle of a saved card past its expiry month."
+  },
+  "moveraCreditTile": "credit",
+  "@moveraCreditTile": {
+    "description": "Payment screens D-2 (picture 1a): the small word under the M of the Movera credit tile."
+  },
   "priceUpdated": "Price updated",
   "priceUpdatedBody": "The price for this pickup is now {now} (was {was}).",
   "@priceUpdatedBody": {
@@ -2854,6 +2991,8 @@
   "@bookCategoryForPrice": {"description": "v0.18.174 (owner v8): the black button of the price popup; {category} is the ride name, {price} the new price with its exact cents or öre.", "placeholders": {"category": {"type": "String"}, "price": {"type": "String"}}},
   "priceUpdatedClose": "Close",
   "@priceUpdatedClose": {"description": "v0.18.174 (owner v8): screen-reader label of the ✕ that closes the price popup (does what Not now did)."},
+  "payInCarCashOrCard": "Cash or card to the driver",
+  "@payInCarCashOrCard": {"description": "Payment screens D-6 / D-2 (owner pictures Bs, 1a, 3a, 2026-12-15): the line under \"Pay in car\" on the Set location pay row, the Payment sheet and the Payments tab."},
   "ridePriceNowWas": "Now {price}, was {oldPrice}",
   "@ridePriceNowWas": {"description": "PROMOTIONS wire (contract 0.18.213 Quote.appliedDiscount): what a screen reader says for the price on a Choose your ride row with a promotion discount: the price the rider pays, then the crossed-out full price. Both come formatted with their currency.", "placeholders": {"price": {"type": "String"}, "oldPrice": {"type": "String"}}},
   "promotionOfferEnded": "This offer just ended. Here is the new price.",
