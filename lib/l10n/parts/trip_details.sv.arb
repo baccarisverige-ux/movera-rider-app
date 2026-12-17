@@ -1,0 +1,19 @@
+{
+  "tripDetailsBadge": "Detaljer",
+  "tripRideWith": "Resa med {name}",
+  "tripRateYourRide": "Betygsätt din resa",
+  "tripYourRating": "Ditt betyg",
+  "tripRateFailed": "Betyget kunde inte skickas. Försök igen.",
+  "tripShowReceipt": "Visa kvitto",
+  "tripLostItems": "Hittegods",
+  "tripCancellationFee": "Avbokningsavgift",
+  "tripFeeRefunded": "Avgift återbetald till saldot",
+  "tripCancelledAt": "Avbokad {time}",
+  "tripReceiptRide": "Resa",
+  "tripThanks": "Tack för resan",
+  "tripThanksName": "Tack för resan, {name}",
+  "tripInvoiceDownload": "Ladda ner faktura",
+  "tripInvoiceNone": "Den här resan har ingen faktura.",
+  "tripInvoiceNotYet": "Fakturan kan inte göras ännu. Försök igen senare.",
+  "tripInvoiceFailed": "Fakturan kunde inte hämtas. Försök igen."
+}

@@ -191,26 +191,33 @@ void main() {
     // errorTexts.card_hold_changed): + cardHoldShown, cardHoldChanged
     // (payments area; en 2829 -> 2833 with their @ notes, fr and sv
     // 2071 -> 2073).
+    // P1b (contract 0.18.226 seller details / invoices): + the trip_details
+    // area (17 keys: Details badge, rating box, receipt, invoice words; en
+    // 2833 -> 2867 with their @ notes, fr and sv 2073 -> 2090).
+    // Payment screens D-6 (picture Bs): + payInCarCashOrCard (payments
+    // area; en 2867 -> 2869 with its @ note, fr and sv 2090 -> 2091).
     // Payment screens D-5 (business_receipts area, pictures 9a–9g): + 20
     // Receipts / work e-mail texts; D-6 (picture Bs): + payInCarCashOrCard;
-    // D-2 (payment_screen area): + 8 Payment screen texts (en 2833 -> 2891
-    // with their @ notes, fr and sv 2073 -> 2102).
+    // D-2 (payment_screen area): + 8 Payment screen texts (on top of main's
+    // trip_details: en 2869 -> 2925 with their @ notes, fr and sv 2091 ->
+    // 2119).
     // D-3 (payment_screen area): + 29 Add card / Add Payment Method texts
-    // (en 2891 -> 2949 with their @ notes, fr and sv 2102 -> 2131).
-    // D-V (payment_screen area): + 8 voucher sheet texts (en 2949 -> 2965,
-    // fr and sv 2131 -> 2139).
+    // (on top of the above: en 2925 -> 2983 with their @ notes, fr and sv
+    // 2119 -> 2148).
+    // D-V (payment_screen area): + 8 voucher sheet texts (on top of the
+    // above: en 2983 -> 2999, fr and sv 2148 -> 2156).
     const before = {
       'en': (
-        '141de821e5065d2b8e8c749dd3018ead987371c84807e44ea73ab60776a04237',
-        2965,
+        'dec0bd268a6997fbc0fa6c0e9b965ee2148049f648aa9fe7235d113a1831fddb',
+        2999,
       ),
       'fr': (
-        '8c17d37f3678d63cebbc5329844f3bba5257b7f5ce0b7b2d5a92df85e6e0df53',
-        2139,
+        'cfc35d97debb48320d867703b888cb9f3d538a08aefab949686ae24320f800cd',
+        2156,
       ),
       'sv': (
-        'b2dfd222c593845584330e6817666fffd507643a19016b251dc5ca4a24bd83b5',
-        2139,
+        '0a4350525faeace4a26b2959f14fd9817ea001d14313f3a0c9789cca1f76afa4',
+        2156,
       ),
     };
     for (final lang in _langs) {
