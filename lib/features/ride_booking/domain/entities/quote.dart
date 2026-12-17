@@ -18,6 +18,7 @@ class RideQuote {
     this.discountMinor = 0,
     this.outstandingFeeMinor = 0,
     this.walletDebt,
+    this.cardDebt,
     this.signedPayload,
     this.serverHeld = false,
     this.pickupAt,
@@ -65,6 +66,12 @@ class RideQuote {
   /// [totalMinor] and not a fare line; it is added once, when the trip is
   /// paid. Null when the server sent none (a balance ≥ 0).
   final Money? walletDebt;
+
+  /// P3 (contract v0.18.228 `Quote.cardDebt`, `debtWallet.nextRide`): the
+  /// rider's unpaid card rides, charged as their own charge right after this
+  /// ride when it is paid in the app by card, Apple Pay or Google Pay. Never
+  /// in [totalMinor] and never a fee ([walletDebt]). Null when none.
+  final Money? cardDebt;
   final String? signedPayload;
 
   /// A contract `Quote` (openapi v0.5): the server stores it and binds the

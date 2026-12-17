@@ -3,6 +3,13 @@ part of 'select_ride.dart';
 // Choose your ride: the lines under a ride (debt, fee, wallet, payment, time).
 // Moved out of select_ride_tiles.dart with no change (RULE 25, RIDER-CHOOSE-RIDE-V38 step 0).
 
+/// Payment screens D-7: makes the pay row and its chip read the ride and the
+/// profile again after the Payment screen closes; one per screen State, freed
+/// with it (an [Expando] holds no State alive).
+final Expando<ValueNotifier<int>> _payRowReload = Expando<ValueNotifier<int>>(
+  'select-ride-pay-row-reload',
+);
+
 extension _SelectRideTileLines on _SelectRideState {
   /// Under the selected ride: what the wallet covers and what is left to
   /// pay. The list price itself stays the real fare.
@@ -110,7 +117,87 @@ extension _SelectRideTileLines on _SelectRideState {
     );
   }
 
-  Widget _paymentButton() {
+  /// Payment screens D-7 (owner pictures 6a / 6b / 6e / 6f): the pay row is
+  /// [_payRowD7]. The rows before it stay in this file, not mounted (Rule
+  /// 21): [_paymentButtonBeforeD7] and [_payInCarRowC], behind
+  /// [SelectRidePayRow.d7].
+  Widget _paymentButton() =>
+      SelectRidePayRow.d7 ? _payRowD7() : _paymentButtonBeforeD7();
+
+  /// Payment screens D-7: the logo, the method's name + a DOWN arrow, its
+  /// line ("Tap to change" for a card or Apple Pay) and the Personal /
+  /// Business chip on the right; a tap on the row or the chip only opens the
+  /// full Payment screen ([_showPaymentPicker]). Every text and amount is
+  /// read from what the ride already holds; nothing is worked out here.
+  Widget _payRowD7() {
+    final reload = _payRowReload[this] ??= ValueNotifier<int>(0);
+    return ValueListenableBuilder<int>(
+      valueListenable: reload,
+      builder: (context, _, __) {
+        final l10n = context.l10n;
+        final item = _selection.selectedPaymentItem();
+        final brand = item?.brand ?? 'cash';
+        final methodName = paymentNameFor(brand, item?.name ?? l10n.payCash);
+        // 6f: the Movera credit pays first on the chosen ride. The same
+        // split the ride's own wallet line reads (select_ride_tiles.dart):
+        // switch on, a balance in the trip's currency, a price; never while
+        // the rider owes (J10: the owing line stays as it is).
+        final ride = _selectedRideOrNull;
+        final split = ride == null || !_hasPrice(ride)
+            ? null
+            : _selection.walletSplitFor(
+                _selection.moneyOf(_priceFor(ride)).amountMinor,
+              );
+        final creditFirst =
+            split != null && split.usesWallet && _selection.walletOwed == null;
+        final PayRowLogo logo;
+        final String name;
+        final String subline;
+        if (creditFirst) {
+          logo = const PayRowCredit();
+          name = l10n.payRowMoveraCredit;
+          subline = split.paidByWallet
+              ? l10n.paidByWallet
+              : l10n.payRowCreditFirst(split.walletLabel, methodName);
+        } else if (brand == 'cash') {
+          logo = const PayRowPayInCar();
+          name = methodName;
+          subline = l10n.payInCarCashOrCard;
+        } else if (brand == 'wallet') {
+          logo = const PayRowCredit();
+          name = methodName;
+          subline = paymentDetailFor(brand, item?.detail ?? '');
+        } else {
+          logo = PayRowBrand(
+            _selection.savedCardFor(brand)?.brand ??
+                (brand == 'apple' ? 'apple_pay' : brand),
+          );
+          name = methodName;
+          subline = l10n.payRowTapToChange;
+        }
+        return SelectRidePayRow(
+          logo: logo,
+          name: name,
+          subline: subline,
+          // Both the row and the chip only open the Payment screen; when it
+          // closes the row and the chip read the ride and the profile again.
+          onTap: _bookingInFlight
+              ? null
+              : () async {
+                  await _showPaymentPicker();
+                  reload.value++;
+                },
+          chipReload: reload,
+          // Pictures 6a–6f: the name 16 regular ink, the line 12.5 grey.
+          nameStyle: _v38RowText(16, weight: FontWeight.w400, height: 1.2),
+          sublineStyle: _v38RowText(12.5, color: _v38Grey, height: 1.2),
+          ink: _SelectRideState._ink,
+        );
+      },
+    );
+  }
+
+  Widget _paymentButtonBeforeD7() {
     final item = _selection.selectedPaymentItem();
     final method = item == null
         ? _PaymentOption(brand: 'cash', name: context.l10n.payCash, detail: '')
