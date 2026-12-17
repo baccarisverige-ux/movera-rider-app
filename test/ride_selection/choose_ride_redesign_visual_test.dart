@@ -634,91 +634,58 @@ void main() {
 
   group('pay row, buttons, title (points 5, 6, 7)', () {
     // Owner 2026-12-10 approved the switch (was
-    // pay_row_shows_only_personal_and_pay_in_car_test).
-    testWidgets('pay_row_personal_business_switch_and_pay_in_car_test', (
-      tester,
-    ) async {
-      await pumpV38(tester);
-      final row = find.byKey(const ValueKey('select-ride-payment'));
-      expect(
-        find.descendant(
-          of: row,
-          matching: find.byKey(const ValueKey('ride-profile-personal')),
-        ),
-        findsOneWidget,
-      );
-      // Rule D: the Business slot is not drawn at launch.
-      // Owner 2026-12-10 approved the switch: Personal | Business both shown
-      // (was: Business hidden), one value shared with Wallet & Payments.
-      final business = find.descendant(
-        of: row,
-        matching: find.byKey(const ValueKey('ride-profile-business')),
-      );
-      expect(business, findsOneWidget);
-      AnimatedContainer card() => tester.widget<AnimatedContainer>(
-        find.byKey(const ValueKey('select-ride-pay-card')),
-      );
-      Color tint() => (card().decoration! as BoxDecoration).color!;
-      // Owner (pay-row-options.png, option A): Personal is the row on white
-      // with a thin line over its top (no layout; was a #F6F6F7 card);
-      // Business keeps the light blue card, radius 13, no line.
-      void personal() {
-        expect(tint(), Colors.white);
-        final line = card().foregroundDecoration! as BoxDecoration;
-        expect((line.border! as Border).top.width, 1);
+    // pay_row_shows_only_personal_and_pay_in_car_test). Payment screens D-7
+    // (owner pictures 6a / 6b, Fable P2 ruling; was
+    // pay_row_personal_business_switch_and_pay_in_car_test): the row SHOWS
+    // the rider's one shared profile (RideProfileChoice, the value Wallet &
+    // Payments uses) in the chip on the right; it never switches it. The
+    // row is white for both profiles (no light blue card).
+    testWidgets('pay_row_profile_chip_and_pay_in_car_test', (tester) async {
+      for (final business in [false, true]) {
+        await RideProfileChoice.save(business);
+        await pumpV38(tester);
+        final row = find.byKey(const ValueKey('select-ride-payment'));
+        expect(find.byKey(const ValueKey('ride-profile-switch')), findsNothing);
         expect(
-          tester
-              .getSize(find.byKey(const ValueKey('select-ride-pay-card')))
-              .height,
-          63,
-          reason: 'the line takes no room',
+          find.byKey(const ValueKey('select-ride-pay-card')),
+          findsNothing,
         );
-      }
-
-      personal();
-      expect(
-        _text(tester, find.byKey(const ValueKey('select-ride-pay-profile'))),
-        'Personal',
-      );
-      // Business: the light blue card and the word Business.
-      await tester.tap(business);
-      await v38Frames(tester, 5);
-      expect(tint(), const Color(0xFFEEF2FC));
-      expect(
-        (card().decoration! as BoxDecoration).borderRadius,
-        BorderRadius.circular(13),
-      );
-      expect(card().foregroundDecoration, isNull);
-      expect(
-        _text(tester, find.byKey(const ValueKey('select-ride-pay-profile'))),
-        'Business',
-      );
-      expect(await RideProfileChoice.load(), isTrue, reason: 'shared value');
-      await tester.tap(
-        find.descendant(
+        final chip = find.descendant(
           of: row,
-          matching: find.byKey(const ValueKey('ride-profile-personal')),
-        ),
-      );
-      await v38Frames(tester, 5);
-      personal();
-      expect(
-        _text(tester, find.byKey(const ValueKey('select-ride-pay-profile'))),
-        'Personal',
-      );
-      expect(
-        _text(tester, find.byKey(const ValueKey('select-ride-pay-name'))),
-        'Pay in car',
-      );
-      expect(
-        _text(tester, find.byKey(const ValueKey('select-ride-pay-subline'))),
-        'With cash, card or digital wallet',
-      );
-      final profile = tester.widget<Text>(
-        find.byKey(const ValueKey('select-ride-pay-profile')),
-      );
-      expect(profile.style!.color, const Color(0xFF1A4FD6));
-      await v38Close(tester);
+          matching: find.byKey(
+            ValueKey(
+              business
+                  ? 'ride-profile-chip-business'
+                  : 'ride-profile-chip-personal',
+            ),
+          ),
+        );
+        expect(chip, findsOneWidget, reason: 'the shared profile');
+        expect(
+          find.descendant(
+            of: chip,
+            matching: find.text(business ? 'Business' : 'Personal'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          _text(tester, find.byKey(const ValueKey('select-ride-pay-name'))),
+          'Pay in car',
+        );
+        expect(
+          _text(tester, find.byKey(const ValueKey('select-ride-pay-subline'))),
+          'Cash or card to the driver',
+        );
+        // A tap on the chip opens the Payment screen; the profile stays.
+        await tester.tap(chip);
+        await v38Frames(tester, 10);
+        expect(
+          await RideProfileChoice.load(),
+          business,
+          reason: 'not switched',
+        );
+        await v38Close(tester);
+      }
     });
 
     testWidgets('select_button_names_selected_ride_test', (tester) async {

@@ -191,18 +191,32 @@ void main() {
     // errorTexts.card_hold_changed): + cardHoldShown, cardHoldChanged
     // (payments area; en 2829 -> 2833 with their @ notes, fr and sv
     // 2071 -> 2073).
+    // Payment screens D-5 (business_receipts area, pictures 9a–9g): + 20
+    // Receipts / work e-mail texts; D-6 (picture Bs): + payInCarCashOrCard;
+    // D-2 (payment_screen area): + 8 Payment screen texts (en 2833 -> 2891
+    // with their @ notes, fr and sv 2073 -> 2102).
+    // D-3 (payment_screen area): + 29 Add card / Add Payment Method texts
+    // (en 2891 -> 2949 with their @ notes, fr and sv 2102 -> 2131).
+    // P3 (contract 0.18.228 debtWallet.texts / errorTexts): + 10 cardDebt*
+    // texts (new card_debt area; en 2833 -> 2853 with their @ notes, fr and
+    // sv 2073 -> 2083); + cardDebtPayNowNoCard (texts.payNowNoCard; en 2853
+    // -> 2855, fr and sv 2083 -> 2084).
+    // P2c base merge (#816 + #810): both sides' texts (en 2949 + 22 -> 2971,
+    // fr and sv 2131 + 11 -> 2142).
+    // Payment screens D-7 (ride area): + 3 pay row texts (en 2971 -> 2977
+    // with their @ notes, fr and sv 2142 -> 2145).
     const before = {
       'en': (
-        'a3b03e399acd326e52f82b7aaedb3ac1c4f20f0bc12a5745d4ff9267bb7c03a1',
-        2833,
+        '82b941d0a1b0db699c1a662a7d043dd6d7efb0e7f58283b6d4303e165a30c9b8',
+        2977,
       ),
       'fr': (
-        'ae901072ee6bb83bd9d8fa6eead6018437291a7bf1659ba5a49bb6c659f4ea4e',
-        2073,
+        '463e2c640c90c85006d3af415d74b4a3c4180359aa699f2e5a2f18b7f441923a',
+        2145,
       ),
       'sv': (
-        '72adcfa5bd937839f1a395ff9073aa6a121d6379a103c513d090c5b48f72a04f',
-        2073,
+        '1ca2ce2a4080f6ad408dba2aa43662da03b7ec95246993bd728cba2dec229356',
+        2145,
       ),
     };
     for (final lang in _langs) {

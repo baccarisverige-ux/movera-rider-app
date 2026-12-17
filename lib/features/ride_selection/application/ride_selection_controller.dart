@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 import 'package:movera_rider/features/profile/domain/rider_outstanding.dart';
 import 'package:movera_rider/core/config/live_data_only.dart';
 import 'package:movera_rider/features/scheduled_rides/application/stockholm_schedule.dart';
@@ -84,6 +85,13 @@ class RideSelectionController {
   /// under the price as information only: it is not in the price and is
   /// paid once, at payment. Null when the quote has none.
   Money? quoteDebtFor(String id) => authoritativeQuotes[id]?.walletDebt;
+
+  /// P3 (v0.18.228 `Quote.cardDebt`, owner W4b): the unpaid card rides [id]'s
+  /// quote takes, only when the chosen method is card / Apple Pay / Google Pay.
+  Money? quoteCardDebtFor(String id) => cardDebtForMethod(
+    selectedPaymentItem()?.brand,
+    authoritativeQuotes[id]?.cardDebt,
+  );
 
   /// J10 (v0.18.84 `debtModel.walletSwitch`, owner Q-M1 "when wallet is
   /// negative so can't switch it off"): the rider owes in this trip's
@@ -232,7 +240,38 @@ class RideSelectionController {
   bool _disposed = false;
   bool usedFallback = false;
   String selectedRideId = CategoryIds.economy;
-  int selectedPayment = 1;
+
+  /// The chosen payment row by its stable id (its brand: cash, apple,
+  /// wallet, `card:<id>`), never by its position: the rows are built live
+  /// (saved cards can be added, removed or expire elsewhere while Choose
+  /// your ride is open), so a position could point at another card or at
+  /// cash (orchestrator order via Fable, rider #810).
+  String? _selectedBrand;
+
+  /// The chosen row's position in [payments], derived from its id. When the
+  /// chosen row is not offered any more: the default rule once (the method
+  /// asked for first, else cash, else the first row), remembered.
+  int get selectedPayment {
+    final list = payments();
+    if (list.isEmpty) return 0;
+    final brand = _selectedBrand;
+    final i = brand == null
+        ? -1
+        : list.indexWhere((item) => item.brand == brand);
+    if (i >= 0) return i;
+    _reselect(null);
+    final j = list.indexWhere((item) => item.brand == _selectedBrand);
+    return j >= 0 ? j : 0;
+  }
+
+  /// Stores the id of the row at [index] (clamped); no rows: none.
+  set selectedPayment(int index) {
+    final list = payments();
+    _selectedBrand = list.isEmpty
+        ? null
+        : list[index.clamp(0, list.length - 1).toInt()].brand;
+  }
+
   DateTime? scheduledFor;
   BookingMode bookingMode;
   bool lockBookingMode;
@@ -1016,23 +1055,17 @@ class RideSelectionController {
             (catalogPrice == null || catalogPrice > 0));
   }
 
+  /// The chosen row, resolved by its id ([selectedPayment]).
   RidePaymentItem? selectedPaymentItem() {
     final list = payments();
-    if (list.isEmpty) {
-      selectedPayment = 0;
-      return null;
-    }
-    selectedPayment = selectedPayment.clamp(0, list.length - 1).toInt();
+    if (list.isEmpty) return null;
     return list[selectedPayment];
   }
 
   void selectPayment(int index) {
     final list = payments();
-    if (list.isEmpty) {
-      selectedPayment = 0;
-      return;
-    }
-    selectedPayment = index.clamp(0, list.length - 1).toInt();
+    if (list.isEmpty) return;
+    selectedPayment = index;
     _wanted = null;
     _persistSelectedBrand();
   }

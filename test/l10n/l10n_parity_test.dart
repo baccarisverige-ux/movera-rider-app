@@ -52,6 +52,8 @@ void main() {
       'dpChat',
       // Owner 2026-11-23 (games): "Puzzle" is the same word in French.
       'gamePuzzleTitle',
+      // Payment screens D-3: brand names and the Terms line's full stop.
+      'cardBrandsShort', 'poweredByStripe', 'addPmTermsEnd',
     },
     'sv': {
       // AIRPORT-TERMINAL v0.18.224: "Terminal" is the same word.
@@ -80,6 +82,8 @@ void main() {
       'appVersionLine', 'appVersionOnly',
       // BQ-V39: "IBAN" is the same word in Swedish.
       'refundIban',
+      // Payment screens D-3: brand names and the Terms line's full stop.
+      'cardBrandsShort', 'poweredByStripe', 'addPmTermsEnd',
     },
   };
 

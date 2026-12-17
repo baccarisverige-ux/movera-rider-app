@@ -12,11 +12,17 @@ import 'package:http/http.dart' as http;
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/in_process_mock_client.dart';
-import 'package:movera_rider/core/feature_flags/feature_flags.dart';
+import 'package:movera_rider/core/api/api_error.dart';
+import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
+import 'package:movera_rider/features/payments/application/profile_payment_default_controller.dart';
+import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
+import 'package:movera_rider/features/payments/data/profile_payment_defaults_repository.dart';
+import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
+import 'package:movera_rider/features/payments/domain/payment_default.dart';
+import 'package:movera_rider/features/payments/presentation/payment_screen/wallet_payments_tab.dart';
+import 'package:movera_rider/features/wallet/application/ride_profile_choice.dart';
 import 'package:movera_rider/features/payments/data/api_payment_method_repository.dart';
 import 'package:movera_rider/features/payments/data/default_payment_store.dart';
-import 'package:movera_rider/features/wallet/application/wallet_controller.dart';
-import 'package:movera_rider/features/wallet/presentation/wallet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A slow network: the GET answer is computed at once and delivered when
@@ -112,20 +118,56 @@ void main() {
     expect(await offline, 'apple');
   });
 
-  Finder tile(String id) => find.byKey(ValueKey('wallet-method-$id'));
-  Finder defaultOn(String id) =>
-      find.descendant(of: tile(id), matching: find.text('Default for rides'));
+  // Payment screens D-2 (pictures 1a / 1l): a method is a row of the Payment
+  // methods body; the default is the row with the check mark.
+  Finder tile(String id) => find.byKey(ValueKey('payment-row-$id'));
+  Finder defaultOn(String id) => find.descendant(
+    of: tile(id),
+    matching: find.byKey(const ValueKey('payment-row-selected')),
+  );
+
+  /// The real Payments tab with the default per profile on an OLDER server
+  /// (404: today's single default = [store]) or a per-profile server.
+  Widget paymentsTab(
+    DefaultPaymentStore store, {
+    ProfilePaymentDefaultsRepository? server,
+    bool business = true,
+  }) {
+    Future<MethodOffer> offer(String method) async =>
+        const {
+          'cash': MethodOffer.available,
+          'apple_pay': MethodOffer.available,
+        }[method] ??
+        MethodOffer.off;
+    return MaterialApp(
+      home: Scaffold(
+        body: WalletPaymentsTab(
+          receipts: const SizedBox(),
+          controller: PaymentScreenController(
+            defaults: ProfilePaymentDefaultController(
+              repository: server ?? _OlderServer(),
+              legacy: store,
+              offer: offer,
+              cards: () async => const [],
+            ),
+            cards: SavedCardsController(store: MemorySavedCardsStore()),
+            offer: offer,
+            shownBalance: () async => null,
+            loadBusiness: RideProfileChoice.load,
+            saveBusiness: RideProfileChoice.save,
+            businessAllowed: business,
+          ),
+        ),
+      ),
+    );
+  }
 
   testWidgets('a method tapped before the default loads stays marked', (
     tester,
   ) async {
     // G8: no Google Pay; Apple Pay (iPhone) is the other method here.
     final store = _SlowDefaultStore('cash');
-    await tester.pumpWidget(
-      MaterialApp(
-        home: WalletScreen(wallet: WalletController(defaultPayment: store)),
-      ),
-    );
+    await tester.pumpWidget(paymentsTab(store));
     await tester.pumpAndSettle();
     expect(defaultOn('cash'), findsOneWidget, reason: 'nothing loaded yet');
 
@@ -146,16 +188,9 @@ void main() {
     tester,
   ) async {
     final store = _SlowDefaultStore('apple');
-    await tester.pumpWidget(
-      MaterialApp(
-        home: WalletScreen(
-          wallet: WalletController(defaultPayment: store),
-          flags: const FeatureFlags(enableBusinessProfile: true),
-        ),
-      ),
-    );
+    await tester.pumpWidget(paymentsTab(store));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Business'));
+    await tester.tap(find.byKey(const ValueKey('paying-as-switch')));
     await tester.pumpAndSettle();
     expect(store.saves, isEmpty, reason: 'only the business flag is saved');
     expect(store.serverValue, 'apple');
@@ -166,4 +201,83 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('movera_payment_business'), isTrue);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets(
+    'per-profile server (200), slow read: a tap wins; exactly one PUT, no legacy save',
+    (tester) async {
+      final legacy = _SlowDefaultStore('cash');
+      final server = _SlowProfileServer(
+        const ProfilePaymentDefaults(personal: PaymentDefault(method: 'cash')),
+      );
+      await tester.pumpWidget(paymentsTab(legacy, server: server));
+      await tester.pumpAndSettle();
+      expect(defaultOn('cash'), findsOneWidget, reason: 'nothing loaded yet');
+
+      await tester.tap(tile('apple'));
+      await tester.pumpAndSettle();
+      expect(server.puts, ['personal apple_pay']);
+      expect(defaultOn('apple'), findsOneWidget);
+
+      // The server's old answer lands after the tap.
+      server.release();
+      legacy.release();
+      await tester.pumpAndSettle();
+      expect(defaultOn('apple'), findsOneWidget);
+      expect(defaultOn('cash'), findsNothing);
+      expect(server.puts, ['personal apple_pay']);
+      expect(legacy.saves, isEmpty);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+}
+
+/// An older server: no /rider/payment-defaults route (404).
+class _OlderServer implements ProfilePaymentDefaultsRepository {
+  @override
+  Future<ProfilePaymentDefaults?> load() async => null;
+
+  @override
+  Future<ProfilePaymentDefaults> save(
+    RideProfileKind profile,
+    PaymentDefault value,
+  ) => Future.error(
+    const ApiError(code: 'not_found', message: 'No route', statusCode: 404),
+  );
+}
+
+/// A per-profile server whose reads answer when released; writes are PUTs.
+class _SlowProfileServer implements ProfilePaymentDefaultsRepository {
+  _SlowProfileServer(this.value);
+
+  ProfilePaymentDefaults value;
+  final List<String> puts = [];
+  final List<Completer<void>> _held = [];
+
+  @override
+  Future<ProfilePaymentDefaults?> load() async {
+    final answer = value;
+    final gate = Completer<void>();
+    _held.add(gate);
+    await gate.future;
+    return answer;
+  }
+
+  @override
+  Future<ProfilePaymentDefaults> save(
+    RideProfileKind profile,
+    PaymentDefault v,
+  ) async {
+    puts.add('${profile.name} ${v.method}');
+    return value = ProfilePaymentDefaults(
+      personal: v,
+      business: value.business,
+    );
+  }
+
+  void release() {
+    for (final gate in _held) {
+      if (!gate.isCompleted) gate.complete();
+    }
+    _held.clear();
+  }
 }

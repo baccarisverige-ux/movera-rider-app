@@ -11,7 +11,6 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
-import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/core/config/zone_clock.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
@@ -44,6 +43,8 @@ import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/features/payments/domain/card_hold.dart';
 import 'package:movera_rider/features/payments/presentation/card_hold_notice.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
+import 'package:movera_rider/features/payments/presentation/pay_in_car_icon.dart';
+import 'package:movera_rider/features/payments/presentation/ride_profile_chip.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 export 'package:movera_rider/features/pickup/presentation/set_pickup_hold.dart';
@@ -1248,10 +1249,12 @@ class _SetPickupPageState extends State<SetPickupPage>
               key: const ValueKey('set-pickup-sheet'),
               width: double.infinity,
               constraints: BoxConstraints(maxHeight: media.size.height * 0.72),
+              // D-6 (picture Bs): in Option A the hairlines run to the
+              // sheet's right edge, so the right inset is on each row.
               padding: EdgeInsets.fromLTRB(
                 20,
                 10,
-                20,
+                SetPickupPage.optionA ? 0 : 20,
                 16 + media.padding.bottom,
               ),
               decoration: const BoxDecoration(
@@ -1279,22 +1282,24 @@ class _SetPickupPageState extends State<SetPickupPage>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Center(
-                            child: GestureDetector(
-                              key: const ValueKey('set-pickup-handle'),
-                              onTap: () => _settleSheet(_sheet.value < 0.5),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 6,
-                                  horizontal: 24,
-                                ),
-                                color: Colors.transparent,
+                          _handleInsetA(
+                            Center(
+                              child: GestureDetector(
+                                key: const ValueKey('set-pickup-handle'),
+                                onTap: () => _settleSheet(_sheet.value < 0.5),
                                 child: Container(
-                                  width: 40,
-                                  height: 4,
-                                  decoration: BoxDecoration(
-                                    color: _line,
-                                    borderRadius: BorderRadius.circular(8),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 6,
+                                    horizontal: 24,
+                                  ),
+                                  color: Colors.transparent,
+                                  child: Container(
+                                    width: 40,
+                                    height: 4,
+                                    decoration: BoxDecoration(
+                                      color: _line,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -1332,11 +1337,20 @@ class _SetPickupPageState extends State<SetPickupPage>
                     ),
                   ),
                   const SizedBox(height: 14),
-                  if (SetPickupPage.optionA) ...[
-                    _priceNoticeA(),
-                    ..._cardHoldLine(),
-                    _confirmButtonA(),
-                  ] else ...[
+                  if (SetPickupPage.optionA)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _priceNoticeA(),
+                          ..._cardHoldLine(),
+                          _confirmButtonA(),
+                        ],
+                      ),
+                    )
+                  else ...[
                     ..._cardHoldLine(),
                     _confirmButton(),
                   ],

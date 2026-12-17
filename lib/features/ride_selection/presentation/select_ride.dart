@@ -14,7 +14,7 @@ import 'package:movera_rider/core/config/rider_zones_controller.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_price_roll.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
-import 'package:movera_rider/features/payments/presentation/pay_with_page.dart';
+import 'package:movera_rider/features/payments/presentation/payment_screen/payment_screen_page.dart';
 import 'package:movera_rider/features/wallet/application/ride_profile_choice.dart';
 import 'package:movera_rider/features/wallet/domain/rider_debt.dart';
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
@@ -68,6 +68,7 @@ import 'package:movera_rider/features/ride_selection/presentation/ride_picture.d
 // CHOOSE-RIDE-REDESIGN R-4: the new top bar, address and pay row widgets.
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_profile_switch.dart';
+import 'package:movera_rider/features/ride_selection/presentation/select_ride_pay_row.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_badge.dart';
 import 'package:movera_rider/shared/styles/contrast.dart';
 import 'package:movera_rider/features/ride_selection/presentation/top_bar_address.dart';
@@ -103,6 +104,7 @@ import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/features/saved_places/presentation/place_save_sheet.dart';
 import 'package:movera_rider/shared/widgets/approximate_route_badge.dart';
 import 'package:movera_rider/core/contracts/server_clock.dart';
+import 'package:movera_rider/features/ride_selection/presentation/card_debt_quote_line.dart';
 
 export 'package:movera_rider/features/ride_selection/domain/booking_mode.dart';
 

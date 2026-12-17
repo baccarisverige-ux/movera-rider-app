@@ -49,7 +49,111 @@ WalletMethodState walletMethodState(
   };
 }
 
+/// Payment screens D-2 (owner pictures 1a/1b/1i/2i/1l/2l): the Payments tab
+/// shows the ONE Payment methods body (WalletPaymentsTab). The body it showed
+/// before is kept, not mounted, in old_payments_tab.dart (Rule 21).
 class _WalletScreenState extends State<WalletScreen> {
+  static const Color _ink = Color(0xFF171C1F);
+  static const Color _surface = Color(0xFFF4F5F4);
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Column(
+          children: [
+            if (!widget.embedded) _header(context),
+            Expanded(
+              child: WalletPaymentsTab(
+                refunds: widget.refunds,
+                wallet: widget.wallet,
+                refreshToken: widget.refreshToken,
+                flags: widget.flags,
+                // D-3: Add Payment Method (shown only where card is on).
+                onAddPaymentMethod: () => openAppAddPaymentMethod(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _header(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
+      child: Row(
+        children: [
+          Semantics(
+            button: true,
+            label: context.l10n.back,
+            child: Material(
+              color: _surface,
+              shape: const CircleBorder(),
+              child: InkWell(
+                onTap: () => Navigator.pop(context),
+                customBorder: const CircleBorder(),
+                child: const SizedBox(
+                  width: 42,
+                  height: 42,
+                  child: Icon(Icons.arrow_back_rounded, color: _ink, size: 22),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              context.l10n.navPayment,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: _ink,
+              ),
+            ),
+          ),
+          const SizedBox(width: 42),
+        ],
+      ),
+    );
+  }
+}
+
+// Payment screens D-2 (Fable ruling 2026-12-17, Rule 21): the Payments tab
+// body as it was before the owner's Payment screens, kept unchanged and NOT
+// mounted anywhere (as pay_with_page.dart). Only the class names changed
+// (WalletScreen -> OldPaymentsTab).
+class OldPaymentsTab extends StatefulWidget {
+  const OldPaymentsTab({
+    super.key,
+    this.embedded = false,
+    this.refreshToken = 0,
+    this.flags = FeatureFlags.current,
+    this.wallet,
+    this.refunds,
+  });
+
+  final bool embedded;
+
+  /// BQ-V39: the rider's refunds (a waiting one shows a card on top); the
+  /// app's without.
+  final RiderRefundsRepository? refunds;
+
+  /// The wallet to read and save payment settings with; the app's without.
+  final WalletController? wallet;
+
+  /// A new value re-reads the wallet balance (FLOW-17).
+  final int refreshToken;
+  final FeatureFlags flags;
+
+  @override
+  State<OldPaymentsTab> createState() => _OldPaymentsTabState();
+}
+
+class _OldPaymentsTabState extends State<OldPaymentsTab> {
   static const Color _ink = Color(0xFF171C1F);
   static const Color _muted = Color(0xFF5C656C);
   static const Color _surface = Color(0xFFF4F5F4);
@@ -123,7 +227,7 @@ class _WalletScreenState extends State<WalletScreen> {
   }
 
   @override
-  void didUpdateWidget(covariant WalletScreen oldWidget) {
+  void didUpdateWidget(covariant OldPaymentsTab oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.refreshToken != widget.refreshToken) _reloadBalance();
   }

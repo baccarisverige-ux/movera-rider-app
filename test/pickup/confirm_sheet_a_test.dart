@@ -17,7 +17,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:movera_rider/core/constants/appassets.dart';
+import 'package:movera_rider/features/payments/presentation/pay_in_car_icon.dart';
 import 'package:movera_rider/core/location/app_geocoding.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
@@ -196,7 +196,7 @@ void main() {
     expect(SetPickupPage.optionA, isTrue);
   });
 
-  testWidgets('sheet down: the chosen car, name and blue seats only (no '
+  testWidgets('sheet down: the chosen car, name and grey seats only (no '
       'times, no price), the pickup row, and "Confirm and pay" centred with '
       'no price (owner 2026-12-12)', (tester) async {
     await _pumpSheet(tester, id: 'xl', name: 'XL', seats: 6, total: 312);
@@ -208,12 +208,12 @@ void main() {
       RidePicture.v38AssetFor(picture.rideId, picture.imageKey),
       'assets/images/rides/v38/car_xl.webp',
     );
-    final person = tester.widget<Icon>(
-      find.byKey(const ValueKey('set-pickup-seats-person')),
+    // D-6 (picture Bs, owner 2026-12-16): the seats are grey text.
+    final seats = tester.widget<Text>(
+      find.byKey(const ValueKey('set-pickup-seats')),
     );
-    expect(person.icon, Icons.person_rounded);
-    expect(person.color, const Color(0xFF1A4FD6));
-    expect(find.text('6'), findsOneWidget);
+    expect(seats.data, '6 seats');
+    expect(seats.style!.color, const Color(0xFF6E6E73));
     expect(find.byKey(const ValueKey('set-pickup-price')), findsNothing);
     expect(find.textContaining('312'), findsNothing, reason: 'no price');
     expect(find.textContaining('Driver arrives'), findsNothing);
@@ -245,7 +245,7 @@ void main() {
   });
 
   testWidgets('sheet up: bags No / 1–2 / 3+ (a tap chooses), Pay in car '
-      'with the owner\'s receipt-and-card icon and a chevron', (tester) async {
+      'with the green cash note and "⌄" (D-6, picture Bs)', (tester) async {
     await _pumpSheet(tester, open: true);
     expect(
       _shown(tester, find.byKey(const ValueKey('set-pickup-bags-row'))),
@@ -262,14 +262,19 @@ void main() {
         matching: find.byType(AnimatedContainer),
       ),
     );
-    expect((chosen.decoration! as BoxDecoration).color, Colors.white);
-    final icon = tester.widget<Image>(
+    final pill = chosen.decoration! as BoxDecoration;
+    expect(pill.color, Colors.white);
+    // D-6 (picture Bs): the chosen pill has an ink outline.
+    expect((pill.border! as Border).top.color, const Color(0xFF111111));
+    // D-6 (picture Bs): the green cash note, "⌄", no chevron.
+    final icon = tester.widget<PayInCarIcon>(
       find.byKey(const ValueKey('set-pickup-pay-in-car')),
     );
-    expect((icon.image as AssetImage).assetName, AppAssets.payInCarV38);
-    expect(icon.width, 26);
+    expect(icon.size, 30);
     expect(find.text('Pay in car'), findsOneWidget);
-    expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
+    expect(find.text('Cash or card to the driver'), findsOneWidget);
+    expect(find.byKey(const ValueKey('set-pickup-pay-more')), findsOneWidget);
+    expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
     await _close(tester);
   });
 
