@@ -224,4 +224,34 @@ void main() {
       reason: 'locked on while the rider owes (J10)',
     );
   });
+
+  // P2b writes the public field from outside (Pay in car's index when the
+  // ride's own card was removed): a plain index write keeps that meaning.
+  test(
+    'selectedPayment = index: that row, by id afterwards; no saved default; out of range clamps',
+    () async {
+      final memory = MemoryDefaultPaymentStore('card:${_a.id}');
+      final s = await _selection([_a, _b], paymentStore: memory);
+      final cash = s.payments().indexWhere((item) => item.brand == 'cash');
+      s.selectedPayment = cash;
+      expect(s.selectedPaymentItem()?.brand, 'cash');
+      expect(
+        memory.value,
+        'card:${_a.id}',
+        reason: 'a field write never saves the default',
+      );
+      await _cardsBecome([_c, _a, _b]);
+      expect(
+        s.selectedPaymentItem()?.brand,
+        'cash',
+        reason: 'still that row after the list changed',
+      );
+      s.selectedPayment = 1;
+      expect(s.selectedPaymentItem()?.brand, s.payments()[1].brand);
+      s.selectedPayment = 99;
+      expect(s.selectedPaymentItem()?.brand, s.payments().last.brand);
+      s.selectedPayment = -5;
+      expect(s.selectedPaymentItem()?.brand, s.payments().first.brand);
+    },
+  );
 }
