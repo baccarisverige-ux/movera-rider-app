@@ -203,18 +203,20 @@ void main() {
     // -> 2855, fr and sv 2083 -> 2084).
     // P2c base merge (#816 + #810): both sides' texts (en 2949 + 22 -> 2971,
     // fr and sv 2131 + 11 -> 2142).
+    // Payment screens D-7 (ride area): + 3 pay row texts (en 2971 -> 2977
+    // with their @ notes, fr and sv 2142 -> 2145).
     const before = {
       'en': (
-        '339d680e697ee7fe5f553b54aab58b36a3f5332dce1e0b037205a8ab29265dc5',
-        2971,
+        '82b941d0a1b0db699c1a662a7d043dd6d7efb0e7f58283b6d4303e165a30c9b8',
+        2977,
       ),
       'fr': (
-        '25d97bcb511eaae92e716466b69185e852d884b233979e17a216a8d856cbf1fb',
-        2142,
+        '463e2c640c90c85006d3af415d74b4a3c4180359aa699f2e5a2f18b7f441923a',
+        2145,
       ),
       'sv': (
-        '150a16b07271b8e0a1a200c96f88bf1e0518872dc1d007a0851e424f016dabf0',
-        2142,
+        '1ca2ce2a4080f6ad408dba2aa43662da03b7ec95246993bd728cba2dec229356',
+        2145,
       ),
     };
     for (final lang in _langs) {
