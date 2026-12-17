@@ -66,7 +66,9 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
     widget.controller.load();
   }
 
-  void _close() => Navigator.of(context).pop(widget.controller.selected?.brand);
+  /// The ride sheet answers only a tap or a profile switch; a plain close
+  /// leaves the ride's method as it was (Fable D-2 fault 1).
+  void _close() => Navigator.of(context).pop(widget.controller.rideAnswer);
 
   @override
   Widget build(BuildContext context) {

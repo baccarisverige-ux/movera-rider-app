@@ -114,6 +114,7 @@ extension _SelectRidePickers on _SelectRideState {
           currency: _selection.walletCurrency,
           owed: _selection.walletOwed,
         ),
+        ride: () => rideMethodsOf(_selection),
       ),
       walletFirst: _selection.useWalletFirst,
       onWalletFirstChanged: (value) {

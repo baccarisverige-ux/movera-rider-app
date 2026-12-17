@@ -35,6 +35,23 @@ class PaymentRow {
   bool get selectable => !comingSoon && !expired;
 }
 
+/// The ride's own payment choice (Choose a ride), read-only: the brands it
+/// can select now (its trip zone, flags, usable cards), the greyed "coming
+/// soon" ones and its current brand. The "Payment" sheet opened from the
+/// ride lists exactly these (Fable D-2 faults 1 + 2).
+@immutable
+class RideMethods {
+  const RideMethods({
+    required this.selectable,
+    this.comingSoon = const [],
+    this.current,
+  });
+
+  final List<String> selectable;
+  final List<String> comingSoon;
+  final String? current;
+}
+
 /// Payment screens D-2 (pictures 1a/1b/1i/2i/1l/2l, 3a/3b/3c/4a/Ac/Ad): the
 /// state of the ONE Payment methods body shown by the "Payment" sheet (from
 /// the category pay row) and the Payments tab of Wallet & Payments.
@@ -61,6 +78,7 @@ class PaymentScreenController extends ChangeNotifier {
     required Future<void> Function(bool business) saveBusiness,
     this.businessAllowed = true,
     this.initialMethods,
+    this.ride,
     TargetPlatform Function()? platform,
     DateTime Function()? clock,
   }) : _defaults = defaults,
@@ -84,6 +102,10 @@ class PaymentScreenController extends ChangeNotifier {
   /// `flags.businessProfile`: off → Personal only, no switch, no Receipts.
   final bool businessAllowed;
 
+  /// Set by the sheet opened from a ride: rows = what the ride can select,
+  /// the ride's method shown selected, a plain close answers nothing.
+  final RideMethods Function()? ride;
+
   /// Rule D: the methods listed at once, before the zone's config answers
   /// (a live build: Pay in car only); null = nothing until it answers.
   final List<String>? initialMethods;
@@ -97,6 +119,10 @@ class PaymentScreenController extends ChangeNotifier {
   bool _saveFailed = false;
   int _edits = 0;
 
+  /// A tap or a profile switch happened on this screen.
+  bool _changed = false;
+  bool _switched = false;
+
   bool get business => businessAllowed && _business;
   RideProfileKind get profile =>
       business ? RideProfileKind.business : RideProfileKind.personal;
@@ -106,6 +132,10 @@ class PaymentScreenController extends ChangeNotifier {
 
   /// The profile the last successful tap saved for; null otherwise.
   RideProfileKind? get savedFor => _savedFor;
+
+  /// What the ride sheet answers when it closes: the selected brand after a
+  /// tap or a profile switch, else null (the ride stays as it was).
+  String? get rideAnswer => _changed ? _selected?.brand : null;
 
   /// The last tap's save failed (the selection went back).
   bool get saveFailed => _saveFailed;
@@ -157,7 +187,12 @@ class PaymentScreenController extends ChangeNotifier {
     if (edits != _edits) return;
     _balance = balance;
     notifyListeners();
-    final selected = await _defaults.defaultFor(profile);
+    // The ride sheet shows the ride's own method until a profile switch;
+    // elsewhere (and when the ride has none) the profile's default.
+    final current = ride?.call().current;
+    final selected = ride != null && !_switched && current != null
+        ? PaymentDefault.fromBrand(current)
+        : await _defaults.defaultFor(profile);
     if (edits != _edits) return;
     _selected = selected;
     notifyListeners();
@@ -197,7 +232,72 @@ class PaymentScreenController extends ChangeNotifier {
     ];
   }
 
+  Future<List<PaymentRow>> _rideRows(RideMethods methods) async {
+    await _loadCards();
+    PaymentRow? rowOf(String brand, {required bool comingSoon}) {
+      final value = PaymentDefault.fromBrand(brand);
+      switch (value.method) {
+        case 'apple_pay':
+          return PaymentRow(
+            kind: PaymentRowKind.applePay,
+            value: value,
+            comingSoon: comingSoon,
+          );
+        case 'google_pay':
+          return PaymentRow(
+            kind: PaymentRowKind.googlePay,
+            value: value,
+            comingSoon: comingSoon,
+          );
+        case 'cash':
+          return PaymentRow(
+            kind: PaymentRowKind.cash,
+            value: value,
+            comingSoon: comingSoon,
+          );
+        case 'cards':
+          return const PaymentRow(
+            kind: PaymentRowKind.card,
+            value: PaymentDefault(method: 'card'),
+            comingSoon: true,
+          );
+        case 'card':
+          final card = _cards.byId(value.paymentMethodId ?? '');
+          if (card == null) return null;
+          return PaymentRow(
+            kind: PaymentRowKind.card,
+            value: value,
+            card: card,
+            comingSoon: comingSoon,
+            expired: card.expiredAt(_clock()),
+          );
+      }
+      // The wallet is the Movera balance section; anything else is not a row.
+      return null;
+    }
+
+    final rows = <PaymentRow>[
+      for (final brand in methods.selectable) ?rowOf(brand, comingSoon: false),
+      for (final brand in methods.comingSoon) ?rowOf(brand, comingSoon: true),
+    ];
+    // The pictures' order: Apple / Google Pay, Pay in car, cards.
+    const order = [
+      PaymentRowKind.applePay,
+      PaymentRowKind.googlePay,
+      PaymentRowKind.cash,
+      PaymentRowKind.card,
+    ];
+    rows.sort((a, b) {
+      final k = order.indexOf(a.kind).compareTo(order.indexOf(b.kind));
+      if (k != 0) return k;
+      return (a.comingSoon ? 1 : 0).compareTo(b.comingSoon ? 1 : 0);
+    });
+    return rows;
+  }
+
   Future<List<PaymentRow>> _buildRows() async {
+    final ride = this.ride;
+    if (ride != null) return _rideRows(ride());
     final rows = <PaymentRow>[];
     final ios = _platform() == TargetPlatform.iOS;
     final android = _platform() == TargetPlatform.android;
@@ -266,6 +366,7 @@ class PaymentScreenController extends ChangeNotifier {
   Future<void> select(PaymentRow row) async {
     if (!row.selectable || isSelected(row)) return;
     _edits++;
+    _changed = true;
     final before = _selected;
     final savingFor = profile;
     _selected = row.value;
@@ -292,6 +393,8 @@ class PaymentScreenController extends ChangeNotifier {
   Future<void> switchProfile() async {
     if (!businessAllowed) return;
     _edits++;
+    _changed = true;
+    _switched = true;
     _business = !_business;
     _savedFor = null;
     _saveFailed = false;
