@@ -13,7 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// the saved cards changed while the screen was open (a card added, removed
 /// or expired elsewhere through the shared SavedCardsController), the same
 /// position pointed at ANOTHER row: another card, or cash. The choice is now
-/// kept by the row's stable id (its brand: cash, apple, wallet, card:<id>).
+/// kept by the row's stable id (its brand: cash, apple, wallet, `card:<id>`).
 /// Every case below fails on 03c2b9d8.
 SavedCard _card(String id, {int expYear = 2034}) => SavedCard(
   id: id,
@@ -171,5 +171,57 @@ void main() {
     _choose(s, 'card:${_b.id}');
     await _cardsBecome([_b, _c]);
     expect(s.quoteCardDebtFor('economy'), const Money(18000, 'SEK'));
+  });
+
+  // P2's ask (P2b calls these): names, signatures and meaning unchanged by the fix.
+  // These pass before and after the fix: they pin behaviour, not the private id.
+  test('the public payment members P2b calls keep their meaning', () async {
+    final s = await _selection([_a, _b]);
+    final rows = s.payments();
+    expect(
+      rows.map((r) => r.brand),
+      containsAllInOrder(['apple', 'card:${_a.id}', 'card:${_b.id}', 'cash']),
+    );
+    // selectPayment(index) = the row at that index of payments() at that moment.
+    for (var i = 0; i < rows.length; i++) {
+      s.selectPayment(i);
+      expect(s.selectedPaymentItem()?.brand, rows[i].brand);
+      expect(s.payments()[s.selectedPayment].brand, rows[i].brand);
+    }
+    s.selectPaymentByBrand('card:${_a.id}');
+    expect(s.selectedPaymentItem()?.brand, 'card:${_a.id}');
+    s.selectPaymentByBrand('no-such-brand');
+    expect(
+      s.selectedPaymentItem()?.brand,
+      'card:${_a.id}',
+      reason: 'an unknown brand changes nothing',
+    );
+    await s.loadSavedCards();
+    expect(s.selectedPaymentItem()?.brand, 'card:${_a.id}');
+    expect(s.comingSoonPayments(), isA<List<Object>>());
+    expect(s.paymentStatusOf('cash'), anyOf(isNull, isA<String>()));
+    // The zone's methods: the chosen row kept while offered, else the default (cash), silently.
+    final before = s.zonePaymentMethods;
+    s.setZonePaymentMethods(['cash']);
+    expect(s.zonePaymentMethods, ['cash']);
+    expect(s.selectedPaymentItem()?.brand, 'cash');
+    s.setZonePaymentMethods(before);
+    // Wallet members.
+    s.walletCurrency = 'SEK';
+    s.setWalletBalance(50);
+    expect(s.walletBalance, 50);
+    expect(s.walletCurrency, 'SEK');
+    expect(s.walletOwed, isNull);
+    s.useWalletFirst = true;
+    expect(s.useWalletFirst, isTrue);
+    s.useWalletFirst = false;
+    expect(s.useWalletFirst, isFalse);
+    s.setWalletBalance(-20);
+    expect(s.walletOwed, const Money(2000, 'SEK'));
+    expect(
+      s.useWalletFirst,
+      isTrue,
+      reason: 'locked on while the rider owes (J10)',
+    );
   });
 }
