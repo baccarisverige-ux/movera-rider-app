@@ -8,11 +8,11 @@ import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/features/payments/application/profile_payment_default_controller.dart';
+import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
 import 'package:movera_rider/features/payments/data/api_saved_cards_store.dart';
 import 'package:movera_rider/features/payments/data/default_payment_store.dart';
 import 'package:movera_rider/features/payments/data/profile_payment_defaults_repository.dart';
 import 'package:movera_rider/features/payments/domain/payment_default.dart';
-import 'package:movera_rider/features/payments/domain/saved_card.dart';
 
 /// Payment screens D-1 (P2b foundations, Fable P2 ruling 2026-12-16): the
 /// default payment method PER PROFILE (personal | business) from
@@ -85,10 +85,17 @@ ProfilePaymentDefaultController _controller(
   List<SavedCard>? cards = const [_visa, _oldCard],
   TargetPlatform platform = TargetPlatform.iOS,
   MemoryDefaultPaymentStore? legacyStore,
+  bool configUnreadable = false,
 }) => ProfilePaymentDefaultController(
   repository: server,
   legacy: legacyStore ?? MemoryDefaultPaymentStore(legacy),
-  offer: (method) async => offer[method],
+  offer: (method) async => configUnreadable
+      ? MethodOffer.unknown
+      : switch (offer[method]) {
+          'available' => MethodOffer.available,
+          'coming_soon' => MethodOffer.comingSoon,
+          _ => MethodOffer.off,
+        },
   cards: () async => cards,
   platform: () => platform,
   clock: () => _now,
@@ -233,6 +240,61 @@ void main() {
           await _controller(server).defaultFor(RideProfileKind.business),
           const PaymentDefault(method: 'apple_pay'),
         );
+        // Fable D-1 fix 3: for THIS phone only; never written back, so the
+        // other phone keeps its Apple Pay / Google Pay default.
+        expect(server.puts, isEmpty);
+        expect(
+          server.defaults!.personal,
+          const PaymentDefault(method: 'apple_pay'),
+        );
+        expect(
+          server.defaults!.business,
+          const PaymentDefault(method: 'google_pay'),
+        );
+      },
+    );
+
+    test(
+      'Fable D-1 fix 2: config not readable + a card default → the fallback for now, NO PUT',
+      () async {
+        final server = _Server(
+          ProfilePaymentDefaults(personal: _card('pm_visa')),
+        );
+        final c = _controller(server, configUnreadable: true);
+        expect(await c.defaultFor(RideProfileKind.personal), _cash);
+        expect(server.puts, isEmpty);
+        expect(server.defaults!.personal, _card('pm_visa'));
+      },
+    );
+
+    test(
+      'Fable D-1 fix 2: config loaded WITHOUT the method (off) → fallback AND PUT',
+      () async {
+        final server = _Server(
+          ProfilePaymentDefaults(personal: _card('pm_visa')),
+        );
+        final c = _controller(
+          server,
+          offer: const {'cash': 'available', 'apple_pay': 'available'},
+        );
+        expect(
+          await c.defaultFor(RideProfileKind.personal),
+          const PaymentDefault(method: 'apple_pay'),
+        );
+        expect(server.puts, ['personal apple_pay null']);
+      },
+    );
+
+    test(
+      'no profile default yet and today\'s single default is unusable: fallback, nothing written',
+      () async {
+        final server = _Server(const ProfilePaymentDefaults());
+        final c = _controller(server, legacy: 'card:pm_gone');
+        expect(
+          await c.defaultFor(RideProfileKind.business),
+          const PaymentDefault(method: 'apple_pay'),
+        );
+        expect(server.puts, isEmpty);
       },
     );
 
@@ -417,6 +479,181 @@ void main() {
           store.write([...cards, _oldCard.copyWithId('pm_new')]),
           throwsUnsupportedError,
         );
+      },
+    );
+  });
+
+  group('saved cards: a delete can never widen (Fable D-1 fix 1)', () {
+    late List<http.Request> seen;
+    late http.Response Function(http.Request) answer;
+    ApiClient api() => ApiClient(
+      env: const AppEnv(
+        flavor: AppFlavor.staging,
+        apiBaseUrl: 'https://x.invalid',
+      ),
+      client: MockClient((request) async {
+        seen.add(request);
+        return answer(request);
+      }),
+    );
+    final twoCards = jsonEncode({
+      'cards': [
+        {
+          'paymentMethodId': 'pm_a',
+          'brand': 'visa',
+          'last4': '1111',
+          'expMonth': 12,
+          'expYear': 2030,
+        },
+        {
+          'paymentMethodId': 'pm_b',
+          'brand': 'visa',
+          'last4': '2222',
+          'expMonth': 12,
+          'expYear': 2030,
+        },
+      ],
+    });
+    var readFails = false;
+    var deleteFails = false;
+    setUp(() {
+      seen = [];
+      readFails = false;
+      deleteFails = false;
+      answer = (r) {
+        if (r.method == 'GET') {
+          if (readFails) throw const SocketLikeError();
+          return http.Response(
+            twoCards,
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (deleteFails) {
+          return http.Response(
+            jsonEncode({
+              'code': 'conflict',
+              'message': 'held',
+              'reason': 'card_in_use',
+            }),
+            409,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        return http.Response('', 204);
+      };
+    });
+    List<http.Request> deletes() =>
+        seen.where((r) => r.method == 'DELETE').toList();
+
+    test(
+      'no successful read yet: a write is refused, nothing deleted',
+      () async {
+        final store = ApiSavedCardsStore(
+          api: api(),
+          cardOffered: () async => true,
+        );
+        await expectLater(
+          store.write(const []),
+          throwsA(isA<SavedCardsWriteRefused>()),
+        );
+        expect(deletes(), isEmpty);
+      },
+    );
+
+    test(
+      'read ok → read fails → remove(A): nothing deleted, the failure is reported',
+      () async {
+        final store = ApiSavedCardsStore(
+          api: api(),
+          cardOffered: () async => true,
+        );
+        final controller = SavedCardsController(store: store);
+        await controller.load();
+        expect(controller.list().map((c) => c.id), ['pm_a', 'pm_b']);
+        readFails = true;
+        await controller.load();
+        expect(controller.list(), isEmpty);
+        // The store still knows A and B, but its last read failed.
+        await expectLater(
+          store.write(const []),
+          throwsA(isA<SavedCardsWriteRefused>()),
+        );
+        await controller.remove('pm_a');
+        expect(deletes(), isEmpty);
+      },
+    );
+
+    test('read ok → remove(A) deletes exactly A', () async {
+      final store = ApiSavedCardsStore(
+        api: api(),
+        cardOffered: () async => true,
+      );
+      final controller = SavedCardsController(store: store);
+      await controller.load();
+      await controller.remove('pm_a');
+      expect(deletes().map((r) => r.url.path), ['/api/v1/rider/cards/pm_a']);
+      expect(controller.list().map((c) => c.id), ['pm_b']);
+    });
+
+    test(
+      'DELETE fails: the store keeps the card and the error is surfaced',
+      () async {
+        final store = ApiSavedCardsStore(
+          api: api(),
+          cardOffered: () async => true,
+        );
+        final cards = await store.read();
+        deleteFails = true;
+        await expectLater(
+          store.write(cards.where((c) => c.id != 'pm_a').toList()),
+          throwsA(isA<ApiError>()),
+        );
+        // Still known: a retry deletes A again, never B.
+        deleteFails = false;
+        await store.write(cards.where((c) => c.id != 'pm_a').toList());
+        expect(deletes().map((r) => r.url.path), [
+          '/api/v1/rider/cards/pm_a',
+          '/api/v1/rider/cards/pm_a',
+        ]);
+      },
+    );
+
+    test(
+      'a write that would drop two cards is refused (one delete per call)',
+      () async {
+        final store = ApiSavedCardsStore(
+          api: api(),
+          cardOffered: () async => true,
+        );
+        await store.read();
+        await expectLater(
+          store.write(const []),
+          throwsA(isA<SavedCardsWriteRefused>()),
+        );
+        expect(deletes(), isEmpty);
+      },
+    );
+
+    test(
+      'a card the server lists without month / year is kept, not expired',
+      () async {
+        answer = (_) => http.Response(
+          jsonEncode({
+            'cards': [
+              {'paymentMethodId': 'pm_n', 'brand': 'visa', 'last4': '3333'},
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+        final store = ApiSavedCardsStore(
+          api: api(),
+          cardOffered: () async => true,
+        );
+        final card = (await store.read()).single;
+        expect(card.id, 'pm_n');
+        expect(card.expiredAt(_now), isFalse);
       },
     );
   });

@@ -5,22 +5,30 @@ import 'package:movera_rider/features/payments/data/profile_payment_defaults_rep
 import 'package:movera_rider/features/payments/domain/payment_default.dart';
 import 'package:movera_rider/features/payments/domain/saved_card.dart';
 
+/// The zone's offer of a method as far as the app knows it (Fable D-1
+/// fix 2): `off` = the config was loaded and does not list the method;
+/// `unknown` = the config could not be read.
+enum MethodOffer { available, comingSoon, off, unknown }
+
 /// Payment screens D-1 (P2b foundations, `contract.json#riderPaymentDefaults`):
 /// the default payment method of a ride profile.
 /// - From the server (`GET /rider/payment-defaults`); an older server (404),
 ///   a server that cannot be reached, or a profile with no default yet:
 ///   today's single default ([legacy]), never an error.
-/// - A default that can no longer be used (its card removed or expired, its
-///   method not offered here now, Apple Pay on Android / Google Pay on iOS)
-///   falls back to Apple Pay (iOS) / Google Pay (Android) when the zone
-///   offers it, else Pay in car; the fallback is written back with PUT
-///   (a failed write is no error). When the saved cards could not be read a
-///   card default falls back for now but is not overwritten.
+/// - A default that cannot be used on this phone now falls back to Apple Pay
+///   (iOS) / Google Pay (Android) when the zone offers it, else Pay in car.
+/// - The fallback is written back with PUT (a failed write is no error) ONLY
+///   when the cause is certain and true on every phone: the method is off or
+///   coming soon in a config that was really loaded, or the card is removed
+///   or expired in a card list that was really read. Never on an unknown
+///   offer (config not readable), never for unreadable cards, never for
+///   Apple Pay on Android / Google Pay on iOS (the other phone keeps it),
+///   never for today's single default.
 class ProfilePaymentDefaultController {
   ProfilePaymentDefaultController({
     required ProfilePaymentDefaultsRepository repository,
     required DefaultPaymentStore legacy,
-    required Future<String?> Function(String method) offer,
+    required Future<MethodOffer> Function(String method) offer,
     required Future<List<SavedCard>?> Function() cards,
     TargetPlatform Function()? platform,
     DateTime Function()? clock,
@@ -33,9 +41,7 @@ class ProfilePaymentDefaultController {
 
   final ProfilePaymentDefaultsRepository _repository;
   final DefaultPaymentStore _legacy;
-
-  /// The zone's state of a method: `available`, `coming_soon` or null.
-  final Future<String?> Function(String method) _offer;
+  final Future<MethodOffer> Function(String method) _offer;
 
   /// The rider's saved cards; null when they could not be read.
   final Future<List<SavedCard>?> Function() _cards;
@@ -56,13 +62,15 @@ class ProfilePaymentDefaultController {
       );
     }
     final stored = server?.of(profile);
-    if (!reached || server == null || stored == null) {
-      final today = PaymentDefault.fromBrand(await _legacy.read());
+    if (!reached || server == null) {
       // An older or unreachable server: today's single default as it is.
-      if (!reached || server == null) return today;
-      return _checked(profile, today, writeBack: false);
+      return PaymentDefault.fromBrand(await _legacy.read());
     }
-    return _checked(profile, stored, writeBack: true);
+    if (stored == null) {
+      final today = PaymentDefault.fromBrand(await _legacy.read());
+      return _checked(profile, today, mayWriteBack: false);
+    }
+    return _checked(profile, stored, mayWriteBack: true);
   }
 
   /// Sets [profile]'s default; an older server keeps today's single default.
@@ -88,47 +96,61 @@ class ProfilePaymentDefaultController {
     }
   }
 
+  bool get _ios => _platform() == TargetPlatform.iOS;
+  bool get _android => _platform() == TargetPlatform.android;
+
   Future<PaymentDefault> _checked(
     RideProfileKind profile,
     PaymentDefault value, {
-    required bool writeBack,
+    required bool mayWriteBack,
   }) async {
-    final cards = value.method == 'card' ? await _cards() : const <SavedCard>[];
-    if (await _usable(value, cards)) return value;
+    final verdict = await _verdict(value);
+    if (verdict == _Verdict.usable) return value;
     final fallback = await _fallback();
-    // Cards that could not be read never overwrite a card default.
-    if (value.method == 'card' && cards == null) return fallback;
-    try {
-      await _repository.save(profile, fallback);
-    } catch (error) {
-      AppLog.warning(
-        'payments.profile_default_write_back_failed',
-        extra: {'error': '$error'},
-      );
+    if (mayWriteBack && verdict == _Verdict.goneEverywhere) {
+      try {
+        await _repository.save(profile, fallback);
+      } catch (error) {
+        AppLog.warning(
+          'payments.profile_default_write_back_failed',
+          extra: {'error': '$error'},
+        );
+      }
     }
     return fallback;
   }
 
-  bool get _ios => _platform() == TargetPlatform.iOS;
-
-  Future<bool> _usable(PaymentDefault value, List<SavedCard>? cards) async {
-    if (value.method == 'apple_pay' && !_ios) return false;
-    final android = _platform() == TargetPlatform.android;
-    if (value.method == 'google_pay' && !android) return false;
-    if (await _offer(value.method) != 'available') return false;
-    if (value.method != 'card') return true;
-    if (cards == null) return false;
+  /// usable; goneEverywhere = off / coming soon in a loaded config, or a card
+  /// removed / expired in a list that was read; notHere = only this phone or
+  /// only for now (wrong-platform wallet pay, unknown offer, unreadable cards).
+  Future<_Verdict> _verdict(PaymentDefault value) async {
+    if (value.method == 'apple_pay' && !_ios) return _Verdict.notHere;
+    if (value.method == 'google_pay' && !_android) return _Verdict.notHere;
+    switch (await _offer(value.method)) {
+      case MethodOffer.unknown:
+        return _Verdict.notHere;
+      case MethodOffer.off || MethodOffer.comingSoon:
+        return _Verdict.goneEverywhere;
+      case MethodOffer.available:
+        break;
+    }
+    if (value.method != 'card') return _Verdict.usable;
+    final cards = await _cards();
+    if (cards == null) return _Verdict.notHere;
     final now = _clock();
-    return cards.any((c) => c.id == value.paymentMethodId && !c.expiredAt(now));
+    final ok = cards.any(
+      (c) => c.id == value.paymentMethodId && !c.expiredAt(now),
+    );
+    return ok ? _Verdict.usable : _Verdict.goneEverywhere;
   }
 
   Future<PaymentDefault> _fallback() async {
-    final wallet = _ios
-        ? 'apple_pay'
-        : (_platform() == TargetPlatform.android ? 'google_pay' : null);
-    if (wallet != null && await _offer(wallet) == 'available') {
+    final wallet = _ios ? 'apple_pay' : (_android ? 'google_pay' : null);
+    if (wallet != null && await _offer(wallet) == MethodOffer.available) {
       return PaymentDefault(method: wallet);
     }
     return const PaymentDefault(method: 'cash');
   }
 }
+
+enum _Verdict { usable, goneEverywhere, notHere }
