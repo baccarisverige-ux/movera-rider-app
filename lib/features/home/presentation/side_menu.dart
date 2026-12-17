@@ -912,7 +912,8 @@ class _WalletBalanceState extends State<_WalletBalance> {
     final wallet = AppScope.instance.walletController.forCurrency(
       zone.currency,
     );
-    return Money.fromLegacyMajor(await wallet.loadBalance(), zone.currency);
+    // P3 (v0.18.228 debtWallet.shownBalance): the shown balance, as the Wallet tab.
+    return (await wallet.loadShown()).balance;
   }
 
   void _reload() {

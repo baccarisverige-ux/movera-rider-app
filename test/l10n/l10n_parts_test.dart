@@ -197,18 +197,24 @@ void main() {
     // with their @ notes, fr and sv 2073 -> 2102).
     // D-3 (payment_screen area): + 29 Add card / Add Payment Method texts
     // (en 2891 -> 2949 with their @ notes, fr and sv 2102 -> 2131).
+    // P3 (contract 0.18.228 debtWallet.texts / errorTexts): + 10 cardDebt*
+    // texts (new card_debt area; en 2833 -> 2853 with their @ notes, fr and
+    // sv 2073 -> 2083); + cardDebtPayNowNoCard (texts.payNowNoCard; en 2853
+    // -> 2855, fr and sv 2083 -> 2084).
+    // P2c base merge (#816 + #810): both sides' texts (en 2949 + 22 -> 2971,
+    // fr and sv 2131 + 11 -> 2142).
     const before = {
       'en': (
-        '10added3a4907673db3b493dfceb33332a56377100d73826bbcffd174b9ea8af',
-        2949,
+        '339d680e697ee7fe5f553b54aab58b36a3f5332dce1e0b037205a8ab29265dc5',
+        2971,
       ),
       'fr': (
-        '6fef6f744a75041516dd84e61817853aaebe2a194e810d6252f0614397e06310',
-        2131,
+        '25d97bcb511eaae92e716466b69185e852d884b233979e17a216a8d856cbf1fb',
+        2142,
       ),
       'sv': (
-        '98608bbc4293cdfd348d1815fa95b5e9c857387d6df136a0d996ac6689b5a693',
-        2131,
+        '150a16b07271b8e0a1a200c96f88bf1e0518872dc1d007a0851e424f016dabf0',
+        2142,
       ),
     };
     for (final lang in _langs) {
