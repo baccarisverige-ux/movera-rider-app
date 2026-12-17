@@ -226,7 +226,12 @@ extension _SelectRideBookNow on _SelectRideState {
               // R3: not read = nothing booked; the booking's own texts.
               Error.throwWithStackTrace(error, StackTrace.current);
           }
-          if (!mounted) return;
+          if (!mounted) {
+            // F1: the screen went while the sheet was open: nothing sent.
+            booking.clearCardCheck();
+            await hold?.close();
+            return;
+          }
         }
         if (CardHold.paysByCard(payment.brand)) hold?.startConfirming();
         rideId = await booking.submitFinding(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -68,6 +69,7 @@ class _Agreements implements WalletAgreementRepository {
     reads.add((method, zoneId));
     final answer = answers.length > 1 ? answers.removeAt(0) : answers.first;
     if (answer is WalletAgreement) return answer;
+    if (answer is Completer<WalletAgreement>) return answer.future;
     throw answer;
   }
 }
@@ -400,10 +402,36 @@ void main() {
       ], _Agreements([_v1Done, _v2New]));
       await confirm(tester, s, booking);
       expect(sheet, findsOneWidget);
+      // Behind the second sheet: D15 from the first pass (veil + Set
+      // pickup), nothing else.
+      expect(find.byKey(const ValueKey('d15-overlay')), findsOneWidget);
+      expect(find.byType(SetPickupPage), findsOneWidget);
       await tester.tapAt(const Offset(195, 40));
       await settle(tester);
       expect(booking.posts, hasLength(1));
       expect(find.byType(SnackBar), findsNothing);
+      // Dismissed: Set pickup and its D15 are closed; Choose a ride shows.
+      expect(find.byKey(const ValueKey('d15-overlay')), findsNothing);
+      expect(find.byType(SetPickupPage), findsNothing);
+      expect(find.text('Select Movera'), findsOneWidget);
+    });
+  });
+
+  testWidgets('F1: the screen goes while the agreement is read: nothing '
+      'sent, the agreement cleared', (tester) async {
+    await onIphone(() async {
+      final s = await selection(tester);
+      final gate = Completer<WalletAgreement>();
+      final booking = _Booking([], _Agreements([gate]));
+      await confirm(tester, s, booking, settle: 5);
+      expect(booking.posts, isEmpty);
+      await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+      gate.complete(_v1Done);
+      await settle(tester);
+      expect(booking.posts, isEmpty);
+      expect(booking.log, containsAllInOrder(['agree:apple_pay:v1', 'clear']));
+      expect(booking.log.last, 'clear');
+      expect(tester.takeException(), isNull);
     });
   });
 
