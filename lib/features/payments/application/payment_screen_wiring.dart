@@ -6,12 +6,9 @@ import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/features/business_receipts/application/business_receipt_email_controller.dart';
 import 'package:movera_rider/features/business_receipts/data/business_receipt_email_repository.dart';
-import 'package:movera_rider/features/payments/application/add_card_controller.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
 import 'package:movera_rider/features/payments/application/profile_payment_default_controller.dart';
-import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
 import 'package:movera_rider/features/payments/data/api_saved_cards_store.dart';
-import 'package:movera_rider/features/payments/data/stripe_card_setup.dart';
 import 'package:movera_rider/features/payments/application/zone_method_offer.dart';
 import 'package:movera_rider/features/ride_selection/application/ride_selection_controller.dart';
 import 'package:movera_rider/features/wallet/application/ride_profile_choice.dart';
@@ -110,20 +107,6 @@ bool cardAddableIn(
 /// test build has no server to add a card to: no "+ Add payment method".
 bool appCardsOnServer() =>
     AppScope.instance.savedCardsStore is ApiSavedCardsStore;
-
-/// D-3: the app's saved cards (Add Payment Method's "Your cards").
-SavedCardsController appSavedCards() => AppScope.instance.savedCards;
-
-/// D-3: the Add card page's controller (setup-intent, Stripe's own confirm,
-/// the saved cards read again after the save).
-AddCardController appAddCardController() {
-  final scope = AppScope.instance;
-  return AddCardController(
-    setup: scope.cardSetup,
-    confirm: stripeConfirmCardSetup,
-    refreshCards: scope.savedCards.load,
-  );
-}
 
 /// The Receipts controller (D-5) the Payment screens mount, loading.
 BusinessReceiptEmailController appReceiptsController() =>

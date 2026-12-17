@@ -1,22 +1,13 @@
-import 'package:flutter/material.dart';
-import 'package:movera_rider/features/payments/application/payment_screen_wiring.dart';
-import 'package:movera_rider/features/payments/presentation/add_card/card_setup_page.dart';
-import 'package:movera_rider/features/payments/presentation/add_card/add_payment_method_page.dart';
-import 'package:movera_rider/features/profile/presentation/account_widgets.dart';
+import 'package:flutter/widgets.dart';
+import 'package:movera_rider/features/payments/presentation/add_card/add_payment_flow_pages.dart'
+    deferred as add_pages;
 
-/// Payment screens D-3: "+ Add payment method" of both hosts (the Payment
-/// sheet and Wallet & Payments): Add Payment Method → Cc → Add card, the
-/// app's saved cards and legal pages. True when a card was added or removed
-/// (the host reads its list again).
-Future<bool> openAppAddPaymentMethod(BuildContext context) {
-  return AddPaymentMethodPage.open(
-    context,
-    cards: appSavedCards(),
-    openAddCard: (context) async =>
-        await CardSetupPage.open(context, controller: appAddCardController()) !=
-        null,
-    openLegal: (context, kind) => Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => AccountLegalPage(kind: kind)),
-    ),
-  );
+/// Payment screens D-3: "+ Add payment method" of both hosts. The Add pages
+/// and Stripe's card call load the first time it is tapped (owner LT-4
+/// "load on open": they stay out of the first web download). True when a
+/// card was added or removed (the host reads its list again).
+Future<bool> openAppAddPaymentMethod(BuildContext context) async {
+  await add_pages.loadLibrary();
+  if (!context.mounted) return false;
+  return add_pages.openAddPaymentMethodNow(context);
 }
