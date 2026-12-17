@@ -124,7 +124,7 @@ class _WalletHistorySectionState extends State<WalletHistorySection> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  walletEntryLabel(entry.kind, l10n),
+                  walletEntryLabel(entry.kind, l10n, at: entry.at),
                   style: _style(14, weight: FontWeight.w600),
                 ),
                 const SizedBox(height: 2),

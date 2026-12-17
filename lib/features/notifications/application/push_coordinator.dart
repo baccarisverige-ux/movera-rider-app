@@ -24,6 +24,7 @@ class PushCoordinator {
     required NotificationsPushOpener openNotifications,
     SupportPushOpener? openSupport,
     RefundPushOpener? openRefund,
+    Future<bool> Function()? openWallet,
     Future<bool> Function()? openFaceId,
     NotificationsController? notifications,
   }) : _push = push,
@@ -31,6 +32,7 @@ class PushCoordinator {
        _openRide = openRide,
        _openSupport = openSupport,
        _openRefund = openRefund,
+       _openWallet = openWallet,
        _openNotifications = openNotifications,
        _notifications = notifications ?? NotificationsController();
 
@@ -38,6 +40,9 @@ class PushCoordinator {
   final RidePushOpener _openRide;
   final SupportPushOpener? _openSupport;
   final RefundPushOpener? _openRefund;
+
+  /// P3 (v0.18.228 debtWallet.notices): the card debt notices open the Wallet.
+  final Future<bool> Function()? _openWallet;
 
   /// v0.18.195 (`contract.json#biometricSignIn.invitePush`): the one-time
   /// Face ID push (kind biometric_invite) opens the Face ID choice screen.
@@ -157,6 +162,19 @@ class PushCoordinator {
           error: error,
           stackTrace: stack,
           extra: {'tripId': refundTrip},
+        );
+      }
+    }
+
+    final openWallet = _openWallet;
+    if (payload.destination == PushDestination.wallet && openWallet != null) {
+      try {
+        if (await openWallet()) return;
+      } catch (error, stack) {
+        AppLog.error(
+          'push.wallet_open_failed',
+          error: error,
+          stackTrace: stack,
         );
       }
     }
