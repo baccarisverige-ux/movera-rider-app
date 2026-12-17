@@ -9713,7 +9713,52 @@ paths:
         and end date on the approved document, which keeps its documentId (the answer is that Document; the renewal is gone);
         rejecting it (a note is needed) leaves the approved one as it was and the renewal shows rejected. A new upload while
         a renewal exists replaces that renewal (one per document). A type that was never approved (in review, rejected) is
-        still replaced as before. The file endpoints take the renewal''s documentId too. SE and FR alike.'
+        still replaced as before. The file endpoints take the renewal''s documentId too. SE and FR alike. v0.18.226 (contract.json#documentNumbers):
+        The company''s licence number (SE taxitrafiktillstånd of Transportstyrelsen, FR REVTC registration number). Approving
+        (POST /admin/documents/{documentId}/review, decision approved) a document of type taxi_traffic_permit or vtc_register_certificate
+        needs DocumentReviewCommand.licenceNumber, typed by the admin from the document: missing or blank 400 invalid_request
+        reason licence_number_required. It is normalised (trim, one space between words, upper case) and must then be 1-30
+        letters, digits, spaces or hyphens starting with a letter or digit (no per-country format), else 400 reason invalid_licence_number.
+        It is stored on the company of the document''s account (the fleet whose owner is that driver): Fleet.licenceNumber;
+        an account with no company is 409 invalid_transition reason no_company. A different number than the stored one writes
+        one history row (source document_review, with the documentId) and raises Fleet.version; the same number writes nothing.
+        Rejecting needs nothing. The "matches the document" tick, for the org number only. Approving a company_registration
+        needs DocumentReviewCommand.confirm.orgNumber: the value the admin saw next to the document (the company''s Fleet.orgNumber)
+        when he ticked. Missing or blank: 400 invalid_request reason org_number_confirm_required. A stored value that is empty
+        (the column is NOT NULL, but may hold an empty text): 409 invalid_transition reason org_number_missing (nothing to
+        tick against; the value is added first). Compared without spaces, hyphens or dots, upper case, with the CURRENT stored
+        value: different = 409 conflict reason org_number_changed (the admin reloads and checks again). The server keeps the
+        exact current value it confirmed, who and when (one row per document and field). Rejecting needs nothing; other types
+        need nothing. Approving a vehicle_registration needs DocumentReviewCommand.plate: the plate TYPED by the admin from
+        the document (the admin panel does not show the stored plate before he types). Missing or blank: 400 invalid_request
+        reason plate_required. Compared without spaces, hyphens or dots, upper case, with the car''s CURRENT Vehicle.plate:
+        different = 409 conflict reason plate_mismatch (the plate is NEVER overwritten; the admin fixes the car or rejects
+        the document). Empty stored plate: 409 invalid_transition reason plate_missing. The car not found: 404 vehicle_not_found.
+        The canonical typed value is kept as the plate confirmation (one row per document; who, when) and later reads not_confirmed
+        when the car''s plate changes. Approving the VAT document (contract.json#documentNumbers.fields: SE tax_settings =
+        the F-skattsedel, FR company_registration = the Kbis) needs DocumentReviewCommand.vat { registered: boolean, number?
+        }: the admin''s yes / no from the document, and the VAT number when registered (never prefilled; registered true without
+        a typed number is 400 invalid_request reason vat_number_required even when a number is stored). Missing: 400 invalid_request
+        reason vat_required. Stored ONLY through the seller-details writer (contract.json#sellerDetails; Fleet.vatRegistered
+        / vatNumber, with its history and audit), in the review''s transaction; its refusals pass unchanged (400 invalid_request:
+        invalid_vat_number, vat_org_mismatch, vat_number_required, vat_number_without_registration). Values equal to the stored
+        ones change nothing (no version bump). Approving a company_registration also needs DocumentReviewCommand.address:
+        the company address as on the document (the admin panel prefills the stored address, editable). Missing or blank:
+        400 invalid_request reason address_required; the seller-details refusal fleet_address_required passes unchanged. Stored
+        ONLY through the seller-details writer, together with the VAT answer when both are sent (one write, one Fleet.version
+        bump; none when nothing changes). A field sent for a type (or country) that does not take it: 400 invalid_request
+        reason field_not_for_type. Order in one transaction: every sent field is checked first (nothing is written when one
+        fails), then the org number tick, then the seller details, then the document. Release-safe gate (Fable P1 rule, deploy
+        window): the admin panel sends X-Contract-Version (its contract version) on every call from 0.18.226. The review endpoints
+        require the typed fields of contract.json#documentNumbers.fields ONLY when the request carries X-Contract-Version
+        >= since (strict). Not strict (header absent, malformed or lower): nothing is required, the document is approved as
+        before, the audit document.review gets numbers "approved without numbers (older panel)"; a field that IS sent is still
+        checked exactly as in strict mode (a wrong plate is still 409 plate_mismatch). The gate covers the licence number,
+        the org number tick, the typed plate, the VAT answer and the address alike. It is a deploy-window convenience, not
+        a security boundary: approval still needs documents.approve and is audited. A legal number (licence number, org number;
+        a Swedish sole trader''s org number is his personal number, plate) is never in an error text or a log line. The audit
+        (fleet.licence_number with source / documentId / reason, document.confirm with type / field) keeps the last 4 characters
+        only. Org numbers keep today''s visibility (admins see them; not widened, not narrowed).'
       tags:
       - Admin · People
       x-actor:
@@ -11917,17 +11962,19 @@ paths:
         /trips/{tripId}); only once the trip is terminal (tripStatus.terminal), else 409 invalid_transition, reason trip_not_ended.
         The driven path is made from the trip''s own GPS trace (the fixes of POST /driver/location kept in the trip trace,
         §12) from boarding to the end: fixes with accuracy ≤ 50 m, a step only once the car moved 25 m, no step faster than
-        150 km/h, then evenly thinned to at most maxPoints. At least 2 such points are needed. No usable trace (the trace
-        was deleted after liveDrivers.traceKeepDays, or never sent): the server''s road route (§10, OSRM or the straight-line
-        estimate) from the pickup through the stops to the drop-off. v0.18.194 (contract.json#routeEtaEverywhere): Every map
-        in the rider app, the driver app and the admin panel draws a route only when it has MORE than two points (a road line).
-        A line of two points or fewer (the straight estimate, source estimate, or a straight join of the stops) is never drawn:
-        no line until the road line is there, or the last real road line kept and marked approximate. The driven GPS trace
-        (admin) is real and is drawn as it is. A straight JOIN of points (two points, or three or more points joined straight:
-        the stops, the waypoints, the asked points) is never a road line either: the server sends no geometry for it (POST
-        /routes points [], GET /routes/driving coordinates [], GET /trips/{tripId}/path points [] with source estimate) and
-        no client draws one. The only straight piece allowed is the short connector (at most 300 m) from the car to the nearest
-        point of a real road line.'
+        150 km/h, then evenly thinned to at most maxPoints. At least 2 such points are needed. For the trip''s driver (v0.18.226,
+        contract.json#driverTripDetails.places): the pins rounded to 3 decimals and the line without its first and last ~150
+        m; no line under 300 m. No usable trace (the trace was deleted after liveDrivers.traceKeepDays, or never sent): the
+        server''s road route (§10, OSRM or the straight-line estimate) from the pickup through the stops to the drop-off.
+        (for the trip''s driver: masked as in driven). v0.18.194 (contract.json#routeEtaEverywhere): Every map in the rider
+        app, the driver app and the admin panel draws a route only when it has MORE than two points (a road line). A line
+        of two points or fewer (the straight estimate, source estimate, or a straight join of the stops) is never drawn: no
+        line until the road line is there, or the last real road line kept and marked approximate. The driven GPS trace (admin)
+        is real and is drawn as it is. A straight JOIN of points (two points, or three or more points joined straight: the
+        stops, the waypoints, the asked points) is never a road line either: the server sends no geometry for it (POST /routes
+        points [], GET /routes/driving coordinates [], GET /trips/{tripId}/path points [] with source estimate) and no client
+        draws one. The only straight piece allowed is the short connector (at most 300 m) from the car to the nearest point
+        of a real road line.'
       tags:
       - Trips
       x-actor:
@@ -29351,6 +29398,235 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /driver/trips/{tripId}/details:
+    get:
+      operationId: driverTripDetails
+      summary: One past trip's details page and waybill
+      description: 'v0.18.226 (contract.json#driverTripDetails): v0.18.226 P1c (DRIVER-TRIP-DETAILS, owner 2026-12-16, approved
+        mockups Rules mockups/receipts-2026-12-16/driver-trip-details-sv-v5-closed.png and -open.png; Rule 0; X-Api-Version
+        stays 0.5; additive, optional; no migration; no admin setting; openapi part 2346; shares version 0.18.226 with P1
+        (payment fixes) and P1b (seller details); each pair edits only its own section): one read for the driver app''s Trip
+        details page (Trip history -> tap a trip), which replaces today''s history detail, and for the waybill of THAT one
+        past trip. Rider app and admin panel unchanged. GET /driver/trips/{tripId}/details (driver bearer token): the caller''s
+        own ENDED trip only (a trip not ended yet: 409 invalid_transition, reason trip_not_ended). Another driver (a fleet
+        owner or another member of his fleet included) or an unknown trip: 404 not_found, reason trip_not_found (the same
+        rule as GET /trips/{tripId} for a driver). A rider token: 403; no token: 401; a bad id: 400. A read: not counted by
+        the write limit (contract.json#rateLimit), like the other driver reads. Old app + new server: the route is never called;
+        GET /driver/trips is unchanged. New app + old server: 404 -> the page keeps today''s data (history row + receipt tip)
+        and hides the new rows and the waybill link.'
+      tags:
+      - Driver · Trip
+      x-actor:
+      - driver
+      x-read-only: true
+      parameters:
+      - $ref: '#/components/parameters/TripId'
+      - $ref: '#/components/parameters/RequestId'
+      - $ref: '#/components/parameters/ApiVersion'
+      responses:
+        '200':
+          description: OK
+          headers:
+            X-Request-Id:
+              description: Echo of the request id (server-generated if absent).
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriverTripDetails'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /admin/document-numbers:
+    get:
+      operationId: adminDocumentNumberChecks
+      summary: The number checks of an account's company documents or of a car
+      description: 'v0.18.226 (contract.json#documentNumbers): Fleet.licenceNumber (optional): served to the fleet owner (GET
+        /driver/fleet) and to admins (GET /admin/fleets, /admin/fleets/{fleetId}); never to a member. GET /admin/document-numbers?driverId=
+        (the company documents of that account: licence document(s), company_registration and tax_settings) or ?vehicleId=
+        (its vehicle_registration), exactly one of the two, else 400 reason invalid_query; drivers.read; zone: driverId =
+        the rule of the document endpoints that take a driverId (one of his zones, as POST /admin/drivers/{driverId}/documents/{type}/check),
+        vehicleId = the rule of the car endpoints (the car''s fleet''s zone, else its driver''s first zone), else 403 zone_out_of_scope.
+        Each DocumentNumberCheck: documentId, documentType, documentStatus, field licenceNumber | orgNumber | plate | vat
+        | address, state confirmed | not_confirmed | approved_before | missing | recorded (vat / address: recorded when the
+        company has the answer / an address (the same rules as Fleet.vatUnknown / addressMissing), else missing; no value;
+        they are not in todo (the seller-details tags list them); licenceNumber: confirmed when the company has a number,
+        else missing; orgNumber / plate: confirmed when the stored tick equals the current value, not_confirmed when a tick
+        exists for another value (changed since), approved_before when the document is approved (or expired) and was never
+        ticked (approved before 0.18.226; the admin panel shows it neutral, not red), missing when not approved and never
+        ticked), value (the current value; absent while missing), confirmedAt (only when confirmed), fleetId, vehicleId.'
+      tags:
+      - Admin · People
+      x-actor:
+      - admin
+      x-permission: drivers.read
+      x-read-only: true
+      parameters:
+      - name: driverId
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Id'
+        description: Exactly one of driverId and vehicleId.
+      - name: vehicleId
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/RequestId'
+      - $ref: '#/components/parameters/ApiVersion'
+      responses:
+        '200':
+          description: OK
+          headers:
+            X-Request-Id:
+              description: Echo of the request id (server-generated if absent).
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentNumberChecks'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /admin/document-numbers/todo:
+    get:
+      operationId: adminDocumentNumberTodo
+      summary: Approved documents whose number is still to check
+      description: 'v0.18.226 (contract.json#documentNumbers): GET /admin/document-numbers/todo?kind=&country= (drivers.read):
+        APPROVED documents whose number is still to do, kind licence_number_missing (a licence document of a company with
+        no licence number: every company approved before this version) | org_number_not_confirmed | plate_not_confirmed (ONLY
+        a document that has a tick whose value differs from the current value: a stale tick; a document never ticked is not
+        listed). So on the day of release the list holds licence_number_missing only (the one list the owner accepted). Zone
+        and country are filtered in SQL (the company''s zone and country; a car without a company: its driver''s first zone
+        and country; an outside item is left out, never an error); kind outside the three is 400 invalid_query. Each DocumentNumberTodo:
+        kind, documentId, documentType, driverId (the account the document is on), fleetId, fleetName, vehicleId, country;
+        NO number. At most 500 items (each kind read with a LIMIT, in kind order, then by company name); total counts them
+        all (one count per kind). The admin panel shows it as a list "Numbers to check" with a filter per kind.'
+      tags:
+      - Admin · People
+      x-actor:
+      - admin
+      x-permission: drivers.read
+      x-read-only: true
+      parameters:
+      - name: kind
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - licence_number_missing
+          - org_number_not_confirmed
+          - plate_not_confirmed
+      - name: country
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/DriverCountry'
+      - $ref: '#/components/parameters/RequestId'
+      - $ref: '#/components/parameters/ApiVersion'
+      responses:
+        '200':
+          description: OK
+          headers:
+            X-Request-Id:
+              description: Echo of the request id (server-generated if absent).
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentNumberTodoPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /admin/fleets/{fleetId}/licence-number:
+    patch:
+      operationId: adminSetFleetLicenceNumber
+      summary: Correct a company's licence number (with a reason)
+      description: 'v0.18.226 (contract.json#documentNumbers): PATCH /admin/fleets/{fleetId}/licence-number { expectedVersion,
+        licenceNumber, reason 3-300 } (drivers.activate, the permission of the other fleet edits; Idempotency-Key): a corrected
+        licence number. Normalised and checked as above (400 invalid_licence_number); the fleet''s zone else 403 zone_out_of_scope;
+        an old expectedVersion 409 version_mismatch. Answers FleetLicenceNumber { fleetId, licenceNumber, version, updatedAt
+        }; a different number writes one history row (source admin_edit, with the reason) and raises Fleet.version. Clearing
+        the number is not possible (Rule 21). fleet_licence_number_history keeps every number a company had (number, source
+        document_review | admin_edit, documentId, reason, who, when). Read only by the server for now (no endpoint in this
+        version). A legal number (licence number, org number; a Swedish sole trader''s org number is his personal number,
+        plate) is never in an error text or a log line. The audit (fleet.licence_number with source / documentId / reason,
+        document.confirm with type / field) keeps the last 4 characters only. Org numbers keep today''s visibility (admins
+        see them; not widened, not narrowed).'
+      tags:
+      - Admin · People
+      x-actor:
+      - admin
+      x-permission: drivers.activate
+      parameters:
+      - $ref: '#/components/parameters/FleetId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/RequestId'
+      - $ref: '#/components/parameters/ApiVersion'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FleetLicenceNumberCommand'
+      responses:
+        '200':
+          description: OK
+          headers:
+            X-Request-Id:
+              description: Echo of the request id (server-generated if absent).
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FleetLicenceNumber'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
 components:
   securitySchemes:
     bearerAuth:
@@ -31437,6 +31713,26 @@ components:
             started), false for a ride cancelled before pickup (it has no receipt; the app hides the lost-items row); absent
             while the trip is live. The cancelled ride''s facts are the existing TripProjection.status and cancellation {
             actor, reasonCode, at, fee, feeStatus, reversal, refundedAt, refundedToWallet } with their existing texts.'
+        moveraCommission:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: 'v0.18.226 (contract.json#driverTripDetails): Driver and admin views, paid ends only: Movera''s real
+            commission, >= 0. Owner 2026-12-16 (replaces the net fee of Q6): the ''Moveras avgift'' row is Movera''s REAL
+            commission on the ride, always >= 0 (the app prints the minus). Paid end: fare - debtCollected - driverEarnings
+            of the stored trip (= trips.commission_minor + pickupPay + driverBonus: Movera''s own money to the driver is never
+            taken off it), clamped at 0. A cancel / no-show fee: the stored fee part (trips.commission_minor = fee - his share),
+            clamped at 0. Refunds, pay changes and Movera''s credit do not change it (as the ledger). Also TripProjection.moveraCommission
+            (optional Money, the same rule and number: driver and admin views, paid ends only, never on the rider view or
+            stream; owner 2026-12-16 ''one Movera fee everywhere''): the driver app''s home and per-trip waybill ''Movera-provision''
+            row and the Ride completed ''Moveras provision'' row show it, falling back to moveraKeepsNow on an older server.
+            moveraKeepsNow keeps its meaning and value. Admin (owner 2026-12-17, option A): the admin live trip page (the
+            Money card and ''Who gets what'') shows TripProjection.moveraCommission on a paid ride as its own row ''Moveras
+            avgift'' (en "Movera''s fee", fr ''Frais Movera''; printed with a minus, 0 without a sign) next to the net row,
+            which keeps TripProjection.moveraKeepsNow under the label ''Movera behåller nu'' (en ''Movera keeps now'', fr
+            ''Movera garde maintenant''); an older server, a cancel / no-show fee end or a trip under way (no moveraCommission)
+            keeps the single moveraKeepsNow row ''Moveras provision'' as before. For the admin live trip page this REPLACES
+            the one-number rule of moneyBase.commissionRow.admin; the admin still never adds or subtracts, and every other
+            admin place keeps that rule.'
     DriverSilentAlert:
       type: object
       description: 'v0.7.0: documents the server''s alert of 2026-10-26: no position for 30 min with the rider on board; the
@@ -32688,6 +32984,12 @@ components:
             question is not answered (Fleet.vatRegistered absent), admin and owner views; absent otherwise. It blocks a NEW
             approval (approval) and fills the admin list vatUnknown=true for companies approved before. No message to the
             fleet owner.'
+        licenceNumber:
+          type: string
+          maxLength: 30
+          description: 'v0.18.226 (contract.json#documentNumbers): owner and admin views only; absent while no number. Fleet.licenceNumber
+            (optional): served to the fleet owner (GET /driver/fleet) and to admins (GET /admin/fleets, /admin/fleets/{fleetId});
+            never to a member.'
     FleetDriver:
       type: object
       required:
@@ -43500,7 +43802,20 @@ components:
         in the future is 400 (reason expiry_in_past); other types keep expiresAt optional. A driver may send expiresAt on
         upload; the admin''s date wins. v0.18.3 (R9): the review may send issuedAt instead of expiresAt for a type with settings.validMonths:
         expiresAt = issuedAt + validMonths months (an issuedAt in the future is 400 invalid_request, reason issued_in_future;
-        an issuedAt whose computed date is already past is 400 expiry_in_past).'
+        an issuedAt whose computed date is already past is 400 expiry_in_past). v0.18.226 (contract.json#documentNumbers):
+        Approving a renewal (its documentId) of one of these types needs the same fields: the admin panel prefills the licence
+        number with Fleet.licenceNumber and the address with the stored company address (both editable), shows the org number
+        tick again against the current value; the plate, the VAT answer and the VAT number are never prefilled. Release-safe
+        gate (Fable P1 rule, deploy window): the admin panel sends X-Contract-Version (its contract version) on every call
+        from 0.18.226. The review endpoints require the typed fields of contract.json#documentNumbers.fields ONLY when the
+        request carries X-Contract-Version >= since (strict). Not strict (header absent, malformed or lower): nothing is required,
+        the document is approved as before, the audit document.review gets numbers "approved without numbers (older panel)";
+        a field that IS sent is still checked exactly as in strict mode (a wrong plate is still 409 plate_mismatch). The gate
+        covers the licence number, the org number tick, the typed plate, the VAT answer and the address alike. It is a deploy-window
+        convenience, not a security boundary: approval still needs documents.approve and is audited. See versionGate: an admin
+        panel older than 0.18.226 (no X-Contract-Version, or a lower one) approves every type as before (nothing required);
+        the document is approved without numbers and shows them as still to do (licence number missing, org number / plate
+        approved_before, VAT / address on the seller-details tags). Every rejection works as before.'
       required:
       - decision
       properties:
@@ -43520,6 +43835,78 @@ components:
             reason note_required. The driver always sees why.'
         issuedAt:
           $ref: '#/components/schemas/Timestamp'
+        licenceNumber:
+          type: string
+          maxLength: 100
+          description: 'v0.18.226 (contract.json#documentNumbers): required to approve taxi_traffic_permit / vtc_register_certificate.
+            The company''s licence number (SE taxitrafiktillstånd of Transportstyrelsen, FR REVTC registration number). Approving
+            (POST /admin/documents/{documentId}/review, decision approved) a document of type taxi_traffic_permit or vtc_register_certificate
+            needs DocumentReviewCommand.licenceNumber, typed by the admin from the document: missing or blank 400 invalid_request
+            reason licence_number_required. It is normalised (trim, one space between words, upper case) and must then be
+            1-30 letters, digits, spaces or hyphens starting with a letter or digit (no per-country format), else 400 reason
+            invalid_licence_number. It is stored on the company of the document''s account (the fleet whose owner is that
+            driver): Fleet.licenceNumber; an account with no company is 409 invalid_transition reason no_company. A different
+            number than the stored one writes one history row (source document_review, with the documentId) and raises Fleet.version;
+            the same number writes nothing. Rejecting needs nothing.'
+        confirm:
+          type: object
+          description: 'v0.18.226 (contract.json#documentNumbers): The "matches the document" tick, for the org number only.
+            Approving a company_registration needs DocumentReviewCommand.confirm.orgNumber: the value the admin saw next to
+            the document (the company''s Fleet.orgNumber) when he ticked. Missing or blank: 400 invalid_request reason org_number_confirm_required.
+            A stored value that is empty (the column is NOT NULL, but may hold an empty text): 409 invalid_transition reason
+            org_number_missing (nothing to tick against; the value is added first). Compared without spaces, hyphens or dots,
+            upper case, with the CURRENT stored value: different = 409 conflict reason org_number_changed (the admin reloads
+            and checks again). The server keeps the exact current value it confirmed, who and when (one row per document and
+            field). Rejecting needs nothing; other types need nothing.'
+          properties:
+            orgNumber:
+              type: string
+              maxLength: 40
+              description: The org number the admin saw and ticked (company_registration).
+          additionalProperties: false
+        plate:
+          type: string
+          maxLength: 20
+          description: 'v0.18.226 (contract.json#documentNumbers): typed by the admin (vehicle_registration). Approving a
+            vehicle_registration needs DocumentReviewCommand.plate: the plate TYPED by the admin from the document (the admin
+            panel does not show the stored plate before he types). Missing or blank: 400 invalid_request reason plate_required.
+            Compared without spaces, hyphens or dots, upper case, with the car''s CURRENT Vehicle.plate: different = 409 conflict
+            reason plate_mismatch (the plate is NEVER overwritten; the admin fixes the car or rejects the document). Empty
+            stored plate: 409 invalid_transition reason plate_missing. The car not found: 404 vehicle_not_found. The canonical
+            typed value is kept as the plate confirmation (one row per document; who, when) and later reads not_confirmed
+            when the car''s plate changes.'
+        vat:
+          type: object
+          description: 'v0.18.226 (contract.json#documentNumbers): Approving the VAT document (contract.json#documentNumbers.fields:
+            SE tax_settings = the F-skattsedel, FR company_registration = the Kbis) needs DocumentReviewCommand.vat { registered:
+            boolean, number? }: the admin''s yes / no from the document, and the VAT number when registered (never prefilled;
+            registered true without a typed number is 400 invalid_request reason vat_number_required even when a number is
+            stored). Missing: 400 invalid_request reason vat_required. Stored ONLY through the seller-details writer (contract.json#sellerDetails;
+            Fleet.vatRegistered / vatNumber, with its history and audit), in the review''s transaction; its refusals pass
+            unchanged (400 invalid_request: invalid_vat_number, vat_org_mismatch, vat_number_required, vat_number_without_registration).
+            Values equal to the stored ones change nothing (no version bump).'
+          required:
+          - registered
+          properties:
+            registered:
+              type: boolean
+              description: The admin's yes / no from the document.
+            number:
+              type: string
+              maxLength: 40
+              description: The VAT number when registered (never prefilled).
+          additionalProperties: false
+        address:
+          type: string
+          maxLength: 200
+          description: 'v0.18.226 (contract.json#documentNumbers): company_registration. Approving a company_registration
+            also needs DocumentReviewCommand.address: the company address as on the document (the admin panel prefills the
+            stored address, editable). Missing or blank: 400 invalid_request reason address_required; the seller-details refusal
+            fleet_address_required passes unchanged. Stored ONLY through the seller-details writer, together with the VAT
+            answer when both are sent (one write, one Fleet.version bump; none when nothing changes). A field sent for a type
+            (or country) that does not take it: 400 invalid_request reason field_not_for_type. Order in one transaction: every
+            sent field is checked first (nothing is written when one fails), then the org number tick, then the seller details,
+            then the document.'
     FleetCompany:
       type: object
       description: 'v0.5.3: the company of a fleet account.'
@@ -61102,4 +61489,530 @@ components:
           type: array
           items:
             type: string
+      additionalProperties: false
+    DriverTripDetailsLine:
+      type: object
+      description: 'v0.18.226 (contract.json#driverTripDetails): One fare line of the driver view with its page group.'
+      required:
+      - code
+      - group
+      - amount
+      properties:
+        code:
+          $ref: '#/components/schemas/FareLineCode'
+        group:
+          type: string
+          enum:
+          - base
+          - extras
+          - discount
+          - earlierFee
+          - driverOnly
+          description: lineGroups; a code this list does not name is extras.
+        amount:
+          $ref: '#/components/schemas/Money'
+      additionalProperties: false
+    DriverTripDetailsSummary:
+      type: object
+      description: 'v0.18.226 (contract.json#driverTripDetails): summary (the ''Sammanställning'' rows; every number is the
+        server''s own, the apps never work money out): currency; earnings (owner Q6: YOUR EARNINGS, the tip EXCLUDED = earned
+        - tip; the header number and the ''Dina intäkter'' row); earned (his earnings entries of the trip, tip included, the
+        same sum as GET /driver/trips earned and GET /driver/earnings net; NOT shown on the page: the page shows earnings
+        as ''Dina intäkter'' and tip as its own row, so the tip is never shown twice); tip? (his tip entries; its own row,
+        counted once); passengerPaid? (paid ends, see passengerPaid); moveraCommission? (see moveraCommission); cancelFee?
+        (a cancel / no-show fee charged to the rider, not a paid ride); driverTotal? (TripProjection.driverTotal); lines (TripProjection.fareLines
+        of the driver view, each with its group); fare?, base?, extras? (sums of the base / extras groups: the indented ''Grundpris''
+        and ''Tillägg'' rows under passenger paid, owner-approved v5; on a promotion or refunded ride they may exceed passenger
+        paid); discount? (negative); moveraKeepsNow? (paid ends); moveraCredit? (Movera''s credit paid on a pay-in-car trip);
+        refunded?; pickupPay?, driverBonus?, waiting? (waiting + stop_waiting lines), debtCollected? (the rider''s earlier
+        fee collected on this trip, to Movera), driverAdjustments? ({ amount = TripProjection.driverAdjustments, reasons =
+        the reasons, as the admin wrote them, of the refunds taken from him (he was already told them: finish.refund.driverNotice),
+        oldest first }): data only, no page rows (owner 2026-12-16); cashCollected? (cash of his trip and tip entries, as
+        GET /driver/trips); owedToMovera? (TripProjection.finish.owedToMovera: above 0 he owes Movera, below 0 Movera owes
+        him). The three rows need NOT add up (owner 2026-12-16: bonus, pickup pay, promotion credit, refunds and pay changes
+        are not shown as rows): passenger paid, Movera fee (moveraCommission) and your earnings are each the server''s own
+        number. Always true: earnings + tip = driverTotal = earned; base + extras + discount + debtCollected = fare; passengerPaid
+        + moveraCredit + refunded + debtCollected = fare.'
+      required:
+      - currency
+      - earnings
+      - earned
+      - lines
+      properties:
+        currency:
+          type: string
+          pattern: ^[A-Z]{3}$
+        earnings:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: 'Owner Q6: your earnings, the tip excluded (earned - tip).'
+        earned:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: His earnings entries of the trip, tip included (GET /driver/trips earned).
+        driverTotal:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: TripProjection.driverTotal.
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/DriverTripDetailsLine'
+        fare:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: TripProjection.fare.
+        base:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: Sum of the base group.
+        extras:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: Sum of the extras group.
+        discount:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: Sum of the discount group (negative).
+        passengerPaid:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: 'Paid ends only: Only on a paid end (moneyBase isPaidEnd: completed, the rider''s early end, the driver''s
+            end on board, admin complete). passengerPaid = what the passenger paid for THIS ride, tip excluded = fare (the
+            rider''s fare lines, promotion lines included) - Movera''s credit paid - refunded - debtCollected (= the server''s
+            riderPaid - tip - debtCollected).'
+        moveraCommission:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: 'Owner 2026-12-16: Movera''s real commission, always >= 0 (the app prints the minus). Owner 2026-12-16
+            (replaces the net fee of Q6): the ''Moveras avgift'' row is Movera''s REAL commission on the ride, always >= 0
+            (the app prints the minus). Paid end: fare - debtCollected - driverEarnings of the stored trip (= trips.commission_minor
+            + pickupPay + driverBonus: Movera''s own money to the driver is never taken off it), clamped at 0. A cancel /
+            no-show fee: the stored fee part (trips.commission_minor = fee - his share), clamped at 0. Refunds, pay changes
+            and Movera''s credit do not change it (as the ledger). Also TripProjection.moveraCommission (optional Money, the
+            same rule and number: driver and admin views, paid ends only, never on the rider view or stream; owner 2026-12-16
+            ''one Movera fee everywhere''): the driver app''s home and per-trip waybill ''Movera-provision'' row and the Ride
+            completed ''Moveras provision'' row show it, falling back to moveraKeepsNow on an older server. moveraKeepsNow
+            keeps its meaning and value. Admin (owner 2026-12-17, option A): the admin live trip page (the Money card and
+            ''Who gets what'') shows TripProjection.moveraCommission on a paid ride as its own row ''Moveras avgift'' (en
+            "Movera''s fee", fr ''Frais Movera''; printed with a minus, 0 without a sign) next to the net row, which keeps
+            TripProjection.moveraKeepsNow under the label ''Movera behåller nu'' (en ''Movera keeps now'', fr ''Movera garde
+            maintenant''); an older server, a cancel / no-show fee end or a trip under way (no moveraCommission) keeps the
+            single moveraKeepsNow row ''Moveras provision'' as before. For the admin live trip page this REPLACES the one-number
+            rule of moneyBase.commissionRow.admin; the admin still never adds or subtracts, and every other admin place keeps
+            that rule.'
+        cancelFee:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: A cancel / no-show fee charged to the rider (not a paid ride).
+        moveraKeepsNow:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: 'Paid ends only: TripProjection.moveraKeepsNow of the driver view.'
+        moveraCredit:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: Movera's credit paid on a pay-in-car trip.
+        refunded:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: Refunded to the rider.
+        tip:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: His tip entries (its own row, counted once).
+        pickupPay:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: Inside earnings (data only).
+        driverBonus:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: Inside earnings (data only).
+        waiting:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: waiting + stop_waiting lines, inside extras.
+        debtCollected:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: The rider's earlier fee collected on this trip (to Movera).
+        driverAdjustments:
+          type: object
+          description: TripProjection.driverAdjustments and the reasons of the refunds taken from him.
+          required:
+          - amount
+          - reasons
+          properties:
+            amount:
+              $ref: '#/components/schemas/Money'
+            reasons:
+              type: array
+              items:
+                type: string
+                maxLength: 1000
+          additionalProperties: false
+        cashCollected:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: Cash of his trip and tip entries.
+        owedToMovera:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: TripProjection.finish.owedToMovera (above 0 he owes Movera).
+      additionalProperties: false
+    DriverTripWaybillPlace:
+      type: object
+      description: 'v0.18.226 (contract.json#driverTripDetails): The full address text only (owner Q1); the waybill sheet
+        draws no map, so no point.'
+      properties:
+        address:
+          type: string
+          maxLength: 512
+      additionalProperties: false
+    DriverTripWaybill:
+      type: object
+      description: 'v0.18.226 (contract.json#driverTripDetails): waybill (only when pickedUp; the past ride''s waybill, the
+        SAME sheet as today filled from the server, owner Q7; the home-sheet waybill of the last trip is unchanged): issuedAt?
+        (accepted), pickup, dropoff, stops (the FULL address text: owner Q1 ''the waybill keeps the full addresses''; no lat
+        / lng, the sheet draws no map), driverFirstName?, vehicle? ({ make, model, color, plate } as set at accept), seats?
+        (the car''s seats), matchedVia? (the kind of the offer he claimed: radar | exclusive | assigned | reservation | next_trip),
+        receiptNumber? (finish.receiptNumber). Rider first name, payment and money come from the fields above. A field the
+        server does not have is absent; the app shows its own text for a missing value and never invents one.'
+      required:
+      - pickup
+      - dropoff
+      - stops
+      properties:
+        issuedAt:
+          $ref: '#/components/schemas/Timestamp'
+        pickup:
+          $ref: '#/components/schemas/DriverTripWaybillPlace'
+        dropoff:
+          $ref: '#/components/schemas/DriverTripWaybillPlace'
+        stops:
+          type: array
+          items:
+            $ref: '#/components/schemas/DriverTripWaybillPlace'
+        driverFirstName:
+          type: string
+          maxLength: 100
+        vehicle:
+          type: object
+          description: As set at accept.
+          properties:
+            make:
+              type: string
+            model:
+              type: string
+            color:
+              type: string
+            plate:
+              type: string
+        seats:
+          type: integer
+          minimum: 1
+        matchedVia:
+          type: string
+          enum:
+          - radar
+          - exclusive
+          - assigned
+          - reservation
+          - next_trip
+        receiptNumber:
+          type: string
+      additionalProperties: false
+    DriverTripDetails:
+      type: object
+      description: 'v0.18.226 (contract.json#driverTripDetails): DriverTripDetails: tripId, status, kind, booked (kind scheduled),
+        categoryId, createdAt, acceptedAt?, pickedUp (boarded_at, else started_at, is set: the pickup happened = a ride; owner
+        ruling 2026-12-16 ''pickup happened''), pickedUpAt?, endedAt?, durationSeconds? (endedAt - pickedUpAt), distanceMeters?,
+        end? ({ endedEarly, endedBy?, reasonCode? } = TripProjection.finish, on a trip ended with a fare: the status chip
+        shows ''ended early'' from it, owner Q4), cancellation? (from his TripProjection.cancellation only actor, reasonCode,
+        at, fee, feeStatus, feeKind, driverShare: never the free-text note nor the reversal details), callOpenUntil? (inAppCalls.callOpenUntil:
+        completed trips while the zone''s calls are on; the call button shows only until then, owner Q2), rideCheck? (TripProjection.rideCheck,
+        the server''s ride check of the trip; only when pickedUp), pickup, dropoff, stops (places), riderFirstName?, guestName?
+        (guestBooking: only where he saw the account holder), paymentMethod, cardNoCollect (true for card / apple_pay / google_pay:
+        nothing was to be collected in the car), summary, waybill? (only when pickedUp: no pickup = no ride = no waybill,
+        owner 2026-12-16 cancelled picture). Owner Q1 (2026-12-16): the driver''s trip history hides exact addresses. the
+        route answers ENDED trips only (a trip not ended yet: 409 invalid_transition, reason trip_not_ended, like GET /trips/{tripId}/path);
+        its pickup, dropoff and stops go out as { address: the street WITHOUT its house number or flat number (lgh / apt …;
+        a day before a month or a year after a month stays: ''Avenue du 8 Mai 1945'') + the town (country, region and postal
+        code dropped; e.g. ''Storgatan 12, 151 72 Södertälje, Sverige'' -> ''Storgatan, Södertälje''; the app writes ''Nära''
+        before it), lat / lng rounded to 3 decimals (about 100 m) }; only address, lat and lng. ONE server function (driverPlace)
+        shapes them. The waybill part keeps the full places. GET /trips/{tripId}/path for a DRIVER (v0.18.226, path.ts maskPathForDriver):
+        pins rounded to 3 decimals; the line without its first and last ~150 m (measured along the line); no line under 300
+        m (points []; an older build asking for legacy geometry gets the rounded pins). The rider''s /path answer is unchanged.
+        GET /driver/trips, GET /trips/{tripId} and GET /driver/trips/{tripId}/receipt still carry the exact places in v0.18.226
+        (open decision). fleetPayoutWhole: a fleet member''s trip has his own numbers exactly as an own driver''s (his earnings
+        entries); the payout goes to the fleet owner. Only he reads it.'
+      required:
+      - tripId
+      - status
+      - kind
+      - booked
+      - categoryId
+      - createdAt
+      - pickedUp
+      - pickup
+      - dropoff
+      - stops
+      - paymentMethod
+      - cardNoCollect
+      - summary
+      properties:
+        tripId:
+          $ref: '#/components/schemas/Id'
+        status:
+          $ref: '#/components/schemas/TripStatus'
+        kind:
+          $ref: '#/components/schemas/TripKind'
+        booked:
+          type: boolean
+          description: kind scheduled.
+        categoryId:
+          $ref: '#/components/schemas/CategoryId'
+        createdAt:
+          $ref: '#/components/schemas/Timestamp'
+        acceptedAt:
+          $ref: '#/components/schemas/Timestamp'
+        pickedUp:
+          type: boolean
+          description: 'The pickup happened (boarded, else started): a ride; false = the cancelled layout, no waybill.'
+        pickedUpAt:
+          allOf:
+          - $ref: '#/components/schemas/Timestamp'
+          description: Boarded, else started.
+        endedAt:
+          $ref: '#/components/schemas/Timestamp'
+        durationSeconds:
+          type: integer
+          minimum: 0
+          description: endedAt - pickedUpAt.
+        distanceMeters:
+          type: integer
+          minimum: 0
+        end:
+          type: object
+          description: TripProjection.finish (a trip ended with a fare).
+          required:
+          - endedEarly
+          properties:
+            endedEarly:
+              type: boolean
+            endedBy:
+              type: string
+              enum:
+              - rider
+              - driver
+            reasonCode:
+              type: string
+        cancellation:
+          $ref: '#/components/schemas/Cancellation'
+        callOpenUntil:
+          allOf:
+          - $ref: '#/components/schemas/Timestamp'
+          description: inAppCalls.callOpenUntil (completed trips, calls on).
+        rideCheck:
+          allOf:
+          - $ref: '#/components/schemas/TripRideCheck'
+          description: TripProjection.rideCheck; only when pickedUp.
+        pickup:
+          $ref: '#/components/schemas/Place'
+        dropoff:
+          $ref: '#/components/schemas/Place'
+        stops:
+          type: array
+          items:
+            $ref: '#/components/schemas/Place'
+        riderFirstName:
+          type: string
+          maxLength: 100
+        guestName:
+          type: string
+          maxLength: 100
+        paymentMethod:
+          type: string
+        cardNoCollect:
+          type: boolean
+          description: 'card, apple_pay or google_pay: nothing was to be collected in the car.'
+        summary:
+          $ref: '#/components/schemas/DriverTripDetailsSummary'
+        waybill:
+          $ref: '#/components/schemas/DriverTripWaybill'
+    DocumentNumberCheck:
+      type: object
+      description: 'v0.18.226 (contract.json#documentNumbers): Fleet.licenceNumber (optional): served to the fleet owner (GET
+        /driver/fleet) and to admins (GET /admin/fleets, /admin/fleets/{fleetId}); never to a member. GET /admin/document-numbers?driverId=
+        (the company documents of that account: licence document(s), company_registration and tax_settings) or ?vehicleId=
+        (its vehicle_registration), exactly one of the two, else 400 reason invalid_query; drivers.read; zone: driverId =
+        the rule of the document endpoints that take a driverId (one of his zones, as POST /admin/drivers/{driverId}/documents/{type}/check),
+        vehicleId = the rule of the car endpoints (the car''s fleet''s zone, else its driver''s first zone), else 403 zone_out_of_scope.
+        Each DocumentNumberCheck: documentId, documentType, documentStatus, field licenceNumber | orgNumber | plate | vat
+        | address, state confirmed | not_confirmed | approved_before | missing | recorded (vat / address: recorded when the
+        company has the answer / an address (the same rules as Fleet.vatUnknown / addressMissing), else missing; no value;
+        they are not in todo (the seller-details tags list them); licenceNumber: confirmed when the company has a number,
+        else missing; orgNumber / plate: confirmed when the stored tick equals the current value, not_confirmed when a tick
+        exists for another value (changed since), approved_before when the document is approved (or expired) and was never
+        ticked (approved before 0.18.226; the admin panel shows it neutral, not red), missing when not approved and never
+        ticked), value (the current value; absent while missing), confirmedAt (only when confirmed), fleetId, vehicleId. A
+        confirmation is bound to the exact value: when the org number or the plate changes later (any path: the company''s
+        details, an admin car edit), that document reads not_confirmed (a STALE tick) for the admin (checks and todo) until
+        an admin confirms it again (the org number tick, the typed plate) by approving its next upload or renewal; the document
+        STAYS approved and nothing is sent to the driver. A document approved before this version and never ticked reads approved_before
+        (neutral, not listed in todo); an approved licence document of a company without a number reads missing and is listed.'
+      required:
+      - documentId
+      - documentType
+      - documentStatus
+      - field
+      - state
+      properties:
+        documentId:
+          $ref: '#/components/schemas/Id'
+        documentType:
+          $ref: '#/components/schemas/DocumentType'
+        documentStatus:
+          $ref: '#/components/schemas/DocumentStatus'
+        field:
+          type: string
+          enum:
+          - licenceNumber
+          - orgNumber
+          - plate
+          - vat
+          - address
+        state:
+          type: string
+          enum:
+          - confirmed
+          - not_confirmed
+          - approved_before
+          - missing
+          - recorded
+        value:
+          type: string
+          description: The current value (absent while missing).
+        confirmedAt:
+          allOf:
+          - $ref: '#/components/schemas/Timestamp'
+          description: Only when confirmed.
+        fleetId:
+          $ref: '#/components/schemas/Id'
+        vehicleId:
+          $ref: '#/components/schemas/Id'
+      additionalProperties: false
+    DocumentNumberChecks:
+      type: object
+      description: 'v0.18.226 (contract.json#documentNumbers): the checks of one account or one car.'
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentNumberCheck'
+      additionalProperties: false
+    DocumentNumberTodo:
+      type: object
+      description: 'v0.18.226 (contract.json#documentNumbers): no number in it. GET /admin/document-numbers/todo?kind=&country=
+        (drivers.read): APPROVED documents whose number is still to do, kind licence_number_missing (a licence document of
+        a company with no licence number: every company approved before this version) | org_number_not_confirmed | plate_not_confirmed
+        (ONLY a document that has a tick whose value differs from the current value: a stale tick; a document never ticked
+        is not listed). So on the day of release the list holds licence_number_missing only (the one list the owner accepted).
+        Zone and country are filtered in SQL (the company''s zone and country; a car without a company: its driver''s first
+        zone and country; an outside item is left out, never an error); kind outside the three is 400 invalid_query. Each
+        DocumentNumberTodo: kind, documentId, documentType, driverId (the account the document is on), fleetId, fleetName,
+        vehicleId, country; NO number. At most 500 items (each kind read with a LIMIT, in kind order, then by company name);
+        total counts them all (one count per kind). The admin panel shows it as a list "Numbers to check" with a filter per
+        kind.'
+      required:
+      - kind
+      - documentId
+      - documentType
+      - driverId
+      properties:
+        kind:
+          type: string
+          enum:
+          - licence_number_missing
+          - org_number_not_confirmed
+          - plate_not_confirmed
+        documentId:
+          $ref: '#/components/schemas/Id'
+        documentType:
+          $ref: '#/components/schemas/DocumentType'
+        driverId:
+          allOf:
+          - $ref: '#/components/schemas/Id'
+          description: The account the document is on.
+        fleetId:
+          $ref: '#/components/schemas/Id'
+        fleetName:
+          type: string
+        vehicleId:
+          $ref: '#/components/schemas/Id'
+        country:
+          $ref: '#/components/schemas/DriverCountry'
+      additionalProperties: false
+    DocumentNumberTodoPage:
+      type: object
+      description: 'v0.18.226 (contract.json#documentNumbers): at most 500 items; total counts them all.'
+      required:
+      - items
+      - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentNumberTodo'
+        total:
+          type: integer
+          minimum: 0
+      additionalProperties: false
+    FleetLicenceNumberCommand:
+      type: object
+      description: 'v0.18.226 (contract.json#documentNumbers): PATCH /admin/fleets/{fleetId}/licence-number { expectedVersion,
+        licenceNumber, reason 3-300 } (drivers.activate, the permission of the other fleet edits; Idempotency-Key): a corrected
+        licence number. Normalised and checked as above (400 invalid_licence_number); the fleet''s zone else 403 zone_out_of_scope;
+        an old expectedVersion 409 version_mismatch. Answers FleetLicenceNumber { fleetId, licenceNumber, version, updatedAt
+        }; a different number writes one history row (source admin_edit, with the reason) and raises Fleet.version. Clearing
+        the number is not possible (Rule 21).'
+      required:
+      - expectedVersion
+      - licenceNumber
+      - reason
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+        licenceNumber:
+          type: string
+          maxLength: 100
+          description: 'Normalised by the server: trim, one space, upper case; then 1-30 letters, digits, spaces or hyphens.'
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 300
+          description: 3..300 characters (trimmed).
+      additionalProperties: false
+    FleetLicenceNumber:
+      type: object
+      description: 'v0.18.226 (contract.json#documentNumbers): the answer of the licence number edit.'
+      required:
+      - fleetId
+      - licenceNumber
+      - version
+      properties:
+        fleetId:
+          $ref: '#/components/schemas/Id'
+        licenceNumber:
+          type: string
+          maxLength: 30
+        version:
+          type: integer
+          minimum: 1
+        updatedAt:
+          $ref: '#/components/schemas/Timestamp'
       additionalProperties: false
