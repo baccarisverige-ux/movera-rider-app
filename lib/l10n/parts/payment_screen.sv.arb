@@ -47,5 +47,7 @@
   "confirmingYourRide": "Bekräftar din resa",
   "declinedTitle": "Prova ett annat betalsätt",
   "declinedBody": "{card} nekades. Inga pengar har dragits. Använd ett annat betalsätt för att fortsätta.",
-  "declinedChange": "Byt betalsätt"
+  "declinedChange": "Byt betalsätt",
+  "walletAgreementTitle": "Betalningsavtal",
+  "walletAgreementAgree": "Godkänn och fortsätt"
 }

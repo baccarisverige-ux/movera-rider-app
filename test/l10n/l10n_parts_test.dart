@@ -207,18 +207,20 @@ void main() {
     // 2139 + 11 = 2150.
     // D-4a (payment_screen area): + 4 Confirming / declined sheet texts
     // (en 2987 -> 2995, fr and sv 2150 -> 2154).
+    // D-4b (payment_screen area): + 2 payment agreement sheet texts
+    // (en 2995 -> 2999, fr and sv 2154 -> 2156).
     const before = {
       'en': (
-        '6a85a2bf799be811ec5609d7db10fa381a01288478c7b03ee742deef5dadff94',
-        2995,
+        'e6c7099f3ed4229971425dade059414d85f51661956eecf58ecce9e2cc5f68c9',
+        2999,
       ),
       'fr': (
-        'b9afbbb3b532cf825777204973b645596974dddec68fa33b2d364eb20c242aa4',
-        2154,
+        'c46f3d7963b88a47fbd14edc30f690981602386dd97a9fbf32b077b7eb04a4fa',
+        2156,
       ),
       'sv': (
-        'f8ac5919d76869ca6f31565cc0a5ce2924d7779ce9c5d31bd1e61949dc6630ee',
-        2154,
+        'ff2f4296f5816fda3a35760cee9a9ec5df70dee98cd6a15d4b72a2970aac9d7f',
+        2156,
       ),
     };
     for (final lang in _langs) {

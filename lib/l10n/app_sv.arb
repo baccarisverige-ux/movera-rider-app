@@ -1006,6 +1006,8 @@
   "declinedTitle": "Prova ett annat betalsätt",
   "declinedBody": "{card} nekades. Inga pengar har dragits. Använd ett annat betalsätt för att fortsätta.",
   "declinedChange": "Byt betalsätt",
+  "walletAgreementTitle": "Betalningsavtal",
+  "walletAgreementAgree": "Godkänn och fortsätt",
   "priceUpdated": "Priset har uppdaterats",
   "priceUpdatedBody": "Priset för den här upphämtningen är nu {now} (var {was}).",
   "priceUnavailableRefreshing": "Priset är inte tillgängligt. Uppdaterar…",

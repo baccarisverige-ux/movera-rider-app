@@ -1012,6 +1012,8 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'declinedTitle': l.declinedTitle,
   'declinedBody': l.declinedBody('<card>'),
   'declinedChange': l.declinedChange,
+  'walletAgreementTitle': l.walletAgreementTitle,
+  'walletAgreementAgree': l.walletAgreementAgree,
   'priceUpdated': l.priceUpdated,
   'priceUpdatedBody': l.priceUpdatedBody('<now>', '<was>'),
   'priceUnavailableRefreshing': l.priceUnavailableRefreshing,
@@ -4528,6 +4530,10 @@ class _Exhaustive implements AppLocalizations {
   String declinedBody(String card) => '';
   @override
   String get declinedChange => '';
+  @override
+  String get walletAgreementTitle => '';
+  @override
+  String get walletAgreementAgree => '';
   @override
   String get priceUpdated => '';
   @override

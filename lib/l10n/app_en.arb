@@ -2839,6 +2839,14 @@
   "@declinedChange": {
     "description": "Payment screens D-4a (owner video D15 v2, pictures D15-d / D15-e1; sv/fr proposed by Fable P2 until the owner answers): black button of the declined sheet: opens the Payment sheet."
   },
+  "walletAgreementTitle": "Payment agreement",
+  "@walletAgreementTitle": {
+    "description": "Payment screens D-4b (contract.json#cardPayments.walletAgreement.sheet.title, wording pending owner OK): title of the Apple Pay / Google Pay payment agreement sheet."
+  },
+  "walletAgreementAgree": "Agree and continue",
+  "@walletAgreementAgree": {
+    "description": "Payment screens D-4b (contract.json#cardPayments.walletAgreement.sheet.button, wording pending owner OK): the one button of the payment agreement sheet."
+  },
   "priceUpdated": "Price updated",
   "priceUpdatedBody": "The price for this pickup is now {now} (was {was}).",
   "@priceUpdatedBody": {

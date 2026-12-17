@@ -1006,6 +1006,8 @@
   "declinedTitle": "Essayez un autre moyen de paiement",
   "declinedBody": "{card} a été refusée. Aucun montant n'a été prélevé. Utilisez un autre moyen de paiement pour continuer.",
   "declinedChange": "Changer de moyen de paiement",
+  "walletAgreementTitle": "Accord de paiement",
+  "walletAgreementAgree": "Accepter et continuer",
   "priceUpdated": "Prix mis à jour",
   "priceUpdatedBody": "Le tarif pour cette prise en charge est désormais de {now}, contre {was} précédemment.",
   "priceUnavailableRefreshing": "Tarif momentanément indisponible. Nouvelle estimation en cours…",
