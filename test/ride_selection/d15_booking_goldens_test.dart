@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_booking_overlay.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/widgets/price_shimmer.dart';
 
 import 'real_fonts.dart';
 
@@ -144,4 +145,41 @@ void main() {
       });
     }
   }
+
+  group('D15 video v2: the Confirming row shimmers', () {
+    Future<void> sheet(WidgetTester tester, {bool reduce = false}) =>
+        tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: MediaQuery(
+              data: MediaQueryData(disableAnimations: reduce),
+              child: const Scaffold(
+                body: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: ConfirmingRideSheet(),
+                ),
+              ),
+            ),
+          ),
+        );
+
+    testWidgets('it runs, and stops (no ticker) when the sheet closes', (
+      tester,
+    ) async {
+      await sheet(tester);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(find.byType(PriceShimmer), findsNWidgets(3));
+      expect(tester.hasRunningAnimations, isTrue);
+      await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('reduce motion on: the bars stand still', (tester) async {
+      await sheet(tester, reduce: true);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(find.byType(PriceShimmer), findsNWidgets(3));
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+  });
 }

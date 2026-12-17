@@ -9,6 +9,7 @@ import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
+import 'package:movera_rider/features/auth/application/user_data_wipe.dart';
 import 'package:movera_rider/features/booking/application/booking_coordinator.dart';
 import 'package:movera_rider/features/booking/application/card_booking_refusal.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
@@ -320,6 +321,28 @@ void main() {
       );
     }
 
+    test(
+      'a pay-in-car booking after a stored pi_ → no paymentMethodId at all',
+      () async {
+        final (booking, bodies, _) = wire(['402']);
+        await attempt(book(booking));
+        booking.useCardCheck(pi);
+        await attempt(book(booking, card: 'cash'));
+        expect(bodies.last.containsKey('paymentMethodId'), isFalse);
+        expect(jsonEncode(bodies.last), isNot(contains('pi_')));
+      },
+    );
+
+    test('sign-out (the memory wipe) forgets the app\'s bank check', () async {
+      final scoped = AppScope.instance.booking;
+      // Any card booking makes the next bank check belong to it.
+      await attempt(book(scoped));
+      scoped.useCardCheck(pi);
+      expect(scoped.holdsCardCheck, isTrue);
+      UserDataWipe.resetInMemory();
+      expect(scoped.holdsCardCheck, isFalse);
+    });
+
     test('after Close (clearCardCheck) the same booking has no pi_', () async {
       final (booking, bodies, _) = wire(['402']);
       await attempt(book(booking));
@@ -329,17 +352,17 @@ void main() {
       expect(bodies.last['paymentMethodId'], 'pm_visa');
     });
 
-    test('older than 10 minutes → dropped; younger → used', () async {
+    test('older than 60 seconds → dropped; younger → used', () async {
       var now = DateTime(2026, 12, 17, 12);
       final (booking, bodies, _) = wire(['402', '402']);
       booking.cardCheckClock = () => now;
       await attempt(book(booking));
       booking.useCardCheck(pi);
-      now = now.add(const Duration(minutes: 10, seconds: 1));
+      now = now.add(const Duration(seconds: 61));
       await attempt(book(booking));
       expect(bodies[1]['paymentMethodId'], 'pm_visa');
       booking.useCardCheck(pi);
-      now = now.add(const Duration(minutes: 9));
+      now = now.add(const Duration(seconds: 59));
       await attempt(book(booking));
       expect(bodies[2]['paymentMethodId'], pi);
     });

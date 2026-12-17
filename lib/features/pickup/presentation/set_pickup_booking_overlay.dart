@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:movera_rider/shared/widgets/price_shimmer.dart';
 import 'package:movera_rider/features/payments/presentation/declined/declined_sheet.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -233,15 +234,10 @@ class ConfirmingRideSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const grey = Color(0xFFEDEEF0);
-    Widget bar(double width, double height) => Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: grey,
-        borderRadius: BorderRadius.circular(height / 2),
-      ),
-    );
+    // D15 video v2: the row shimmers (the app's PriceShimmer; still with
+    // reduce motion on).
+    Widget bar(double width, double height) =>
+        PriceShimmer(width: width, height: height);
     return Material(
       key: const ValueKey('confirming-ride-sheet'),
       color: Colors.white,
@@ -281,13 +277,10 @@ class ConfirmingRideSheet extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Container(
+                    PriceShimmer(
                       width: 44,
                       height: 44,
-                      decoration: BoxDecoration(
-                        color: grey,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     const SizedBox(width: 14),
                     Expanded(

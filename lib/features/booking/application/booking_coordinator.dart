@@ -61,8 +61,8 @@ class BookingCoordinator {
   String? _lastCardBooking;
 
   /// D-4a (Fable money-safety rule): a bank check older than this is never
-  /// sent (the server's limit is 30 minutes).
-  static const cardCheckMaxAge = Duration(minutes: 10);
+  /// sent; the repeat follows at once (the server's limit is 30 minutes).
+  static const cardCheckMaxAge = Duration(seconds: 60);
 
   /// D-4a: the clock of [cardCheckMaxAge] (tests move it).
   DateTime Function() cardCheckClock = DateTime.now;
@@ -81,6 +81,9 @@ class BookingCoordinator {
 
   /// D-4a: forgets a bank check not used yet (every way out of a booking).
   void clearCardCheck() => _cardCheck = null;
+
+  /// D-4a: whether a bank check waits for its repeat (never the id).
+  bool get holdsCardCheck => _cardCheck != null;
 
   ApiClient get _client => _api ?? AppScope.instance.api;
 
