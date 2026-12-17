@@ -1,6 +1,6 @@
 {
   "contract": "movera",
-  "version": "0.18.225",
+  "version": "0.18.226",
   "note": "Canonical cross-app contract for Rider, Driver and Admin. Frontend-only today; a future single backend implements it. Every app ships an identical copy under contracts/ and runs contract tests against it.",
   "wire": {
     "ids": {
@@ -9134,7 +9134,61 @@
   },
   "payoutHold": {
     "note": "v0.18.29 A2 (owner build-spec Q4 2026-11-02: 'can pause any one payment from his profile'): POST /admin/drivers/{driverId}/payout-hold { held, reason } (finance.edit, Idempotency-Key, audit payout.hold / payout.release) pauses or releases that driver's payouts from the driver's profile. While held no scheduled payout is made for him; his earnings stay unpaid. On release the next run pays every ended period he missed. Driver.payoutHold { reason, at, by } on the admin view (absent = not held). The driver app is not told the reason.",
-    "reasonMax": 300
+    "reasonMax": 300,
+    "bankChange": {
+      "since": "0.18.226",
+      "note": "Fable fix plan step 12, owner Q4 2026-12-16 ('pause payouts 72 h after a bank change; driver SMS + e-mail; admin sees it and can release early; admin setting'). When the bank account a driver's Stripe Connect account pays out to CHANGES, every payout to him pauses for `hours` (default 72) from that change. A bank hold is separate from the admin's manual hold (payoutHold.note): both can run; the timer only ends the bank hold; releasing one never touches the other.",
+      "detect": "Stripe Connect events account.external_account.created / .updated / .deleted (Connect webhook, each event id once). A REAL change = the default external account for a currency (default_for_currency true) now has a Stripe fingerprint different from the one stored for that currency (fallback when Stripe gives no fingerprint: last4 + bank name). The same fingerprint again (re-added, status or holder name changed) is not a change; .deleted of a non-default account is not a change. Every real change starts a full pause from that event.",
+      "firstBank": "No stored bank for the currency: an account still pending (onboarding not done) = baseline only, no pause; an ACTIVE account = a change (pause). The baseline is also stored, with no pause, when account.updated turns the account active (from the event's account object external_accounts).",
+      "payable": "A driver is paid only when payoutHold is not set AND no bank hold runs (bankHold.until in the future). This holds for every money path: the weekly payout run, the Stripe Connect transfer of a pending payout (also one made before a hold started) and the release of held driver shares — checked under the driver's row lock. Fable step 2: since 0.18.226 this also applies to the admin's manual hold for transfers and releases (as payoutHold.note already promised: 'While held no scheduled payout is made for him').",
+      "stripePayouts": "Fable step 2b: our pause stops Movera's transfers, but money already in the driver's Stripe balance is paid out by Stripe on the Connect account's own payout schedule (daily by default), so it could still reach the NEW bank. So a real bank change (a bank hold starts) also sets that account's Stripe payout schedule to MANUAL, and when no bank hold runs any more (its end, or Release early) the schedule it had BEFORE is set back (read from Stripe and stored on the server BEFORE manual is sent; the first stored read wins, so a retry after manual already reached Stripe never replaces it; never assumed). How: an outbox row written in the bank event's transaction, sent right after commit (no database transaction open while Stripe answers) and else by the card job; a send Stripe cannot answer is tried again with back-off, a refusal is tried again with a new idempotency key (one transfer_refused alert), and after 3 failed tries one payout_schedule admin alert; nothing is dropped. A second change during a pause makes the pause longer and keeps the ORIGINAL schedule (one restore, to the schedule before the first change). If the schedule before was already manual, or is not one the server can set back exactly (no interval, no delay_days, a weekly without its weekday, a monthly without its day, any other shape), it is left manual and one admin alert asks to check the account in Stripe; nothing is defaulted or guessed. Not covered: money Stripe had already paid out (or started paying out) before the event, and the seconds between the bank change at Stripe and our webhook (Stripe may start a payout in between). The setting 0 (no pause) and the admin's manual hold (payoutHold) never touch Stripe's schedule. Stripe sends account.updated for our own schedule change; it changes nothing (payouts_enabled and the stored bank are unchanged, the baseline is read only when an account turns active). The driver's account erase and an account turned pending change nothing here: a pause still ends and its restore is still sent (a refusal is retried and alerted as above). Admin view: Driver.stripePayouts { state pausing | manual | restoring } (admin view only; absent = Stripe pays out on the account's usual schedule): pausing = the manual setting is not sent yet, manual = Stripe's payouts are held, restoring = the pause ended and the schedule is not set back yet.",
+      "markPaidByHand": "POST /admin/payouts/{payoutId}/paid while a bank hold runs for that driver needs confirmBankHold: true, else 409 conflict reason bank_hold_active with details [\"until:<ISO time>\", \"newLast4:<4 digits>\", \"oldLast4:<4 digits>\" (absent when unknown)] (nothing changes; the admin shows the warning with both last 4 and asks to confirm); the audit line keeps bankHoldActive true and the hold's until.",
+      "notices": "The driver is told at once: in the app (bell + push), by SMS to his phone and by e-mail to his VERIFIED e-mail (none = SMS and app only; the admin row says so). Texts in his language (sv / fr / en): the bank account was changed, payouts are paused until <date time in his zone's time zone>, if this was not him contact support now; the new bank's last 4 only, never the old bank's digits in the SMS. A notice that failed to send is tried again by the card job, at most 3 tries in all, then left failed and shown on the admin row. The app notice is of kind bank_changed (fixtures/notice_groups.json: group money, important).",
+      "noticeTexts": {
+        "title": {
+          "en": "Bank account changed",
+          "sv": "Bankkontot har ändrats",
+          "fr": "Compte bancaire modifié"
+        },
+        "body": {
+          "en": "Your bank account for payouts was changed to one ending {last4}. Payouts are paused until {until}. If this was not you, contact Movera support now.",
+          "sv": "Ditt bankkonto för utbetalningar har ändrats till ett som slutar på {last4}. Utbetalningar är pausade till {until}. Om det inte var du, kontakta Moveras support nu.",
+          "fr": "Votre compte bancaire pour les versements a été remplacé par un compte se terminant par {last4}. Les versements sont suspendus jusqu'au {until}. Si ce n'était pas vous, contactez le support Movera maintenant."
+        }
+      },
+      "driverApp": "GET /driver/payout-account → DriverPayoutAccount.bankHold { until, newLast4 } while a bank hold runs (absent otherwise; an older app ignores it). The driver app shows on My bank and in the wallet: driverAppTexts.paused with the date and time in his time zone.",
+      "driverAppTexts": {
+        "paused": {
+          "en": "Payouts paused until {until} because your bank account was changed.",
+          "sv": "Utbetalningar pausade till {until} eftersom ditt bankkonto ändrades.",
+          "fr": "Versements suspendus jusqu'au {until} car votre compte bancaire a été modifié."
+        }
+      },
+      "admin": "Admin driver page: Driver.bankHold { since, until, newLast4, oldLast4?, bankName?, notices[] { channel sms | email | app, status sent | failed | pending | none } } (admin view only, absent = none running), shown apart from payoutHold, with Release early: POST /admin/drivers/{driverId}/bank-hold/release { reason } (finance.edit, Idempotency-Key, reason 3..300 else 400 reason_required, 409 conflict reason bank_hold_not_found when none runs; audited payout.bank_hold_release). The release pays him at the next run.",
+      "setting": "GET /admin/payments/bank-change-hold (finance.read) → { hours, updatedAt, updatedBy? }; PUT (settings.publish) { hours, reason } (hours integer 0..168, 0 = off: no pause and no notice; reason 3..300; audited payout.bank_hold_setting with before / after). A change applies to the next bank change; a pause already running keeps its end.",
+      "defaults": {
+        "hours": 72,
+        "hoursMin": 0,
+        "hoursMax": 168
+      },
+      "storage": "Server: per Connect account and external account the Stripe fingerprint (never shown, never logged), last4, bank name, currency and default flag; one row per bank hold (since, until, Stripe event, old / new last 4, release); the notices with their send state. The driver's account erase removes the fingerprints and bank rows and blanks the notices' addresses and texts.",
+      "errors": {
+        "bank_hold_not_found": "409 conflict: Release early when no bank hold runs",
+        "bank_hold_active": "409 conflict: Mark as paid by hand while a bank hold runs, without confirmBankHold true"
+      },
+      "errorTexts": {
+        "bank_hold_not_found": {
+          "en": "No bank change pause is running for this driver.",
+          "sv": "Ingen paus efter bankbyte pågår för den här föraren.",
+          "fr": "Aucune suspension après changement de banque n'est en cours pour ce chauffeur."
+        },
+        "bank_hold_active": {
+          "en": "This driver changed bank account recently and payouts are paused. Confirm to mark it paid anyway.",
+          "sv": "Föraren bytte nyligen bankkonto och utbetalningar är pausade. Bekräfta för att markera som betald ändå.",
+          "fr": "Ce chauffeur a récemment changé de compte bancaire et les versements sont suspendus. Confirmez pour le marquer payé quand même."
+        }
+      }
+    }
   },
   "walletCredit": {
     "note": "v0.18.29 A2 (owner G12 Q5 'Real credit + limit', Q-D 'Max 250 euro and equivalent', build-spec Q2 'One button on rider page', Q1 'One admin always'): the one way an admin gives a rider money is Add money to wallet on the rider's page. POST /admin/riders/{riderId}/wallet-credit { expectedVersion, amount, reason } (finance.edit, Idempotency-Key, audit rider.wallet_credit; v0.18.82: expectedVersion is required, the Rider.version the admin last saw; stale → 409 version_mismatch with the fresh admin Rider view, nothing added — contract.json#moneyBase.versionGuard). The amount is in the rider's currency: the country of the rider's latest trip (else of his last seen zone); a rider with no known country is refused 409 rider_country_unknown, an amount in another currency 400 wallet_currency_mismatch. One credit is at most CountryRules.walletCreditMax of the rider's COUNTRY (fix job 0, owner A2-1 2026-11-05 'Per country, in Pricing'): the value on the country's Standard in Pricing › Tips & limits; a zone's own value is ignored; missing or in another currency = the default below. The limit is in that country's currency and is checked only against a credit in that currency (wallet per currency, contract.json#walletPerCurrency of fix job 6): the credit goes into the rider's balance of that currency and is never converted. Above it 400 wallet_credit_too_large, details 'max <amountMinor> <currency>' (no second admin). The wallet gets a WalletEntry kind adjustment; the rider gets a bell + push kind wallet_credit (texts below) and sees it in the wallet history as 'Credit from Movera'. The balance never goes below 0 (credits are positive). v0.18.84 (debtModel.riderWallet): a balance may be below 0 because of unpaid fees; a credit is added to it as before and so lowers a debt first.",
@@ -11893,6 +11947,133 @@
       "then": "The answer lists only the Android phone (signedOut 1); the audit has rider.sessions_sign_out { reason \"Lost phone\" }. The iPhone's next call is 401 signed_out_by_movera; it signs out and Sign in shows \"You were signed out – please sign in again\" / \"You were signed out by Movera\". The Android phone keeps working. Driver Omar on a trip: Sign out all is 409 sign_out_on_trip until the trip ends; afterwards it signs him out and sets him offline."
     },
     "admin": "Admin: a Sessions card on the rider and the driver detail page (admin.rider.signOut, admin.driver.signOut) with Sign out per phone and Sign out all, a confirm step with the required reason; the buttons only with the permission above. Texts in en / sv / fr (admin area c54)."
+  },
+  "adminTwoFactor": {
+    "since": "0.18.226",
+    "note": "Fix plan 13a, owner Q6 2026-12-16 (Rules decisions/session-2026-12-15-answers.md): admin two-step sign-in with an authenticator app (TOTP, RFC 6238). It takes the place of the 'secondFactor' reserved in auth.admin (that SECOND_FACTOR_REQUIRED + challengeId shape is NOT used): the code travels in the same sign-in call, and the server keeps no sign-in challenge. Admins only; riders and drivers are not affected.",
+    "code": "TOTP RFC 6238: HMAC-SHA1, 6 digits, 30-second steps, one step of clock drift either way. Secret 20 random bytes, shown once as base32 and as an otpauth:// link (issuer 'Movera Admin', label 'Movera Admin:<e-mail>') for the QR code. Any authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, ...).",
+    "switch": "GET /admin/security/two-factor → { required, updatedAt?, updatedBy? } (any signed-in admin). PUT /admin/security/two-factor { required, totpCode | recoveryCode, reason? } (super admin only, else 403 forbidden reason missing_permission). It ships OFF. Turning it ON needs the super admin to be enrolled himself (else 403 reason totp_not_enrolled) and a fresh code of his own (403 reason invalid_totp_code); turning it OFF needs a fresh code — or one of his recovery codes, which need no server key — AND a reason 3..300 (400 reason_required). Without ADMIN_TOTP_KEY on the server, turning it ON answers 503 unavailable reason totp_unavailable. Turning it ON ends, in the same step, every session of every admin who has not set it up (they sign in again and get the forced set-up); the caller's session stays. Both are audited (admin.totp_required_on / admin.totp_required_off, before / after / reason). While OFF, an admin who has set it up still needs his code at sign-in; while ON, every admin needs it, and one who has not set it up is sent to the forced enrol.",
+    "signIn": "POST /admin/auth/sign-in { email, password, totpCode? | recoveryCode? } (not both). After a right password: an enrolled admin with no code → 401 unauthenticated reason totp_required (not counted as a failure; the panel shows the code field and sends the call again with totpCode); a wrong or already used code → 401 reason invalid_totp_code; a wrong or used recovery code → 401 reason invalid_recovery_code; an admin with no two-step sign-in while the switch is ON → 401 reason totp_enrol_required with the enrol token in details (enrolToken). The right code → AdminSession as before (+ recoveryCodesLeft after a recovery code). Refresh never asks for a code again. An older admin panel that sends no code gets these 401 answers and shows its usual sign-in error.",
+    "replay": "A code is accepted only for a 30-second step AFTER the last step used by that admin (stored, under the admin's row lock), so the same code never works twice — at sign-in, the switch, a reset and (from 0.18.226 step 4) the single-admin self-approval, which all use the same server check.",
+    "freshCode": "Every admin action that asks for a fresh code (the switch, a reset, and the single-admin self-approval of adminApproval) goes through ONE server check that shares the sign-in lock: with 5 failures on the admin's e-mail in 15 minutes it answers 429 rate_limited reason sign_in_locked before any code is tried; a wrong code or recovery code answers 403 forbidden reason invalid_totp_code and counts as a failure (kept even though the action is rolled back). So a stolen session cannot try codes without limit, and a lock there also locks his sign-in.",
+    "lockout": "Wrong codes and wrong recovery codes count as wrong passwords (auth.admin.lockout: 5 per e-mail per 15 minutes, 20 per address): when locked, even the right password and the right code answer 429 rate_limited reason sign_in_locked, so a locked account cannot be probed with codes. Wrong codes at the enrol confirm count the same way.",
+    "enrolToken": "The forced enrol has no session yet: the 401 totp_enrol_required carries details ['enrolToken:<token>'], a 10-minute token that only POST /admin/auth/totp/enrol and /admin/auth/totp/enrol/confirm accept (as Authorization: Bearer); every other route answers 401 to it. It dies at the confirm (the admin is then enrolled; a second use answers 409 totp_already_enrolled) and after 10 minutes (401 reason totp_enrol_expired: sign in again). The server never writes it to its log, the audit or an error report.",
+    "enrol": "POST /admin/auth/totp/enrol (enrol token, or a normal admin session for an admin who sets it up himself; with a session the body is { password } — missing → 400 reason password_required, wrong → 401 reason invalid_credentials, counted for the lock, so a stolen session cannot bind another authenticator) → { secret, otpauthUrl, expiresAt } (10 minutes; a new call replaces it); 409 reason totp_already_enrolled when set up; 503 unavailable reason totp_unavailable when the server has no ADMIN_TOTP_KEY (nothing is stored). POST /admin/auth/totp/enrol/confirm { code } → with the enrol token: AdminSession + recoveryCodes[10]; with a session: { enrolledAt, recoveryCodes[10] }, and the admin's OTHER sessions end (they were opened with a password only). A wrong code → 400 invalid_request reason invalid_totp_code; an ended enrol → 409 reason totp_enrol_expired. GET /admin/auth/totp → { enrolled, enrolledAt?, recoveryCodesLeft, required }.",
+    "recovery": "10 recovery codes (format xxxxx-xxxxx, letters and digits, case and the dash do not matter), shown ONCE at the confirm; the panel asks the admin to save them. Each works once instead of a code and counts as a sign-in; the answer says how many are left (recoveryCodesLeft); a new enrol replaces them all. They are drawn without bias (crypto random integers).",
+    "newAdmin": "POST /admin/auth/setup-password for an admin who HAS set up two-step sign-in (any switch state): the password is saved and the link used, but no session opens: 401 reason totp_required (sign in with the new password and the code). For a new admin while the switch is ON: the password is saved and the link used, but no session opens: 401 reason totp_enrol_required with the enrol token, then the enrol as above.",
+    "reset": "POST /admin/agents/{adminId}/totp/reset { totpCode, reason } (super admin only; his own fresh code; reason 3..300) → 204; the other admin sets it up again at his next sign-in (forced while ON). 409 reason totp_not_enrolled; 400 reason totp_reset_self for one's own account (use a recovery code, or the server command). Audited admin.totp_reset with the reason; the other admin's sessions end. An unknown admin → 404 reason admin_not_found (checked before the zone rule). Server command for a single owner who lost both his phone and his codes: npm run admin -- totp-reset --email <e-mail> (server shell; audited; ends that admin's sessions).",
+    "notices": "Every enrol, reset, recovery-code use and switch change is an audit line (admin.totp_enrolled / _reset / _recovery_used / _required_on / _required_off) and an e-mail to the admin concerned through the server's existing e-mail sender (Resend), when one is configured; it never holds a code, secret or recovery code, and a failed e-mail never fails the action.",
+    "storage": "Server: admin_totp (the secret sealed with AES-256-GCM under the server key ADMIN_TOTP_KEY, its key_id, enrolled at, last step), admin_totp_pending (an enrol of 10 minutes, sealed), admin_totp_recovery_codes (argon2 hashes, used at), admin_security_settings (the switch). The secret, codes and recovery codes are never in a log, the audit or an error. ADMIN_TOTP_KEY: 32 random bytes, base64; set on the TEST and PROD servers before this server version is deployed, never in a repository. The server STARTS without it (one warning in its log): then two-step sign-in cannot be set up (503 unavailable reason totp_unavailable) or turned ON (503 totp_unavailable); turning it OFF stays possible (with a recovery code). A value that is not 32 bytes base64 stops the start (a typo never passes silently). If the key is missing or changed after admins set it up, their app codes answer 503 totp_unavailable and the server logs one line totp_secret_unreadable (never the secret); recovery codes still work (they need no key), and the server command npm run admin -- totp-reset --email <e-mail> removes it for that admin. key_id = 'k-' + the first 12 hex of the key's SHA-256: a second key is added later by giving the server both (new first): new enrols use the new key, existing secrets open with the key their key_id names (no rotation code in 0.18.226).",
+    "testRobot": "Staging only: ADMIN_TEST_TOTP_SECRET (base32) makes the server set the authenticator secret of ADMIN_TEST_EMAIL at start (kept when unchanged), so automated checks can compute its codes; the server refuses to start with it in production.",
+    "adminScreens": "Admin panel: the sign-in asks for the 6-digit code after the password (or a recovery code); the forced enrol shows the QR code, the secret to type, a code field and then the 10 recovery codes once; Team › Two-step sign-in shows the admin's own state (set up / not, recovery codes left) with Set up, and — super admin only — the switch 'Two-step sign-in required for every admin' (code; reason when turning it off); Team: a super admin's 'Reset two-step sign-in' for another admin (his code + reason).",
+    "errors": [
+      "totp_required",
+      "invalid_totp_code",
+      "invalid_recovery_code",
+      "totp_enrol_required",
+      "totp_enrol_expired",
+      "totp_already_enrolled",
+      "totp_unavailable",
+      "totp_not_enrolled",
+      "totp_reset_self",
+      "password_required"
+    ],
+    "errorTexts": {
+      "totp_required": {
+        "en": "Enter the 6-digit code from your authenticator app.",
+        "sv": "Ange den 6-siffriga koden från din autentiseringsapp.",
+        "fr": "Saisissez le code à 6 chiffres de votre application d'authentification."
+      },
+      "invalid_totp_code": {
+        "en": "That code is not right. Wait for a new code and try again.",
+        "sv": "Koden stämmer inte. Vänta på en ny kod och försök igen.",
+        "fr": "Ce code n'est pas correct. Attendez un nouveau code et réessayez."
+      },
+      "invalid_recovery_code": {
+        "en": "That recovery code is not right or was already used.",
+        "sv": "Återställningskoden stämmer inte eller har redan använts.",
+        "fr": "Ce code de secours n'est pas correct ou a déjà été utilisé."
+      },
+      "totp_enrol_required": {
+        "en": "Set up two-step sign-in to continue.",
+        "sv": "Konfigurera tvåstegsinloggning för att fortsätta.",
+        "fr": "Configurez la connexion en deux étapes pour continuer."
+      },
+      "totp_enrol_expired": {
+        "en": "The set-up took too long. Sign in again.",
+        "sv": "Konfigurationen tog för lång tid. Logga in igen.",
+        "fr": "La configuration a pris trop de temps. Reconnectez-vous."
+      },
+      "totp_already_enrolled": {
+        "en": "Two-step sign-in is already set up for this account.",
+        "sv": "Tvåstegsinloggning är redan konfigurerad för det här kontot.",
+        "fr": "La connexion en deux étapes est déjà configurée pour ce compte."
+      },
+      "totp_unavailable": {
+        "en": "Two-step sign-in is not available on this server yet.",
+        "sv": "Tvåstegsinloggning är inte tillgänglig på den här servern än.",
+        "fr": "La connexion en deux étapes n'est pas encore disponible sur ce serveur."
+      },
+      "totp_not_enrolled": {
+        "en": "Set up two-step sign-in for your own account first.",
+        "sv": "Konfigurera tvåstegsinloggning för ditt eget konto först.",
+        "fr": "Configurez d'abord la connexion en deux étapes pour votre propre compte."
+      },
+      "totp_reset_self": {
+        "en": "Use a recovery code for your own account.",
+        "sv": "Använd en återställningskod för ditt eget konto.",
+        "fr": "Utilisez un code de secours pour votre propre compte."
+      },
+      "password_required": {
+        "en": "Enter your password to set up two-step sign-in.",
+        "sv": "Ange ditt lösenord för att konfigurera tvåstegsinloggning.",
+        "fr": "Saisissez votre mot de passe pour configurer la connexion en deux étapes."
+      }
+    },
+    "sessions": "Access tokens live auth.admin.accessExpiresSeconds (900 s); a refresh moves the session's end 12 hours on each time, so a session has no fixed end while it is used. That is why sessions opened with a password only end when the switch goes ON (for every admin who has not set it up), when an admin sets it up through a session (his other sessions), and at a reset (that admin's sessions); a refresh of an ended session answers 401."
+  },
+  "adminApproval": {
+    "since": "0.18.226",
+    "note": "Fix plan 13b, owner Q5 2026-12-16 ('second admin approval above 2,000 kr (refunds, manual payouts); admin setting; while single admin, self-approve with 2FA code') and P1 4a ('Super admin can switch on off and max … defaults when ON: 2,000 kr SEK, 180 EUR'; START ON). It uses the existing approvals queue (GET /admin/approvals, POST /admin/approvals/{approvalId}/approve | reject). Part A (0.18.226): the three admin REFUND actions; payouts and the other money actions wait for the owner (part B).",
+    "scope": "Counted actions (0.18.226): POST /admin/trips/{tripId}/refund (action trip.refund), POST /admin/refunds/{refundId}/paid (refund.paid: a Swish / bank refund paid by hand), POST /admin/riders/{riderId}/fees/{tripId}/stripe-refund (rider.fee_stripe_refund). Every other admin action runs at once as before.",
+    "compare": "The amount compared is the money that leaves Movera in that currency, and for a trip refund the TOTAL on that trip: refunds already made + requests still waiting for a second admin + this one, so splitting never beats the maximum (100 + 100 over 150 → the second waits). A refund paid by hand compares the trip's refunds total; a fee refund compares the fee payment's amount + its waiting requests.",
+    "setting": "GET /admin/payments/second-approval (finance.read) → { on, maxMinor { CUR: minor }, defaults { on, maxMinor }, updatedAt?, updatedBy? }. PUT { on, maxMinor, reason, totpCode | recoveryCode } super admin only (403 missing_permission); every change needs a reason 3..300 (400 reason_required) and the caller's fresh second factor through adminTwoFactor.freshCode (not enrolled → 403 totp_not_enrolled; wrong → 403 invalid_totp_code, counted; locked → 429 sign_in_locked); audited approval.settings_update with before / after / reason. No row = the defaults: ON, 2 000 kr (SEK 200000) and 180 EUR (EUR 18000). A maximum is any whole number > 0 in minor units (editable, no upper cap).",
+    "settingInfo": {
+      "what": "A second admin must approve admin refunds over the maximum.",
+      "default": "ON; 2 000 kr, 180 EUR; no TND maximum (TND refunds always need the second approver while ON).",
+      "range": "Any maximum above 0 per currency.",
+      "who": "Super admins, with their own two-step code and a reason.",
+      "effect": "Over the maximum the refund waits for another admin (or the only admin's own code); within it, it runs at once.",
+      "audit": "Every change is in the audit with before, after and reason."
+    },
+    "failClosed": "A currency with NO maximum set (TND today) is held at every amount while the switch is ON: the second admin (or the single admin's fresh code) decides. The super admin adds a maximum for it in the setting.",
+    "held": "Over the maximum (switch ON) the action does NOT move money: it answers 202 { status: pending_approval, approvalId, action, targetId, requestedAt } and waits in the approvals queue (24 hours, then expired: nothing happens). Approval.amount { amountMinor, currency } is shown in the list.",
+    "approve": "Another active admin with approval.decide (or a super admin) whose zones cover the request approves or rejects it (with a note); never the requester (403 own_request). The action runs IN the approver's transaction after its target is checked again; approving twice answers 409 approval_approved (once). A card refund part or a fee refund never calls Stripe there: it is written to the outbox and sent after the commit (key = the approval), so it is refunded exactly once even if the server stops in between.",
+    "selfApproval": "When no other admin could approve (no other ACTIVE admin with that right covering the zone; the staging test admin ADMIN_TEST_EMAIL never counts), the requester sends secondFactor { totpCode | recoveryCode } in the same call: right → the action runs at once, audited <action>.self_approved_2fa; no code → 403 forbidden reason second_factor_required; not set up → 403 reason totp_not_enrolled ('Set up two-step sign-in to approve amounts over the limit.'); wrong → 403 invalid_totp_code (counted for the sign-in lock). While another admin could approve, a code is not enough: the request waits.",
+    "requester": "The requester sees his own requests in the approvals list, also rejected (with the approver's note) and expired ones, with the amount.",
+    "audit": "admin_audit is append-only in the database (migration 0183): UPDATE, DELETE and TRUNCATE are refused for everyone; only the database owner can remove that rule. Lines: <action>.requested, <action>.approved | .rejected, <action>.self_approved_2fa, approval.settings_update.",
+    "deploy": "The second approver starts ON: until the owner has set up two-step sign-in (needs ADMIN_TOTP_KEY on the server), refunds over 2 000 kr / 180 EUR, and every TND refund, are refused for a single admin.",
+    "errors": [
+      "second_factor_required",
+      "own_request"
+    ],
+    "errorTexts": {
+      "second_factor_required": {
+        "en": "This amount is over the limit. Enter your two-step sign-in code to approve it yourself.",
+        "sv": "Beloppet är över gränsen. Ange din tvåstegskod för att godkänna det själv.",
+        "fr": "Ce montant dépasse la limite. Saisissez votre code de connexion en deux étapes pour l'approuver vous-même."
+      },
+      "own_request": {
+        "en": "A second admin must approve your own request.",
+        "sv": "En annan administratör måste godkänna din egen begäran.",
+        "fr": "Un autre administrateur doit approuver votre propre demande."
+      },
+      "pending": {
+        "en": "Over the limit: waiting for a second admin.",
+        "sv": "Över gränsen: väntar på en andra administratör.",
+        "fr": "Au-dessus de la limite : en attente d'un second administrateur."
+      }
+    }
   },
   "driverOneStreamFallback": {
     "note": "v0.18.150 (L20 stream backup; owner 2026-11-21 08:10 'Switch to old two (Rec.)': 'when first down we can use second as backup', Rules plan/NUMBERS.md): when the one live connection (GET /driver/stream, driverOneStream, v0.18.122) fails several tries in a row, the driver app opens the two old streams (GET /driver/offers/stream + GET /driver/config/stream) so offers keep coming, and asks the one stream again after some minutes or at app restart. The admin switch realtime.oneStream stays the main choice. Not money, not safety. X-Api-Version stays 0.5; additive, one optional object; no new endpoint, status or reason; no migration.",
@@ -15256,7 +15437,11 @@
       "payment_method_locked": "400 invalid_request: a ride paid by card / apple_pay / google_pay cannot switch to cash (methodLocked); the message never offers paying in the car",
       "payment_switch_limit": "409 conflict: the ride's payment method was already switched to a card method 3 times (switchLimit)",
       "business_profile_card_only": "400 invalid_request: a business ride (rideProfile business) is paid by card, Apple Pay or Google Pay only, never cash or the wallet (businessProfile)",
-      "payout_country_not_supported": "409 conflict: Stripe payouts are not offered to drivers in this country (Tunisia: cash only)"
+      "payout_country_not_supported": "409 conflict: Stripe payouts are not offered to drivers in this country (Tunisia: cash only)",
+      "card_attempts_blocked": "429 rate_limited: card methods are blocked for this rider after too many refused card attempts (cardTestingLimits); Retry-After header = seconds until the block ends; nothing is held or saved",
+      "payment_method_not_available": "400 invalid_request: (walletBinding, 0.18.226) the apple_pay / google_pay payment method is not a wallet of that type or belongs to another customer; also the zone's general reason when a method is not offered",
+      "card_block_not_found": "409 conflict: admin Unblock of a rider who is not blocked (cardTestingLimits.adminRider)",
+      "card_limits_invalid": "400 invalid_request: PUT /admin/payments/card-limits with perDay below perHour (cardTestingLimits.adminSetting)"
     },
     "errorTexts": {
       "payment_declined": {
@@ -15348,6 +15533,26 @@
         "en": "A business ride is paid by card, Apple Pay or Google Pay.",
         "sv": "En jobbresa betalas med kort, Apple Pay eller Google Pay.",
         "fr": "Une course professionnelle se paie par carte, Apple Pay ou Google Pay."
+      },
+      "card_attempts_blocked": {
+        "en": "Too many card attempts. Choose another way to pay, or try a card again later.",
+        "sv": "För många kortförsök. Välj ett annat sätt att betala, eller försök med ett kort igen senare.",
+        "fr": "Trop de tentatives de carte. Choisissez un autre moyen de paiement, ou réessayez une carte plus tard."
+      },
+      "payment_method_not_available": {
+        "en": "This payment method cannot be used. Choose another one.",
+        "sv": "Det här betalsättet går inte att använda. Välj ett annat.",
+        "fr": "Ce moyen de paiement ne peut pas être utilisé. Choisissez-en un autre."
+      },
+      "card_block_not_found": {
+        "en": "This rider is not blocked from card payments.",
+        "sv": "Den här resenären är inte spärrad från kortbetalningar.",
+        "fr": "Ce passager n'est pas bloqué pour les paiements par carte."
+      },
+      "card_limits_invalid": {
+        "en": "Refused attempts per day must be at least the number per hour.",
+        "sv": "Nekade försök per dygn måste vara minst lika många som per timme.",
+        "fr": "Les tentatives refusées par jour doivent être au moins égales à celles par heure."
       }
     },
     "errorTextsRule": "Fable 2 payment review (2026-12-14): errorTexts give every payment error reason in en / sv / fr; the apps show the text of the reason in the rider's / driver's language (never the server's English message). The server's own message is the en text.",
@@ -15356,7 +15561,49 @@
     "noCarOffer": "Fable 2 payment review (2026-12-14): Owner rule: card, Apple Pay and Google Pay can never switch to pay in car, so no card-ride text (a decline, a 3-D Secure check, a refused switch, an extra hold of a route change) offers paying in the car; the rider is asked to choose another card.",
     "driverPayoutCountries": "Fable 2 payment review (2026-12-14): Stripe Connect payouts are for drivers of card-payment countries only: a driver of a cash-only country (Tunisia) cannot start Stripe onboarding (POST /driver/payout-account/onboarding-link → 409 conflict reason payout_country_not_supported).",
     "adminViews": "Fable 2 payment review (2026-12-14, Rule 0): the admin sees what the server does with card money. GET /admin/payments/card (finance.read) → CardMoneyOverview: card debts (open, next_payment, paid, waived), disputes (with the driver's share taken), held driver shares (dispute / unsettled; kept part and outcome), Connect transfers (with what was reversed), drivers' Connect accounts (pending / active) and the open card alerts, newest 200 each, within the admin's zones. POST /admin/payments/card-alerts/{alertKey}/close (finance.edit, body { note? }) closes a card alert (who and when kept, audited; another zone's alert 403 zone_out_of_scope); a closed alert is no longer served as a payment_failed alert. The admin trip read (GET /admin/trips/{tripId}) and the admin receipt (GET /admin/trips/{tripId}/receipt) carry cardPayment (CardPaymentState) on a ride that was ever held on a card: state, hold, captured, availableOn, refundQueued / refundSent / refundRefused, the card debt and the number of open disputes.",
-    "moneyEvents": "Fable 2 payment review (2026-12-14): besides account.updated, the Connect endpoint acts on payout.failed (a driver's bank refused his payout: a payment_failed alert naming the driver); the platform endpoint acts on charge.refunded of a ride charge (more refunded at Stripe than Movera sent = a refund made outside Movera: an alert on the trip). A Connect transfer the card job has claimed (in flight) is never marked paid by hand (409 paid_by_card_transfer), even if the driver's account turned pending since. A Stripe answer HTTP 400 (invalid request, e.g. a capture of a hold that is gone) is a refusal, not an outage: a refused capture is charged off-session at once."
+    "moneyEvents": "Fable 2 payment review (2026-12-14): besides account.updated, the Connect endpoint acts on payout.failed (a driver's bank refused his payout: a payment_failed alert naming the driver); the platform endpoint acts on charge.refunded of a ride charge (more refunded at Stripe than Movera sent = a refund made outside Movera: an alert on the trip). A Connect transfer the card job has claimed (in flight) is never marked paid by hand (409 paid_by_card_transfer), even if the driver's account turned pending since. A Stripe answer HTTP 400 (invalid request, e.g. a capture of a hold that is gone) is a refusal, not an outage: a refused capture is charged off-session at once.",
+    "cardTestingLimits": {
+      "since": "0.18.226",
+      "note": "Fable security H2 / fix plan step 4, owner Q1 2026-12-16 ('3 failed card adds per hour, 10 per day per rider, then a 24 h block; admin setting; Pay in car still works'). Card testing (trying stolen card numbers) is stopped per RIDER: every refused card attempt of the rider is counted in the server's database (one count for every server copy, never per copy); when the rider has perHour refused attempts inside the last hour, or perDay inside the last 24 hours, every card method (card, apple_pay, google_pay) is blocked for her for blockHours. Pay in car and the wallet keep working.",
+      "defaults": {
+        "perHour": 3,
+        "perDay": 10,
+        "blockHours": 24
+      },
+      "bounds": {
+        "perHour": [
+          1,
+          20
+        ],
+        "perDay": [
+          1,
+          100
+        ],
+        "blockHours": [
+          1,
+          168
+        ]
+      },
+      "counts": "What counts as one refused attempt (for the rider, whatever method or card): a Stripe setup_intent.setup_failed event of a SetupIntent whose metadata names the rider (once per Stripe event id, a repeated event counts once); POST /rider/cards naming a payment method that is not on her Stripe customer (400 card_not_found); a card hold refused by the bank (402 payment_declined) at POST /trips, at a payment switch (PATCH /trips/{tripId}), at a route change extra hold and at a same-card re-confirm; an adopted 3-D Secure hold (pi_) that does not match (402 payment_declined); and a refusal by the server's own wallet check (400 payment_method_not_available, walletBinding).",
+      "notCounted": "Not counted: a bank check asked (3-D Secure, 402 payment_action_required); Stripe not answering (an outage, a timeout, HTTP 5xx: 503 payments_unavailable); a renewal of a hold made by the server while the rider is not in the app (holdRenewal); 400 card_not_found at booking for a saved card that is no longer saved (no Stripe call is made); anything of pay in car or the wallet.",
+      "blocked": "While blocked, these answer HTTP 429 rate_limited reason card_attempts_blocked with the Retry-After header = the seconds until the block ends, BEFORE any Stripe call and with nothing held or saved: POST /rider/cards/setup-intent, POST /rider/cards, POST /trips with paymentMethod card / apple_pay / google_pay, PATCH /trips/{tripId} (payment switch) to card / apple_pay / google_pay.",
+      "notBlocked": "Not blocked: a same-card re-confirm of the ride's own hold (holdReconfirm, the ride is already paid by that card), a route change extra hold of a ride already held on a card, the hold renewal and the end-of-ride capture; booking or switching with cash or the wallet.",
+      "cashStillWorks": "A blocked rider books with pay in car (paymentMethod cash) and the wallet exactly as before; the block never touches a ride already booked.",
+      "success": "A successful attempt does not clear the count (a tester mixing one good card with stolen ones is still stopped). The count of a rider starts again after an admin unblock: only refused attempts AFTER the unblock count.",
+      "storage": "Server: one row per refused attempt (rider, time, source, the Stripe event id when there is one, unique per rider and event id) and one row per block (rider, from, until, cleared by, clear reason); kept 90 days. No card number, pm_ id of another customer or Stripe message is stored, only the source (setup_failed, card_save, hold, switch, route_change, reconfirm, adopt, wallet_check).",
+      "adminSetting": "Admin › Payments › Card attempt limits: GET /admin/payments/card-limits (finance.read) → AdminCardTestingLimits { perHour, perDay, blockHours, updatedAt, updatedBy? }; PUT /admin/payments/card-limits (settings.publish) { perHour, perDay, blockHours, reason } → the same (each number an integer inside bounds, else 400 invalid_request; perDay below perHour = 400 invalid_request reason card_limits_invalid; reason 3..300 characters, else 400 reason_required; audited card_limits.update with before and after). A change applies to the next attempt; a block already running keeps its end.",
+      "adminRider": "Admin rider page: GET /admin/riders/{riderId}/card-block (finance.read) → AdminRiderCardBlock { blocked, until?, blockedAt?, failuresLastHour, failuresLastDay, lastSources[] } (sources only, newest first, at most 10); POST /admin/riders/{riderId}/card-block/clear (finance.edit) { reason } → AdminRiderCardBlock: ends the running block at once (Unblock), audited rider.card_unblock with the reason; no block running = 409 conflict reason card_block_not_found; reason 3..300 characters else 400 reason_required. Unknown rider = 404 rider_not_found.",
+      "oldLimit": "The older per-server-copy limit of setup-intents (card_setup_rate_limited: 5 per rider and 20 per IP per hour, savedCards) is kept as it was; the database block is checked on top of it, first.",
+      "inFlight": "Fable step 1 M1: an attempt is reserved BEFORE its Stripe call, per rider under one database lock for every server copy: attempts still waiting for Stripe count as refused, so parallel attempts never get past the limit (at most perHour reach Stripe; the others answer 429 card_attempts_blocked with Retry-After 120). Stripe's answer settles the reservation: a refusal becomes a counted attempt (and the block when a limit is reached, never two blocks); success, a 3-D Secure request or Stripe not answering removes it. A reservation older than 2 minutes (a server that stopped) no longer counts. Counting never uses the booking's own transaction, so a booking that rolls back keeps its counted refusal. A refused adoption of a hold already on the rider's OWN trip (the same booking sent twice) is answered 402 payment_declined but not counted."
+    },
+    "walletBinding": {
+      "since": "0.18.226",
+      "rule": "Fable security H2 (0.18.226): a ride paid by apple_pay or google_pay sends the one-time pm_ of the wallet sheet; before any hold the server reads that payment method from Stripe: its card.wallet.type must be the ride's method (apple_pay / google_pay) and it must not belong to another rider's Stripe customer, else HTTP 400 invalid_request reason payment_method_not_available and nothing is held. A ride paid by card keeps the rule of savedCards (the pm_ must be in the rider's own rider_cards, else 400 card_not_found). An adopted hold (paymentMethodId = a pi_ after 3-D Secure, at booking, switch or same-card re-confirm) must carry a payment method that fits the ride's method by the same rule (card: in her rider_cards; apple_pay / google_pay: the wallet type), else 402 payment_declined. A route change's adopted extra hold must be on the ride's own payment method. The same rule holds at booking, at a switch, at a same-card re-confirm and for a route change's extra hold."
+    },
+    "savedCardBrandLink": {
+      "since": "0.18.226",
+      "rule": "SavedCard.brand may be \"link\": a saved payment method of type link (Stripe Link) has no card object, so the server reports brand \"link\" (last4 \"0000\", no expiry from Stripe) instead of the former fallback \"card\". Every other brand is unchanged; an Apple Pay / Google Pay card keeps its card brand (walletBinding reads its wallet type separately)."
+    }
   },
   "driverPayoutDetails": {
     "since": "0.18.225",
