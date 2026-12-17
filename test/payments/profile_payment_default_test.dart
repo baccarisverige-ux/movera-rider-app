@@ -191,7 +191,7 @@ void main() {
     });
 
     test(
-      'a method switched off → Pay in car when Apple / Google Pay is not offered',
+      'Fable D-1 fix 4: apple_pay default + a zone without Apple Pay → Pay in car HERE, NO PUT',
       () async {
         final server = _Server(
           ProfilePaymentDefaults(
@@ -203,22 +203,29 @@ void main() {
           offer: const {'cash': 'available', 'card': 'available'},
         );
         expect(await c.defaultFor(RideProfileKind.personal), _cash);
-        expect(server.puts, ['personal cash null']);
+        expect(server.puts, isEmpty);
+        expect(
+          server.defaults!.personal,
+          const PaymentDefault(method: 'apple_pay'),
+        );
       },
     );
 
-    test('coming soon is not usable either; Pay in car', () async {
-      final server = _Server(
-        ProfilePaymentDefaults(business: _card('pm_visa')),
-      );
-      final c = _controller(
-        server,
-        offer: const {'cash': 'available', 'card': 'coming_soon'},
-        platform: TargetPlatform.android,
-      );
-      expect(await c.defaultFor(RideProfileKind.business), _cash);
-      expect(server.puts, ['business cash null']);
-    });
+    test(
+      'coming soon here is not usable here either; Pay in car, NO PUT',
+      () async {
+        final server = _Server(
+          ProfilePaymentDefaults(business: _card('pm_visa')),
+        );
+        final c = _controller(
+          server,
+          offer: const {'cash': 'available', 'card': 'coming_soon'},
+          platform: TargetPlatform.android,
+        );
+        expect(await c.defaultFor(RideProfileKind.business), _cash);
+        expect(server.puts, isEmpty);
+      },
+    );
 
     test(
       'Apple Pay on an Android phone is not usable there (and Google Pay on iOS)',
@@ -268,7 +275,7 @@ void main() {
     );
 
     test(
-      'Fable D-1 fix 2: config loaded WITHOUT the method (off) → fallback AND PUT',
+      'Fable D-1 fix 4: card default + zone config loaded with card OFF (e.g. cash-only country) → fallback, NO PUT, the server default stays',
       () async {
         final server = _Server(
           ProfilePaymentDefaults(personal: _card('pm_visa')),
@@ -281,7 +288,8 @@ void main() {
           await c.defaultFor(RideProfileKind.personal),
           const PaymentDefault(method: 'apple_pay'),
         );
-        expect(server.puts, ['personal apple_pay null']);
+        expect(server.puts, isEmpty);
+        expect(server.defaults!.personal, _card('pm_visa'));
       },
     );
 
@@ -616,6 +624,24 @@ void main() {
           '/api/v1/rider/cards/pm_a',
           '/api/v1/rider/cards/pm_a',
         ]);
+      },
+    );
+
+    test(
+      'controller: DELETE fails → its list still shows A and the error reaches the caller',
+      () async {
+        final store = ApiSavedCardsStore(
+          api: api(),
+          cardOffered: () async => true,
+        );
+        final controller = SavedCardsController(store: store);
+        await controller.load();
+        var notified = 0;
+        controller.addListener(() => notified++);
+        deleteFails = true;
+        await expectLater(controller.remove('pm_a'), throwsA(isA<ApiError>()));
+        expect(controller.list().map((c) => c.id), ['pm_a', 'pm_b']);
+        expect(notified, greaterThan(0));
       },
     );
 

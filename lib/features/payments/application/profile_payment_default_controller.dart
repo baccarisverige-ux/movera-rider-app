@@ -18,12 +18,12 @@ enum MethodOffer { available, comingSoon, off, unknown }
 /// - A default that cannot be used on this phone now falls back to Apple Pay
 ///   (iOS) / Google Pay (Android) when the zone offers it, else Pay in car.
 /// - The fallback is written back with PUT (a failed write is no error) ONLY
-///   when the cause is certain and true on every phone: the method is off or
-///   coming soon in a config that was really loaded, or the card is removed
-///   or expired in a card list that was really read. Never on an unknown
-///   offer (config not readable), never for unreadable cards, never for
-///   Apple Pay on Android / Google Pay on iOS (the other phone keeps it),
-///   never for today's single default.
+///   for a card default that a card list that was really read says is
+///   removed or expired (Fable D-1 fix 4). Never for a method off or coming
+///   soon in THIS zone (the default is the rider's, for every zone), never
+///   on an unknown offer (config not readable), never for unreadable cards,
+///   never for Apple Pay on Android / Google Pay on iOS (the other phone
+///   keeps it), never for today's single default.
 class ProfilePaymentDefaultController {
   ProfilePaymentDefaultController({
     required ProfilePaymentDefaultsRepository repository,
@@ -107,7 +107,7 @@ class ProfilePaymentDefaultController {
     final verdict = await _verdict(value);
     if (verdict == _Verdict.usable) return value;
     final fallback = await _fallback();
-    if (mayWriteBack && verdict == _Verdict.goneEverywhere) {
+    if (mayWriteBack && verdict == _Verdict.cardGone) {
       try {
         await _repository.save(profile, fallback);
       } catch (error) {
@@ -120,17 +120,16 @@ class ProfilePaymentDefaultController {
     return fallback;
   }
 
-  /// usable; goneEverywhere = off / coming soon in a loaded config, or a card
-  /// removed / expired in a list that was read; notHere = only this phone or
-  /// only for now (wrong-platform wallet pay, unknown offer, unreadable cards).
+  /// usable; cardGone = a card removed / expired in a list that was read (the
+  /// only cause that is true for every zone and phone); notHere = not usable
+  /// here or now only (off / coming soon / unknown in this zone, wrong-platform
+  /// wallet pay, unreadable cards).
   Future<_Verdict> _verdict(PaymentDefault value) async {
     if (value.method == 'apple_pay' && !_ios) return _Verdict.notHere;
     if (value.method == 'google_pay' && !_android) return _Verdict.notHere;
     switch (await _offer(value.method)) {
-      case MethodOffer.unknown:
+      case MethodOffer.unknown || MethodOffer.off || MethodOffer.comingSoon:
         return _Verdict.notHere;
-      case MethodOffer.off || MethodOffer.comingSoon:
-        return _Verdict.goneEverywhere;
       case MethodOffer.available:
         break;
     }
@@ -141,7 +140,7 @@ class ProfilePaymentDefaultController {
     final ok = cards.any(
       (c) => c.id == value.paymentMethodId && !c.expiredAt(now),
     );
-    return ok ? _Verdict.usable : _Verdict.goneEverywhere;
+    return ok ? _Verdict.usable : _Verdict.cardGone;
   }
 
   Future<PaymentDefault> _fallback() async {
@@ -153,4 +152,4 @@ class ProfilePaymentDefaultController {
   }
 }
 
-enum _Verdict { usable, goneEverywhere, notHere }
+enum _Verdict { usable, notHere, cardGone }
