@@ -191,20 +191,23 @@ void main() {
     // errorTexts.card_hold_changed): + cardHoldShown, cardHoldChanged
     // (payments area; en 2829 -> 2833 with their @ notes, fr and sv
     // 2071 -> 2073).
+    // P1b (contract 0.18.226 seller details / invoices): + the trip_details
+    // area (17 keys: Details badge, rating box, receipt, invoice words; en
+    // 2833 -> 2867 with their @ notes, fr and sv 2073 -> 2090).
     // Payment screens D-6 (picture Bs): + payInCarCashOrCard (payments
-    // area; en 2833 -> 2835 with its @ note, fr and sv 2073 -> 2074).
+    // area; en 2867 -> 2869 with its @ note, fr and sv 2090 -> 2091).
     const before = {
       'en': (
-        '9e0bef377dfde8746f26e0d25410fa2f0feb3ae650d944fad20ddccf6284568e',
-        2835,
+        '5085016317b32b897e81deec9954efd282530e520990561d7fdbf04930e6b711',
+        2869,
       ),
       'fr': (
-        'b4468abc839ac9f92ecf3941bb30253f28bc425161c6556f5500078bf6778d50',
-        2074,
+        '809cd1318c5eecc6dbc59b1b4bb8c796e909382cdf9bd4dc38f1e454019dc582',
+        2091,
       ),
       'sv': (
-        '7b713523c3bb0e483a16e0013d0b90ee5646015e5e22cb64efc116799bef219e',
-        2074,
+        'b25cec7c4e3d70edb5f4a4393dea847fb2e6695c247f6bc618785efd422d1fbb',
+        2091,
       ),
     };
     for (final lang in _langs) {

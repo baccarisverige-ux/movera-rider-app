@@ -107,7 +107,9 @@ class _ContactChangePageState extends State<ContactChangePage> {
           return l10n.contactChangeTooMany;
         // v0.18.165 (owner 2026-11-25 "Mail 90 s"): a new code for the same
         // address only after the server's wait (Retry-After).
-        case 'otp_resend_too_soon':
+        // P1 step 2d (3): 5 wrong codes this hour (on the code itself, or on a
+        // new start the server refuses) shows the same wait text.
+        case 'otp_resend_too_soon' || 'otp_too_many_attempts':
           final wait = error.retryAfter;
           return wait == null || wait <= Duration.zero
               ? l10n.errTooManyWait
