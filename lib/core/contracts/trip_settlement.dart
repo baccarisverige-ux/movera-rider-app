@@ -87,4 +87,7 @@ const Map<TripRatingStatus, Set<TripRatingStatus>> tripRatingTransitions = {
     TripRatingStatus.submitted,
     TripRatingStatus.skipped,
   },
+  // v0.18.226 (rating226): the rider's skipped rating may be given once
+  // later; the driver's skip stays final (the server checks the rater).
+  TripRatingStatus.skipped: {TripRatingStatus.submitted},
 };

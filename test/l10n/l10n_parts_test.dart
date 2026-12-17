@@ -191,18 +191,21 @@ void main() {
     // errorTexts.card_hold_changed): + cardHoldShown, cardHoldChanged
     // (payments area; en 2829 -> 2833 with their @ notes, fr and sv
     // 2071 -> 2073).
+    // P1b (contract 0.18.226 seller details / invoices): + the trip_details
+    // area (17 keys: Details badge, rating box, receipt, invoice words; en
+    // 2833 -> 2867 with their @ notes, fr and sv 2073 -> 2090).
     const before = {
       'en': (
-        'a3b03e399acd326e52f82b7aaedb3ac1c4f20f0bc12a5745d4ff9267bb7c03a1',
-        2833,
+        'c1426f4beff0ec6538a06d26bca3264f2e3431647a8ce420eb5f7ecdcefd1282',
+        2867,
       ),
       'fr': (
-        'ae901072ee6bb83bd9d8fa6eead6018437291a7bf1659ba5a49bb6c659f4ea4e',
-        2073,
+        'b2178382c20813bbcbaf74d6a6c634942d961159f4e7045ff47906412983a23e',
+        2090,
       ),
       'sv': (
-        '72adcfa5bd937839f1a395ff9073aa6a121d6379a103c513d090c5b48f72a04f',
-        2073,
+        'bc9780167001ab09f69c43dcffc4cd185d69af91bfa0ca4a2ff5271d43dbf747',
+        2090,
       ),
     };
     for (final lang in _langs) {

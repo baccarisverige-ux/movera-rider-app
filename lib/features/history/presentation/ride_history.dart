@@ -1,6 +1,8 @@
 import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
 import 'package:movera_rider/features/calls/presentation/call_window_gate.dart';
+import 'package:movera_rider/features/history/application/trip_details_data.dart';
 import 'package:movera_rider/features/history/presentation/expandable_ride_card.dart';
+import 'package:movera_rider/features/history/presentation/trip_details_page.dart';
 import 'package:movera_rider/features/history/presentation/past_ride_route_map.dart';
 import 'package:movera_rider/features/support/presentation/ride_help_screen.dart';
 import 'package:movera_rider/features/history/presentation/ride_history_result.dart';
@@ -46,7 +48,11 @@ class RideHistory extends StatefulWidget {
     this.expandableCards = false,
     this.onRebook,
     this.summaryLoader,
+    this.detailsSource,
   });
+
+  /// P1b: the trip details page's server (tests give their own).
+  final TripDetailsSource? detailsSource;
 
   /// RIDES-EXPAND (owner mockup 2026-12-10): ride cards open in place (the
   /// first of each list open) with the route, Rebook and Get help, instead
@@ -684,6 +690,12 @@ class _RideHistoryState extends State<RideHistory> {
             ),
             pathLoader: widget.pathLoader,
             summaryLoader: widget.summaryLoader,
+            onDetails: () => guardedPush(
+              context,
+              RightToLeftTransition(
+                TripDetailsPage(ride: ride, source: widget.detailsSource),
+              ),
+            ),
           );
         }
         return ReservationHistoryCard(
