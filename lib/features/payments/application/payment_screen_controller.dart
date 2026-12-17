@@ -147,6 +147,11 @@ class PaymentScreenController extends ChangeNotifier {
     if (edits != _edits) return;
     _rows = rows;
     _loaded = true;
+    // Until the default answers, Pay in car is marked (as the Payments tab
+    // always did); a tap meanwhile wins over the late answer.
+    _selected ??= rows.any((r) => r.kind == PaymentRowKind.cash)
+        ? const PaymentDefault(method: 'cash')
+        : null;
     notifyListeners();
     final balance = await _readBalance();
     if (edits != _edits) return;
