@@ -110,7 +110,8 @@ class SelectRidePayRow extends StatelessWidget {
                     PayRowCredit() => const MoveraCreditTile(),
                   },
                 ),
-                const SizedBox(width: 14),
+                // Picture 6a: the texts start at x ≈ 60 (the logo at 18).
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -147,11 +148,13 @@ class SelectRidePayRow extends StatelessWidget {
                   ),
                 ),
                 if (showChip) ...[
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 4),
                   RideProfileChip(
                     onTap: onTap,
                     reload: chipReload,
                     compact: narrow,
+                    // Picture 6a's chip size (about 25 pt, thin outline).
+                    dense: true,
                   ),
                 ],
               ],

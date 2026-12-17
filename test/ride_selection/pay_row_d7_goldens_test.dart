@@ -50,4 +50,23 @@ void main() {
       debugDisableShadows = true;
     });
   }
+
+  // Fable P2 fix on 6cb8001 (owner rule: match the pictures exactly): with
+  // the chip at the picture's size, 6f's line shows whole at 402 pt (real
+  // fonts; the default test font is far wider).
+  testWidgets('D-7 6f at 402 pt (en): the whole line, no "…"', (tester) async {
+    v38PinClock();
+    addTearDown(v38UnpinClock);
+    await pumpPayRow(tester, PayRowState.creditFirst);
+    final line = payRowPart('subline');
+    expect(
+      tester.widget<Text>(line).data,
+      '120,00 kr used first, rest Pay in car',
+    );
+    final painted = tester.renderObject<RenderParagraph>(
+      find.descendant(of: line, matching: find.byType(RichText)),
+    );
+    expect(painted.didExceedMaxLines, isFalse, reason: 'the line is cut');
+    await v38Close(tester);
+  });
 }

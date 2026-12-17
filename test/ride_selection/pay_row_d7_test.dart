@@ -211,4 +211,28 @@ void main() {
       });
     }
   }
+
+  // Fable P2 fix on 6cb8001 (owner rule: match the pictures exactly): the
+  // chip is drawn at picture 6a's size (dense, about 25 pt, thin outline)
+  // and its tap target stays at least 44 pt. 6f's whole line is checked in
+  // pay_row_d7_goldens_test.dart (real fonts).
+  testWidgets('D-7: the chip at the picture size (about 25 pt, 1 pt '
+      'outline) with a tap target of at least 44 pt', (tester) async {
+    await pumpPayRow(tester, PayRowState.payInCar);
+    final chip = find.byKey(const ValueKey('ride-profile-chip-personal'));
+    final rect = tester.getRect(chip);
+    expect(rect.height, inInclusiveRange(24, 27));
+    final shape =
+        tester.widget<Material>(chip).shape! as RoundedRectangleBorder;
+    expect(shape.side.width, 1.0);
+    final area = find.byKey(const ValueKey('ride-profile-chip-tap-area'));
+    expect(area, findsOneWidget);
+    expect(tester.getSize(area).height, greaterThanOrEqualTo(44));
+    // A tap just below the outline (inside the 44 pt target) opens the
+    // Payment screen too.
+    await tester.tapAt(Offset(rect.center.dx, rect.bottom + 6));
+    await v38Frames(tester, 10);
+    expect(find.byType(PaymentScreenPage), findsOneWidget);
+    await v38Close(tester);
+  });
 }

@@ -20,6 +20,7 @@ class RideProfileChip extends StatefulWidget {
     this.onTap,
     this.reload,
     this.compact = false,
+    this.dense = false,
   });
 
   final VoidCallback? onTap;
@@ -28,6 +29,16 @@ class RideProfileChip extends StatefulWidget {
   /// A narrow phone: the icon and the arrow only (the colour and the icon
   /// still show the profile; a screen reader says its name).
   final bool compact;
+
+  /// Payment screens D-7 (owner picture 6a / 6f): the chip at the picture's
+  /// size on Choose a ride, about 25 pt tall with a thin outline; the same
+  /// icon, word, arrow, colours and semantics. Its tap target stays at least
+  /// [denseTapHeight] tall (taps just outside the outline count). Off (the
+  /// default), the chip is exactly as before.
+  final bool dense;
+
+  /// The smallest tap target of the dense chip.
+  static const double denseTapHeight = 44;
 
   /// Business light blue (owner 2026-12-15).
   static const Color businessFill = Color(0xFFEAF2FF);
@@ -94,63 +105,84 @@ class _RideProfileChipState extends State<RideProfileChip> {
     final label = business
         ? l10n.rideProfileBusiness
         : l10n.rideProfilePersonal;
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: Material(
-        key: ValueKey(
-          business
-              ? 'ride-profile-chip-business'
-              : 'ride-profile-chip-personal',
-        ),
-        color: business ? RideProfileChip.businessFill : Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: BorderSide(color: ink, width: 1.5),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: widget.onTap,
-          child: ConstrainedBox(
-            // The whole pay row around it is the larger tap target.
-            constraints: const BoxConstraints(minHeight: 36),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    business
-                        ? Icons.business_center_rounded
-                        : Icons.person_rounded,
-                    size: 17,
-                    color: ink,
-                  ),
-                  if (!widget.compact) ...[
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.roboto(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w600,
-                          color: ink,
-                          height: 1.2,
-                        ),
+    final dense = widget.dense;
+    final radius = dense ? 8.0 : 10.0;
+    final chip = Material(
+      key: ValueKey(
+        business ? 'ride-profile-chip-business' : 'ride-profile-chip-personal',
+      ),
+      color: business ? RideProfileChip.businessFill : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radius),
+        side: BorderSide(color: ink, width: dense ? 1.0 : 1.5),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(radius),
+        onTap: widget.onTap,
+        child: ConstrainedBox(
+          // The whole pay row around it is the larger tap target.
+          constraints: BoxConstraints(minHeight: dense ? 25 : 36),
+          child: Padding(
+            padding: dense
+                ? const EdgeInsets.symmetric(horizontal: 8, vertical: 2)
+                : const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  business
+                      ? Icons.business_center_rounded
+                      : Icons.person_rounded,
+                  size: dense ? 15 : 17,
+                  color: ink,
+                ),
+                if (!widget.compact) ...[
+                  SizedBox(width: dense ? 5 : 6),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.roboto(
+                        fontSize: dense ? 13 : 14.5,
+                        fontWeight: FontWeight.w600,
+                        color: ink,
+                        height: 1.2,
                       ),
                     ),
-                  ],
-                  const SizedBox(width: 2),
-                  Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: ink),
+                  ),
                 ],
-              ),
+                const SizedBox(width: 2),
+                Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: dense ? 15 : 18,
+                  color: ink,
+                ),
+              ],
             ),
           ),
         ),
       ),
+    );
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: dense
+          // A tap just above or below the thin chip still counts: the
+          // target is at least [RideProfileChip.denseTapHeight] tall.
+          ? GestureDetector(
+              key: const ValueKey('ride-profile-chip-tap-area'),
+              behavior: HitTestBehavior.opaque,
+              onTap: widget.onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: RideProfileChip.denseTapHeight,
+                ),
+                child: Center(widthFactor: 1, child: chip),
+              ),
+            )
+          : chip,
     );
   }
 }
