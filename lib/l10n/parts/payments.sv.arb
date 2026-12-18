@@ -135,5 +135,6 @@
   "priceRecalculatedTitle": "Priset har räknats om",
   "priceUpdatedRecalculated": "Uppdaterat efter din upphämtningsplats och aktuell trafik.",
   "bookCategoryForPrice": "Boka {category} · {price}",
-  "priceUpdatedClose": "Stäng"
+  "priceUpdatedClose": "Stäng",
+  "payInCarCashOrCard": "Kontant eller kort till föraren"
 }

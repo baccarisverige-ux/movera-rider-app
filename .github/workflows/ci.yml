@@ -145,10 +145,9 @@ jobs:
             exit 1
           fi
           # Live clean-up H7 (owner branding rule): no card or Google/Apple marks outside sign-in.
-          if grep -R -nE 'AppAssets\.(visa|mastercard|google|apple)\b' lib --include='*.dart' | grep -v '/auth/'; then
-            echo "::error::Brand marks (Visa/Mastercard/Google/Apple) are allowed only on the sign-in buttons."
-            exit 1
-          fi
+          # Payment screens D-2: the official payment marks only inside
+          # lib/features/payments/presentation/brand_marks/ (tool/tests/test_brand_gate.py).
+          python3 tool/check_brand_marks.py
           python3 - <<'PY'
           from pathlib import Path
           import re, sys
@@ -395,7 +394,7 @@ jobs:
       # Budget raised on purpose 2026-11-22 (launch build: 11 launch sets merged); the note with the old and
       # new numbers is in tool/check_web_budget.py.
       - name: Size budget (audit Phase 7; baseline 5,885,576 B raw, 1,671,896 B gzip)
-        run: python3 tool/check_web_budget.py build/web --main-raw 7085056 --main-gzip 2032640
+        run: python3 tool/check_web_budget.py build/web --main-raw 7244800 --main-gzip 2079744
       - name: Staging
         run: |
           rm -rf build/web

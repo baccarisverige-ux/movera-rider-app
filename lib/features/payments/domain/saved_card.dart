@@ -42,6 +42,13 @@ class SavedCard {
     return month >= today.month;
   }
 
+  /// Payment screens D-1: past its expiry month (a card is valid through
+  /// the end of that month).
+  bool expiredAt(DateTime now) => !expiryInFuture(expMonth, expYear, now: now);
+
+  /// [expiredAt] today.
+  bool get expired => expiredAt(DateTime.now());
+
   /// The payment-method brand used across ride selection: `card:<id>`.
   String get methodBrand => 'card:$id';
 
