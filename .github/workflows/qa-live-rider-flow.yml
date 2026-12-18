@@ -248,12 +248,20 @@ jobs:
           // (Rules/decisions/driver-g8.md item 2): "we keep only Apple Pay and card
           // and cash and change the text of cash to pay in car" => methods are
           // Pay in car, Card, Apple Pay (Google Pay removed).
-          const paymentRow=/^(Pay in car|Card|Apple Pay)\b/;
+          // The Pay-in-car row is role 'group' on web (not 'button'); in pass 2
+          // the row can be an 'Apple Pay' button, so match both roles by text.
+          const paymentRowLocator=p=>p.locator('flt-semantics[role=group],flt-semantics[role=button]').filter({hasText:/Pay in car|^(Card|Apple Pay)\b/});
+          async function tapPaymentRow(p,label,timeout=10000){
+            const row=paymentRowLocator(p);
+            await row.first().waitFor({state:'visible',timeout}).catch(()=>{throw new Error(`${label}: payment row (group/button) not found`);});
+            await row.first().click();
+          }
+          async function rowShows(p,re){return await p.evaluate(src=>{const r=new RegExp(src);return [...document.querySelectorAll('flt-semantics[role=group],flt-semantics[role=button]')].some(e=>r.test((e.getAttribute('aria-label')||e.textContent||'').trim().replace(/\s+/g,' ')));},re.source);}
           for(const method of ['Apple Pay','Pay in car']){
-            await tapNamed(page,paymentRow,'Payment row');await page.waitForTimeout(800);await shot(`payment-open-${method.toLowerCase().replace(' ','-')}`);
+            await tapPaymentRow(page,'Payment row');await page.waitForTimeout(800);await shot(`payment-open-${method.toLowerCase().replace(' ','-')}`);
             await tapNamed(page,new RegExp(`^${method}\\b`),`Pay with ${method}`);await page.waitForTimeout(800);
             if(!(await hasButton(page,/^Select Movera$/)))throw new Error(`Payment: 'Pay with' sheet did not close after ${method}`);
-            if(!(await hasButton(page,new RegExp(`^${method}\\b`))))throw new Error(`Payment: row did not switch to ${method}`);
+            if(!(await rowShows(page,method==='Pay in car'?/Pay in car/:/^Apple Pay\b/)))throw new Error(`Payment: row did not switch to ${method}`);
           }
           const paymentCash=await shot('payment-cash');if(fatalErrors().length)throw new Error('Fatal runtime error changing payment: '+fatalErrors().join(' | '));
 
