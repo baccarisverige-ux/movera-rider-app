@@ -157,10 +157,27 @@ void main() {
     const ValueKey('select-ride-no-time-label-economy'),
   );
 
-  String clock(int minutes) {
-    final at = DateTime.now().add(Duration(minutes: minutes));
-    String two(int v) => v.toString().padLeft(2, '0');
-    return '${two(at.hour)}:${two(at.minute)}';
+  // L-FLAKY-ETA-PILL-TEST: the app reads the arrival time from
+  // ServerClock.now() (the wall clock; it takes no injected clock), and this
+  // test used to read DateTime.now() again at the assertion. When the minute
+  // ticked between the build and the assertion (a loaded machine), the
+  // strings differed by one minute. The window is pinned: [openedAt] is read
+  // before the screen is built, and the expected time is any minute between
+  // openedAt and the assertion (normally one, at most two values).
+  late DateTime openedAt;
+  String two(int v) => v.toString().padLeft(2, '0');
+  String hhmm(DateTime at) => '${two(at.hour)}:${two(at.minute)}';
+  Set<String> clocks(int minutes) {
+    final from = openedAt.add(Duration(minutes: minutes));
+    final to = DateTime.now().add(Duration(minutes: minutes));
+    return {
+      for (
+        var at = DateTime(from.year, from.month, from.day, from.hour, from.minute);
+        !at.isAfter(to);
+        at = at.add(const Duration(minutes: 1))
+      )
+        hhmm(at),
+    };
   }
 
   Future<void> open(
@@ -171,6 +188,7 @@ void main() {
     void Function(_Quotes q)? before,
     PickupEtaSource? live,
   }) async {
+    openedAt = DateTime.now();
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -243,7 +261,15 @@ void main() {
       inTile(find.byKey(const ValueKey('select-ride-arrival-economy'))),
       findsOneWidget,
     );
-    expect(inTile(find.text('${clock(5 + 12)} · ')), findsOneWidget);
+    final arrivals = {for (final c in clocks(5 + 12)) '$c · '};
+    expect(
+      inTile(
+        find.byWidgetPredicate(
+          (w) => w is Text && arrivals.contains(w.data),
+        ),
+      ),
+      findsOneWidget,
+    );
     final text = tester.widget<Text>(minutes);
     expect(text.data, '5 min');
     // Exact-v2 mockup (owner after TestFlight 92): line 2 is 16 pt BLACK
@@ -326,7 +352,11 @@ void main() {
     await open(tester);
     // The row reads as one button; its time part is plain words.
     final label = tester.getSemantics(tile).label;
-    expect(label, contains('Arrive by ${clock(17)}, Pickup in 5 min'));
+    expect(
+      clocks(17).any((c) => label.contains('Arrive by $c, Pickup in 5 min')),
+      isTrue,
+      reason: label,
+    );
     expect(label, isNot(contains('·')));
     handle.dispose();
     await close(tester);
