@@ -168,16 +168,15 @@ void main() {
   String two(int v) => v.toString().padLeft(2, '0');
   String hhmm(DateTime at) => '${two(at.hour)}:${two(at.minute)}';
   Set<String> clocks(int minutes) {
-    final from = openedAt.add(Duration(minutes: minutes));
-    final to = DateTime.now().add(Duration(minutes: minutes));
-    return {
-      for (
-        var at = DateTime(from.year, from.month, from.day, from.hour, from.minute);
-        !at.isAfter(to);
-        at = at.add(const Duration(minutes: 1))
-      )
-        hhmm(at),
-    };
+    final shift = Duration(minutes: minutes);
+    final end = DateTime.now().add(shift);
+    final out = <String>{hhmm(end)};
+    var at = openedAt.add(shift);
+    while (!at.isAfter(end)) {
+      out.add(hhmm(at));
+      at = at.add(const Duration(minutes: 1));
+    }
+    return out;
   }
 
   Future<void> open(
@@ -262,14 +261,10 @@ void main() {
       findsOneWidget,
     );
     final arrivals = {for (final c in clocks(5 + 12)) '$c · '};
-    expect(
-      inTile(
-        find.byWidgetPredicate(
-          (w) => w is Text && arrivals.contains(w.data),
-        ),
-      ),
-      findsOneWidget,
+    final arrival = find.byWidgetPredicate(
+      (w) => w is Text && arrivals.contains(w.data),
     );
+    expect(inTile(arrival), findsOneWidget);
     final text = tester.widget<Text>(minutes);
     expect(text.data, '5 min');
     // Exact-v2 mockup (owner after TestFlight 92): line 2 is 16 pt BLACK
