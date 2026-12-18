@@ -32,8 +32,8 @@ void main() {
 
   group('contract 0.18.225', () {
     test('the app claims the copy\'s version (X-Contract-Version)', () {
-      expect(contract['version'], '0.18.226');
-      expect(TripStateMachine.contractVersion, '0.18.226');
+      expect(contract['version'], '0.18.227');
+      expect(TripStateMachine.contractVersion, '0.18.227');
       expect(ApiClient.contractVersion, contract['version']);
     });
 
