@@ -272,7 +272,6 @@ jobs:
             await p.locator('[data-qa-payrow]').first().click({force:true});
           }
           async function rowShows(p,re){return await p.evaluate(src=>{const r=new RegExp(src);return [...document.querySelectorAll('flt-semantics')].some(e=>r.test(((e.getAttribute('aria-label')||'')+' '+(e.textContent||'')).trim().replace(/\s+/g,' ')));},re.source);}
-          fs.writeFileSync('qa-choose-ride-semantics.json',JSON.stringify(await semanticsDump(page),null,2));
           for(const method of ['Apple Pay','Pay in car']){
             await tapPaymentRow(page,'Payment row');await page.waitForTimeout(800);await shot(`payment-open-${method.toLowerCase().replace(' ','-')}`);
             await tapNamed(page,new RegExp(`^${method}\\b`),`Pay with ${method}`);await page.waitForTimeout(800);
