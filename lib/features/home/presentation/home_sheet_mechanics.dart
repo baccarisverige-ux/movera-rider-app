@@ -220,6 +220,10 @@ extension _HomeSheetMechanics on _HomeState {
     child: home,
   );
 
+  /// The web keeps the map out until Home is shown ([homeBuildsMapAtReveal]):
+  /// the locating surface stands in, unseen like the rest of Home.
+  bool get _mapWaitsForReveal => homeBuildsMapAtReveal && _hiddenUntilLow;
+
   /// Shows Home anyway if LOW cannot be reached in [Home.lowRevealTimeout].
   void _armLowReveal() {
     if (!_hiddenUntilLow) return;

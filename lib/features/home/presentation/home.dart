@@ -1100,7 +1100,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                   child: map,
                                 ),
                                 child: RepaintBoundary(
-                                  child: _startCamera == null
+                                  child:
+                                      _startCamera == null || _mapWaitsForReveal
                                       // The extra top part (see
                                       // [_mapLowExtra]) in the same colour,
                                       // the surface itself where it was.
