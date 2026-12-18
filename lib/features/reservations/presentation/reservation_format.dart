@@ -81,6 +81,19 @@ abstract final class ReservationFormat {
   /// label is shown as it is.
   static String reasonLabel(String raw) {
     final value = raw.trim();
+    final known = knownReasonLabel(value);
+    if (known != null) return known;
+    if (RegExp(r'^[a-z0-9]+(_[a-z0-9]+)+$').hasMatch(value)) {
+      final words = value.replaceAll('_', ' ');
+      return '${words[0].toUpperCase()}${words.substring(1)}';
+    }
+    return value;
+  }
+
+  /// P1b: the translated label of a known reason code (or an old English
+  /// label); null for anything else, so a screen never shows raw text.
+  static String? knownReasonLabel(String raw) {
+    final value = raw.trim();
     for (final phase in CancelPhase.values) {
       for (final reason in CancellationReason.forPhase(phase)) {
         if (reason.id == value) return reason.label;
@@ -89,11 +102,7 @@ abstract final class ReservationFormat {
     final known = _reasonLabels[value];
     if (known != null) return known;
     if (value.startsWith('admin_')) return L10n.current.cancelledByMovera;
-    if (RegExp(r'^[a-z0-9]+(_[a-z0-9]+)+$').hasMatch(value)) {
-      final words = value.replaceAll('_', ' ');
-      return '${words[0].toUpperCase()}${words.substring(1)}';
-    }
-    return value;
+    return null;
   }
 
   /// "5 Jan", "5 janv.", "5 jan.": intl's month names in the app language.
