@@ -455,7 +455,9 @@ void main() {
                       '0.0, ${(size.width + 88) / 2 - 20}, 16.0), '
                       'actions: [tap])',
                     ) &&
-                    !(size.width == 320 && f.contains('label: "Pay in car"')),
+                    // D-6 (picture Bs): the pay row's label now goes on
+                    // with "Cash or card to the driver" and the profile.
+                    !(size.width == 320 && f.contains('label: "Pay in car')),
               ),
               isEmpty,
               reason: result.reason,

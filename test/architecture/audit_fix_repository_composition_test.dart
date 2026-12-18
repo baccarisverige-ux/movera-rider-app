@@ -12,6 +12,7 @@ import 'package:movera_rider/core/payments/payment_gateway.dart';
 import 'package:movera_rider/features/history/data/ride_history_repositories.dart';
 import 'package:movera_rider/features/payments/data/default_payment_store.dart';
 import 'package:movera_rider/features/payments/data/local_payment_repository.dart';
+import 'package:movera_rider/features/payments/data/api_saved_cards_store.dart';
 import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
 import 'package:movera_rider/features/payments/domain/saved_card.dart';
 import 'package:movera_rider/features/profile/data/profile_repository.dart';
@@ -96,7 +97,10 @@ void main() {
       );
       expect(scope.reservationRepository, isA<ServerBackedRepository>());
       expect(scope.savedCardsStore, isNot(isA<PrefsSavedCardsStore>()));
-      expect(scope.savedCardsStore, isA<FeatureOffRepository>());
+      // Payment screens D-1 (Fable P2 ruling 2026-12-16): the saved cards
+      // are the server's (GET /rider/cards), never kept on the device.
+      expect(scope.savedCardsStore, isA<ApiSavedCardsStore>());
+      expect(scope.savedCardsStore, isA<ServerBackedRepository>());
 
       for (final serverBacked in <Object>[
         scope.payments,

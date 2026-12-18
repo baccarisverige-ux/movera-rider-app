@@ -194,18 +194,28 @@ void main() {
     // P1b (contract 0.18.226 seller details / invoices): + the trip_details
     // area (17 keys: Details badge, rating box, receipt, invoice words; en
     // 2833 -> 2867 with their @ notes, fr and sv 2073 -> 2090).
+    // Payment screens D-6 (picture Bs): + payInCarCashOrCard (payments
+    // area; en 2867 -> 2869 with its @ note, fr and sv 2090 -> 2091).
+    // Payment screens D-5 (business_receipts area, pictures 9a–9g): + 20
+    // Receipts / work e-mail texts; D-6 (picture Bs): + payInCarCashOrCard;
+    // D-2 (payment_screen area): + 8 Payment screen texts (on top of main's
+    // trip_details: en 2869 -> 2925 with their @ notes, fr and sv 2091 ->
+    // 2119).
+    // D-3 (payment_screen area): + 29 Add card / Add Payment Method texts
+    // (on top of the above: en 2925 -> 2983 with their @ notes, fr and sv
+    // 2119 -> 2148).
     const before = {
       'en': (
-        'c1426f4beff0ec6538a06d26bca3264f2e3431647a8ce420eb5f7ecdcefd1282',
-        2867,
+        '7aaf55ac3a2f7cbbc437bdec7fa8a84eae7676032dc2b65dc58620c837fbf5a8',
+        2983,
       ),
       'fr': (
-        'b2178382c20813bbcbaf74d6a6c634942d961159f4e7045ff47906412983a23e',
-        2090,
+        'b2deefd788c7572baf58cf322e4dfcccf00ec57818622933ff96df99755119af',
+        2148,
       ),
       'sv': (
-        'bc9780167001ab09f69c43dcffc4cd185d69af91bfa0ca4a2ff5271d43dbf747',
-        2090,
+        '4af64e2ad1c1452a8a679da3a533501d94da07e635b7524bd3b353314bda0efc',
+        2148,
       ),
     };
     for (final lang in _langs) {

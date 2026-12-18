@@ -219,6 +219,26 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'accountStatusBody': l.accountStatusBody,
   'accountStatusContactSupport': l.accountStatusContactSupport,
   'accountStatusSignOut': l.accountStatusSignOut,
+  'receiptsTitle': l.receiptsTitle,
+  'workEmailTitle': l.workEmailTitle,
+  'workEmailAddHint': l.workEmailAddHint,
+  'workEmailFieldLabel': l.workEmailFieldLabel,
+  'workEmailVerify': l.workEmailVerify,
+  'workEmailWeSend': l.workEmailWeSend,
+  'workEmailCodeLabel': l.workEmailCodeLabel,
+  'workEmailResendIn': l.workEmailResendIn('<time>'),
+  'workEmailResend': l.workEmailResend,
+  'workEmailCodeSentTo': l.workEmailCodeSentTo('<email>'),
+  'workEmailChange': l.workEmailChange,
+  'workEmailVerified': l.workEmailVerified,
+  'workEmailInvalid': l.workEmailInvalid,
+  'workEmailWrongCode': l.workEmailWrongCode,
+  'workEmailExpired': l.workEmailExpired,
+  'workEmailTooManyWrong': l.workEmailTooManyWrong,
+  'workEmailTooManyCodes': l.workEmailTooManyCodes,
+  'workEmailWaitIn': l.workEmailWaitIn('<time>'),
+  'workEmailNotSent': l.workEmailNotSent,
+  'workEmailFailed': l.workEmailFailed,
   'callFailed': l.callFailed,
   'callCalling': l.callCalling,
   'callConnecting': l.callConnecting,
@@ -932,6 +952,43 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'receiptPaidToDriver': l.receiptPaidToDriver,
   'receiptMoveraPromotionNote': l.receiptMoveraPromotionNote('<trip>'),
   'receiptNumberLabel': l.receiptNumberLabel,
+  'payingAs': l.payingAs,
+  'moveraBalance': l.moveraBalance,
+  'moveraCreditAmount': l.moveraCreditAmount('<amount>'),
+  'usedFirstRestPaidWith': l.usedFirstRestPaidWith('<method>'),
+  'savedDefaultPersonal': l.savedDefaultPersonal,
+  'savedDefaultBusiness': l.savedDefaultBusiness,
+  'cardExpiredUpdate': l.cardExpiredUpdate,
+  'moveraCreditTile': l.moveraCreditTile,
+  'addPaymentMethodTitle': l.addPaymentMethodTitle,
+  'yourCards': l.yourCards,
+  'addNewHeading': l.addNewHeading,
+  'creditOrDebitCard': l.creditOrDebitCard,
+  'cardBrandsShort': l.cardBrandsShort,
+  'internationalCard': l.internationalCard,
+  'internationalCardDetail': l.internationalCardDetail,
+  'addPmTermsBefore': l.addPmTermsBefore,
+  'termsOfUse': l.termsOfUse,
+  'addPmTermsAnd': l.addPmTermsAnd,
+  'addPmTermsEnd': l.addPmTermsEnd,
+  'poweredByStripe': l.poweredByStripe,
+  'cardInformation': l.cardInformation,
+  'cardCheckNoMoney': l.cardCheckNoMoney,
+  'cardStoredByStripe': l.cardStoredByStripe,
+  'cardConsentFallback': l.cardConsentFallback,
+  'cardAttemptsBlocked': l.cardAttemptsBlocked,
+  'cardSetupRateLimited': l.cardSetupRateLimited,
+  'cardLimitReached': l.cardLimitReached,
+  'cardNotAdded': l.cardNotAdded,
+  'cardCheckDeclined': l.cardCheckDeclined,
+  'cardCheckCouldNotStart': l.cardCheckCouldNotStart,
+  'cardAddNotAvailable': l.cardAddNotAvailable,
+  'cardAddNoConnection': l.cardAddNoConnection,
+  'cardSavePending': l.cardSavePending,
+  'removeThisCardQ': l.removeThisCardQ,
+  'cardWillBeRemoved': l.cardWillBeRemoved('<card>'),
+  'cardInUseRemove': l.cardInUseRemove,
+  'cardRemoveFailed': l.cardRemoveFailed,
   'priceUpdated': l.priceUpdated,
   'priceUpdatedBody': l.priceUpdatedBody('<now>', '<was>'),
   'priceUnavailableRefreshing': l.priceUnavailableRefreshing,
@@ -1069,6 +1126,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'priceUpdatedRecalculated': l.priceUpdatedRecalculated,
   'bookCategoryForPrice': l.bookCategoryForPrice('<category>', '<price>'),
   'priceUpdatedClose': l.priceUpdatedClose,
+  'payInCarCashOrCard': l.payInCarCashOrCard,
   'ridePriceNowWas': l.ridePriceNowWas('<price>', '<oldPrice>'),
   'promotionOfferEnded': l.promotionOfferEnded,
   'scheduleForLater': l.scheduleForLater,
@@ -2160,6 +2218,9 @@ const messagePlaceholders = <String, List<String>>{
   'bioScanUnavailable': ['method'],
   'bioScanFailed': ['method'],
   'accountPausedUntil': ['date'],
+  'workEmailResendIn': ['time'],
+  'workEmailCodeSentTo': ['email'],
+  'workEmailWaitIn': ['time'],
   'cancelCostsNow': ['amount'],
   'cancelNoShowCostsNow': ['amount'],
   'cancelFreeMinutes': ['minutes'],
@@ -2247,6 +2308,9 @@ const messagePlaceholders = <String, List<String>>{
   'liveAdjustPickupTitle': ['meters'],
   'liveRiderShareBody': ['driver'],
   'receiptMoveraPromotionNote': ['trip'],
+  'moveraCreditAmount': ['amount'],
+  'usedFirstRestPaidWith': ['method'],
+  'cardWillBeRemoved': ['card'],
   'priceUpdatedBody': ['now', 'was'],
   'cardExpires': ['date'],
   'walletWrongCurrency': ['wallet', 'ride'],
@@ -2869,6 +2933,46 @@ class _Exhaustive implements AppLocalizations {
   String get accountStatusContactSupport => '';
   @override
   String get accountStatusSignOut => '';
+  @override
+  String get receiptsTitle => '';
+  @override
+  String get workEmailTitle => '';
+  @override
+  String get workEmailAddHint => '';
+  @override
+  String get workEmailFieldLabel => '';
+  @override
+  String get workEmailVerify => '';
+  @override
+  String get workEmailWeSend => '';
+  @override
+  String get workEmailCodeLabel => '';
+  @override
+  String workEmailResendIn(String time) => '';
+  @override
+  String get workEmailResend => '';
+  @override
+  String workEmailCodeSentTo(String email) => '';
+  @override
+  String get workEmailChange => '';
+  @override
+  String get workEmailVerified => '';
+  @override
+  String get workEmailInvalid => '';
+  @override
+  String get workEmailWrongCode => '';
+  @override
+  String get workEmailExpired => '';
+  @override
+  String get workEmailTooManyWrong => '';
+  @override
+  String get workEmailTooManyCodes => '';
+  @override
+  String workEmailWaitIn(String time) => '';
+  @override
+  String get workEmailNotSent => '';
+  @override
+  String get workEmailFailed => '';
   @override
   String get callFailed => '';
   @override
@@ -4296,6 +4400,80 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get receiptNumberLabel => '';
   @override
+  String get payingAs => '';
+  @override
+  String get moveraBalance => '';
+  @override
+  String moveraCreditAmount(String amount) => '';
+  @override
+  String usedFirstRestPaidWith(String method) => '';
+  @override
+  String get savedDefaultPersonal => '';
+  @override
+  String get savedDefaultBusiness => '';
+  @override
+  String get cardExpiredUpdate => '';
+  @override
+  String get moveraCreditTile => '';
+  @override
+  String get addPaymentMethodTitle => '';
+  @override
+  String get yourCards => '';
+  @override
+  String get addNewHeading => '';
+  @override
+  String get creditOrDebitCard => '';
+  @override
+  String get cardBrandsShort => '';
+  @override
+  String get internationalCard => '';
+  @override
+  String get internationalCardDetail => '';
+  @override
+  String get addPmTermsBefore => '';
+  @override
+  String get termsOfUse => '';
+  @override
+  String get addPmTermsAnd => '';
+  @override
+  String get addPmTermsEnd => '';
+  @override
+  String get poweredByStripe => '';
+  @override
+  String get cardInformation => '';
+  @override
+  String get cardCheckNoMoney => '';
+  @override
+  String get cardStoredByStripe => '';
+  @override
+  String get cardConsentFallback => '';
+  @override
+  String get cardAttemptsBlocked => '';
+  @override
+  String get cardSetupRateLimited => '';
+  @override
+  String get cardLimitReached => '';
+  @override
+  String get cardNotAdded => '';
+  @override
+  String get cardCheckDeclined => '';
+  @override
+  String get cardCheckCouldNotStart => '';
+  @override
+  String get cardAddNotAvailable => '';
+  @override
+  String get cardAddNoConnection => '';
+  @override
+  String get cardSavePending => '';
+  @override
+  String get removeThisCardQ => '';
+  @override
+  String cardWillBeRemoved(String card) => '';
+  @override
+  String get cardInUseRemove => '';
+  @override
+  String get cardRemoveFailed => '';
+  @override
   String get priceUpdated => '';
   @override
   String priceUpdatedBody(String now, String was) => '';
@@ -4569,6 +4747,8 @@ class _Exhaustive implements AppLocalizations {
   String bookCategoryForPrice(String category, String price) => '';
   @override
   String get priceUpdatedClose => '';
+  @override
+  String get payInCarCashOrCard => '';
   @override
   String ridePriceNowWas(String price, String oldPrice) => '';
   @override
