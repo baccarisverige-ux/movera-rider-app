@@ -80,7 +80,7 @@ const _maxSwitches = 3;
       402,
       {
         ..._error('conflict', requestId, reason: 'payment_action_required'),
-        'details': ['paymentIntentId=pi_mock_3ds'],
+        'details': ['paymentIntentId:pi_mock_3ds'],
       },
     );
   }

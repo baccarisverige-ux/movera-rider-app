@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/in_process_mock_client.dart';
 import 'package:movera_rider/features/payments/application/payment_switch_controller.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
@@ -103,7 +104,7 @@ void main() {
       {
         'code': 'conflict',
         'reason': 'payment_action_required',
-        'details': ['paymentIntentId=pi_9'],
+        'details': ['paymentIntentId:pi_9'],
       },
       PaymentSwitchFailure.bankCheck,
     ),
@@ -161,6 +162,28 @@ void main() {
       expect(method, 'cash');
     });
   }
+
+  test('bank check: the colon form (server) and the = form give the intent; '
+      'an unknown reason (500) is "try again", not network', () {
+    for (final line in ['paymentIntentId:pi_7', 'paymentIntentId=pi_7']) {
+      final e = PaymentSwitchController.translate(
+        ApiError(
+          code: 'conflict',
+          message: 'x',
+          statusCode: 402,
+          reason: 'payment_action_required',
+          details: [line],
+        ),
+      );
+      expect(e.failure, PaymentSwitchFailure.bankCheck);
+      expect(e.paymentIntentId, 'pi_7');
+    }
+    final unknown = PaymentSwitchController.translate(
+      const ApiError(code: 'internal', message: 'x', statusCode: 500),
+    );
+    expect(unknown.failure, PaymentSwitchFailure.unknown);
+    expect(unknown.message(L10n.current), 'Try again');
+  });
 
   test('network: no answer maps to network', () async {
     final api = ApiClient(

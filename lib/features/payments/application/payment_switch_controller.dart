@@ -33,6 +33,9 @@ enum PaymentSwitchFailure {
 
   /// No answer.
   network,
+
+  /// An answer with a reason this screen does not know (e.g. a 500).
+  unknown,
 }
 
 class PaymentSwitchException implements Exception {
@@ -52,7 +55,7 @@ class PaymentSwitchException implements Exception {
     PaymentSwitchFailure.bankCheck => l10n.paymentSwitchBankCheck,
     PaymentSwitchFailure.limit => l10n.paymentSwitchLimit,
     PaymentSwitchFailure.ended => l10n.notificationRideEnded,
-    PaymentSwitchFailure.stale => l10n.tryAgain,
+    PaymentSwitchFailure.stale || PaymentSwitchFailure.unknown => l10n.tryAgain,
     PaymentSwitchFailure.network => l10n.apiUnreachable,
   };
 
@@ -141,13 +144,16 @@ class PaymentSwitchController {
       'payment_action_required' => PaymentSwitchFailure.bankCheck,
       'payment_switch_limit' => PaymentSwitchFailure.limit,
       'trip_ended' || 'invalid_transition' => PaymentSwitchFailure.ended,
-      _ => PaymentSwitchFailure.network,
+      _ => PaymentSwitchFailure.unknown,
     };
     String? intent;
     if (failure == PaymentSwitchFailure.bankCheck) {
       for (final line in error.details ?? const <String>[]) {
         final value = line.trim();
-        if (value.startsWith('paymentIntentId=')) {
+        if (value.startsWith('paymentIntentId:')) {
+          // The server's and the contract's form.
+          intent = value.substring('paymentIntentId:'.length).trim();
+        } else if (value.startsWith('paymentIntentId=')) {
           intent = value.substring('paymentIntentId='.length);
         } else if (value.startsWith('pi_')) {
           intent = value;
