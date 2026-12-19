@@ -207,7 +207,9 @@ class RiderAppConfig {
   /// has: the values the app used before it read the document.
   static const defaultTimeZone = 'Europe/Stockholm';
   static const defaultMaxStops = 3;
-  static const defaultBookingHorizonDays = 14;
+  // v0.18.227 BOOK-MAX-6-DAYS (contract configDefaults.reservations.maxAheadDays):
+  // 6 days (was 14); the server's number always wins.
+  static const defaultBookingHorizonDays = 6;
 
   /// Contract v0.18.17 Book later (owner Q1, Q6): the earliest pickup, in
   /// minutes after booking, and the free change / cancel time before it.

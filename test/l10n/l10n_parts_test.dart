@@ -194,18 +194,21 @@ void main() {
     // P1b (contract 0.18.226 seller details / invoices): + the trip_details
     // area (17 keys: Details badge, rating box, receipt, invoice words; en
     // 2833 -> 2867 with their @ notes, fr and sv 2073 -> 2090).
+    // P3 (contract 0.18.228 debtWallet.texts / errorTexts): + 11 cardDebt*
+    // texts (new card_debt area, incl. cardDebtPayNowNoCard); merged on top
+    // of P1b (main 92c31278): en 2867 -> 2889, fr and sv 2090 -> 2101.
     const before = {
       'en': (
-        'c1426f4beff0ec6538a06d26bca3264f2e3431647a8ce420eb5f7ecdcefd1282',
-        2867,
+        '3e9e123b6e71ad897d98c9d60a891a3d9f3a2dc75bd455d6b590850a568f0c7b',
+        2889,
       ),
       'fr': (
-        'b2178382c20813bbcbaf74d6a6c634942d961159f4e7045ff47906412983a23e',
-        2090,
+        '0bba45e52121ebc04602baa83982c1fc48fd3654f461f2a5b1be731ad7e5558d',
+        2101,
       ),
       'sv': (
-        'bc9780167001ab09f69c43dcffc4cd185d69af91bfa0ca4a2ff5271d43dbf747',
-        2090,
+        '80529a7db5a56d598a4dc1805effe9997edd4d79be4a4228a2035fa5cf9f8683',
+        2101,
       ),
     };
     for (final lang in _langs) {

@@ -15,6 +15,8 @@ import 'package:movera_rider/core/api/idempotency.dart';
 import 'package:movera_rider/features/wallet/application/top_up_message.dart';
 import 'package:movera_rider/features/wallet/application/wallet_controller.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet_balances_line.dart';
+import 'package:movera_rider/features/wallet/domain/card_debt.dart';
+import 'package:movera_rider/features/wallet/presentation/card_debt_rows.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet_balance_text.dart';
 import 'package:movera_rider/features/wallet/domain/wallet_history.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet_history_section.dart';
@@ -239,6 +241,12 @@ class _WalletHomeState extends State<WalletHome> {
       formatMoney(Money.fromLegacyMajor(major, _currency));
 
   double _balance = 0;
+
+  /// P3 (v0.18.228 debtWallet.shownBalance, owner W4a): the SHOWN balance
+  /// ("You owe X" with a card debt) and its card debt rows; [_balance] stays
+  /// the real one for every other use. Null: as [_balance] (no card debt).
+  Money? _shown;
+  WalletCardDebt? _cardDebt;
   bool _loading = true;
   bool _failed = false;
   bool _topUpBusy = false;
@@ -351,10 +359,13 @@ class _WalletHomeState extends State<WalletHome> {
     }
     final currency = _currency;
     try {
-      final balance = await _wallet.loadBalance();
+      final shown = await _wallet.loadShown();
+      final balance = realBalanceOf(shown.balance, shown.cardDebt).major;
       if (!mounted || currency != _currency) return;
       setState(() {
         _balance = balance;
+        _shown = shown.cardDebt == null ? null : shown.balance;
+        _cardDebt = shown.cardDebt;
         _loading = false;
         _failed = false;
       });
@@ -653,7 +664,7 @@ class _WalletHomeState extends State<WalletHome> {
                         // reads "You owe X" (the server's balance).
                         // J10 tidy: from integer minor units, not the double.
                         walletBalanceText(
-                          walletBalanceMoney(_balance, _currency),
+                          _shown ?? walletBalanceMoney(_balance, _currency),
                           youOwe: context.l10n.walletYouOwe,
                         ),
                         key: const ValueKey('wallet-balance'),
@@ -663,6 +674,9 @@ class _WalletHomeState extends State<WalletHome> {
                           color: Colors.white,
                         ),
                       ),
+                      // P3 (owner W4a): the card debt rows, only with one.
+                      if (_cardDebt case final cardDebt?)
+                        CardDebtRows(cardDebt: cardDebt, onChanged: _restore),
                       // Fix job 6 (owner Q4 / "Turn it on"): every balance in
                       // its own currency, never a sum (only when 2 or more).
                       WalletBalancesLine(

@@ -12,6 +12,7 @@ import 'package:movera_rider/features/ride_complete/data/last_completed_ride.dar
 import 'package:movera_rider/features/wallet/data/api_wallet_repository.dart';
 import 'package:movera_rider/features/wallet/data/switched_wallet_repository.dart';
 import 'package:movera_rider/features/wallet/data/wallet_repository.dart';
+import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 import 'package:movera_rider/features/wallet/domain/wallet_ledger.dart';
 
 export 'package:movera_rider/features/wallet/data/wallet_repository.dart'
@@ -153,6 +154,22 @@ class WalletController {
   Future<void> saveBusiness(bool business) => _store.saveBusiness(business);
 
   Future<double> loadBalance() => _balances.loadBalance();
+
+  /// P3 (v0.18.228 debtWallet.shownBalance): the SHOWN balance and its card
+  /// debt, for the Wallet tab line and the side menu only. Every other reader
+  /// uses [loadBalance] (the real balance). Not on the server (demo / dev
+  /// ledger): the balance itself, no card debt.
+  Future<WalletShown> loadShown() async {
+    final balances = _balances;
+    final now = balances is SwitchedWalletRepository
+        ? balances.current
+        : balances;
+    if (now is ApiWalletRepository) return now.loadShown();
+    return WalletShown(
+      Money.fromLegacyMajor(await balances.loadBalance(), currency),
+      null,
+    );
+  }
 
   /// Fix job 6 (owner Q4, contract v0.18.28): every non-zero balance the
   /// rider holds, one per currency, never added together. Release builds

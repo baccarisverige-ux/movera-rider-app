@@ -301,6 +301,17 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'cancelledNoFee': l.cancelledNoFee,
   'freeRuleHours': l.freeRuleHours(37),
   'cancelFreeChained': l.cancelFreeChained,
+  'cardDebtWalletRow': l.cardDebtWalletRow('<date>'),
+  'cardDebtPayNow': l.cardDebtPayNow,
+  'cardDebtQuoteLine': l.cardDebtQuoteLine('<amount>'),
+  'cardDebtEntryPaid': l.cardDebtEntryPaid('<date>'),
+  'cardDebtPaid': l.cardDebtPaid('<amount>', '<date>'),
+  'cardDebtNotFound': l.cardDebtNotFound,
+  'cardDebtNotOpen': l.cardDebtNotOpen,
+  'cardDebtDisputed': l.cardDebtDisputed,
+  'cardDebtCardStopped': l.cardDebtCardStopped,
+  'cardDebtTooManyTries': l.cardDebtTooManyTries,
+  'cardDebtPayNowNoCard': l.cardDebtPayNowNoCard,
   'driveGameFilbyteHint': l.driveGameFilbyteHint,
   'driveGameStart': l.driveGameStart,
   'driveGameWin': l.driveGameWin,
@@ -2175,6 +2186,10 @@ const messagePlaceholders = <String, List<String>>{
   'cancelledFeeCharged': ['amount'],
   'cancelledNoShowFee': ['amount'],
   'freeRuleHours': [],
+  'cardDebtWalletRow': ['date'],
+  'cardDebtQuoteLine': ['amount'],
+  'cardDebtEntryPaid': ['date'],
+  'cardDebtPaid': ['amount', 'date'],
   'driveGameBest': ['score'],
   'driveGameCoins': ['coins'],
   'dpTripsSince': ['trips', 'year'],
@@ -3033,6 +3048,28 @@ class _Exhaustive implements AppLocalizations {
   String freeRuleHours(int count) => '';
   @override
   String get cancelFreeChained => '';
+  @override
+  String cardDebtWalletRow(String date) => '';
+  @override
+  String get cardDebtPayNow => '';
+  @override
+  String cardDebtQuoteLine(String amount) => '';
+  @override
+  String cardDebtEntryPaid(String date) => '';
+  @override
+  String cardDebtPaid(String amount, String date) => '';
+  @override
+  String get cardDebtNotFound => '';
+  @override
+  String get cardDebtNotOpen => '';
+  @override
+  String get cardDebtDisputed => '';
+  @override
+  String get cardDebtCardStopped => '';
+  @override
+  String get cardDebtTooManyTries => '';
+  @override
+  String get cardDebtPayNowNoCard => '';
   @override
   String get driveGameFilbyteHint => '';
   @override
