@@ -1,5 +1,6 @@
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/data/platform_pay_sheet.dart';
 
@@ -237,5 +238,13 @@ void main() {
         expect(sheet.calls.single.label, 'Movera ride (estimate)');
       },
     );
+  });
+
+  test('Google Pay test mode follows the build (not production = test)', () {
+    expect(
+      StripePlatformPaySheet().googleTestEnv,
+      !AppEnv.current.isProduction,
+    );
+    expect(StripePlatformPaySheet(googleTestEnv: false).googleTestEnv, isFalse);
   });
 }

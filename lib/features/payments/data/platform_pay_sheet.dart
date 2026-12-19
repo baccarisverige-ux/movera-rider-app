@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
+import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 
 /// What the Apple Pay / Google Pay sheet gave back. No texts here: each
@@ -112,16 +113,19 @@ bool _defaultIsApple() =>
     defaultTargetPlatform == TargetPlatform.iOS ||
     defaultTargetPlatform == TargetPlatform.macOS;
 
+/// [googleTestEnv]: Google Pay's test mode; by default on for every build
+/// that is not production (AppEnv.current), off for production.
 /// The real sheet via `flutter_stripe` platform pay. On web use
 /// [FakePlatformPaySheet.web] (not available).
 class StripePlatformPaySheet implements PlatformPaySheet {
   StripePlatformPaySheet({
     this.merchantCountryCode = 'SE',
-    this.googleTestEnv = false,
+    bool? googleTestEnv,
     bool Function()? isApple,
     Future<bool> Function()? supported,
     PlatformPayCreate? create,
-  }) : _isApple = isApple ?? _defaultIsApple,
+  }) : googleTestEnv = googleTestEnv ?? !AppEnv.current.isProduction,
+       _isApple = isApple ?? _defaultIsApple,
        _supported = supported ?? _stripeSupported,
        _create = create ?? _stripeCreate;
 
