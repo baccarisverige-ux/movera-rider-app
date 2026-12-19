@@ -194,7 +194,7 @@ void main() {
     ('apple_pay', 'Apple Pay'),
     ('google_pay', 'Google Pay'),
   ]) {
-    testWidgets('402 payment_declined with ${name}: d-6 sheet, Pay now again', (
+    testWidgets('402 payment_declined with $name: d-6 sheet, Pay now again', (
       tester,
     ) async {
       declineNext = true;

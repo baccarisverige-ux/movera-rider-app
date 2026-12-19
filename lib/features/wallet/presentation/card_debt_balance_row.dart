@@ -248,30 +248,35 @@ class _PayNowPillState extends State<_PayNowPill> {
           child: Container(
             height: 32,
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            alignment: Alignment.center,
             decoration: BoxDecoration(
               color: Colors.black,
               borderRadius: BorderRadius.circular(16),
             ),
-            child: widget.running
-                ? const SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : ExcludeSemantics(
-                    child: Text(
-                      widget.label,
-                      style: GoogleFonts.poppins(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
+            // Hug the label (d-1): a Row of its own width, centred upright.
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                widget.running
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : ExcludeSemantics(
+                        child: Text(
+                          widget.label,
+                          style: GoogleFonts.poppins(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
+              ],
+            ),
           ),
         ),
       ),
