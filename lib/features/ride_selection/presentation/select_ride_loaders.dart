@@ -183,10 +183,11 @@ extension _SelectRideLoaders on _SelectRideState {
     // L-WALLET-FIRST-SWITCH (owner 2026-12-19, "Make it work"; replaces Q6
     // "starts ON every time"): every ride starts from the Wallet tab's
     // saved "use Movera balance first" (`movera_wallet_first`, missing =
-    // ON). It is read once, at ride start; a later call (after a voucher)
-    // keeps the rider's switch. The Payment sheet switch stays "this ride
-    // only" and never writes the pref. Until the pref is read the ride
-    // uses no credit, so a Confirm at once never takes it against an OFF.
+    // ON; a pref that cannot be read = OFF). It is read once, at ride
+    // start; a later call (after a voucher) keeps the rider's switch. The
+    // Payment sheet switch stays "this ride only" and never writes the
+    // pref. Until the pref is read the ride uses no credit, so a Confirm
+    // at once never takes it against an OFF.
     // While the rider owes, the wallet stays locked ON (J10).
     final firstLoad = _walletFirstPrefRead[this] == null;
     if (firstLoad) {
@@ -196,11 +197,12 @@ extension _SelectRideLoaders on _SelectRideState {
     try {
       final walletController = AppScope.instance.walletController;
       if (firstLoad) {
-        var useFirst = true;
+        var useFirst = false;
         try {
           useFirst = await walletController.loadUseWalletFirst();
         } catch (error) {
-          // Not readable = the stored default (ON), as a missing pref.
+          // Not readable = OFF, as the Wallet tab shows it then (Fable
+          // #834); only a MISSING pref is ON. The debt lock still wins.
           AppLog.warning(
             'select_ride.wallet_first_load_failed',
             extra: {'error': '$error'},

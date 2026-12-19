@@ -445,4 +445,26 @@ void main() {
     expect(next.useWalletFirst, isFalse);
     await close(tester);
   });
+
+  for (final owes in [false, true]) {
+    testWidgets('7: the pref cannot be read: the ride starts OFF and sends '
+        'false${owes ? '; while the rider owes it is still locked ON' : ''} '
+        '(fail-before: fell back to ON)', (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        balanceKey: owes ? -20.0 : 50.0,
+        // Not a bool: reading the pref throws.
+        prefKey: 'unreadable',
+      });
+      final s = selection();
+      final booking = _RecordingBooking();
+      await open(tester, s, booking: booking);
+      expect(s.walletFirstLocked, owes);
+      expect(s.useWalletFirst, owes);
+      if (!owes) expect(s.walletAppliedKr(259), 0);
+      await confirm(tester);
+      expect(booking.walletFirst, [owes]);
+      if (!owes) expect(booking.walletMinor, [0]);
+      await close(tester);
+    });
+  }
 }
