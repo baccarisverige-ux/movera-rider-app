@@ -9,6 +9,7 @@ import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
+import 'package:movera_rider/features/payments/data/platform_pay_sheet.dart';
 import 'package:movera_rider/features/wallet/application/card_debt_pay_now.dart';
 import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 import 'package:movera_rider/features/wallet/presentation/card_debt_balance_row.dart';
@@ -70,6 +71,7 @@ void main() {
     CardDebtStatus status, {
     String? wallet,
     String? card = 'pm_card_1',
+    PlatformPaySheet? sheet,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -80,6 +82,7 @@ void main() {
             walletMethod: wallet,
             savedCardId: card,
             onPaid: () => paidCalls++,
+            sheet: sheet ?? FakePlatformPaySheet(),
           ),
         ),
       ),
@@ -137,5 +140,33 @@ void main() {
     expect(calls.single.url.path, '/api/v1/rider/card-debts/trp_1/pay');
     expect(paidCalls, 1);
     expect(find.text('Paid. Receipt sent.'), findsOneWidget);
+  });
+
+  testWidgets('wallet first: sheet pm is sent, not the saved card', (
+    tester,
+  ) async {
+    final sheet = FakePlatformPaySheet(
+      result: const PlatformPaySucceeded('pm_wallet_9'),
+    );
+    await pump(tester, CardDebtStatus.open, wallet: 'google_pay', sheet: sheet);
+    await tester.tap(pay);
+    await tester.pumpAndSettle();
+    expect(sheet.calls.single.label, 'Movera');
+    expect(jsonDecode(calls.single.body), {'paymentMethodId': 'pm_wallet_9'});
+    expect(find.text('Paid. Receipt sent.'), findsOneWidget);
+  });
+
+  testWidgets('wallet sheet closed: no call, Pay now again', (tester) async {
+    await pump(
+      tester,
+      CardDebtStatus.open,
+      wallet: 'apple_pay',
+      sheet: FakePlatformPaySheet(result: const PlatformPayCancelled()),
+    );
+    await tester.tap(pay);
+    await tester.pumpAndSettle();
+    expect(calls, isEmpty);
+    expect(paidCalls, 0);
+    expect(pay, findsOneWidget);
   });
 }

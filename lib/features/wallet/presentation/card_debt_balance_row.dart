@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/features/payments/data/platform_pay_sheet.dart';
 import 'package:movera_rider/features/payments/presentation/declined/declined_sheet.dart';
 import 'package:movera_rider/features/wallet/application/card_debt_method_choice.dart';
 import 'package:movera_rider/features/wallet/application/card_debt_pay_now.dart';
@@ -26,6 +28,7 @@ class CardDebtBalanceRow extends StatefulWidget {
     required this.savedCardId,
     required this.onPaid,
     this.savedCardName,
+    this.sheet,
   });
 
   final CardDebt debt;
@@ -42,6 +45,10 @@ class CardDebtBalanceRow extends StatefulWidget {
 
   /// "VISA •••• 4242" for the declined sheet; optional.
   final String? savedCardName;
+
+  /// The Apple Pay / Google Pay sheet (W1); tests pass a fake. Default: the
+  /// Stripe sheet on a phone, the "not available" fake on web.
+  final PlatformPaySheet? sheet;
 
   @override
   State<CardDebtBalanceRow> createState() => _CardDebtBalanceRowState();
@@ -74,7 +81,14 @@ class _CardDebtBalanceRowState extends State<CardDebtBalanceRow> {
     setState(() => _running = true);
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.maybeOf(context);
-    final outcome = await payCardDebtWith(widget.payer, widget.debt, method);
+    final outcome = await payCardDebtWith(
+      widget.payer,
+      widget.debt,
+      method,
+      sheet:
+          widget.sheet ??
+          (kIsWeb ? FakePlatformPaySheet.web() : StripePlatformPaySheet()),
+    );
     if (!mounted) return;
     setState(() {
       _running = false;

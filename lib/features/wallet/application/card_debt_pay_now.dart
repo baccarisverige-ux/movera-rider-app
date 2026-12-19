@@ -2,6 +2,7 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/idempotency.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
+import 'package:movera_rider/features/payments/data/platform_pay_sheet.dart';
 import 'package:movera_rider/features/wallet/application/card_debt_method_choice.dart';
 import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -144,20 +145,44 @@ class CardDebtPayer {
 }
 
 /// One Pay now tap with [method] (wave 2): a saved card goes straight to
-/// [CardDebtPayer.pay]; a wallet first asks the platform sheet for its pm.
+/// [CardDebtPayer.pay]; Apple Pay / Google Pay first asks W1's [sheet] for a
+/// fresh pm (owner Q1=A: the sheet shows only "Pay Movera {amount}"), then
+/// the same POST. Closing the sheet sends nothing.
 Future<CardDebtPayOutcome> payCardDebtWith(
   CardDebtPayer payer,
   CardDebt debt,
-  CardDebtMethod method,
-) async => switch (method) {
-  CardDebtSavedCard(:final paymentMethodId) => await payer.pay(
-    debt,
-    paymentMethodId: paymentMethodId,
-  ),
-  // D2 adds the Apple Pay / Google Pay sheet (builder W's PlatformPaySheet).
-  CardDebtWallet() => const CardDebtPayRefused(CardDebtPayRefusal.unknown),
-  CardDebtNoMethod() => const CardDebtPayCancelled(),
-};
+  CardDebtMethod method, {
+  PlatformPaySheet? sheet,
+}) async {
+  switch (method) {
+    case CardDebtSavedCard(:final paymentMethodId):
+      return payer.pay(debt, paymentMethodId: paymentMethodId);
+    case CardDebtNoMethod():
+      return const CardDebtPayCancelled();
+    case CardDebtWallet():
+      if (sheet == null) {
+        return const CardDebtPayRefused(CardDebtPayRefusal.unknown);
+      }
+      final result = await sheet.paymentMethodFor(
+        amount: debt.amount,
+        label: cardDebtWalletSheetLabel,
+        currency: debt.amount.currency,
+      );
+      return switch (result) {
+        PlatformPaySucceeded(:final paymentMethodId) => payer.pay(
+          debt,
+          paymentMethodId: paymentMethodId,
+        ),
+        PlatformPayCancelled() => const CardDebtPayCancelled(),
+        PlatformPayUnavailable() || PlatformPayFailed() =>
+          const CardDebtPayRefused(CardDebtPayRefusal.unknown),
+      };
+  }
+}
+
+/// Owner Q1=A (2026-12-19): the debt's Apple / Google sheet says only
+/// "Pay Movera {amount}" (the merchant name; no contract text).
+const String cardDebtWalletSheetLabel = 'Movera';
 
 class _Answer {
   const _Answer(this.outcome);

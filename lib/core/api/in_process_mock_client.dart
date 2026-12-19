@@ -304,8 +304,8 @@ class InProcessMockClient extends http.BaseClient {
     // AIRPORT-TERMINAL (contract v0.18.224): the demo's airports.
     final airport = demoAirportAnswer(path, method);
     if (airport != null) return _json(airport.$1, airport.$2, requestId);
-    if (demoCardDebtPayAnswer(path, method, body) case final d?)
-      return _json(d.$1, d.$2, requestId);
+    final debtPay = demoCardDebtPayAnswer(path, method, body);
+    if (debtPay != null) return _json(debtPay.$1, debtPay.$2, requestId);
     if (demoWorkEmailAnswer(path, method, body) case final w?) {
       return _json(w.$1, w.$2, requestId);
     }
