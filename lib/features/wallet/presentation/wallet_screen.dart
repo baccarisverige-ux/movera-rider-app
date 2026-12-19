@@ -1006,8 +1006,26 @@ extension _WalletTab on _WalletHomeState {
       walletMethod: null,
       savedCardId: _defaultCardId,
       onPaid: _restore,
+      onChangePaymentMethod: _changePaymentMethod,
     ),
   );
+
+  /// d-6 "Change payment method": the Payment methods screen; on return
+  /// the tab reads the default card and the wallet again.
+  Future<void> _changePaymentMethod() async {
+    final open = widget.onChangePaymentMethod ?? _openAppPaymentMethods;
+    await open(context);
+    if (!mounted) return;
+    await _loadTabExtras();
+    await _restore();
+  }
+
+  Future<void> _openAppPaymentMethods(BuildContext context) =>
+      PaymentScreenPage.open(
+        context,
+        controller: appPaymentScreenController(shownBalance: () async => null),
+        onAddPaymentMethod: () => openAppAddPaymentMethod(context),
+      );
 
   Widget _walletTab(BuildContext context) {
     final l10n = context.l10n;

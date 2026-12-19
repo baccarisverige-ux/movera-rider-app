@@ -69,6 +69,8 @@ Future<void> _pump(
   WidgetTester tester,
   WalletController wallet, {
   bool vouchers = true,
+  CardDebtPayer? payer,
+  Future<void> Function(BuildContext context)? onChange,
 }) async {
   tester.view.physicalSize = const Size(390, 1200);
   tester.view.devicePixelRatio = 1;
@@ -83,7 +85,8 @@ Future<void> _pump(
             embedded: true,
             wallet: wallet,
             history: _NoHistory(),
-            debtPayer: CardDebtPayer.forApi(_api),
+            debtPayer: payer ?? CardDebtPayer.forApi(_api),
+            onChangePaymentMethod: onChange,
             vouchersAvailable: () async => vouchers,
             defaultCardId: () async => 'pm_default',
           ),
@@ -223,6 +226,49 @@ void main() {
       find.text('Presentkort och återbetalningar läggs till här'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('d-6 on the Wallet tab: declined, "Change payment method" '
+      'opens the payment methods screen', (tester) async {
+    final declining = CardDebtPayer.forApi(
+      ApiClient(
+        env: const AppEnv(
+          flavor: AppFlavor.staging,
+          apiBaseUrl: 'https://x.invalid',
+        ),
+        client: MockClient(
+          (_) async => http.Response(
+            jsonEncode({
+              'code': 'conflict',
+              'message': 'payment_declined',
+              'requestId': 'r1',
+              'retryable': false,
+              'reason': 'payment_declined',
+            }),
+            402,
+            headers: {'content-type': 'application/json'},
+          ),
+        ),
+      ),
+    );
+    var opened = 0;
+    await _pump(
+      tester,
+      _wallet(
+        shown: -17900,
+        cardDebt: {
+          'total': {'amountMinor': 17900, 'currency': 'SEK'},
+          'debts': [_debt('trp_a', 17900, 'open', '2026-12-10T08:00:00Z')],
+        },
+      ),
+      payer: declining,
+      onChange: (_) async => opened++,
+    );
+    await tester.tap(find.byKey(const ValueKey('card-debt-balance-pay-trp_a')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Change payment method'));
+    await tester.pumpAndSettle();
+    expect(opened, 1);
   });
 
   // Goldens beside the owner's pictures e-wallet-1..3 (EN + SV), Wallet tab
