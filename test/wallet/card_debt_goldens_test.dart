@@ -55,7 +55,23 @@ CardDebt _debt(CardDebtStatus status) => CardDebt(
 );
 
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  setUpAll(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    // Fable re-check: load every font the row and the d-6 sheet use BEFORE
+    // the first pump, so the first image renders like the others.
+    for (final w in [FontWeight.w400, FontWeight.w500, FontWeight.w600]) {
+      for (final style in [
+        GoogleFonts.roboto(fontWeight: w),
+        GoogleFonts.poppins(fontWeight: w),
+      ]) {
+        try {
+          await GoogleFonts.pendingFonts([style]);
+        } catch (_) {
+          // Not bundled here: that font draws as test blocks in every image.
+        }
+      }
+    }
+  });
 
   Future<void> pump(
     WidgetTester tester,
