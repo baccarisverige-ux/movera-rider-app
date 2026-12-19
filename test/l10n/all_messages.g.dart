@@ -219,6 +219,26 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'accountStatusBody': l.accountStatusBody,
   'accountStatusContactSupport': l.accountStatusContactSupport,
   'accountStatusSignOut': l.accountStatusSignOut,
+  'receiptsTitle': l.receiptsTitle,
+  'workEmailTitle': l.workEmailTitle,
+  'workEmailAddHint': l.workEmailAddHint,
+  'workEmailFieldLabel': l.workEmailFieldLabel,
+  'workEmailVerify': l.workEmailVerify,
+  'workEmailWeSend': l.workEmailWeSend,
+  'workEmailCodeLabel': l.workEmailCodeLabel,
+  'workEmailResendIn': l.workEmailResendIn('<time>'),
+  'workEmailResend': l.workEmailResend,
+  'workEmailCodeSentTo': l.workEmailCodeSentTo('<email>'),
+  'workEmailChange': l.workEmailChange,
+  'workEmailVerified': l.workEmailVerified,
+  'workEmailInvalid': l.workEmailInvalid,
+  'workEmailWrongCode': l.workEmailWrongCode,
+  'workEmailExpired': l.workEmailExpired,
+  'workEmailTooManyWrong': l.workEmailTooManyWrong,
+  'workEmailTooManyCodes': l.workEmailTooManyCodes,
+  'workEmailWaitIn': l.workEmailWaitIn('<time>'),
+  'workEmailNotSent': l.workEmailNotSent,
+  'workEmailFailed': l.workEmailFailed,
   'callFailed': l.callFailed,
   'callCalling': l.callCalling,
   'callConnecting': l.callConnecting,
@@ -943,6 +963,14 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'receiptPaidToDriver': l.receiptPaidToDriver,
   'receiptMoveraPromotionNote': l.receiptMoveraPromotionNote('<trip>'),
   'receiptNumberLabel': l.receiptNumberLabel,
+  'payingAs': l.payingAs,
+  'moveraBalance': l.moveraBalance,
+  'moveraCreditAmount': l.moveraCreditAmount('<amount>'),
+  'usedFirstRestPaidWith': l.usedFirstRestPaidWith('<method>'),
+  'savedDefaultPersonal': l.savedDefaultPersonal,
+  'savedDefaultBusiness': l.savedDefaultBusiness,
+  'cardExpiredUpdate': l.cardExpiredUpdate,
+  'moveraCreditTile': l.moveraCreditTile,
   'priceUpdated': l.priceUpdated,
   'priceUpdatedBody': l.priceUpdatedBody('<now>', '<was>'),
   'priceUnavailableRefreshing': l.priceUnavailableRefreshing,
@@ -1080,6 +1108,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'priceUpdatedRecalculated': l.priceUpdatedRecalculated,
   'bookCategoryForPrice': l.bookCategoryForPrice('<category>', '<price>'),
   'priceUpdatedClose': l.priceUpdatedClose,
+  'payInCarCashOrCard': l.payInCarCashOrCard,
   'ridePriceNowWas': l.ridePriceNowWas('<price>', '<oldPrice>'),
   'promotionOfferEnded': l.promotionOfferEnded,
   'scheduleForLater': l.scheduleForLater,
@@ -2171,6 +2200,9 @@ const messagePlaceholders = <String, List<String>>{
   'bioScanUnavailable': ['method'],
   'bioScanFailed': ['method'],
   'accountPausedUntil': ['date'],
+  'workEmailResendIn': ['time'],
+  'workEmailCodeSentTo': ['email'],
+  'workEmailWaitIn': ['time'],
   'cancelCostsNow': ['amount'],
   'cancelNoShowCostsNow': ['amount'],
   'cancelFreeMinutes': ['minutes'],
@@ -2262,6 +2294,8 @@ const messagePlaceholders = <String, List<String>>{
   'liveAdjustPickupTitle': ['meters'],
   'liveRiderShareBody': ['driver'],
   'receiptMoveraPromotionNote': ['trip'],
+  'moveraCreditAmount': ['amount'],
+  'usedFirstRestPaidWith': ['method'],
   'priceUpdatedBody': ['now', 'was'],
   'cardExpires': ['date'],
   'walletWrongCurrency': ['wallet', 'ride'],
@@ -2884,6 +2918,46 @@ class _Exhaustive implements AppLocalizations {
   String get accountStatusContactSupport => '';
   @override
   String get accountStatusSignOut => '';
+  @override
+  String get receiptsTitle => '';
+  @override
+  String get workEmailTitle => '';
+  @override
+  String get workEmailAddHint => '';
+  @override
+  String get workEmailFieldLabel => '';
+  @override
+  String get workEmailVerify => '';
+  @override
+  String get workEmailWeSend => '';
+  @override
+  String get workEmailCodeLabel => '';
+  @override
+  String workEmailResendIn(String time) => '';
+  @override
+  String get workEmailResend => '';
+  @override
+  String workEmailCodeSentTo(String email) => '';
+  @override
+  String get workEmailChange => '';
+  @override
+  String get workEmailVerified => '';
+  @override
+  String get workEmailInvalid => '';
+  @override
+  String get workEmailWrongCode => '';
+  @override
+  String get workEmailExpired => '';
+  @override
+  String get workEmailTooManyWrong => '';
+  @override
+  String get workEmailTooManyCodes => '';
+  @override
+  String workEmailWaitIn(String time) => '';
+  @override
+  String get workEmailNotSent => '';
+  @override
+  String get workEmailFailed => '';
   @override
   String get callFailed => '';
   @override
@@ -4333,6 +4407,22 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get receiptNumberLabel => '';
   @override
+  String get payingAs => '';
+  @override
+  String get moveraBalance => '';
+  @override
+  String moveraCreditAmount(String amount) => '';
+  @override
+  String usedFirstRestPaidWith(String method) => '';
+  @override
+  String get savedDefaultPersonal => '';
+  @override
+  String get savedDefaultBusiness => '';
+  @override
+  String get cardExpiredUpdate => '';
+  @override
+  String get moveraCreditTile => '';
+  @override
   String get priceUpdated => '';
   @override
   String priceUpdatedBody(String now, String was) => '';
@@ -4606,6 +4696,8 @@ class _Exhaustive implements AppLocalizations {
   String bookCategoryForPrice(String category, String price) => '';
   @override
   String get priceUpdatedClose => '';
+  @override
+  String get payInCarCashOrCard => '';
   @override
   String ridePriceNowWas(String price, String oldPrice) => '';
   @override

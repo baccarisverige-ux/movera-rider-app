@@ -1,0 +1,10 @@
+{
+  "payingAs": "Vous payez en",
+  "moveraBalance": "Solde Movera",
+  "moveraCreditAmount": "Crédit Movera : {amount}",
+  "usedFirstRestPaidWith": "Utilisé en premier, le reste est payé avec {method}",
+  "savedDefaultPersonal": "Enregistré par défaut pour vos trajets personnels",
+  "savedDefaultBusiness": "Enregistré par défaut pour vos trajets professionnels",
+  "cardExpiredUpdate": "Expirée · Mettre à jour la carte",
+  "moveraCreditTile": "crédit"
+}

@@ -29,6 +29,7 @@ import 'package:movera_rider/shared/design_system/movera_toast.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/features/payments/presentation/payment_screen/wallet_payments_tab.dart';
 
 part 'wallet_screen.dart';
 

@@ -104,40 +104,24 @@ extension _SelectRidePickers on _SelectRideState {
   }
 
   Future<void> _showPaymentPicker() async {
-    final current = _selection.selectedPaymentItem();
-    final ride = _selectedRideOrNull;
-    final brand = await PayWithPage.open(
+    // Payment screens D-2 (pictures 3a / 3b / 3c / 4a / Ac / Ad): the
+    // "Payment" screen; the per-ride wallet-first switch as before.
+    final brand = await PaymentScreenPage.open(
       context,
-      methods: [
-        for (final item in _selection.payments())
-          PayWithMethod(
-            brand: item.brand,
-            name: item.name,
-            detail: item.detail,
-          ),
-        // v0.18.10 (owner G8 item 2): on in admin, not taken yet.
-        for (final item in _selection.comingSoonPayments())
-          PayWithMethod(
-            brand: item.brand,
-            name: item.name,
-            detail: item.detail,
-            comingSoon: true,
-          ),
-      ],
-      selectedBrand: current?.brand,
-      walletBalance: _selection.walletBalance,
-      walletCurrency: _selection.walletCurrency,
-      walletCoversFare:
-          ride == null || _selection.walletCovers(_priceFor(ride)),
-      promotion: _promotion,
-      brandMark: _brandMark,
-      useWalletFirst: _selection.useWalletFirst,
+      controller: appPaymentScreenController(
+        shownBalance: () async => shownBalanceOf(
+          balance: _selection.walletBalance,
+          currency: _selection.walletCurrency,
+          owed: _selection.walletOwed,
+        ),
+        ride: () => rideMethodsOf(_selection),
+      ),
+      walletFirst: _selection.useWalletFirst,
       onWalletFirstChanged: (value) {
         if (!mounted) return;
         setState(() => _selection.useWalletFirst = value);
       },
-      // J10 (v0.18.84 debtModel.walletSwitch): on and locked while owing.
-      walletOwed: _selection.walletOwed,
+      receipts: appReceiptsSection(),
     );
     if (brand == null || !mounted) return;
     final index = _selection.payments().indexWhere((p) => p.brand == brand);
