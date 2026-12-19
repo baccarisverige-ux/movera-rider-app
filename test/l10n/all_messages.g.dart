@@ -1000,6 +1000,20 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'cardWillBeRemoved': l.cardWillBeRemoved('<card>'),
   'cardInUseRemove': l.cardInUseRemove,
   'cardRemoveFailed': l.cardRemoveFailed,
+  'voucherSheetTitle': l.voucherSheetTitle,
+  'voucherCodeField': l.voucherCodeField,
+  'voucherAdd': l.voucherAdd,
+  'voucherAdded': l.voucherAdded('<amount>'),
+  'voucherInvalid': l.voucherInvalid,
+  'voucherExpired': l.voucherExpired,
+  'voucherUsed': l.voucherUsed,
+  'voucherNetwork': l.voucherNetwork,
+  'confirmingYourRide': l.confirmingYourRide,
+  'declinedTitle': l.declinedTitle,
+  'declinedBody': l.declinedBody('<card>'),
+  'declinedChange': l.declinedChange,
+  'walletAgreementTitle': l.walletAgreementTitle,
+  'walletAgreementAgree': l.walletAgreementAgree,
   'priceUpdated': l.priceUpdated,
   'priceUpdatedBody': l.priceUpdatedBody('<now>', '<was>'),
   'priceUnavailableRefreshing': l.priceUnavailableRefreshing,
@@ -2136,6 +2150,23 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rideHelpSend': l.rideHelpSend,
   'rideHelpSent': l.rideHelpSent,
   'rideHelpOpenMessages': l.rideHelpOpenMessages,
+  'tripDetailsBadge': l.tripDetailsBadge,
+  'tripRideWith': l.tripRideWith('<name>'),
+  'tripRateYourRide': l.tripRateYourRide,
+  'tripYourRating': l.tripYourRating,
+  'tripRateFailed': l.tripRateFailed,
+  'tripShowReceipt': l.tripShowReceipt,
+  'tripLostItems': l.tripLostItems,
+  'tripCancellationFee': l.tripCancellationFee,
+  'tripFeeRefunded': l.tripFeeRefunded,
+  'tripCancelledAt': l.tripCancelledAt('<time>'),
+  'tripReceiptRide': l.tripReceiptRide,
+  'tripThanks': l.tripThanks,
+  'tripThanksName': l.tripThanksName('<name>'),
+  'tripInvoiceDownload': l.tripInvoiceDownload,
+  'tripInvoiceNone': l.tripInvoiceNone,
+  'tripInvoiceNotYet': l.tripInvoiceNotYet,
+  'tripInvoiceFailed': l.tripInvoiceFailed,
   'walletHistoryTitle': l.walletHistoryTitle,
   'walletHistoryEmpty': l.walletHistoryEmpty,
   'walletHistoryEmptyBody': l.walletHistoryEmptyBody,
@@ -2312,6 +2343,8 @@ const messagePlaceholders = <String, List<String>>{
   'moveraCreditAmount': ['amount'],
   'usedFirstRestPaidWith': ['method'],
   'cardWillBeRemoved': ['card'],
+  'voucherAdded': ['amount'],
+  'declinedBody': ['card'],
   'priceUpdatedBody': ['now', 'was'],
   'cardExpires': ['date'],
   'walletWrongCurrency': ['wallet', 'ride'],
@@ -2471,6 +2504,9 @@ const messagePlaceholders = <String, List<String>>{
   'rideHelpLineTo': ['value'],
   'rideHelpLinePrice': ['value'],
   'rideHelpLinePayment': ['value'],
+  'tripRideWith': ['name'],
+  'tripCancelledAt': ['time'],
+  'tripThanksName': ['name'],
 };
 
 /// The count placeholders (rendered as 37) of each message, by key.
@@ -4494,6 +4530,34 @@ class _Exhaustive implements AppLocalizations {
   String get cardInUseRemove => '';
   @override
   String get cardRemoveFailed => '';
+  @override
+  String get voucherSheetTitle => '';
+  @override
+  String get voucherCodeField => '';
+  @override
+  String get voucherAdd => '';
+  @override
+  String voucherAdded(String amount) => '';
+  @override
+  String get voucherInvalid => '';
+  @override
+  String get voucherExpired => '';
+  @override
+  String get voucherUsed => '';
+  @override
+  String get voucherNetwork => '';
+  @override
+  String get confirmingYourRide => '';
+  @override
+  String get declinedTitle => '';
+  @override
+  String declinedBody(String card) => '';
+  @override
+  String get declinedChange => '';
+  @override
+  String get walletAgreementTitle => '';
+  @override
+  String get walletAgreementAgree => '';
   @override
   String get priceUpdated => '';
   @override
@@ -6766,6 +6830,40 @@ class _Exhaustive implements AppLocalizations {
   String get rideHelpSent => '';
   @override
   String get rideHelpOpenMessages => '';
+  @override
+  String get tripDetailsBadge => '';
+  @override
+  String tripRideWith(String name) => '';
+  @override
+  String get tripRateYourRide => '';
+  @override
+  String get tripYourRating => '';
+  @override
+  String get tripRateFailed => '';
+  @override
+  String get tripShowReceipt => '';
+  @override
+  String get tripLostItems => '';
+  @override
+  String get tripCancellationFee => '';
+  @override
+  String get tripFeeRefunded => '';
+  @override
+  String tripCancelledAt(String time) => '';
+  @override
+  String get tripReceiptRide => '';
+  @override
+  String get tripThanks => '';
+  @override
+  String tripThanksName(String name) => '';
+  @override
+  String get tripInvoiceDownload => '';
+  @override
+  String get tripInvoiceNone => '';
+  @override
+  String get tripInvoiceNotYet => '';
+  @override
+  String get tripInvoiceFailed => '';
   @override
   String get walletHistoryTitle => '';
   @override

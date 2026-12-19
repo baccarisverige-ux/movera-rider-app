@@ -168,4 +168,69 @@ void main() {
       if (wait != null) expect(find.textContaining('45'), findsOneWidget);
     });
   }
+
+  // P1 step 2d (3): after 5 wrong codes the server refuses a new code (and the
+  // 5th wrong code itself) with 429 otp_too_many_attempts and its real wait:
+  // the screen says "Too many tries. Try again in …", not "Could not change it".
+  for (final kind in ContactKind.values) {
+    testWidgets(
+      '429 otp_too_many_attempts on the start shows the wait ($kind)',
+      (tester) async {
+        await open(
+          tester,
+          kind,
+          (_) => throw const ApiError(
+            code: 'rate_limited',
+            reason: 'otp_too_many_attempts',
+            message: 'x',
+            statusCode: 429,
+            retryAfter: Duration(minutes: 55),
+          ),
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('contact-value')),
+          kind == ContactKind.phone ? '+46701740633' : 'new@example.test',
+        );
+        await tester.tap(find.byKey(const ValueKey('contact-submit')));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Too many tries. Try again in '),
+          findsOneWidget,
+        );
+        expect(find.textContaining('55'), findsOneWidget);
+        expect(find.text('Could not change it. Try again.'), findsNothing);
+      },
+    );
+  }
+
+  testWidgets('429 otp_too_many_attempts on the code shows the wait, too', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      ContactKind.phone,
+      (path) => path.endsWith('/change')
+          ? {'sessionId': 'ses_1', 'retryAfterSeconds': 30}
+          : throw const ApiError(
+              code: 'rate_limited',
+              reason: 'otp_too_many_attempts',
+              message: 'x',
+              statusCode: 429,
+              retryAfter: Duration(seconds: 60),
+            ),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('contact-value')),
+      '+46701740633',
+    );
+    await tester.tap(find.byKey(const ValueKey('contact-submit')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('contact-code')), '1234');
+    await tester.tap(find.byKey(const ValueKey('contact-submit')));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Too many tries. Try again in '),
+      findsOneWidget,
+    );
+  });
 }

@@ -94,7 +94,8 @@ class PaymentMethodsBody extends StatelessWidget {
                 walletFirst: walletFirst,
                 onWalletFirstChanged: onWalletFirstChanged,
                 paidWith: _methodName(context, c.selectedRow),
-                onAddVoucher: onAddVoucher,
+                // D-V: only where vouchers are on in this zone.
+                onAddVoucher: c.canAddVoucher ? onAddVoucher : null,
               ),
               const SizedBox(height: 30),
               Text(

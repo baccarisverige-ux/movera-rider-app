@@ -405,11 +405,12 @@ class SeedRiderConfigRepository implements RiderConfigRepository {
     'promoCap': null,
     'booking': {
       'maxStops': 3,
-      'bookingHorizonDays': 14,
+      // v0.18.227 BOOK-MAX-6-DAYS: 6 (was 14 / 90), the contract default.
+      'bookingHorizonDays': 6,
       'maxPickupMoveMeters': 300, // v0.18.160
       // v0.18.17 Book later (owner Q1, Q6).
       'minAheadMin': 15,
-      'maxAheadDays': 90,
+      'maxAheadDays': 6,
       'freeChangeBeforeMin': 60,
     },
     'waiting': {
