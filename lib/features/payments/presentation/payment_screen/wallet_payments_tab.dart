@@ -9,6 +9,11 @@ import 'package:movera_rider/features/payments/presentation/payment_screen/payme
 import 'package:movera_rider/features/wallet/application/rider_refunds_repository.dart';
 import 'package:movera_rider/features/wallet/application/wallet_controller.dart';
 import 'package:movera_rider/features/wallet/presentation/refund_choice_page.dart';
+// D-3: Wallet & Payments opens Add Payment Method through this file.
+export 'package:movera_rider/features/payments/presentation/add_card/add_payment_flow.dart';
+// D-V: the hosts open the voucher sheet through this file.
+export 'package:movera_rider/features/vouchers/presentation/voucher_sheet.dart'
+    show openAppVoucherSheet;
 
 /// Payment screens D-2 (pictures 1a / 1b / 1i / 2i / 1l / 2l, 9d–9g): the
 /// Payments tab of Wallet & Payments (opened from the Home tab bar). The
@@ -45,8 +50,12 @@ class WalletPaymentsTab extends StatefulWidget {
   /// pictures pass them so the pictures can be compared.
   final bool walletFirst;
   final ValueChanged<bool>? onWalletFirstChanged;
-  final VoidCallback? onAddPaymentMethod;
-  final VoidCallback? onAddVoucher;
+
+  /// D-3: opens Add Payment Method; true when a card was added or removed.
+  final Future<bool> Function()? onAddPaymentMethod;
+
+  /// D-V: opens the voucher sheet; true when a code was credited.
+  final Future<bool> Function()? onAddVoucher;
   final Widget? receipts;
 
   @override
@@ -81,6 +90,14 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
     if (oldWidget.refreshToken != widget.refreshToken) _controller.load();
   }
 
+  /// The host's action; when it changed something the tab reads again.
+  VoidCallback? _reloading(Future<bool> Function()? action) {
+    if (action == null) return null;
+    return () async {
+      if (await action() && mounted) _controller.load();
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
@@ -97,8 +114,8 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
         receipts: _receipts,
         walletFirst: widget.walletFirst,
         onWalletFirstChanged: widget.onWalletFirstChanged,
-        onAddPaymentMethod: widget.onAddPaymentMethod,
-        onAddVoucher: widget.onAddVoucher,
+        onAddPaymentMethod: _reloading(widget.onAddPaymentMethod),
+        onAddVoucher: _reloading(widget.onAddVoucher),
       ),
     );
   }

@@ -115,12 +115,35 @@ extension _SelectRidePickers on _SelectRideState {
           owed: _selection.walletOwed,
         ),
         ride: () => rideMethodsOf(_selection),
+        // D-V: the TRIP zone's config (read only).
+        vouchersAvailable: () async => _zoneConfig?.vouchersEnabled == true,
       ),
       walletFirst: _selection.useWalletFirst,
       onWalletFirstChanged: (value) {
         if (!mounted) return;
         setState(() => _selection.useWalletFirst = value);
       },
+      // D-3: after a card is added or removed the ride reads its cards again
+      // (its public loadSavedCards), so the sheet lists the new card.
+      onAddPaymentMethod: () async {
+        // The ride keeps its method by brand: a new or removed card shifts
+        // the list the ride's choice points into.
+        final before = _selection.selectedPaymentItem()?.brand;
+        final changed = await openAppAddPaymentMethod(context);
+        if (changed) await _selection.loadSavedCards();
+        keepRideMethod(_selection, before);
+        // Choose a ride shows the ride's method as it is now.
+        if (mounted) setState(() {});
+        return changed;
+      },
+      // D-V: after a credited code the ride reads its wallet balance again.
+      onAddVoucher: () => openAppVoucherSheet(
+        context,
+        onCredited: () async {
+          await _loadWalletBalance();
+          if (mounted) setState(() {});
+        },
+      ),
       receipts: appReceiptsSection(),
     );
     if (brand == null || !mounted) return;

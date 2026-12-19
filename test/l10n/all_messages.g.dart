@@ -321,6 +321,17 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'cancelledNoFee': l.cancelledNoFee,
   'freeRuleHours': l.freeRuleHours(37),
   'cancelFreeChained': l.cancelFreeChained,
+  'cardDebtWalletRow': l.cardDebtWalletRow('<date>'),
+  'cardDebtPayNow': l.cardDebtPayNow,
+  'cardDebtQuoteLine': l.cardDebtQuoteLine('<amount>'),
+  'cardDebtEntryPaid': l.cardDebtEntryPaid('<date>'),
+  'cardDebtPaid': l.cardDebtPaid('<amount>', '<date>'),
+  'cardDebtNotFound': l.cardDebtNotFound,
+  'cardDebtNotOpen': l.cardDebtNotOpen,
+  'cardDebtDisputed': l.cardDebtDisputed,
+  'cardDebtCardStopped': l.cardDebtCardStopped,
+  'cardDebtTooManyTries': l.cardDebtTooManyTries,
+  'cardDebtPayNowNoCard': l.cardDebtPayNowNoCard,
   'driveGameFilbyteHint': l.driveGameFilbyteHint,
   'driveGameStart': l.driveGameStart,
   'driveGameWin': l.driveGameWin,
@@ -960,6 +971,49 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'savedDefaultBusiness': l.savedDefaultBusiness,
   'cardExpiredUpdate': l.cardExpiredUpdate,
   'moveraCreditTile': l.moveraCreditTile,
+  'addPaymentMethodTitle': l.addPaymentMethodTitle,
+  'yourCards': l.yourCards,
+  'addNewHeading': l.addNewHeading,
+  'creditOrDebitCard': l.creditOrDebitCard,
+  'cardBrandsShort': l.cardBrandsShort,
+  'internationalCard': l.internationalCard,
+  'internationalCardDetail': l.internationalCardDetail,
+  'addPmTermsBefore': l.addPmTermsBefore,
+  'termsOfUse': l.termsOfUse,
+  'addPmTermsAnd': l.addPmTermsAnd,
+  'addPmTermsEnd': l.addPmTermsEnd,
+  'poweredByStripe': l.poweredByStripe,
+  'cardInformation': l.cardInformation,
+  'cardCheckNoMoney': l.cardCheckNoMoney,
+  'cardStoredByStripe': l.cardStoredByStripe,
+  'cardConsentFallback': l.cardConsentFallback,
+  'cardAttemptsBlocked': l.cardAttemptsBlocked,
+  'cardSetupRateLimited': l.cardSetupRateLimited,
+  'cardLimitReached': l.cardLimitReached,
+  'cardNotAdded': l.cardNotAdded,
+  'cardCheckDeclined': l.cardCheckDeclined,
+  'cardCheckCouldNotStart': l.cardCheckCouldNotStart,
+  'cardAddNotAvailable': l.cardAddNotAvailable,
+  'cardAddNoConnection': l.cardAddNoConnection,
+  'cardSavePending': l.cardSavePending,
+  'removeThisCardQ': l.removeThisCardQ,
+  'cardWillBeRemoved': l.cardWillBeRemoved('<card>'),
+  'cardInUseRemove': l.cardInUseRemove,
+  'cardRemoveFailed': l.cardRemoveFailed,
+  'voucherSheetTitle': l.voucherSheetTitle,
+  'voucherCodeField': l.voucherCodeField,
+  'voucherAdd': l.voucherAdd,
+  'voucherAdded': l.voucherAdded('<amount>'),
+  'voucherInvalid': l.voucherInvalid,
+  'voucherExpired': l.voucherExpired,
+  'voucherUsed': l.voucherUsed,
+  'voucherNetwork': l.voucherNetwork,
+  'confirmingYourRide': l.confirmingYourRide,
+  'declinedTitle': l.declinedTitle,
+  'declinedBody': l.declinedBody('<card>'),
+  'declinedChange': l.declinedChange,
+  'walletAgreementTitle': l.walletAgreementTitle,
+  'walletAgreementAgree': l.walletAgreementAgree,
   'priceUpdated': l.priceUpdated,
   'priceUpdatedBody': l.priceUpdatedBody('<now>', '<was>'),
   'priceUnavailableRefreshing': l.priceUnavailableRefreshing,
@@ -2093,6 +2147,23 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rideHelpSend': l.rideHelpSend,
   'rideHelpSent': l.rideHelpSent,
   'rideHelpOpenMessages': l.rideHelpOpenMessages,
+  'tripDetailsBadge': l.tripDetailsBadge,
+  'tripRideWith': l.tripRideWith('<name>'),
+  'tripRateYourRide': l.tripRateYourRide,
+  'tripYourRating': l.tripYourRating,
+  'tripRateFailed': l.tripRateFailed,
+  'tripShowReceipt': l.tripShowReceipt,
+  'tripLostItems': l.tripLostItems,
+  'tripCancellationFee': l.tripCancellationFee,
+  'tripFeeRefunded': l.tripFeeRefunded,
+  'tripCancelledAt': l.tripCancelledAt('<time>'),
+  'tripReceiptRide': l.tripReceiptRide,
+  'tripThanks': l.tripThanks,
+  'tripThanksName': l.tripThanksName('<name>'),
+  'tripInvoiceDownload': l.tripInvoiceDownload,
+  'tripInvoiceNone': l.tripInvoiceNone,
+  'tripInvoiceNotYet': l.tripInvoiceNotYet,
+  'tripInvoiceFailed': l.tripInvoiceFailed,
   'walletHistoryTitle': l.walletHistoryTitle,
   'walletHistoryEmpty': l.walletHistoryEmpty,
   'walletHistoryEmptyBody': l.walletHistoryEmptyBody,
@@ -2190,6 +2261,10 @@ const messagePlaceholders = <String, List<String>>{
   'cancelledFeeCharged': ['amount'],
   'cancelledNoShowFee': ['amount'],
   'freeRuleHours': [],
+  'cardDebtWalletRow': ['date'],
+  'cardDebtQuoteLine': ['amount'],
+  'cardDebtEntryPaid': ['date'],
+  'cardDebtPaid': ['amount', 'date'],
   'driveGameBest': ['score'],
   'driveGameCoins': ['coins'],
   'dpTripsSince': ['trips', 'year'],
@@ -2264,6 +2339,9 @@ const messagePlaceholders = <String, List<String>>{
   'receiptMoveraPromotionNote': ['trip'],
   'moveraCreditAmount': ['amount'],
   'usedFirstRestPaidWith': ['method'],
+  'cardWillBeRemoved': ['card'],
+  'voucherAdded': ['amount'],
+  'declinedBody': ['card'],
   'priceUpdatedBody': ['now', 'was'],
   'cardExpires': ['date'],
   'walletWrongCurrency': ['wallet', 'ride'],
@@ -2422,6 +2500,9 @@ const messagePlaceholders = <String, List<String>>{
   'rideHelpLineTo': ['value'],
   'rideHelpLinePrice': ['value'],
   'rideHelpLinePayment': ['value'],
+  'tripRideWith': ['name'],
+  'tripCancelledAt': ['time'],
+  'tripThanksName': ['name'],
 };
 
 /// The count placeholders (rendered as 37) of each message, by key.
@@ -3087,6 +3168,28 @@ class _Exhaustive implements AppLocalizations {
   String freeRuleHours(int count) => '';
   @override
   String get cancelFreeChained => '';
+  @override
+  String cardDebtWalletRow(String date) => '';
+  @override
+  String get cardDebtPayNow => '';
+  @override
+  String cardDebtQuoteLine(String amount) => '';
+  @override
+  String cardDebtEntryPaid(String date) => '';
+  @override
+  String cardDebtPaid(String amount, String date) => '';
+  @override
+  String get cardDebtNotFound => '';
+  @override
+  String get cardDebtNotOpen => '';
+  @override
+  String get cardDebtDisputed => '';
+  @override
+  String get cardDebtCardStopped => '';
+  @override
+  String get cardDebtTooManyTries => '';
+  @override
+  String get cardDebtPayNowNoCard => '';
   @override
   String get driveGameFilbyteHint => '';
   @override
@@ -4365,6 +4468,92 @@ class _Exhaustive implements AppLocalizations {
   String get cardExpiredUpdate => '';
   @override
   String get moveraCreditTile => '';
+  @override
+  String get addPaymentMethodTitle => '';
+  @override
+  String get yourCards => '';
+  @override
+  String get addNewHeading => '';
+  @override
+  String get creditOrDebitCard => '';
+  @override
+  String get cardBrandsShort => '';
+  @override
+  String get internationalCard => '';
+  @override
+  String get internationalCardDetail => '';
+  @override
+  String get addPmTermsBefore => '';
+  @override
+  String get termsOfUse => '';
+  @override
+  String get addPmTermsAnd => '';
+  @override
+  String get addPmTermsEnd => '';
+  @override
+  String get poweredByStripe => '';
+  @override
+  String get cardInformation => '';
+  @override
+  String get cardCheckNoMoney => '';
+  @override
+  String get cardStoredByStripe => '';
+  @override
+  String get cardConsentFallback => '';
+  @override
+  String get cardAttemptsBlocked => '';
+  @override
+  String get cardSetupRateLimited => '';
+  @override
+  String get cardLimitReached => '';
+  @override
+  String get cardNotAdded => '';
+  @override
+  String get cardCheckDeclined => '';
+  @override
+  String get cardCheckCouldNotStart => '';
+  @override
+  String get cardAddNotAvailable => '';
+  @override
+  String get cardAddNoConnection => '';
+  @override
+  String get cardSavePending => '';
+  @override
+  String get removeThisCardQ => '';
+  @override
+  String cardWillBeRemoved(String card) => '';
+  @override
+  String get cardInUseRemove => '';
+  @override
+  String get cardRemoveFailed => '';
+  @override
+  String get voucherSheetTitle => '';
+  @override
+  String get voucherCodeField => '';
+  @override
+  String get voucherAdd => '';
+  @override
+  String voucherAdded(String amount) => '';
+  @override
+  String get voucherInvalid => '';
+  @override
+  String get voucherExpired => '';
+  @override
+  String get voucherUsed => '';
+  @override
+  String get voucherNetwork => '';
+  @override
+  String get confirmingYourRide => '';
+  @override
+  String get declinedTitle => '';
+  @override
+  String declinedBody(String card) => '';
+  @override
+  String get declinedChange => '';
+  @override
+  String get walletAgreementTitle => '';
+  @override
+  String get walletAgreementAgree => '';
   @override
   String get priceUpdated => '';
   @override
@@ -6631,6 +6820,40 @@ class _Exhaustive implements AppLocalizations {
   String get rideHelpSent => '';
   @override
   String get rideHelpOpenMessages => '';
+  @override
+  String get tripDetailsBadge => '';
+  @override
+  String tripRideWith(String name) => '';
+  @override
+  String get tripRateYourRide => '';
+  @override
+  String get tripYourRating => '';
+  @override
+  String get tripRateFailed => '';
+  @override
+  String get tripShowReceipt => '';
+  @override
+  String get tripLostItems => '';
+  @override
+  String get tripCancellationFee => '';
+  @override
+  String get tripFeeRefunded => '';
+  @override
+  String tripCancelledAt(String time) => '';
+  @override
+  String get tripReceiptRide => '';
+  @override
+  String get tripThanks => '';
+  @override
+  String tripThanksName(String name) => '';
+  @override
+  String get tripInvoiceDownload => '';
+  @override
+  String get tripInvoiceNone => '';
+  @override
+  String get tripInvoiceNotYet => '';
+  @override
+  String get tripInvoiceFailed => '';
   @override
   String get walletHistoryTitle => '';
   @override

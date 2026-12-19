@@ -3,6 +3,19 @@ import 'package:movera_rider/features/payments/application/payment_screen_contro
 import 'package:movera_rider/features/business_receipts/presentation/receipts_section.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_wiring.dart';
 export 'package:movera_rider/features/payments/application/payment_screen_wiring.dart';
+// D-3: the hosts open Add Payment Method through this file.
+export 'package:movera_rider/features/payments/presentation/add_card/add_payment_flow.dart';
+// D-V: the hosts open the voucher sheet through this file.
+export 'package:movera_rider/features/vouchers/presentation/voucher_sheet.dart'
+    show openAppVoucherSheet;
+// D-4a: the booking (Choose a ride) reads the card refusals through this file.
+export 'package:movera_rider/features/booking/application/card_booking_refusal.dart';
+export 'package:movera_rider/features/payments/application/wallet_agreement_step.dart';
+export 'package:movera_rider/features/payments/domain/wallet_agreement.dart';
+export 'package:movera_rider/features/payments/presentation/wallet_agreement_sheet.dart';
+export 'package:movera_rider/features/payments/presentation/declined/card_attempts_blocked_dialog.dart';
+export 'package:movera_rider/features/payments/presentation/declined/declined_sheet.dart'
+    show DeclinedChoice;
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -28,8 +41,14 @@ class PaymentScreenPage extends StatefulWidget {
   final PaymentScreenController controller;
   final bool walletFirst;
   final ValueChanged<bool>? onWalletFirstChanged;
-  final VoidCallback? onAddPaymentMethod;
-  final VoidCallback? onAddVoucher;
+
+  /// D-3: opens Add Payment Method; true when a card was added or removed
+  /// (the list is read again). Null = no "+ Add payment method".
+  final Future<bool> Function()? onAddPaymentMethod;
+
+  /// D-V: opens the voucher sheet; true when a code was credited (the
+  /// credit line is read again). Null = no voucher row.
+  final Future<bool> Function()? onAddVoucher;
   final Widget? receipts;
 
   /// Opens the page; answers the selected brand when it closes (null when
@@ -39,6 +58,8 @@ class PaymentScreenPage extends StatefulWidget {
     required PaymentScreenController controller,
     bool walletFirst = true,
     ValueChanged<bool>? onWalletFirstChanged,
+    Future<bool> Function()? onAddPaymentMethod,
+    Future<bool> Function()? onAddVoucher,
     Widget? receipts,
   }) {
     return Navigator.of(context).push<String>(
@@ -47,6 +68,8 @@ class PaymentScreenPage extends StatefulWidget {
           controller: controller,
           walletFirst: walletFirst,
           onWalletFirstChanged: onWalletFirstChanged,
+          onAddPaymentMethod: onAddPaymentMethod,
+          onAddVoucher: onAddVoucher,
           receipts: receipts,
         ),
       ),
@@ -69,6 +92,15 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
   /// The ride sheet answers only a tap or a profile switch; a plain close
   /// leaves the ride's method as it was (Fable D-2 fault 1).
   void _close() => Navigator.of(context).pop(widget.controller.rideAnswer);
+
+  /// The host's action; when it changed something (a card added or removed,
+  /// a code credited) the list and the credit line are read again.
+  VoidCallback? _reloading(Future<bool> Function()? action) {
+    if (action == null) return null;
+    return () async {
+      if (await action() && mounted) widget.controller.load();
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -115,8 +147,8 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
                         setState(() => _walletFirst = value);
                         change(value);
                       },
-                onAddPaymentMethod: widget.onAddPaymentMethod,
-                onAddVoucher: widget.onAddVoucher,
+                onAddPaymentMethod: _reloading(widget.onAddPaymentMethod),
+                onAddVoucher: _reloading(widget.onAddVoucher),
                 receipts: widget.receipts,
               ),
             ],

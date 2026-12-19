@@ -105,35 +105,42 @@ void main() {
     ),
   ];
   for (final (name, platform, make) in shots) {
-    testWidgets('golden: W&P Payments tab $name', (tester) async {
-      tester.view.physicalSize = const Size(402, 874);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      debugDefaultTargetPlatformOverride = platform;
-      final h = make();
-      final receipts = BusinessReceiptEmailController(_NoWorkEmail())..load();
-      await tester.pumpWidget(
-        MaterialApp(
-          debugShowCheckedModeBanner: false,
-          home: Scaffold(
-            backgroundColor: Colors.white,
-            body: WalletPaymentsTab(
-              controller: h.controller,
-              onWalletFirstChanged: (_) {},
-              onAddPaymentMethod: () {},
-              onAddVoucher: () {},
-              receipts: ReceiptsSection(controller: receipts),
+    // Owner answer 3 (2026-12-17): Wallet & Payments ships WITHOUT the
+    // Movera balance switch (wp_screen_as_shipped_iphone.png below). These
+    // shots pass a switch callback only to compare the layout with the
+    // owner's pictures: picture comparison only, not shipped.
+    testWidgets(
+      'golden: W&P Payments tab $name (picture comparison only, not shipped)',
+      (tester) async {
+        tester.view.physicalSize = const Size(402, 874);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        debugDefaultTargetPlatformOverride = platform;
+        final h = make();
+        final receipts = BusinessReceiptEmailController(_NoWorkEmail())..load();
+        await tester.pumpWidget(
+          MaterialApp(
+            debugShowCheckedModeBanner: false,
+            home: Scaffold(
+              backgroundColor: Colors.white,
+              body: WalletPaymentsTab(
+                controller: h.controller,
+                onWalletFirstChanged: (_) {},
+                onAddPaymentMethod: () async => false,
+                onAddVoucher: () async => false,
+                receipts: ReceiptsSection(controller: receipts),
+              ),
             ),
           ),
-        ),
-      );
-      await _settle(tester);
-      await expectLater(
-        find.byType(WalletPaymentsTab),
-        matchesGoldenFile('goldens/wp_tab_$name.png'),
-      );
-      debugDefaultTargetPlatformOverride = null;
-    });
+        );
+        await _settle(tester);
+        await expectLater(
+          find.byType(WalletPaymentsTab),
+          matchesGoldenFile('goldens/wp_tab_$name.png'),
+        );
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
   }
 
   testWidgets(

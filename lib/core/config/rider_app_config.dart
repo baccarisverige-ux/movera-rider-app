@@ -180,6 +180,7 @@ class RiderAppConfig {
     this.reservationsOn = true,
     this.pickupSpotsOn = true,
     this.crashReportsOn = true,
+    this.vouchersEnabled = false,
     this.maxPickupMoveMeters = defaultMaxPickupMoveAfterAcceptMeters,
     this.country = 'SE',
     this.languages = const AppLanguages(rider: 'sv', driver: 'sv', admin: 'sv'),
@@ -272,6 +273,12 @@ class RiderAppConfig {
   /// all kind of crash"): the zone lets the rider app send crash reports.
   /// A document without it (an older server) reads as on.
   final bool crashReportsOn;
+
+  /// Contract v0.18.227 P2b D-V (`promotions.vouchers.riderConfig`, owner
+  /// 2026-12-17): the zone's country takes voucher codes now (its promotions
+  /// switch, judged as the redeem route does). Absent (an older server) or
+  /// not a boolean = false: no "Add voucher code" row.
+  final bool vouchersEnabled;
 
   /// `booking.maxPickupMoveMeters`: how far the pickup may move after
   /// accept (Q40).
@@ -614,6 +621,7 @@ class RiderAppConfig {
         {'on': final bool on} => on,
         _ => true,
       },
+      vouchersEnabled: raw['vouchersEnabled'] == true,
       liveCancelFees: table('live', base?.liveCancelFees ?? const {}),
       reservationCancelFees: table(
         'reservation',

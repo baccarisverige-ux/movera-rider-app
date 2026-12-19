@@ -471,8 +471,8 @@ void main() {
           controller: h.controller,
           walletFirst: name.startsWith('4a'),
           onWalletFirstChanged: (_) {},
-          onAddPaymentMethod: () {},
-          onAddVoucher: () {},
+          onAddPaymentMethod: () async => false,
+          onAddVoucher: () async => false,
           receipts: _receipts(),
         ),
       );

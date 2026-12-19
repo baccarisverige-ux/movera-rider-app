@@ -191,22 +191,45 @@ void main() {
     // errorTexts.card_hold_changed): + cardHoldShown, cardHoldChanged
     // (payments area; en 2829 -> 2833 with their @ notes, fr and sv
     // 2071 -> 2073).
+    // P1b (contract 0.18.226 seller details / invoices): + the trip_details
+    // area (17 keys: Details badge, rating box, receipt, invoice words; en
+    // 2833 -> 2867 with their @ notes, fr and sv 2073 -> 2090).
+    // Payment screens D-6 (picture Bs): + payInCarCashOrCard (payments
+    // area; en 2867 -> 2869 with its @ note, fr and sv 2090 -> 2091).
     // Payment screens D-5 (business_receipts area, pictures 9a–9g): + 20
     // Receipts / work e-mail texts; D-6 (picture Bs): + payInCarCashOrCard;
-    // D-2 (payment_screen area): + 8 Payment screen texts (en 2833 -> 2891
-    // with their @ notes, fr and sv 2073 -> 2102).
+    // D-2 (payment_screen area): + 8 Payment screen texts (on top of main's
+    // trip_details: en 2869 -> 2925 with their @ notes, fr and sv 2091 ->
+    // 2119).
+    // P3 (contract 0.18.228 debtWallet.texts / errorTexts): + 11 cardDebt*
+    // texts (new card_debt area, incl. cardDebtPayNowNoCard); merged on top
+    // of P1b (main 92c31278): en 2867 -> 2889, fr and sv 2090 -> 2101.
+    // (Merged with new #812 = rider main 0e6a5a8b Release 3: counts and hashes recomputed.)
+    // D-3 (payment_screen area): + 29 Add card / Add Payment Method texts
+    // (on top of the above: en 2925 -> 2983 with their @ notes, fr and sv
+    // 2119 -> 2148).
+    // (Merged with new #814 (Release 3): counts and hashes recomputed.)
+    // D-V (payment_screen area): + 8 voucher sheet texts (on top of the
+    // above: en 2983 -> 2999, fr and sv 2148 -> 2156).
+    // (Merged with new #816 (Release 3): counts and hashes recomputed.)
+    // D-4a (payment_screen area): + 4 Confirming / declined sheet texts
+    // (en 2987 -> 2995, fr and sv 2150 -> 2154).
+    // (Merged with new #817 (Release 3): counts and hashes recomputed.)
+    // D-4b (payment_screen area): + 2 payment agreement sheet texts
+    // (en 2995 -> 2999, fr and sv 2154 -> 2156).
+    // (Merged with new #819 (Release 3): counts and hashes recomputed.)
     const before = {
       'en': (
-        'd07d176a6ee4bce1c8515ae109eeb9125a95c553f88a79ce0461e19fda8a1542',
-        2891,
+        '37f0c7c4b9e3c0fbe741badb8be4bf52f809683e7976db4f058883a51eadddde',
+        3033,
       ),
       'fr': (
-        'b48894ed140ebcd03e506abee272d299a69c192366a065a1306298b178f574f1',
-        2102,
+        '8a71f5aa68a6506fb970d1bc3956319e36b461cca0e043298ff5f8b4430d84ec',
+        2173,
       ),
       'sv': (
-        'b260ee53c62f1ea3084128e1169f184be7388c78e8796a8832a21444570a6803',
-        2102,
+        '125158206d6493dd40b8d36adea263b8b73a39a2d426ce95038eed5bd8346688',
+        2173,
       ),
     };
     for (final lang in _langs) {

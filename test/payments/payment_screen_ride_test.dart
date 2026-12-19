@@ -248,4 +248,54 @@ void main() {
       },
     );
   }
+
+  for (final (name, zone, expected) in [
+    ('the ride cannot use it: the ride\'s method stays', const ['cash'], null),
+    (
+      'the ride can use it: it is checked and answered',
+      const ['cash', 'card', 'apple_pay'],
+      'apple',
+    ),
+  ]) {
+    testWidgets(
+      'carry-over: after Switch, the other profile\'s default ($name)',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        try {
+          final ride = _ride(zoneMethods: zone);
+          addTearDown(ride.dispose);
+          ride.selectPaymentByBrand('cash');
+          final server = FakeDefaults(
+            const ProfilePaymentDefaults(
+              personal: PaymentDefault(method: 'cash'),
+              business: PaymentDefault(method: 'apple_pay'),
+            ),
+          );
+          final c = _sheetFor(ride, server);
+          final answer = await _openAndClose(
+            tester,
+            c,
+            before: () async {
+              await tester.tap(find.byKey(const ValueKey('paying-as-switch')));
+              await tester.pumpAndSettle();
+              final checked = expected ?? 'cash';
+              expect(
+                find.descendant(
+                  of: find.byKey(ValueKey('payment-row-$checked')),
+                  matching: find.byKey(const ValueKey('payment-row-selected')),
+                ),
+                findsOneWidget,
+              );
+            },
+          );
+          expect(answer, expected);
+          _apply(ride, answer);
+          expect(ride.selectedPaymentItem()?.brand, expected ?? 'cash');
+          expect(server.saves, isEmpty);
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+        }
+      },
+    );
+  }
 }
