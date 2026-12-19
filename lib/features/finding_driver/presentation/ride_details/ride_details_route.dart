@@ -11,15 +11,14 @@ import 'ride_details_style.dart';
 /// Edit opens the route screen ([onEditDestination]), where the pickup,
 /// the drop-off and the stops change; that screen itself locks the pickup
 /// once a driver has accepted. Without [onEditDestination] (route changes
-/// off) the same link opens [onEditPickup] (the pickup move), so that
-/// action stays reachable.
+/// off) there is NO Edit; the pickup move is the "Move pickup" row of the
+/// sheet (owner 2026-12-19).
 class RideDetailsRoute extends StatelessWidget {
   const RideDetailsRoute({
     super.key,
     required this.pickupAddress,
     required this.destinationAddress,
     this.stops = const <RouteStop>[],
-    this.onEditPickup,
     this.onEditDestination,
     this.onAddStop,
   });
@@ -27,7 +26,6 @@ class RideDetailsRoute extends StatelessWidget {
   final String pickupAddress;
   final String destinationAddress;
   final List<RouteStop> stops;
-  final VoidCallback? onEditPickup;
   final VoidCallback? onEditDestination;
   final VoidCallback? onAddStop;
 
@@ -50,10 +48,8 @@ class RideDetailsRoute extends StatelessWidget {
         key: const ValueKey('ride-details-destination'),
         mark: _Mark.square,
         address: destinationAddress,
-        onEdit: onEditDestination ?? onEditPickup,
-        editKey: onEditDestination != null
-            ? const ValueKey('ride-details-edit-destination')
-            : const ValueKey('ride-details-edit-pickup'),
+        onEdit: onEditDestination,
+        editKey: const ValueKey('ride-details-edit-destination'),
       ),
     ];
     return Column(

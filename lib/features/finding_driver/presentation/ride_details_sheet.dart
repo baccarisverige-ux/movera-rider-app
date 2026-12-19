@@ -77,8 +77,8 @@ class RideDetailsSheet extends StatelessWidget {
   /// pickup may move (null hides it).
   final VoidCallback? onMovePickup;
 
-  /// v0.18.143 (approved mockup screen 2): the pencil on the pickup, only
-  /// while the ride is still searched (null hides it).
+  /// v0.18.143: the pencil on the pickup; no longer shown (owner
+  /// 2026-12-19). Moving the pickup is the [onMovePickup] row.
   final VoidCallback? onEditPickup;
 
   /// The pencil on the destination (the route screen).
@@ -192,7 +192,6 @@ class RideDetailsSheet extends StatelessWidget {
                 pickupAddress: pickupAddress,
                 destinationAddress: destinationAddress,
                 stops: stops,
-                onEditPickup: onEditPickup,
                 onEditDestination: onEditDestination,
                 onAddStop: onAddStop,
               ),
