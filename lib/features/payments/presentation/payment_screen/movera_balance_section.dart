@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/presentation/movera_credit_tile.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
-import 'package:movera_rider/features/wallet/application/card_debt_pay_now.dart';
-import 'package:movera_rider/features/wallet/domain/card_debt.dart';
-import 'package:movera_rider/features/wallet/presentation/card_debt_balance_row.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 
@@ -29,11 +26,8 @@ class MoveraBalanceSection extends StatelessWidget {
     required this.paidWith,
     required this.onAddVoucher,
     this.showHeading = true,
-    this.debts = const [],
-    this.debtPayer,
-    this.walletMethod,
-    this.savedCardId,
-    this.onDebtPaid,
+    this.openDebtRows = const [],
+    this.paidDebtRows = const [],
     this.walletTab = false,
   });
 
@@ -41,14 +35,13 @@ class MoveraBalanceSection extends StatelessWidget {
   /// outside the card).
   final bool showHeading;
 
-  /// Wave 2 (e, pictures e-wallet-2 / e-wallet-3): the card debts, each a
-  /// [CardDebtBalanceRow] (builder D) above the credit line. Shown only
-  /// with a [debtPayer].
-  final List<CardDebt> debts;
-  final CardDebtPayer? debtPayer;
-  final String? walletMethod;
-  final String? savedCardId;
-  final VoidCallback? onDebtPaid;
+  /// Wave 2 (e, pictures e-wallet-2 / e-wallet-3): the card debt rows,
+  /// built by the Wallet tab (deferred library) and passed in, so this
+  /// main-bundle file does not import them. [openDebtRows] (an unpaid
+  /// debt) take the credit line's place (e-wallet-2); [paidDebtRows] sit
+  /// under the credit line and its switch (e-wallet-3).
+  final List<Widget> openDebtRows;
+  final List<Widget> paidDebtRows;
 
   /// Wave 2 (e): the Wallet tab look: the switch sits on the credit line,
   /// "Used first, the rest is paid with your payment method" is always
@@ -79,7 +72,6 @@ class MoveraBalanceSection extends StatelessWidget {
           )
         : l10n.moveraCreditAmount(formatMoney(money));
     final change = onWalletFirstChanged;
-    final payer = debtPayer;
     final switchWidget = change == null
         ? null
         : Switch.adaptive(
@@ -89,7 +81,7 @@ class MoveraBalanceSection extends StatelessWidget {
             activeTrackColor: _ink,
           );
     if (walletTab) {
-      return _walletTabBody(context, title, switchWidget, payer);
+      return _walletTabBody(context, title, switchWidget);
     }
     return Column(
       key: const ValueKey('movera-balance-section'),
@@ -191,10 +183,8 @@ class MoveraBalanceSection extends StatelessWidget {
     BuildContext context,
     String title,
     Widget? switchWidget,
-    CardDebtPayer? payer,
   ) {
     final l10n = context.l10n;
-    final rows = payer == null ? const <CardDebt>[] : debts;
     return Column(
       key: const ValueKey('movera-balance-section'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -208,7 +198,7 @@ class MoveraBalanceSection extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (rows.isEmpty)
+                  if (openDebtRows.isEmpty) ...[
                     Row(
                       children: [
                         Expanded(
@@ -220,20 +210,10 @@ class MoveraBalanceSection extends StatelessWidget {
                         ),
                         ?switchWidget,
                       ],
-                    )
-                  else
-                    for (final debt in rows)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: CardDebtBalanceRow(
-                          key: ValueKey('wallet-tab-debt-${debt.tripId}'),
-                          debt: debt,
-                          payer: payer!,
-                          walletMethod: walletMethod,
-                          savedCardId: savedCardId,
-                          onPaid: onDebtPaid ?? () {},
-                        ),
-                      ),
+                    ),
+                    ...paidDebtRows,
+                  ] else
+                    ...openDebtRows,
                   const SizedBox(height: 6),
                   Text(
                     l10n.usedFirstYourMethod,

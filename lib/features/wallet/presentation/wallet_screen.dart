@@ -931,6 +931,10 @@ extension _WalletTab on _WalletHomeState {
   Future<void> _loadTabExtras() async {
     bool first = false;
     bool vouchers = false;
+    String? card;
+    try {
+      card = await (widget.defaultCardId ?? _appDefaultCardId)();
+    } catch (_) {}
     try {
       first = await _wallet.loadUseWalletFirst();
     } catch (_) {}
@@ -942,6 +946,7 @@ extension _WalletTab on _WalletHomeState {
     setState(() {
       _walletFirst = first;
       _vouchers = vouchers;
+      _defaultCardId = card;
     });
   }
 
@@ -964,14 +969,27 @@ extension _WalletTab on _WalletHomeState {
     }
   }
 
-  String? get _savedCardId {
-    try {
-      final cards = AppScope.instance.savedCards.usable();
-      return cards.isEmpty ? null : cards.first.id;
-    } catch (_) {
-      return null;
-    }
+  /// The rider's default card (personal profile), not just any card.
+  static Future<String?> _appDefaultCardId() async {
+    final d = await AppScope.instance.profilePaymentDefaults.defaultFor(
+      RideProfileKind.personal,
+    );
+    final id = d.paymentMethodId;
+    return d.method == 'card' && id != null && id.isNotEmpty ? id : null;
   }
+
+  Widget _debtRow(CardDebt debt, CardDebtPayer payer) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: CardDebtBalanceRow(
+      key: ValueKey('wallet-tab-debt-${debt.tripId}'),
+      debt: debt,
+      payer: payer,
+      // Phone wallet: W's PlatformPaySheet (not in this branch yet).
+      walletMethod: null,
+      savedCardId: _defaultCardId,
+      onPaid: _restore,
+    ),
+  );
 
   Widget _walletTab(BuildContext context) {
     final l10n = context.l10n;
@@ -993,10 +1011,15 @@ extension _WalletTab on _WalletHomeState {
         compact: true,
       );
     } else {
-      final debts = [
-        for (final debt in _cardDebt?.debts ?? const <CardDebt>[])
-          if (debt.status != CardDebtStatus.waived) debt,
-      ];
+      final payer = (_cardDebt?.debts.isNotEmpty ?? false) ? _payer : null;
+      final open = <Widget>[];
+      final paid = <Widget>[];
+      for (final debt in _cardDebt?.debts ?? const <CardDebt>[]) {
+        if (payer == null || debt.status == CardDebtStatus.waived) continue;
+        (debt.status == CardDebtStatus.paid ? paid : open).add(
+          _debtRow(debt, payer),
+        );
+      }
       body = WalletTabCard(
         child: MoveraBalanceSection(
           walletTab: true,
@@ -1010,11 +1033,8 @@ extension _WalletTab on _WalletHomeState {
                   if (await openAppVoucherSheet(context) == true) _restore();
                 }
               : null,
-          debts: debts,
-          debtPayer: debts.isEmpty ? null : _payer,
-          walletMethod: null,
-          savedCardId: debts.isEmpty ? null : _savedCardId,
-          onDebtPaid: _restore,
+          openDebtRows: open,
+          paidDebtRows: paid,
         ),
       );
     }

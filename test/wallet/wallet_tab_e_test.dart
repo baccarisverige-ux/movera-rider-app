@@ -85,6 +85,7 @@ Future<void> _pump(
             history: _NoHistory(),
             debtPayer: CardDebtPayer.forApi(_api),
             vouchersAvailable: () async => vouchers,
+            defaultCardId: () async => 'pm_default',
           ),
         ),
       ),
@@ -134,12 +135,20 @@ void main() {
     expect(s.onChanged, isNull);
   });
 
-  testWidgets('credit above 0: the switch can be turned on', (tester) async {
-    await _pump(tester, _wallet(shown: 5000));
-    expect(_switch(tester).onChanged, isNotNull);
-    _switch(tester).onChanged!(true);
+  testWidgets('credit above 0: the switch starts ON; a tap turns it OFF '
+      '(saved false), another tap ON (saved true)', (tester) async {
+    final wallet = _wallet(shown: 5000);
+    await _pump(tester, wallet);
+    final key = find.byKey(const ValueKey('movera-balance-switch'));
+    expect(_switch(tester).value, isTrue);
+    await tester.tap(key);
+    await tester.pumpAndSettle();
+    expect(_switch(tester).value, isFalse);
+    expect(await wallet.loadUseWalletFirst(), isFalse);
+    await tester.tap(key);
     await tester.pumpAndSettle();
     expect(_switch(tester).value, isTrue);
+    expect(await wallet.loadUseWalletFirst(), isTrue);
   });
 
   testWidgets('below 0 (a fee debt): "You owe", the switch disabled', (
@@ -195,6 +204,9 @@ void main() {
       ),
     );
     expect(find.text('Paid. Receipt sent.'), findsOneWidget);
+    // e-wallet-3: a paid debt keeps the credit line and its switch.
+    expect(find.byKey(const ValueKey('movera-credit-line')), findsOneWidget);
+    expect(find.byKey(const ValueKey('movera-balance-switch')), findsOneWidget);
   });
 
   testWidgets('vouchers off in the zone: no voucher row', (tester) async {
@@ -212,4 +224,38 @@ void main() {
       findsOneWidget,
     );
   });
+
+  // Goldens beside the owner's pictures e-wallet-1..3 (EN + SV), Wallet tab
+  // body only (the app bar and tab bar are the D-tab goldens').
+  final pictures = <String, WalletController Function()>{
+    'e_wallet_1_no_debt': () => _wallet(shown: 0),
+    'e_wallet_2_debt': () => _wallet(
+      shown: -17900,
+      cardDebt: {
+        'total': {'amountMinor': 17900, 'currency': 'SEK'},
+        'debts': [
+          _debt('trp_a', 17900, 'next_payment', '2026-12-10T08:00:00Z'),
+        ],
+      },
+    ),
+    'e_wallet_3_paid': () => _wallet(
+      shown: 0,
+      cardDebt: {
+        'total': {'amountMinor': 0, 'currency': 'SEK'},
+        'debts': [_debt('trp_a', 17900, 'paid', '2026-12-10T08:00:00Z')],
+      },
+    ),
+  };
+  for (final lang in ['en', 'sv']) {
+    for (final entry in pictures.entries) {
+      testWidgets('golden ${entry.key} $lang', (tester) async {
+        L10n.use(lang);
+        await _pump(tester, entry.value());
+        await expectLater(
+          find.byType(WalletHome),
+          matchesGoldenFile('goldens/${entry.key}_$lang.png'),
+        );
+      });
+    }
+  }
 }
