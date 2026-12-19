@@ -31,6 +31,7 @@ class CardDebtBalanceRow extends StatefulWidget {
     required this.onPaid,
     this.savedCardName,
     this.walletPm,
+    this.onChangePaymentMethod,
   });
 
   final CardDebt debt;
@@ -51,6 +52,10 @@ class CardDebtBalanceRow extends StatefulWidget {
   /// The Apple Pay / Google Pay pm source (W1's sheet); tests pass one built
   /// on a fake. Default: the app's sheet, loaded deferred.
   final CardDebtWalletPmSource? walletPm;
+
+  /// Declined sheet (d-6) "Change payment method": the host opens its
+  /// payment methods screen. Null: the sheet only closes.
+  final VoidCallback? onChangePaymentMethod;
 
   @override
   State<CardDebtBalanceRow> createState() => _CardDebtBalanceRowState();
@@ -127,12 +132,18 @@ class _CardDebtBalanceRowState extends State<CardDebtBalanceRow> {
       CardDebtWallet() => 'Apple Pay',
       _ => widget.savedCardName ?? l10n.paymentMethod,
     };
-    return MoveraSheet.show<void>(
+    return MoveraSheet.show<DeclinedChoice>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (sheet) =>
-          DeclinedSheet(card: name, onChoice: (_) => Navigator.of(sheet).pop()),
-    );
+      builder: (sheet) => DeclinedSheet(
+        card: name,
+        onChoice: (choice) => Navigator.of(sheet).pop(choice),
+      ),
+    ).then((choice) {
+      if (choice == DeclinedChoice.changeMethod) {
+        widget.onChangePaymentMethod?.call();
+      }
+    });
   }
 
   @override

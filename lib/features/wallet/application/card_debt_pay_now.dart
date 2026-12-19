@@ -32,7 +32,8 @@ enum CardDebtPayRefusal {
   unknown,
 }
 
-/// The rider closed the Apple Pay / Google Pay sheet: nothing was sent.
+/// The rider closed the Apple Pay / Google Pay sheet (nothing was sent), or
+/// stopped the bank check (no second call, nothing charged).
 class CardDebtPayCancelled extends CardDebtPayOutcome {
   const CardDebtPayCancelled();
 }
@@ -84,9 +85,11 @@ class CardDebtPayer {
         return second is _NeedsBank
             ? const CardDebtPayRefused(CardDebtPayRefusal.declined)
             : second.outcome;
-      case CardActionFailed() ||
-          CardActionCancelledByRider() ||
-          CardActionCouldNotStart():
+      case CardActionCancelledByRider():
+        // Fable F2 fix 5: the rider stopped the bank check. Not a decline:
+        // no declined sheet, no second call (the server cleans up the pi_).
+        return const CardDebtPayCancelled();
+      case CardActionFailed() || CardActionCouldNotStart():
         // The server cleans up the unfinished intent.
         return const CardDebtPayRefused(CardDebtPayRefusal.declined);
     }
