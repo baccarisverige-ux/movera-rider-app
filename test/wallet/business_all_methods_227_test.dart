@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
+import 'package:movera_rider/features/payments/presentation/ride_profile_chip.dart';
 import 'package:movera_rider/features/wallet/application/ride_profile_choice.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -76,8 +77,20 @@ void main() {
 
     await pumpV38(tester);
     await v38Frames(tester, 6);
+    // Before the payment screens D-7 the profile is a text on the pay row;
+    // D-7's row shows it in the Personal / Business chip.
     final profile = find.byKey(const ValueKey('select-ride-pay-profile'));
-    expect(tester.widget<Text>(profile).data, 'Business');
+    if (profile.evaluate().isNotEmpty) {
+      expect(tester.widget<Text>(profile).data, 'Business');
+    } else {
+      expect(
+        find.descendant(
+          of: find.byType(RideProfileChip),
+          matching: find.text('Business'),
+        ),
+        findsOneWidget,
+      );
+    }
     final name = find.byKey(const ValueKey('select-ride-pay-name'));
     expect(tester.widget<Text>(name).data, 'Pay in car');
     await v38Close(tester);

@@ -271,5 +271,8 @@
   "rideSortFastest": "Le plus rapide",
   "payInCarSubline": "En espèces, par carte ou portefeuille numérique",
   "rideProfilePersonal": "Personnel",
-  "rideProfileBusiness": "Professionnel"
+  "rideProfileBusiness": "Professionnel",
+  "payRowTapToChange": "Touchez pour modifier",
+  "payRowMoveraCredit": "Crédit Movera",
+  "payRowCreditFirst": "{amount} utilisé d'abord, le reste {method}"
 }
