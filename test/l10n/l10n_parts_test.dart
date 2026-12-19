@@ -201,21 +201,26 @@ void main() {
     // D-2 (payment_screen area): + 8 Payment screen texts (on top of main's
     // trip_details: en 2869 -> 2925 with their @ notes, fr and sv 2091 ->
     // 2119).
+    // P3 (contract 0.18.228 debtWallet.texts / errorTexts): + 11 cardDebt*
+    // texts (new card_debt area, incl. cardDebtPayNowNoCard); merged on top
+    // of P1b (main 92c31278): en 2867 -> 2889, fr and sv 2090 -> 2101.
+    // (Merged with new #812 = rider main 0e6a5a8b Release 3: counts and hashes recomputed.)
     // D-3 (payment_screen area): + 29 Add card / Add Payment Method texts
     // (on top of the above: en 2925 -> 2983 with their @ notes, fr and sv
     // 2119 -> 2148).
+    // (Merged with new #814 (Release 3): counts and hashes recomputed.)
     const before = {
       'en': (
-        '7aaf55ac3a2f7cbbc437bdec7fa8a84eae7676032dc2b65dc58620c837fbf5a8',
-        2983,
+        'ec91a62292095ef7dd0e2cca53411a70070313d47445369951da6b03e6fa003b',
+        3005,
       ),
       'fr': (
-        'b2deefd788c7572baf58cf322e4dfcccf00ec57818622933ff96df99755119af',
-        2148,
+        'a047fd5ba48e31c82b1badaf4469b1e16eeff36064840999f5e18f5148cc3a58',
+        2159,
       ),
       'sv': (
-        '4af64e2ad1c1452a8a679da3a533501d94da07e635b7524bd3b353314bda0efc',
-        2148,
+        'e12a44a056c354a1d57941be8952784aedd67eb240af618fd8fea5e529eaf11c',
+        2159,
       ),
     };
     for (final lang in _langs) {
