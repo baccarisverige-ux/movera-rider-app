@@ -197,18 +197,20 @@ void main() {
     // P3 (contract 0.18.228 debtWallet.texts / errorTexts): + 11 cardDebt*
     // texts (new card_debt area, incl. cardDebtPayNowNoCard); merged on top
     // of P1b (main 92c31278): en 2867 -> 2889, fr and sv 2090 -> 2101.
+    // c4 Ride details + method switch (2026-12-18): + the ride_details
+    // area (9 keys); en 2889 -> 2907, fr and sv 2101 -> 2110.
     const before = {
       'en': (
-        '3e9e123b6e71ad897d98c9d60a891a3d9f3a2dc75bd455d6b590850a568f0c7b',
-        2889,
+        'b74df9ea752d2876bf1a3d349c0bdc2bf6afa19b830f8909b2846d9c3bd5eb19',
+        2907,
       ),
       'fr': (
-        '0bba45e52121ebc04602baa83982c1fc48fd3654f461f2a5b1be731ad7e5558d',
-        2101,
+        'c8b9eec4327f7e1e15285a8455cd57153d7020f2a7cde3f3148a61c0886d111c',
+        2110,
       ),
       'sv': (
-        '80529a7db5a56d598a4dc1805effe9997edd4d79be4a4228a2035fa5cf9f8683',
-        2101,
+        '3455602693ac5ad5ac3a032f9bab69262c30fbc78b95339e9e83232a7b26e25f',
+        2110,
       ),
     };
     for (final lang in _langs) {
