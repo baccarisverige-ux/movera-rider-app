@@ -195,12 +195,17 @@ void main() {
       );
       expect(find.textContaining('600'), findsOneWidget);
       expect(find.text(L10n.current.payCash), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('ride-details-edit-pickup')));
+      // Owner 2026-12-19: ONE Edit on the drop-off line; it opens the route
+      // screen, where the pickup changes too while searching.
+      expect(
+        find.byKey(const ValueKey('ride-details-edit-pickup')),
+        findsNothing,
+      );
       await tester.tap(
         find.byKey(const ValueKey('ride-details-edit-destination')),
       );
       await tester.tap(find.byKey(const ValueKey('ride-details-add-stop')));
-      expect(taps, ['pickup', 'destination', 'stop']);
+      expect(taps, ['destination', 'stop']);
     },
   );
 
