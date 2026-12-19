@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/contracts/money.dart';
@@ -153,7 +155,8 @@ class PaymentSwitchController {
     }
     final result = await sheet.paymentMethodFor(
       amount: price,
-      label: walletSheetLabel(L10n.code),
+      // Contract walletSheet.label in the app language (W1 platform_pay).
+      label: L10n.current.walletSheetLabel,
       currency: price.currency,
     );
     return switch (result) {
@@ -267,11 +270,14 @@ class PaymentSwitchController {
   }
 }
 
-/// Contract `cardPayments.walletSheet.label` (v0.18.229): the line on the
-/// Apple Pay / Google Pay sheet, in the app language, else en. Contract
-/// words, not an app text (owner Q3 = contract words).
-String walletSheetLabel(String languageCode) => switch (languageCode) {
-  'sv' => 'Movera-resa (uppskattat pris)',
-  'fr' => 'Course Movera (estimation)',
-  _ => 'Movera ride (estimate)',
-};
+/// The app's switch controller: the ride session's version, the Stripe
+/// bank check, the Apple Pay / Google Pay sheet (none on the web).
+PaymentSwitchController appPaymentSwitchController() {
+  final scope = AppScope.instance;
+  return PaymentSwitchController(
+    api: scope.api,
+    session: scope.ride,
+    confirmer: StripeCardActionConfirmer(api: scope.api),
+    walletSheet: kIsWeb ? FakePlatformPaySheet.web() : StripePlatformPaySheet(),
+  );
+}

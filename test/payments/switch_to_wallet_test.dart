@@ -39,10 +39,14 @@ void main() {
   }
 
   test('the label is the contract walletSheet.label in en / sv / fr', () {
-    expect(walletSheetLabel('en'), 'Movera ride (estimate)');
-    expect(walletSheetLabel('sv'), 'Movera-resa (uppskattat pris)');
-    expect(walletSheetLabel('fr'), 'Course Movera (estimation)');
-    expect(walletSheetLabel('de'), 'Movera ride (estimate)');
+    for (final (code, label) in [
+      ('en', 'Movera ride (estimate)'),
+      ('sv', 'Movera-resa (uppskattat pris)'),
+      ('fr', 'Course Movera (estimation)'),
+    ]) {
+      L10n.use(code);
+      expect(L10n.current.walletSheetLabel, label);
+    }
   });
 
   for (final (brand, method) in [

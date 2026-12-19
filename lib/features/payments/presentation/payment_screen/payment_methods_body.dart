@@ -220,9 +220,9 @@ class PaymentMethodsBody extends StatelessWidget {
             : pick != null
             ? () => pick(row)
             : () => controller.select(row),
-        child: Opacity(
-          opacity: locked ? 0.5 : 1,
-          child: Column(
+        child: _dimmed(
+          locked,
+          Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
@@ -296,6 +296,10 @@ class PaymentMethodsBody extends StatelessWidget {
       ),
     );
   }
+
+  /// A locked row at 50 %; other rows keep their tree as before.
+  static Widget _dimmed(bool locked, Widget child) =>
+      locked ? Opacity(opacity: 0.5, child: child) : child;
 
   Widget _addButton(BuildContext context) {
     return OutlinedButton(

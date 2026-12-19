@@ -1,11 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
 import 'package:movera_rider/features/payments/application/payment_switch_controller.dart';
-import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
-import 'package:movera_rider/features/payments/data/platform_pay_sheet.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_screen_page.dart';
 
 /// W2 switch Layer 2 (mock-up (a) v5, plan section 7): the host of a BOOKED
@@ -55,16 +51,4 @@ abstract final class RidePaymentSwitch {
       ),
     );
   }
-}
-
-/// The app's switch controller: the ride session's version, the Stripe
-/// bank check, the Apple Pay / Google Pay sheet (none on the web).
-PaymentSwitchController appPaymentSwitchController() {
-  final scope = AppScope.instance;
-  return PaymentSwitchController(
-    api: scope.api,
-    session: scope.ride,
-    confirmer: StripeCardActionConfirmer(api: scope.api),
-    walletSheet: kIsWeb ? FakePlatformPaySheet.web() : StripePlatformPaySheet(),
-  );
 }
