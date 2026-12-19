@@ -458,6 +458,7 @@ class _SelectRideState extends State<SelectRide>
     unawaited(_refreshRoadRoute());
     unawaited(_homePosition().then((home) => _homeKnown = home));
     unawaited(_lookUpPickupAirport());
+    unawaited(_checkPlatformPay());
     _nextMapReadyWatch = Stopwatch()..start();
     _pickupConfirmed = widget.pickupAlreadyConfirmed;
     // Q7: the pickup's zone decides the currency of every price here.

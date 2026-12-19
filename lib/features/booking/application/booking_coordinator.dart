@@ -86,7 +86,17 @@ class BookingCoordinator {
   void clearCardCheck() {
     _cardCheck = null;
     _walletAgreement = null;
-    _walletPaymentMethod = null;
+    // W2 (Fable MUST): while a POST of this booking went out unanswered the
+    // sheet's pm_ stays, so the next tap sends the SAME body under the SAME
+    // Idempotency-Key (no second sheet, no second ride or hold).
+    if (_attempt?.replay == null) _walletPaymentMethod = null;
+  }
+
+  /// W2: [clearCardCheck] that keeps this booking's sheet pm_ (the same
+  /// booking booked again, e.g. after a pickup-circle refusal).
+  void clearCardCheckKeepingWalletPaymentMethod() {
+    _cardCheck = null;
+    _walletAgreement = null;
   }
 
   /// W2 (contract.json#walletSheet): the pm_ id the Apple Pay / Google Pay

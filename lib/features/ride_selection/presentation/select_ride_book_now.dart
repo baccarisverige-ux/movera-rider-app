@@ -1,6 +1,22 @@
 part of 'select_ride.dart';
 
 extension _SelectRideBookNow on _SelectRideState {
+  /// W3 (Fable): hides Apple Pay / Google Pay when this phone's wallet is
+  /// not set up (PlatformPaySheet.available()). The controller says
+  /// false on the web and asks only on a phone.
+  Future<void> _checkPlatformPay() async {
+    bool ready;
+    try {
+      ready = await (widget.booking ?? BookingController())
+          .walletPayAvailable();
+    } catch (_) {
+      ready = false;
+    }
+    if (!mounted || ready) return;
+    // ignore: invalid_use_of_protected_member
+    setState(() => _selection.setPlatformPayReady(false));
+  }
+
   void _bookNow() {
     final selected = _selectedRideOrNull;
     if (selected == null) {
@@ -82,8 +98,10 @@ extension _SelectRideBookNow on _SelectRideState {
     _RideOption selected,
     SetPickupResult spot,
     _PaymentOption chosenPayment,
-    SetPickupHold? hold,
-  ) async {
+    SetPickupHold? hold, {
+    // W2: the same booking again (pickup-circle refusal): keep its pm_.
+    bool sameBooking = false,
+  }) async {
     var payment = chosenPayment;
     _pickupAddress = spot.address;
     _pickupPosition = spot.position;
@@ -192,7 +210,11 @@ extension _SelectRideBookNow on _SelectRideState {
     final booking = widget.booking ?? BookingController();
     final cardRefusal = CardBookingRefusal();
     // A bank check never outlives its booking: each booking starts clean.
-    booking.clearCardCheck();
+    if (sameBooking) {
+      booking.clearCardCheckKeepingWalletPaymentMethod();
+    } else {
+      booking.clearCardCheck();
+    }
     // W2 (contract.json#walletSheet, owner Q1 2026-12-19): Apple Pay /
     // Google Pay: Set pickup dims and zooms out, the phone's sheet rises
     // with "Pay {walletSheet.label} {price}" (the ride price, never the
@@ -297,6 +319,7 @@ extension _SelectRideBookNow on _SelectRideState {
             spot.withoutKeptQuote(),
             chosenPayment,
             hold,
+            sameBooking: true,
           );
         }
         // D-4b: an agreement refusal (only if the server turns the rule

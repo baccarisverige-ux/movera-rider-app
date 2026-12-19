@@ -81,6 +81,7 @@ void main() {
           final step = bodies.length <= script.length
               ? script[bodies.length - 1]
               : 'ok';
+          if (step == 'net') throw http.ClientException('offline');
           if (step == '402') {
             return http.Response(
               jsonEncode({
@@ -156,6 +157,31 @@ void main() {
         expect(bodies.single.containsKey('paymentMethodId'), isFalse);
       },
     );
+
+    test('second tap after an unanswered POST: no second sheet, same pm_, '
+        'same Idempotency-Key', () async {
+      // The first POST, its one resend and the active-trip read all fail.
+      final (booking, bodies, keys) = wire(['net', 'net']);
+      booking.useWalletPaymentMethod('apple_pay', 'pm_sheet');
+      await expectLater(book(booking), throwsA(anything));
+      // The next tap starts a booking flow: the pm_ stays (no new sheet).
+      booking.clearCardCheck();
+      expect(booking.holdsWalletPaymentMethod, isTrue);
+      expect(await book(booking), isNotEmpty);
+      expect(bodies.last['paymentMethodId'], 'pm_sheet');
+      expect(keys.toSet(), hasLength(1), reason: 'one Idempotency-Key');
+    });
+
+    test('pickup-circle repeat keeps the pm_; a refused booking forgets it '
+        'on the next flow', () async {
+      final (booking, _, _) = wire(['402']);
+      booking.useWalletPaymentMethod('apple_pay', 'pm_sheet');
+      await expectLater(book(booking), throwsA(isA<ApiError>()));
+      booking.clearCardCheckKeepingWalletPaymentMethod();
+      expect(booking.holdsWalletPaymentMethod, isTrue);
+      booking.clearCardCheck();
+      expect(booking.holdsWalletPaymentMethod, isFalse);
+    });
 
     test('clearCardCheck forgets the pm_', () {
       final (booking, _, _) = wire([]);

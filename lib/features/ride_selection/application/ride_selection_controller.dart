@@ -519,6 +519,14 @@ class RideSelectionController {
     _reselect(current);
   }
 
+  /// W3: false once the phone said Apple Pay / Google Pay is not set up
+  /// (PlatformPaySheet.available()); the row is then hidden.
+  bool platformPayReady = true;
+
+  /// W3: [ready] from the phone; keeps the chosen method by brand.
+  void setPlatformPayReady(bool ready) =>
+      _keepPayment(() => platformPayReady = ready);
+
   List<RidePaymentItem> payments() {
     final platform = defaultTargetPlatform;
     final mobile =
@@ -549,15 +557,21 @@ class RideSelectionController {
           }
           if (item.brand == 'cash') return _flags.enableCash;
           // Apple Pay on iPhone (and the web). No Google Pay (G8).
+          // W3 (Fable): never on the web, and only when the phone's wallet
+          // is set up ([platformPayReady]).
           if (item.brand == 'apple') {
             return _flags.enableApplePay &&
+                !kIsWeb &&
+                platformPayReady &&
                 (!mobile || platform == TargetPlatform.iOS);
           }
           if (item.brand == 'google') return false;
           // W3 (cardPayments.googlePay): Google Pay on Android only, where
           // the zone lists it (above); never on the web or an iPhone.
           if (item.brand == 'google_pay') {
-            return !kIsWeb && platform == TargetPlatform.android;
+            return !kIsWeb &&
+                platformPayReady &&
+                platform == TargetPlatform.android;
           }
           if (item.brand == 'wallet') {
             // Q8: the balance of the trip's own currency; no conversion.

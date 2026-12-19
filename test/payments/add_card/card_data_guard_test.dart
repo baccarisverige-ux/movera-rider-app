@@ -56,6 +56,8 @@ void main() {
       'lib/features/payments/data/card_action_confirmer.dart',
       // W1/W2: the Apple Pay / Google Pay sheet (pm_ id only, no card data).
       'lib/features/payments/data/platform_pay_sheet.dart',
+      // W3: asks the phone whether the wallet is set up (no card data).
+      'lib/features/payments/data/platform_pay_available.dart',
     };
     final importers = [
       for (final file in lib)

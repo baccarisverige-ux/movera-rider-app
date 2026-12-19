@@ -19,6 +19,10 @@ class BookingRepository {
   /// D-4a: forgets a bank check not used yet (every way out of a booking).
   void clearCardCheck() => _coordinator.clearCardCheck();
 
+  /// W2: keeps the sheet pm_ (BookingCoordinator).
+  void clearCardCheckKeepingWalletPaymentMethod() =>
+      _coordinator.clearCardCheckKeepingWalletPaymentMethod();
+
   /// D-4b: this flow's wallet agreement (BookingCoordinator
   /// .useWalletAgreement).
   void useWalletAgreement(int version, String method) =>

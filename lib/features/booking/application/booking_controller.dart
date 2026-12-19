@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
+import 'package:movera_rider/features/payments/data/platform_pay_available.dart';
 import 'package:movera_rider/features/payments/data/platform_pay_sheet.dart'
     deferred as platform_pay;
 import 'package:movera_rider/features/payments/data/wallet_agreement_repository.dart';
@@ -95,6 +97,11 @@ class BookingController {
   /// D-4a: forgets a bank check not used yet (every way out of a booking).
   void clearCardCheck() => _store.clearCardCheck();
 
+  /// W2: the same booking again (pickup-circle refusal): the bank check is
+  /// forgotten, the sheet pm_ kept (no second sheet).
+  void clearCardCheckKeepingWalletPaymentMethod() =>
+      _store.clearCardCheckKeepingWalletPaymentMethod();
+
   /// D-4b: this flow's wallet agreement (BookingCoordinator
   /// .useWalletAgreement).
   void useWalletAgreement(int version, String method) =>
@@ -115,6 +122,18 @@ class BookingController {
         await platform_pay.loadLibrary();
         return platform_pay.openWalletSheet(amount: amount, label: label);
       };
+
+  /// W2: whether Apple Pay / Google Pay is set up on this phone (never on
+  /// the web). Never loads the sheet. Tests override this.
+  Future<bool> walletPayAvailable() async {
+    if (kIsWeb) return false;
+    if (defaultTargetPlatform != TargetPlatform.iOS &&
+        defaultTargetPlatform != TargetPlatform.android) {
+      return true;
+    }
+    // Stripe not set up yet: unknown, so the row is not hidden.
+    return await platformPayAvailable() ?? true;
+  }
 
   /// D-4b: GET /rider/wallet-agreement (tests override this).
   WalletAgreementRepository get walletAgreements =>

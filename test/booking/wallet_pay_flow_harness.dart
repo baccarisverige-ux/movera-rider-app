@@ -109,6 +109,14 @@ class WalletBooking extends BookingController {
   @override
   bool get holdsWalletPaymentMethod => _pm;
 
+  bool payReady = true;
+
+  @override
+  Future<bool> walletPayAvailable() async => payReady;
+
+  @override
+  void clearCardCheckKeepingWalletPaymentMethod() => log.add('clear-keep');
+
   @override
   void useWalletAgreement(int version, String method) => log.add('agree');
 
@@ -329,6 +337,37 @@ void walletPayFlowTests({
       expect(booking.log, contains('check:pi_3Wallet'));
       expect(booking.posts, hasLength(2));
       expect(booking.sheets, hasLength(1));
+    });
+  });
+
+  testWidgets('$wire: wallet not set up on the phone: the row is hidden', (
+    tester,
+  ) async {
+    await onPhone(() async {
+      final s = await selection(tester);
+      addTearDown(s.dispose);
+      final booking = WalletBooking([])..payReady = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SelectRide(
+            pickupAddress: 'Klockarvägen 37',
+            destinationAddress: 'Arlanda Airport',
+            pickupPosition: const LatLng(59.3293, 18.0686),
+            destinationPosition: const LatLng(59.6519, 17.9186),
+            selection: s,
+            booking: booking,
+          ),
+        ),
+      );
+      s.setZonePaymentMethods(const [
+        'cash',
+        'card',
+        'apple_pay',
+        'google_pay',
+      ]);
+      await settle(tester, 5);
+      expect(s.platformPayReady, isFalse);
+      expect(s.payments().map((p) => p.brand), isNot(contains(brand)));
     });
   });
 

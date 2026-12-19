@@ -113,6 +113,9 @@ class _Booking extends BookingController {
   bool get holdsWalletPaymentMethod => _pm;
 
   @override
+  Future<bool> walletPayAvailable() async => true;
+
+  @override
   Future<String> submitFinding({
     required String pickupAddress,
     required String destinationAddress,
