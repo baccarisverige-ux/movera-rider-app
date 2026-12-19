@@ -56,6 +56,7 @@ void main() {
                     notes: RideNotes.empty,
                     onCancelTrip: () {},
                     onEditPickup: () {},
+                    onEditDestination: () {},
                     onAddStop: () {},
                     onChangePayment: () {},
                     onFasterPickup: () {},

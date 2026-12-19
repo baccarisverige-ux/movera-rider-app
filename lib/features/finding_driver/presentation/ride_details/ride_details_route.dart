@@ -5,8 +5,14 @@ import 'package:movera_rider/l10n/l10n.dart';
 import 'ride_details_style.dart';
 
 /// c4 route block: a small dot (pickup), a hairline, small hollow dots
-/// (stops), a small square (drop-off); an "Edit" link right of each
-/// editable address and "+ Add stop" under the block.
+/// (stops), a small square (drop-off); ONE "Edit" link on the drop-off
+/// line (owner 2026-12-19) and "+ Add stop" under the block.
+///
+/// Edit opens the route screen ([onEditDestination]), where the pickup,
+/// the drop-off and the stops change; that screen itself locks the pickup
+/// once a driver has accepted. Without [onEditDestination] (route changes
+/// off) the same link opens [onEditPickup] (the pickup move), so that
+/// action stays reachable.
 class RideDetailsRoute extends StatelessWidget {
   const RideDetailsRoute({
     super.key,
@@ -32,8 +38,6 @@ class RideDetailsRoute extends StatelessWidget {
         key: const ValueKey('ride-details-pickup'),
         mark: _Mark.dot,
         address: pickupAddress,
-        onEdit: onEditPickup,
-        editKey: const ValueKey('ride-details-edit-pickup'),
       ),
       for (var i = 0; i < stops.length; i++)
         _Point(
@@ -46,8 +50,10 @@ class RideDetailsRoute extends StatelessWidget {
         key: const ValueKey('ride-details-destination'),
         mark: _Mark.square,
         address: destinationAddress,
-        onEdit: onEditDestination,
-        editKey: const ValueKey('ride-details-edit-destination'),
+        onEdit: onEditDestination ?? onEditPickup,
+        editKey: onEditDestination != null
+            ? const ValueKey('ride-details-edit-destination')
+            : const ValueKey('ride-details-edit-pickup'),
       ),
     ];
     return Column(
