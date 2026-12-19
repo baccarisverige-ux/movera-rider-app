@@ -17,6 +17,7 @@ import 'package:movera_rider/features/reservations/domain/reservation_repository
 import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
 import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/features/trips/domain/trip.dart';
+import 'package:movera_rider/features/booking/application/ride_profile_wire.dart';
 
 /// Contract v0.18.17 Book later (`contract.json#bookLater.rider`, owner
 /// 2026-11-03): the rider's booked rides are the server's trips of kind
@@ -191,6 +192,8 @@ class ApiReservationRepository
       currency: draft.currency,
       paymentMethod: draft.paymentMethod,
     );
+    // v0.18.227 BUSINESS-ALL-METHODS: the Business switch at booking time.
+    final rideProfile = await RideProfileWire.now();
     final trip = await _refusals(
       () => _api.post(
         tripsPath,
@@ -209,6 +212,7 @@ class ApiReservationRepository
             'notes': draft.note!.trim(),
           ...priceChangeAskBody(draft.agreedQuoteId, draft.priceAccepted),
           if (draft.guestName != null) 'guestName': draft.guestName,
+          if (rideProfile != null) 'rideProfile': rideProfile,
         },
       ),
     );

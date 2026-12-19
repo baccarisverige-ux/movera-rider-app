@@ -30,6 +30,7 @@ import 'package:movera_rider/core/web/web_ride_pagehide.dart';
 import 'package:movera_rider/core/web/web_splash.dart';
 import 'package:movera_rider/features/auth/application/fresh_install_reset.dart';
 import 'package:movera_rider/features/auth/application/user_data_wipe.dart';
+import 'package:movera_rider/features/notifications/application/card_debt_notice.dart';
 import 'package:movera_rider/features/notifications/application/notification_navigation.dart';
 import 'package:movera_rider/features/notifications/application/push_coordinator.dart';
 import 'package:movera_rider/features/notifications/presentation/notifications.dart';
@@ -326,6 +327,8 @@ void _showFirstScreen() {
       openRide: openRideFromNotification,
       openSupport: openSupportTicketFromNotification,
       openRefund: openRefundFromNotification,
+      // v0.18.228 (debtWallet.notices): card debt notices open the Wallet.
+      openWallet: openWalletFromNotification,
       // v0.18.195: the one-time Face ID push opens the Face ID choice screen.
       openFaceId: () =>
           openBiometricChoiceFromPush(moveraNavigatorKey.currentContext),

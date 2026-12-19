@@ -197,18 +197,22 @@ void main() {
     // Payment screens D-5 (business_receipts area, pictures 9a–9g): + 20
     // Receipts / work e-mail texts (+40 en with their @ notes, +20 fr and
     // sv), on top of main's trip_details area.
+    // P3 (contract 0.18.228 debtWallet.texts / errorTexts): + 11 cardDebt*
+    // texts (new card_debt area, incl. cardDebtPayNowNoCard); merged on top
+    // of P1b (main 92c31278): en 2867 -> 2889, fr and sv 2090 -> 2101.
+    // (Merged with rider main 0e6a5a8b Release 3: counts and hashes recomputed.)
     const before = {
       'en': (
-        '1efe8af93fc556c48b60a5b5381075a4578e91aee1ca199b16cdecf8e2ab13c3',
-        2907,
+        'f0ca1cf7a4d650a6042c9f8c9b727e72a952df3acb454f82f1280fa1b550182d',
+        2929,
       ),
       'fr': (
-        '0d63c458ca503cc8c619e2d22bd1675f6b2ef2966356bdc6ea34bd12914633c7',
-        2110,
+        'edcb2be1bad837c8880035af84e96097b77628c52be765774b7669d6b2bdbbdb',
+        2121,
       ),
       'sv': (
-        'e1172f5f7c6ec1e244480239a93ed0577ea44019cbdce9e93df84fb90e6ee1d1',
-        2110,
+        'a0671af4b8816a2506a10e0f1410c87e696963eafef558a507861bfda7bd927c',
+        2121,
       ),
     };
     for (final lang in _langs) {

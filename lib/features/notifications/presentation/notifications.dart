@@ -17,6 +17,7 @@ import 'package:movera_rider/shared/widgets/push_permission_primer.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:movera_rider/shared/widgets/sizedbox_extention.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/features/notifications/application/card_debt_notice.dart';
 
 class NotificationScreen extends StatelessWidget {
   const NotificationScreen({
@@ -125,6 +126,16 @@ class NotificationScreen extends StatelessWidget {
                               }
                               if (!context.mounted) return;
                             }
+                            // v0.18.228 (debtWallet.notices): a card debt
+                            // notice opens the Wallet.
+                            if (PushPayload.opensWalletFor(
+                                  notification.kind,
+                                  notification.deepLink,
+                                ) &&
+                                await openWalletFromNotification()) {
+                              return;
+                            }
+                            if (!context.mounted) return;
                             final rideId = notificationRideTarget(
                               rideId: notification.rideId,
                               deepLink: notification.deepLink,

@@ -1,0 +1,170 @@
+import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/api/api_error.dart';
+import 'package:movera_rider/core/api/idempotency.dart';
+import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
+import 'package:movera_rider/features/wallet/domain/card_debt.dart';
+import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/formatters/money.dart';
+
+/// What one Pay now tap ended with.
+sealed class CardDebtPayOutcome {
+  const CardDebtPayOutcome();
+}
+
+class CardDebtPayPaid extends CardDebtPayOutcome {
+  const CardDebtPayPaid(this.debt);
+
+  /// The server's CardDebt (status paid), when it could be read.
+  final CardDebt? debt;
+}
+
+/// Why the server (or the bank) refused, in the contract's terms.
+enum CardDebtPayRefusal {
+  declined,
+  cardStopped,
+  disputed,
+  notOpen,
+  notFound,
+  tooManyTries,
+  busy,
+  unknown,
+}
+
+class CardDebtPayRefused extends CardDebtPayOutcome {
+  const CardDebtPayRefused(this.why);
+  final CardDebtPayRefusal why;
+}
+
+/// P3 (contract v0.18.228 debtWallet.payNow): POST /rider/card-debts/{tripId}/pay
+/// { paymentMethodId, paymentIntentId? } pays the whole debt on-session. One
+/// Idempotency-Key per tap; a network error is sent once more with the SAME
+/// key (never charged twice). 402 payment_action_required: the bank check with
+/// [CardActionConfirmer], then the call again with paymentIntentId.
+class CardDebtPayer {
+  CardDebtPayer({
+    required ApiClient api,
+    required CardActionConfirmer confirmer,
+  }) : _api = api,
+       _confirmer = confirmer;
+
+  /// The app's payer: [api] and the Stripe bank check.
+  factory CardDebtPayer.forApi(ApiClient api) => CardDebtPayer(
+    api: api,
+    confirmer: StripeCardActionConfirmer(api: api),
+  );
+
+  final ApiClient _api;
+  final CardActionConfirmer _confirmer;
+
+  static String pathOf(String tripId) =>
+      '/api/v1/rider/card-debts/${Uri.encodeComponent(tripId)}/pay';
+
+  Future<CardDebtPayOutcome> pay(
+    CardDebt debt, {
+    required String paymentMethodId,
+  }) async {
+    final first = await _send(debt.tripId, {
+      'paymentMethodId': paymentMethodId,
+    });
+    if (first is! _NeedsBank) return first.outcome;
+    switch (await _confirmer.confirm(first.paymentIntentId)) {
+      case CardActionSucceeded():
+        final second = await _send(debt.tripId, {
+          'paymentMethodId': paymentMethodId,
+          'paymentIntentId': first.paymentIntentId,
+        });
+        // A second bank check is not started again: the rider taps once more.
+        return second is _NeedsBank
+            ? const CardDebtPayRefused(CardDebtPayRefusal.declined)
+            : second.outcome;
+      case CardActionFailed() ||
+          CardActionCancelledByRider() ||
+          CardActionCouldNotStart():
+        // The server cleans up the unfinished intent.
+        return const CardDebtPayRefused(CardDebtPayRefusal.declined);
+    }
+  }
+
+  Future<_Answer> _send(String tripId, Map<String, dynamic> body) async {
+    final key = newIdempotencyKey('card_debt');
+    for (var attempt = 0; ; attempt++) {
+      try {
+        final json = await _api.post(
+          pathOf(tripId),
+          body: body,
+          idempotencyKey: key,
+        );
+        return _Answer(CardDebtPayPaid(CardDebt.fromWire(json)));
+      } on ApiError catch (error) {
+        if (_isNetwork(error) && attempt == 0) continue;
+        final intent = _intentOf(error);
+        if (error.reason == 'payment_action_required' && intent != null) {
+          return _NeedsBank(intent);
+        }
+        return _Answer(CardDebtPayRefused(_refusalOf(error)));
+      } catch (_) {
+        if (attempt == 0) continue;
+        return const _Answer(CardDebtPayRefused(CardDebtPayRefusal.unknown));
+      }
+    }
+  }
+
+  static bool _isNetwork(ApiError e) =>
+      e.code == 'NETWORK' || e.code == 'TIMEOUT';
+
+  static String? _intentOf(ApiError e) {
+    for (final line in e.details ?? const <String>[]) {
+      if (line.startsWith('paymentIntentId:')) {
+        final id = line.substring('paymentIntentId:'.length).trim();
+        if (id.isNotEmpty) return id;
+      }
+    }
+    return null;
+  }
+
+  static CardDebtPayRefusal _refusalOf(ApiError e) => switch (e.reason) {
+    'payment_declined' ||
+    'payment_action_required' => CardDebtPayRefusal.declined,
+    'card_debt_card_stopped' => CardDebtPayRefusal.cardStopped,
+    'card_debt_disputed' => CardDebtPayRefusal.disputed,
+    'card_debt_not_open' => CardDebtPayRefusal.notOpen,
+    'card_debt_not_found' => CardDebtPayRefusal.notFound,
+    'card_debt_too_many_tries' => CardDebtPayRefusal.tooManyTries,
+    'card_job_running' => CardDebtPayRefusal.busy,
+    _ when e.statusCode == 404 => CardDebtPayRefusal.notFound,
+    _ when e.statusCode == 429 => CardDebtPayRefusal.tooManyTries,
+    _ => CardDebtPayRefusal.unknown,
+  };
+}
+
+class _Answer {
+  const _Answer(this.outcome);
+  final CardDebtPayOutcome outcome;
+}
+
+class _NeedsBank extends _Answer {
+  const _NeedsBank(this.paymentIntentId)
+    : super(const CardDebtPayRefused(CardDebtPayRefusal.declined));
+  final String paymentIntentId;
+}
+
+/// The refusal in the contract's words (debtWallet.errorTexts); a declined
+/// card and a busy server use the app's existing texts.
+String cardDebtRefusalText(CardDebtPayRefusal why, AppLocalizations l10n) =>
+    switch (why) {
+      CardDebtPayRefusal.declined => l10n.topUpDeclined,
+      CardDebtPayRefusal.cardStopped => l10n.cardDebtCardStopped,
+      CardDebtPayRefusal.disputed => l10n.cardDebtDisputed,
+      CardDebtPayRefusal.notOpen => l10n.cardDebtNotOpen,
+      CardDebtPayRefusal.notFound => l10n.cardDebtNotFound,
+      CardDebtPayRefusal.tooManyTries => l10n.cardDebtTooManyTries,
+      CardDebtPayRefusal.busy || CardDebtPayRefusal.unknown => l10n.errServer,
+    };
+
+/// debtWallet.texts.paid for [debt]: "{amount} for your ride on {date} is paid…".
+String cardDebtPaidText(CardDebt debt, AppLocalizations l10n) =>
+    l10n.cardDebtPaid(formatMoney(debt.amount), cardDebtDate(debt));
+
+/// The ride's date in the app's language ("Ride on {date}").
+String cardDebtDate(CardDebt debt) =>
+    L10n.formatDate(debt.createdAt.toLocal(), 'yMMMd');
