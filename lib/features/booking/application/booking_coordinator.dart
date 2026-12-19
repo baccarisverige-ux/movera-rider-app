@@ -36,6 +36,7 @@ import 'package:movera_rider/core/maps/quoted_route.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
 import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_projection.dart';
+import 'package:movera_rider/features/booking/application/ride_profile_wire.dart';
 
 class BookingCoordinator {
   BookingCoordinator({ApiClient? api, ActiveTripRepository? activeTrips})
@@ -231,6 +232,8 @@ class BookingCoordinator {
     // Fable research M1: the card hold the rider saw above Confirm.
     Money? cardHoldShown,
     String? guestName,
+    // v0.18.227 BUSINESS-ALL-METHODS: 'business' or null (personal).
+    String? rideProfile,
   }) {
     final route = ApiQuoteRepository.routeOf(quoteId);
     final note = notes.selected.join(', ');
@@ -287,6 +290,9 @@ class BookingCoordinator {
       // v0.18.205 (contract.json#guestBooking): who rides, when not the
       // account holder; absent = the holder.
       if (guestName != null) 'guestName': guestName,
+      // v0.18.227 (contract.json#cardPayments.businessProfile): a Business
+      // ride says so; absent = personal (the request is as before).
+      if (rideProfile != null) 'rideProfile': rideProfile,
     };
   }
 
@@ -544,6 +550,8 @@ class BookingCoordinator {
     // v0.18.205 (guest booking R1/R9): read once; a retry resends the
     // first body, so the same name goes under the same key.
     final guestName = GuestRiderDraft.instance.nameToSend;
+    // v0.18.227: the Business switch as it is now; a retry resends it.
+    final rideProfile = await RideProfileWire.now();
     final baseIntent = jsonEncode(<String, Object?>{
       'pickupAddress': pickupAddress,
       'destinationAddress': destinationAddress,
@@ -616,6 +624,8 @@ class BookingCoordinator {
       'cardHoldShown': cardHoldShown?.toJson(),
       // v0.18.205: another guest is another body (the server answers 409).
       'guestName': guestName,
+      // v0.18.227: another profile is another body.
+      'rideProfile': rideProfile,
       // D-4b: another agreement version is another body.
       if (walletAgreement != null) 'walletAgreement': walletAgreement,
     });
@@ -699,6 +709,7 @@ class BookingCoordinator {
           priceAccepted: priceAccepted,
           cardHoldShown: cardHoldShown,
           guestName: guestName,
+          rideProfile: rideProfile,
           attempt: attempt,
           isReplay: isReplay,
           onSending: () => attempt.replay ??= () => send(isReplay: true),
@@ -941,6 +952,7 @@ class BookingCoordinator {
     // Fable research M1: the card hold the rider saw above Confirm.
     Money? cardHoldShown,
     String? guestName,
+    String? rideProfile,
     required BookingAttempt attempt,
     bool isReplay = false,
     void Function()? onSending,
@@ -983,6 +995,7 @@ class BookingCoordinator {
               priceAccepted: priceAccepted,
               cardHoldShown: cardHoldShown,
               guestName: guestName,
+              rideProfile: rideProfile,
             ),
             idempotencyKey: key,
             client: _client,

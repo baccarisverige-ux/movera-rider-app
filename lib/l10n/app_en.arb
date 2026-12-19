@@ -5511,6 +5511,89 @@
   "@rideHelpSent": {"description": "RIDES-EXPAND (owner 2026-12-10): Get help with a ride from an expanded ride card."},
   "rideHelpOpenMessages": "Open support messages",
   "@rideHelpOpenMessages": {"description": "RIDES-EXPAND (owner 2026-12-10): Get help with a ride from an expanded ride card."},
+  "tripDetailsBadge": "Details",
+  "@tripDetailsBadge": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the badge on an Activity ride card map that opens the trip details page"
+  },
+  "tripRideWith": "Ride with {name}",
+  "@tripRideWith": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the details page title line; {name} = the driver's first name",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tripRateYourRide": "Rate your ride",
+  "@tripRateYourRide": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the rating box heading (rating pending or skipped)"
+  },
+  "tripYourRating": "Your rating",
+  "@tripYourRating": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the rider's own stars once rated (final)"
+  },
+  "tripRateFailed": "Your rating could not be sent. Try again.",
+  "@tripRateFailed": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the rating box when the rating did not reach the server (no server answer)"
+  },
+  "tripShowReceipt": "View receipt",
+  "@tripShowReceipt": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the row that opens the receipt (only when the trip has one)"
+  },
+  "tripLostItems": "Lost items",
+  "@tripLostItems": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the row that opens help on a lost item (only when the pickup happened)"
+  },
+  "tripCancellationFee": "Cancellation fee",
+  "@tripCancellationFee": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the money row of a cancelled ride with a fee"
+  },
+  "tripFeeRefunded": "Fee refunded to your balance",
+  "@tripFeeRefunded": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the money row of a reversed fee (refunded to the Movera balance)"
+  },
+  "tripCancelledAt": "Cancelled at {time}",
+  "@tripCancelledAt": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: when a ride was cancelled; {time} = HH:mm",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tripReceiptRide": "Ride",
+  "@tripReceiptRide": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the receipt's first row (the fare)"
+  },
+  "tripThanks": "Thanks for riding",
+  "@tripThanks": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the receipt heading when the rider's name is unknown"
+  },
+  "tripThanksName": "Thanks for riding, {name}",
+  "@tripThanksName": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the receipt heading; {name} = the rider's first name",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tripInvoiceDownload": "Download invoice",
+  "@tripInvoiceDownload": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: contract.json#sellerDetails.texts.invoice.download"
+  },
+  "tripInvoiceNone": "This trip has no invoice.",
+  "@tripInvoiceNone": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: contract.json#sellerDetails.texts.invoice.no_invoice_for_trip (409 reason)"
+  },
+  "tripInvoiceNotYet": "The invoice is not available yet. Try again later.",
+  "@tripInvoiceNotYet": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: contract.json#sellerDetails.texts.invoice.invoice_vat_rules_missing / invoice_seller_vat_unknown / invoice_seller_details_missing (409 reasons, same words)"
+  },
+  "tripInvoiceFailed": "The invoice could not be downloaded. Try again.",
+  "@tripInvoiceFailed": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: any other invoice download failure"
+  },
   "walletHistoryTitle": "Wallet activity",
   "@walletHistoryTitle": {
     "description": "BQ-V41 = BQ-V20 (owner G12 Q5, decisions/driver-g12.md:12): heading of the wallet history on the Wallet page, read from GET /wallet/entries."

@@ -406,7 +406,8 @@ extension _SelectRideBookNow on _SelectRideState {
           );
           return;
         }
-        if (error is ApiError && error.detail.startsWith('payment_method_')) {
+        if (error is ApiError &&
+            PaymentRefusal.opensPaymentChoice(error.detail)) {
           await _paymentMethodRefused(error.detail);
           return;
         }
