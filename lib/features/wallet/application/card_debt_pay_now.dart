@@ -2,6 +2,7 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/idempotency.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
+import 'package:movera_rider/features/wallet/application/card_debt_method_choice.dart';
 import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
@@ -28,6 +29,11 @@ enum CardDebtPayRefusal {
   tooManyTries,
   busy,
   unknown,
+}
+
+/// The rider closed the Apple Pay / Google Pay sheet: nothing was sent.
+class CardDebtPayCancelled extends CardDebtPayOutcome {
+  const CardDebtPayCancelled();
 }
 
 class CardDebtPayRefused extends CardDebtPayOutcome {
@@ -136,6 +142,22 @@ class CardDebtPayer {
     _ => CardDebtPayRefusal.unknown,
   };
 }
+
+/// One Pay now tap with [method] (wave 2): a saved card goes straight to
+/// [CardDebtPayer.pay]; a wallet first asks the platform sheet for its pm.
+Future<CardDebtPayOutcome> payCardDebtWith(
+  CardDebtPayer payer,
+  CardDebt debt,
+  CardDebtMethod method,
+) async => switch (method) {
+  CardDebtSavedCard(:final paymentMethodId) => await payer.pay(
+    debt,
+    paymentMethodId: paymentMethodId,
+  ),
+  // D2 adds the Apple Pay / Google Pay sheet (builder W's PlatformPaySheet).
+  CardDebtWallet() => const CardDebtPayRefused(CardDebtPayRefusal.unknown),
+  CardDebtNoMethod() => const CardDebtPayCancelled(),
+};
 
 class _Answer {
   const _Answer(this.outcome);
