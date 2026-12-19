@@ -245,6 +245,36 @@ void main() {
     );
   });
 
+  testWidgets('ONE Edit on the drop-off line; it opens the route screen, '
+      'else the pickup move', (t) async {
+    _phone(t, 390);
+    final taps = <String>[];
+    await t.pumpWidget(
+      _app(
+        _sheet(
+          onEditPickup: () => taps.add('pickup'),
+          onEditDestination: () => taps.add('route'),
+        ),
+      ),
+    );
+    await t.pump();
+    expect(find.text('Edit'), findsOneWidget);
+    final edit = find.byKey(const ValueKey('ride-details-edit-destination'));
+    expect(
+      t.getCenter(edit).dy,
+      closeTo(
+        t.getCenter(find.byKey(const ValueKey('ride-details-destination'))).dy,
+        12,
+      ),
+    );
+    await t.tap(edit);
+    await t.pumpWidget(_app(_sheet(onEditPickup: () => taps.add('pickup'))));
+    await t.pump();
+    expect(find.text('Edit'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('ride-details-edit-pickup')));
+    expect(taps, ['route', 'pickup']);
+  });
+
   testWidgets('allowCancel false hides the grey button', (t) async {
     _phone(t, 390);
     await t.pumpWidget(_app(_sheet(allowCancel: false)));
