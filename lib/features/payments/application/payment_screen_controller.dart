@@ -85,6 +85,7 @@ class PaymentScreenController extends ChangeNotifier {
     this.initialMethods,
     this.ride,
     this.cardAddable,
+    this.vouchersAvailable,
     TargetPlatform Function()? platform,
     DateTime Function()? clock,
   }) : _defaults = defaults,
@@ -116,6 +117,10 @@ class PaymentScreenController extends ChangeNotifier {
   /// not the web). Null = never; the ride sheet asks [ride] instead.
   final Future<bool> Function()? cardAddable;
 
+  /// D-V: whether "Add voucher code" is shown (RiderAppConfig.vouchersEnabled
+  /// of the screen's zone). Null = never.
+  final Future<bool> Function()? vouchersAvailable;
+
   /// Rule D: the methods listed at once, before the zone's config answers
   /// (a live build: Pay in car only); null = nothing until it answers.
   final List<String>? initialMethods;
@@ -136,6 +141,11 @@ class PaymentScreenController extends ChangeNotifier {
 
   /// D-3: "+ Add payment method" is shown (card is on in this zone now).
   bool get canAddCard => _canAddCard;
+
+  bool _canAddVoucher = false;
+
+  /// D-V: "Add voucher code" is shown (vouchers on in this zone now).
+  bool get canAddVoucher => _canAddVoucher;
 
   bool get business => businessAllowed && _business;
   RideProfileKind get profile =>
@@ -198,6 +208,8 @@ class PaymentScreenController extends ChangeNotifier {
     _loaded = true;
     _canAddCard = await _cardAddable();
     if (edits != _edits) return;
+    _canAddVoucher = await _vouchersAvailable();
+    if (edits != _edits) return;
     // Until the default answers, Pay in car is marked (as the Payments tab
     // always did); a tap meanwhile wins over the late answer.
     _selected ??= rows.any((r) => r.kind == PaymentRowKind.cash)
@@ -225,6 +237,14 @@ class PaymentScreenController extends ChangeNotifier {
     }
     _selected = selected;
     notifyListeners();
+  }
+
+  Future<bool> _vouchersAvailable() async {
+    try {
+      return await vouchersAvailable?.call() ?? false;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<bool> _cardAddable() async {

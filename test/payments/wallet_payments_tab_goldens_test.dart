@@ -127,7 +127,7 @@ void main() {
                 controller: h.controller,
                 onWalletFirstChanged: (_) {},
                 onAddPaymentMethod: () async => false,
-                onAddVoucher: () {},
+                onAddVoucher: () async => false,
                 receipts: ReceiptsSection(controller: receipts),
               ),
             ),

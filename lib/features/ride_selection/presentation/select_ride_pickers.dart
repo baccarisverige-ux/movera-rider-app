@@ -115,6 +115,8 @@ extension _SelectRidePickers on _SelectRideState {
           owed: _selection.walletOwed,
         ),
         ride: () => rideMethodsOf(_selection),
+        // D-V: the TRIP zone's config (read only).
+        vouchersAvailable: () async => _zoneConfig?.vouchersEnabled == true,
       ),
       walletFirst: _selection.useWalletFirst,
       onWalletFirstChanged: (value) {
@@ -134,6 +136,14 @@ extension _SelectRidePickers on _SelectRideState {
         if (mounted) setState(() {});
         return changed;
       },
+      // D-V: after a credited code the ride reads its wallet balance again.
+      onAddVoucher: () => openAppVoucherSheet(
+        context,
+        onCredited: () async {
+          await _loadWalletBalance();
+          if (mounted) setState(() {});
+        },
+      ),
       receipts: appReceiptsSection(),
     );
     if (brand == null || !mounted) return;
@@ -167,7 +177,11 @@ extension _SelectRidePickers on _SelectRideState {
       ),
     );
     if (!mounted) return;
-    setState(() => _selection.selectPaymentByBrand('cash'));
+    // v0.18.227: an older server's business_profile_card_only refused Pay
+    // in car itself; the rider picks another method (no loop).
+    if (PaymentRefusal.choosesPayInCar(reason)) {
+      setState(() => _selection.selectPaymentByBrand('cash'));
+    }
     await _showPaymentPicker();
   }
 

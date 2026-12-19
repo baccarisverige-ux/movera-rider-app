@@ -2781,6 +2781,72 @@
   "@cardRemoveFailed": {
     "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): removing a card failed."
   },
+  "voucherSheetTitle": "Add voucher code",
+  "@voucherSheetTitle": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): the sheet's title (texts.title)."
+  },
+  "voucherCodeField": "Voucher code",
+  "@voucherCodeField": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): the code field's label (texts.field)."
+  },
+  "voucherAdd": "Add",
+  "@voucherAdd": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): the sheet's button (texts.add)."
+  },
+  "voucherAdded": "{amount} added to Movera credit.",
+  "@voucherAdded": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): success (texts.success); {amount} = the credited amount formatted like the Movera balance.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "voucherInvalid": "This code is not valid. Check it and try again.",
+  "@voucherInvalid": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): 400 voucher_invalid (texts.voucher_invalid)."
+  },
+  "voucherExpired": "This code has expired.",
+  "@voucherExpired": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): 409 voucher_expired (texts.voucher_expired)."
+  },
+  "voucherUsed": "This code has already been used.",
+  "@voucherUsed": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): 409 voucher_used, and an answer with alreadyRedeemed true (texts.voucher_used)."
+  },
+  "voucherNetwork": "Could not add the code. Check your connection and try again.",
+  "@voucherNetwork": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): no answer / server error (texts.network)."
+  },
+  "confirmingYourRide": "Confirming your ride",
+  "@confirmingYourRide": {
+    "description": "Payment screens D-4a (owner video D15 v2, pictures D15-d / D15-e1; sv/fr proposed by Fable P2 until the owner answers): title of the sheet shown while a card / Apple Pay / Google Pay booking is sent (D15-d)."
+  },
+  "declinedTitle": "Try another payment method",
+  "@declinedTitle": {
+    "description": "Payment screens D-4a (owner video D15 v2, pictures D15-d / D15-e1; sv/fr proposed by Fable P2 until the owner answers): title of the declined sheet (D15-e1)."
+  },
+  "declinedBody": "{card} was declined. No money was taken. Please use another payment method to continue.",
+  "@declinedBody": {
+    "description": "Payment screens D-4a (owner video D15 v2, pictures D15-d / D15-e1; sv/fr proposed by Fable P2 until the owner answers): body of the declined sheet; {card} is e.g. Visa •••• 9890.",
+    "placeholders": {
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "declinedChange": "Change payment method",
+  "@declinedChange": {
+    "description": "Payment screens D-4a (owner video D15 v2, pictures D15-d / D15-e1; sv/fr proposed by Fable P2 until the owner answers): black button of the declined sheet: opens the Payment sheet."
+  },
+  "walletAgreementTitle": "Payment agreement",
+  "@walletAgreementTitle": {
+    "description": "Payment screens D-4b (contract.json#cardPayments.walletAgreement.sheet.title, wording pending owner OK): title of the Apple Pay / Google Pay payment agreement sheet."
+  },
+  "walletAgreementAgree": "Agree and continue",
+  "@walletAgreementAgree": {
+    "description": "Payment screens D-4b (contract.json#cardPayments.walletAgreement.sheet.button, wording pending owner OK): the one button of the payment agreement sheet."
+  },
   "priceUpdated": "Price updated",
   "priceUpdatedBody": "The price for this pickup is now {now} (was {was}).",
   "@priceUpdatedBody": {
@@ -5451,6 +5517,89 @@
   "@rideHelpSent": {"description": "RIDES-EXPAND (owner 2026-12-10): Get help with a ride from an expanded ride card."},
   "rideHelpOpenMessages": "Open support messages",
   "@rideHelpOpenMessages": {"description": "RIDES-EXPAND (owner 2026-12-10): Get help with a ride from an expanded ride card."},
+  "tripDetailsBadge": "Details",
+  "@tripDetailsBadge": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the badge on an Activity ride card map that opens the trip details page"
+  },
+  "tripRideWith": "Ride with {name}",
+  "@tripRideWith": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the details page title line; {name} = the driver's first name",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tripRateYourRide": "Rate your ride",
+  "@tripRateYourRide": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the rating box heading (rating pending or skipped)"
+  },
+  "tripYourRating": "Your rating",
+  "@tripYourRating": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the rider's own stars once rated (final)"
+  },
+  "tripRateFailed": "Your rating could not be sent. Try again.",
+  "@tripRateFailed": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the rating box when the rating did not reach the server (no server answer)"
+  },
+  "tripShowReceipt": "View receipt",
+  "@tripShowReceipt": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the row that opens the receipt (only when the trip has one)"
+  },
+  "tripLostItems": "Lost items",
+  "@tripLostItems": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the row that opens help on a lost item (only when the pickup happened)"
+  },
+  "tripCancellationFee": "Cancellation fee",
+  "@tripCancellationFee": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the money row of a cancelled ride with a fee"
+  },
+  "tripFeeRefunded": "Fee refunded to your balance",
+  "@tripFeeRefunded": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the money row of a reversed fee (refunded to the Movera balance)"
+  },
+  "tripCancelledAt": "Cancelled at {time}",
+  "@tripCancelledAt": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: when a ride was cancelled; {time} = HH:mm",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tripReceiptRide": "Ride",
+  "@tripReceiptRide": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the receipt's first row (the fare)"
+  },
+  "tripThanks": "Thanks for riding",
+  "@tripThanks": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the receipt heading when the rider's name is unknown"
+  },
+  "tripThanksName": "Thanks for riding, {name}",
+  "@tripThanksName": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: the receipt heading; {name} = the rider's first name",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tripInvoiceDownload": "Download invoice",
+  "@tripInvoiceDownload": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: contract.json#sellerDetails.texts.invoice.download"
+  },
+  "tripInvoiceNone": "This trip has no invoice.",
+  "@tripInvoiceNone": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: contract.json#sellerDetails.texts.invoice.no_invoice_for_trip (409 reason)"
+  },
+  "tripInvoiceNotYet": "The invoice is not available yet. Try again later.",
+  "@tripInvoiceNotYet": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: contract.json#sellerDetails.texts.invoice.invoice_vat_rules_missing / invoice_seller_vat_unknown / invoice_seller_details_missing (409 reasons, same words)"
+  },
+  "tripInvoiceFailed": "The invoice could not be downloaded. Try again.",
+  "@tripInvoiceFailed": {
+    "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: any other invoice download failure"
+  },
   "walletHistoryTitle": "Wallet activity",
   "@walletHistoryTitle": {
     "description": "BQ-V41 = BQ-V20 (owner G12 Q5, decisions/driver-g12.md:12): heading of the wallet history on the Wallet page, read from GET /wallet/entries."

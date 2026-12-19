@@ -11,6 +11,7 @@ import 'package:movera_rider/features/payments/application/profile_payment_defau
 import 'package:movera_rider/features/payments/data/api_saved_cards_store.dart';
 import 'package:movera_rider/features/payments/application/zone_method_offer.dart';
 import 'package:movera_rider/features/ride_selection/application/ride_selection_controller.dart';
+import 'package:movera_rider/features/vouchers/application/voucher_wiring.dart';
 import 'package:movera_rider/features/wallet/application/ride_profile_choice.dart';
 
 /// Payment screens D-2: the one balance getter of the Payment screens. Today
@@ -33,6 +34,7 @@ PaymentScreenController appPaymentScreenController({
   required Future<Money?> Function() shownBalance,
   FeatureFlags flags = FeatureFlags.current,
   RideMethods Function()? ride,
+  Future<bool> Function()? vouchersAvailable,
 }) {
   final scope = AppScope.instance;
   return PaymentScreenController(
@@ -51,6 +53,9 @@ PaymentScreenController appPaymentScreenController({
     initialMethods: ride == null ? UnservedPaymentMethods.current : null,
     ride: ride,
     cardAddable: ride == null ? appCardAddable : null,
+    // D-V: W&P reads the rider's zone; the ride sheet passes its trip zone's.
+    vouchersAvailable:
+        vouchersAvailable ?? (ride == null ? appVouchersEnabled : null),
     shownBalance: shownBalance,
     loadBusiness: RideProfileChoice.load,
     saveBusiness: RideProfileChoice.save,

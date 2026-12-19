@@ -161,5 +161,71 @@
   "cardRemoveFailed": "We could not remove this card. Try again.",
   "@cardRemoveFailed": {
     "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): removing a card failed."
+  },
+  "voucherSheetTitle": "Add voucher code",
+  "@voucherSheetTitle": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): the sheet's title (texts.title)."
+  },
+  "voucherCodeField": "Voucher code",
+  "@voucherCodeField": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): the code field's label (texts.field)."
+  },
+  "voucherAdd": "Add",
+  "@voucherAdd": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): the sheet's button (texts.add)."
+  },
+  "voucherAdded": "{amount} added to Movera credit.",
+  "@voucherAdded": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): success (texts.success); {amount} = the credited amount formatted like the Movera balance.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "voucherInvalid": "This code is not valid. Check it and try again.",
+  "@voucherInvalid": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): 400 voucher_invalid (texts.voucher_invalid)."
+  },
+  "voucherExpired": "This code has expired.",
+  "@voucherExpired": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): 409 voucher_expired (texts.voucher_expired)."
+  },
+  "voucherUsed": "This code has already been used.",
+  "@voucherUsed": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): 409 voucher_used, and an answer with alreadyRedeemed true (texts.voucher_used)."
+  },
+  "voucherNetwork": "Could not add the code. Check your connection and try again.",
+  "@voucherNetwork": {
+    "description": "Payment screens D-V voucher sheet (owner 2026-12-17; contract.json#promotions.vouchers.texts): no answer / server error (texts.network)."
+  },
+  "confirmingYourRide": "Confirming your ride",
+  "@confirmingYourRide": {
+    "description": "Payment screens D-4a (owner video D15 v2, pictures D15-d / D15-e1; sv/fr proposed by Fable P2 until the owner answers): title of the sheet shown while a card / Apple Pay / Google Pay booking is sent (D15-d)."
+  },
+  "declinedTitle": "Try another payment method",
+  "@declinedTitle": {
+    "description": "Payment screens D-4a (owner video D15 v2, pictures D15-d / D15-e1; sv/fr proposed by Fable P2 until the owner answers): title of the declined sheet (D15-e1)."
+  },
+  "declinedBody": "{card} was declined. No money was taken. Please use another payment method to continue.",
+  "@declinedBody": {
+    "description": "Payment screens D-4a (owner video D15 v2, pictures D15-d / D15-e1; sv/fr proposed by Fable P2 until the owner answers): body of the declined sheet; {card} is e.g. Visa •••• 9890.",
+    "placeholders": {
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "declinedChange": "Change payment method",
+  "@declinedChange": {
+    "description": "Payment screens D-4a (owner video D15 v2, pictures D15-d / D15-e1; sv/fr proposed by Fable P2 until the owner answers): black button of the declined sheet: opens the Payment sheet."
+  },
+  "walletAgreementTitle": "Payment agreement",
+  "@walletAgreementTitle": {
+    "description": "Payment screens D-4b (contract.json#cardPayments.walletAgreement.sheet.title, wording pending owner OK): title of the Apple Pay / Google Pay payment agreement sheet."
+  },
+  "walletAgreementAgree": "Agree and continue",
+  "@walletAgreementAgree": {
+    "description": "Payment screens D-4b (contract.json#cardPayments.walletAgreement.sheet.button, wording pending owner OK): the one button of the payment agreement sheet."
   }
 }
