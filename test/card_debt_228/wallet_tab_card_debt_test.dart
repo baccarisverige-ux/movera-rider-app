@@ -145,7 +145,10 @@ void main() {
         'yMMMd',
       );
       expect(find.text('Ride on $date'), findsOneWidget);
-      expect(find.text(formatMoney(const Money(18000, 'SEK'))), findsOneWidget);
+      expect(
+        find.text('Unpaid: ${formatMoney(const Money(18000, 'SEK'))}'),
+        findsOneWidget,
+      );
       expect(find.text('Pay now'), findsNWidgets(2));
       expect(find.byKey(const ValueKey('card-debt-pay-trp_c')), findsNothing);
       expect(
