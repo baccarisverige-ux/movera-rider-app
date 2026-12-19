@@ -221,18 +221,19 @@ void main() {
     // c4 Ride details + method switch (#828): + the ride_details area (9 keys).
     // (Merged into W2 switch layer 2: counts and hashes recomputed.)
     // (Merged with #815 top 89395d49: counts and hashes recomputed.)
+    // (Merged with W1 #830 745d35ac, platform_pay: recomputed.)
     const before = {
       'en': (
-        '7044ec191509d9218d55f00b0e8638722edf00527211e4b5cf094dfea40d5d1e',
-        3057,
+        '763b753b76ab88d4cde01c0b269f61a125a4e4c4236837612a8ef8aa4d5f0e7f',
+        3059,
       ),
       'fr': (
-        '861d4245eacc6a620fd3d2dbc6599855fc7c171906a3a4933fc96a9ec952f768',
-        2185,
+        '7d6016173c1c0871940faec08661aed6e0877ff983488410350291e793f69834',
+        2186,
       ),
       'sv': (
-        'b08ac27dd5627941ab4e531ef26aaa3ee509917e054d86c933c8dc129d8193b8',
-        2185,
+        'fd72169c12df71bd48e3f6e8d540cfdb11dc09929c16885144362afdb8d800f9',
+        2186,
       ),
     };
     for (final lang in _langs) {

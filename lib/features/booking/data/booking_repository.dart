@@ -24,6 +24,14 @@ class BookingRepository {
   void useWalletAgreement(int version, String method) =>
       _coordinator.useWalletAgreement(version, method);
 
+  /// W2: this flow's Apple Pay / Google Pay sheet payment method
+  /// (BookingCoordinator.useWalletPaymentMethod).
+  void useWalletPaymentMethod(String method, String paymentMethodId) =>
+      _coordinator.useWalletPaymentMethod(method, paymentMethodId);
+
+  /// W2: whether this flow already has the sheet's payment method.
+  bool get holdsWalletPaymentMethod => _coordinator.holdsWalletPaymentMethod;
+
   Future<String> submitFinding({
     required String pickupAddress,
     required String destinationAddress,

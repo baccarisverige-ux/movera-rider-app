@@ -1152,6 +1152,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'bookCategoryForPrice': l.bookCategoryForPrice('<category>', '<price>'),
   'priceUpdatedClose': l.priceUpdatedClose,
   'payInCarCashOrCard': l.payInCarCashOrCard,
+  'walletSheetLabel': l.walletSheetLabel,
   'ridePriceNowWas': l.ridePriceNowWas('<price>', '<oldPrice>'),
   'promotionOfferEnded': l.promotionOfferEnded,
   'scheduleForLater': l.scheduleForLater,
@@ -4843,6 +4844,8 @@ class _Exhaustive implements AppLocalizations {
   String get priceUpdatedClose => '';
   @override
   String get payInCarCashOrCard => '';
+  @override
+  String get walletSheetLabel => '';
   @override
   String ridePriceNowWas(String price, String oldPrice) => '';
   @override
