@@ -11,6 +11,7 @@ import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/payments/data/platform_pay_sheet.dart';
 import 'package:movera_rider/features/wallet/application/card_debt_pay_now.dart';
+import 'package:movera_rider/features/wallet/application/card_debt_wallet_pm.dart';
 import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 import 'package:movera_rider/features/wallet/presentation/card_debt_balance_row.dart';
 
@@ -82,7 +83,7 @@ void main() {
             walletMethod: wallet,
             savedCardId: card,
             onPaid: () => paidCalls++,
-            sheet: sheet ?? FakePlatformPaySheet(),
+            walletPm: walletPmFrom(sheet ?? FakePlatformPaySheet()),
           ),
         ),
       ),

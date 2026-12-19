@@ -2,7 +2,7 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/idempotency.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
-import 'package:movera_rider/features/payments/data/platform_pay_sheet.dart';
+import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/wallet/application/card_debt_method_choice.dart';
 import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -144,15 +144,42 @@ class CardDebtPayer {
   };
 }
 
+/// What the Apple Pay / Google Pay sheet gave Pay now (mapped from W1's
+/// PlatformPayResult in card_debt_wallet_pm.dart, which loads deferred).
+sealed class CardDebtWalletPm {
+  const CardDebtWalletPm();
+}
+
+class CardDebtWalletPmGot extends CardDebtWalletPm {
+  const CardDebtWalletPmGot(this.paymentMethodId);
+  final String paymentMethodId;
+}
+
+/// The rider closed the sheet.
+class CardDebtWalletPmClosed extends CardDebtWalletPm {
+  const CardDebtWalletPmClosed();
+}
+
+/// Not available here, or the sheet failed.
+class CardDebtWalletPmNone extends CardDebtWalletPm {
+  const CardDebtWalletPmNone();
+}
+
+typedef CardDebtWalletPmSource =
+    Future<CardDebtWalletPm> Function({
+      required Money amount,
+      required String label,
+    });
+
 /// One Pay now tap with [method] (wave 2): a saved card goes straight to
-/// [CardDebtPayer.pay]; Apple Pay / Google Pay first asks W1's [sheet] for a
-/// fresh pm (owner Q1=A: the sheet shows only "Pay Movera {amount}"), then
-/// the same POST. Closing the sheet sends nothing.
+/// [CardDebtPayer.pay]; Apple Pay / Google Pay first asks [walletPm] (W1's
+/// sheet) for a fresh pm (owner Q1=A: the sheet shows only "Pay Movera
+/// {amount}"), then the same POST. Closing the sheet sends nothing.
 Future<CardDebtPayOutcome> payCardDebtWith(
   CardDebtPayer payer,
   CardDebt debt,
   CardDebtMethod method, {
-  PlatformPaySheet? sheet,
+  CardDebtWalletPmSource? walletPm,
 }) async {
   switch (method) {
     case CardDebtSavedCard(:final paymentMethodId):
@@ -160,22 +187,22 @@ Future<CardDebtPayOutcome> payCardDebtWith(
     case CardDebtNoMethod():
       return const CardDebtPayCancelled();
     case CardDebtWallet():
-      if (sheet == null) {
+      if (walletPm == null) {
         return const CardDebtPayRefused(CardDebtPayRefusal.unknown);
       }
-      final result = await sheet.paymentMethodFor(
+      final pm = await walletPm(
         amount: debt.amount,
         label: cardDebtWalletSheetLabel,
-        currency: debt.amount.currency,
       );
-      return switch (result) {
-        PlatformPaySucceeded(:final paymentMethodId) => payer.pay(
+      return switch (pm) {
+        CardDebtWalletPmGot(:final paymentMethodId) => payer.pay(
           debt,
           paymentMethodId: paymentMethodId,
         ),
-        PlatformPayCancelled() => const CardDebtPayCancelled(),
-        PlatformPayUnavailable() || PlatformPayFailed() =>
-          const CardDebtPayRefused(CardDebtPayRefusal.unknown),
+        CardDebtWalletPmClosed() => const CardDebtPayCancelled(),
+        CardDebtWalletPmNone() => const CardDebtPayRefused(
+          CardDebtPayRefusal.unknown,
+        ),
       };
   }
 }

@@ -218,18 +218,20 @@ void main() {
     // D-4b (payment_screen area): + 2 payment agreement sheet texts
     // (en 2995 -> 2999, fr and sv 2154 -> 2156).
     // (Merged with new #819 (Release 3): counts and hashes recomputed.)
+    // Wave 2 D (card_debt_pay area): + 3 Pay now texts
+    // (en 3033 -> 3039, fr and sv 2173 -> 2176).
     const before = {
       'en': (
-        '37f0c7c4b9e3c0fbe741badb8be4bf52f809683e7976db4f058883a51eadddde',
-        3033,
+        '7c41e7115a3fdb3a35fd4f9480a907d191fa93c86ca915d0a9441e75d3d64fef',
+        3039,
       ),
       'fr': (
-        '8a71f5aa68a6506fb970d1bc3956319e36b461cca0e043298ff5f8b4430d84ec',
-        2173,
+        '72e9212a0736e2782730c28201f5637d6887f4b841b87b76c3489ef4d4c9ee9d',
+        2176,
       ),
       'sv': (
-        '125158206d6493dd40b8d36adea263b8b73a39a2d426ce95038eed5bd8346688',
-        2173,
+        'c0a8f56896a58870c2f2373e0b9a56d43f468827f7da5e2063febfe601db0550',
+        2176,
       ),
     };
     for (final lang in _langs) {

@@ -20,7 +20,7 @@
       400,
       {
         'code': 'validation_error',
-        'message': 'paymentMethodId is required.',
+        'message': 'missing_payment_method_id',
         'retryable': false,
       },
     );

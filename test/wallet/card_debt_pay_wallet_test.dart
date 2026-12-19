@@ -10,6 +10,7 @@ import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/payments/data/platform_pay_sheet.dart';
 import 'package:movera_rider/features/wallet/application/card_debt_method_choice.dart';
 import 'package:movera_rider/features/wallet/application/card_debt_pay_now.dart';
+import 'package:movera_rider/features/wallet/application/card_debt_wallet_pm.dart';
 import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 
 /// Wave 2 D-8 (contract 0.18.229 debtWallet.payNow "saved card or Apple Pay /
@@ -91,7 +92,7 @@ void main() {
         payer((_, _) async => _json(200, _paid)),
         _debt,
         wallet,
-        sheet: sheet,
+        walletPm: walletPmFrom(sheet),
       );
       expect(out, isA<CardDebtPayPaid>());
       expect(sheet.calls.single.label, 'Movera');
@@ -110,7 +111,7 @@ void main() {
       }),
       _debt,
       wallet,
-      sheet: FakePlatformPaySheet(),
+      walletPm: walletPmFrom(FakePlatformPaySheet()),
     );
     expect(out, isA<CardDebtPayPaid>());
     expect(calls, hasLength(2));
@@ -144,7 +145,7 @@ void main() {
       ),
       _debt,
       wallet,
-      sheet: FakePlatformPaySheet(),
+      walletPm: walletPmFrom(FakePlatformPaySheet()),
     );
     expect(out, isA<CardDebtPayPaid>());
     expect(confirmer.asked, ['pi_9']);
@@ -159,7 +160,7 @@ void main() {
       payer((_, _) async => _json(429, _err('card_debt_too_many_tries'))),
       _debt,
       wallet,
-      sheet: FakePlatformPaySheet(),
+      walletPm: walletPmFrom(FakePlatformPaySheet()),
     );
     expect((out as CardDebtPayRefused).why, CardDebtPayRefusal.tooManyTries);
   });
@@ -169,7 +170,9 @@ void main() {
       payer((_, _) async => _json(200, _paid)),
       _debt,
       wallet,
-      sheet: FakePlatformPaySheet(result: const PlatformPayCancelled()),
+      walletPm: walletPmFrom(
+        FakePlatformPaySheet(result: const PlatformPayCancelled()),
+      ),
     );
     expect(out, isA<CardDebtPayCancelled>());
     expect(calls, isEmpty);
@@ -184,7 +187,7 @@ void main() {
         payer((_, _) async => _json(200, _paid)),
         _debt,
         wallet,
-        sheet: sheet,
+        walletPm: walletPmFrom(sheet),
       );
       expect(out, isA<CardDebtPayRefused>());
     }
