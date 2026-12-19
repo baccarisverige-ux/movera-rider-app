@@ -174,6 +174,10 @@ const _allowed = <String, Set<String>>{
     'Visa',
     'Mastercard',
     'Visa, Mastercard',
+    // v0.18.229 (appPaymentMethods, P2 K5a): paid-in-the-app brands.
+    'Klarna',
+    'Revolut Pay',
+    'Link',
     'English',
     'Français',
     'Svenska',
