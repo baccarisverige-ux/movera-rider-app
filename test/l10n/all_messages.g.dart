@@ -2184,6 +2184,12 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'walletEntryFee': l.walletEntryFee,
   'walletEntryDebtPaid': l.walletEntryDebtPaid,
   'walletEntryOther': l.walletEntryOther,
+  'walletTabTitle': l.walletTabTitle,
+  'walletTabSubtitle': l.walletTabSubtitle,
+  'walletGiftHint': l.walletGiftHint,
+  'usedFirstYourMethod': l.usedFirstYourMethod,
+  'paymentsTabTitle': l.paymentsTabTitle,
+  'paymentsTabSubtitle': l.paymentsTabSubtitle,
 };
 
 /// The messages with a count, rendered with 1 for every count, so
@@ -6902,4 +6908,16 @@ class _Exhaustive implements AppLocalizations {
   String get walletEntryDebtPaid => '';
   @override
   String get walletEntryOther => '';
+  @override
+  String get walletTabTitle => '';
+  @override
+  String get walletTabSubtitle => '';
+  @override
+  String get walletGiftHint => '';
+  @override
+  String get usedFirstYourMethod => '';
+  @override
+  String get paymentsTabTitle => '';
+  @override
+  String get paymentsTabSubtitle => '';
 }

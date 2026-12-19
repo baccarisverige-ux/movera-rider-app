@@ -1,0 +1,215 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:movera_rider/app/config/env.dart';
+import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/features/wallet/application/card_debt_pay_now.dart';
+import 'package:movera_rider/features/wallet/application/wallet_controller.dart';
+import 'package:movera_rider/features/wallet/data/api_wallet_repository.dart';
+import 'package:movera_rider/features/wallet/domain/wallet_history.dart';
+import 'package:movera_rider/features/wallet/presentation/wallet.dart';
+import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/formatters/money.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Map<String, dynamic> _debt(String trip, int minor, String status, String at) =>
+    {
+      'tripId': trip,
+      'amount': {'amountMinor': minor, 'currency': 'SEK'},
+      'status': status,
+      'createdAt': at,
+      'nextRetryAt': null,
+    };
+
+WalletController _wallet({
+  required int shown,
+  Map<String, dynamic>? cardDebt,
+}) => WalletController(
+  balances: ApiWalletRepository(
+    api: ApiClient(
+      env: const AppEnv(
+        flavor: AppFlavor.staging,
+        apiBaseUrl: 'https://x.invalid',
+      ),
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'ownerId': 'rdr_1',
+            'balance': {'amountMinor': shown, 'currency': 'SEK'},
+            'updatedAt': '2026-12-16T10:00:00Z',
+            'cardDebt': ?cardDebt,
+          }),
+          200,
+        ),
+      ),
+    ),
+  ),
+);
+
+class _NoHistory implements WalletHistorySource {
+  @override
+  Future<WalletHistoryPage> load({String? cursor}) async =>
+      const WalletHistoryPage(items: []);
+}
+
+/// Wave 2 (e, pictures e-wallet-1..3): the Wallet tab of Wallet & Payments.
+/// The balance is the server's (debtWallet.shownBalance), never computed.
+final _api = ApiClient(
+  env: const AppEnv(flavor: AppFlavor.staging, apiBaseUrl: 'https://x.invalid'),
+  client: MockClient((_) async => http.Response('{}', 500)),
+);
+
+Future<void> _pump(
+  WidgetTester tester,
+  WalletController wallet, {
+  bool vouchers = true,
+}) async {
+  tester.view.physicalSize = const Size(390, 1200);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(
+    ScreenUtilInit(
+      designSize: const Size(390, 844),
+      builder: (_, _) => MaterialApp(
+        home: Scaffold(
+          body: WalletHome(
+            embedded: true,
+            wallet: wallet,
+            history: _NoHistory(),
+            debtPayer: CardDebtPayer.forApi(_api),
+            vouchersAvailable: () async => vouchers,
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Switch _switch(WidgetTester tester) =>
+    tester.widget<Switch>(find.byKey(const ValueKey('movera-balance-switch')));
+
+void main() {
+  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    L10n.use('en');
+  });
+
+  testWidgets('e-wallet-1: no debt, credit 0, switch off and disabled', (
+    tester,
+  ) async {
+    await _pump(tester, _wallet(shown: 0));
+    expect(find.text('Your wallet'), findsOneWidget);
+    expect(
+      find.text('Credit and vouchers for your Movera rides.'),
+      findsOneWidget,
+    );
+    expect(find.text('MOVERA BALANCE'), findsOneWidget);
+    expect(
+      find.text('Movera credit: ${formatMoney(const Money(0, 'SEK'))}'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Used first, the rest is paid with your payment method'),
+      findsOneWidget,
+    );
+    expect(find.text('Add voucher code'), findsOneWidget);
+    expect(find.text('Gift cards and refunds are added here'), findsOneWidget);
+    expect(
+      find.text(
+        'Your payment preferences are protected and can be changed anytime.',
+      ),
+      findsOneWidget,
+    );
+    final s = _switch(tester);
+    expect(s.value, isFalse);
+    expect(s.onChanged, isNull);
+  });
+
+  testWidgets('credit above 0: the switch can be turned on', (tester) async {
+    await _pump(tester, _wallet(shown: 5000));
+    expect(_switch(tester).onChanged, isNotNull);
+    _switch(tester).onChanged!(true);
+    await tester.pumpAndSettle();
+    expect(_switch(tester).value, isTrue);
+  });
+
+  testWidgets('below 0 (a fee debt): "You owe", the switch disabled', (
+    tester,
+  ) async {
+    await _pump(tester, _wallet(shown: -3500));
+    expect(
+      find.text('You owe ${formatMoney(const Money(3500, 'SEK'))}'),
+      findsOneWidget,
+    );
+    expect(_switch(tester).onChanged, isNull);
+  });
+
+  testWidgets('e-wallet-2: a card debt row (D) inside the balance card', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _wallet(
+        shown: -17900,
+        cardDebt: {
+          'total': {'amountMinor': 17900, 'currency': 'SEK'},
+          'debts': [
+            _debt('trp_a', 17900, 'next_payment', '2026-12-10T08:00:00Z'),
+          ],
+        },
+      ),
+    );
+    expect(find.byKey(const ValueKey('wallet-tab-debt-trp_a')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('wallet-tab-card')),
+        matching: find.byKey(const ValueKey('wallet-tab-debt-trp_a')),
+      ),
+      findsOneWidget,
+    );
+    // The credit line gives its place to the debt row.
+    expect(find.byKey(const ValueKey('movera-credit-line')), findsNothing);
+    expect(find.text('Add voucher code'), findsOneWidget);
+  });
+
+  testWidgets('e-wallet-3: a paid debt shows "Paid. Receipt sent."', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _wallet(
+        shown: 0,
+        cardDebt: {
+          'total': {'amountMinor': 0, 'currency': 'SEK'},
+          'debts': [_debt('trp_a', 17900, 'paid', '2026-12-10T08:00:00Z')],
+        },
+      ),
+    );
+    expect(find.text('Paid. Receipt sent.'), findsOneWidget);
+  });
+
+  testWidgets('vouchers off in the zone: no voucher row', (tester) async {
+    await _pump(tester, _wallet(shown: 0), vouchers: false);
+    expect(find.text('Add voucher code'), findsNothing);
+    expect(find.text('Gift cards and refunds are added here'), findsOneWidget);
+  });
+
+  testWidgets('Swedish texts', (tester) async {
+    L10n.use('sv');
+    await _pump(tester, _wallet(shown: 0));
+    expect(find.text('Din plånbok'), findsOneWidget);
+    expect(
+      find.text('Presentkort och återbetalningar läggs till här'),
+      findsOneWidget,
+    );
+  });
+}

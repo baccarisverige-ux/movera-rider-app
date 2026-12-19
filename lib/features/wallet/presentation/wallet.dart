@@ -28,6 +28,10 @@ import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
+import 'package:movera_rider/features/payments/presentation/payment_screen/movera_balance_section.dart';
+import 'package:movera_rider/features/vouchers/application/voucher_wiring.dart';
+import 'package:movera_rider/features/wallet/application/card_debt_pay_now.dart';
+import 'package:movera_rider/features/wallet/presentation/wallet_tab_header.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/wallet_payments_tab.dart';
 
@@ -256,9 +260,18 @@ class WalletHome extends StatefulWidget {
     this.wallet,
     this.history,
     this.embedded = false,
+    this.debtPayer,
+    this.vouchersAvailable,
   });
 
   final WalletController? wallet;
+
+  /// Wave 2 (e): Pay now on a card debt row; the app's without.
+  final CardDebtPayer? debtPayer;
+
+  /// Wave 2 (e): "Add voucher code" only where vouchers are on (D-V); the
+  /// app's zone check without.
+  final Future<bool> Function()? vouchersAvailable;
 
   /// BQ-V41: where the history is read (AppScope's: the server on live).
   final WalletHistorySource? history;
@@ -299,6 +312,10 @@ class _WalletHomeState extends State<WalletHome> {
   /// the real one for every other use. Null: as [_balance] (no card debt).
   Money? _shown;
   WalletCardDebt? _cardDebt;
+
+  /// Wave 2 (e): the Wallet tab's "used first" switch and voucher row.
+  bool _walletFirst = false;
+  bool _vouchers = false;
   bool _loading = true;
   bool _failed = false;
   bool _topUpBusy = false;
@@ -313,6 +330,7 @@ class _WalletHomeState extends State<WalletHome> {
     _currency = _baseWallet.currency;
     _restore();
     _followCurrentZone();
+    if (widget.embedded) _loadTabExtras();
   }
 
   /// Shows the balance of the zone the rider is in (last location fix).
@@ -567,6 +585,9 @@ class _WalletHomeState extends State<WalletHome> {
 
   @override
   Widget build(BuildContext context) {
+    // Wave 2 (e, pictures e-wallet-1..3): the Wallet tab of Wallet &
+    // Payments. The page opened alone keeps its earlier look.
+    if (widget.embedded) return _walletTab(context);
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(

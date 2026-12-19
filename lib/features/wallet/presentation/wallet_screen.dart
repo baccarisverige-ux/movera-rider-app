@@ -921,3 +921,131 @@ class _OldPaymentsTabState extends State<OldPaymentsTab> {
     );
   }
 }
+
+/// Wave 2 (e, pictures e-wallet-1..3, e-wallet-FLOW): the Wallet tab body.
+/// "Your wallet", the Movera balance card (credit or card debt rows from
+/// builder D, "Used first…", Add voucher code, the gift line), the lock
+/// line and the wallet history. The balance is the server's
+/// (debtWallet.shownBalance), never computed here.
+extension _WalletTab on _WalletHomeState {
+  Future<void> _loadTabExtras() async {
+    bool first = false;
+    bool vouchers = false;
+    try {
+      first = await _wallet.loadUseWalletFirst();
+    } catch (_) {}
+    try {
+      vouchers = await (widget.vouchersAvailable ?? appVouchersEnabled)();
+    } catch (_) {}
+    if (!mounted) return;
+    // ignore: invalid_use_of_protected_member
+    setState(() {
+      _walletFirst = first;
+      _vouchers = vouchers;
+    });
+  }
+
+  Future<void> _setWalletFirst(bool value) async {
+    // ignore: invalid_use_of_protected_member
+    setState(() => _walletFirst = value);
+    // CODE-16: not saved = the switch goes back.
+    if (!await _wallet.saveUseWalletFirst(value) && mounted) {
+      // ignore: invalid_use_of_protected_member
+      setState(() => _walletFirst = !value);
+    }
+  }
+
+  CardDebtPayer? get _payer {
+    if (widget.debtPayer case final payer?) return payer;
+    try {
+      return CardDebtPayer.forApi(AppScope.instance.api);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String? get _savedCardId {
+    try {
+      final cards = AppScope.instance.savedCards.usable();
+      return cards.isEmpty ? null : cards.first.id;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Widget _walletTab(BuildContext context) {
+    final l10n = context.l10n;
+    final Widget body;
+    if (_failed) {
+      body = MoveraEmptyState(
+        icon: Icons.error_outline_rounded,
+        title: l10n.walletLoadFailed,
+        message: l10n.walletLoadFailedBody,
+        actionLabel: l10n.retry,
+        onAction: _restore,
+        compact: true,
+      );
+    } else if (_loading) {
+      body = MoveraEmptyState(
+        icon: Icons.hourglass_empty_rounded,
+        title: l10n.loadingWallet,
+        message: l10n.checkingBalance,
+        compact: true,
+      );
+    } else {
+      final debts = [
+        for (final debt in _cardDebt?.debts ?? const <CardDebt>[])
+          if (debt.status != CardDebtStatus.waived) debt,
+      ];
+      body = WalletTabCard(
+        child: MoveraBalanceSection(
+          walletTab: true,
+          showHeading: false,
+          balance: _shown ?? walletBalanceMoney(_balance, _currency),
+          walletFirst: _walletFirst,
+          onWalletFirstChanged: _setWalletFirst,
+          paidWith: null,
+          onAddVoucher: _vouchers
+              ? () async {
+                  if (await openAppVoucherSheet(context) == true) _restore();
+                }
+              : null,
+          debts: debts,
+          debtPayer: debts.isEmpty ? null : _payer,
+          walletMethod: null,
+          savedCardId: debts.isEmpty ? null : _savedCardId,
+          onDebtPaid: _restore,
+        ),
+      );
+    }
+    return ColoredBox(
+      color: Colors.white,
+      child: SingleChildScrollView(
+        key: const ValueKey('wallet-tab-e'),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            WalletTabHeader(
+              title: l10n.walletTabTitle,
+              subtitle: l10n.walletTabSubtitle,
+            ),
+            const SizedBox(height: 30),
+            WalletTabSectionLabel(l10n.moveraBalance),
+            const SizedBox(height: 14),
+            body,
+            const SizedBox(height: 22),
+            WalletProtectedLine(text: l10n.paymentPrefsProtected),
+            if (_wallet.available) ...[
+              const SizedBox(height: 18),
+              WalletHistorySection(
+                key: ValueKey('wallet-history-$_balance'),
+                source: widget.history ?? AppScope.instance.walletHistory,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

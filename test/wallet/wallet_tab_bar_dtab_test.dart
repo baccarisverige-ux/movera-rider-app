@@ -133,7 +133,7 @@ void main() {
     await tester.tap(_tab(0));
     await tester.pumpAndSettle();
     _expectSelected(tester, 0);
-    expect(find.text('Available balance'), findsOneWidget);
+    expect(find.text('Your wallet'), findsOneWidget);
     await tester.tap(_tab(1));
     await tester.pumpAndSettle();
     _expectSelected(tester, 1);

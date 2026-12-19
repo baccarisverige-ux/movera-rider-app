@@ -223,18 +223,20 @@ void main() {
     // Payment screens D-7 (ride area): + 3 pay row texts (en 2971 -> 2977
     // with their @ notes, fr and sv 2142 -> 2145).
     // (Merged with new #822 (Release 3 line-up): counts and hashes recomputed.)
+    // Wave 2 D1 (card_debt_pay area) + Wave 2 E (wallet_tab area): + 3 and
+    // + 6 texts (en 3039 -> 3057 with their @ notes, fr and sv 2176 -> 2185).
     const before = {
       'en': (
-        '6ff6c1697eed03458b03a811ae5c8ebba361becdd0607fde67f54ed10c952334',
-        3039,
+        '7a7a3163590625047c5ba9b5d33adf0f0064e4d02ca8d71db03516fd13cdd209',
+        3057,
       ),
       'fr': (
-        '30c379ab9e66faa03c6358ae541399b9b85cd04557a61c686120a386ec74ce7c',
-        2176,
+        '3b23f79cbed7133824ebef65dca574eb9a2dade6ceeab9f32c4fbc3eb3a9074f',
+        2185,
       ),
       'sv': (
-        '37a7472c1dd8656418e1992c5b65c40d19bfd68c708a2de303e2784e7d66373d',
-        2176,
+        'a13c826f2f94c6089fbfbc8129ebdea74393b5f7513d59c5c8cd272694d98b20',
+        2185,
       ),
     };
     for (final lang in _langs) {

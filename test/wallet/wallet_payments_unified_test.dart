@@ -17,7 +17,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Wallet & Payments'), findsOneWidget);
-    expect(find.text('Available balance'), findsOneWidget);
+    expect(find.text('Your wallet'), findsOneWidget);
     await tester.tap(find.widgetWithText(OutlinedButton, 'Payments'));
     await tester.pumpAndSettle();
     // Payment screens D-2 (pictures 1a/1l): the Payments tab is the Payment
@@ -25,7 +25,7 @@ void main() {
     expect(find.text('Payment methods'), findsOneWidget);
     await tester.tap(find.widgetWithText(OutlinedButton, 'Wallet'));
     await tester.pumpAndSettle();
-    expect(find.text('Available balance'), findsOneWidget);
+    expect(find.text('Your wallet'), findsOneWidget);
   });
 
   testWidgets('payment controls fit a small screen at 200 percent text', (
