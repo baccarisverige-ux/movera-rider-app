@@ -1,5 +1,14 @@
 part of 'home.dart';
 
+/// L-RIDER-QA-LIVE-HOMEMAP: the web builds Home's map in the frame Home is
+/// shown, not while it waits unseen for LOW ([Home.hideUntilLow]). Opacity
+/// 0 paints nothing, and the web creates the Google map only when its
+/// platform view is painted: a map built before the reveal (Maps
+/// JavaScript already loaded, the fast start) was never created. iPhone
+/// and Android (false) build it while unseen, as before.
+@visibleForTesting
+bool homeBuildsMapAtReveal = kIsWeb;
+
 /// Home sheet mechanics (gesture start, settle, stops, hold, open/close),
 /// moved out of home.dart (Rule 25, 2 stops step S1); state stays on Home.
 extension _HomeSheetMechanics on _HomeState {
@@ -210,6 +219,10 @@ extension _HomeSheetMechanics on _HomeState {
     opacity: _hiddenUntilLow ? 0 : 1,
     child: home,
   );
+
+  /// The web keeps the map out until Home is shown ([homeBuildsMapAtReveal]):
+  /// the locating surface stands in, unseen like the rest of Home.
+  bool get _mapWaitsForReveal => homeBuildsMapAtReveal && _hiddenUntilLow;
 
   /// Shows Home anyway if LOW cannot be reached in [Home.lowRevealTimeout].
   void _armLowReveal() {

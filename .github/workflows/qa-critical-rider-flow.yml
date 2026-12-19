@@ -226,7 +226,7 @@ jobs:
             await tapNamed(page, 'Select Movera', `${name}: Select ride`);
             await waitOwner(page, 'pickup', `${name}: pickup`);
             await page.waitForTimeout(1200);
-            await tapNamed(page, 'Confirm and search', `${name}: Confirm pickup`);
+            await tapNamed(page, /^Confirm and pay( · .+)?$/, `${name}: Confirm pickup`);
             await waitOwner(page, 'finding', `${name}: finding`, 15000);
           }
 

@@ -196,18 +196,22 @@ void main() {
     // 2833 -> 2867 with their @ notes, fr and sv 2073 -> 2090).
     // Payment screens D-6 (picture Bs): + payInCarCashOrCard (payments
     // area; en 2867 -> 2869 with its @ note, fr and sv 2090 -> 2091).
+    // P3 (contract 0.18.228 debtWallet.texts / errorTexts): + 11 cardDebt*
+    // texts (new card_debt area, incl. cardDebtPayNowNoCard); merged on top
+    // of P1b (main 92c31278): en 2867 -> 2889, fr and sv 2090 -> 2101.
+    // (Merged with rider main 0e6a5a8b Release 3: counts and hashes recomputed.)
     const before = {
       'en': (
-        '5085016317b32b897e81deec9954efd282530e520990561d7fdbf04930e6b711',
-        2869,
+        'ae7af7424c4317c99f3441fc301ceed09ec5f0920cfa3d157bc078d0046a534c',
+        2891,
       ),
       'fr': (
-        '809cd1318c5eecc6dbc59b1b4bb8c796e909382cdf9bd4dc38f1e454019dc582',
-        2091,
+        '2c590b237611a7b199e271c4642f3d8f0afbb4da4b9d57a2308c56362dba694e',
+        2102,
       ),
       'sv': (
-        'b25cec7c4e3d70edb5f4a4393dea847fb2e6695c247f6bc618785efd422d1fbb',
-        2091,
+        '8339600b5ac5bf3fff70b3f4d68c19e04b8060fc6b3a8ab6e76268a35e540064',
+        2102,
       ),
     };
     for (final lang in _langs) {
