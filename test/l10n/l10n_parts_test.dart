@@ -220,18 +220,19 @@ void main() {
     // (Merged with new #819 (Release 3): counts and hashes recomputed.)
     // c4 Ride details + method switch (#828): + the ride_details area (9 keys).
     // (Merged into W2 switch layer 2: counts and hashes recomputed.)
+    // (Merged with #815 top 89395d49: counts and hashes recomputed.)
     const before = {
       'en': (
-        'b0348cd35406f4aa13995841f0c341e018624cc4ac368b73daf689cfa4f9f9d3',
-        3051,
+        '7044ec191509d9218d55f00b0e8638722edf00527211e4b5cf094dfea40d5d1e',
+        3057,
       ),
       'fr': (
-        '77cb5623e47bd5640534cba05ae199cebc924816ae4110cc184ee567f145aa9d',
-        2182,
+        '861d4245eacc6a620fd3d2dbc6599855fc7c171906a3a4933fc96a9ec952f768',
+        2185,
       ),
       'sv': (
-        '97992382d220d79f5be9b26f993d82b7eacb25eed4431ee1bd418f68fcee1a9d',
-        2182,
+        'b08ac27dd5627941ab4e531ef26aaa3ee509917e054d86c933c8dc129d8193b8',
+        2185,
       ),
     };
     for (final lang in _langs) {

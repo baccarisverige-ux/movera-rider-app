@@ -585,12 +585,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'completeRateBody': l.completeRateBody,
   'readyForFeedback': l.readyForFeedback,
   'completeDefaultBody': l.completeDefaultBody,
-  'droppedPinLabel': l.droppedPinLabel(
-    '<lat>',
-    '<latSide>',
-    '<lng>',
-    '<lngSide>',
-  ),
+  'droppedPinLabel': l.droppedPinLabel('<lat>', '<latSide>', '<lng>', '<lngSide>'),
   'compassNorth': l.compassNorth,
   'compassSouth': l.compassSouth,
   'compassEast': l.compassEast,
@@ -1556,6 +1551,9 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'payInCarSubline': l.payInCarSubline,
   'rideProfilePersonal': l.rideProfilePersonal,
   'rideProfileBusiness': l.rideProfileBusiness,
+  'payRowTapToChange': l.payRowTapToChange,
+  'payRowMoveraCredit': l.payRowMoveraCredit,
+  'payRowCreditFirst': l.payRowCreditFirst('<amount>', '<method>'),
   'rcYes': l.rcYes,
   'rcNo': l.rcNo,
   'rcNotSure': l.rcNotSure,
@@ -1957,11 +1955,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'scSearchingEdit': l.scSearchingEdit,
   'scSearchingCancel': l.scSearchingCancel,
   'scUpgradeCardTitle': l.scUpgradeCardTitle,
-  'scUpgradeCardLine': l.scUpgradeCardLine(
-    '<category>',
-    '<price>',
-    '<minutes>',
-  ),
+  'scUpgradeCardLine': l.scUpgradeCardLine('<category>', '<price>', '<minutes>'),
   'scUpgradeCardLineNoEta': l.scUpgradeCardLineNoEta('<category>', '<price>'),
   'scUpgradeSwitch': l.scUpgradeSwitch,
   'scUpgradeConfirmTitle': l.scUpgradeConfirmTitle('<category>'),
@@ -2124,10 +2118,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'supportExit': l.supportExit,
   'supportFailed': l.supportFailed,
   'supportPriceCancelled': l.supportPriceCancelled('<price>'),
-  'supportPriceCancelledExtra': l.supportPriceCancelledExtra(
-    '<price>',
-    '<extra>',
-  ),
+  'supportPriceCancelledExtra': l.supportPriceCancelledExtra('<price>', '<extra>'),
   'supportIssueAck': l.supportIssueAck,
   'supportFollowUp': l.supportFollowUp,
   'supportWelcomeRide': l.supportWelcomeRide,
@@ -2466,6 +2457,7 @@ const messagePlaceholders = <String, List<String>>{
   'topBarDropoffArriveIn': [],
   'topBarPickupAt': ['time'],
   'rideRowArrivalAndMinutes': ['arrival'],
+  'payRowCreditFirst': ['amount', 'method'],
   'rcReasonFromPlace': ['place'],
   'rcHeaderCapsWith': ['heading'],
   'rcRecordingClock': ['clock'],
@@ -3718,12 +3710,7 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get completeDefaultBody => '';
   @override
-  String droppedPinLabel(
-    String lat,
-    String latSide,
-    String lng,
-    String lngSide,
-  ) => '';
+  String droppedPinLabel(String lat, String latSide, String lng, String lngSide) => '';
   @override
   String get compassNorth => '';
   @override
@@ -5654,6 +5641,12 @@ class _Exhaustive implements AppLocalizations {
   String get rideProfilePersonal => '';
   @override
   String get rideProfileBusiness => '';
+  @override
+  String get payRowTapToChange => '';
+  @override
+  String get payRowMoveraCredit => '';
+  @override
+  String payRowCreditFirst(String amount, String method) => '';
   @override
   String get rcYes => '';
   @override

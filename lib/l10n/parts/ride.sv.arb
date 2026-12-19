@@ -271,5 +271,8 @@
   "rideSortFastest": "Snabbast",
   "payInCarSubline": "Med kontant, kort eller digital plånbok",
   "rideProfilePersonal": "Privat",
-  "rideProfileBusiness": "Företag"
+  "rideProfileBusiness": "Företag",
+  "payRowTapToChange": "Tryck för att ändra",
+  "payRowMoveraCredit": "Movera-kredit",
+  "payRowCreditFirst": "{amount} används först, resten {method}"
 }
