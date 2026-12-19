@@ -907,6 +907,8 @@ extension _SelectRideTiles on _SelectRideState {
           _outstandingFeeLine(ride, fee),
         if (_selection.quoteDebtFor(ride.id) case final debt?)
           _quoteDebtLine(ride, debt),
+        if (_selection.quoteCardDebtFor(ride.id) case final card?)
+          CardDebtQuoteLine(rideId: ride.id, debt: card),
         // Exact-v2 mockup: the other rows show their description at every
         // stop; the chosen ride's comes in towards FULL (none at LOW or
         // MIDDLE), unless its badge stands before it.
