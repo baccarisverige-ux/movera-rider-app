@@ -42,7 +42,6 @@ const _maxSwitches = 3;
         'invalid_transition',
         requestId,
         reason: 'trip_ended',
-        message: 'This ride has ended.',
         projection: ride,
       ),
     );
