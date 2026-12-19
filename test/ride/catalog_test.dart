@@ -9,7 +9,11 @@ void main() {
     // wallet only with a balance). PayPal, Swish and Klarna were removed.
     // Fable plan step 16: a card shows only as a saved card; no saved card
     // is loaded here, so no Card row.
-    expect(RideSelectionController().payments().map((p) => p.brand), ['cash']);
+    expect(RideSelectionController().payments().map((p) => p.brand), [
+      // W3: tests run as Android: Google Pay is offered.
+      'google_pay',
+      'cash',
+    ]);
   });
 
   test('book now and book later share the same categories', () {

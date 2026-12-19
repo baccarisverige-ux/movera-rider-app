@@ -153,6 +153,7 @@ class RideSelectionController {
     if (brand == 'cash') return 'cash';
     if (brand == 'cards' || brand.startsWith('card')) return 'card';
     if (brand == 'apple') return 'apple_pay';
+    if (brand == 'google_pay') return 'google_pay';
     return null;
   }
 
@@ -553,6 +554,11 @@ class RideSelectionController {
                 (!mobile || platform == TargetPlatform.iOS);
           }
           if (item.brand == 'google') return false;
+          // W3 (cardPayments.googlePay): Google Pay on Android only, where
+          // the zone lists it (above); never on the web or an iPhone.
+          if (item.brand == 'google_pay') {
+            return !kIsWeb && platform == TargetPlatform.android;
+          }
           if (item.brand == 'wallet') {
             // Q8: the balance of the trip's own currency; no conversion.
             return _flags.enableWallet &&

@@ -235,9 +235,11 @@ void main() {
             expect(ride.selectedPaymentItem()?.brand, brand, reason: brand);
           }
           if (platform == TargetPlatform.android) {
+            // W3: Google Pay is a ride method on Android; listed only
+            // when the ride can select it (never checked-but-dropped).
             expect(
               rows.contains('google_pay'),
-              isFalse,
+              selectable.contains('google_pay'),
               reason: 'never checked-but-dropped',
             );
           }

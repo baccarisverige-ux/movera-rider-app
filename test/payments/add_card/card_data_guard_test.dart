@@ -54,6 +54,8 @@ void main() {
       'lib/features/payments/presentation/add_card/card_input_slot.dart',
       // P3 (#810): the 3-D Secure helper of D-4 / Pay now.
       'lib/features/payments/data/card_action_confirmer.dart',
+      // W1/W2: the Apple Pay / Google Pay sheet (pm_ id only, no card data).
+      'lib/features/payments/data/platform_pay_sheet.dart',
     };
     final importers = [
       for (final file in lib)

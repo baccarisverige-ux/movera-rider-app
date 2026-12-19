@@ -127,6 +127,17 @@ class _CardDebtRowsState extends State<CardDebtRows> {
                             l10n.cardDebtWalletRow(cardDebtDate(debt)),
                             style: _style(13, weight: FontWeight.w600),
                           ),
+                          // Wave 2 picture d-1: "Unpaid: X", red while it can be paid.
+                          Text(
+                            context.l10n.cardDebtUnpaidAmount(
+                              formatMoney(debt.amount),
+                            ),
+                            style: _style(13, weight: FontWeight.w600).copyWith(
+                              color: debt.payable
+                                  ? const Color(0xFFFF8A80)
+                                  : null,
+                            ),
+                          ),
                           if (!debt.payable)
                             Text(
                               l10n.cardDebtDisputed,
@@ -150,11 +161,6 @@ class _CardDebtRowsState extends State<CardDebtRows> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      formatMoney(debt.amount),
-                      style: _style(13, weight: FontWeight.w600),
-                    ),
                     if (debt.payable && hasCard) ...[
                       const SizedBox(width: 8),
                       TextButton(
@@ -163,16 +169,16 @@ class _CardDebtRowsState extends State<CardDebtRows> {
                             ? () => _payNow(debt)
                             : null,
                         style: TextButton.styleFrom(
+                          // d-1: the 32 px pill (light on the dark tab).
                           backgroundColor: Colors.white,
                           foregroundColor: const Color(0xFF111827),
                           disabledBackgroundColor: Colors.white.withValues(
                             alpha: 0.5,
                           ),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
                           minimumSize: const Size(0, 32),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                          fixedSize: const Size.fromHeight(32),
+                          shape: const StadiumBorder(),
                         ),
                         child: _running == debt.tripId
                             ? const SizedBox(

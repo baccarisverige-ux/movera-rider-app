@@ -3264,6 +3264,10 @@
   "@priceUpdatedClose": {"description": "v0.18.174 (owner v8): screen-reader label of the ✕ that closes the price popup (does what Not now did)."},
   "payInCarCashOrCard": "Cash or card to the driver",
   "@payInCarCashOrCard": {"description": "Payment screens D-6 / D-2 (owner pictures Bs, 1a, 3a, 2026-12-15): the line under \"Pay in car\" on the Set location pay row, the Payment sheet and the Payments tab."},
+  "walletSheetLabel": "Movera ride (estimate)",
+  "@walletSheetLabel": {
+    "description": "W2: the line label on the Apple Pay / Google Pay sheet (contract.json#walletSheet.label.en)."
+  },
   "ridePriceNowWas": "Now {price}, was {oldPrice}",
   "@ridePriceNowWas": {"description": "PROMOTIONS wire (contract 0.18.213 Quote.appliedDiscount): what a screen reader says for the price on a Choose your ride row with a promotion discount: the price the rider pays, then the crossed-out full price. Both come formatted with their currency.", "placeholders": {"price": {"type": "String"}, "oldPrice": {"type": "String"}}},
   "promotionOfferEnded": "This offer just ended. Here is the new price.",
