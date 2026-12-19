@@ -83,7 +83,7 @@ void main() {
         _sheet(
           onChangePayment: () {},
           onFasterPickup: () {},
-          onEditPickup: () {},
+          onEditDestination: () {},
           onAddStop: () {},
         ),
       ),
@@ -245,8 +245,8 @@ void main() {
     );
   });
 
-  testWidgets('ONE Edit on the drop-off line; it opens the route screen, '
-      'else the pickup move', (t) async {
+  testWidgets('ONE Edit on the drop-off line opens the route screen; '
+      'route changes off: no Edit, Move pickup row stays', (t) async {
     _phone(t, 390);
     final taps = <String>[];
     await t.pumpWidget(
@@ -268,11 +268,29 @@ void main() {
       ),
     );
     await t.tap(edit);
-    await t.pumpWidget(_app(_sheet(onEditPickup: () => taps.add('pickup'))));
+    await t.pumpWidget(
+      _app(
+        _sheet(
+          onEditPickup: () => taps.add('pickup'),
+          onMovePickup: () => taps.add('move'),
+        ),
+      ),
+    );
     await t.pump();
-    expect(find.text('Edit'), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('ride-details-edit-pickup')));
-    expect(taps, ['route', 'pickup']);
+    expect(find.text('Edit'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('ride-details-edit-destination')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('ride-details-edit-pickup')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('ride-details-move-pickup')),
+      findsOneWidget,
+    );
+    expect(taps, ['route']);
   });
 
   testWidgets('allowCancel false hides the grey button', (t) async {
