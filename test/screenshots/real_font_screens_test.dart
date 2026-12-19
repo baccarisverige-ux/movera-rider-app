@@ -56,8 +56,7 @@ void main() {
         quotes: R5Quotes(fallbackEta: 6, tripSeconds: 20 * 60),
       );
       if (name == 'business') {
-        await tester.tap(find.byKey(const ValueKey('ride-profile-business')));
-        await v38Frames(tester, 6);
+        await _switchToBusiness(tester);
       }
       await v38JumpTo(tester, stop == 'business' ? 'middle' : stop);
       await precacheShownImages(tester);
@@ -178,8 +177,7 @@ void noTimeAndProfile() {
       find.byKey(v38Shot),
       matchesGoldenFile('real_font/no_time_rows_personal.png'),
     );
-    await tester.tap(find.byKey(const ValueKey('ride-profile-business')));
-    await v38Frames(tester, 6);
+    await _switchToBusiness(tester);
     await expectLater(
       find.byKey(v38Shot),
       matchesGoldenFile('real_font/business_selected.png'),
@@ -250,4 +248,21 @@ void fullAddressTopBar() {
     await v38Close(tester);
     debugDisableShadows = true;
   });
+}
+
+/// Payment screens D-7 (deliberate update; was a tap on the row's Business
+/// switch): the rider switches to Business the way the app does now — the
+/// pay row's chip opens the Payment screen, "Paying as … Switch", close —
+/// and the chip on Choose a ride reads the new profile.
+Future<void> _switchToBusiness(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('ride-profile-chip-personal')));
+  await v38Frames(tester, 10);
+  await tester.tap(find.byKey(const ValueKey('paying-as-switch')));
+  await v38Frames(tester, 6);
+  await tester.tap(find.byKey(const ValueKey('payment-screen-close')));
+  await v38Frames(tester, 10);
+  expect(
+    find.byKey(const ValueKey('ride-profile-chip-business')),
+    findsOneWidget,
+  );
 }

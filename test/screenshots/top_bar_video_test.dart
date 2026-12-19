@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/features/payments/presentation/payment_screen/payment_screen_page.dart';
 import 'package:movera_rider/shared/widgets/slot_motion.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -75,7 +76,13 @@ void main() {
     await v38Close(tester);
   });
 
-  testWidgets('pay row: Personal -> Business switch, recorded', (tester) async {
+  // Payment screens D-7 (owner pictures 6a / 6b, deliberate update; was
+  // "pay row: Personal -> Business switch, recorded"): the row has no switch
+  // any more; its chip only shows the profile and, like the row, opens the
+  // full Payment screen. The recording keeps its frames around the tap.
+  testWidgets('pay row: a tap on the chip opens the Payment screen, recorded', (
+    tester,
+  ) async {
     await pumpV38(
       tester,
       quotes: R5Quotes(fallbackEta: 6, tripSeconds: 20 * 60),
@@ -100,17 +107,19 @@ void main() {
       await shoot();
       await tester.pump(const Duration(microseconds: 16667));
     }
-    await tester.tap(find.byKey(const ValueKey('ride-profile-business')));
+    expect(find.byKey(const ValueKey('ride-profile-switch')), findsNothing);
+    final chip = find.byKey(const ValueKey('ride-profile-chip-personal'));
+    expect(chip, findsOneWidget);
+    expect(
+      find.descendant(of: chip, matching: find.text('Personal')),
+      findsOneWidget,
+    );
+    await tester.tap(chip);
     for (var i = 0; i < 40; i++) {
       await shoot();
       await tester.pump(const Duration(microseconds: 16667));
     }
-    await tester.tap(find.byKey(const ValueKey('ride-profile-personal')));
-    for (var i = 0; i < 40; i++) {
-      await shoot();
-      await tester.pump(const Duration(microseconds: 16667));
-    }
-    expect(find.text('Personal'), findsOneWidget);
+    expect(find.byType(PaymentScreenPage), findsOneWidget);
     await v38Close(tester);
   });
 
