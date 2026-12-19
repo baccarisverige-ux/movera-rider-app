@@ -934,13 +934,31 @@ extension _WalletTab on _WalletHomeState {
     String? card;
     try {
       card = await (widget.defaultCardId ?? _appDefaultCardId)();
-    } catch (_) {}
+    } catch (error) {
+      // Not readable: Pay now without a default card.
+      AppLog.warning(
+        'wallet_tab.default_card_read_failed',
+        extra: {'error': '$error'},
+      );
+    }
     try {
       first = await _wallet.loadUseWalletFirst();
-    } catch (_) {}
+    } catch (error) {
+      // Not readable: the switch shows OFF.
+      AppLog.warning(
+        'wallet_tab.use_wallet_first_read_failed',
+        extra: {'error': '$error'},
+      );
+    }
     try {
       vouchers = await (widget.vouchersAvailable ?? appVouchersEnabled)();
-    } catch (_) {}
+    } catch (error) {
+      // Not readable: no voucher row.
+      AppLog.warning(
+        'wallet_tab.vouchers_read_failed',
+        extra: {'error': '$error'},
+      );
+    }
     if (!mounted) return;
     // ignore: invalid_use_of_protected_member
     setState(() {
