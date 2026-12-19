@@ -191,34 +191,42 @@ void main() {
     // errorTexts.card_hold_changed): + cardHoldShown, cardHoldChanged
     // (payments area; en 2829 -> 2833 with their @ notes, fr and sv
     // 2071 -> 2073).
-    // P3 (contract 0.18.228 debtWallet.texts / errorTexts): + 10 cardDebt*
-    // texts (new card_debt area; en 2833 -> 2853 with their @ notes, fr and
-    // sv 2073 -> 2083); + cardDebtPayNowNoCard (texts.payNowNoCard; en 2853
-    // -> 2855, fr and sv 2083 -> 2084).
+    // P1b (contract 0.18.226 seller details / invoices): + the trip_details
+    // area (17 keys: Details badge, rating box, receipt, invoice words; en
+    // 2833 -> 2867 with their @ notes, fr and sv 2073 -> 2090).
+    // Payment screens D-6 (picture Bs): + payInCarCashOrCard (payments
+    // area; en 2867 -> 2869 with its @ note, fr and sv 2090 -> 2091).
     // Payment screens D-5 (business_receipts area, pictures 9a–9g): + 20
     // Receipts / work e-mail texts; D-6 (picture Bs): + payInCarCashOrCard;
-    // D-2 (payment_screen area): + 8 Payment screen texts (en 2833 -> 2891
-    // with their @ notes, fr and sv 2073 -> 2102).
+    // D-2 (payment_screen area): + 8 Payment screen texts (on top of main's
+    // trip_details: en 2869 -> 2925 with their @ notes, fr and sv 2091 ->
+    // 2119).
+    // P3 (contract 0.18.228 debtWallet.texts / errorTexts): + 11 cardDebt*
+    // texts (new card_debt area, incl. cardDebtPayNowNoCard); merged on top
+    // of P1b (main 92c31278): en 2867 -> 2889, fr and sv 2090 -> 2101.
+    // (Merged with new #812 = rider main 0e6a5a8b Release 3: counts and hashes recomputed.)
     // D-3 (payment_screen area): + 29 Add card / Add Payment Method texts
-    // (en 2891 -> 2949 with their @ notes, fr and sv 2102 -> 2131).
-    // D-V (payment_screen area): + 8 voucher sheet texts (en 2949 -> 2965,
-    // fr and sv 2131 -> 2139).
-    // Merged with P3 #810 (D-4 base): en 2965 + 22 = 2987, fr and sv
-    // 2139 + 11 = 2150.
+    // (on top of the above: en 2925 -> 2983 with their @ notes, fr and sv
+    // 2119 -> 2148).
+    // (Merged with new #814 (Release 3): counts and hashes recomputed.)
+    // D-V (payment_screen area): + 8 voucher sheet texts (on top of the
+    // above: en 2983 -> 2999, fr and sv 2148 -> 2156).
+    // (Merged with new #816 (Release 3): counts and hashes recomputed.)
     // D-4a (payment_screen area): + 4 Confirming / declined sheet texts
     // (en 2987 -> 2995, fr and sv 2150 -> 2154).
+    // (Merged with new #817 (Release 3): counts and hashes recomputed.)
     const before = {
       'en': (
-        '6a85a2bf799be811ec5609d7db10fa381a01288478c7b03ee742deef5dadff94',
-        2995,
+        '629dfaf9e963d21b4f4361454624ca412f8bf020c709aa18de190bad011f6d1f',
+        3029,
       ),
       'fr': (
-        'b9afbbb3b532cf825777204973b645596974dddec68fa33b2d364eb20c242aa4',
-        2154,
+        '60527b4a5a01aed6a4cd018e7b047896d42a7cc37011ce3795cedd21bb0e1128',
+        2171,
       ),
       'sv': (
-        'f8ac5919d76869ca6f31565cc0a5ce2924d7779ce9c5d31bd1e61949dc6630ee',
-        2154,
+        'fc18367bfd0af4ee2cffeeea8baceec3d8aaa8bde3e36a199f23f12d502c3009',
+        2171,
       ),
     };
     for (final lang in _langs) {

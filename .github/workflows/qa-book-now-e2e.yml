@@ -155,7 +155,7 @@ jobs:
           // The current Book now path (rider home and booking screens, 2026-10):
           // Home 'Where to?' -> type -> pick the suggestion (no Next button) ->
           // Select ride (categories) -> 'Select Movera' -> pickup ->
-          // 'Confirm and search' -> Finding.
+          // 'Confirm and pay' (optional ' · price') -> Finding.
           async function bookNowPath(browser, { gps, name }) {
             const context = await browser.newContext({
               viewport: { width: 390, height: 844 },
@@ -212,9 +212,9 @@ jobs:
             await page.screenshot({ path: `qa-book-now-${name}-pickup.png`, fullPage: true });
             const onPickup = true;
 
-            const confirm = page.getByRole('button', { name: 'Confirm and search', exact: true }).first();
+            const confirm = page.getByRole('button', { name: /^Confirm and pay( · .+)?$/ }).first();
             await confirm.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {
-              throw new Error(`${name}: 'Confirm and search' missing on pickup`);
+              throw new Error(`${name}: 'Confirm and pay' missing on pickup`);
             });
             let gateHeld = null;
             if (!gps) {
@@ -234,7 +234,7 @@ jobs:
               await page.screenshot({ path: `qa-book-now-${name}-pickup-dragged.png`, fullPage: true });
             }
 
-            await tapNamed(page, 'Confirm and search', `${name}: Confirm pickup`);
+            await tapNamed(page, /^Confirm and pay( · .+)?$/, `${name}: Confirm pickup`);
             await waitForMapOwner(page, 'finding', name);
             await page.waitForTimeout(1500);
             await page.screenshot({ path: `qa-book-now-${name}-finding.png`, fullPage: true });
