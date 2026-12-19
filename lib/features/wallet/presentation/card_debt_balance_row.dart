@@ -8,6 +8,7 @@ import 'package:movera_rider/features/wallet/application/card_debt_wallet_pm.dar
     deferred as wallet_pm;
 import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 
 /// Wave 2 (d) Pay now, pictures d-1 / d-5 / d-6: one card debt as a row
@@ -126,7 +127,7 @@ class _CardDebtBalanceRowState extends State<CardDebtBalanceRow> {
       CardDebtWallet() => 'Apple Pay',
       _ => widget.savedCardName ?? l10n.paymentMethod,
     };
-    return showModalBottomSheet<void>(
+    return MoveraSheet.show<void>(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (sheet) =>
