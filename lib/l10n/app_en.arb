@@ -618,6 +618,101 @@
   "@accountStatusSignOut": {
     "description": "v0.18.43 §64: contract.json#riderModeration.riderText.signOut"
   },
+  "receiptsTitle": "Receipts",
+  "@receiptsTitle": {
+    "description": "Payment screens D-5 (owner pictures 9a–9g): the title of the Receipts section at the bottom of the Payments tab and the Payment sheet (Business)."
+  },
+  "workEmailTitle": "Work e-mail",
+  "@workEmailTitle": {
+    "description": "D-5 9d: the row title of the work e-mail for Business receipts."
+  },
+  "workEmailAddHint": "Add work e-mail to get receipts",
+  "@workEmailAddHint": {
+    "description": "D-5 9d: the orange line under Work e-mail while none is verified."
+  },
+  "workEmailFieldLabel": "Work e-mail",
+  "@workEmailFieldLabel": {
+    "description": "D-5 9e: screen-reader label of the address field."
+  },
+  "workEmailVerify": "Verify",
+  "@workEmailVerify": {
+    "description": "D-5 9e: the button at the end of the address field."
+  },
+  "workEmailWeSend": "We send a code to this e-mail.",
+  "@workEmailWeSend": {
+    "description": "D-5 9e: the line under the address field."
+  },
+  "workEmailCodeLabel": "Code from the e-mail",
+  "@workEmailCodeLabel": {
+    "description": "D-5 9f: screen-reader label of the 6-digit code field."
+  },
+  "workEmailResendIn": "Resend {time}",
+  "@workEmailResendIn": {
+    "description": "D-5 9f: Resend with the server's wait, e.g. \"Resend 0:42\". {time} is m:ss.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "workEmailResend": "Resend",
+  "@workEmailResend": {
+    "description": "D-5 9f: Resend once the server allows a new code."
+  },
+  "workEmailCodeSentTo": "Code sent to {email}",
+  "@workEmailCodeSentTo": {
+    "description": "D-5 9f: under the code field; {email} is the address typed by the rider.",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "workEmailChange": "Change",
+  "@workEmailChange": {
+    "description": "D-5 9f: after \"Code sent to …\": back to the address field."
+  },
+  "workEmailVerified": "Verified",
+  "@workEmailVerified": {
+    "description": "D-5 9g: under the verified address."
+  },
+  "workEmailInvalid": "Enter a valid e-mail.",
+  "@workEmailInvalid": {
+    "description": "D-5: the address is not an e-mail (server reason invalid_email or checked on the phone)."
+  },
+  "workEmailWrongCode": "That code is not right.",
+  "@workEmailWrongCode": {
+    "description": "D-5: server reason invalid_otp_code. Says nothing about tries left (the server does not send it)."
+  },
+  "workEmailExpired": "The code expired. Ask for a new one.",
+  "@workEmailExpired": {
+    "description": "D-5: otp_expired or invalid_email_challenge."
+  },
+  "workEmailTooManyWrong": "Too many wrong codes. Try again later.",
+  "@workEmailTooManyWrong": {
+    "description": "D-5: otp_too_many_attempts."
+  },
+  "workEmailTooManyCodes": "Too many codes asked. Try again later.",
+  "@workEmailTooManyCodes": {
+    "description": "D-5: change_too_many (per hour, per rider or address)."
+  },
+  "workEmailWaitIn": "You can ask for a new code in {time}.",
+  "@workEmailWaitIn": {
+    "description": "D-5: otp_resend_too_soon; {time} from the server's Retry-After.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "workEmailNotSent": "We could not send the e-mail right now. Try again in a moment.",
+  "@workEmailNotSent": {
+    "description": "D-5: delivery pending_provider: the e-mail service did not take the e-mail."
+  },
+  "workEmailFailed": "Something went wrong. Try again.",
+  "@workEmailFailed": {
+    "description": "D-5: any other refusal."
+  },
   "callFailed": "Call failed",
   "@callFailed": {
     "description": "v0.18.38 §62 in-app call screen (fix job 8)."
