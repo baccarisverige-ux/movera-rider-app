@@ -32,6 +32,8 @@ import 'package:movera_rider/features/payments/presentation/payment_screen/mover
 import 'package:movera_rider/features/vouchers/application/voucher_wiring.dart';
 import 'package:movera_rider/features/wallet/application/card_debt_pay_now.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet_tab_header.dart';
+import 'package:movera_rider/features/wallet/presentation/card_debt_balance_row.dart';
+import 'package:movera_rider/features/payments/domain/payment_default.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/wallet_payments_tab.dart';
 
@@ -262,6 +264,7 @@ class WalletHome extends StatefulWidget {
     this.embedded = false,
     this.debtPayer,
     this.vouchersAvailable,
+    this.defaultCardId,
   });
 
   final WalletController? wallet;
@@ -272,6 +275,10 @@ class WalletHome extends StatefulWidget {
   /// Wave 2 (e): "Add voucher code" only where vouchers are on (D-V); the
   /// app's zone check without.
   final Future<bool> Function()? vouchersAvailable;
+
+  /// Wave 2 (e): the rider's default card (Pay now without a phone
+  /// wallet); the app's personal payment default without.
+  final Future<String?> Function()? defaultCardId;
 
   /// BQ-V41: where the history is read (AppScope's: the server on live).
   final WalletHistorySource? history;
@@ -316,6 +323,7 @@ class _WalletHomeState extends State<WalletHome> {
   /// Wave 2 (e): the Wallet tab's "used first" switch and voucher row.
   bool _walletFirst = false;
   bool _vouchers = false;
+  String? _defaultCardId;
   bool _loading = true;
   bool _failed = false;
   bool _topUpBusy = false;
