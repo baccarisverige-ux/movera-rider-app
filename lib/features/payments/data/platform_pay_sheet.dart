@@ -96,9 +96,8 @@ ApplePayParams applePayParamsFor({
 );
 
 /// Opens the native sheet and returns the pm id. Tests pass a fake.
-typedef PlatformPayCreate = Future<String> Function(
-  PlatformPayPaymentMethodParams params,
-);
+typedef PlatformPayCreate =
+    Future<String> Function(PlatformPayPaymentMethodParams params);
 
 Future<String> _stripeCreate(PlatformPayPaymentMethodParams params) async {
   final r = await Stripe.instance.createPlatformPayPaymentMethod(
