@@ -50,6 +50,10 @@ class PaymentMethodsBody extends StatelessWidget {
     this.receipts,
     this.top,
     this.padding = const EdgeInsets.fromLTRB(20, 4, 20, 30),
+    this.picked,
+    this.onPick,
+    this.lockedBrands = const {},
+    this.lockedReason,
   });
 
   final PaymentScreenController controller;
@@ -60,6 +64,19 @@ class PaymentMethodsBody extends StatelessWidget {
   final Widget? receipts;
   final Widget? top;
   final EdgeInsets padding;
+
+  /// W2 switch confirm mode (booked ride): the brand the radio is on; null
+  /// = the controller's selection (the Payment sheet as before).
+  final String? picked;
+
+  /// Confirm mode: a tap moves the radio only (no default saved); null = a
+  /// tap selects and saves the default (as before).
+  final ValueChanged<PaymentRow>? onPick;
+
+  /// Confirm mode: brands shown at 50 % with [lockedReason], no tap (Pay in
+  /// car on a card / wallet ride, contract `paymentSwitchLocked`).
+  final Set<String> lockedBrands;
+  final String? lockedReason;
 
   @override
   Widget build(BuildContext context) {
@@ -155,7 +172,12 @@ class PaymentMethodsBody extends StatelessWidget {
 
   Widget _row(BuildContext context, PaymentRow row) {
     final l10n = context.l10n;
-    final selected = controller.isSelected(row);
+    final picked = this.picked;
+    final selected = picked != null
+        ? row.value.brand == picked
+        : controller.isSelected(row);
+    final locked = lockedBrands.contains(row.value.brand);
+    final pick = onPick;
     final (Widget leading, String title, String? subtitle) = switch (row.kind) {
       PaymentRowKind.applePay => (
         const BrandMarkTile('apple_pay'),
@@ -187,67 +209,89 @@ class PaymentMethodsBody extends StatelessWidget {
       ),
     };
     final muted = row.comingSoon;
+    final tappable = row.selectable && !locked;
     return Semantics(
-      button: row.selectable,
+      button: tappable,
       selected: selected,
       child: InkWell(
         key: ValueKey('payment-row-${row.value.brand}'),
-        onTap: row.selectable ? () => controller.select(row) : null,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              child: Row(
-                children: [
-                  Opacity(opacity: muted ? 0.45 : 1, child: leading),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: paymentText(16.5, color: muted ? _grey : _ink),
-                        ),
-                        if (row.comingSoon)
+        onTap: !tappable
+            ? null
+            : pick != null
+            ? () => pick(row)
+            : () => controller.select(row),
+        child: Opacity(
+          opacity: locked ? 0.5 : 1,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Row(
+                  children: [
+                    Opacity(opacity: muted ? 0.45 : 1, child: leading),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            l10n.paymentComingSoon,
-                            style: paymentText(14, color: _grey),
-                          )
-                        else if (row.expired)
-                          Text(
-                            l10n.cardExpiredUpdate,
-                            key: ValueKey('payment-expired-${row.value.brand}'),
-                            style: paymentText(14, color: _red),
-                          )
-                        else if (subtitle != null)
-                          Text(
-                            subtitle,
-                            maxLines: 2,
-                            style: paymentText(14, color: _grey),
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: paymentText(
+                              16.5,
+                              color: muted ? _grey : _ink,
+                            ),
                           ),
-                      ],
+                          if (locked && lockedReason != null)
+                            Text(
+                              lockedReason!,
+                              key: ValueKey(
+                                'payment-locked-${row.value.brand}',
+                              ),
+                              maxLines: 3,
+                              style: paymentText(14, color: _grey),
+                            )
+                          else if (row.comingSoon)
+                            Text(
+                              l10n.paymentComingSoon,
+                              style: paymentText(14, color: _grey),
+                            )
+                          else if (row.expired)
+                            Text(
+                              l10n.cardExpiredUpdate,
+                              key: ValueKey(
+                                'payment-expired-${row.value.brand}',
+                              ),
+                              style: paymentText(14, color: _red),
+                            )
+                          else if (subtitle != null)
+                            Text(
+                              subtitle,
+                              maxLines: 2,
+                              style: paymentText(14, color: _grey),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                  if (selected)
-                    const Icon(
-                      Icons.check_circle_outline_rounded,
-                      key: ValueKey('payment-row-selected'),
-                      size: 24,
-                      color: _ink,
-                    ),
-                ],
+                    if (selected)
+                      const Icon(
+                        Icons.check_circle_outline_rounded,
+                        key: ValueKey('payment-row-selected'),
+                        size: 24,
+                        color: _ink,
+                      ),
+                  ],
+                ),
               ),
-            ),
-            // Every row has its line under it (pictures 1a / 3a).
-            const Padding(
-              padding: EdgeInsets.only(left: 46),
-              child: Divider(height: 1, thickness: 1, color: _line),
-            ),
-          ],
+              // Every row has its line under it (pictures 1a / 3a).
+              const Padding(
+                padding: EdgeInsets.only(left: 46),
+                child: Divider(height: 1, thickness: 1, color: _line),
+              ),
+            ],
+          ),
         ),
       ),
     );

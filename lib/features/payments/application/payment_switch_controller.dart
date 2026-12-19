@@ -1,5 +1,9 @@
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
+import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
+import 'package:movera_rider/features/payments/data/platform_pay_sheet.dart';
+import 'package:movera_rider/features/payments/domain/payment_default.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -34,6 +38,10 @@ enum PaymentSwitchFailure {
   /// No answer.
   network,
 
+  /// Layer 2: the rider closed the bank check or the wallet sheet. Nothing
+  /// changed; the host shows no message.
+  cancelled,
+
   /// An answer with a reason this screen does not know (e.g. a 500).
   unknown,
 }
@@ -55,7 +63,9 @@ class PaymentSwitchException implements Exception {
     PaymentSwitchFailure.bankCheck => l10n.paymentSwitchBankCheck,
     PaymentSwitchFailure.limit => l10n.paymentSwitchLimit,
     PaymentSwitchFailure.ended => l10n.notificationRideEnded,
-    PaymentSwitchFailure.stale || PaymentSwitchFailure.unknown => l10n.tryAgain,
+    PaymentSwitchFailure.stale ||
+    PaymentSwitchFailure.cancelled ||
+    PaymentSwitchFailure.unknown => l10n.tryAgain,
     PaymentSwitchFailure.network => l10n.apiUnreachable,
   };
 
@@ -68,13 +78,26 @@ class PaymentSwitchException implements Exception {
 /// paymentMethodId?}` alone (contract `cardPayments.switchMethod`, server
 /// `src/payments/switchMethod.ts`). Same pattern as
 /// `PickupMoveController`. No dependency on any list screen.
+///
+/// Layer 2 (W2 plan section 7): with a [confirmer], a 402
+/// `payment_action_required` runs the bank check and sends the PATCH once
+/// more with paymentMethodId = the pi_; with a [walletSheet], [switchTo] an
+/// Apple Pay / Google Pay brand first gets a pm_ from the wallet sheet.
 class PaymentSwitchController {
-  PaymentSwitchController({required ApiClient api, RideSession? session})
-    : _api = api,
-      _session = session;
+  PaymentSwitchController({
+    required ApiClient api,
+    RideSession? session,
+    CardActionConfirmer? confirmer,
+    PlatformPaySheet? walletSheet,
+  }) : _api = api,
+       _session = session,
+       _confirmer = confirmer,
+       _walletSheet = walletSheet;
 
   final ApiClient _api;
   final RideSession? _session;
+  final CardActionConfirmer? _confirmer;
+  final PlatformPaySheet? _walletSheet;
   Future<Map<String, dynamic>>? _inFlight;
 
   /// The PATCH body; nothing else (never `routeQuoteId` or `pickup`).
@@ -103,7 +126,87 @@ class PaymentSwitchController {
     return call.whenComplete(() => _inFlight = null);
   }
 
+  /// Switches to an app brand (`cash`, `card:<pm>`, `apple`,
+  /// `google_pay`). A wallet brand opens the wallet sheet with the contract
+  /// `walletSheet.label` and [price] (the ride's current price) first.
+  Future<Map<String, dynamic>> switchTo({
+    required String tripId,
+    required String brand,
+    Money? price,
+  }) async {
+    final value = PaymentDefault.fromBrand(brand);
+    var id = value.paymentMethodId;
+    if (value.method == 'apple_pay' || value.method == 'google_pay') {
+      id = await _walletPaymentMethod(price);
+    }
+    return switchMethod(
+      tripId: tripId,
+      paymentMethod: value.method,
+      paymentMethodId: id,
+    );
+  }
+
+  Future<String> _walletPaymentMethod(Money? price) async {
+    final sheet = _walletSheet;
+    if (sheet == null || price == null) {
+      throw const PaymentSwitchException(PaymentSwitchFailure.notAvailable);
+    }
+    final result = await sheet.paymentMethodFor(
+      amount: price,
+      label: walletSheetLabel(L10n.code),
+      currency: price.currency,
+    );
+    return switch (result) {
+      PlatformPaySucceeded(:final paymentMethodId) => paymentMethodId,
+      PlatformPayCancelled() => throw const PaymentSwitchException(
+        PaymentSwitchFailure.cancelled,
+      ),
+      PlatformPayUnavailable() => throw const PaymentSwitchException(
+        PaymentSwitchFailure.notAvailable,
+      ),
+      PlatformPayFailed() => throw const PaymentSwitchException(
+        PaymentSwitchFailure.unknown,
+      ),
+    };
+  }
+
   Future<Map<String, dynamic>> _send(
+    String tripId,
+    String paymentMethod,
+    String? paymentMethodId,
+  ) async {
+    try {
+      return await _patch(tripId, paymentMethod, paymentMethodId);
+    } on PaymentSwitchException catch (error) {
+      final confirmer = _confirmer;
+      final intent = error.paymentIntentId;
+      if (error.failure != PaymentSwitchFailure.bankCheck ||
+          confirmer == null ||
+          intent == null ||
+          intent.isEmpty) {
+        rethrow;
+      }
+      final CardActionResult result;
+      try {
+        result = await confirmer.confirm(intent);
+      } catch (_) {
+        throw const PaymentSwitchException(PaymentSwitchFailure.unknown);
+      }
+      switch (result) {
+        case CardActionSucceeded():
+          // Once more, with the confirmed intent (no third try).
+          return _patch(tripId, paymentMethod, intent);
+        case CardActionFailed():
+          throw const PaymentSwitchException(PaymentSwitchFailure.declined);
+        case CardActionCancelledByRider():
+          throw const PaymentSwitchException(PaymentSwitchFailure.cancelled);
+        case CardActionCouldNotStart():
+          throw const PaymentSwitchException(PaymentSwitchFailure.unknown);
+      }
+    }
+  }
+
+  Future<Map<String, dynamic>> _patch(
     String tripId,
     String paymentMethod,
     String? paymentMethodId,
@@ -163,3 +266,12 @@ class PaymentSwitchController {
     return PaymentSwitchException(failure, paymentIntentId: intent);
   }
 }
+
+/// Contract `cardPayments.walletSheet.label` (v0.18.229): the line on the
+/// Apple Pay / Google Pay sheet, in the app language, else en. Contract
+/// words, not an app text (owner Q3 = contract words).
+String walletSheetLabel(String languageCode) => switch (languageCode) {
+  'sv' => 'Movera-resa (uppskattat pris)',
+  'fr' => 'Course Movera (estimation)',
+  _ => 'Movera ride (estimate)',
+};
