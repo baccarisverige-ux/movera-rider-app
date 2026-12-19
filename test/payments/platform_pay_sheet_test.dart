@@ -199,4 +199,43 @@ void main() {
       expect(amt, 17900);
     });
   });
+
+  group('W2 walletSheetAnswerOf / openWalletSheet', () {
+    test('maps each result to plain values', () {
+      expect(walletSheetAnswerOf(const PlatformPaySucceeded('pm_1')), (
+        paymentMethodId: 'pm_1',
+        cancelled: false,
+      ));
+      expect(walletSheetAnswerOf(const PlatformPayCancelled()), (
+        paymentMethodId: null,
+        cancelled: true,
+      ));
+      expect(walletSheetAnswerOf(const PlatformPayUnavailable()), (
+        paymentMethodId: null,
+        cancelled: false,
+      ));
+      expect(walletSheetAnswerOf(const PlatformPayFailed()), (
+        paymentMethodId: null,
+        cancelled: false,
+      ));
+    });
+
+    test(
+      'opens the sheet with the label and the price in its currency',
+      () async {
+        final sheet = FakePlatformPaySheet(
+          result: const PlatformPaySucceeded('pm_w2'),
+        );
+        final a = await openWalletSheet(
+          amount: const Money(25900, 'SEK'),
+          label: 'Movera ride (estimate)',
+          sheet: sheet,
+        );
+        expect(a.paymentMethodId, 'pm_w2');
+        expect(sheet.calls.single.amount.amountMinor, 25900);
+        expect(sheet.calls.single.currency, 'SEK');
+        expect(sheet.calls.single.label, 'Movera ride (estimate)');
+      },
+    );
+  });
 }

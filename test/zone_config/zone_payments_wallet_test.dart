@@ -29,7 +29,13 @@ void main() {
       final names = [
         for (final item in RideSelectionRepository().payments()) item.name,
       ];
-      expect(names, ['Movera Wallet', 'Apple Pay', 'Card', 'Cash']);
+      expect(names, [
+        'Movera Wallet',
+        'Apple Pay',
+        'Google Pay',
+        'Card',
+        'Cash',
+      ]);
       for (final item in RideSelectionRepository().payments()) {
         expect(
           '${item.name} ${item.detail}'.toLowerCase(),
@@ -49,8 +55,12 @@ void main() {
         savedCards: cards,
       );
       addTearDown(selection.dispose);
-      // Tests run as Android: Card, Cash (no Google Pay since G8).
-      expect(selection.payments().map((p) => p.brand), [card, 'cash']);
+      // Tests run as Android: Google Pay (W3), Card, Cash.
+      expect(selection.payments().map((p) => p.brand), [
+        'google_pay',
+        card,
+        'cash',
+      ]);
 
       selection.setZonePaymentMethods(const ['cash', 'card']);
       expect(selection.payments().map((p) => p.brand), [card, 'cash']);

@@ -229,3 +229,36 @@ class FakePlatformPaySheet implements PlatformPaySheet {
     return result;
   }
 }
+
+/// W2: what a booking needs from the sheet, in plain values, so a caller
+/// that imports this file `deferred as` never names its types:
+/// [paymentMethodId] set = approved; [cancelled] = the rider closed it;
+/// neither = failed or not available (the declined sheet).
+typedef WalletSheetAnswer = ({String? paymentMethodId, bool cancelled});
+
+/// W2: [result] as a [WalletSheetAnswer].
+WalletSheetAnswer walletSheetAnswerOf(PlatformPayResult result) =>
+    switch (result) {
+      PlatformPaySucceeded(:final paymentMethodId) => (
+        paymentMethodId: paymentMethodId,
+        cancelled: false,
+      ),
+      PlatformPayCancelled() => (paymentMethodId: null, cancelled: true),
+      PlatformPayUnavailable() ||
+      PlatformPayFailed() => (paymentMethodId: null, cancelled: false),
+    };
+
+/// W2: opens the phone's sheet ([StripePlatformPaySheet], or [sheet]) for
+/// [amount] (the ride price, never the hold) labelled [label] (contract
+/// walletSheet.label).
+Future<WalletSheetAnswer> openWalletSheet({
+  required Money amount,
+  required String label,
+  PlatformPaySheet? sheet,
+}) async => walletSheetAnswerOf(
+  await (sheet ?? StripePlatformPaySheet()).paymentMethodFor(
+    amount: amount,
+    label: label,
+    currency: amount.currency,
+  ),
+);

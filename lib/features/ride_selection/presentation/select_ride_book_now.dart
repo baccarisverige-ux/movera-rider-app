@@ -193,45 +193,39 @@ extension _SelectRideBookNow on _SelectRideState {
     final cardRefusal = CardBookingRefusal();
     // A bank check never outlives its booking: each booking starts clean.
     booking.clearCardCheck();
-    // D-4b (R2): Apple Pay / Google Pay: the payment agreement first, then
-    // POST. One step per booking flow; a refused version is read again and
-    // asked once more ([walletAgain]).
+    // W2 (contract.json#walletSheet, owner Q1 2026-12-19): Apple Pay /
+    // Google Pay: Set pickup dims and zooms out, the phone's sheet rises
+    // with "Pay {walletSheet.label} {price}" (the ride price, never the
+    // hold), then POST with its pm_. One sheet per booking flow. No
+    // agreement sheet (walletAgreement.required false; WalletAgreementStep
+    // and its sheet stay unused, Rule 21).
     final wallet = walletWireOf(payment.brand);
-    final walletStep = wallet == null
-        ? null
-        : WalletAgreementStep(
-            repository: booking.walletAgreements,
-            ask: (agreement) => WalletAgreementSheet.show(context, agreement),
-          );
-    var walletAgain = false;
-    var walletRefused = 0;
     for (var priceAsk = 0; ; priceAsk++) {
       try {
-        if (walletStep != null) {
-          final agreed = await walletStep.run(
-            method: wallet!,
-            zoneId: _zoneConfig?.zoneId ?? '',
-            again: walletAgain,
+        if (wallet != null && !booking.holdsWalletPaymentMethod) {
+          hold?.startConfirming();
+          final answer = await booking.walletSheet(
+            amount: Money(quote.payMinor, quote.currency),
+            label: context.l10n.walletSheetLabel,
           );
-          walletAgain = false;
-          switch (agreed) {
-            case WalletAgreementAgreed(:final version):
-              booking.useWalletAgreement(version, wallet);
-            case WalletAgreementDismissed():
-              // R6: nothing sent, no text, the method unchanged.
-              booking.clearCardCheck();
+          final pm = answer.paymentMethodId;
+          if (!mounted || pm == null) {
+            // Closed by the rider (or the screen went): nothing sent, no
+            // text, the method unchanged. Failed / not available: D15.
+            booking.clearCardCheck();
+            if (!mounted || answer.cancelled) {
               await hold?.close();
               return;
-            case WalletAgreementUnread(:final error):
-              // R3: not read = nothing booked; the booking's own texts.
-              Error.throwWithStackTrace(error, StackTrace.current);
-          }
-          if (!mounted) {
-            // F1: the screen went while the sheet was open: nothing sent.
-            booking.clearCardCheck();
+            }
+            final choice =
+                await hold?.showDeclined(payment.name) ?? DeclinedChoice.close;
             await hold?.close();
+            if (mounted && choice == DeclinedChoice.changeMethod) {
+              await _showPaymentPicker();
+            }
             return;
           }
+          booking.useWalletPaymentMethod(wallet, pm);
         }
         if (CardHold.paysByCard(payment.brand)) hold?.startConfirming();
         rideId = await booking.submitFinding(
@@ -305,16 +299,9 @@ extension _SelectRideBookNow on _SelectRideState {
             hold,
           );
         }
-        // D-4b (R5): the agreement refused (missing or outdated): read it
-        // again, ask with the new text and resend once; a second refusal
-        // says the server's text. Nothing was booked or held.
-        if (walletStep != null && isWalletAgreementRefused(error)) {
-          if (walletRefused++ == 0 && mounted) {
-            walletAgain = true;
-            // The price may still be asked once after this resend.
-            priceAsk--;
-            continue;
-          }
+        // D-4b: an agreement refusal (only if the server turns the rule
+        // back on): the server's text. Nothing was booked or held.
+        if (wallet != null && isWalletAgreementRefused(error)) {
           booking.clearCardCheck();
           await hold?.close();
           if (!mounted) return;

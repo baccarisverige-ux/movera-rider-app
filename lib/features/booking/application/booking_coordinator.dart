@@ -86,7 +86,24 @@ class BookingCoordinator {
   void clearCardCheck() {
     _cardCheck = null;
     _walletAgreement = null;
+    _walletPaymentMethod = null;
   }
+
+  /// W2 (contract.json#walletSheet): the pm_ id the Apple Pay / Google Pay
+  /// sheet gave for this booking flow's wallet ([method], the wire name).
+  /// Every POST of the flow names it as paymentMethodId (first POST,
+  /// lost-answer retry, price_changed_ask repeat); the repeat after a bank
+  /// check names the checked pi_ instead. Another method drops it. Cleared
+  /// with [clearCardCheck]. Never logged.
+  ({String method, String id})? _walletPaymentMethod;
+
+  /// W2: the sheet's [paymentMethodId] for [method] (`apple_pay` /
+  /// `google_pay`) in this booking flow.
+  void useWalletPaymentMethod(String method, String paymentMethodId) =>
+      _walletPaymentMethod = (method: method, id: paymentMethodId);
+
+  /// W2: whether this flow already has the sheet's payment method.
+  bool get holdsWalletPaymentMethod => _walletPaymentMethod != null;
 
   /// D-4a: whether a bank check waits for its repeat (never the id).
   bool get holdsCardCheck => _cardCheck != null;
@@ -218,6 +235,8 @@ class BookingCoordinator {
     String? cardCheck,
     // D-4b: the payment agreement version of a wallet booking.
     int? walletAgreement,
+    // W2: the Apple Pay / Google Pay sheet's pm_ id of a wallet booking.
+    String? walletPaymentMethodId,
     required double pickupLat,
     required double pickupLng,
     required double destinationLat,
@@ -270,6 +289,11 @@ class BookingCoordinator {
       // D-4a: the repeat after a bank check names the checked hold.
       if (paymentMethod.startsWith('card:'))
         'paymentMethodId': cardCheck ?? paymentMethod.substring(5),
+      // W2: Apple Pay / Google Pay name the sheet's pm_ (the repeat after a
+      // bank check the checked pi_).
+      if (walletWireOf(paymentMethod) != null &&
+          (cardCheck ?? walletPaymentMethodId) != null)
+        'paymentMethodId': cardCheck ?? walletPaymentMethodId,
       // D-4b: Apple Pay / Google Pay carry the rider's agreement.
       if (walletAgreement != null && walletWireOf(paymentMethod) != null)
         'walletAgreement': {'version': walletAgreement, 'accepted': true},
@@ -568,7 +592,9 @@ class BookingCoordinator {
     // D-4a: the bank check is used once, and only for the card booking it
     // was made for (same quote, card, wallet choice, trip, guest), while
     // younger than cardCheckMaxAge; otherwise this is a normal first POST.
-    final cardBooking = paymentMethod.startsWith('card:')
+    // W2: an Apple Pay / Google Pay booking has its bank check too.
+    final cardBooking =
+        paymentMethod.startsWith('card:') || walletWireOf(paymentMethod) != null
         ? jsonEncode([baseIntent, quoteId, guestName])
         : null;
     final held = _cardCheck;
@@ -597,6 +623,12 @@ class BookingCoordinator {
             method: agreement!.method,
             booking: agreementBooking,
           );
+    // W2: the sheet's pm_ for this wallet only.
+    final walletPm = _walletPaymentMethod;
+    final walletPaymentMethodId =
+        walletPm != null && walletPm.method == walletWireOf(paymentMethod)
+        ? walletPm.id
+        : null;
 
     // RIDE-3: the key belongs to the rider's trip, not to the quote. A
     // retry after a timeout is the same booking, so it reuses the key and
@@ -628,6 +660,8 @@ class BookingCoordinator {
       'rideProfile': rideProfile,
       // D-4b: another agreement version is another body.
       if (walletAgreement != null) 'walletAgreement': walletAgreement,
+      // W2: another sheet payment method is another body.
+      if (walletPaymentMethodId != null) 'walletPm': walletPaymentMethodId,
     });
     // rider-u80: the last attempt was sent and never answered (it may have
     // created the ride) and this one would get a new key: a moved pin, or
@@ -685,6 +719,7 @@ class BookingCoordinator {
         Future<String> send({bool isReplay = false}) => _submitFinding(
           cardCheck: cardCheck,
           walletAgreement: walletAgreement,
+          walletPaymentMethodId: walletPaymentMethodId,
           pickupAddress: pickupAddress,
           destinationAddress: destinationAddress,
           pickupLat: pickupLat,
@@ -925,6 +960,8 @@ class BookingCoordinator {
     String? cardCheck,
     // D-4b: the wallet agreement version (wallet only), else null.
     int? walletAgreement,
+    // W2: the sheet's pm_ (wallet only), else null.
+    String? walletPaymentMethodId,
     required String pickupAddress,
     required String destinationAddress,
     required double pickupLat,
@@ -982,6 +1019,7 @@ class BookingCoordinator {
               paymentMethod: paymentMethod,
               cardCheck: cardCheck,
               walletAgreement: walletAgreement,
+              walletPaymentMethodId: walletPaymentMethodId,
               pickupLat: pickupLat,
               pickupLng: pickupLng,
               destinationLat: destinationLat,

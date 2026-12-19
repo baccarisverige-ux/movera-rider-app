@@ -225,18 +225,19 @@ void main() {
     // (Merged with new #822 (Release 3 line-up): counts and hashes recomputed.)
     // Wave 2 D (card_debt_pay area): + 3 Pay now texts
     // (en 3039 -> 3045, fr and sv 2176 -> 2179; merged with #815 067d23d2).
+    // (Merged with W1 #830 745d35ac, + its platform_pay text: recomputed.)
     const before = {
       'en': (
-        '9d290f83582e7cadc499abf23c78f86036e5930727f59dfb3723fbf5b44d9666',
-        3045,
+        '9364a42db40668c9cd33ab21051051f5b5c79ea941553c87f5c099170a32c27a',
+        3047,
       ),
       'fr': (
-        '832a90f7f4a15f25a79a24442a6b05c86178deba198105111f982e277cc08f9c',
-        2179,
+        'cb865cbd01836b0c35f924ddced32d30f6d5084a2c297dca866969d746d13600',
+        2180,
       ),
       'sv': (
-        '0422883fe8568fe0a1264a2dae3f49d8f068c3664ba6efba78efe5a5d99ba6e6',
-        2179,
+        '2ef7c03fcb3f728aec17d3435fa427f4a38e4b9683c47f635505d3bd4f7403bb',
+        2180,
       ),
     };
     for (final lang in _langs) {
