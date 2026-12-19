@@ -1,0 +1,6 @@
+{
+  "walletSheetLabel": "Movera ride (estimate)",
+  "@walletSheetLabel": {
+    "description": "W2: the line label on the Apple Pay / Google Pay sheet (contract.json#walletSheet.label.en)."
+  }
+}

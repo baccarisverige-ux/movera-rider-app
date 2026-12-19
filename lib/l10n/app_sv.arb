@@ -1146,6 +1146,7 @@
   "bookCategoryForPrice": "Boka {category} · {price}",
   "priceUpdatedClose": "Stäng",
   "payInCarCashOrCard": "Kontant eller kort till föraren",
+  "walletSheetLabel": "Movera-resa (uppskattat pris)",
   "ridePriceNowWas": "Nu {price}, tidigare {oldPrice}",
   "promotionOfferEnded": "Erbjudandet har precis upphört. Här är det nya priset.",
   "scheduleForLater": "Boka till senare",

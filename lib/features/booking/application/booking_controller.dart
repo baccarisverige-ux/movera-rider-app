@@ -1,4 +1,6 @@
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
+import 'package:movera_rider/features/payments/data/platform_pay_sheet.dart'
+    deferred as platform_pay;
 import 'package:movera_rider/features/payments/data/wallet_agreement_repository.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/contracts/money.dart';
@@ -12,6 +14,15 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
+
+/// W2: opens the Apple Pay (iPhone) / Google Pay (Android) sheet for
+/// [amount] labelled [label]: [paymentMethodId] set = approved, [cancelled]
+/// = closed by the rider, neither = failed / not available.
+typedef WalletSheetOpener =
+    Future<({String? paymentMethodId, bool cancelled})> Function({
+      required Money amount,
+      required String label,
+    });
 
 class BookingController {
   /// PICKUP-CIRCLE-300 (contract.json#pickupLock.circle.booking): the pin
@@ -88,6 +99,22 @@ class BookingController {
   /// .useWalletAgreement).
   void useWalletAgreement(int version, String method) =>
       _store.useWalletAgreement(version, method);
+
+  /// W2: this flow's sheet payment method (BookingCoordinator
+  /// .useWalletPaymentMethod).
+  void useWalletPaymentMethod(String method, String paymentMethodId) =>
+      _store.useWalletPaymentMethod(method, paymentMethodId);
+
+  /// W2: whether this flow already has the sheet's payment method.
+  bool get holdsWalletPaymentMethod => _store.holdsWalletPaymentMethod;
+
+  /// W2 (contract.json#walletSheet): the phone's wallet sheet, loaded only
+  /// when a rider pays with it (web size). Tests override this.
+  WalletSheetOpener get walletSheet =>
+      ({required Money amount, required String label}) async {
+        await platform_pay.loadLibrary();
+        return platform_pay.openWalletSheet(amount: amount, label: label);
+      };
 
   /// D-4b: GET /rider/wallet-agreement (tests override this).
   WalletAgreementRepository get walletAgreements =>

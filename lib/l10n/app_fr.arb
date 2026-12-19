@@ -1146,6 +1146,7 @@
   "bookCategoryForPrice": "Réserver {category} · {price}",
   "priceUpdatedClose": "Fermer",
   "payInCarCashOrCard": "Espèces ou carte au chauffeur",
+  "walletSheetLabel": "Course Movera (estimation)",
   "ridePriceNowWas": "Maintenant {price}, au lieu de {oldPrice}",
   "promotionOfferEnded": "Cette offre vient de se terminer. Voici le nouveau prix.",
   "scheduleForLater": "Programmer pour plus tard",

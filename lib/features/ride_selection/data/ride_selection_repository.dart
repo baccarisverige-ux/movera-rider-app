@@ -176,6 +176,12 @@ class RideSelectionRepository {
       name: 'Apple Pay',
       detail: 'Pays when the search starts',
     ),
+    // W3 (cardPayments.googlePay, v0.18.223): Google Pay, Android only.
+    RidePaymentItem(
+      brand: 'google_pay',
+      name: 'Google Pay',
+      detail: 'Pays when the search starts',
+    ),
     RidePaymentItem(brand: 'cards', name: 'Card', detail: 'Visa, Mastercard'),
     RidePaymentItem(
       brand: 'cash',
