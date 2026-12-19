@@ -25,6 +25,7 @@ import 'package:movera_rider/core/maps/geo_distance.dart';
 import 'package:movera_rider/core/storage/preferences_store.dart';
 
 part 'in_process_mock_client_catalog.dart';
+part 'in_process_mock_client_payment_switch.dart';
 part 'in_process_mock_client_pricing.dart';
 part 'in_process_mock_client_trips.dart';
 
@@ -1011,6 +1012,8 @@ class InProcessMockClient extends http.BaseClient {
         // R-O2: a route, pickup or offer change made on a stale screen.
         status = 409;
         payload = stale;
+      } else if (_isPaymentSwitch(body)) {
+        (status, payload) = _paymentSwitch(ride, body, requestId);
       } else if (routeChange) {
         final denied =
             _routeChangeDenied(ride, body) ?? _routeQuoteDenied(id, ride, body);

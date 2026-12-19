@@ -1659,6 +1659,15 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rcRecordingUnsupported': l.rcRecordingUnsupported,
   'rcAllowMicrophone': l.rcAllowMicrophone,
   'rcRecordingStartFailed': l.rcRecordingStartFailed,
+  'rideDetailsEdit': l.rideDetailsEdit,
+  'rideDetailsPrice': l.rideDetailsPrice,
+  'rideDetailsFasterPickup': l.rideDetailsFasterPickup,
+  'rideDetailsAddMoney': l.rideDetailsAddMoney,
+  'paymentMethodChanged': l.paymentMethodChanged,
+  'paymentSwitchDeclined': l.paymentSwitchDeclined,
+  'paymentSwitchLocked': l.paymentSwitchLocked,
+  'paymentSwitchLimit': l.paymentSwitchLimit,
+  'paymentSwitchBankCheck': l.paymentSwitchBankCheck,
   'shareTrip': l.shareTrip,
   'safetyKit': l.safetyKit,
   'safetyKitRecording': l.safetyKitRecording,
@@ -5844,6 +5853,24 @@ class _Exhaustive implements AppLocalizations {
   String get rcAllowMicrophone => '';
   @override
   String get rcRecordingStartFailed => '';
+  @override
+  String get rideDetailsEdit => '';
+  @override
+  String get rideDetailsPrice => '';
+  @override
+  String get rideDetailsFasterPickup => '';
+  @override
+  String get rideDetailsAddMoney => '';
+  @override
+  String get paymentMethodChanged => '';
+  @override
+  String get paymentSwitchDeclined => '';
+  @override
+  String get paymentSwitchLocked => '';
+  @override
+  String get paymentSwitchLimit => '';
+  @override
+  String get paymentSwitchBankCheck => '';
   @override
   String get shareTrip => '';
   @override

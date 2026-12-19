@@ -218,18 +218,20 @@ void main() {
     // D-4b (payment_screen area): + 2 payment agreement sheet texts
     // (en 2995 -> 2999, fr and sv 2154 -> 2156).
     // (Merged with new #819 (Release 3): counts and hashes recomputed.)
+    // c4 Ride details + method switch (#828): + the ride_details area (9 keys).
+    // (Merged into W2 switch layer 2: counts and hashes recomputed.)
     const before = {
       'en': (
-        '37f0c7c4b9e3c0fbe741badb8be4bf52f809683e7976db4f058883a51eadddde',
-        3033,
+        'b0348cd35406f4aa13995841f0c341e018624cc4ac368b73daf689cfa4f9f9d3',
+        3051,
       ),
       'fr': (
-        '8a71f5aa68a6506fb970d1bc3956319e36b461cca0e043298ff5f8b4430d84ec',
-        2173,
+        '77cb5623e47bd5640534cba05ae199cebc924816ae4110cc184ee567f145aa9d',
+        2182,
       ),
       'sv': (
-        '125158206d6493dd40b8d36adea263b8b73a39a2d426ce95038eed5bd8346688',
-        2173,
+        '97992382d220d79f5be9b26f993d82b7eacb25eed4431ee1bd418f68fcee1a9d',
+        2182,
       ),
     };
     for (final lang in _langs) {
