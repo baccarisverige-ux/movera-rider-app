@@ -94,7 +94,9 @@ class _CardDebtRowsState extends State<CardDebtRows> {
     final text = switch (outcome) {
       CardDebtPayPaid() => cardDebtPaidText(debt, l10n),
       CardDebtPayRefused(:final why) => cardDebtRefusalText(why, l10n),
+      CardDebtPayCancelled() => null,
     };
+    if (text == null) return;
     messenger?.showSnackBar(SnackBar(content: Text(text)));
     widget.onChanged();
   }

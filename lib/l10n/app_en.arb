@@ -1067,6 +1067,23 @@
   "@cardDebtPayNowNoCard": {
     "description": "P3 (contract 0.18.228 contract.json#debtWallet.texts.payNowNoCard): the Wallet card debt row with no saved card (no Pay now button)"
   },
+  "cardDebtUnpaidAmount": "Unpaid: {amount}",
+  "@cardDebtUnpaidAmount": {
+    "description": "Wave 2 Pay now (picture d-1 (red amount line of a card debt row in the Movera balance card))",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDebtTryTomorrow": "A card payment failed. We'll try again tomorrow.",
+  "@cardDebtTryTomorrow": {
+    "description": "Wave 2 Pay now (picture d-1, owner Q3=A (not in contract): reason line of an open / next_payment card debt row)"
+  },
+  "cardDebtPaidShort": "Paid. Receipt sent.",
+  "@cardDebtPaidShort": {
+    "description": "Wave 2 Pay now (picture d-5, owner Q3=A (not in contract): green line after Pay now succeeded)"
+  },
   "driveGameFilbyteHint": "Swipe left/right · avoid cars · take coins",
   "@driveGameFilbyteHint": {
     "description": "Hint bar at the bottom of game 1."
