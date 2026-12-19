@@ -218,18 +218,23 @@ void main() {
     // D-4b (payment_screen area): + 2 payment agreement sheet texts
     // (en 2995 -> 2999, fr and sv 2154 -> 2156).
     // (Merged with new #819 (Release 3): counts and hashes recomputed.)
+    // P2c base merge (#816 + #810): both sides' texts (en 2949 + 22 -> 2971,
+    // fr and sv 2131 + 11 -> 2142).
+    // Payment screens D-7 (ride area): + 3 pay row texts (en 2971 -> 2977
+    // with their @ notes, fr and sv 2142 -> 2145).
+    // (Merged with new #822 (Release 3 line-up): counts and hashes recomputed.)
     const before = {
       'en': (
-        '37f0c7c4b9e3c0fbe741badb8be4bf52f809683e7976db4f058883a51eadddde',
-        3033,
+        '6ff6c1697eed03458b03a811ae5c8ebba361becdd0607fde67f54ed10c952334',
+        3039,
       ),
       'fr': (
-        '8a71f5aa68a6506fb970d1bc3956319e36b461cca0e043298ff5f8b4430d84ec',
-        2173,
+        '30c379ab9e66faa03c6358ae541399b9b85cd04557a61c686120a386ec74ce7c',
+        2176,
       ),
       'sv': (
-        '125158206d6493dd40b8d36adea263b8b73a39a2d426ce95038eed5bd8346688',
-        2173,
+        '37a7472c1dd8656418e1992c5b65c40d19bfd68c708a2de303e2784e7d66373d',
+        2176,
       ),
     };
     for (final lang in _langs) {

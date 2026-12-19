@@ -31,10 +31,13 @@ void main() {
     expect(ZoneDefaults.maxPickupMoveMeters, defaults['maxPickupMoveMeters']);
     expect(ZoneDefaults.freeWaitMin, defaults['freeWaitMin']['default']);
     expect(ZoneDefaults.freeWaitMinXl, defaults['freeWaitMin']['xl']);
-    expect(
-      ZoneDefaults.paymentMethods,
-      contract['zonePaymentMethods']['values'],
-    );
+    // v0.18.229 (appPaymentMethods): Klarna, Revolut Pay and Link are zone
+    // methods in the contract but kept apart from ZoneDefaults (P2 K5a:
+    // RiderAppConfig.appPaymentMethods), so today's screens never meet them.
+    expect([
+      ...ZoneDefaults.paymentMethods,
+      ...(contract['appPaymentMethods']['methods'] as List),
+    ], contract['zonePaymentMethods']['values']);
     expect(ZoneDefaults.languages, contract['languages']['values']);
     final countries = defaults['countries'] as Map<String, dynamic>;
     for (final MapEntry(key: country, value: row) in countries.entries) {

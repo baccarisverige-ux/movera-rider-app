@@ -77,7 +77,12 @@ void main() {
     expect(s.walletBalance, 50);
     expect(s.selectedPaymentItem()?.brand, 'cash');
 
-    await tester.tap(find.text('Pay in car').first);
+    // Payment screens D-7 (picture 6f, deliberate update): with the credit
+    // used first the pay row reads "Movera credit" and what it pays; the row
+    // (not a "Pay in car" text) opens the Payment screen.
+    expect(find.text('Movera credit'), findsOneWidget);
+    expect(find.text('50,00 kr used first, rest Pay in car'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('select-ride-payment')));
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }

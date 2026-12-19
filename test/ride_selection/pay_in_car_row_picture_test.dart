@@ -20,25 +20,28 @@
 // Owner 2026-12-10 (deliberate): the Personal | Business switch shows both
 // icons; Personal is the row on white with a thin top line (option A),
 // Business the light blue card (#EEF2FC).
+//
+// Payment screens D-7 (owner picture 6a, deliberate update, Fable P2
+// ruling): the pay-in-car row is the green cash logo, "Pay in car" with a
+// DOWN arrow over "Cash or card to the driver", and the profile chip on the
+// right (no switch, no light-blue card). The row keeps its 63 pt and its tap,
+// at 320 and 390 pt, in en, sv and fr.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:movera_rider/features/payments/presentation/pay_in_car_icon.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../responsive/responsive_harness.dart';
 
-const _texts = <String, (String, String, String)>{
-  'en': ('Personal', 'Pay in car', 'With cash, card or digital wallet'),
-  'sv': ('Privat', 'Betala i bilen', 'Med kontant, kort eller digital plånbok'),
-  'fr': (
-    'Personnel',
-    'Payer à bord',
-    'En espèces, par carte ou portefeuille numérique',
-  ),
+const _texts = <String, (String, String)>{
+  'en': ('Pay in car', 'Cash or card to the driver'),
+  'sv': ('Betala i bilen', 'Kontant eller kort till föraren'),
+  'fr': ('Payer à bord', 'Espèces ou carte au chauffeur'),
 };
 
 void main() {
@@ -48,8 +51,10 @@ void main() {
 
   for (final lang in const ['en', 'sv', 'fr']) {
     for (final width in const [320.0, 390.0]) {
-      testWidgets('pay-in-car row C: Personal switch, three texts, '
-          'height and arrow kept ($lang, ${width.toInt()} pt)', (tester) async {
+      testWidgets('pay-in-car row (D-7, 6a): cash logo, name + down arrow, '
+          'sub-line, chip; height kept ($lang, ${width.toInt()} pt)', (
+        tester,
+      ) async {
         L10n.use(lang);
         SharedPreferences.setMockInitialValues({});
         debugDefaultTargetPlatformOverride = TargetPlatform.linux;
@@ -84,76 +89,55 @@ void _check(WidgetTester tester, String lang) {
   final row = find.byKey(const ValueKey('select-ride-payment'));
   expect(row, findsOneWidget);
 
-  // The Personal switch in place of picture S2; no Business slot.
-  final toggle = find.descendant(
+  // D-7: no profile switch and no light-blue card in the row any more; the
+  // green cash logo in its 30 × 30 tile (was the switch, before that S2).
+  expect(find.byKey(const ValueKey('ride-profile-switch')), findsNothing);
+  expect(find.byKey(const ValueKey('select-ride-pay-card')), findsNothing);
+  final logo = find.descendant(
     of: row,
-    matching: find.byKey(const ValueKey('ride-profile-switch')),
+    matching: find.byKey(const ValueKey('select-ride-pay-logo')),
   );
-  expect(toggle, findsOneWidget);
+  expect(logo, findsOneWidget);
   expect(
-    find.descendant(
-      of: row,
-      matching: find.byKey(const ValueKey('select-ride-pay-in-car-picture')),
-    ),
-    findsNothing,
-  );
-  // Owner 2026-12-10 approved the switch: Personal | Business, both icons
-  // shown (was: Business hidden), on the very light grey Personal card.
-  expect(
-    find.descendant(
-      of: toggle,
-      matching: find.byKey(const ValueKey('ride-profile-personal')),
-    ),
+    find.descendant(of: logo, matching: find.byType(PayInCarIcon)),
     findsOneWidget,
   );
-  expect(
-    find.descendant(
-      of: toggle,
-      matching: find.byKey(const ValueKey('ride-profile-business')),
-    ),
-    findsOneWidget,
-  );
-  // Owner (pay-row-options.png, option A): Personal is the row on white
-  // with a thin line drawn over its top (was a #F6F6F7 card).
-  final card = tester.widget<AnimatedContainer>(
-    find.byKey(const ValueKey('select-ride-pay-card')),
-  );
-  expect((card.decoration! as BoxDecoration).color, Colors.white);
-  expect(card.foregroundDecoration, isNotNull, reason: 'the top line');
 
-  // Texts: three lines, each on one line, and the same arrow.
-  final (profile, title, line) = _texts[lang]!;
-  final profileText = find.descendant(of: row, matching: find.text(profile));
+  // Texts: two lines, each on one line, and the DOWN arrow after the name.
+  final (title, line) = _texts[lang]!;
   final titleText = find.descendant(of: row, matching: find.text(title));
   final lineText = find.descendant(of: row, matching: find.text(line));
-  expect(profileText, findsOneWidget);
   expect(titleText, findsOneWidget);
   expect(lineText, findsOneWidget);
   final arrow = find.descendant(
     of: row,
-    matching: find.byIcon(Icons.chevron_right_rounded),
+    matching: find.byIcon(Icons.keyboard_arrow_down),
   );
   expect(arrow, findsOneWidget);
-  // The row keeps its 52 pt (the footer's 131 the sheet stops count on).
-  // Exact-v2 mockup (owner after TestFlight 92): the light blue card is 63
-  // pt (was 52; the footer is 142), the arrow 12 pt in (was 2).
+  expect(
+    find.descendant(
+      of: row,
+      matching: find.byIcon(Icons.chevron_right_rounded),
+    ),
+    findsNothing,
+  );
+  // The row keeps its 63 pt (the footer's 142 the sheet stops count on).
   final rowRect = tester.getRect(row);
   expect(rowRect.height, 63);
   final arrowRect = tester.getRect(arrow);
-  expect(rowRect.right - arrowRect.right, 12);
-  for (final text in [profileText, titleText, lineText]) {
+  expect(arrowRect.left, greaterThanOrEqualTo(tester.getRect(titleText).right));
+  for (final text in [titleText, lineText]) {
     final r = tester.getRect(text);
-    expect(r.right, lessThanOrEqualTo(arrowRect.left));
     expect(r.top, greaterThanOrEqualTo(rowRect.top));
     expect(r.bottom, lessThanOrEqualTo(rowRect.bottom));
+    expect(r.right, lessThanOrEqualTo(rowRect.right));
   }
-  // All three start at the same x, right of the switch.
+  // Both start at the same x, right of the logo.
   final x = tester.getTopLeft(titleText).dx;
-  expect(tester.getTopLeft(profileText).dx, x);
   expect(tester.getTopLeft(lineText).dx, x);
-  final toggleRect = tester.getRect(toggle);
-  expect(toggleRect.left, greaterThanOrEqualTo(rowRect.left));
-  expect(toggleRect.right, lessThanOrEqualTo(x));
-  expect(toggleRect.top, greaterThanOrEqualTo(rowRect.top));
-  expect(toggleRect.bottom, lessThanOrEqualTo(rowRect.bottom));
+  final logoRect = tester.getRect(logo);
+  expect(logoRect.left, greaterThanOrEqualTo(rowRect.left));
+  expect(logoRect.right, lessThanOrEqualTo(x));
+  expect(logoRect.top, greaterThanOrEqualTo(rowRect.top));
+  expect(logoRect.bottom, lessThanOrEqualTo(rowRect.bottom));
 }
