@@ -231,7 +231,10 @@ class MoveraBalanceSection extends StatelessWidget {
             child: Divider(height: 1, thickness: 1, color: _line),
           ),
           _voucherRow(context),
-        ],
+        ] else
+          // Vouchers off: the hint on its own line (same gap as the
+          // divider's top padding).
+          const SizedBox(key: ValueKey('movera-gift-gap'), height: 14),
         Text(
           l10n.walletGiftHint,
           key: const ValueKey('movera-gift-hint'),

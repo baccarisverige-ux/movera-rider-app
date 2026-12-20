@@ -111,6 +111,7 @@ void main() {
     tester,
   ) async {
     await _pump(tester, _wallet(shown: 0));
+    expect(find.byKey(const ValueKey('movera-gift-gap')), findsNothing);
     expect(find.text('Your wallet'), findsOneWidget);
     expect(
       find.text('Credit and vouchers for your Movera rides.'),
@@ -216,6 +217,15 @@ void main() {
     await _pump(tester, _wallet(shown: 0), vouchers: false);
     expect(find.text('Add voucher code'), findsNothing);
     expect(find.text('Gift cards and refunds are added here'), findsOneWidget);
+    // The hint is a separate line: 14 px under "Used first…".
+    final used = tester.getBottomLeft(
+      find.byKey(const ValueKey('movera-used-first')),
+    );
+    final hint = tester.getTopLeft(
+      find.byKey(const ValueKey('movera-gift-hint')),
+    );
+    expect(hint.dy - used.dy, greaterThanOrEqualTo(14));
+    expect(find.byKey(const ValueKey('movera-gift-gap')), findsOneWidget);
   });
 
   testWidgets('Swedish texts', (tester) async {
