@@ -612,9 +612,10 @@ class _FindingDriversState extends State<FindingDrivers>
     final current = await _match.storedRide();
     if (!mounted) return;
     if (current != null) _adoptRoute(current);
-    // N1: the method Waiting may have switched (session, then saved ride).
-    _payment.adopt(AppScope.instance.ride.bookedPaymentMethodId);
+    // N1: the method Waiting may have switched. The saved ride first, then
+    // the session, which a switch writes first, so the session wins.
     _payment.adopt(current?.paymentMethodId);
+    _payment.adopt(AppScope.instance.ride.bookedPaymentMethodId);
     final effectivePrice = current != null
         ? current.price
         : (_match.currentPrice > 0 ? _match.currentPrice : widget.price);

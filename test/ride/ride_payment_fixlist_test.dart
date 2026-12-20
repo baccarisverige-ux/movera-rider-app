@@ -196,5 +196,17 @@ void main() {
       other.adopt('card:pm_3');
       expect(other.rebookBrand('cash'), 'card:pm_3');
     });
+
+    test('the saved ride holds the old brand, the session the new one: '
+        'rebook uses the new one (resume order: saved, then session)', () {
+      final session = RideSession()
+        ..rideId = 'trp_1'
+        ..bookedPaymentMethodId = 'card:pm_new';
+      const savedOld = 'cash';
+      final finding = RidePaymentMethod(label: 'Cash', id: 'cash');
+      finding.adopt(savedOld);
+      finding.adopt(session.bookedPaymentMethodId);
+      expect(finding.rebookBrand(savedOld), 'card:pm_new');
+    });
   });
 }
