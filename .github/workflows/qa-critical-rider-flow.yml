@@ -305,39 +305,57 @@ jobs:
             // Owner decision (Rules/decisions/driver-g8.md item 2): "we keep
             // only Apple Pay and card and cash and change the text of cash to
             // pay in car" => the methods are Pay in car, Card and Apple Pay
-            // (Google Pay removed); the row under the categories opens the
-            // 'Pay with' sheet and picking a method closes it. Switch away
-            // first so choosing Pay in car is a real change, then pick it.
-            // Choose a ride redesign (#783): with Pay in car the row starts
-            // with the Personal | Business switch, so it is a group
-            // named "Personal Pay in car With cash, card or digital wallet"
-            // (the switch is its own control), not a button named "Pay in
-            // car ...". Card and Apple Pay keep the button row.
-            function paymentRowOf(methods) {
-              const buttons = page.getByRole('button', { name: new RegExp(`^(${methods})\\b`) });
-              if (!/Pay in car/.test(methods)) return buttons;
-              return buttons.or(page.getByRole('group', { name: /^Personal Pay in car\b/ }));
+            // (Google Pay removed). Payment screens D-2 / D-7 (owner pictures
+            // 3a/3b/3c/4a/6a/6f): the pay row under the categories is one
+            // button named after the method (or "Movera credit" when the
+            // credit pays first, then "... rest <method>") with its sub-line;
+            // it opens the full "Payment" screen, a tap there only selects a
+            // method, the X ("Close") closes it, and the row names the new
+            // method. Switch away first so choosing Pay in car is a real
+            // change, then pick it.
+            const payRowRe = /^(Movera credit|Pay in car|Card|Apple Pay|Visa|Mastercard|American Express|Paid by wallet)\b/;
+            const buttonNames = () => page.evaluate(() => [...document.querySelectorAll('flt-semantics[role=button]')]
+              .map((e) => (e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' ')));
+            async function payRowName() {
+              const deadline = Date.now() + 10000;
+              while (Date.now() < deadline) {
+                const name = (await buttonNames()).find((n) => payRowRe.test(n));
+                if (name) return name;
+                await page.waitForTimeout(500);
+              }
+              const sem = await page.evaluate(() => [...document.querySelectorAll('flt-semantics')]
+                .map((e) => ({ role: e.getAttribute('role') || '', label: (e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 120) }))
+                .filter((x) => x.label));
+              throw new Error(`Payment: Select ride pay row: no button with a usable screen-reader name (APP finding); semantics: ${JSON.stringify(sem.slice(-30))}`);
             }
+            const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const rowNames = (name, method) => new RegExp(`^${esc(method)}\\b`).test(name)
+              || new RegExp(`\\brest ${esc(method)}\\b`).test(name);
+            const closeButton = () => page.getByRole('button', { name: 'Close', exact: true }).first();
             async function pickPayment(method, tag) {
-              const open = paymentRowOf('Pay in car|Card|Apple Pay');
-              await open.first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {
-                throw new Error('Payment: Select ride payment row: no row named Pay in car, Card or Apple Pay');
+              const before = await payRowName();
+              await tapNamed(page, before, 'Payment: pay row');
+              await page.waitForTimeout(900);
+              await closeButton().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {
+                throw new Error('Payment: the Payment screen (X) did not open from the pay row');
               });
-              await open.first().click();
-              await page.waitForTimeout(900);
               await page.screenshot({ path: `qa-critical-payment-picker-${tag}.png`, fullPage: true });
-              await tapNamed(page, new RegExp(`^${method}\\b`), `Payment: Pay with ${method}`);
+              await tapNamed(page, new RegExp(`^${method}\\b`), `Payment screen: ${method}`);
+              await page.waitForTimeout(700);
+              // A tap only selects; the screen stays until the X.
+              if (!(await closeButton().isVisible())) {
+                throw new Error(`Payment: a tap on ${method} must only select it; the screen closed`);
+              }
+              await closeButton().click();
               await page.waitForTimeout(900);
-              // The sheet is closed (the categories are back) and the row
-              // under them names the new method.
               await page.getByRole('button', { name: 'Select Movera', exact: true }).first()
                 .waitFor({ state: 'visible', timeout: 5000 }).catch(() => {
-                  throw new Error(`Payment: 'Pay with' sheet did not close after ${method}`);
+                  throw new Error(`Payment: the X did not return to Select ride after ${method}`);
                 });
-              const row = paymentRowOf(method);
-              await row.first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {
-                throw new Error(`Payment: Select ride row did not switch to ${method}`);
-              });
+              const after = await payRowName();
+              if (!rowNames(after, method)) {
+                throw new Error(`Payment: Select ride row did not switch to ${method}; row is "${after}"`);
+              }
             }
             await pickPayment('Apple Pay', 'apple');
             await pickPayment('Pay in car', 'cash');
