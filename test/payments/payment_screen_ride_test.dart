@@ -28,6 +28,8 @@ RideSelectionController _ride({
     flags: const FeatureFlags(),
     savedCards: SavedCardsController(store: store),
   );
+  // W3: the phone's wallet is set up (zone key came).
+  selection.platformPayReady = true;
   selection.setZonePaymentMethods(zoneMethods);
   return selection;
 }

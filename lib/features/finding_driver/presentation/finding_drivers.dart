@@ -80,6 +80,9 @@ export 'package:movera_rider/core/widgets/price_updated_dialog.dart'
         priceChangedAskFresh;
 import 'package:movera_rider/features/finding_driver/presentation/still_looking_card.dart';
 import 'package:movera_rider/features/active_ride/presentation/ride_terminal_state_sheet.dart';
+import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
+import 'package:movera_rider/features/payments/presentation/ride_payment_switch.dart'
+    deferred as pay_switch;
 import 'package:movera_rider/features/active_ride/application/route_change_controller.dart'
     show RideSnapshot;
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
@@ -252,6 +255,13 @@ class _FindingDriversState extends State<FindingDrivers>
   /// Waiting at "driver found", taken back after a driver drop).
   final RideStageSeat _mapSeat = RideStageSeat();
   bool _leaving = false;
+
+  /// W2 switch: the ride's current method (server projection; app brand).
+  late final RidePaymentMethod _payment = RidePaymentMethod(
+    label: widget.paymentMethod,
+    id: widget.paymentMethodId ?? AppScope.instance.ride.bookedPaymentMethodId,
+    onChange: appRememberRidePayment,
+  );
 
   /// rider-u106: "Try again" is creating the new booking. The screen must
   /// not be left meanwhile, or the new live search has no owner.
@@ -459,7 +469,7 @@ class _FindingDriversState extends State<FindingDrivers>
       rideType: widget.rideType,
       price: effectivePrice,
       currency: _currency,
-      paymentMethod: widget.paymentMethod,
+      paymentMethod: _payment.label,
       walletAmountMinor: widget.walletAmountMinor,
       notes: widget.notes,
       stops: _stops,
@@ -602,6 +612,10 @@ class _FindingDriversState extends State<FindingDrivers>
     final current = await _match.storedRide();
     if (!mounted) return;
     if (current != null) _adoptRoute(current);
+    // N1: the method Waiting may have switched. The saved ride first, then
+    // the session, which a switch writes first, so the session wins.
+    _payment.adopt(current?.paymentMethodId);
+    _payment.adopt(AppScope.instance.ride.bookedPaymentMethodId);
     final effectivePrice = current != null
         ? current.price
         : (_match.currentPrice > 0 ? _match.currentPrice : widget.price);
@@ -786,7 +800,7 @@ class _FindingDriversState extends State<FindingDrivers>
           price: _match.currentPrice,
           moveraDiscountMinor: _match.moveraDiscountMinor,
           currency: _match.currency,
-          paymentMethod: widget.paymentMethod,
+          paymentMethod: _payment.label,
           walletAmountMinor: widget.walletAmountMinor,
           notes: widget.notes,
           stops: _stops,
@@ -808,7 +822,7 @@ class _FindingDriversState extends State<FindingDrivers>
     int? removeStop,
   }) async {
     if (_pickupEditOpen || _leaving) return;
-    final ride = _match.ownershipSnapshot;
+    final ride = _ownedRide;
     if (ride == null) return;
     AppScope.instance.maps.detach(owner: MapOwners.finding);
     if (!mounted) return;
@@ -841,7 +855,7 @@ class _FindingDriversState extends State<FindingDrivers>
       showRouteUpdated(
         context,
         driverAssigned: _match.matchCount > 0,
-        paymentMethod: widget.paymentMethod,
+        paymentMethod: _payment.label,
         // rider-u36: the server's difference, as the sheet showed it.
         differenceKr: lastRouteDifferenceKr ?? updated.price - ride.price,
         currency: updated.currency,
@@ -916,7 +930,7 @@ class _FindingDriversState extends State<FindingDrivers>
                 widget.currency,
               ),
         currency: _match.currency,
-        paymentMethod: widget.paymentMethod,
+        paymentMethod: _payment.label,
         notes: widget.notes,
         onCancelTrip: () {
           Navigator.pop(sheet);
@@ -928,7 +942,46 @@ class _FindingDriversState extends State<FindingDrivers>
         onEditDestination: () =>
             _changeRoute(sheet, RouteChangeEntry.destination),
         onAddStop: () => _changeRoute(sheet, RouteChangeEntry.newStop),
+        paymentListenable: _payment.labels,
+        onChangePayment: _searchEnded ? null : () => _changePayment(sheet),
       ),
+    );
+  }
+
+  /// The owned ride with the CURRENT method (a route change after a switch
+  /// prices and words it with the new one).
+  RideSnapshot? get _ownedRide => _match.ownershipSnapshot?.copyWith(
+    paymentMethod: _payment.label,
+    paymentMethodId: _payment.isBrand ? _payment.value : null,
+  );
+
+  /// S4: no switch once the search is over (leaving, an ended ride).
+  bool get _searchEnded => _leaving || _terminalPending != null || !mounted;
+
+  // The switch (page, controller, wallet sheet) loads on first use.
+  Future<void> _changePayment(BuildContext sheet) async {
+    if (!await loadPaySwitch(sheet, pay_switch.loadLibrary) || !sheet.mounted) {
+      return;
+    }
+    await pay_switch.changeRidePayment(
+      sheet,
+      tripId: _match.ownedRideId ?? AppScope.instance.ride.rideId,
+      method: _payment,
+      // What the rider pays now (as the sheet's Price row).
+      price: Money.fromLegacyMajor(
+        _match.currentPrice > 0
+            ? _match.payPrice
+            : TripDiscount.payMajor(
+                widget.price,
+                widget.moveraDiscountMinor,
+                widget.currency,
+              ),
+        _match.currency,
+      ),
+      walletAmountMinor: widget.walletAmountMinor,
+      pickupLat: _pickupPosition.latitude,
+      pickupLng: _pickupPosition.longitude,
+      ended: () => _searchEnded,
     );
   }
 
@@ -940,6 +993,7 @@ class _FindingDriversState extends State<FindingDrivers>
 
   @override
   void dispose() {
+    _payment.dispose();
     _searchFleet.dispose();
     _pulseTimer?.cancel();
     _popupTimer?.cancel();

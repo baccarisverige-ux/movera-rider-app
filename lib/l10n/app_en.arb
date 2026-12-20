@@ -4466,6 +4466,42 @@
   "rcRecordingUnsupported": "Recording isn't available on this device.",
   "rcAllowMicrophone": "Allow the microphone to record.",
   "rcRecordingStartFailed": "Couldn't start recording. Try again.",
+  "rideDetailsEdit": "Edit",
+  "@rideDetailsEdit": {
+    "description": "c4 Ride details (approved mock-up 2026-12-18): the Edit link right of an editable address"
+  },
+  "rideDetailsPrice": "Price",
+  "@rideDetailsPrice": {
+    "description": "c4 Ride details: label of the price row"
+  },
+  "rideDetailsFasterPickup": "Faster pickup",
+  "@rideDetailsFasterPickup": {
+    "description": "c4 Ride details: label of the row that opens add money for a faster pickup"
+  },
+  "rideDetailsAddMoney": "Add money",
+  "@rideDetailsAddMoney": {
+    "description": "c4 Ride details: value of the Faster pickup row"
+  },
+  "paymentMethodChanged": "Payment method changed",
+  "@paymentMethodChanged": {
+    "description": "Mock-up (a) v5: the green Confirm button after the ride's payment method was switched"
+  },
+  "paymentSwitchDeclined": "Your card was declined. Choose another card.",
+  "@paymentSwitchDeclined": {
+    "description": "Method switch refused, 402 payment_declined (contract errorTexts.payment_declined)"
+  },
+  "paymentSwitchLocked": "A ride paid by card, Apple Pay or Google Pay is always paid that way.",
+  "@paymentSwitchLocked": {
+    "description": "Method switch refused, 400 payment_method_locked (contract errorTexts.payment_method_locked)"
+  },
+  "paymentSwitchLimit": "The payment method of a ride can be changed at most 3 times.",
+  "@paymentSwitchLimit": {
+    "description": "Method switch refused, 409 payment_switch_limit (contract errorTexts.payment_switch_limit)"
+  },
+  "paymentSwitchBankCheck": "Your bank asks you to confirm this payment.",
+  "@paymentSwitchBankCheck": {
+    "description": "Method switch answered 402 payment_action_required (contract errorTexts.payment_action_required)"
+  },
   "shareTrip": "Share trip",
   "safetyKit": "Safety Kit",
   "safetyKitRecording": "Recording. It stops and is saved on this device when you tap Stop audio or close the Safety Kit.",

@@ -6,8 +6,8 @@ part of 'finding_drivers.dart';
 // [FindingDrivers] (Rule 25 split, no behaviour change).
 extension _FindingDriversUpgradeCancel on _FindingDriversState {
   /// Bug 2026-11-30: pay in the car by the method id, never the label.
-  bool get _payInCar =>
-      (widget.paymentMethodId ?? _match.ride.bookedPaymentMethodId) == 'cash';
+  /// W2 switch: the ride's current method (after a switch too).
+  bool get _payInCar => _payment.value == 'cash';
 
   /// v0.18.191 (owner 2026-11-30 "Also can show at any Time when try to
   /// cancel"): opening the cancel sheet asks for the offer at once

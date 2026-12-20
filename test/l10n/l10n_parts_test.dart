@@ -228,18 +228,23 @@ void main() {
     // (Merged with W1 #830 745d35ac, + its platform_pay text: recomputed.)
     // Wave 2 E (wallet_tab area, merged with D #832 3bbc4207): + 6 texts
     // (en 3047 -> 3059 with their @ notes, fr and sv 2180 -> 2186).
+    // c4 Ride details + method switch (#828): + the ride_details area (9 keys).
+    // (Merged into W2 switch layer 2: counts and hashes recomputed.)
+    // (Merged with #815 top 89395d49: counts and hashes recomputed.)
+    // (Merged with W1 #830 745d35ac, platform_pay: recomputed.)
+    // (E merged with S #831 48d9a5b7: both sides, counts and hashes recomputed.)
     const before = {
       'en': (
-        'b03656867842e016a09dda7578d7f72cf1ee53b3b2adf85ef5b19857d081de64',
-        3059,
+        '5768e7f3370cbbccbd28ef22ebcdda4f6cce380e0b5405c4fc497a040087e741',
+        3077,
       ),
       'fr': (
-        'c0dde0648c0da708b4d694fdc44b4ce0ff3235fe3b812b1d2c2d0ecce89fcdf0',
-        2186,
+        'f94ad74cfbee2487f025f0d127ae3646b7b1370ec869af08afdc336d6c5962f9',
+        2195,
       ),
       'sv': (
-        '261dd797d8423ad3e521dc094d3a7770847c2eec67ecce27f51d974edf5e9271',
-        2186,
+        '448fe735daa9f3af3c259ef6e0b41b8279e1cb0684e3398a48030646258ac600',
+        2195,
       ),
     };
     for (final lang in _langs) {

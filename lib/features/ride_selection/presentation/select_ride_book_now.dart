@@ -1,6 +1,80 @@
 part of 'select_ride.dart';
 
+/// W3: one platform-pay check record per Choose a ride.
+final Expando<PlatformPayCheck> _platformPayChecks = Expando<PlatformPayCheck>(
+  'platformPayChecks',
+);
+
 extension _SelectRideBookNow on _SelectRideState {
+  /// W3 (Fable M2, S1-S3): offers Apple Pay (iPhone) / Google Pay
+  /// (Android) only when the trip zone's public key came and the phone's
+  /// wallet is set up (BookingController.walletPayAvailable). Run after
+  /// every zone config load: the first, a zone or currency change and a
+  /// moved pickup in another zone. Hidden until then. Only the newest check
+  /// sets Stripe's key or the row.
+  Future<void> _checkPlatformPay(String zoneId) async {
+    final checks = _platformPayChecks[this] ??= PlatformPayCheck();
+    // Keyed by the pickup's zone in the device list (what a zone change or
+    // a moved pin is compared with); the request names the config's zone.
+    final generation = checks.start(
+      RiderZones.at(_pickupPosition.latitude, _pickupPosition.longitude).id,
+    );
+    final method = Theme.of(context).platform == TargetPlatform.android
+        ? 'google_pay'
+        : 'apple_pay';
+    bool ready;
+    try {
+      ready = await (widget.booking ?? BookingController()).walletPayAvailable(
+        method: method,
+        zoneId: zoneId,
+        isCurrent: () => mounted && checks.mayConfigureStripe(generation),
+      );
+    } catch (_) {
+      ready = false;
+    }
+    if (!mounted || !checks.isCurrent(generation)) return;
+    if (checks.sheetOpen) {
+      // F1: ended while the sheet was open (Stripe's key untouched): asked
+      // again before the next sheet.
+      checks.reset();
+      return;
+    }
+    checks.finish(generation, ready);
+    // ignore: invalid_use_of_protected_member
+    setState(() => _selection.setPlatformPayReady(ready));
+  }
+
+  /// F1 (Fable): the sheet opens only when the newest check has finished,
+  /// was for the pin's current zone and said ready. Otherwise the zone
+  /// config and the check are awaited once more.
+  Future<bool> _platformPayReadyForPin() async {
+    String zone() =>
+        RiderZones.at(_pickupPosition.latitude, _pickupPosition.longitude).id;
+    if (_platformPayChecks[this]?.readyFor(zone()) == true) return true;
+    await _loadZoneConfig();
+    return mounted && _platformPayChecks[this]?.readyFor(zone()) == true;
+  }
+
+  /// W3 (Fable S3): the zone config failed or was empty: the wallet row is
+  /// hidden and the next zone load asks again.
+  void _platformPayUnknown() {
+    (_platformPayChecks[this] ??= PlatformPayCheck()).reset();
+    // ignore: invalid_use_of_protected_member
+    setState(() => _selection.setPlatformPayReady(false));
+  }
+
+  /// W3 (Fable S1): the pickup pin moved: another zone asks again.
+  void _platformPayAfterPinMove() {
+    final zone = RiderZones.at(
+      _pickupPosition.latitude,
+      _pickupPosition.longitude,
+    ).id;
+    final checks = _platformPayChecks[this];
+    if (checks == null || checks.zoneChanged(zone)) {
+      unawaited(_loadZoneConfig());
+    }
+  }
+
   void _bookNow() {
     final selected = _selectedRideOrNull;
     if (selected == null) {
@@ -82,11 +156,14 @@ extension _SelectRideBookNow on _SelectRideState {
     _RideOption selected,
     SetPickupResult spot,
     _PaymentOption chosenPayment,
-    SetPickupHold? hold,
-  ) async {
+    SetPickupHold? hold, {
+    // W2: the same booking again (pickup-circle refusal): keep its pm_.
+    bool sameBooking = false,
+  }) async {
     var payment = chosenPayment;
     _pickupAddress = spot.address;
     _pickupPosition = spot.position;
+    _platformPayAfterPinMove();
     _roadRoutePoints = null;
     unawaited(_refreshRoadRoute());
     _pickupConfirmed = true;
@@ -192,7 +269,11 @@ extension _SelectRideBookNow on _SelectRideState {
     final booking = widget.booking ?? BookingController();
     final cardRefusal = CardBookingRefusal();
     // A bank check never outlives its booking: each booking starts clean.
-    booking.clearCardCheck();
+    if (sameBooking) {
+      booking.clearCardCheckKeepingWalletPaymentMethod();
+    } else {
+      booking.clearCardCheck();
+    }
     // W2 (contract.json#walletSheet, owner Q1 2026-12-19): Apple Pay /
     // Google Pay: Set pickup dims and zooms out, the phone's sheet rises
     // with "Pay {walletSheet.label} {price}" (the ride price, never the
@@ -202,12 +283,36 @@ extension _SelectRideBookNow on _SelectRideState {
     final wallet = walletWireOf(payment.brand);
     for (var priceAsk = 0; ; priceAsk++) {
       try {
-        if (wallet != null && !booking.holdsWalletPaymentMethod) {
+        final sheetAmount = Money(quote.payMinor, quote.currency);
+        // Fable M1: a kept pm_ only for this same booking (amount, currency,
+        // younger than the reuse window); otherwise a new sheet.
+        if (wallet != null &&
+            !booking.walletPaymentMethodFits(wallet, sheetAmount)) {
           hold?.startConfirming();
-          final answer = await booking.walletSheet(
-            amount: Money(quote.payMinor, quote.currency),
-            label: context.l10n.walletSheetLabel,
-          );
+          // F1: the wallet must be ready for THIS pin's zone; if not, no
+          // sheet: Set pickup closes and the payment choice opens (the
+          // method is never switched silently).
+          if (!await _platformPayReadyForPin()) {
+            booking.clearCardCheck();
+            await hold?.close();
+            if (mounted) await _showPaymentPicker();
+            return;
+          }
+          if (!mounted) {
+            booking.clearCardCheck();
+            await hold?.close();
+            return;
+          }
+          final checks = _platformPayChecks[this]!..sheetOpen = true;
+          final ({String? paymentMethodId, bool cancelled}) answer;
+          try {
+            answer = await booking.walletSheet(
+              amount: sheetAmount,
+              label: context.l10n.walletSheetLabel,
+            );
+          } finally {
+            checks.sheetOpen = false;
+          }
           final pm = answer.paymentMethodId;
           if (!mounted || pm == null) {
             // Closed by the rider (or the screen went): nothing sent, no
@@ -225,7 +330,7 @@ extension _SelectRideBookNow on _SelectRideState {
             }
             return;
           }
-          booking.useWalletPaymentMethod(wallet, pm);
+          booking.useWalletSheetPaymentMethod(wallet, pm, sheetAmount);
         }
         if (CardHold.paysByCard(payment.brand)) hold?.startConfirming();
         rideId = await booking.submitFinding(
@@ -297,6 +402,7 @@ extension _SelectRideBookNow on _SelectRideState {
             spot.withoutKeptQuote(),
             chosenPayment,
             hold,
+            sameBooking: true,
           );
         }
         // D-4b: an agreement refusal (only if the server turns the rule

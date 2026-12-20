@@ -10,11 +10,18 @@ class WalletAgreement {
     required this.version,
     required this.text,
     required this.accepted,
+    this.publishableKey,
   });
 
   final int version;
   final String text;
   final bool accepted;
+
+  /// v0.18.229 (walletAgreement.publishableKey, optional): the zone
+  /// account's PUBLIC Stripe key, so the Apple Pay / Google Pay sheet can
+  /// open before the booking exists. Null from an older server or with no
+  /// key configured: the app then offers no wallet row.
+  final String? publishableKey;
 }
 
 /// D-4b: the wire name of a wallet payment method (`apple_pay` /

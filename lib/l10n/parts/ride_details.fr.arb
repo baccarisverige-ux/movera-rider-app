@@ -1,0 +1,11 @@
+{
+  "rideDetailsEdit": "Modifier",
+  "rideDetailsPrice": "Prix",
+  "rideDetailsFasterPickup": "Prise en charge plus rapide",
+  "rideDetailsAddMoney": "Ajouter de l'argent",
+  "paymentMethodChanged": "Moyen de paiement modifié",
+  "paymentSwitchDeclined": "Votre carte a été refusée. Choisissez une autre carte.",
+  "paymentSwitchLocked": "Une course payée par carte, Apple Pay ou Google Pay est toujours payée ainsi.",
+  "paymentSwitchLimit": "Le moyen de paiement d'une course peut être changé 3 fois au maximum.",
+  "paymentSwitchBankCheck": "Votre banque vous demande de confirmer ce paiement."
+}

@@ -1,0 +1,269 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
+import 'package:movera_rider/features/payments/application/profile_payment_default_controller.dart';
+import 'package:movera_rider/features/payments/domain/saved_card.dart';
+import 'package:movera_rider/features/payments/domain/app_payment_methods.dart';
+import 'package:movera_rider/features/payments/domain/payment_default.dart';
+import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
+import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
+import 'package:movera_rider/l10n/l10n.dart';
+
+/// W2 switch openers: the ONE current payment method of a booked ride, as
+/// an app brand (`cash`, `card:<pm>`, `apple`, `google_pay`), that the ride
+/// screens (Ride details row, ride card lines, route-change notes) listen
+/// to. The server's projection is the truth: every answer that carries
+/// `paymentMethod` replaces the value.
+class RidePaymentMethod extends ValueNotifier<String> {
+  RidePaymentMethod({required String label, String? id, this.onChange})
+    : _bookedLabel = label,
+      _bookedBrand = initialBrand(label, id),
+      super(initialBrand(label, id));
+
+  /// The booked label stays what is shown while the method is unchanged
+  /// ("Cash", "Visa •••• 4242").
+  final String _bookedLabel;
+  final String _bookedBrand;
+
+  /// Called with every new brand (a projection that said another method, a
+  /// switch): the app writes it to the ride session and the saved ride, so
+  /// "Search again" / "Try again" book with it ([appRememberRidePayment]).
+  final ValueChanged<String>? onChange;
+
+  @override
+  set value(String brand) {
+    final changed = brand != super.value;
+    super.value = brand;
+    if (changed && isBrandValue(brand)) onChange?.call(brand);
+  }
+
+  /// A booking brand (`cash`, `card:<pm>`, `apple`, `google_pay`, an app
+  /// method), not a shown label such as "Visa •••• 4242".
+  static bool isBrandValue(String value) =>
+      value == 'cash' ||
+      value == 'apple' ||
+      value == 'google_pay' ||
+      value.startsWith('card:') ||
+      isAppMethod(value);
+
+  /// [isBrandValue] of the current value.
+  bool get isBrand => isBrandValue(value);
+
+  /// N1: back on a screen after another one changed the method (Finding
+  /// after Waiting): takes [stored] (the session's or the saved ride's
+  /// method) when it is a brand; a label or nothing changes nothing.
+  void adopt(String? stored) {
+    final brand = stored?.trim() ?? '';
+    if (isBrandValue(brand)) value = brand;
+  }
+
+  /// The method "Try again" / "Search again" book with: the current brand,
+  /// else [fallback] (the session's / ended ride's id).
+  String? rebookBrand(String? fallback) => isBrand ? value : fallback;
+
+  /// The booked value: the method id when the screen has it, else the
+  /// stored label (any Pay in car name reads `cash`; other labels stay as
+  /// they are and are shown as they are).
+  static String initialBrand(String label, String? id) {
+    final value = id?.trim() ?? '';
+    if (value.isNotEmpty) {
+      return value == 'apple_pay' ? 'apple' : value;
+    }
+    return L10n.isCashLabel(label) ? 'cash' : label;
+  }
+
+  /// What the ride screens show for [brand] (they pass it through
+  /// `paymentLabelFor`): Apple Pay / Google Pay by name, the rest as is
+  /// (`cash` = Pay in car, `card:<pm>` = "Card").
+  static String labelOf(String brand) => switch (brand) {
+    'apple' || 'apple_pay' => 'Apple Pay',
+    'google_pay' => 'Google Pay',
+    // Never a pm_… id on screen: a card reads "Card" (translated).
+    final String b when b.startsWith('card:') => 'Card',
+    _ => brand,
+  };
+
+  /// [labelOf] the current brand.
+  String get label => value == _bookedBrand ? _bookedLabel : labelOf(value);
+
+  /// The same value as labels (for the Ride details Payment row).
+  late final ValueListenable<String> labels = _Labels(this);
+
+  /// The brand of a server projection (`paymentMethod` +
+  /// `paymentMethodId`), null when the answer does not say.
+  static String? brandOf(Object? response) {
+    if (response is! Map) return null;
+    final ride = response['projection'] ?? response['ride'] ?? response;
+    if (ride is! Map) return null;
+    final app = ride['appPaymentMethod'];
+    if (app is String && isAppMethod(app)) return app.trim();
+    final method = ride['paymentMethod'];
+    if (method is! String || method.trim().isEmpty) return null;
+    final id = ride['paymentMethodId'];
+    return PaymentDefault(
+      method: method.trim(),
+      paymentMethodId: id is String && id.isNotEmpty ? id : null,
+    ).brand;
+  }
+
+  /// Takes the projection's method; true when it said one.
+  bool observeProjection(Object? response) {
+    final brand = brandOf(response);
+    if (brand == null) return false;
+    value = brand;
+    return true;
+  }
+
+  /// After a stale or network answer: reads the ride again
+  /// (`GET /trips/{id}`) and takes its method and version. A failed read
+  /// leaves the value as it was. True when the server answered.
+  Future<bool> reread(
+    ApiClient api,
+    String tripId, {
+    RideSession? session,
+  }) async {
+    try {
+      final response = await api.get(api.tripPath(tripId));
+      session?.observeProjection(response);
+      observeProjection(response);
+      return true;
+    } catch (_) {
+      // Kept: the last known method stays shown.
+      return false;
+    }
+  }
+}
+
+/// The app's re-read (the app's API and ride session).
+Future<bool> appRereadRidePayment(String tripId, RidePaymentMethod method) {
+  final scope = AppScope.instance;
+  return method.reread(scope.api, tripId, session: scope.ride);
+}
+
+/// The methods a BOOKED ride can switch to: what its trip zone offers now
+/// (Pay in car, Apple Pay on iPhone, Google Pay on Android, the usable
+/// saved cards), its current method always listed. Apple Pay / Google Pay
+/// only where [walletReady] says the phone can (never on the web). A config
+/// that cannot be read: the current method only (no guessing).
+Future<RideMethods> bookedRideMethods({
+  required String current,
+  required Future<MethodOffer> Function(String method) offer,
+  required Future<List<SavedCard>> Function() cards,
+  Future<bool> Function(String method)? walletReady,
+  TargetPlatform platform = TargetPlatform.android,
+  bool web = kIsWeb,
+}) async {
+  final brands = <String>[];
+  Future<bool> on(String method) async {
+    try {
+      return await offer(method) == MethodOffer.available;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> wallet(String method) async {
+    if (web || !await on(method)) return false;
+    try {
+      return await (walletReady?.call(method) ?? Future.value(false));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  if (await on('cash')) brands.add('cash');
+  if (platform == TargetPlatform.iOS && await wallet('apple_pay')) {
+    brands.add('apple');
+  }
+  if (platform == TargetPlatform.android && await wallet('google_pay')) {
+    brands.add('google_pay');
+  }
+  if (await on('card')) {
+    for (final card in await cards()) {
+      brands.add('card:${card.id}');
+    }
+  }
+  if (!brands.contains(current)) brands.insert(0, current);
+  return RideMethods(selectable: brands, current: current);
+}
+
+/// M1: the ride's new method goes to the ride session (what "Search again"
+/// / "Try again" book with) and to the saved ride (paymentMethod +
+/// paymentMethodId), only for the session's own ride.
+Future<void> rememberRidePayment(
+  String brand, {
+  required RideSession session,
+  required Future<RideSnapshot?> Function() read,
+  required Future<void> Function(RideSnapshot snapshot) save,
+}) async {
+  session.bookedPaymentMethodId = brand;
+  try {
+    final saved = await read();
+    final id = session.rideId;
+    if (saved == null || id == null || saved.rideId != id) return;
+    await save(
+      saved.copyWith(
+        paymentMethod: RidePaymentMethod.labelOf(brand),
+        paymentMethodId: brand,
+      ),
+    );
+  } catch (_) {
+    // The session holds it; the next snapshot save carries it.
+  }
+}
+
+/// The app's [rememberRidePayment].
+void appRememberRidePayment(String brand) {
+  unawaited(
+    rememberRidePayment(
+      brand,
+      session: AppScope.instance.ride,
+      read: RideSnapshotStore.read,
+      save: RideSnapshotStore.save,
+    ),
+  );
+}
+
+class _Labels implements ValueListenable<String> {
+  _Labels(this._method);
+  final RidePaymentMethod _method;
+
+  @override
+  String get value => _method.label;
+
+  @override
+  void addListener(VoidCallback listener) => _method.addListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) =>
+      _method.removeListener(listener);
+}
+
+/// N2: loads the deferred switch; a failed load (no connection on the web)
+/// shows the usual "no connection" words. True when loaded and [context]
+/// is still mounted.
+Future<bool> loadPaySwitch(
+  BuildContext context,
+  Future<void> Function() load,
+) async {
+  try {
+    await load();
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            key: const ValueKey('payment-switch-load-failed'),
+            content: Text(L10n.current.apiUnreachable),
+          ),
+        );
+    }
+    return false;
+  }
+  return context.mounted;
+}

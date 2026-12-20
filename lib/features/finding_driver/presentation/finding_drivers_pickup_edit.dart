@@ -167,7 +167,7 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     if (address != null && address.trim().isNotEmpty) _editAddress = address;
     setState(() {});
     if (!_editBeyond) return;
-    final ride = _match.ownershipSnapshot;
+    final ride = _ownedRide;
     if (ride == null) return;
     final quote = await _pickupEditor.quote(ride, _editAddress, point);
     if (!mounted || seq != _editSeq) return;
@@ -184,7 +184,7 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
   }
 
   Future<void> _confirmPickupEdit() async {
-    final ride = _match.ownershipSnapshot;
+    final ride = _ownedRide;
     if (ride == null || _editBusy) return;
     final beyond = _editBeyond;
     if (beyond && _editQuote == null) return;
@@ -207,7 +207,7 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     showRouteUpdated(
       context,
       driverAssigned: false,
-      paymentMethod: widget.paymentMethod,
+      paymentMethod: _payment.label,
       differenceKr: lastRouteDifferenceKr ?? updated.price - ride.price,
       currency: updated.currency,
       // PROMOTIONS price: the new price the rider pays.
@@ -216,7 +216,7 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
   }
 
   Future<void> _searchPickup() async {
-    final ride = _match.ownershipSnapshot;
+    final ride = _ownedRide;
     if (ride == null) return;
     final picked = await _pickupEditor.search(context, ride);
     if (!mounted || picked == null) return;
@@ -345,10 +345,7 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
                 newPrice: quote?.newPriceKr,
                 currency: quote?.currency ?? _match.currency,
                 // Fable research M1: the extra card hold, never for cash.
-                cardHold:
-                    isCashPayment(
-                      widget.paymentMethodId ?? widget.paymentMethod,
-                    )
+                cardHold: isCashPayment(_payment.value)
                     ? null
                     : quote?.cardHold,
                 onSearch: () => unawaited(_searchPickup()),

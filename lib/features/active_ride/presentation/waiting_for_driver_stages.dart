@@ -36,7 +36,7 @@ extension _WaitingStages on _WaitingForDriverState {
   _SearchAgainTrip? _searchAgainTrip(GeoPoint? carStop) {
     final session = AppScope.instance.ride;
     final categoryId = widget.categoryId ?? session.bookedCategoryId;
-    final paymentMethodId = session.bookedPaymentMethodId;
+    final paymentMethodId = _payment.rebookBrand(session.bookedPaymentMethodId);
     if (categoryId == null || paymentMethodId == null) return null;
     return _SearchAgainTrip(
       categoryId: categoryId,
@@ -137,7 +137,7 @@ extension _WaitingStages on _WaitingForDriverState {
               quoteCurrency: quote.currency,
               paymentMethod: trip.paymentMethodId,
               rideTypeLabel: widget.rideType,
-              paymentMethodLabel: widget.paymentMethod,
+              paymentMethodLabel: _payment.label,
               notes: widget.notes,
               stops: trip.stops,
               // J10 (v0.18.84 debtModel.walletSwitch): on while the rider
@@ -203,7 +203,8 @@ extension _WaitingStages on _WaitingForDriverState {
         price: booked?.price ?? searchPrice.major,
         moveraDiscountMinor: booked?.moveraDiscountMinor ?? 0,
         currency: searchPrice.currency,
-        paymentMethod: widget.paymentMethod,
+        paymentMethod: _payment.label,
+        paymentMethodId: _payment.isBrand ? _payment.value : null,
         walletAmountMinor: widget.walletAmountMinor,
         notes: widget.notes,
         stops: trip.stops,

@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
+import 'package:movera_rider/features/payments/data/platform_pay_available.dart';
 import 'package:movera_rider/features/payments/data/platform_pay_sheet.dart'
     deferred as platform_pay;
 import 'package:movera_rider/features/payments/data/wallet_agreement_repository.dart';
@@ -95,6 +97,11 @@ class BookingController {
   /// D-4a: forgets a bank check not used yet (every way out of a booking).
   void clearCardCheck() => _store.clearCardCheck();
 
+  /// W2: the same booking again (pickup-circle refusal): the bank check is
+  /// forgotten, the sheet pm_ kept (no second sheet).
+  void clearCardCheckKeepingWalletPaymentMethod() =>
+      _store.clearCardCheckKeepingWalletPaymentMethod();
+
   /// D-4b: this flow's wallet agreement (BookingCoordinator
   /// .useWalletAgreement).
   void useWalletAgreement(int version, String method) =>
@@ -104,6 +111,17 @@ class BookingController {
   /// .useWalletPaymentMethod).
   void useWalletPaymentMethod(String method, String paymentMethodId) =>
       _store.useWalletPaymentMethod(method, paymentMethodId);
+
+  /// W2 (Fable M1): the sheet's pm_ with its amount and time.
+  void useWalletSheetPaymentMethod(
+    String method,
+    String paymentMethodId,
+    Money amount,
+  ) => _store.useWalletSheetPaymentMethod(method, paymentMethodId, amount);
+
+  /// W2 (Fable M1): whether the kept pm_ fits this booking.
+  bool walletPaymentMethodFits(String method, Money amount) =>
+      _store.walletPaymentMethodFits(method, amount);
 
   /// W2: whether this flow already has the sheet's payment method.
   bool get holdsWalletPaymentMethod => _store.holdsWalletPaymentMethod;
@@ -115,6 +133,37 @@ class BookingController {
         await platform_pay.loadLibrary();
         return platform_pay.openWalletSheet(amount: amount, label: label);
       };
+
+  /// W3 (Fable M2): whether Apple Pay / Google Pay ([method]) can be
+  /// offered in [zoneId]: the zone's public key from GET
+  /// /rider/wallet-agreement (read for the key only; no agreement sheet),
+  /// Stripe set up with it, then the phone asked. Never on the web. No key,
+  /// a failed read or a refusal: false (the row is hidden). Tests override.
+  ///
+  /// [isCurrent] (Fable S2): false once a newer check started; then Stripe's
+  /// key is not set and false is answered.
+  Future<bool> walletPayAvailable({
+    required String method,
+    required String zoneId,
+    bool Function()? isCurrent,
+  }) async {
+    if (kIsWeb) return false;
+    if (defaultTargetPlatform != TargetPlatform.iOS &&
+        defaultTargetPlatform != TargetPlatform.android) {
+      return true;
+    }
+    final String? key;
+    try {
+      key = (await walletAgreements.read(
+        method: method,
+        zoneId: zoneId,
+      )).publishableKey;
+    } catch (_) {
+      return false;
+    }
+    if (isCurrent != null && !isCurrent()) return false;
+    return platformPayAvailableWithKey(key);
+  }
 
   /// D-4b: GET /rider/wallet-agreement (tests override this).
   WalletAgreementRepository get walletAgreements =>
