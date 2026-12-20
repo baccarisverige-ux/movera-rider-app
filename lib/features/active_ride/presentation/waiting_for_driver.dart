@@ -25,6 +25,8 @@ import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
+import 'package:movera_rider/features/payments/presentation/ride_payment_switch.dart';
 import 'package:movera_rider/features/active_ride/presentation/route_change_flow.dart';
 import 'package:movera_rider/features/active_ride/application/route_change_controller.dart'
     show RideSnapshot, RouteChangeController, RouteChangeException;
@@ -250,6 +252,13 @@ class _WaitingForDriverState extends State<WaitingForDriver>
       widget.realtime ?? AppScope.instance.rideRealtime;
   String? get _rideId => widget.rideId ?? AppScope.instance.ride.rideId;
 
+  /// W2 switch: the ride's current method (server projection; app brand).
+  /// The sheet and the in-trip lines read [RidePaymentMethod.label].
+  late final RidePaymentMethod _payment =
+      RidePaymentMethod(label: widget.paymentMethod)..addListener(() {
+        if (mounted) setState(() {});
+      });
+
   /// The trip chat on the live wire: read once, then kept current by the
   /// trip stream's `message` events (v0.18.56 §78 `chat.stream`) so the
   /// Message button's unread badge follows. Null in the demo, which has no
@@ -409,6 +418,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     _messages?.dispose();
     _sheetController.dispose();
     _tracking.dispose();
+    _payment.dispose();
     final rideId = _rideId?.trim();
     if (rideId != null && rideId.isNotEmpty) {
       RideCheckController.shared.detachTrip(rideId);

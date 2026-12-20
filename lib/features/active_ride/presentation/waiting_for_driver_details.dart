@@ -43,7 +43,7 @@ extension _WaitingDetails on _WaitingForDriverState {
       rideType: widget.rideType,
       price: _price,
       currency: widget.currency,
-      paymentMethod: widget.paymentMethod,
+      paymentMethod: _payment.label,
       notes: widget.notes,
       // Owner 2026-11-23 (screen 3): on board the menu's last row ends the
       // trip here (the same end-early confirm as the old bottom button).
@@ -76,6 +76,19 @@ extension _WaitingDetails on _WaitingForDriverState {
       onAddStop: _routeEditable
           ? (sheet) => unawaited(_editRoute(sheet, RouteChangeEntry.newStop))
           : null,
+      // W2 switch: the Payment row until the ride ends.
+      paymentListenable: _payment.labels,
+      onChangePayment: _tracking.status.isTerminal
+          ? null
+          : (sheet) => unawaited(
+              changeRidePayment(
+                sheet,
+                tripId: _rideId,
+                method: _payment,
+                price: Money.fromLegacyMajor(_price, widget.currency),
+                ended: () => !mounted || _tracking.status.isTerminal,
+              ),
+            ),
     );
   }
 
@@ -238,7 +251,7 @@ extension _WaitingDetails on _WaitingForDriverState {
         showRouteUpdated(
           context,
           driverAssigned: true,
-          paymentMethod: widget.paymentMethod,
+          paymentMethod: _payment.label,
           // rider-u36: the server's difference, as the sheet showed it.
           differenceKr: lastRouteDifferenceKr ?? updated.price - ride.price,
           currency: updated.currency,
