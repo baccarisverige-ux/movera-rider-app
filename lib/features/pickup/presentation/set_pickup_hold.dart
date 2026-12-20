@@ -1,3 +1,4 @@
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_booking_overlay.dart';
 
@@ -25,11 +26,24 @@ class SetPickupHold {
     if (stage.value is! HeldConfirming) stage.value = const HeldConfirming();
   }
 
+  /// Owner 2026-12-20: the full-screen Searching look; completes once it
+  /// has painted, so the payment sheet rises over it. Nothing when closed.
+  Future<void> startSearching() async {
+    if (!isOpen) return;
+    if (stage.value is! HeldSearching) stage.value = const HeldSearching();
+    final binding = SchedulerBinding.instance;
+    binding.ensureVisualUpdate();
+    await binding.endOfFrame;
+  }
+
   /// D15-e1: the declined sheet naming [card]; answers the rider's choice
   /// (Close when Set pickup is already gone).
   Future<DeclinedChoice> showDeclined(String card) {
     if (!isOpen) return Future.value(DeclinedChoice.close);
-    final declined = HeldDeclined(card);
+    final declined = HeldDeclined(
+      card,
+      overSearching: stage.value is HeldSearching,
+    );
     stage.value = declined;
     return declined.choice.future;
   }

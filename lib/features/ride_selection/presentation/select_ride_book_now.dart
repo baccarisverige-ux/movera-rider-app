@@ -288,7 +288,7 @@ extension _SelectRideBookNow on _SelectRideState {
         // younger than the reuse window); otherwise a new sheet.
         if (wallet != null &&
             !booking.walletPaymentMethodFits(wallet, sheetAmount)) {
-          hold?.startConfirming();
+          await hold?.startSearching();
           // F1: the wallet must be ready for THIS pin's zone; if not, no
           // sheet: Set pickup closes and the payment choice opens (the
           // method is never switched silently).
@@ -332,7 +332,7 @@ extension _SelectRideBookNow on _SelectRideState {
           }
           booking.useWalletSheetPaymentMethod(wallet, pm, sheetAmount);
         }
-        if (CardHold.paysByCard(payment.brand)) hold?.startConfirming();
+        if (CardHold.paysByCard(payment.brand)) await hold?.startSearching();
         rideId = await booking.submitFinding(
           stops: stops,
           pickupAddress: _pickupAddress,

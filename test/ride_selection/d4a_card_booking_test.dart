@@ -192,28 +192,27 @@ void main() {
   }
 
   testWidgets(
-    'card booking: D15-a spinner → D15-b line → D15-d Confirming, Confirm not pressable',
+    'card booking (owner 2026-12-20): the Searching look at once, map zoomed out, no pin or Set pickup sheet; Confirm not pressable',
     (tester) async {
       final s = await selection(tester);
       expect(s.selectedPaymentItem()?.brand, 'card:pm_visa');
       final gate = Completer<Object>();
       final booking = _ScriptedBooking([gate]);
       await openAndConfirm(tester, s, booking, settle: 3);
-      expect(find.byKey(const ValueKey('d15-overlay')), findsOneWidget);
-      expect(find.byKey(const ValueKey('d15-spinner')), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 1000));
-      expect(find.byKey(const ValueKey('d15-line')), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 2000));
+      expect(find.byKey(const ValueKey('held-searching')), findsOneWidget);
+      expect(find.text('Finding your driver'), findsOneWidget);
       expect(
-        find.byKey(const ValueKey('confirming-ride-sheet')),
+        find.byKey(const ValueKey('search-progress-line')),
         findsOneWidget,
       );
-      expect(find.text('Confirming your ride'), findsOneWidget);
-      // The Set pickup sheet slid away; Confirm cannot be tapped again.
-      await tester.tap(
-        find.byKey(const ValueKey('set-pickup-confirm')),
-        warnIfMissed: false,
-      );
+      expect(find.byKey(const ValueKey('set-pickup-pin')), findsNothing);
+      // The old D15 Confirming stage is no longer used (kept in the code).
+      await tester.pump(const Duration(milliseconds: 3000));
+      expect(find.byKey(const ValueKey('d15-spinner')), findsNothing);
+      expect(find.byKey(const ValueKey('confirming-ride-sheet')), findsNothing);
+      expect(find.byKey(const ValueKey('held-searching')), findsOneWidget);
+      // The Set pickup sheet is gone; Confirm cannot be tapped again.
+      expect(find.byKey(const ValueKey('set-pickup-confirm')), findsNothing);
       expect(booking.methods, hasLength(1));
       gate.complete(StateError('stop here'));
       for (var i = 0; i < 20; i++) {
@@ -229,6 +228,8 @@ void main() {
       final booking = _ScriptedBooking([apiError('payment_declined')]);
       await openAndConfirm(tester, s, booking);
       expect(find.byKey(const ValueKey('declined-sheet')), findsOneWidget);
+      // Over the Searching look (owner 2026-12-20).
+      expect(find.byKey(const ValueKey('held-searching')), findsOneWidget);
       expect(find.text('Try another payment method'), findsOneWidget);
       expect(
         find.text(
@@ -442,6 +443,7 @@ void main() {
       await openAndConfirm(tester, s, booking, method: 'cash');
       expect(booking.methods, ['cash']);
       expect(find.byKey(const ValueKey('d15-overlay')), findsNothing);
+      expect(find.byKey(const ValueKey('held-searching')), findsNothing);
       expect(find.byKey(const ValueKey('confirming-ride-sheet')), findsNothing);
       gate.complete(apiError('payment_declined'));
       for (var i = 0; i < 20; i++) {
