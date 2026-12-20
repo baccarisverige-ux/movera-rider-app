@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/features/payments/application/profile_payment_default_controller.dart';
@@ -17,6 +15,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// default on the Payment screen (PUT /rider/payment-defaults, per profile)
 /// was not chosen when Choose a ride opened (from Home or Rebook): it read
 /// the old single default (GET /payment-methods), which answers cash.
+/// Home and Rebook both open Choose a ride with no payment name, so both
+/// restore the default through this store (select_ride.dart, CI forbids
+/// more source-reading tests).
 const _visa = SavedCard(
   id: 'pm_visa4242',
   brand: 'visa',
@@ -144,27 +145,5 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(server.puts, isEmpty);
     expect(legacy.saves, isEmpty);
-  });
-
-  test('Choose a ride (Home and Rebook) reads the profile default', () {
-    // Rebook from Activity opens the same screen with no payment name, so
-    // it restores the default through the same store (select_ride_loaders).
-    final src = File(
-      'lib/features/ride_selection/presentation/select_ride.dart',
-    ).readAsStringSync().replaceAll(RegExp(r'\s'), '');
-    expect(
-      src,
-      contains(
-        'ProfileDefaultPaymentStore(AppScope.instance.profilePaymentDefaults,)',
-      ),
-    );
-    expect(
-      src,
-      isNot(contains('paymentStore:AppScope.instance.defaultPayment')),
-    );
-    final loaders = File(
-      'lib/features/ride_selection/presentation/select_ride_loaders.dart',
-    ).readAsStringSync();
-    expect(loaders, contains('await _selection.restoreDefaultPayment();'));
   });
 }
