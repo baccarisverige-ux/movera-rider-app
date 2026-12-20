@@ -200,15 +200,41 @@ extension _SelectRideLoaders on _SelectRideState {
   }
 
   Future<void> _loadWalletBalance() async {
+    // L-WALLET-FIRST-SWITCH (owner 2026-12-19, "Make it work"; replaces Q6
+    // "starts ON every time"): every ride starts from the Wallet tab's
+    // saved "use Movera balance first" (`movera_wallet_first`, missing =
+    // ON; a pref that cannot be read = OFF). It is read once, at ride
+    // start; a later call (after a voucher) keeps the rider's switch. The
+    // Payment sheet switch stays "this ride only" and never writes the
+    // pref. Until the pref is read the ride uses no credit, so a Confirm
+    // at once never takes it against an OFF.
+    // While the rider owes, the wallet stays locked ON (J10).
+    final firstLoad = _walletFirstPrefRead[this] == null;
+    if (firstLoad) {
+      _walletFirstPrefRead[this] = true;
+      _selection.useWalletFirst = false;
+    }
     try {
+      final walletController = AppScope.instance.walletController;
+      if (firstLoad) {
+        var useFirst = false;
+        try {
+          useFirst = await walletController.loadUseWalletFirst();
+        } catch (error) {
+          // Not readable = OFF, as the Wallet tab shows it then (Fable
+          // #834); only a MISSING pref is ON. The debt lock still wins.
+          AppLog.warning(
+            'select_ride.wallet_first_load_failed',
+            extra: {'error': '$error'},
+          );
+        }
+        if (!mounted) return;
+        setState(() => _selection.useWalletFirst = useFirst);
+      }
       // Q8: the balance of this trip's currency (one wallet per currency).
-      final wallet = AppScope.instance.walletController.forCurrency(
-        _selection.currency,
-      );
+      final wallet = walletController.forCurrency(_selection.currency);
       final balance = await wallet.loadBalance();
       if (!mounted) return;
-      // Fix job 5 (owner Q6 "Switch per ride, starts ON"): every ride starts
-      // with the wallet on; the rider's switch is for this ride only.
       setState(() {
         _selection.walletCurrency = wallet.currency;
         _selection.setWalletBalance(balance);
@@ -221,3 +247,9 @@ extension _SelectRideLoaders on _SelectRideState {
     }
   }
 }
+
+/// L-WALLET-FIRST-SWITCH: the Select Ride screens (one per ride) that read
+/// the saved wallet-first pref (once, at the ride's start).
+final Expando<bool> _walletFirstPrefRead = Expando<bool>(
+  'select_ride.wallet_first_pref_read',
+);
