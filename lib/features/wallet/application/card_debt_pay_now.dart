@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/features/payments/data/platform_pay_available.dart';
+import 'package:movera_rider/features/payments/data/wallet_agreement_repository.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/idempotency.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
@@ -245,3 +248,28 @@ String cardDebtPaidText(CardDebt debt, AppLocalizations l10n) =>
 /// The ride's date in the app's language ("Ride on {date}").
 String cardDebtDate(CardDebt debt) =>
     L10n.formatDate(debt.createdAt.toLocal(), 'yMMMd');
+
+/// Wave 2 D-8 (E, Wallet tab): the phone wallet Pay now may use:
+/// `apple_pay` on iPhone / `google_pay` on Android, only when [zoneMethods]
+/// lists it, the zone's publishable key comes with GET
+/// /rider/wallet-agreement and the phone has it set up (W's
+/// [platformPayAvailableWithKey], used as is). Web or any miss: null.
+Future<String?> cardDebtWalletMethod({
+  required String zoneId,
+  required List<String> zoneMethods,
+  required ApiClient api,
+}) async {
+  if (kIsWeb) return null;
+  final method = switch (defaultTargetPlatform) {
+    TargetPlatform.iOS => 'apple_pay',
+    TargetPlatform.android => 'google_pay',
+    _ => null,
+  };
+  if (method == null || !zoneMethods.contains(method)) return null;
+  final agreement = await ApiWalletAgreementRepository(
+    api: api,
+  ).read(method: method, zoneId: zoneId);
+  return await platformPayAvailableWithKey(agreement.publishableKey)
+      ? method
+      : null;
+}

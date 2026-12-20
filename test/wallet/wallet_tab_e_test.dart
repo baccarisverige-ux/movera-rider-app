@@ -71,6 +71,8 @@ Future<void> _pump(
   bool vouchers = true,
   CardDebtPayer? payer,
   Future<void> Function(BuildContext context)? onChange,
+  String? walletMethod,
+  String? defaultCard = 'pm_default',
 }) async {
   tester.view.physicalSize = const Size(390, 1200);
   tester.view.devicePixelRatio = 1;
@@ -88,7 +90,8 @@ Future<void> _pump(
             debtPayer: payer ?? CardDebtPayer.forApi(_api),
             onChangePaymentMethod: onChange,
             vouchersAvailable: () async => vouchers,
-            defaultCardId: () async => 'pm_default',
+            defaultCardId: () async => defaultCard,
+            walletMethod: () async => walletMethod,
           ),
         ),
       ),
@@ -279,6 +282,47 @@ void main() {
     await tester.tap(find.text('Change payment method'));
     await tester.pumpAndSettle();
     expect(opened, 1);
+  });
+
+  testWidgets('D-8: phone wallet ready, no card: Pay now is shown', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _wallet(
+        shown: -17900,
+        cardDebt: {
+          'total': {'amountMinor': 17900, 'currency': 'SEK'},
+          'debts': [_debt('trp_a', 17900, 'open', '2026-12-10T08:00:00Z')],
+        },
+      ),
+      walletMethod: 'apple_pay',
+      defaultCard: null,
+    );
+    expect(
+      find.byKey(const ValueKey('card-debt-balance-pay-trp_a')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('D-8: no phone wallet (zone, key, phone or web), no card: '
+      'Pay now is hidden', (tester) async {
+    await _pump(
+      tester,
+      _wallet(
+        shown: -17900,
+        cardDebt: {
+          'total': {'amountMinor': 17900, 'currency': 'SEK'},
+          'debts': [_debt('trp_a', 17900, 'open', '2026-12-10T08:00:00Z')],
+        },
+      ),
+      walletMethod: null,
+      defaultCard: null,
+    );
+    expect(
+      find.byKey(const ValueKey('card-debt-balance-pay-trp_a')),
+      findsNothing,
+    );
   });
 
   // Goldens beside the owner's pictures e-wallet-1..3 (EN + SV), Wallet tab

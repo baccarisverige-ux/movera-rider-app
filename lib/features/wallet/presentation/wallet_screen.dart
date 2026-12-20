@@ -932,6 +932,16 @@ extension _WalletTab on _WalletHomeState {
     bool first = false;
     bool vouchers = false;
     String? card;
+    String? walletMethod;
+    try {
+      walletMethod = await (widget.walletMethod ?? _appWalletMethod)();
+    } catch (error) {
+      // Not readable: no phone wallet on Pay now.
+      AppLog.warning(
+        'wallet_tab.wallet_method_read_failed',
+        extra: {'error': '$error'},
+      );
+    }
     try {
       card = await (widget.defaultCardId ?? _appDefaultCardId)();
     } catch (error) {
@@ -965,6 +975,7 @@ extension _WalletTab on _WalletHomeState {
       _walletFirst = first;
       _vouchers = vouchers;
       _defaultCardId = card;
+      _walletMethod = walletMethod;
     });
   }
 
@@ -987,6 +998,17 @@ extension _WalletTab on _WalletHomeState {
     }
   }
 
+  static Future<String?> _appWalletMethod() async {
+    final zone = await currentRiderZone();
+    return cardDebtWalletMethod(
+      zoneId: zone.id,
+      zoneMethods: (await AppScope.instance.riderConfig.forZone(
+        zone.id,
+      )).paymentMethods,
+      api: AppScope.instance.api,
+    );
+  }
+
   /// The rider's default card (personal profile), not just any card.
   static Future<String?> _appDefaultCardId() async {
     final d = await AppScope.instance.profilePaymentDefaults.defaultFor(
@@ -1002,8 +1024,9 @@ extension _WalletTab on _WalletHomeState {
       key: ValueKey('wallet-tab-debt-${debt.tripId}'),
       debt: debt,
       payer: payer,
-      // Phone wallet: W's PlatformPaySheet (not in this branch yet).
-      walletMethod: null,
+      // Phone wallet only when the zone lists it, the phone has it set up
+      // and the zone's publishable key is there (never on the web).
+      walletMethod: _walletMethod,
       savedCardId: _defaultCardId,
       onPaid: _restore,
       onChangePaymentMethod: _changePaymentMethod,

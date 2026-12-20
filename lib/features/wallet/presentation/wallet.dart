@@ -267,6 +267,7 @@ class WalletHome extends StatefulWidget {
     this.vouchersAvailable,
     this.defaultCardId,
     this.onChangePaymentMethod,
+    this.walletMethod,
   });
 
   final WalletController? wallet;
@@ -285,6 +286,10 @@ class WalletHome extends StatefulWidget {
   /// Wave 2 (d-6 on the Wallet tab): "Change payment method" on the
   /// declined sheet; the app's Payment methods screen without.
   final Future<void> Function(BuildContext context)? onChangePaymentMethod;
+
+  /// Wave 2 D-8 on the Wallet tab: `apple_pay` / `google_pay` when Pay now
+  /// may use the phone wallet, else null; the app's check without.
+  final Future<String?> Function()? walletMethod;
 
   /// BQ-V41: where the history is read (AppScope's: the server on live).
   final WalletHistorySource? history;
@@ -330,6 +335,7 @@ class _WalletHomeState extends State<WalletHome> {
   bool _walletFirst = false;
   bool _vouchers = false;
   String? _defaultCardId;
+  String? _walletMethod;
   bool _loading = true;
   bool _failed = false;
   bool _topUpBusy = false;
