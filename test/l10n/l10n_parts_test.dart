@@ -194,21 +194,47 @@ void main() {
     // P1b (contract 0.18.226 seller details / invoices): + the trip_details
     // area (17 keys: Details badge, rating box, receipt, invoice words; en
     // 2833 -> 2867 with their @ notes, fr and sv 2073 -> 2090).
+    // Payment screens D-6 (picture Bs): + payInCarCashOrCard (payments
+    // area; en 2867 -> 2869 with its @ note, fr and sv 2090 -> 2091).
+    // Payment screens D-5 (business_receipts area, pictures 9a–9g): + 20
+    // Receipts / work e-mail texts; D-6 (picture Bs): + payInCarCashOrCard;
+    // D-2 (payment_screen area): + 8 Payment screen texts (on top of main's
+    // trip_details: en 2869 -> 2925 with their @ notes, fr and sv 2091 ->
+    // 2119).
     // P3 (contract 0.18.228 debtWallet.texts / errorTexts): + 11 cardDebt*
     // texts (new card_debt area, incl. cardDebtPayNowNoCard); merged on top
     // of P1b (main 92c31278): en 2867 -> 2889, fr and sv 2090 -> 2101.
+    // (Merged with new #812 = rider main 0e6a5a8b Release 3: counts and hashes recomputed.)
+    // D-3 (payment_screen area): + 29 Add card / Add Payment Method texts
+    // (on top of the above: en 2925 -> 2983 with their @ notes, fr and sv
+    // 2119 -> 2148).
+    // (Merged with new #814 (Release 3): counts and hashes recomputed.)
+    // D-V (payment_screen area): + 8 voucher sheet texts (on top of the
+    // above: en 2983 -> 2999, fr and sv 2148 -> 2156).
+    // (Merged with new #816 (Release 3): counts and hashes recomputed.)
+    // D-4a (payment_screen area): + 4 Confirming / declined sheet texts
+    // (en 2987 -> 2995, fr and sv 2150 -> 2154).
+    // (Merged with new #817 (Release 3): counts and hashes recomputed.)
+    // D-4b (payment_screen area): + 2 payment agreement sheet texts
+    // (en 2995 -> 2999, fr and sv 2154 -> 2156).
+    // (Merged with new #819 (Release 3): counts and hashes recomputed.)
+    // P2c base merge (#816 + #810): both sides' texts (en 2949 + 22 -> 2971,
+    // fr and sv 2131 + 11 -> 2142).
+    // Payment screens D-7 (ride area): + 3 pay row texts (en 2971 -> 2977
+    // with their @ notes, fr and sv 2142 -> 2145).
+    // (Merged with new #822 (Release 3 line-up): counts and hashes recomputed.)
     const before = {
       'en': (
-        '3e9e123b6e71ad897d98c9d60a891a3d9f3a2dc75bd455d6b590850a568f0c7b',
-        2889,
+        '6ff6c1697eed03458b03a811ae5c8ebba361becdd0607fde67f54ed10c952334',
+        3039,
       ),
       'fr': (
-        '0bba45e52121ebc04602baa83982c1fc48fd3654f461f2a5b1be731ad7e5558d',
-        2101,
+        '30c379ab9e66faa03c6358ae541399b9b85cd04557a61c686120a386ec74ce7c',
+        2176,
       ),
       'sv': (
-        '80529a7db5a56d598a4dc1805effe9997edd4d79be4a4228a2035fa5cf9f8683',
-        2101,
+        '37a7472c1dd8656418e1992c5b65c40d19bfd68c708a2de303e2784e7d66373d',
+        2176,
       ),
     };
     for (final lang in _langs) {

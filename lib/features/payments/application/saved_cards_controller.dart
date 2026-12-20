@@ -67,8 +67,16 @@ class SavedCardsController extends ChangeNotifier {
     if (!_loaded) await load();
     final next = _cards.where((c) => c.id != id).toList();
     if (next.length == _cards.length) return;
+    final before = _cards;
     _cards = next;
-    await _store.write(_cards);
+    try {
+      await _store.write(_cards);
+    } catch (_) {
+      // Payment screens D-1 (Fable): a failed removal keeps the card shown.
+      _cards = before;
+      notifyListeners();
+      rethrow;
+    }
     notifyListeners();
   }
 }

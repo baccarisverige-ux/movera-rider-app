@@ -202,6 +202,8 @@ abstract final class UserDataWipe {
       FindingDriverController.active = null;
     }
     scope.ride.reset();
+    // D-4a: a bank check never outlives the rider who made it.
+    scope.booking.clearCardCheck();
     scope.pickup
       ..address = null
       ..point = null;
