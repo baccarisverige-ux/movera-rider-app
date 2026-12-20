@@ -243,40 +243,35 @@ jobs:
           }
           fs.writeFileSync('qa-ride-categories.json',JSON.stringify({picked},null,2));
 
-          // Payment: the row under the categories opens 'Pay with'; picking a method
-          // closes it and the row names the new method. Owner decision
-          // (Rules/decisions/driver-g8.md item 2): "we keep only Apple Pay and card
-          // and cash and change the text of cash to pay in car" => methods are
+          // Payment (screens D-2 / D-7, owner pictures 3a/3b/3c/4a/6a/6f): the
+          // pay row under the categories is one button whose screen-reader
+          // name is the method (or "Movera credit" when the credit pays
+          // first, then "... rest <method>") plus its sub-line. A tap opens
+          // the full "Payment" screen; a tap on a method selects it, the X
+          // ("Close") closes the screen, and the row names the new method.
+          // Owner decision (Rules/decisions/driver-g8.md item 2): methods are
           // Pay in car, Card, Apple Pay (Google Pay removed).
-          // The Pay-in-car row is role 'group' on web (not 'button'); in pass 2
-          // the row can be an 'Apple Pay' button, so match both roles by text.
-          // Flutter web may carry the row's name in aria-label or in child
-          // nodes, under role group/button or another role: find the innermost
-          // flt-semantics whose name matches, mark it, and click the mark.
-          async function semanticsDump(p){return await p.evaluate(()=>[...document.querySelectorAll('flt-semantics')].map(e=>({role:e.getAttribute('role')||'',label:(e.getAttribute('aria-label')||'').trim().replace(/\s+/g,' ').slice(0,80),text:(e.textContent||'').trim().replace(/\s+/g,' ').slice(0,80)})).filter(x=>x.label||x.text));}
-          async function tapPaymentRow(p,label,timeout=10000){
-            const deadline=Date.now()+timeout;let found=false;
-            while(Date.now()<deadline&&!found){
-              found=await p.evaluate(()=>{
-                document.querySelectorAll('[data-qa-payrow]').forEach(e=>e.removeAttribute('data-qa-payrow'));
-                const re=/Pay in car|^(Personal |Business )?(Card|Apple Pay)\b/;
-                const nm=e=>((e.getAttribute('aria-label')||'')+' '+(e.textContent||'')).trim().replace(/\s+/g,' ');
-                const hits=[...document.querySelectorAll('flt-semantics')].filter(e=>re.test(nm(e))&&!/^Pay with\b/.test(nm(e)));
-                const inner=hits.filter(e=>!hits.some(o=>o!==e&&e.contains(o)));
-                const pick=inner.find(e=>/^(group|button)$/.test(e.getAttribute('role')||''))||inner[0];
-                if(!pick)return false;pick.setAttribute('data-qa-payrow','1');return true;
-              });
-              if(!found)await p.waitForTimeout(500);
-            }
-            if(!found){const sem=await semanticsDump(p).catch(()=>[]);fs.writeFileSync('qa-payment-semantics.json',JSON.stringify(sem,null,2));throw new Error(`${label}: payment row not found; semantics: ${JSON.stringify(sem.slice(-30))}`);}
-            await p.locator('[data-qa-payrow]').first().click({force:true});
+          async function semanticsDump(p){return await p.evaluate(()=>[...document.querySelectorAll('flt-semantics')].map(e=>({role:e.getAttribute('role')||'',label:(e.getAttribute('aria-label')||'').trim().replace(/\s+/g,' ').slice(0,120),text:(e.textContent||'').trim().replace(/\s+/g,' ').slice(0,120)})).filter(x=>x.label||x.text));}
+          const payRowRe=/^(Movera credit|Pay in car|Card|Apple Pay|Visa|Mastercard|American Express|Paid by wallet)\b/;
+          async function payRowName(p,timeout=10000){
+            const deadline=Date.now()+timeout;
+            while(Date.now()<deadline){const n=(await buttonNames(p)).find(x=>payRowRe.test(x));if(n)return n;await p.waitForTimeout(500);}
+            const sem=await semanticsDump(p).catch(()=>[]);fs.writeFileSync('qa-payment-semantics.json',JSON.stringify(sem,null,2));
+            throw new Error(`Payment: no pay-row button with a usable screen-reader name (APP finding); semantics: ${JSON.stringify(sem.slice(-30))}`);
           }
-          async function rowShows(p,re){return await p.evaluate(src=>{const r=new RegExp(src);return [...document.querySelectorAll('flt-semantics')].some(e=>r.test(((e.getAttribute('aria-label')||'')+' '+(e.textContent||'')).trim().replace(/\s+/g,' ')));},re.source);}
+          const esc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+          function rowNames(name,method){return new RegExp(`^${esc(method)}\\b`).test(name)||new RegExp(`\\brest ${esc(method)}\\b`).test(name);}
           for(const method of ['Apple Pay','Pay in car']){
-            await tapPaymentRow(page,'Payment row');await page.waitForTimeout(800);await shot(`payment-open-${method.toLowerCase().replace(' ','-')}`);
-            await tapNamed(page,new RegExp(`^${method}\\b`),`Pay with ${method}`);await page.waitForTimeout(800);
-            if(!(await hasButton(page,/^Select Movera$/)))throw new Error(`Payment: 'Pay with' sheet did not close after ${method}`);
-            if(!(await rowShows(page,method==='Pay in car'?/Pay in car/:/^(Personal |Business )?Apple Pay\b/)))throw new Error(`Payment: row did not switch to ${method}`);
+            const before=await payRowName(page);
+            await tapNamed(page,before,'Pay row');await page.waitForTimeout(900);
+            if(!(await hasButton(page,/^Close$/)))throw new Error('Payment: the Payment screen (X) did not open from the pay row');
+            await shot(`payment-open-${method.toLowerCase().replace(' ','-')}`);
+            await tapNamed(page,new RegExp(`^${method}\\b`),`Payment screen: ${method}`);await page.waitForTimeout(700);
+            if(!(await hasButton(page,/^Close$/)))throw new Error(`Payment: a tap on ${method} must only select it; the screen closed`);
+            await tapNamed(page,'Close','Payment screen X');await page.waitForTimeout(900);
+            if(!(await hasButton(page,/^Select Movera$/)))throw new Error(`Payment: the X did not return to 'Select Movera' after ${method}`);
+            const after=await payRowName(page);
+            if(!rowNames(after,method))throw new Error(`Payment: row did not switch to ${method}; row is "${after}"`);
           }
           const paymentCash=await shot('payment-cash');if(fatalErrors().length)throw new Error('Fatal runtime error changing payment: '+fatalErrors().join(' | '));
 
