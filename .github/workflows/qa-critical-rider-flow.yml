@@ -462,6 +462,9 @@ jobs:
             return { afterAbortOwner, afterCancelOwner, stableOwner };
           });
 
+          // Re-pathed (Fable + BOSS ruling; owner picture (e)): the Wallet tab
+          // has no 'Add funds' button and top-up stays hidden until later. UI
+          // top-up coverage moved to the widget tests on WalletHome().
           await runScenario('wallet_standalone', async () => {
             const context = await newContext(browser, { standalone: true });
             const page = await context.newPage();
@@ -469,10 +472,6 @@ jobs:
             const beforeStorage = await walletStorage(page);
             const before = balanceFromStorage(beforeStorage);
 
-            // Tap controls by their accessible name: the side menu (Phase 97)
-            // and the wallet page (Phase 76) have both moved since this
-            // scenario was written, and fixed coordinates silently landed on
-            // Ride History instead of Wallet.
             async function tapButton(name, label) {
               const button = page.getByRole('button', typeof name === 'string' ? { name, exact: true } : { name });
               await button.first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {
@@ -480,45 +479,59 @@ jobs:
               });
               await button.first().click();
             }
-            const amountLabel = value => new RegExp(`^(kr\\s?${value}(,00)?|${value}(,00)?\\s?kr)$`);
-            async function openAddFunds(tag) {
+            async function openWallet(tag) {
               await tapButton('Menu', 'Home');
               await page.waitForTimeout(700);
               await page.screenshot({ path: `qa-critical-wallet-menu${tag}.png`, fullPage: true });
-              // Round 2: the menu row carries the balance ('Wallet, 50 kr').
               await tapButton(/^Wallet\b/, 'side menu');
               await page.waitForTimeout(1500);
               await page.screenshot({ path: `qa-critical-wallet-page${tag}.png`, fullPage: true });
-              await tapButton('Add funds (demo)', 'wallet page');
-              await page.waitForTimeout(800);
+            }
+            // The shown 'Movera credit: …' amount, as a number (formatMoney:
+            // '250,00 kr', grouping spaces allowed).
+            async function shownCredit(label) {
+              const credit = page.getByText(/Movera credit:/).first();
+              await credit.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {
+                throw new Error(`Standalone Wallet: 'Movera credit: …' not visible (${label})`);
+              });
+              await page.getByText('Your wallet').first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {
+                throw new Error(`Standalone Wallet: 'Your wallet' not visible (${label})`);
+              });
+              const text = (await credit.textContent()) || (await credit.getAttribute('aria-label')) || '';
+              const m = text.replace(/[\u00a0\u202f ]/g, '').match(/Moveracredit:[^\d-]*(-?\d+)(?:[.,](\d+))?/);
+              if (!m) throw new Error(`Standalone Wallet: could not read credit from ${JSON.stringify(text)} (${label})`);
+              return Number(`${m[1]}.${m[2] || '0'}`);
+            }
+            async function assertNoTopUp(label) {
+              const addFunds = await page.getByRole('button', { name: /Add funds/ }).count();
+              const simulate = await page.getByText('Simulate top-up').count();
+              if (addFunds || simulate) {
+                throw new Error(`Standalone Wallet: hidden top-up is showing (${label}): addFunds=${addFunds} simulate=${simulate}`);
+              }
             }
 
-            await openAddFunds('');
-            await page.screenshot({ path: 'qa-critical-wallet-add-sheet.png', fullPage: true });
-
-            // Phase 76: picking an amount only selects it; the simulated
-            // payment runs on 'Simulate top-up'.
-            // Amounts use formatMoney for the wallet currency ('200,00 kr' since PF #615; the decimals are optional here).
-            await tapButton(amountLabel(200), 'amount');
-            await page.waitForTimeout(400);
-            const selected = balanceFromStorage(await walletStorage(page));
-            if (selected !== before) {
-              throw new Error(`Standalone Wallet: selecting an amount changed balance ${before} -> ${selected}`);
+            await openWallet('');
+            const shown = await shownCredit('first open');
+            if (shown !== before) {
+              throw new Error(`Standalone Wallet: shown ${shown} != storage ${before}; storage=${JSON.stringify(beforeStorage)}`);
             }
-            await tapButton('Simulate top-up', 'add-funds sheet');
-            await page.waitForTimeout(1800);
-            const afterStorage = await walletStorage(page);
-            const after = balanceFromStorage(afterStorage);
-            if (after !== before + 200) {
-              throw new Error(
-                `Standalone Wallet: expected ${before + 200}, got ${after}; ` +
-                `before=${JSON.stringify(beforeStorage)} after=${JSON.stringify(afterStorage)}`,
-              );
-            }
-            await page.screenshot({ path: 'qa-critical-wallet-funded.png', fullPage: true });
+            await assertNoTopUp('first open');
 
-            // B20: 'load' as openHome: networkidle never settled (map tiles), same
-            // timeout on app 911581f9 and on main once the robot runs on a local build.
+            // Persistence: seed balance + 200 in the app's own key and format
+            // (shared_preferences web: 'flutter.movera_wallet_balance').
+            const seeded = before + 200;
+            await page.evaluate(value => {
+              const key = Object.keys(localStorage).find(k => k.endsWith('movera_wallet_balance')) || 'flutter.movera_wallet_balance';
+              const raw = localStorage.getItem(key);
+              let out = String(value);
+              if (raw !== null) {
+                try {
+                  const parsed = JSON.parse(raw);
+                  if (typeof parsed === 'string') out = JSON.stringify(String(value));
+                } catch (_) {}
+              }
+              localStorage.setItem(key, out);
+            }, seeded);
             await page.reload({ waitUntil: 'load', timeout: 120000 });
             await page.waitForFunction(
               () => document.querySelector('flt-semantics-placeholder, flutter-view, flt-glass-pane'),
@@ -530,14 +543,29 @@ jobs:
             await skipAuthPreview(page);
             const persistedStorage = await walletStorage(page);
             const persisted = balanceFromStorage(persistedStorage);
-            if (persisted !== after) {
-              throw new Error(`Standalone Wallet: persistence failed ${after} -> ${persisted}`);
+            if (persisted !== seeded) {
+              throw new Error(`Standalone Wallet: persistence failed ${seeded} -> ${persisted}; storage=${JSON.stringify(persistedStorage)}`);
             }
+            await openWallet('-reload');
+            const shownAfter = await shownCredit('after reload');
+            if (shownAfter !== seeded) {
+              throw new Error(`Standalone Wallet: seeded ${seeded} not shown after reload (shown ${shownAfter})`);
+            }
+            await assertNoTopUp('after reload');
+            await page.screenshot({ path: 'qa-critical-wallet-funded.png', fullPage: true });
 
-            // Dismissing the sheet, even with an amount picked, must not pay.
-            await openAddFunds('-dismiss');
-            await tapButton(amountLabel(500), 'amount');
-            await page.waitForTimeout(400);
+            // No-pay: switch tabs and leave; the balance must not move.
+            async function tapTab(name) {
+              const tab = page.getByRole('tab', { name }).or(page.getByRole('button', { name }));
+              await tab.first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {
+                throw new Error(`Standalone Wallet: tab '${name}' not found`);
+              });
+              await tab.first().click();
+            }
+            await tapTab(/^Payments\b/);
+            await page.waitForTimeout(800);
+            await tapTab(/^Wallet\b/);
+            await page.waitForTimeout(800);
             await page.screenshot({ path: 'qa-critical-wallet-dismiss-before.png', fullPage: true });
             await page.keyboard.press('Escape');
             await page.waitForTimeout(800);
@@ -545,11 +573,11 @@ jobs:
             const afterDismissStorage = await walletStorage(page);
             const afterDismiss = balanceFromStorage(afterDismissStorage);
             if (afterDismiss !== persisted) {
-              throw new Error(`Standalone Wallet: dismiss changed balance ${persisted} -> ${afterDismiss}`);
+              throw new Error(`Standalone Wallet: leaving the Wallet tab changed balance ${persisted} -> ${afterDismiss}`);
             }
             await page.screenshot({ path: 'qa-critical-wallet-persisted.png', fullPage: true });
             await context.close();
-            return { before, after, persisted, afterDismiss };
+            return { before, shown, seeded, persisted, shownAfter, afterDismiss };
           });
 
           fs.writeFileSync('qa-critical-result.json', JSON.stringify(evidence, null, 2));
