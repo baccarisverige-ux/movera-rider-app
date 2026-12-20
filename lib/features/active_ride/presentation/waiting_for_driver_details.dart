@@ -354,8 +354,9 @@ extension _WaitingDetails on _WaitingForDriverState {
   /// W2 switch: the switch (page, controller, wallet sheet) loads on first
   /// use; the wallet sheet asks for the price less the balance part.
   Future<void> _changePayment(BuildContext sheet) async {
-    await pay_switch.loadLibrary();
-    if (!sheet.mounted) return;
+    if (!await loadPaySwitch(sheet, pay_switch.loadLibrary) || !sheet.mounted) {
+      return;
+    }
     await pay_switch.changeRidePayment(
       sheet,
       tripId: _rideId,

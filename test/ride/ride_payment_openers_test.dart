@@ -391,4 +391,17 @@ void main() {
     );
     expect(server.gets, isEmpty);
   });
+
+  testWidgets('N2: the switch cannot load: the usual no-connection words, '
+      'nothing opens', (tester) async {
+    final ctx = await _host(tester);
+    final ok = await loadPaySwitch(
+      ctx,
+      () async => throw StateError('offline'),
+    );
+    await tester.pump();
+    expect(ok, isFalse);
+    expect(find.text(L10n.current.apiUnreachable), findsOneWidget);
+    expect(await loadPaySwitch(ctx, () async {}), isTrue);
+  });
 }

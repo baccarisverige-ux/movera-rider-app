@@ -612,6 +612,9 @@ class _FindingDriversState extends State<FindingDrivers>
     final current = await _match.storedRide();
     if (!mounted) return;
     if (current != null) _adoptRoute(current);
+    // N1: the method Waiting may have switched (session, then saved ride).
+    _payment.adopt(AppScope.instance.ride.bookedPaymentMethodId);
+    _payment.adopt(current?.paymentMethodId);
     final effectivePrice = current != null
         ? current.price
         : (_match.currentPrice > 0 ? _match.currentPrice : widget.price);
@@ -956,8 +959,9 @@ class _FindingDriversState extends State<FindingDrivers>
 
   // The switch (page, controller, wallet sheet) loads on first use.
   Future<void> _changePayment(BuildContext sheet) async {
-    await pay_switch.loadLibrary();
-    if (!sheet.mounted) return;
+    if (!await loadPaySwitch(sheet, pay_switch.loadLibrary) || !sheet.mounted) {
+      return;
+    }
     await pay_switch.changeRidePayment(
       sheet,
       tripId: _match.ownedRideId ?? AppScope.instance.ride.rideId,

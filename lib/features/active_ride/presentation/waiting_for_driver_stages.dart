@@ -36,9 +36,7 @@ extension _WaitingStages on _WaitingForDriverState {
   _SearchAgainTrip? _searchAgainTrip(GeoPoint? carStop) {
     final session = AppScope.instance.ride;
     final categoryId = widget.categoryId ?? session.bookedCategoryId;
-    final paymentMethodId = _payment.isBrand
-        ? _payment.value
-        : session.bookedPaymentMethodId;
+    final paymentMethodId = _payment.rebookBrand(session.bookedPaymentMethodId);
     if (categoryId == null || paymentMethodId == null) return null;
     return _SearchAgainTrip(
       categoryId: categoryId,

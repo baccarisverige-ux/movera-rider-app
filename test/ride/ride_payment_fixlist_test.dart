@@ -157,4 +157,44 @@ void main() {
     expect(walletRest(const Money(1000, 'SEK'), 5000), const Money(0, 'SEK'));
     expect(walletRest(const Money(1000, 'SEK'), 0), const Money(1000, 'SEK'));
   });
+
+  group('N1: which brand Try again / Search again use', () {
+    test('after a switch the new brand; a label falls back', () {
+      final m = RidePaymentMethod(label: 'Cash', id: 'cash');
+      expect(m.rebookBrand('cash'), 'cash');
+      m.observeProjection({'paymentMethod': 'card', 'paymentMethodId': 'pm_2'});
+      expect(m.rebookBrand('cash'), 'card:pm_2');
+      final label = RidePaymentMethod(label: 'Visa •••• 4242');
+      expect(label.rebookBrand('card:pm_7'), 'card:pm_7');
+      expect(label.rebookBrand(null), isNull);
+    });
+
+    test('back on Finding after Waiting switched: adopts the session / saved '
+        'brand, Try again books it, _payInCar is off', () {
+      final session = RideSession()..rideId = 'trp_1';
+      final finding = RidePaymentMethod(label: 'Cash', id: 'cash');
+      // Waiting switched cash -> Apple Pay (M1 wrote it to the session).
+      final waiting = RidePaymentMethod(
+        label: 'Cash',
+        id: 'cash',
+        onChange: (b) => session.bookedPaymentMethodId = b,
+      );
+      waiting.observeProjection({'paymentMethod': 'apple_pay'});
+      expect(session.bookedPaymentMethodId, 'apple');
+      // Finding resumes (_resumeFindingAfterDriverCancel).
+      finding.adopt(session.bookedPaymentMethodId);
+      finding.adopt(null);
+      expect(finding.value, 'apple');
+      expect(finding.value == 'cash', isFalse);
+      expect(finding.rebookBrand('cash'), 'apple');
+      // A saved ride with a label only changes nothing.
+      finding.adopt('Visa •••• 4242');
+      expect(finding.value, 'apple');
+      // The saved ride's brand wins when the session has none.
+      final other = RidePaymentMethod(label: 'Cash');
+      other.adopt(null);
+      other.adopt('card:pm_3');
+      expect(other.rebookBrand('cash'), 'card:pm_3');
+    });
+  });
 }

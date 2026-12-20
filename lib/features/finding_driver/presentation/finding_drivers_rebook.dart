@@ -81,9 +81,7 @@ extension _FindingDriversRebook on _FindingDriversState {
           quoteExpiresAt: quote.expiresAt,
           quoteTotalMinor: quote.totalMinor,
           quoteCurrency: quote.currency,
-          paymentMethod: _payment.isBrand
-              ? _payment.value
-              : ended.paymentMethodId!,
+          paymentMethod: _payment.rebookBrand(ended.paymentMethodId)!,
           rideTypeLabel: widget.rideType,
           paymentMethodLabel: _payment.label,
           notes: widget.notes,

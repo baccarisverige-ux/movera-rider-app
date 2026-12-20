@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
@@ -51,6 +52,18 @@ class RidePaymentMethod extends ValueNotifier<String> {
 
   /// [isBrandValue] of the current value.
   bool get isBrand => isBrandValue(value);
+
+  /// N1: back on a screen after another one changed the method (Finding
+  /// after Waiting): takes [stored] (the session's or the saved ride's
+  /// method) when it is a brand; a label or nothing changes nothing.
+  void adopt(String? stored) {
+    final brand = stored?.trim() ?? '';
+    if (isBrandValue(brand)) value = brand;
+  }
+
+  /// The method "Try again" / "Search again" book with: the current brand,
+  /// else [fallback] (the session's / ended ride's id).
+  String? rebookBrand(String? fallback) => isBrand ? value : fallback;
 
   /// The booked value: the method id when the screen has it, else the
   /// stored label (any Pay in car name reads `cash`; other labels stay as
@@ -228,4 +241,29 @@ class _Labels implements ValueListenable<String> {
   @override
   void removeListener(VoidCallback listener) =>
       _method.removeListener(listener);
+}
+
+/// N2: loads the deferred switch; a failed load (no connection on the web)
+/// shows the usual "no connection" words. True when loaded and [context]
+/// is still mounted.
+Future<bool> loadPaySwitch(
+  BuildContext context,
+  Future<void> Function() load,
+) async {
+  try {
+    await load();
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            key: const ValueKey('payment-switch-load-failed'),
+            content: Text(L10n.current.apiUnreachable),
+          ),
+        );
+    }
+    return false;
+  }
+  return context.mounted;
 }
