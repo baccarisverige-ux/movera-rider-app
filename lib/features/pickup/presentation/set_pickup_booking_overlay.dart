@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
 import 'package:movera_rider/shared/widgets/price_shimmer.dart';
 import 'package:movera_rider/features/payments/presentation/declined/declined_sheet.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
@@ -23,10 +25,23 @@ class HeldConfirming extends HeldBookingStage {
   const HeldConfirming();
 }
 
-/// D15-e1: the veil and the declined sheet naming [card].
+/// Owner 2026-12-20 ("Payment start at set location" → at Searching): the
+/// full-screen Searching look (map zoomed out, "Finding your driver" and the
+/// progress line, no cancel / raise / edit) shown at once after Confirm; the
+/// Apple / Google Pay sheet, the card hold and the bank check rise over it,
+/// then the real Finding your driver replaces it. [HeldConfirming] and
+/// [ConfirmingRideSheet] stay in the code, unused (Rule 21).
+class HeldSearching extends HeldBookingStage {
+  const HeldSearching();
+}
+
+/// D15-e1: the veil and the declined sheet naming [card]; over the
+/// Searching look when [overSearching].
 class HeldDeclined extends HeldBookingStage {
-  HeldDeclined(this.card) : choice = Completer<DeclinedChoice>();
+  HeldDeclined(this.card, {this.overSearching = false})
+    : choice = Completer<DeclinedChoice>();
   final String card;
+  final bool overSearching;
   final Completer<DeclinedChoice> choice;
 }
 
@@ -85,7 +100,9 @@ class _SetPickupBookingOverlayState extends State<SetPickupBookingOverlay> {
     final stage = widget.stage.value;
     if (identical(stage, _shown)) return;
     final wasConfirming = _shown is HeldConfirming;
+    final wasSearching = _shown is HeldSearching;
     _shown = stage;
+    if (stage is HeldSearching && !wasSearching) widget.onZoomOut();
     if (stage is HeldConfirming && !wasConfirming) {
       _phase = _Phase.spinner;
       for (final t in _timers) {
@@ -114,6 +131,9 @@ class _SetPickupBookingOverlayState extends State<SetPickupBookingOverlay> {
     final stage = _shown;
     if (stage == null) return const SizedBox.shrink();
     final declined = stage is HeldDeclined ? stage : null;
+    if (stage is HeldSearching || (declined?.overSearching ?? false)) {
+      return _searching(declined);
+    }
     final veil = declined != null || _phase != _Phase.sheet;
     return Stack(
       key: const ValueKey('d15-overlay'),
@@ -159,19 +179,109 @@ class _SetPickupBookingOverlayState extends State<SetPickupBookingOverlay> {
             alignment: Alignment.bottomCenter,
             child: ConfirmingRideSheet(),
           ),
-        if (declined != null)
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: DeclinedSheet(
-              card: declined.card,
-              onChoice: (choice) {
-                if (!declined.choice.isCompleted) {
-                  declined.choice.complete(choice);
-                }
-              },
-            ),
-          ),
+        if (declined != null) _declinedSheet(declined),
       ],
+    );
+  }
+
+  Widget _declinedSheet(HeldDeclined declined) => Align(
+    alignment: Alignment.bottomCenter,
+    child: DeclinedSheet(
+      card: declined.card,
+      onChoice: (choice) {
+        if (!declined.choice.isCompleted) declined.choice.complete(choice);
+      },
+    ),
+  );
+
+  /// The Searching look over the zoomed-out map; the declined sheet over it
+  /// when the payment failed.
+  Widget _searching(HeldDeclined? declined) => Stack(
+    key: const ValueKey('held-searching'),
+    children: [
+      const Positioned.fill(child: AbsorbPointer(child: SizedBox.expand())),
+      const Align(
+        alignment: Alignment.bottomCenter,
+        child: HeldSearchingPanel(),
+      ),
+      if (declined != null) ...[
+        const Positioned.fill(
+          child: AbsorbPointer(child: ColoredBox(color: Color(0x73111111))),
+        ),
+        _declinedSheet(declined),
+      ],
+    ],
+  );
+}
+
+/// The Searching panel's look (headline and progress line, as
+/// FindingDrivers shows it) with no cancel, raise or edit controls.
+class HeldSearchingPanel extends StatefulWidget {
+  const HeldSearchingPanel({super.key});
+
+  @override
+  State<HeldSearchingPanel> createState() => _HeldSearchingPanelState();
+}
+
+class _HeldSearchingPanelState extends State<HeldSearchingPanel>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _run = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 90),
+  )..forward();
+
+  @override
+  void dispose() {
+    _run.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      key: const ValueKey('held-searching-panel'),
+      color: Colors.white,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 34,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE5E5EA),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  context.l10n.findingDriver,
+                  style: GoogleFonts.poppins(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF111111),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              AnimatedBuilder(
+                animation: _run,
+                builder: (context, _) =>
+                    SearchProgressLine(value: 0.08 + 0.78 * _run.value),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

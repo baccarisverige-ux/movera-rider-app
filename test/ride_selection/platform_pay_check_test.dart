@@ -51,4 +51,16 @@ void main() {
     c.sheetOpen = false;
     expect(c.mayConfigureStripe(g), isTrue);
   });
+
+  test('pay at search (owner 2026-12-20): a zone found ready before the '
+      'Searching look stays ready while its sheet is open', () {
+    final c = PlatformPayCheck();
+    final g = c.start('Z001');
+    c.finish(g, true);
+    c.sheetOpen = true;
+    expect(c.readyFor('Z001'), isTrue, reason: 'no second ask, no flicker');
+    expect(c.mayConfigureStripe(g), isFalse);
+    c.sheetOpen = false;
+    expect(c.readyFor('Z001'), isTrue);
+  });
 }
