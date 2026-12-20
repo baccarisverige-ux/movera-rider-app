@@ -66,6 +66,8 @@ void main() {
       flags: FeatureFlags.release,
       savedCards: SavedCardsController(store: MemorySavedCardsStore()),
     );
+    // W3: the phone's wallet is set up (zone key came).
+    selection.platformPayReady = true;
     addTearDown(selection.dispose);
     return selection;
   }
@@ -229,6 +231,8 @@ void main() {
         flags: const FeatureFlags(),
         savedCards: cards,
       );
+      // W3: the phone's wallet is set up (zone key came).
+      selection.platformPayReady = true;
       addTearDown(selection.dispose);
       expect(rows(selection), ['apple', 'card:demo-visa-4242', 'cash']);
 
@@ -287,6 +291,8 @@ void main() {
         flags: FeatureFlags.release,
         savedCards: cards,
       );
+      // W3: the phone's wallet is set up (zone key came).
+      selection.platformPayReady = true;
       addTearDown(selection.dispose);
       apply(selection, served('available'));
       expect(rows(selection), ['apple', card, 'cash']);

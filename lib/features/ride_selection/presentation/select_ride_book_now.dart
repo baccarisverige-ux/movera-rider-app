@@ -1,20 +1,26 @@
 part of 'select_ride.dart';
 
 extension _SelectRideBookNow on _SelectRideState {
-  /// W3 (Fable): hides Apple Pay / Google Pay when this phone's wallet is
-  /// not set up (PlatformPaySheet.available()). The controller says
-  /// false on the web and asks only on a phone.
-  Future<void> _checkPlatformPay() async {
+  /// W3 (Fable M2): offers Apple Pay (iPhone) / Google Pay (Android) only
+  /// when the trip zone's public key came and the phone's wallet is set up
+  /// (BookingController.walletPayAvailable). Run when the zone is known and
+  /// again on every zone change; hidden until then.
+  Future<void> _checkPlatformPay(String zoneId) async {
+    final method = Theme.of(context).platform == TargetPlatform.android
+        ? 'google_pay'
+        : 'apple_pay';
     bool ready;
     try {
-      ready = await (widget.booking ?? BookingController())
-          .walletPayAvailable();
+      ready = await (widget.booking ?? BookingController()).walletPayAvailable(
+        method: method,
+        zoneId: zoneId,
+      );
     } catch (_) {
       ready = false;
     }
-    if (!mounted || ready) return;
+    if (!mounted) return;
     // ignore: invalid_use_of_protected_member
-    setState(() => _selection.setPlatformPayReady(false));
+    setState(() => _selection.setPlatformPayReady(ready));
   }
 
   void _bookNow() {
@@ -224,10 +230,14 @@ extension _SelectRideBookNow on _SelectRideState {
     final wallet = walletWireOf(payment.brand);
     for (var priceAsk = 0; ; priceAsk++) {
       try {
-        if (wallet != null && !booking.holdsWalletPaymentMethod) {
+        final sheetAmount = Money(quote.payMinor, quote.currency);
+        // Fable M1: a kept pm_ only for this same booking (amount, currency,
+        // younger than the reuse window); otherwise a new sheet.
+        if (wallet != null &&
+            !booking.walletPaymentMethodFits(wallet, sheetAmount)) {
           hold?.startConfirming();
           final answer = await booking.walletSheet(
-            amount: Money(quote.payMinor, quote.currency),
+            amount: sheetAmount,
             label: context.l10n.walletSheetLabel,
           );
           final pm = answer.paymentMethodId;
@@ -247,7 +257,7 @@ extension _SelectRideBookNow on _SelectRideState {
             }
             return;
           }
-          booking.useWalletPaymentMethod(wallet, pm);
+          booking.useWalletSheetPaymentMethod(wallet, pm, sheetAmount);
         }
         if (CardHold.paysByCard(payment.brand)) hold?.startConfirming();
         rideId = await booking.submitFinding(

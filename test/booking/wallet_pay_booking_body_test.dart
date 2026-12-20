@@ -7,6 +7,9 @@ import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
+import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/features/auth/application/user_data_wipe.dart';
+import 'package:movera_rider/features/booking/application/booking_attempt.dart';
 import 'package:movera_rider/features/booking/application/booking_coordinator.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
@@ -181,6 +184,60 @@ void main() {
       expect(booking.holdsWalletPaymentMethod, isTrue);
       booking.clearCardCheck();
       expect(booking.holdsWalletPaymentMethod, isFalse);
+    });
+
+    group('Fable M1: a kept pm_ is reused only for the same booking', () {
+      const price = Money(25900, 'SEK');
+      test('unanswered, then the same price: reused (no new sheet)', () async {
+        final (booking, _, _) = wire(['net', 'net']);
+        booking.useWalletSheetPaymentMethod('apple_pay', 'pm_sheet', price);
+        await expectLater(book(booking), throwsA(anything));
+        booking.clearCardCheck();
+        expect(booking.walletPaymentMethodFits('apple_pay', price), isTrue);
+      });
+
+      test('unanswered, then another price or currency: a new sheet', () async {
+        final (booking, _, _) = wire(['net', 'net']);
+        booking.useWalletSheetPaymentMethod('apple_pay', 'pm_sheet', price);
+        await expectLater(book(booking), throwsA(anything));
+        booking.clearCardCheck();
+        expect(
+          booking.walletPaymentMethodFits(
+            'apple_pay',
+            const Money(26900, 'SEK'),
+          ),
+          isFalse,
+        );
+        expect(
+          booking.walletPaymentMethodFits(
+            'apple_pay',
+            const Money(25900, 'EUR'),
+          ),
+          isFalse,
+        );
+        expect(booking.walletPaymentMethodFits('google_pay', price), isFalse);
+      });
+
+      test('unanswered, then 5+ minutes: a new sheet', () async {
+        final (booking, _, _) = wire(['net', 'net']);
+        var now = DateTime(2026, 12, 20, 10);
+        booking.cardCheckClock = () => now;
+        booking.useWalletSheetPaymentMethod('apple_pay', 'pm_sheet', price);
+        await expectLater(book(booking), throwsA(anything));
+        booking.clearCardCheck();
+        now = now.add(BookingAttempt.reuseWindow);
+        expect(booking.walletPaymentMethodFits('apple_pay', price), isFalse);
+      });
+
+      test('the data wipe forgets the pm_ even while unanswered', () async {
+        final booking = AppScope.instance.booking;
+        booking.useWalletSheetPaymentMethod('apple_pay', 'pm_sheet', price);
+        booking.forgetWalletPaymentMethod();
+        expect(booking.holdsWalletPaymentMethod, isFalse);
+        booking.useWalletSheetPaymentMethod('apple_pay', 'pm_sheet', price);
+        UserDataWipe.resetInMemory();
+        expect(AppScope.instance.booking.holdsWalletPaymentMethod, isFalse);
+      });
     });
 
     test('clearCardCheck forgets the pm_', () {

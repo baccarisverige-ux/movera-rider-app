@@ -19,6 +19,8 @@ extension _SelectRideLoaders on _SelectRideState {
         _selection.setZonePaymentMethods(config.paymentMethods);
         _selection.setPaymentOptions(config.paymentOptions);
       });
+      // W3 (Fable M2): the wallet row needs this zone's public key.
+      unawaited(_checkPlatformPay(config.zoneId));
     } catch (error) {
       AppLog.warning(
         'select_ride.zone_config_failed',

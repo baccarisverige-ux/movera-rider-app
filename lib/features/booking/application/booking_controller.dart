@@ -112,6 +112,17 @@ class BookingController {
   void useWalletPaymentMethod(String method, String paymentMethodId) =>
       _store.useWalletPaymentMethod(method, paymentMethodId);
 
+  /// W2 (Fable M1): the sheet's pm_ with its amount and time.
+  void useWalletSheetPaymentMethod(
+    String method,
+    String paymentMethodId,
+    Money amount,
+  ) => _store.useWalletSheetPaymentMethod(method, paymentMethodId, amount);
+
+  /// W2 (Fable M1): whether the kept pm_ fits this booking.
+  bool walletPaymentMethodFits(String method, Money amount) =>
+      _store.walletPaymentMethodFits(method, amount);
+
   /// W2: whether this flow already has the sheet's payment method.
   bool get holdsWalletPaymentMethod => _store.holdsWalletPaymentMethod;
 
@@ -123,16 +134,30 @@ class BookingController {
         return platform_pay.openWalletSheet(amount: amount, label: label);
       };
 
-  /// W2: whether Apple Pay / Google Pay is set up on this phone (never on
-  /// the web). Never loads the sheet. Tests override this.
-  Future<bool> walletPayAvailable() async {
+  /// W3 (Fable M2): whether Apple Pay / Google Pay ([method]) can be
+  /// offered in [zoneId]: the zone's public key from GET
+  /// /rider/wallet-agreement (read for the key only; no agreement sheet),
+  /// Stripe set up with it, then the phone asked. Never on the web. No key,
+  /// a failed read or a refusal: false (the row is hidden). Tests override.
+  Future<bool> walletPayAvailable({
+    required String method,
+    required String zoneId,
+  }) async {
     if (kIsWeb) return false;
     if (defaultTargetPlatform != TargetPlatform.iOS &&
         defaultTargetPlatform != TargetPlatform.android) {
       return true;
     }
-    // Stripe not set up yet: unknown, so the row is not hidden.
-    return await platformPayAvailable() ?? true;
+    final String? key;
+    try {
+      key = (await walletAgreements.read(
+        method: method,
+        zoneId: zoneId,
+      )).publishableKey;
+    } catch (_) {
+      return false;
+    }
+    return platformPayAvailableWithKey(key);
   }
 
   /// D-4b: GET /rider/wallet-agreement (tests override this).

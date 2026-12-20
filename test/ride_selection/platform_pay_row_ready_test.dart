@@ -15,6 +15,9 @@ void main() {
       try {
         final s = RideSelectionController()
           ..setZonePaymentMethods(ZoneDefaults.paymentMethods);
+        // Fable M2: hidden until the zone key came and the phone said yes.
+        expect(s.payments().map((p) => p.brand), isNot(contains(brand)));
+        s.setPlatformPayReady(true);
         expect(s.payments().map((p) => p.brand), contains(brand));
         s.selectPaymentByBrand(brand);
         s.setPlatformPayReady(false);

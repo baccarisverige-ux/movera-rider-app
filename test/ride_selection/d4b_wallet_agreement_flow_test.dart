@@ -106,14 +106,22 @@ class _Booking extends BookingController {
       };
 
   @override
-  void useWalletPaymentMethod(String method, String paymentMethodId) =>
-      _pm = true;
+  void useWalletSheetPaymentMethod(
+    String method,
+    String paymentMethodId,
+    Money amount,
+  ) => _pm = true;
 
   @override
-  bool get holdsWalletPaymentMethod => _pm;
+  bool walletPaymentMethodFits(String method, Money amount) => _pm;
 
+  // Fable M2: the agreement GET is read for the zone's key only (here
+  // faked as available); no agreement sheet.
   @override
-  Future<bool> walletPayAvailable() async => true;
+  Future<bool> walletPayAvailable({
+    required String method,
+    required String zoneId,
+  }) async => true;
 
   @override
   Future<String> submitFinding({

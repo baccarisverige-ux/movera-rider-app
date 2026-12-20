@@ -101,18 +101,29 @@ class WalletBooking extends BookingController {
       };
 
   @override
-  void useWalletPaymentMethod(String method, String paymentMethodId) {
+  void useWalletSheetPaymentMethod(
+    String method,
+    String paymentMethodId,
+    Money amount,
+  ) {
     _pm = true;
     log.add('pm:$method:$paymentMethodId');
   }
 
   @override
-  bool get holdsWalletPaymentMethod => _pm;
+  bool walletPaymentMethodFits(String method, Money amount) => _pm;
 
   bool payReady = true;
+  final availabilityAsks = <(String, String)>[];
 
   @override
-  Future<bool> walletPayAvailable() async => payReady;
+  Future<bool> walletPayAvailable({
+    required String method,
+    required String zoneId,
+  }) async {
+    availabilityAsks.add((method, zoneId));
+    return payReady;
+  }
 
   @override
   void clearCardCheckKeepingWalletPaymentMethod() => log.add('clear-keep');

@@ -33,6 +33,18 @@ class BookingRepository {
   void useWalletPaymentMethod(String method, String paymentMethodId) =>
       _coordinator.useWalletPaymentMethod(method, paymentMethodId);
 
+  /// W2 (Fable M1): the sheet's pm_ with its amount and time.
+  void useWalletSheetPaymentMethod(
+    String method,
+    String paymentMethodId,
+    Money amount,
+  ) =>
+      _coordinator.useWalletSheetPaymentMethod(method, paymentMethodId, amount);
+
+  /// W2 (Fable M1): whether the kept pm_ fits this booking.
+  bool walletPaymentMethodFits(String method, Money amount) =>
+      _coordinator.walletPaymentMethodFits(method, amount);
+
   /// W2: whether this flow already has the sheet's payment method.
   bool get holdsWalletPaymentMethod => _coordinator.holdsWalletPaymentMethod;
 

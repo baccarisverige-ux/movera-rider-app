@@ -519,9 +519,10 @@ class RideSelectionController {
     _reselect(current);
   }
 
-  /// W3: false once the phone said Apple Pay / Google Pay is not set up
-  /// (PlatformPaySheet.available()); the row is then hidden.
-  bool platformPayReady = true;
+  /// W3 (Fable M2): true only once the trip zone's public key came and the
+  /// phone said Apple Pay / Google Pay is set up; until then the row is
+  /// hidden (no key = no sheet).
+  bool platformPayReady = false;
 
   /// W3: [ready] from the phone; keeps the chosen method by brand.
   void setPlatformPayReady(bool ready) =>
