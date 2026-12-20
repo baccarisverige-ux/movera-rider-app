@@ -16,8 +16,6 @@ export 'package:movera_rider/features/payments/presentation/wallet_agreement_she
 export 'package:movera_rider/features/payments/presentation/declined/card_attempts_blocked_dialog.dart';
 export 'package:movera_rider/features/payments/presentation/declined/declined_sheet.dart'
     show DeclinedChoice;
-import 'package:movera_rider/features/payments/application/payment_switch_controller.dart';
-import 'package:movera_rider/features/payments/presentation/confirm_change_button.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -27,17 +25,34 @@ Widget appReceiptsSection() =>
 
 /// W2 switch Layer 2 (mock-up (a) v5): the page opened from a BOOKED ride's
 /// Payment row. A tap moves the radio; "Confirm change" is enabled only on
-/// a method other than [current]; [onConfirm] sends the switch (throws
-/// [PaymentSwitchException] on a refusal: the reason shows as a snackbar,
-/// the ride keeps its method); after the green check the page closes and
-/// answers the new brand.
+/// a method other than [current]; [onConfirm] sends the switch (throws on
+/// a refusal: [errorText] words it as a snackbar, null = nothing shown; the
+/// ride keeps its method); after the green check the page closes and
+/// answers the new brand. The button comes from [button] so the animated
+/// button and the switch code load only with the switch (deferred; the
+/// hosts build this with `ridePaymentConfirm`).
 @immutable
 class PaymentSwitchConfirm {
   const PaymentSwitchConfirm({
     required this.current,
     required this.onConfirm,
+    required this.button,
+    required this.errorText,
     this.cashLocked = false,
   });
+
+  /// The Confirm button: enabled, the press, phase busy, error, done.
+  final Widget Function({
+    required bool enabled,
+    required Future<void> Function() onConfirm,
+    required ValueChanged<bool> onBusy,
+    required void Function(Object error) onError,
+    required VoidCallback onDone,
+  })
+  button;
+
+  /// The snackbar words of a refusal; null = show nothing (cancelled).
+  final String? Function(Object error, AppLocalizations l10n) errorText;
 
   /// The ride's method now (an app brand: `cash`, `card:<pm>`, `apple`...).
   final String current;
@@ -135,15 +150,10 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
   }
 
   void _switchFailed(Object error) {
-    if (!mounted) return;
-    if (error is PaymentSwitchException &&
-        error.failure == PaymentSwitchFailure.cancelled) {
-      return;
-    }
-    final l10n = context.l10n;
-    final text = error is PaymentSwitchException
-        ? error.message(l10n)
-        : l10n.tryAgain;
+    final confirm = widget.confirm;
+    if (!mounted || confirm == null) return;
+    final text = confirm.errorText(error, context.l10n);
+    if (text == null) return;
     ScaffoldMessenger.maybeOf(context)
       ?..hideCurrentSnackBar()
       ..showSnackBar(
@@ -160,11 +170,10 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-        child: ConfirmChangeButton(
-          key: const ValueKey('payment-switch-confirm'),
+        child: confirm.button(
           enabled: picked != null && picked != confirm.current,
           onConfirm: () => confirm.onConfirm(picked!),
-          onPhase: (phase) => _busy = phase != ConfirmChangePhase.idle,
+          onBusy: (busy) => _busy = busy,
           onError: _switchFailed,
           onDone: () {
             if (mounted) Navigator.of(context).pop(picked);

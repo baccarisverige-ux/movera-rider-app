@@ -182,7 +182,9 @@ void main() {
       current: 'cash',
       offer: offer,
       cards: () async => const [visa],
+      walletReady: (_) async => true,
       platform: TargetPlatform.iOS,
+      web: false,
     );
     expect(ios.selectable, ['cash', 'apple', 'card:pm_visa']);
     expect(ios.current, 'cash');
@@ -190,7 +192,9 @@ void main() {
       current: 'google_pay',
       offer: offer,
       cards: () async => const [],
+      walletReady: (_) async => true,
       platform: TargetPlatform.android,
+      web: false,
     );
     expect(android.selectable, ['google_pay', 'cash']);
     final unreadable = await bookedRideMethods(
@@ -305,7 +309,7 @@ void main() {
               'paymentMethodId': 'pm_visa',
             };
           }
-          await method.reread(api, 'trp_1');
+          return method.reread(api, 'trp_1');
         },
         loadMethods: (c) async =>
             RideMethods(selectable: ['cash', 'card:pm_visa'], current: c),
@@ -331,6 +335,30 @@ void main() {
       expect(method.value, 'card:pm_visa');
     });
   }
+
+  testWidgets('S4: the first read failed and the method is only a label: '
+      'Pay in car is locked', (tester) async {
+    final server = _Server({'tripId': 'trp_1'});
+    final method = RidePaymentMethod(label: 'Visa •••• 4242');
+    expect(method.isBrand, isFalse);
+    final ctx = await _host(tester);
+    final done = changeRidePayment(
+      ctx,
+      tripId: 'trp_1',
+      method: method,
+      price: const Money(100, 'SEK'),
+      reread: () async => false,
+      loadMethods: (c) async =>
+          RideMethods(selectable: [c, 'cash', 'card:pm_visa'], current: c),
+      controller: _sheet,
+      switcher: PaymentSwitchController(api: server.api),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('payment-locked-cash')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('payment-screen-close')));
+    await tester.pumpAndSettle();
+    await done;
+  });
 
   testWidgets('an ended ride: nothing opens, nothing is read or sent', (
     tester,

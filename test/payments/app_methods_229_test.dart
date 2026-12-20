@@ -222,7 +222,8 @@ void main() {
         final saved = RideProjection.toSnapshot(
           _ride({'paymentMethod': 'card', 'paymentMethodId': 'pm_1'}),
         );
-        expect(saved?.paymentMethodId, 'pm_1');
+        // W2 fix list M1: the app brand, never a bare pm_ id.
+        expect(saved?.paymentMethodId, 'card:pm_1');
       },
     );
   });

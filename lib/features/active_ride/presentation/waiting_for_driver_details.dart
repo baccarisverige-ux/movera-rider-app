@@ -78,17 +78,9 @@ extension _WaitingDetails on _WaitingForDriverState {
           : null,
       // W2 switch: the Payment row until the ride ends.
       paymentListenable: _payment.labels,
-      onChangePayment: _tracking.status.isTerminal
+      onChangePayment: _rideOver
           ? null
-          : (sheet) => unawaited(
-              changeRidePayment(
-                sheet,
-                tripId: _rideId,
-                method: _payment,
-                price: Money.fromLegacyMajor(_price, widget.currency),
-                ended: () => !mounted || _tracking.status.isTerminal,
-              ),
-            ),
+          : (sheet) => unawaited(_changePayment(sheet)),
     );
   }
 
@@ -353,5 +345,26 @@ extension _WaitingDetails on _WaitingForDriverState {
     } finally {
       if (mounted) setState(() => _routeWithdrawing = false);
     }
+  }
+
+  /// S4: the trip has ended (terminal or the completed surface).
+  bool get _rideOver =>
+      _tracking.status.isTerminal || _tracking.status.isCompletedSurface;
+
+  /// W2 switch: the switch (page, controller, wallet sheet) loads on first
+  /// use; the wallet sheet asks for the price less the balance part.
+  Future<void> _changePayment(BuildContext sheet) async {
+    await pay_switch.loadLibrary();
+    if (!sheet.mounted) return;
+    await pay_switch.changeRidePayment(
+      sheet,
+      tripId: _rideId,
+      method: _payment,
+      price: Money.fromLegacyMajor(_price, widget.currency),
+      walletAmountMinor: widget.walletAmountMinor,
+      pickupLat: _pickupPosition.latitude,
+      pickupLng: _pickupPosition.longitude,
+      ended: () => !mounted || _rideOver,
+    );
   }
 }

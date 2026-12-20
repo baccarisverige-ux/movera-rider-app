@@ -15,6 +15,7 @@ import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
 import 'package:movera_rider/features/payments/domain/payment_default.dart';
 import 'package:movera_rider/features/payments/presentation/confirm_change_button.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_screen_page.dart';
+import 'package:movera_rider/features/payments/presentation/ride_payment_switch.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -91,7 +92,7 @@ void main() {
     final result = await pumpPage(
       tester,
       sheetFor('cash', server),
-      confirm: PaymentSwitchConfirm(
+      confirm: ridePaymentConfirm(
         current: 'cash',
         onConfirm: (brand) async => sent.add(brand),
       ),
@@ -130,7 +131,7 @@ void main() {
     final result = await pumpPage(
       tester,
       sheetFor('card:pm_visa', FakeDefaults(const ProfilePaymentDefaults())),
-      confirm: PaymentSwitchConfirm(
+      confirm: ridePaymentConfirm(
         current: 'card:pm_visa',
         cashLocked: true,
         onConfirm: (_) async {},
@@ -164,7 +165,7 @@ void main() {
     final result = await pumpPage(
       tester,
       sheetFor('cash', FakeDefaults(const ProfilePaymentDefaults())),
-      confirm: PaymentSwitchConfirm(
+      confirm: ridePaymentConfirm(
         current: 'cash',
         onConfirm: (_) async => throw PaymentSwitchException(failure),
       ),

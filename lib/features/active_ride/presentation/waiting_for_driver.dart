@@ -26,7 +26,8 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
-import 'package:movera_rider/features/payments/presentation/ride_payment_switch.dart';
+import 'package:movera_rider/features/payments/presentation/ride_payment_switch.dart'
+    deferred as pay_switch;
 import 'package:movera_rider/features/active_ride/presentation/route_change_flow.dart';
 import 'package:movera_rider/features/active_ride/application/route_change_controller.dart'
     show RideSnapshot, RouteChangeController, RouteChangeException;
@@ -255,7 +256,13 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   /// W2 switch: the ride's current method (server projection; app brand).
   /// The sheet and the in-trip lines read [RidePaymentMethod.label].
   late final RidePaymentMethod _payment =
-      RidePaymentMethod(label: widget.paymentMethod)..addListener(() {
+      RidePaymentMethod(
+        label: widget.paymentMethod,
+        id: AppScope.instance.ride.rideId == _rideId
+            ? AppScope.instance.ride.bookedPaymentMethodId
+            : null,
+        onChange: appRememberRidePayment,
+      )..addListener(() {
         if (mounted) setState(() {});
       });
 

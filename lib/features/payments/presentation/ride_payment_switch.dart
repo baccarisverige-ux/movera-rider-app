@@ -3,6 +3,8 @@ import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
 import 'package:movera_rider/features/payments/application/payment_switch_controller.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
+import 'package:movera_rider/features/payments/application/ride_payment_switch_wiring.dart';
+import 'package:movera_rider/features/payments/presentation/confirm_change_button.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_screen_page.dart';
 
 /// W2 switch Layer 2 (mock-up (a) v5, plan section 7): the host of a BOOKED
@@ -34,6 +36,7 @@ abstract final class RidePaymentSwitch {
     Future<Money?> Function()? shownBalance,
     ValueChanged<Map<String, dynamic>>? onProjection,
     Future<void> Function()? onStale,
+    bool? cashLocked,
   }) {
     final sheet =
         controller ??
@@ -45,9 +48,9 @@ abstract final class RidePaymentSwitch {
     return PaymentScreenPage.open(
       context,
       controller: sheet,
-      confirm: PaymentSwitchConfirm(
+      confirm: ridePaymentConfirm(
         current: current,
-        cashLocked: _isCardRide(current),
+        cashLocked: cashLocked ?? _isCardRide(current),
         onConfirm: (brand) async {
           try {
             final projection = await send.switchTo(
@@ -77,22 +80,35 @@ abstract final class RidePaymentSwitch {
 /// [price] (what the rider pays now). After a switch [method] takes the
 /// server's answer; after a stale or network answer the ride is read again.
 /// [ended] = no switch (the hosts also show the row without a tap).
+/// [walletAmountMinor]: the part the Movera balance pays; the wallet sheet
+/// shows the rest. [pickupLat] / [pickupLng]: the trip's pickup (its zone
+/// decides the methods). When the first read fails and the method is not a
+/// known brand, Pay in car is locked (never offered blind).
 Future<void> changeRidePayment(
   BuildContext context, {
   required String? tripId,
   required RidePaymentMethod method,
   required Money? price,
+  int walletAmountMinor = 0,
+  double? pickupLat,
+  double? pickupLng,
   bool Function()? ended,
   Future<RideMethods> Function(String current)? loadMethods,
   PaymentScreenController Function(RideMethods methods)? controller,
   PaymentSwitchController? switcher,
-  Future<void> Function()? reread,
+  Future<bool> Function()? reread,
 }) async {
   final id = tripId?.trim() ?? '';
   if (id.isEmpty || (ended?.call() ?? false)) return;
   final read = reread ?? () => appRereadRidePayment(id, method);
-  await read();
-  final methods = await (loadMethods ?? appBookedRideMethods)(method.value);
+  final readOk = await read();
+  final methods =
+      await (loadMethods ??
+          (current) => appBookedRideMethods(
+            current,
+            pickupLat: pickupLat,
+            pickupLng: pickupLng,
+          ))(method.value);
   if (!context.mounted || (ended?.call() ?? false)) return;
   var fromServer = false;
   final brand = await RidePaymentSwitch.open(
@@ -100,7 +116,8 @@ Future<void> changeRidePayment(
     tripId: id,
     current: method.value,
     methods: () => methods,
-    price: price,
+    price: price == null ? null : walletRest(price, walletAmountMinor),
+    cashLocked: !readOk && !method.isBrand ? true : null,
     controller: controller?.call(methods),
     switcher: switcher,
     onProjection: (projection) =>
@@ -109,4 +126,42 @@ Future<void> changeRidePayment(
   );
   // The projection's method wins; an answer without one: the chosen brand.
   if (brand != null && !fromServer) method.value = brand;
+}
+
+/// The confirm mode of [PaymentScreenPage] with the animated button and the
+/// contract words of a refusal (cancelled: nothing shown).
+PaymentSwitchConfirm ridePaymentConfirm({
+  required String current,
+  required Future<void> Function(String brand) onConfirm,
+  bool cashLocked = false,
+}) => PaymentSwitchConfirm(
+  current: current,
+  cashLocked: cashLocked,
+  onConfirm: onConfirm,
+  errorText: (error, l10n) => error is PaymentSwitchException
+      ? (error.failure == PaymentSwitchFailure.cancelled
+            ? null
+            : error.message(l10n))
+      : l10n.tryAgain,
+  button:
+      ({
+        required enabled,
+        required onConfirm,
+        required onBusy,
+        required onError,
+        required onDone,
+      }) => ConfirmChangeButton(
+        key: const ValueKey('payment-switch-confirm'),
+        enabled: enabled,
+        onConfirm: onConfirm,
+        onPhase: (phase) => onBusy(phase != ConfirmChangePhase.idle),
+        onError: onError,
+        onDone: onDone,
+      ),
+);
+
+/// [price] less the Movera balance part (never below 0).
+Money walletRest(Money price, int walletAmountMinor) {
+  final rest = price.amountMinor - walletAmountMinor;
+  return Money(rest < 0 ? 0 : rest, price.currency);
 }

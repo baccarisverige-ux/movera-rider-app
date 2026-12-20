@@ -81,7 +81,8 @@ export 'package:movera_rider/core/widgets/price_updated_dialog.dart'
 import 'package:movera_rider/features/finding_driver/presentation/still_looking_card.dart';
 import 'package:movera_rider/features/active_ride/presentation/ride_terminal_state_sheet.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
-import 'package:movera_rider/features/payments/presentation/ride_payment_switch.dart';
+import 'package:movera_rider/features/payments/presentation/ride_payment_switch.dart'
+    deferred as pay_switch;
 import 'package:movera_rider/features/active_ride/application/route_change_controller.dart'
     show RideSnapshot;
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
@@ -258,7 +259,8 @@ class _FindingDriversState extends State<FindingDrivers>
   /// W2 switch: the ride's current method (server projection; app brand).
   late final RidePaymentMethod _payment = RidePaymentMethod(
     label: widget.paymentMethod,
-    id: widget.paymentMethodId,
+    id: widget.paymentMethodId ?? AppScope.instance.ride.bookedPaymentMethodId,
+    onChange: appRememberRidePayment,
   );
 
   /// rider-u106: "Try again" is creating the new booking. The screen must
@@ -816,7 +818,7 @@ class _FindingDriversState extends State<FindingDrivers>
     int? removeStop,
   }) async {
     if (_pickupEditOpen || _leaving) return;
-    final ride = _match.ownershipSnapshot;
+    final ride = _ownedRide;
     if (ride == null) return;
     AppScope.instance.maps.detach(owner: MapOwners.finding);
     if (!mounted) return;
@@ -937,28 +939,46 @@ class _FindingDriversState extends State<FindingDrivers>
             _changeRoute(sheet, RouteChangeEntry.destination),
         onAddStop: () => _changeRoute(sheet, RouteChangeEntry.newStop),
         paymentListenable: _payment.labels,
-        onChangePayment: _leaving ? null : () => _changePayment(sheet),
+        onChangePayment: _searchEnded ? null : () => _changePayment(sheet),
       ),
     );
   }
 
-  Future<void> _changePayment(BuildContext sheet) => changeRidePayment(
-    sheet,
-    tripId: _match.ownedRideId ?? AppScope.instance.ride.rideId,
-    method: _payment,
-    // What the rider pays now (as the sheet's Price row).
-    price: Money.fromLegacyMajor(
-      _match.currentPrice > 0
-          ? _match.payPrice
-          : TripDiscount.payMajor(
-              widget.price,
-              widget.moveraDiscountMinor,
-              widget.currency,
-            ),
-      _match.currency,
-    ),
-    ended: () => _leaving || !mounted,
+  /// The owned ride with the CURRENT method (a route change after a switch
+  /// prices and words it with the new one).
+  RideSnapshot? get _ownedRide => _match.ownershipSnapshot?.copyWith(
+    paymentMethod: _payment.label,
+    paymentMethodId: _payment.isBrand ? _payment.value : null,
   );
+
+  /// S4: no switch once the search is over (leaving, an ended ride).
+  bool get _searchEnded => _leaving || _terminalPending != null || !mounted;
+
+  // The switch (page, controller, wallet sheet) loads on first use.
+  Future<void> _changePayment(BuildContext sheet) async {
+    await pay_switch.loadLibrary();
+    if (!sheet.mounted) return;
+    await pay_switch.changeRidePayment(
+      sheet,
+      tripId: _match.ownedRideId ?? AppScope.instance.ride.rideId,
+      method: _payment,
+      // What the rider pays now (as the sheet's Price row).
+      price: Money.fromLegacyMajor(
+        _match.currentPrice > 0
+            ? _match.payPrice
+            : TripDiscount.payMajor(
+                widget.price,
+                widget.moveraDiscountMinor,
+                widget.currency,
+              ),
+        _match.currency,
+      ),
+      walletAmountMinor: widget.walletAmountMinor,
+      pickupLat: _pickupPosition.latitude,
+      pickupLng: _pickupPosition.longitude,
+      ended: () => _searchEnded,
+    );
+  }
 
   @override
   void didChangeDependencies() {
