@@ -64,6 +64,7 @@ extension _SelectRideBookScheduled on _SelectRideState {
           }
           _pickupAddress = spot.address;
           _pickupPosition = spot.position;
+          _platformPayAfterPinMove();
           _roadRoutePoints = null;
           unawaited(_refreshRoadRoute());
           _pickupConfirmed = true;

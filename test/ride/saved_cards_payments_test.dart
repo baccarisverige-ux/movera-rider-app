@@ -30,21 +30,16 @@ void main() {
     // Before loading: no cards yet. Fable plan step 16: no generic Card row
     // without a saved card (there is no in-app card form behind it).
     expect(selection.hasSavedCard, isFalse);
-    expect(selection.payments().map((p) => p.brand), ['google_pay', 'cash']);
+    expect(selection.payments().map((p) => p.brand), ['cash']);
 
     await selection.loadSavedCards();
     expect(selection.hasSavedCard, isTrue);
     final items = selection.payments();
-    expect(items.map((p) => p.brand), [
-      'google_pay',
-      'card:c1',
-      'card:c2',
-      'cash',
-    ]);
-    expect(items[1].name, 'Visa •••• 4242');
-    expect(items[1].detail, 'Expires 08/28');
-    expect(items[2].name, 'Mastercard •••• 4444');
-    expect(items[2].detail, 'Expires 01/30');
+    expect(items.map((p) => p.brand), ['card:c1', 'card:c2', 'cash']);
+    expect(items[0].name, 'Visa •••• 4242');
+    expect(items[0].detail, 'Expires 08/28');
+    expect(items[1].name, 'Mastercard •••• 4444');
+    expect(items[1].detail, 'Expires 01/30');
     expect(selection.savedCardFor('card:c2')?.brand, 'mastercard');
     expect(selection.savedCardFor('cards'), isNull);
   });
@@ -88,7 +83,7 @@ void main() {
 
     await cards.remove('c1');
     expect(selection.hasSavedCard, isFalse);
-    expect(selection.payments().map((p) => p.brand), ['google_pay', 'cash']);
+    expect(selection.payments().map((p) => p.brand), ['cash']);
     expect(selection.selectedPaymentItem()?.brand, 'cash');
   });
 }

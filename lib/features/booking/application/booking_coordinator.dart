@@ -86,7 +86,17 @@ class BookingCoordinator {
   void clearCardCheck() {
     _cardCheck = null;
     _walletAgreement = null;
-    _walletPaymentMethod = null;
+    // W2 (Fable MUST): while a POST of this booking went out unanswered the
+    // sheet's pm_ stays, so the next tap sends the SAME body under the SAME
+    // Idempotency-Key (no second sheet, no second ride or hold).
+    if (_attempt?.replay == null) _walletPaymentMethod = null;
+  }
+
+  /// W2: [clearCardCheck] that keeps this booking's sheet pm_ (the same
+  /// booking booked again, e.g. after a pickup-circle refusal).
+  void clearCardCheckKeepingWalletPaymentMethod() {
+    _cardCheck = null;
+    _walletAgreement = null;
   }
 
   /// W2 (contract.json#walletSheet): the pm_ id the Apple Pay / Google Pay
@@ -95,12 +105,48 @@ class BookingCoordinator {
   /// lost-answer retry, price_changed_ask repeat); the repeat after a bank
   /// check names the checked pi_ instead. Another method drops it. Cleared
   /// with [clearCardCheck]. Never logged.
-  ({String method, String id})? _walletPaymentMethod;
+  ({String method, String id, Money? amount, DateTime at})?
+  _walletPaymentMethod;
 
   /// W2: the sheet's [paymentMethodId] for [method] (`apple_pay` /
   /// `google_pay`) in this booking flow.
   void useWalletPaymentMethod(String method, String paymentMethodId) =>
-      _walletPaymentMethod = (method: method, id: paymentMethodId);
+      _walletPaymentMethod = (
+        method: method,
+        id: paymentMethodId,
+        amount: null,
+        at: cardCheckClock(),
+      );
+
+  /// W2 (Fable M1): the sheet's pm_ with the [amount] the sheet showed and
+  /// the time, so a kept pm_ is reused only for that same booking.
+  void useWalletSheetPaymentMethod(
+    String method,
+    String paymentMethodId,
+    Money amount,
+  ) => _walletPaymentMethod = (
+    method: method,
+    id: paymentMethodId,
+    amount: amount,
+    at: cardCheckClock(),
+  );
+
+  /// W2 (Fable M1): whether the kept pm_ belongs to a booking of [method]
+  /// at exactly [amount] (same currency) and is younger than
+  /// [BookingAttempt.reuseWindow]; otherwise a new sheet opens.
+  bool walletPaymentMethodFits(String method, Money amount) {
+    final pm = _walletPaymentMethod;
+    return pm != null &&
+        pm.method == method &&
+        pm.amount != null &&
+        pm.amount!.amountMinor == amount.amountMinor &&
+        pm.amount!.currency == amount.currency &&
+        cardCheckClock().difference(pm.at) < BookingAttempt.reuseWindow;
+  }
+
+  /// W2 (Fable M1): the hard clear (sign-out / data wipe): the pm_ is
+  /// forgotten whatever is unanswered.
+  void forgetWalletPaymentMethod() => _walletPaymentMethod = null;
 
   /// W2: whether this flow already has the sheet's payment method.
   bool get holdsWalletPaymentMethod => _walletPaymentMethod != null;

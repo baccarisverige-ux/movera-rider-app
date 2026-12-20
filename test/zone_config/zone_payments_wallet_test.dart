@@ -55,12 +55,9 @@ void main() {
         savedCards: cards,
       );
       addTearDown(selection.dispose);
-      // Tests run as Android: Google Pay (W3), Card, Cash.
-      expect(selection.payments().map((p) => p.brand), [
-        'google_pay',
-        card,
-        'cash',
-      ]);
+      // Tests run as Android: Card, Cash (Google Pay only once the zone's
+      // key came and the phone said yes, W3).
+      expect(selection.payments().map((p) => p.brand), [card, 'cash']);
 
       selection.setZonePaymentMethods(const ['cash', 'card']);
       expect(selection.payments().map((p) => p.brand), [card, 'cash']);

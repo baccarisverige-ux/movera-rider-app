@@ -42,6 +42,9 @@ void main() {
 
       final selection = RideSelectionController(paymentStore: server);
       await selection.restoreDefaultPayment();
+      // W3: Apple Pay is offered once the zone key came and the phone said
+      // yes; the remembered default is then chosen.
+      selection.setPlatformPayReady(true);
       expect(selection.selectedPaymentItem()?.brand, 'apple');
     },
   );

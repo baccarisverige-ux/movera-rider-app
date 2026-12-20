@@ -39,6 +39,8 @@ Future<RideSelectionController> _selection(
     savedCards: _cards,
     paymentStore: paymentStore,
   );
+  // W3: the phone's wallet is set up (zone key came).
+  s.platformPayReady = true;
   addTearDown(s.dispose);
   return s;
 }
