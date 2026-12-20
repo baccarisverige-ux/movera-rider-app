@@ -1,4 +1,5 @@
 import 'package:flutter_stripe/flutter_stripe.dart';
+import 'package:movera_rider/app/di.dart';
 
 /// The result of Stripe's card check (SetupIntent, 0 kr) on the Add card
 /// page. No texts here: the page maps it to its own words.
@@ -41,6 +42,48 @@ typedef CardSetupConfirm =
       String? publishableKey,
     );
 
+/// Reports an unexpected (non-Stripe) card-setup error. Gets only the
+/// error's runtime type: never its message, the key, the client secret or
+/// card data.
+typedef CardSetupErrorReport = void Function(Type errorType);
+
+/// What the crash reporter records for an unexpected card-setup error: the
+/// type name only (L-RIDER-CARD-COULDNOTSTART).
+class CardSetupUnexpectedError implements Exception {
+  const CardSetupUnexpectedError(this.errorType);
+  final Type errorType;
+
+  @override
+  String toString() => 'CardSetupUnexpectedError($errorType)';
+}
+
+void _reportToCrashReporter(Type errorType) {
+  AppScope.instance.crashes.record(
+    CardSetupUnexpectedError(errorType),
+    StackTrace.empty,
+    operation: 'payments.card_setup',
+  );
+}
+
+/// Runs one card-setup [step]. Any non-Stripe error still ends as
+/// [CardSetupCouldNotStart] (no UI change), but is no longer swallowed: its
+/// runtime type goes to [report] (default: the app's crash reporter).
+Future<CardSetupResult> guardCardSetupStep(
+  Future<CardSetupResult> Function() step, {
+  CardSetupErrorReport? report,
+}) async {
+  try {
+    return await step();
+  } catch (e) {
+    try {
+      (report ?? _reportToCrashReporter)(e.runtimeType);
+    } catch (_) {
+      // Reporting must never change the rider's result.
+    }
+    return const CardSetupCouldNotStart();
+  }
+}
+
 /// Payment screens D-3: Stripe's own `confirmSetupIntent` with the card of
 /// the CardFormField on screen (the number is read by Stripe's native view,
 /// never by Movera code). Stripe runs the bank check (3-D Secure) itself.
@@ -54,7 +97,7 @@ Future<CardSetupResult> stripeConfirmCardSetup(
   String clientSecret,
   String? publishableKey,
 ) async {
-  try {
+  final start = await guardCardSetupStep(() async {
     if (publishableKey != null) {
       if (!publishableKey.startsWith('pk_test_') &&
           !publishableKey.startsWith('pk_live_')) {
@@ -65,27 +108,27 @@ Future<CardSetupResult> stripeConfirmCardSetup(
     } else if (Stripe.publishableKey.isEmpty) {
       return const CardSetupCouldNotStart();
     }
-  } catch (_) {
-    return const CardSetupCouldNotStart();
-  }
-  try {
-    final intent = await Stripe.instance.confirmSetupIntent(
-      paymentIntentClientSecret: clientSecret,
-      params: const PaymentMethodParams.card(
-        paymentMethodData: PaymentMethodData(),
-      ),
-    );
-    final id = intent.paymentMethodId;
-    if (intent.status.toLowerCase() == 'succeeded' && id.startsWith('pm_')) {
-      return CardSetupAdded(id);
+    return const CardSetupAdded(''); // marker: the key is ready
+  });
+  if (start is CardSetupCouldNotStart) return start;
+  return guardCardSetupStep(() async {
+    try {
+      final intent = await Stripe.instance.confirmSetupIntent(
+        paymentIntentClientSecret: clientSecret,
+        params: const PaymentMethodParams.card(
+          paymentMethodData: PaymentMethodData(),
+        ),
+      );
+      final id = intent.paymentMethodId;
+      if (intent.status.toLowerCase() == 'succeeded' && id.startsWith('pm_')) {
+        return CardSetupAdded(id);
+      }
+      return const CardSetupFailed();
+    } on StripeException catch (e) {
+      if (e.error.code == FailureCode.Canceled) {
+        return const CardSetupCancelled();
+      }
+      return CardSetupFailed(declineCode: e.error.declineCode);
     }
-    return const CardSetupFailed();
-  } on StripeException catch (e) {
-    if (e.error.code == FailureCode.Canceled) {
-      return const CardSetupCancelled();
-    }
-    return CardSetupFailed(declineCode: e.error.declineCode);
-  } catch (_) {
-    return const CardSetupCouldNotStart();
-  }
+  });
 }
