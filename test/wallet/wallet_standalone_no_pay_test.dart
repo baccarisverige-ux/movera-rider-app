@@ -45,7 +45,9 @@ void main() {
   Future<_MemWallet> pumpHome(WidgetTester tester) async {
     final store = _MemWallet(50);
     await tester.pumpWidget(
-      MaterialApp(home: WalletHome(wallet: WalletController(store: store))),
+      MaterialApp(
+        home: WalletHome(wallet: WalletController(store: store)),
+      ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add funds (demo)'));
