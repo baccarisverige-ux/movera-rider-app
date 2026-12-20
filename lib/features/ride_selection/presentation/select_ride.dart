@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/payments/application/profile_default_payment_store.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/payments/presentation/card_brand_label.dart';
 
@@ -363,7 +364,9 @@ class _SelectRideState extends State<SelectRide>
       RideSelectionController(
         bookingMode: widget.bookingMode,
         lockBookingMode: widget.lockBookingMode,
-        paymentStore: AppScope.instance.defaultPayment,
+        paymentStore: ProfileDefaultPaymentStore(
+          AppScope.instance.profilePaymentDefaults,
+        ),
       );
   bool _mapReady = false;
 
