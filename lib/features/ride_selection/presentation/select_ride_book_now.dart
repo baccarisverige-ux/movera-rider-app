@@ -1,11 +1,24 @@
 part of 'select_ride.dart';
 
+/// W3: one platform-pay check record per Choose a ride.
+final Expando<PlatformPayCheck> _platformPayChecks = Expando<PlatformPayCheck>(
+  'platformPayChecks',
+);
+
 extension _SelectRideBookNow on _SelectRideState {
-  /// W3 (Fable M2): offers Apple Pay (iPhone) / Google Pay (Android) only
-  /// when the trip zone's public key came and the phone's wallet is set up
-  /// (BookingController.walletPayAvailable). Run when the zone is known and
-  /// again on every zone change; hidden until then.
+  /// W3 (Fable M2, S1-S3): offers Apple Pay (iPhone) / Google Pay
+  /// (Android) only when the trip zone's public key came and the phone's
+  /// wallet is set up (BookingController.walletPayAvailable). Run after
+  /// every zone config load: the first, a zone or currency change and a
+  /// moved pickup in another zone. Hidden until then. Only the newest check
+  /// sets Stripe's key or the row.
   Future<void> _checkPlatformPay(String zoneId) async {
+    final checks = _platformPayChecks[this] ??= PlatformPayCheck();
+    // Keyed by the pickup's zone in the device list (what a zone change or
+    // a moved pin is compared with); the request names the config's zone.
+    final generation = checks.start(
+      RiderZones.at(_pickupPosition.latitude, _pickupPosition.longitude).id,
+    );
     final method = Theme.of(context).platform == TargetPlatform.android
         ? 'google_pay'
         : 'apple_pay';
@@ -14,13 +27,34 @@ extension _SelectRideBookNow on _SelectRideState {
       ready = await (widget.booking ?? BookingController()).walletPayAvailable(
         method: method,
         zoneId: zoneId,
+        isCurrent: () => mounted && checks.isCurrent(generation),
       );
     } catch (_) {
       ready = false;
     }
-    if (!mounted) return;
+    if (!mounted || !checks.isCurrent(generation)) return;
     // ignore: invalid_use_of_protected_member
     setState(() => _selection.setPlatformPayReady(ready));
+  }
+
+  /// W3 (Fable S3): the zone config failed or was empty: the wallet row is
+  /// hidden and the next zone load asks again.
+  void _platformPayUnknown() {
+    (_platformPayChecks[this] ??= PlatformPayCheck()).reset();
+    // ignore: invalid_use_of_protected_member
+    setState(() => _selection.setPlatformPayReady(false));
+  }
+
+  /// W3 (Fable S1): the pickup pin moved: another zone asks again.
+  void _platformPayAfterPinMove() {
+    final zone = RiderZones.at(
+      _pickupPosition.latitude,
+      _pickupPosition.longitude,
+    ).id;
+    final checks = _platformPayChecks[this];
+    if (checks == null || checks.zoneChanged(zone)) {
+      unawaited(_loadZoneConfig());
+    }
   }
 
   void _bookNow() {
@@ -111,6 +145,7 @@ extension _SelectRideBookNow on _SelectRideState {
     var payment = chosenPayment;
     _pickupAddress = spot.address;
     _pickupPosition = spot.position;
+    _platformPayAfterPinMove();
     _roadRoutePoints = null;
     unawaited(_refreshRoadRoute());
     _pickupConfirmed = true;

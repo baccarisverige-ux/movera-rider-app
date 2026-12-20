@@ -139,9 +139,13 @@ class BookingController {
   /// /rider/wallet-agreement (read for the key only; no agreement sheet),
   /// Stripe set up with it, then the phone asked. Never on the web. No key,
   /// a failed read or a refusal: false (the row is hidden). Tests override.
+  ///
+  /// [isCurrent] (Fable S2): false once a newer check started; then Stripe's
+  /// key is not set and false is answered.
   Future<bool> walletPayAvailable({
     required String method,
     required String zoneId,
+    bool Function()? isCurrent,
   }) async {
     if (kIsWeb) return false;
     if (defaultTargetPlatform != TargetPlatform.iOS &&
@@ -157,6 +161,7 @@ class BookingController {
     } catch (_) {
       return false;
     }
+    if (isCurrent != null && !isCurrent()) return false;
     return platformPayAvailableWithKey(key);
   }
 

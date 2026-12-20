@@ -124,4 +124,28 @@ void main() {
       );
     });
   });
+
+  test('a newer check started: the key is not set, false', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      final repo = _Repo(
+        const WalletAgreement(
+          version: 1,
+          text: 't',
+          accepted: true,
+          publishableKey: 'pk_test_x',
+        ),
+      );
+      expect(
+        await _Controller(repo).walletPayAvailable(
+          method: 'apple_pay',
+          zoneId: 'z1',
+          isCurrent: () => false,
+        ),
+        isFalse,
+      );
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
 }

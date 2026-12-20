@@ -64,6 +64,7 @@ class _Agreements implements WalletAgreementRepository {
   Future<WalletAgreement> read({
     required String method,
     required String zoneId,
+    bool Function()? isCurrent,
   }) async {
     reads.add((method, zoneId));
     final answer = answers.length > 1 ? answers.removeAt(0) : answers.first;
@@ -121,6 +122,7 @@ class _Booking extends BookingController {
   Future<bool> walletPayAvailable({
     required String method,
     required String zoneId,
+    bool Function()? isCurrent,
   }) async => true;
 
   @override

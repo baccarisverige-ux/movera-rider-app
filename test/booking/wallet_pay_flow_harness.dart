@@ -60,6 +60,7 @@ class _NoAgreementReads implements WalletAgreementRepository {
   Future<WalletAgreement> read({
     required String method,
     required String zoneId,
+    bool Function()? isCurrent,
   }) async {
     reads.add(method);
     throw StateError('the agreement is turned off: never read');
@@ -120,6 +121,7 @@ class WalletBooking extends BookingController {
   Future<bool> walletPayAvailable({
     required String method,
     required String zoneId,
+    bool Function()? isCurrent,
   }) async {
     availabilityAsks.add((method, zoneId));
     return payReady;
@@ -286,6 +288,10 @@ void walletPayFlowTests({
       );
       expect(booking.agreementReads, isEmpty);
       expect(booking.log, isNot(contains('agree')));
+      // Fable S4: asked for this wallet with the trip zone's id.
+      expect(booking.availabilityAsks, isNotEmpty);
+      expect(booking.availabilityAsks.first.$1, wire);
+      expect(booking.availabilityAsks.first.$2, isNotEmpty);
     });
   });
 

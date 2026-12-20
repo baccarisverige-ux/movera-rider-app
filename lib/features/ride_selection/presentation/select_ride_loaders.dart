@@ -13,7 +13,11 @@ extension _SelectRideLoaders on _SelectRideState {
         pickupLat: _pickupPosition.latitude,
         pickupLng: _pickupPosition.longitude,
       );
-      if (!mounted || config == null) return;
+      if (!mounted) return;
+      if (config == null) {
+        _platformPayUnknown();
+        return;
+      }
       setState(() {
         _zoneConfig = config;
         _selection.setZonePaymentMethods(config.paymentMethods);
@@ -26,6 +30,7 @@ extension _SelectRideLoaders on _SelectRideState {
         'select_ride.zone_config_failed',
         extra: {'error': '$error'},
       );
+      if (mounted) _platformPayUnknown();
     }
   }
 
