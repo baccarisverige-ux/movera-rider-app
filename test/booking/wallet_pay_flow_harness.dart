@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
+import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
@@ -60,7 +61,6 @@ class _NoAgreementReads implements WalletAgreementRepository {
   Future<WalletAgreement> read({
     required String method,
     required String zoneId,
-    bool Function()? isCurrent,
   }) async {
     reads.add(method);
     throw StateError('the agreement is turned off: never read');
@@ -232,6 +232,7 @@ void walletPayFlowTests({
     RideSelectionController s,
     WalletBooking booking, {
     int wait = 30,
+    void Function()? beforeConfirm,
   }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -258,6 +259,7 @@ void walletPayFlowTests({
     await tester.tap(find.text('Select Movera'));
     await settle(tester, 28);
     expect(find.byType(SetPickupPage), findsOneWidget);
+    beforeConfirm?.call();
     await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
     await settle(tester, wait);
   }
@@ -385,6 +387,47 @@ void walletPayFlowTests({
       await settle(tester, 5);
       expect(s.platformPayReady, isFalse);
       expect(s.payments().map((p) => p.brand), isNot(contains(brand)));
+    });
+  });
+
+  testWidgets('$wire: pin confirmed in another zone: asked again before '
+      'the sheet; not ready = no sheet, no POST, the payment choice', (
+    tester,
+  ) async {
+    await onPhone(() async {
+      final s = await selection(tester);
+      final booking = WalletBooking([]);
+      addTearDown(RiderZones.useSamples);
+      var asksBefore = 0;
+      await confirm(
+        tester,
+        s,
+        booking,
+        beforeConfirm: () {
+          asksBefore = booking.availabilityAsks.length;
+          // The pin's place now belongs to another zone (new id), and the
+          // wallet is not ready there.
+          RiderZones.useServer(const [
+            RiderZone(
+              id: 'Z-OTHER',
+              currency: 'SEK',
+              timeZone: 'Europe/Stockholm',
+              south: 55.0,
+              west: 10.5,
+              north: 69.2,
+              east: 24.3,
+              names: {'en': 'Other'},
+              country: 'SE',
+            ),
+          ]);
+          booking.payReady = false;
+        },
+      );
+      expect(asksBefore, greaterThan(0));
+      expect(booking.availabilityAsks.length, greaterThan(asksBefore));
+      expect(booking.sheets, isEmpty);
+      expect(booking.posts, isEmpty);
+      expect(find.byType(SetPickupPage), findsNothing);
     });
   });
 

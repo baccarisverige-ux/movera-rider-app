@@ -27,14 +27,32 @@ extension _SelectRideBookNow on _SelectRideState {
       ready = await (widget.booking ?? BookingController()).walletPayAvailable(
         method: method,
         zoneId: zoneId,
-        isCurrent: () => mounted && checks.isCurrent(generation),
+        isCurrent: () => mounted && checks.mayConfigureStripe(generation),
       );
     } catch (_) {
       ready = false;
     }
     if (!mounted || !checks.isCurrent(generation)) return;
+    if (checks.sheetOpen) {
+      // F1: ended while the sheet was open (Stripe's key untouched): asked
+      // again before the next sheet.
+      checks.reset();
+      return;
+    }
+    checks.finish(generation, ready);
     // ignore: invalid_use_of_protected_member
     setState(() => _selection.setPlatformPayReady(ready));
+  }
+
+  /// F1 (Fable): the sheet opens only when the newest check has finished,
+  /// was for the pin's current zone and said ready. Otherwise the zone
+  /// config and the check are awaited once more.
+  Future<bool> _platformPayReadyForPin() async {
+    String zone() =>
+        RiderZones.at(_pickupPosition.latitude, _pickupPosition.longitude).id;
+    if (_platformPayChecks[this]?.readyFor(zone()) == true) return true;
+    await _loadZoneConfig();
+    return mounted && _platformPayChecks[this]?.readyFor(zone()) == true;
   }
 
   /// W3 (Fable S3): the zone config failed or was empty: the wallet row is
@@ -271,10 +289,30 @@ extension _SelectRideBookNow on _SelectRideState {
         if (wallet != null &&
             !booking.walletPaymentMethodFits(wallet, sheetAmount)) {
           hold?.startConfirming();
-          final answer = await booking.walletSheet(
-            amount: sheetAmount,
-            label: context.l10n.walletSheetLabel,
-          );
+          // F1: the wallet must be ready for THIS pin's zone; if not, no
+          // sheet: Set pickup closes and the payment choice opens (the
+          // method is never switched silently).
+          if (!await _platformPayReadyForPin()) {
+            booking.clearCardCheck();
+            await hold?.close();
+            if (mounted) await _showPaymentPicker();
+            return;
+          }
+          if (!mounted) {
+            booking.clearCardCheck();
+            await hold?.close();
+            return;
+          }
+          final checks = _platformPayChecks[this]!..sheetOpen = true;
+          final ({String? paymentMethodId, bool cancelled}) answer;
+          try {
+            answer = await booking.walletSheet(
+              amount: sheetAmount,
+              label: context.l10n.walletSheetLabel,
+            );
+          } finally {
+            checks.sheetOpen = false;
+          }
           final pm = answer.paymentMethodId;
           if (!mounted || pm == null) {
             // Closed by the rider (or the screen went): nothing sent, no

@@ -28,4 +28,27 @@ void main() {
     expect(c.isCurrent(g), isFalse);
     expect(c.zoneChanged('se-sto'), isTrue);
   });
+
+  test('F1: ready only when finished, for that zone, and ready', () {
+    final c = PlatformPayCheck();
+    final g = c.start('Z001');
+    expect(c.readyFor('Z001'), isFalse, reason: 'not finished');
+    c.finish(g, true);
+    expect(c.readyFor('Z001'), isTrue);
+    expect(c.readyFor('Z002'), isFalse, reason: 'another zone');
+    final g2 = c.start('Z001');
+    c.finish(g, true);
+    expect(c.readyFor('Z001'), isFalse, reason: 'an older check');
+    c.finish(g2, false);
+    expect(c.readyFor('Z001'), isFalse, reason: 'said not ready');
+  });
+
+  test('F1: no check sets Stripe\'s key while the sheet is open', () {
+    final c = PlatformPayCheck();
+    final g = c.start('Z001');
+    c.sheetOpen = true;
+    expect(c.mayConfigureStripe(g), isFalse);
+    c.sheetOpen = false;
+    expect(c.mayConfigureStripe(g), isTrue);
+  });
 }
