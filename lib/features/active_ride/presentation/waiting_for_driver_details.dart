@@ -43,7 +43,7 @@ extension _WaitingDetails on _WaitingForDriverState {
       rideType: widget.rideType,
       price: _price,
       currency: widget.currency,
-      paymentMethod: widget.paymentMethod,
+      paymentMethod: _payment.label,
       notes: widget.notes,
       // Owner 2026-11-23 (screen 3): on board the menu's last row ends the
       // trip here (the same end-early confirm as the old bottom button).
@@ -76,6 +76,11 @@ extension _WaitingDetails on _WaitingForDriverState {
       onAddStop: _routeEditable
           ? (sheet) => unawaited(_editRoute(sheet, RouteChangeEntry.newStop))
           : null,
+      // W2 switch: the Payment row until the ride ends.
+      paymentListenable: _payment.labels,
+      onChangePayment: _rideOver
+          ? null
+          : (sheet) => unawaited(_changePayment(sheet)),
     );
   }
 
@@ -238,7 +243,7 @@ extension _WaitingDetails on _WaitingForDriverState {
         showRouteUpdated(
           context,
           driverAssigned: true,
-          paymentMethod: widget.paymentMethod,
+          paymentMethod: _payment.label,
           // rider-u36: the server's difference, as the sheet showed it.
           differenceKr: lastRouteDifferenceKr ?? updated.price - ride.price,
           currency: updated.currency,
@@ -340,5 +345,27 @@ extension _WaitingDetails on _WaitingForDriverState {
     } finally {
       if (mounted) setState(() => _routeWithdrawing = false);
     }
+  }
+
+  /// S4: the trip has ended (terminal or the completed surface).
+  bool get _rideOver =>
+      _tracking.status.isTerminal || _tracking.status.isCompletedSurface;
+
+  /// W2 switch: the switch (page, controller, wallet sheet) loads on first
+  /// use; the wallet sheet asks for the price less the balance part.
+  Future<void> _changePayment(BuildContext sheet) async {
+    if (!await loadPaySwitch(sheet, pay_switch.loadLibrary) || !sheet.mounted) {
+      return;
+    }
+    await pay_switch.changeRidePayment(
+      sheet,
+      tripId: _rideId,
+      method: _payment,
+      price: Money.fromLegacyMajor(_price, widget.currency),
+      walletAmountMinor: widget.walletAmountMinor,
+      pickupLat: _pickupPosition.latitude,
+      pickupLng: _pickupPosition.longitude,
+      ended: () => !mounted || _rideOver,
+    );
   }
 }

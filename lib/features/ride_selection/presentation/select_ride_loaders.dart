@@ -5,25 +5,45 @@ part of 'select_ride.dart';
 // Choose your ride: the loads (zone config, pins, cards, road, quotes, cars, wallet).
 // Moved out of select_ride.dart with no change (RULE 25, RIDER-CHOOSE-RIDE-V38 step 0).
 
+/// F2: the newest zone config request per Choose a ride.
+final Expando<int> _zoneConfigRequests = Expando<int>('zoneConfigRequests');
+
 extension _SelectRideLoaders on _SelectRideState {
   Future<void> _loadZoneConfig() async {
+    // F2 (Fable): latest wins. An answer for an older request or another
+    // pin is dropped.
+    final request = (_zoneConfigRequests[this] ?? 0) + 1;
+    _zoneConfigRequests[this] = request;
+    final from = _pickupPosition;
+    bool stale() =>
+        !mounted ||
+        _zoneConfigRequests[this] != request ||
+        from != _pickupPosition;
     try {
       final config = await AppScope.instance.riderConfig.forTrip(
         currency: _selection.currency,
-        pickupLat: _pickupPosition.latitude,
-        pickupLng: _pickupPosition.longitude,
+        pickupLat: from.latitude,
+        pickupLng: from.longitude,
       );
-      if (!mounted || config == null) return;
+      if (stale()) return;
+      if (config == null) {
+        _platformPayUnknown();
+        return;
+      }
       setState(() {
         _zoneConfig = config;
         _selection.setZonePaymentMethods(config.paymentMethods);
         _selection.setPaymentOptions(config.paymentOptions);
       });
+      // W3 (Fable M2): the wallet row needs this zone's public key.
+      // Awaited so a booking can wait for it (F1).
+      await _checkPlatformPay(config.zoneId);
     } catch (error) {
       AppLog.warning(
         'select_ride.zone_config_failed',
         extra: {'error': '$error'},
       );
+      if (!stale()) _platformPayUnknown();
     }
   }
 

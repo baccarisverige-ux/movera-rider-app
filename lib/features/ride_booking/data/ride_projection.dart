@@ -13,6 +13,7 @@ import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 import 'package:movera_rider/features/ride_selection/data/ride_selection_repository.dart';
 import 'package:movera_rider/features/payments/domain/app_payment_methods.dart';
+import 'package:movera_rider/features/payments/domain/payment_default.dart';
 
 /// The display name of a category id (catalog `label`), or null.
 typedef CategoryLabel = String? Function(String categoryId);
@@ -61,10 +62,18 @@ abstract final class RideProjection {
     // Klarna, Revolut Pay or Link comes as paymentMethod "card" plus
     // appPaymentMethod; the rider's own ride names the real method.
     final appMethod = _string(ride['appPaymentMethod']);
-    final paymentMethodId = _string(
-      ride['paymentMethodId'] ??
-          (isAppMethod(appMethod) ? appMethod : ride['paymentMethod']),
-    );
+    // W2 switch: the method as the app brand ("card:pm_…", "apple",
+    // "google_pay", "cash"), never a bare pm_… id.
+    final wireMethod = _string(ride['paymentMethod']);
+    final wireId = _string(ride['paymentMethodId']);
+    final paymentMethodId = isAppMethod(appMethod)
+        ? appMethod
+        : wireMethod == null || (wireMethod == 'card' && wireId == null)
+        ? wireId ?? wireMethod
+        : PaymentDefault(
+            method: wireMethod,
+            paymentMethodId: _string(ride['paymentMethodId']),
+          ).brand;
     final updatedAt = WireTime.tryParse(ride['updatedAt']);
     final createdAt = WireTime.tryParse(ride['createdAt']);
     final rawNotes = ride['notes'];
@@ -94,8 +103,13 @@ abstract final class RideProjection {
       categoryId: categoryId,
       price: price,
       currency: fare!.currency,
+      // A card ride without a label reads "Card", never its pm_… id.
       paymentMethod:
-          _string(ride['paymentMethodLabel']) ?? paymentMethodId ?? '',
+          _string(ride['paymentMethodLabel']) ??
+          ((paymentMethodId?.startsWith('card:') ?? false)
+              ? 'Card'
+              : paymentMethodId) ??
+          '',
       paymentMethodId: paymentMethodId,
       walletAmountMinor: _int(ride['walletAmountMinor']) ?? 0,
       maxOfferMinor: _int(ride['maxOfferMinor']),

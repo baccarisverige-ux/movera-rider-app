@@ -34,6 +34,7 @@ import 'package:movera_rider/features/wallet/application/card_debt_pay_now.dart'
 import 'package:movera_rider/features/wallet/presentation/wallet_tab_header.dart';
 import 'package:movera_rider/features/wallet/presentation/card_debt_balance_row.dart';
 import 'package:movera_rider/features/payments/domain/payment_default.dart';
+import 'package:movera_rider/features/payments/presentation/payment_screen/payment_screen_page.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/wallet_payments_tab.dart';
 
@@ -265,6 +266,8 @@ class WalletHome extends StatefulWidget {
     this.debtPayer,
     this.vouchersAvailable,
     this.defaultCardId,
+    this.onChangePaymentMethod,
+    this.walletMethod,
   });
 
   final WalletController? wallet;
@@ -279,6 +282,14 @@ class WalletHome extends StatefulWidget {
   /// Wave 2 (e): the rider's default card (Pay now without a phone
   /// wallet); the app's personal payment default without.
   final Future<String?> Function()? defaultCardId;
+
+  /// Wave 2 (d-6 on the Wallet tab): "Change payment method" on the
+  /// declined sheet; the app's Payment methods screen without.
+  final Future<void> Function(BuildContext context)? onChangePaymentMethod;
+
+  /// Wave 2 D-8 on the Wallet tab: `apple_pay` / `google_pay` when Pay now
+  /// may use the phone wallet, else null; the app's check without.
+  final Future<String?> Function()? walletMethod;
 
   /// BQ-V41: where the history is read (AppScope's: the server on live).
   final WalletHistorySource? history;
@@ -324,6 +335,7 @@ class _WalletHomeState extends State<WalletHome> {
   bool _walletFirst = false;
   bool _vouchers = false;
   String? _defaultCardId;
+  String? _walletMethod;
   bool _loading = true;
   bool _failed = false;
   bool _topUpBusy = false;

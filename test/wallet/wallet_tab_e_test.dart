@@ -69,6 +69,10 @@ Future<void> _pump(
   WidgetTester tester,
   WalletController wallet, {
   bool vouchers = true,
+  CardDebtPayer? payer,
+  Future<void> Function(BuildContext context)? onChange,
+  String? walletMethod,
+  String? defaultCard = 'pm_default',
 }) async {
   tester.view.physicalSize = const Size(390, 1200);
   tester.view.devicePixelRatio = 1;
@@ -83,9 +87,11 @@ Future<void> _pump(
             embedded: true,
             wallet: wallet,
             history: _NoHistory(),
-            debtPayer: CardDebtPayer.forApi(_api),
+            debtPayer: payer ?? CardDebtPayer.forApi(_api),
+            onChangePaymentMethod: onChange,
             vouchersAvailable: () async => vouchers,
-            defaultCardId: () async => 'pm_default',
+            defaultCardId: () async => defaultCard,
+            walletMethod: () async => walletMethod,
           ),
         ),
       ),
@@ -108,6 +114,7 @@ void main() {
     tester,
   ) async {
     await _pump(tester, _wallet(shown: 0));
+    expect(find.byKey(const ValueKey('movera-gift-gap')), findsNothing);
     expect(find.text('Your wallet'), findsOneWidget);
     expect(
       find.text('Credit and vouchers for your Movera rides.'),
@@ -213,6 +220,15 @@ void main() {
     await _pump(tester, _wallet(shown: 0), vouchers: false);
     expect(find.text('Add voucher code'), findsNothing);
     expect(find.text('Gift cards and refunds are added here'), findsOneWidget);
+    // The hint is a separate line: 14 px under "Used first…".
+    final used = tester.getBottomLeft(
+      find.byKey(const ValueKey('movera-used-first')),
+    );
+    final hint = tester.getTopLeft(
+      find.byKey(const ValueKey('movera-gift-hint')),
+    );
+    expect(hint.dy - used.dy, greaterThanOrEqualTo(14));
+    expect(find.byKey(const ValueKey('movera-gift-gap')), findsOneWidget);
   });
 
   testWidgets('Swedish texts', (tester) async {
@@ -222,6 +238,90 @@ void main() {
     expect(
       find.text('Presentkort och återbetalningar läggs till här'),
       findsOneWidget,
+    );
+  });
+
+  testWidgets('d-6 on the Wallet tab: declined, "Change payment method" '
+      'opens the payment methods screen', (tester) async {
+    final declining = CardDebtPayer.forApi(
+      ApiClient(
+        env: const AppEnv(
+          flavor: AppFlavor.staging,
+          apiBaseUrl: 'https://x.invalid',
+        ),
+        client: MockClient(
+          (_) async => http.Response(
+            jsonEncode({
+              'code': 'conflict',
+              'message': 'payment_declined',
+              'requestId': 'r1',
+              'retryable': false,
+              'reason': 'payment_declined',
+            }),
+            402,
+            headers: {'content-type': 'application/json'},
+          ),
+        ),
+      ),
+    );
+    var opened = 0;
+    await _pump(
+      tester,
+      _wallet(
+        shown: -17900,
+        cardDebt: {
+          'total': {'amountMinor': 17900, 'currency': 'SEK'},
+          'debts': [_debt('trp_a', 17900, 'open', '2026-12-10T08:00:00Z')],
+        },
+      ),
+      payer: declining,
+      onChange: (_) async => opened++,
+    );
+    await tester.tap(find.byKey(const ValueKey('card-debt-balance-pay-trp_a')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Change payment method'));
+    await tester.pumpAndSettle();
+    expect(opened, 1);
+  });
+
+  testWidgets('D-8: phone wallet ready, no card: Pay now is shown', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _wallet(
+        shown: -17900,
+        cardDebt: {
+          'total': {'amountMinor': 17900, 'currency': 'SEK'},
+          'debts': [_debt('trp_a', 17900, 'open', '2026-12-10T08:00:00Z')],
+        },
+      ),
+      walletMethod: 'apple_pay',
+      defaultCard: null,
+    );
+    expect(
+      find.byKey(const ValueKey('card-debt-balance-pay-trp_a')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('D-8: no phone wallet (zone, key, phone or web), no card: '
+      'Pay now is hidden', (tester) async {
+    await _pump(
+      tester,
+      _wallet(
+        shown: -17900,
+        cardDebt: {
+          'total': {'amountMinor': 17900, 'currency': 'SEK'},
+          'debts': [_debt('trp_a', 17900, 'open', '2026-12-10T08:00:00Z')],
+        },
+      ),
+      walletMethod: null,
+      defaultCard: null,
+    );
+    expect(
+      find.byKey(const ValueKey('card-debt-balance-pay-trp_a')),
+      findsNothing,
     );
   });
 

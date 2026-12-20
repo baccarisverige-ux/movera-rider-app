@@ -932,21 +932,50 @@ extension _WalletTab on _WalletHomeState {
     bool first = false;
     bool vouchers = false;
     String? card;
+    String? walletMethod;
+    try {
+      walletMethod = await (widget.walletMethod ?? _appWalletMethod)();
+    } catch (error) {
+      // Not readable: no phone wallet on Pay now.
+      AppLog.warning(
+        'wallet_tab.wallet_method_read_failed',
+        extra: {'error': '$error'},
+      );
+    }
     try {
       card = await (widget.defaultCardId ?? _appDefaultCardId)();
-    } catch (_) {}
+    } catch (error) {
+      // Not readable: Pay now without a default card.
+      AppLog.warning(
+        'wallet_tab.default_card_read_failed',
+        extra: {'error': '$error'},
+      );
+    }
     try {
       first = await _wallet.loadUseWalletFirst();
-    } catch (_) {}
+    } catch (error) {
+      // Not readable: the switch shows OFF.
+      AppLog.warning(
+        'wallet_tab.use_wallet_first_read_failed',
+        extra: {'error': '$error'},
+      );
+    }
     try {
       vouchers = await (widget.vouchersAvailable ?? appVouchersEnabled)();
-    } catch (_) {}
+    } catch (error) {
+      // Not readable: no voucher row.
+      AppLog.warning(
+        'wallet_tab.vouchers_read_failed',
+        extra: {'error': '$error'},
+      );
+    }
     if (!mounted) return;
     // ignore: invalid_use_of_protected_member
     setState(() {
       _walletFirst = first;
       _vouchers = vouchers;
       _defaultCardId = card;
+      _walletMethod = walletMethod;
     });
   }
 
@@ -969,6 +998,17 @@ extension _WalletTab on _WalletHomeState {
     }
   }
 
+  static Future<String?> _appWalletMethod() async {
+    final zone = await currentRiderZone();
+    return cardDebtWalletMethod(
+      zoneId: zone.id,
+      zoneMethods: (await AppScope.instance.riderConfig.forZone(
+        zone.id,
+      )).paymentMethods,
+      api: AppScope.instance.api,
+    );
+  }
+
   /// The rider's default card (personal profile), not just any card.
   static Future<String?> _appDefaultCardId() async {
     final d = await AppScope.instance.profilePaymentDefaults.defaultFor(
@@ -984,12 +1024,31 @@ extension _WalletTab on _WalletHomeState {
       key: ValueKey('wallet-tab-debt-${debt.tripId}'),
       debt: debt,
       payer: payer,
-      // Phone wallet: W's PlatformPaySheet (not in this branch yet).
-      walletMethod: null,
+      // Phone wallet only when the zone lists it, the phone has it set up
+      // and the zone's publishable key is there (never on the web).
+      walletMethod: _walletMethod,
       savedCardId: _defaultCardId,
       onPaid: _restore,
+      onChangePaymentMethod: _changePaymentMethod,
     ),
   );
+
+  /// d-6 "Change payment method": the Payment methods screen; on return
+  /// the tab reads the default card and the wallet again.
+  Future<void> _changePaymentMethod() async {
+    final open = widget.onChangePaymentMethod ?? _openAppPaymentMethods;
+    await open(context);
+    if (!mounted) return;
+    await _loadTabExtras();
+    await _restore();
+  }
+
+  Future<void> _openAppPaymentMethods(BuildContext context) =>
+      PaymentScreenPage.open(
+        context,
+        controller: appPaymentScreenController(shownBalance: () async => null),
+        onAddPaymentMethod: () => openAppAddPaymentMethod(context),
+      );
 
   Widget _walletTab(BuildContext context) {
     final l10n = context.l10n;

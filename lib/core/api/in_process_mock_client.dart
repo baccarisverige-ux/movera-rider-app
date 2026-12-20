@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:movera_rider/core/api/demo_airports.dart';
 import 'package:movera_rider/core/api/demo_work_email.dart';
+import 'package:movera_rider/core/api/in_process_mock_client_card_debt_pay.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -25,6 +26,7 @@ import 'package:movera_rider/core/maps/geo_distance.dart';
 import 'package:movera_rider/core/storage/preferences_store.dart';
 
 part 'in_process_mock_client_catalog.dart';
+part 'in_process_mock_client_payment_switch.dart';
 part 'in_process_mock_client_pricing.dart';
 part 'in_process_mock_client_trips.dart';
 
@@ -303,6 +305,8 @@ class InProcessMockClient extends http.BaseClient {
     // AIRPORT-TERMINAL (contract v0.18.224): the demo's airports.
     final airport = demoAirportAnswer(path, method);
     if (airport != null) return _json(airport.$1, airport.$2, requestId);
+    final debtPay = demoCardDebtPayAnswer(path, method, body);
+    if (debtPay != null) return _json(debtPay.$1, debtPay.$2, requestId);
     if (demoWorkEmailAnswer(path, method, body) case final w?) {
       return _json(w.$1, w.$2, requestId);
     }
@@ -1011,6 +1015,8 @@ class InProcessMockClient extends http.BaseClient {
         // R-O2: a route, pickup or offer change made on a stale screen.
         status = 409;
         payload = stale;
+      } else if (_isPaymentSwitch(body)) {
+        (status, payload) = _paymentSwitch(ride, body, requestId);
       } else if (routeChange) {
         final denied =
             _routeChangeDenied(ride, body) ?? _routeQuoteDenied(id, ride, body);

@@ -43,6 +43,12 @@ class ApiWalletAgreementRepository implements WalletAgreementRepository {
         accepted is! bool) {
       throw const FormatException('wallet_agreement_answer');
     }
-    return WalletAgreement(version: version, text: text, accepted: accepted);
+    final key = json['publishableKey'];
+    return WalletAgreement(
+      version: version,
+      text: text,
+      accepted: accepted,
+      publishableKey: key is String && key.trim().isNotEmpty ? key : null,
+    );
   }
 }

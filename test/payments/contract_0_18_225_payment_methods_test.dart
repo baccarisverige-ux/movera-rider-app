@@ -59,6 +59,7 @@ void main() {
   }) {
     debugDefaultTargetPlatformOverride = platform;
     final selection = RideSelectionController(savedCards: cards)
+      ..platformPayReady = true
       ..setZonePaymentMethods(zone ?? ZoneDefaults.paymentMethods)
       ..setPaymentOptions(options);
     return selection.payments().map((p) => p.brand).toList();

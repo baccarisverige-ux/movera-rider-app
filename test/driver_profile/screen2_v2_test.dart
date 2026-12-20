@@ -410,7 +410,7 @@ void main() {
     expect(tester.hasRunningAnimations, isFalse);
   });
 
-  testWidgets('6: ⋯ menu — title left, Avboka resan the last red text row '
+  testWidgets('6: ⋯ menu — title left, Avboka resan the grey button '
       'above Stäng', (tester) async {
     _phone(tester);
     await tester.pumpWidget(
@@ -438,13 +438,7 @@ void main() {
     expect(tester.getRect(title).left, lessThan(60));
     final cancel = find.byKey(const ValueKey('ride-details-cancel'));
     expect(cancel, findsOneWidget);
-    expect(
-      find.descendant(
-        of: cancel,
-        matching: find.byIcon(Icons.chevron_right_rounded),
-      ),
-      findsOneWidget,
-    );
+    // c4 (approved 2026-12-18): Cancel is a grey 48 px button now, no "›".
     final close = find.text('Stäng');
     expect(
       tester.getRect(close).top,
@@ -453,7 +447,8 @@ void main() {
     final text = tester.widget<Text>(
       find.descendant(of: cancel, matching: find.text('Avboka resan')),
     );
-    expect(text.style?.color, const Color(0xFFB42318));
+    // c4: red text #C62828 on a #F1F1F1 button.
+    expect(text.style?.color, const Color(0xFFC62828));
   });
 
   testWidgets('7: profile P1v2 — plain photo, stats card, icon chips, '

@@ -22,16 +22,34 @@ class CardDebtQuoteLine extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     key: ValueKey('select-ride-card-debt-$rideId'),
     padding: const EdgeInsets.only(top: 4),
-    child: Text(
-      context.l10n.cardDebtQuoteLine(formatMoney(debt)),
-      maxLines: 3,
-      overflow: TextOverflow.ellipsis,
-      // The same look as the walletDebt line above it.
-      style: GoogleFonts.poppins(
-        fontSize: 12,
-        fontWeight: FontWeight.w500,
-        color: const Color(0xFF5C656C),
-      ),
+    // Wave 2 picture d-7: the info icon, then the contract's quoteLine
+    // (owner Q3=A: contract words, not the picture's).
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(top: 1, right: 6),
+          child: Icon(
+            Icons.info_outline_rounded,
+            key: ValueKey('card-debt-quote-line-info'),
+            size: 15,
+            color: Color(0xFF5C656C),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            context.l10n.cardDebtQuoteLine(formatMoney(debt)),
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            // The same look as the walletDebt line above it.
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: const Color(0xFF5C656C),
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }

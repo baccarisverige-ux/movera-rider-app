@@ -38,6 +38,9 @@ Future<void> loadRealFonts() async {
   if (sdk != null) {
     final fonts = '$sdk/bin/cache/artifacts/material_fonts';
     await load('MaterialIcons', ['$fonts/MaterialIcons-Regular.otf']);
+    // Wave 2 E: wallet_tab_header.dart headings are w700 (SDK Roboto-Bold,
+    // test only; no font in app assets).
+    await load('Roboto_700', ['$fonts/Roboto-Bold.ttf']);
     await load('Roboto', [
       '$fonts/Roboto-Regular.ttf',
       '$fonts/Roboto-Medium.ttf',

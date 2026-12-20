@@ -167,10 +167,9 @@ void main() {
     );
 
     test(
-      'the bank check cancelled, failed or not started: declined, no second call',
+      'the bank check failed or not started: declined, no second call',
       () async {
         for (final result in const <CardActionResult>[
-          CardActionCancelledByRider(),
           CardActionFailed(declineCode: 'x'),
           CardActionCouldNotStart(),
         ]) {
@@ -194,6 +193,26 @@ void main() {
         }
       },
     );
+
+    test('the bank check cancelled by the rider: cancelled, no second call '
+        '(Fable F2 fix 5: no declined sheet)', () async {
+      var calls = 0;
+      final payer = CardDebtPayer(
+        api: _api((r) async {
+          calls += 1;
+          return _error(
+            402,
+            'conflict',
+            'payment_action_required',
+            details: ['paymentIntentId:pi_9'],
+          );
+        }),
+        confirmer: _FakeConfirmer(const CardActionCancelledByRider()),
+      );
+      final out = await payer.pay(_debt, paymentMethodId: 'pm_1');
+      expect(out, isA<CardDebtPayCancelled>());
+      expect(calls, 1);
+    });
 
     test('each refusal of the server maps to its reason', () async {
       final cases = <http.Response, CardDebtPayRefusal>{

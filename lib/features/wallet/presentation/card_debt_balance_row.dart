@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/presentation/declined/declined_sheet.dart';
 import 'package:movera_rider/features/wallet/application/card_debt_method_choice.dart';
 import 'package:movera_rider/features/wallet/application/card_debt_pay_now.dart';
+import 'package:movera_rider/features/wallet/application/card_debt_wallet_pm.dart'
+    deferred as wallet_pm;
 import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 
 /// Wave 2 (d) Pay now, pictures d-1 / d-5 / d-6: one card debt as a row
@@ -26,6 +30,8 @@ class CardDebtBalanceRow extends StatefulWidget {
     required this.savedCardId,
     required this.onPaid,
     this.savedCardName,
+    this.walletPm,
+    this.onChangePaymentMethod,
   });
 
   final CardDebt debt;
@@ -42,6 +48,14 @@ class CardDebtBalanceRow extends StatefulWidget {
 
   /// "VISA •••• 4242" for the declined sheet; optional.
   final String? savedCardName;
+
+  /// The Apple Pay / Google Pay pm source (W1's sheet); tests pass one built
+  /// on a fake. Default: the app's sheet, loaded deferred.
+  final CardDebtWalletPmSource? walletPm;
+
+  /// Declined sheet (d-6) "Change payment method": the host opens its
+  /// payment methods screen. Null: the sheet only closes.
+  final VoidCallback? onChangePaymentMethod;
 
   @override
   State<CardDebtBalanceRow> createState() => _CardDebtBalanceRowState();
@@ -74,7 +88,12 @@ class _CardDebtBalanceRowState extends State<CardDebtBalanceRow> {
     setState(() => _running = true);
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.maybeOf(context);
-    final outcome = await payCardDebtWith(widget.payer, widget.debt, method);
+    final outcome = await payCardDebtWith(
+      widget.payer,
+      widget.debt,
+      method,
+      walletPm: widget.walletPm ?? _appWalletPm,
+    );
     if (!mounted) return;
     setState(() {
       _running = false;
@@ -97,6 +116,14 @@ class _CardDebtBalanceRowState extends State<CardDebtBalanceRow> {
     }
   }
 
+  static Future<CardDebtWalletPm> _appWalletPm({
+    required Money amount,
+    required String label,
+  }) async {
+    await wallet_pm.loadLibrary();
+    return wallet_pm.appWalletPm(amount: amount, label: label);
+  }
+
   /// d-6: the payment screens' declined sheet, reused by call only.
   Future<void> _showDeclined(CardDebtMethod method) {
     final l10n = context.l10n;
@@ -105,12 +132,18 @@ class _CardDebtBalanceRowState extends State<CardDebtBalanceRow> {
       CardDebtWallet() => 'Apple Pay',
       _ => widget.savedCardName ?? l10n.paymentMethod,
     };
-    return showModalBottomSheet<void>(
+    return MoveraSheet.show<DeclinedChoice>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (sheet) =>
-          DeclinedSheet(card: name, onChoice: (_) => Navigator.of(sheet).pop()),
-    );
+      builder: (sheet) => DeclinedSheet(
+        card: name,
+        onChoice: (choice) => Navigator.of(sheet).pop(choice),
+      ),
+    ).then((choice) {
+      if (choice == DeclinedChoice.changeMethod) {
+        widget.onChangePaymentMethod?.call();
+      }
+    });
   }
 
   @override
@@ -215,30 +248,35 @@ class _PayNowPillState extends State<_PayNowPill> {
           child: Container(
             height: 32,
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            alignment: Alignment.center,
             decoration: BoxDecoration(
               color: Colors.black,
               borderRadius: BorderRadius.circular(16),
             ),
-            child: widget.running
-                ? const SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : ExcludeSemantics(
-                    child: Text(
-                      widget.label,
-                      style: GoogleFonts.poppins(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
+            // Hug the label (d-1): a Row of its own width, centred upright.
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                widget.running
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : ExcludeSemantics(
+                        child: Text(
+                          widget.label,
+                          style: GoogleFonts.poppins(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
+              ],
+            ),
           ),
         ),
       ),

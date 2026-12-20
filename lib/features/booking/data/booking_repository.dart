@@ -19,10 +19,34 @@ class BookingRepository {
   /// D-4a: forgets a bank check not used yet (every way out of a booking).
   void clearCardCheck() => _coordinator.clearCardCheck();
 
+  /// W2: keeps the sheet pm_ (BookingCoordinator).
+  void clearCardCheckKeepingWalletPaymentMethod() =>
+      _coordinator.clearCardCheckKeepingWalletPaymentMethod();
+
   /// D-4b: this flow's wallet agreement (BookingCoordinator
   /// .useWalletAgreement).
   void useWalletAgreement(int version, String method) =>
       _coordinator.useWalletAgreement(version, method);
+
+  /// W2: this flow's Apple Pay / Google Pay sheet payment method
+  /// (BookingCoordinator.useWalletPaymentMethod).
+  void useWalletPaymentMethod(String method, String paymentMethodId) =>
+      _coordinator.useWalletPaymentMethod(method, paymentMethodId);
+
+  /// W2 (Fable M1): the sheet's pm_ with its amount and time.
+  void useWalletSheetPaymentMethod(
+    String method,
+    String paymentMethodId,
+    Money amount,
+  ) =>
+      _coordinator.useWalletSheetPaymentMethod(method, paymentMethodId, amount);
+
+  /// W2 (Fable M1): whether the kept pm_ fits this booking.
+  bool walletPaymentMethodFits(String method, Money amount) =>
+      _coordinator.walletPaymentMethodFits(method, amount);
+
+  /// W2: whether this flow already has the sheet's payment method.
+  bool get holdsWalletPaymentMethod => _coordinator.holdsWalletPaymentMethod;
 
   Future<String> submitFinding({
     required String pickupAddress,

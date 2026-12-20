@@ -1,18 +1,23 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/guest_booking/presentation/guest_name_line.dart';
 import 'package:movera_rider/app/di.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
-import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 
-/// The route and the money of the current ride, read-only. Changing the
-/// route happens on the route screen (the three dots on the ride card).
+import 'ride_details/ride_details_route.dart';
+import 'ride_details/ride_details_row.dart';
+import 'ride_details/ride_details_style.dart';
+
+/// The route and the money of the current ride. c4 redesign (approved
+/// mock-up 2026-12-18, c4-ridedetails-en/sv.png): white sheet, title left
+/// with "×", route with Edit links, 48 px receipt rows (Price, Payment,
+/// Faster pickup), a grey Cancel trip button and a black Close button.
 class RideDetailsSheet extends StatelessWidget {
   const RideDetailsSheet({
     super.key,
@@ -32,7 +37,21 @@ class RideDetailsSheet extends StatelessWidget {
     this.onEditDestination,
     this.onAddStop,
     this.rideId,
+    this.onChangePayment,
+    this.onFasterPickup,
+    this.paymentListenable,
   });
+
+  /// c4 / mock-up (a): the Payment row opens the payment list (null = the
+  /// row shows the method without "›").
+  final VoidCallback? onChangePayment;
+
+  /// c4: the "Faster pickup · Add money ›" row (null hides it).
+  final VoidCallback? onFasterPickup;
+
+  /// The ride's current method while the sheet is open (after a switch);
+  /// null = [paymentMethod].
+  final ValueListenable<String>? paymentListenable;
 
   /// Guest booking R6: the ride, for its guest line; null = this session's.
   final String? rideId;
@@ -58,8 +77,8 @@ class RideDetailsSheet extends StatelessWidget {
   /// pickup may move (null hides it).
   final VoidCallback? onMovePickup;
 
-  /// v0.18.143 (approved mockup screen 2): the pencil on the pickup, only
-  /// while the ride is still searched (null hides it).
+  /// v0.18.143: the pencil on the pickup; no longer shown (owner
+  /// 2026-12-19). Moving the pickup is the [onMovePickup] row.
   final VoidCallback? onEditPickup;
 
   /// The pencil on the destination (the route screen).
@@ -88,6 +107,10 @@ class RideDetailsSheet extends StatelessWidget {
     void Function(BuildContext sheet)? onEditPickup,
     void Function(BuildContext sheet)? onEditDestination,
     void Function(BuildContext sheet)? onAddStop,
+    String? rideId,
+    void Function(BuildContext sheet)? onChangePayment,
+    void Function(BuildContext sheet)? onFasterPickup,
+    ValueListenable<String>? paymentListenable,
   }) => MoveraSheet.show<void>(
     context: context,
     builder: (sheet) => RideDetailsSheet(
@@ -108,347 +131,190 @@ class RideDetailsSheet extends StatelessWidget {
           ? null
           : () => onEditDestination(sheet),
       onAddStop: onAddStop == null ? null : () => onAddStop(sheet),
+      rideId: rideId,
+      onChangePayment: onChangePayment == null
+          ? null
+          : () => onChangePayment(sheet),
+      onFasterPickup: onFasterPickup == null
+          ? null
+          : () => onFasterPickup(sheet),
+      paymentListenable: paymentListenable,
     ),
   );
-
-  static const Color _ink = Color(0xFF1D252C);
-  static const Color _muted = Color(0xFF5C656C);
-  static const Color _accent = Color(0xFF2D5878);
-  static const Color _line = Color(0xFFE7EBEE);
 
   @override
   Widget build(BuildContext context) {
     final inset = MediaQuery.paddingOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 8, 20, 16 + inset),
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Owner 2026-11-23 (menu-open): the title on the left, a soft
-            // round close button on the right.
-            Padding(
-              padding: const EdgeInsets.only(top: 6, bottom: 14),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      context.l10n.rideDetails,
-                      style: GoogleFonts.poppins(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: _ink,
-                      ),
-                    ),
-                  ),
-                  Material(
-                    color: const Color(0xFFF1F5F7),
-                    shape: const CircleBorder(),
-                    child: IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close_rounded, size: 20),
-                      tooltip: context.l10n.close,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            GuestNameLine(
-              tripId: rideId ?? AppScope.instance.ride.rideId,
-              padding: const EdgeInsets.only(bottom: 12),
-            ),
-            _RouteRow(
-              key: const ValueKey('ride-details-pickup'),
-              kind: _RowKind.pickup,
-              address: pickupAddress,
-              onEdit: onEditPickup,
-              editKey: const ValueKey('ride-details-edit-pickup'),
-            ),
-            for (var i = 0; i < stops.length; i++) ...[
-              _connector(),
-              _RouteRow(
-                key: ValueKey('ride-details-stop-$i'),
-                kind: _RowKind.stop,
-                label: context.l10n.stopNumber('${i + 1}'),
-                address: stops[i].address,
-              ),
-            ],
-            _connector(),
-            _RouteRow(
-              key: const ValueKey('ride-details-destination'),
-              kind: _RowKind.destination,
-              address: destinationAddress,
-              onEdit: onEditDestination,
-              editKey: const ValueKey('ride-details-edit-destination'),
-            ),
-            if (onAddStop != null)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  key: const ValueKey('ride-details-add-stop'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFF055B95),
-                    textStyle: GoogleFonts.poppins(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  onPressed: onAddStop,
-                  icon: const Icon(Icons.add_rounded, size: 18),
-                  label: Text(context.l10n.addAStop),
-                ),
-              ),
-            const SizedBox(height: 8),
-            if (onMovePickup != null) ...[
-              _divider(),
-              InkWell(
-                key: const ValueKey('ride-details-move-pickup'),
-                onTap: onMovePickup,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.open_with_rounded,
-                        size: 20,
-                        color: Color(0xFF055B95),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          context.l10n.movePickup,
-                          style: GoogleFonts.poppins(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF055B95),
-                          ),
-                        ),
-                      ),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        color: Color(0xFF9AA3A9),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-            _divider(),
-            _kv(rideNameFor(rideType), formatMajor(price, currency)),
-            _divider(),
-            // Pay in car shown in the app language (rider-u231).
-            _kv(context.l10n.navPayment, paymentLabelFor(paymentMethod)),
-            if (!notes.isEmpty) ...[
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final label in notes.selected)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF3F6FB),
-                        borderRadius: BorderRadius.circular(99),
-                      ),
+    final l10n = context.l10n;
+    return ColoredBox(
+      color: Colors.white,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(24, 8, 24, 16 + inset),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 18),
+                child: Row(
+                  children: [
+                    Expanded(
                       child: Text(
-                        RideNotes.labelFor(label),
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: _accent,
-                        ),
+                        l10n.rideDetails,
+                        style: RideDetailsStyle.title(),
                       ),
                     ),
-                ],
-              ),
-            ],
-            // Owner 2026-11-23: cancelling is the last row, red text with
-            // a chevron (same action and confirm as before).
-            if (allowCancel) ...[
-              _divider(),
-              InkWell(
-                key: const ValueKey('ride-details-cancel'),
-                onTap: onCancelTrip,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          cancelLabel ?? context.l10n.cancelTrip,
-                          style: GoogleFonts.poppins(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 16,
-                            color: const Color(0xFFB42318),
+                    GestureDetector(
+                      key: const ValueKey('ride-details-close'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => Navigator.pop(context),
+                      child: Tooltip(
+                        message: l10n.close,
+                        child: const Padding(
+                          padding: EdgeInsets.all(6),
+                          child: Icon(
+                            Icons.close,
+                            size: 24,
+                            color: RideDetailsStyle.ink,
                           ),
                         ),
                       ),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        color: Color(0xFF9AA3A9),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: FilledButton(
-                onPressed: () => Navigator.pop(context),
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF111614),
-                  shape: const StadiumBorder(),
-                ),
-                child: Text(
-                  context.l10n.close,
-                  style: GoogleFonts.poppins(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 16,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _divider() => const Divider(height: 1, color: _line);
-
-  Widget _connector() => Container(
-    width: 2,
-    height: 16,
-    margin: const EdgeInsets.only(left: 10),
-    color: _line,
-  );
-
-  Widget _kv(String left, String right, {bool muted = false}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 13),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              left,
-              style: GoogleFonts.poppins(
-                fontSize: 15,
-                fontWeight: FontWeight.w400,
-                color: _muted,
-              ),
-            ),
-          ),
-          Text(
-            right,
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: muted ? _muted : _ink,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-enum _RowKind { pickup, stop, destination }
-
-class _RouteRow extends StatelessWidget {
-  const _RouteRow({
-    super.key,
-    required this.kind,
-    required this.address,
-    this.label,
-    this.onEdit,
-    this.editKey,
-  });
-
-  final _RowKind kind;
-  final String address;
-  final String? label;
-  final VoidCallback? onEdit;
-  final Key? editKey;
-
-  @override
-  Widget build(BuildContext context) {
-    final icon = switch (kind) {
-      _RowKind.pickup => Container(
-        width: 16,
-        height: 16,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: const Color(0xFF061B44), width: 4),
-        ),
-      ),
-      _RowKind.stop => Container(
-        width: 14,
-        height: 14,
-        margin: const EdgeInsets.symmetric(horizontal: 2),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: RideDetailsSheet._ink, width: 2),
-        ),
-      ),
-      _RowKind.destination => Container(
-        width: 14,
-        height: 14,
-        decoration: BoxDecoration(
-          color: const Color(0xFF055B95),
-          borderRadius: BorderRadius.circular(3),
-        ),
-      ),
-    };
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          SizedBox(width: 22, child: Center(child: icon)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (label != null)
-                  Text(
-                    label!,
-                    style: GoogleFonts.poppins(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: RideDetailsSheet._muted,
                     ),
+                  ],
+                ),
+              ),
+              GuestNameLine(
+                tripId: rideId ?? AppScope.instance.ride.rideId,
+                padding: const EdgeInsets.only(bottom: 12),
+              ),
+              RideDetailsRoute(
+                pickupAddress: pickupAddress,
+                destinationAddress: destinationAddress,
+                stops: stops,
+                onEditDestination: onEditDestination,
+                onAddStop: onAddStop,
+              ),
+              const SizedBox(height: 18),
+              if (onMovePickup != null)
+                RideDetailsRow(
+                  key: const ValueKey('ride-details-move-pickup'),
+                  leading: const Icon(
+                    Icons.open_with_rounded,
+                    size: 18,
+                    color: RideDetailsStyle.ink,
                   ),
-                Text(
-                  address,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    color: RideDetailsSheet._ink,
-                  ),
+                  label: l10n.movePickup,
+                  value: '',
+                  onTap: onMovePickup,
+                ),
+              RideDetailsRow(
+                key: const ValueKey('ride-details-price'),
+                label: l10n.rideDetailsPrice,
+                value: formatMajor(price, currency),
+              ),
+              _payment(context),
+              if (onFasterPickup != null)
+                RideDetailsRow(
+                  key: const ValueKey('ride-details-faster-pickup'),
+                  label: l10n.rideDetailsFasterPickup,
+                  value: l10n.rideDetailsAddMoney,
+                  onTap: onFasterPickup,
+                ),
+              const Divider(height: 1, color: RideDetailsStyle.hairline),
+              if (!notes.isEmpty) ...[
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final label in notes.selected)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: RideDetailsStyle.cancelFill,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          RideNotes.labelFor(label),
+                          style: RideDetailsStyle.link(),
+                        ),
+                      ),
+                  ],
                 ),
               ],
-            ),
+              const SizedBox(height: 32),
+              if (allowCancel) ...[
+                _button(
+                  key: const ValueKey('ride-details-cancel'),
+                  label: cancelLabel ?? l10n.cancelTrip,
+                  fill: RideDetailsStyle.cancelFill,
+                  text: RideDetailsStyle.cancelText,
+                  onTap: onCancelTrip,
+                ),
+                const SizedBox(height: RideDetailsStyle.buttonGap),
+              ],
+              _button(
+                key: const ValueKey('ride-details-close-button'),
+                label: l10n.close,
+                fill: RideDetailsStyle.ink,
+                text: Colors.white,
+                onTap: () => Navigator.pop(context),
+              ),
+            ],
           ),
-          if (onEdit != null)
-            IconButton(
-              key: editKey,
-              onPressed: onEdit,
-              icon: const Icon(Icons.edit_outlined, size: 20),
-              tooltip: context.l10n.changeRoute,
-            ),
-        ],
+        ),
       ),
     );
   }
+
+  Widget _payment(BuildContext context) {
+    Widget row(String method) => RideDetailsRow(
+      key: const ValueKey('ride-details-payment'),
+      label: context.l10n.navPayment,
+      // Pay in car shown in the app language (rider-u231).
+      value: paymentLabelFor(method),
+      onTap: onChangePayment,
+    );
+    final listenable = paymentListenable;
+    if (listenable == null) return row(paymentMethod);
+    return ValueListenableBuilder<String>(
+      valueListenable: listenable,
+      builder: (context, method, _) => row(method),
+    );
+  }
+
+  Widget _button({
+    required Key key,
+    required String label,
+    required Color fill,
+    required Color text,
+    required VoidCallback onTap,
+  }) => SizedBox(
+    key: key,
+    width: double.infinity,
+    height: RideDetailsStyle.buttonHeight,
+    child: Material(
+      color: fill,
+      borderRadius: BorderRadius.circular(RideDetailsStyle.buttonRadius),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        // Owner: no tap circles, the real look.
+        splashFactory: NoSplash.splashFactory,
+        highlightColor: Colors.transparent,
+        child: Center(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: RideDetailsStyle.button(text),
+          ),
+        ),
+      ),
+    ),
+  );
 }

@@ -81,9 +81,9 @@ extension _FindingDriversRebook on _FindingDriversState {
           quoteExpiresAt: quote.expiresAt,
           quoteTotalMinor: quote.totalMinor,
           quoteCurrency: quote.currency,
-          paymentMethod: ended.paymentMethodId!,
+          paymentMethod: _payment.rebookBrand(ended.paymentMethodId)!,
           rideTypeLabel: widget.rideType,
-          paymentMethodLabel: widget.paymentMethod,
+          paymentMethodLabel: _payment.label,
           notes: widget.notes,
           stops: ended.stops,
           // J10 (v0.18.84 debtModel.walletSwitch): on while the rider owes.

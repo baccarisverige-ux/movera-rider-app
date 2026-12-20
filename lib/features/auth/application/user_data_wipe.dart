@@ -204,6 +204,8 @@ abstract final class UserDataWipe {
     scope.ride.reset();
     // D-4a: a bank check never outlives the rider who made it.
     scope.booking.clearCardCheck();
+    // W2 (Fable M1): the wallet sheet's pm_ too, whatever is unanswered.
+    scope.booking.forgetWalletPaymentMethod();
     scope.pickup
       ..address = null
       ..point = null;

@@ -51,8 +51,16 @@ extension _SelectRideZones on _SelectRideState {
       _pickupPosition.longitude,
     ).currency;
     final served = _pickupServedHere;
+    // W3 (Fable S1): another zone id asks for its own wallet key too.
+    final zoneMoved =
+        _platformPayChecks[this]?.zoneChanged(
+          RiderZones.at(_pickupPosition.latitude, _pickupPosition.longitude).id,
+        ) ??
+        false;
     final reprice =
-        currency != _selection.currency || served != _zoneRecheck.servedSeen;
+        currency != _selection.currency ||
+        served != _zoneRecheck.servedSeen ||
+        zoneMoved;
     _zoneRecheck.servedSeen = served;
     // ignore: invalid_use_of_protected_member
     setState(() => _selection.currency = currency);

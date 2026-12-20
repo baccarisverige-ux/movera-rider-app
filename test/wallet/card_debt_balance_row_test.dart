@@ -9,7 +9,9 @@ import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
+import 'package:movera_rider/features/payments/data/platform_pay_sheet.dart';
 import 'package:movera_rider/features/wallet/application/card_debt_pay_now.dart';
+import 'package:movera_rider/features/wallet/application/card_debt_wallet_pm.dart';
 import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 import 'package:movera_rider/features/wallet/presentation/card_debt_balance_row.dart';
 
@@ -35,6 +37,7 @@ void main() {
 
   late List<http.Request> calls;
   late int paidCalls;
+  var declineNext = false;
 
   CardDebtPayer payer() => CardDebtPayer(
     api: ApiClient(
@@ -45,6 +48,19 @@ void main() {
       client: MockClient((r) async {
         calls.add(r);
         await Future<void>.delayed(const Duration(milliseconds: 50));
+        if (declineNext) {
+          return http.Response(
+            jsonEncode({
+              'code': 'conflict',
+              'message': 'payment_declined',
+              'requestId': 'r1',
+              'retryable': false,
+              'reason': 'payment_declined',
+            }),
+            402,
+            headers: {'content-type': 'application/json'},
+          );
+        }
         return http.Response(
           jsonEncode({
             'tripId': 'trp_1',
@@ -63,6 +79,7 @@ void main() {
   setUp(() {
     calls = [];
     paidCalls = 0;
+    declineNext = false;
   });
 
   Future<void> pump(
@@ -70,6 +87,8 @@ void main() {
     CardDebtStatus status, {
     String? wallet,
     String? card = 'pm_card_1',
+    PlatformPaySheet? sheet,
+    VoidCallback? onChange,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -80,6 +99,9 @@ void main() {
             walletMethod: wallet,
             savedCardId: card,
             onPaid: () => paidCalls++,
+            walletPm: walletPmFrom(sheet ?? FakePlatformPaySheet()),
+            savedCardName: 'VISA •••• 4242',
+            onChangePaymentMethod: onChange,
           ),
         ),
       ),
@@ -137,5 +159,68 @@ void main() {
     expect(calls.single.url.path, '/api/v1/rider/card-debts/trp_1/pay');
     expect(paidCalls, 1);
     expect(find.text('Paid. Receipt sent.'), findsOneWidget);
+  });
+
+  testWidgets('wallet first: sheet pm is sent, not the saved card', (
+    tester,
+  ) async {
+    final sheet = FakePlatformPaySheet(
+      result: const PlatformPaySucceeded('pm_wallet_9'),
+    );
+    await pump(tester, CardDebtStatus.open, wallet: 'google_pay', sheet: sheet);
+    await tester.tap(pay);
+    await tester.pumpAndSettle();
+    expect(sheet.calls.single.label, 'Movera');
+    expect(jsonDecode(calls.single.body), {'paymentMethodId': 'pm_wallet_9'});
+    expect(find.text('Paid. Receipt sent.'), findsOneWidget);
+  });
+
+  testWidgets('wallet sheet closed: no call, Pay now again', (tester) async {
+    await pump(
+      tester,
+      CardDebtStatus.open,
+      wallet: 'apple_pay',
+      sheet: FakePlatformPaySheet(result: const PlatformPayCancelled()),
+    );
+    await tester.tap(pay);
+    await tester.pumpAndSettle();
+    expect(calls, isEmpty);
+    expect(paidCalls, 0);
+    expect(pay, findsOneWidget);
+  });
+
+  for (final (wallet, name) in [
+    (null, 'VISA •••• 4242'),
+    ('apple_pay', 'Apple Pay'),
+    ('google_pay', 'Google Pay'),
+  ]) {
+    testWidgets('402 payment_declined with $name: d-6 sheet, Pay now again', (
+      tester,
+    ) async {
+      declineNext = true;
+      await pump(tester, CardDebtStatus.open, wallet: wallet);
+      await tester.tap(pay);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('declined-sheet')), findsOneWidget);
+      expect(find.textContaining('$name was declined'), findsOneWidget);
+      expect(paidCalls, 0);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('declined-sheet')), findsNothing);
+      expect(pay, findsOneWidget);
+      expect(find.text('Paid. Receipt sent.'), findsNothing);
+    });
+  }
+
+  testWidgets('declined: Change payment method calls the host', (tester) async {
+    declineNext = true;
+    var changed = 0;
+    await pump(tester, CardDebtStatus.open, onChange: () => changed++);
+    await tester.tap(pay);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Change payment method'));
+    await tester.pumpAndSettle();
+    expect(changed, 1);
+    expect(paidCalls, 0);
   });
 }
