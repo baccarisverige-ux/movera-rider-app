@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -16,6 +17,7 @@ import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/booking/application/booking_controller.dart';
 import 'package:movera_rider/features/booking/application/booking_coordinator.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
+import 'package:movera_rider/features/payments/data/default_payment_store.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_screen_page.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
@@ -67,6 +69,15 @@ class _Quotes implements QuoteRepository {
 class _RecordingBooking extends BookingController {
   final walletFirst = <bool>[];
   final walletMinor = <int>[];
+  final methods = <String>[];
+
+  /// W3's ready check: the phone wallet (Apple / Google Pay) is not set up.
+  @override
+  Future<bool> walletPayAvailable({
+    required String method,
+    required String zoneId,
+    bool Function()? isCurrent,
+  }) async => false;
 
   @override
   Future<String> submitFinding({
@@ -96,6 +107,7 @@ class _RecordingBooking extends BookingController {
   }) async {
     walletFirst.add(useWalletFirst);
     walletMinor.add(walletAmountMinor);
+    methods.add(paymentMethod);
     throw StateError('stop here');
   }
 }
@@ -132,20 +144,23 @@ void main() {
     await RideSnapshotStore.clear();
   });
 
-  RideSelectionController selection({BookingMode? mode}) =>
-      RideSelectionController(
-        catalog: RideCatalogController(
-          api: ApiClient(
-            client: MockClient(
-              (_) async => http.Response(jsonEncode({'code': 'X'}), 500),
-            ),
-          ),
-          cache: MemoryRideCatalogCache(),
+  RideSelectionController selection({
+    BookingMode? mode,
+    DefaultPaymentStore? paymentStore,
+  }) => RideSelectionController(
+    catalog: RideCatalogController(
+      api: ApiClient(
+        client: MockClient(
+          (_) async => http.Response(jsonEncode({'code': 'X'}), 500),
         ),
-        quotes: _Quotes(),
-        flags: const FeatureFlags(),
-        bookingMode: mode ?? BookingMode.now,
-      );
+      ),
+      cache: MemoryRideCatalogCache(),
+    ),
+    quotes: _Quotes(),
+    flags: const FeatureFlags(),
+    bookingMode: mode ?? BookingMode.now,
+    paymentStore: paymentStore,
+  );
 
   /// Pumps Select Ride; [settle] pumps of 100 ms after it (0 = none).
   Future<void> open(
@@ -465,6 +480,48 @@ void main() {
       expect(booking.walletFirst, [owes]);
       if (!owes) expect(booking.walletMinor, [0]);
       await close(tester);
+    });
+  }
+
+  for (final saved in [true, false]) {
+    testWidgets('8: W hides the Apple Pay row (phone wallet not ready): the '
+        'pref ${saved ? 'ON' : 'OFF'} never picks it; the ride falls back to '
+        'Pay in car and the pref only sets the wallet part', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      try {
+        SharedPreferences.setMockInitialValues(<String, Object>{
+          balanceKey: 50.0,
+          prefKey: saved,
+          // The rider's remembered default is Apple Pay.
+          PrefsDefaultPaymentStore.key: 'apple',
+        });
+        final s = selection(paymentStore: const PrefsDefaultPaymentStore());
+        final booking = _RecordingBooking();
+        await open(tester, s, booking: booking);
+        // The zone lists Apple Pay, but W's ready check said no.
+        s.setZonePaymentMethods(const ['cash', 'apple_pay']);
+        await tester.pump();
+        expect(s.platformPayReady, isFalse);
+        List<String> brands() => [for (final p in s.payments()) p.brand];
+        expect(brands(), isNot(contains('apple')));
+        expect(brands(), isNot(contains('google_pay')));
+        expect(s.selectedPaymentItem()?.brand, 'cash');
+        expect(s.useWalletFirst, saved);
+        expect(s.walletAppliedKr(259), saved ? 50 : 0);
+
+        await confirm(tester);
+        expect(booking.methods, ['cash']);
+        expect(booking.walletFirst, [saved]);
+        expect(booking.walletMinor, [saved ? 5000 : 0]);
+        // Control: the row is hidden only by W's ready check; once ready
+        // it is offered, and the pref still did not choose it.
+        s.setPlatformPayReady(true);
+        expect(brands(), contains('apple'));
+        expect(s.useWalletFirst, saved);
+        await close(tester);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
     });
   }
 }
