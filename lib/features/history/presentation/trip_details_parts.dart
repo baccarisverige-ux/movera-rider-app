@@ -70,16 +70,24 @@ class TripMoneyLine extends StatelessWidget {
 /// Small helpers shared by the details page and the receipt.
 abstract final class TripText {
   /// "Visa •••• 4242" from the receipt's card; else the ride's own label.
+  /// W2 (owner Q2): a wallet trip (`apple_pay` / `google_pay`) reads
+  /// "Apple Pay · Visa •••• 4242" with the card's digits, else "Apple Pay".
   static String payment(TripReceipt? receipt, Reservation ride) {
+    final wallet = switch (receipt?.base.paymentMethod) {
+      'apple_pay' => 'Apple Pay',
+      'google_pay' => 'Google Pay',
+      _ => null,
+    };
     final last4 = receipt?.cardLast4;
     if (last4 != null) {
       final brand = receipt?.cardBrand ?? '';
       final name = brand.isEmpty
           ? ''
           : '${brand[0].toUpperCase()}${brand.substring(1)} ';
-      return '$name•••• $last4';
+      final card = '$name•••• $last4';
+      return wallet == null ? card : '$wallet · $card';
     }
-    return paymentLabelFor(ride.paymentMethod);
+    return wallet ?? paymentLabelFor(ride.paymentMethod);
   }
 
   /// "16 dec. 2026 · 14:05 · Komfort" (without the category when null).
