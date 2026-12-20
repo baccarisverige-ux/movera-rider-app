@@ -1,0 +1,167 @@
+import 'package:flutter/material.dart';
+import 'package:movera_rider/features/payments/presentation/brand_marks/brand_mark.dart';
+import 'package:movera_rider/features/payments/presentation/movera_credit_tile.dart';
+import 'package:movera_rider/features/payments/presentation/pay_in_car_icon.dart';
+import 'package:movera_rider/features/payments/presentation/ride_profile_chip.dart';
+
+/// The logo at the left of the pay row.
+sealed class PayRowLogo {
+  const PayRowLogo();
+}
+
+/// Pay in car: the green cash icon (picture 6a).
+class PayRowPayInCar extends PayRowLogo {
+  const PayRowPayInCar();
+}
+
+/// A brand's official mark or its name tile (6b Visa, 6e Apple Pay), always
+/// through [BrandMarkTile].
+class PayRowBrand extends PayRowLogo {
+  const PayRowBrand(this.brand);
+
+  /// `apple_pay`, `google_pay`, `visa`, `mastercard`, ….
+  final String brand;
+}
+
+/// The Movera credit tile (6f).
+class PayRowCredit extends PayRowLogo {
+  const PayRowCredit();
+}
+
+/// Payment screens D-7 (owner pictures 6a / 6b / 6e / 6f, Rules
+/// mockups/payments-2026-12-15/SPEC.md "Category screen bottom row"): the pay
+/// row on Choose a ride. Left to right: the 30 × 30 logo, the method's name
+/// with a DOWN arrow over its sub-line, and the Personal / Business chip on
+/// the RIGHT. A tap anywhere on the row, or on the chip, does [onTap] (the
+/// full Payment screen). Layout only: every text and amount comes from the
+/// caller, which reads them from the ride.
+class SelectRidePayRow extends StatelessWidget {
+  const SelectRidePayRow({
+    super.key,
+    required this.logo,
+    required this.name,
+    required this.subline,
+    required this.onTap,
+    required this.nameStyle,
+    required this.sublineStyle,
+    required this.ink,
+    this.chipReload,
+  });
+
+  final PayRowLogo logo;
+  final String name;
+  final String subline;
+
+  /// Null while a booking is under way (the row is not tappable).
+  final VoidCallback? onTap;
+  final TextStyle nameStyle;
+  final TextStyle sublineStyle;
+
+  /// The arrow's colour (the screen's ink).
+  final Color ink;
+
+  /// Makes the chip read the rider's profile again (after the Payment screen
+  /// closes).
+  final Listenable? chipReload;
+
+  /// Payment screens D-7 is the pay row. Off, Choose a ride shows the row
+  /// before it (pay row C), kept in the screen (Rule 21) as
+  /// SelectRideEntryUnfold.pressScale keeps its effect.
+  static bool d7 = true;
+
+  /// A phone narrower than this shows the compact chip (icon and arrow).
+  static const double compactChipBelow = 340;
+
+  /// Or narrower than this in text points (width ÷ text scale).
+  static const double compactChipBelowTextWidth = 260;
+
+  @override
+  Widget build(BuildContext context) {
+    // A narrow phone, or text so large that the width left in text points
+    // is small (390 pt at 200 %), shows the compact chip: it never clips.
+    final width = MediaQuery.sizeOf(context).width;
+    final textWidth = width / MediaQuery.textScalerOf(context).scale(1);
+    final narrow =
+        width < compactChipBelow || textWidth < compactChipBelowTextWidth;
+    // The chip shows only while the Business profile is switched on (a
+    // "Personal" chip that can switch to nothing would be a dead control).
+    final showChip = RideProfileChip.enabled();
+    return Material(
+      color: Colors.white,
+      child: InkWell(
+        key: const ValueKey('select-ride-payment'),
+        onTap: onTap,
+        // The row before it was 63 pt plus 4 above and below: the footer
+        // keeps its 142 pt, so the sheet's stops do not move.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 63),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                const SizedBox(width: 2),
+                SizedBox(
+                  key: const ValueKey('select-ride-pay-logo'),
+                  width: 30,
+                  height: 30,
+                  child: switch (logo) {
+                    PayRowPayInCar() => const PayInCarIcon(),
+                    PayRowBrand(:final brand) => BrandMarkTile(brand),
+                    PayRowCredit() => const MoveraCreditTile(),
+                  },
+                ),
+                // Picture 6a: the texts start at x ≈ 60 (the logo at 18).
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              name,
+                              key: const ValueKey('select-ride-pay-name'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: nameStyle,
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          Icon(
+                            Icons.keyboard_arrow_down,
+                            key: const ValueKey('select-ride-pay-arrow'),
+                            size: 22,
+                            color: ink,
+                          ),
+                        ],
+                      ),
+                      Text(
+                        subline,
+                        key: const ValueKey('select-ride-pay-subline'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: sublineStyle,
+                      ),
+                    ],
+                  ),
+                ),
+                if (showChip) ...[
+                  const SizedBox(width: 4),
+                  RideProfileChip(
+                    onTap: onTap,
+                    reload: chipReload,
+                    compact: narrow,
+                    // Picture 6a's chip size (about 25 pt, thin outline).
+                    dense: true,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

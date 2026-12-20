@@ -135,5 +135,6 @@
   "priceRecalculatedTitle": "Prix recalculé",
   "priceUpdatedRecalculated": "Mis à jour selon votre point de prise en charge et le trafic actuel.",
   "bookCategoryForPrice": "Réserver {category} · {price}",
-  "priceUpdatedClose": "Fermer"
+  "priceUpdatedClose": "Fermer",
+  "payInCarCashOrCard": "Espèces ou carte au chauffeur"
 }

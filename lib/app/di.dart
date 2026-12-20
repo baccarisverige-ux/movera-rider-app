@@ -70,10 +70,16 @@ import 'package:movera_rider/features/messages/data/messages_repository.dart';
 import 'package:movera_rider/features/driver_arriving/application/driver_photo.dart';
 import 'package:movera_rider/features/messages/domain/trip_call_transport.dart';
 import 'package:movera_rider/features/messages/domain/trip_messages_transport.dart';
+import 'package:movera_rider/features/payments/application/profile_payment_default_controller.dart';
 import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
+import 'package:movera_rider/features/payments/application/zone_method_offer.dart';
 import 'package:movera_rider/features/payments/data/api_payment_method_repository.dart';
+import 'package:movera_rider/features/payments/data/api_saved_cards_store.dart';
+import 'package:movera_rider/features/payments/data/card_setup_repository.dart';
+import 'package:movera_rider/features/vouchers/data/voucher_repository.dart';
 import 'package:movera_rider/features/payments/data/default_payment_store.dart';
 import 'package:movera_rider/features/payments/data/local_payment_repository.dart';
+import 'package:movera_rider/features/payments/data/profile_payment_defaults_repository.dart';
 import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
 import 'package:movera_rider/features/payments/domain/payment_repository.dart';
 import 'package:movera_rider/features/pickup/application/pickup_session.dart';
@@ -257,12 +263,16 @@ class AppScope {
           )
         : LocalReservationRepository();
     // Fable plan step 16 (owner order): no in-app card form; demo, dev and
-    // test builds show one fixed fake saved card.
+    // test builds show one fixed fake saved card. Payment screens D-1:
+    // release reads the rider's cards from the server while the zone offers
+    // card (no rows, no error otherwise).
     savedCardsStore = !release
         ? const DemoSavedCardsStore()
-        : flags.savedCards
-        ? const PrefsSavedCardsStore()
-        : const DisabledSavedCardsStore();
+        : ApiSavedCardsStore(
+            api: api,
+            cardOffered: () async =>
+                (await _servedConfig()).paymentStatus('card') == 'available',
+          );
     if (release) {
       final methods = ApiPaymentMethodRepository(api: api);
       payments = methods;
@@ -594,6 +604,30 @@ class AppScope {
   late final SavedCardsController savedCards = SavedCardsController(
     store: savedCardsStore,
   );
+
+  /// Payment screens D-V: POST /rider/vouchers/redeem.
+  late final VoucherRepository vouchers = ApiVoucherRepository(api: api);
+
+  /// Payment screens D-3: the card check (setup-intent) and the card save.
+  late final CardSetupRepository cardSetup = ApiCardSetupRepository(api: api);
+
+  /// Payment screens D-1 / D-2: the rider's default payment method per
+  /// profile (`GET / PUT /rider/payment-defaults`; an older server's 404 →
+  /// today's single default). Cards that could not be read are never taken
+  /// as removed.
+  late final ProfilePaymentDefaultController profilePaymentDefaults =
+      ProfilePaymentDefaultController(
+        repository: ApiProfilePaymentDefaultsRepository(api: api),
+        legacy: defaultPayment,
+        offer: (method) async {
+          try {
+            return methodOfferIn(await _servedConfig(), method);
+          } catch (_) {
+            return MethodOffer.unknown;
+          }
+        },
+        cards: () => cardsForDefaults(savedCards, savedCardsStore),
+      );
 
   /// Contract v0.5.4: the trip chat (`/trips/{tripId}/messages`) on the
   /// live wire. The demo's mock transport has no chat server, so there it

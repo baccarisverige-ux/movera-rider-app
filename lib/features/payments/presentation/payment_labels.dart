@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/payments/domain/app_payment_methods.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// A ride payment method's name as the rider reads it. The stored name
@@ -28,6 +29,9 @@ String paymentDetailFor(String brand, String detail) => switch (detail) {
 String paymentLabelFor(String stored) {
   final value = stored.trim();
   if (value.startsWith('card:')) return L10n.current.payCard;
+  // v0.18.229 (P2 K5a): Klarna, Revolut Pay and Link by their brand names.
+  final app = appMethodName(value);
+  if (app != null) return app;
   return switch (value) {
     'Cash' || 'cash' => L10n.current.payCash,
     'Card' || 'cards' => L10n.current.payCard,

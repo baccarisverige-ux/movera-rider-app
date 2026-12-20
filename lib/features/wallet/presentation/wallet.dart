@@ -29,6 +29,7 @@ import 'package:movera_rider/shared/design_system/movera_toast.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/features/payments/presentation/payment_screen/wallet_payments_tab.dart';
 
 part 'wallet_screen.dart';
 
@@ -147,38 +148,89 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
                 ],
               ),
             ),
+            // Payment screens D-tab (owner pictures 1a / 1l): the light grey
+            // track; the selected tab is white with a thin black outline and
+            // fills its half; the other one has no fill and no outline.
+            // The track and the outlines are 42 pt (the pictures); each tab
+            // keeps its 48 pt tap target (Material's padding around it).
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
+              padding: const EdgeInsets.symmetric(horizontal: 19),
+              child: Stack(
+                alignment: Alignment.center,
                 children: [
-                  for (final (index, title) in [
-                    (0, context.l10n.menuWallet),
-                    (1, context.l10n.payments),
-                  ])
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
-                        child: OutlinedButton(
-                          onPressed: () => setState(() {
-                            if (index == 1 && _tab != 1) _paymentsVisits++;
-                            _tab = index;
-                          }),
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: _tab == index
-                                ? const Color(0xFF11181D)
-                                : Colors.white,
-                            foregroundColor: _tab == index
-                                ? Colors.white
-                                : const Color(0xFF11181D),
-                          ),
-                          child: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                  Positioned.fill(
+                    child: Center(
+                      child: SizedBox(
+                        height: 42,
+                        width: double.infinity,
+                        child: DecoratedBox(
+                          key: const ValueKey('wallet-tab-track'),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1F1F1),
+                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
                       ),
                     ),
+                  ),
+                  Row(
+                    children: [
+                      for (final (index, title) in [
+                        (0, context.l10n.menuWallet),
+                        (1, context.l10n.payments),
+                      ])
+                        Expanded(
+                          // One node for a screen reader: the tab and that it
+                          // is the selected one.
+                          child: MergeSemantics(
+                            child: Semantics(
+                              selected: _tab == index,
+                              child: OutlinedButton(
+                                key: ValueKey('wallet-tab-$index'),
+                                onPressed: () => setState(() {
+                                  if (index == 1 && _tab != 1) {
+                                    _paymentsVisits++;
+                                  }
+                                  _tab = index;
+                                }),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(0, 42),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  backgroundColor: _tab == index
+                                      ? Colors.white
+                                      : Colors.transparent,
+                                  foregroundColor: const Color(0xFF111111),
+                                  side: _tab == index
+                                      ? const BorderSide(
+                                          color: Color(0xFF111111),
+                                          width: 1.5,
+                                        )
+                                      : BorderSide.none,
+                                  // The app's button font (theme), 15 pt medium.
+                                  textStyle: Theme.of(context)
+                                      .textTheme
+                                      .labelLarge
+                                      ?.copyWith(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                ),
+                                child: Text(
+                                  title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),

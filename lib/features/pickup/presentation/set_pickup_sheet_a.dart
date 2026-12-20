@@ -5,6 +5,12 @@ part of 'set_pickup_page.dart';
 // name and seats only, and the button says "Confirm and pay", centred, no
 // price. Sheet down: the ride row, the pickup row and Confirm; sheet up adds the pickup spots, bags and payment. The sheet as
 // it was stays in set_pickup_sheet.dart (Rule 21).
+//
+// Payment screens D-6 (owner picture Bs, 2026-12-15/16): the compact
+// redraw: "4 seats" in grey, "Change" underlined, text-only spot chips
+// (the chosen one outlined), outlined bags pill, Pay in car with the green
+// cash note, "⌄", "Cash or card to the driver" and the profile chip.
+// Confirm and its price states stay as they were (owner: keep as today).
 
 /// Option A's one calm palette: ink, one grey, hairlines, one accent.
 const Color _aInk = Color(0xFF111111);
@@ -21,8 +27,15 @@ const Color _aPickup = Color(0xFF079A60);
 const Color _aPickupRing = Color(0xFFDCEFE6);
 
 /// The icon column of the rows (the texts start after it, all aligned).
-const double _aIconColumn = 28;
+const double _aIconColumn = 30;
 const double _aIconGap = 14;
+
+/// D-6 (picture Bs): the rows' vertical padding, more compact than before.
+const double _aRowPad = 11;
+
+/// D-6: the profile chip reads the profile again when the rider comes back
+/// from the payment page (one notifier per sheet).
+final Expando<ValueNotifier<int>> _aProfileReloads = Expando('profileReload');
 
 extension _SetPickupSheetA on _SetPickupPageState {
   /// Two weights only: regular and semibold.
@@ -34,16 +47,26 @@ extension _SetPickupSheetA on _SetPickupPageState {
         height: 1.25,
       );
 
+  /// D-6 (picture Bs): the rows keep the sheet's 20 pt right inset; only
+  /// the hairlines run to the sheet's right edge.
   List<Widget> _sheetListA() => [
-    _rideRowA(),
+    _insetA(_rideRowA()),
     _hairlineA(),
-    _pickupRowA(),
-    _reveal(0.15, 0.75, _spotChipsA()),
+    _insetA(_pickupRowA()),
+    _reveal(0.15, 0.75, _insetA(_spotChipsA())),
     _reveal(0.25, 0.85, _hairlineA(indent: _aIconColumn + _aIconGap)),
-    _reveal(0.25, 0.85, _bagsRowA()),
+    _reveal(0.25, 0.85, _insetA(_bagsRowA())),
     _reveal(0.4, 1.0, _hairlineA(indent: _aIconColumn + _aIconGap)),
-    _reveal(0.4, 1.0, _payRowA()),
+    _reveal(0.4, 1.0, _insetA(_payRowA())),
   ];
+
+  /// The handle keeps its place in Option A (the sheet's right inset moved
+  /// onto the rows); the old sheet's tree stays as it was.
+  Widget _handleInsetA(Widget handle) =>
+      SetPickupPage.optionA ? _insetA(handle) : handle;
+
+  Widget _insetA(Widget row) =>
+      Padding(padding: const EdgeInsets.only(right: 20), child: row);
 
   Widget _hairlineA({double indent = 0}) => Container(
     height: 1,
@@ -58,7 +81,7 @@ extension _SetPickupSheetA on _SetPickupPageState {
     final ride = widget.ride;
     final id = ride.rideId ?? ride.name.trim().toLowerCase();
     final row = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
           RidePicture(
@@ -81,23 +104,13 @@ extension _SetPickupSheetA on _SetPickupPageState {
                         style: _a(17, strong: true),
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Semantics(
-                      label: context.l10n.rideSeatsSpoken(ride.seats),
-                      excludeSemantics: true,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.person_rounded,
-                            key: ValueKey('set-pickup-seats-person'),
-                            size: 15,
-                            color: _aAccent,
-                          ),
-                          const SizedBox(width: 1),
-                          Text('${ride.seats}', style: _a(13)),
-                        ],
-                      ),
+                    const SizedBox(width: 10),
+                    // D-6 (picture Bs): "4 seats" in grey text.
+                    Text(
+                      context.l10n.rideSeatsSpoken(ride.seats),
+                      key: const ValueKey('set-pickup-seats'),
+                      maxLines: 1,
+                      style: _a(14.5, color: _aGrey),
                     ),
                   ],
                 ),
@@ -146,7 +159,7 @@ extension _SetPickupSheetA on _SetPickupPageState {
     Key? key,
   }) {
     final row = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
+      padding: const EdgeInsets.symmetric(vertical: _aRowPad),
       child: Row(
         children: [
           SizedBox(
@@ -208,12 +221,21 @@ extension _SetPickupSheetA on _SetPickupPageState {
           ),
         ),
       ),
-      trailing: Text(context.l10n.change, style: _a(14.5, color: _aAccent)),
+      // D-6 (picture Bs): "Change" in ink, underlined.
+      trailing: Text(
+        context.l10n.change,
+        key: const ValueKey('set-pickup-change'),
+        style: _a(14.5, strong: true).copyWith(
+          decoration: TextDecoration.underline,
+          decorationColor: _aInk,
+        ),
+      ),
     );
   }
 
   /// The pickup spots of the address (Main entrance, …) and "On map", as
-  /// quiet chips under the pickup row; the chosen one is ink.
+  /// quiet chips under the pickup row. D-6 (picture Bs): the spots are text
+  /// only; the chosen one is white with an ink outline, the others grey.
   Widget _spotChipsA() {
     Widget chip(
       String label,
@@ -222,15 +244,21 @@ extension _SetPickupSheetA on _SetPickupPageState {
       bool selected = false,
       Key? key,
     }) {
-      final fg = selected ? Colors.white : _aInk;
+      const fg = _aInk;
+      final shape = RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: selected
+            ? const BorderSide(color: _aInk, width: 1.5)
+            : BorderSide.none,
+      );
       return Padding(
         key: key,
         padding: const EdgeInsets.only(right: 8),
         child: Material(
-          color: selected ? _aInk : _aWash,
-          shape: const StadiumBorder(),
+          color: selected ? Colors.white : _aWash,
+          shape: shape,
           child: InkWell(
-            customBorder: const StadiumBorder(),
+            customBorder: shape,
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -241,7 +269,10 @@ extension _SetPickupSheetA on _SetPickupPageState {
                     Icon(icon, size: 15, color: fg),
                     const SizedBox(width: 5),
                   ],
-                  Text(label, style: _a(13, color: fg)),
+                  Text(
+                    label,
+                    style: _a(14, strong: selected, color: fg),
+                  ),
                 ],
               ),
             ),
@@ -255,7 +286,7 @@ extension _SetPickupSheetA on _SetPickupPageState {
       alignment: Alignment.centerLeft,
       padding: const EdgeInsets.only(
         left: _aIconColumn + _aIconGap,
-        bottom: 12,
+        bottom: 10,
       ),
       child: SingleChildScrollView(
         key: const ValueKey('set-pickup-spots'),
@@ -272,7 +303,6 @@ extension _SetPickupSheetA on _SetPickupPageState {
                 child: chip(
                   spot.title,
                   () => _useSpot(spot),
-                  icon: _SetPickupPageState._spotIcon(spot.kind),
                   selected: _selectedSpot?.id == spot.id,
                   key: ValueKey('set-pickup-spot-${spot.id}'),
                 ),
@@ -288,7 +318,8 @@ extension _SetPickupSheetA on _SetPickupPageState {
     );
   }
 
-  /// Bags: a small segmented control; the choice is a white pill.
+  /// Bags: a small segmented control; the choice is a white pill. D-6
+  /// (picture Bs): the pill has an ink outline instead of a shadow.
   Widget _bagsRowA() {
     final labels = _bagLabels;
     return _rowA(
@@ -350,15 +381,12 @@ extension _SetPickupSheetA on _SetPickupPageState {
                                     ? Colors.white
                                     : Colors.transparent,
                                 borderRadius: BorderRadius.circular(13),
-                                boxShadow: _bags == i
-                                    ? const [
-                                        BoxShadow(
-                                          color: Color(0x1F000000),
-                                          blurRadius: 4,
-                                          offset: Offset(0, 1),
-                                        ),
-                                      ]
-                                    : null,
+                                border: Border.all(
+                                  color: _bags == i
+                                      ? _aInk
+                                      : Colors.transparent,
+                                  width: 1.5,
+                                ),
                               ),
                               child: Text(
                                 labels[i],
@@ -378,8 +406,11 @@ extension _SetPickupSheetA on _SetPickupPageState {
     );
   }
 
-  /// Payment: the method's icon (Pay in car: the owner's receipt and card),
-  /// its name, the wallet part when the wallet pays some, and a chevron.
+  /// Payment: the method's icon, its name with "⌄", the wallet part when
+  /// the wallet pays some, and (Business profile switched on) the profile
+  /// chip. D-6 (picture Bs): Pay in car has the green cash note and "Cash or
+  /// card to the driver"; a tap on the row or the chip opens the payment
+  /// page as before.
   Widget _payRowA() {
     final fare = _fare;
     final split = fare.split;
@@ -388,9 +419,15 @@ extension _SetPickupSheetA on _SetPickupPageState {
         ? '${context.l10n.moveraWallet} -${split.walletLabel} · '
               '${split.paidByWallet ? context.l10n.nothingMoreToPay : split.remainderLabel}'
         : _payment.brand == 'cash'
-        ? ''
+        ? context.l10n.payInCarCashOrCard
         : paymentDetailFor(_payment.brand, _payment.detail).trim();
     final canChange = widget.onChangePayment != null;
+    final reload = _aProfileReloads[this] ??= ValueNotifier<int>(0);
+    Future<void> change() async {
+      await _changePayment();
+      reload.value++;
+    }
+
     // PROMOTIONS (0.18.213): the promotion is still named, on the pay row's
     // line (the ride row shows no price since owner 2026-12-12).
     final notes = [
@@ -411,22 +448,36 @@ extension _SetPickupSheetA on _SetPickupPageState {
     ];
     return _rowA(
       key: const ValueKey('set-pickup-pay-row'),
-      onTap: canChange ? _changePayment : null,
+      onTap: canChange ? () => unawaited(change()) : null,
       leading: _payment.brand == 'cash'
-          ? Image.asset(
-              AppAssets.payInCarV38,
-              key: const ValueKey('set-pickup-pay-in-car'),
-              width: 26,
-              height: 26,
-              fit: BoxFit.contain,
-              excludeFromSemantics: true,
+          ? const ExcludeSemantics(
+              child: PayInCarIcon(key: ValueKey('set-pickup-pay-in-car')),
             )
           : SizedBox(
               width: _aIconColumn,
               height: 24,
               child: FittedBox(child: widget.brandMark(_payment.brand)),
             ),
-      title: Text(name, style: _a(15.5)),
+      title: Row(
+        children: [
+          Flexible(
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              // D-6 (picture Bs): regular weight, as "Bags".
+              style: _a(15.5),
+            ),
+          ),
+          if (canChange)
+            const Icon(
+              Icons.keyboard_arrow_down_rounded,
+              key: ValueKey('set-pickup-pay-more'),
+              size: 20,
+              color: _aInk,
+            ),
+        ],
+      ),
       subtitle: detail.isEmpty && notes.isEmpty
           ? null
           : Padding(
@@ -440,7 +491,7 @@ extension _SetPickupSheetA on _SetPickupPageState {
                       key: split.usesWallet
                           ? const ValueKey('set-pickup-wallet-part')
                           : null,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: _a(13, color: _aGrey),
                     ),
@@ -448,11 +499,16 @@ extension _SetPickupSheetA on _SetPickupPageState {
                 ],
               ),
             ),
-      trailing: canChange
-          ? const Icon(
-              Icons.chevron_right_rounded,
-              size: 22,
-              color: Color(0xFFB0B0B5),
+      trailing: RideProfileChip.enabled()
+          ? Padding(
+              padding: const EdgeInsets.only(left: 10),
+              child: RideProfileChip(
+                key: const ValueKey('set-pickup-profile-chip'),
+                onTap: canChange ? () => unawaited(change()) : null,
+                reload: reload,
+                // A narrow phone keeps the method's name whole.
+                compact: MediaQuery.sizeOf(context).width < 360,
+              ),
             )
           : null,
     );

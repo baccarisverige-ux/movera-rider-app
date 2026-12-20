@@ -12,6 +12,7 @@ import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 import 'package:movera_rider/features/ride_selection/data/ride_selection_repository.dart';
+import 'package:movera_rider/features/payments/domain/app_payment_methods.dart';
 
 /// The display name of a category id (catalog `label`), or null.
 typedef CategoryLabel = String? Function(String categoryId);
@@ -56,8 +57,13 @@ abstract final class RideProjection {
     final categoryId = rawCategory == null
         ? null
         : CategoryIds.canonical(rawCategory);
+    // v0.18.229 (appPaymentMethods.viewers.rider, P2 K5a): a ride paid with
+    // Klarna, Revolut Pay or Link comes as paymentMethod "card" plus
+    // appPaymentMethod; the rider's own ride names the real method.
+    final appMethod = _string(ride['appPaymentMethod']);
     final paymentMethodId = _string(
-      ride['paymentMethodId'] ?? ride['paymentMethod'],
+      ride['paymentMethodId'] ??
+          (isAppMethod(appMethod) ? appMethod : ride['paymentMethod']),
     );
     final updatedAt = WireTime.tryParse(ride['updatedAt']);
     final createdAt = WireTime.tryParse(ride['createdAt']);

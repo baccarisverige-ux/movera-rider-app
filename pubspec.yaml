@@ -127,6 +127,8 @@ flutter:
     - assets/google_fonts/
     # Chat message sound and incoming-call ring (own generated tones).
     - assets/sounds/
+    # Payment screens D-2: official payment brand marks (README in that folder).
+    - lib/features/payments/presentation/brand_marks/files/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
