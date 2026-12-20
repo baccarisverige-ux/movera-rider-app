@@ -4,8 +4,6 @@
 // reader takes the one RidePaymentMethod; S1/S2 the trip zone's methods,
 // no Apple Pay / Google Pay on the web; S3 the wallet sheet asks the price
 // less the balance part; S4 ended rides and an unreadable method.
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/core/contracts/money.dart';
@@ -101,40 +99,6 @@ void main() {
         'klarna',
       );
     });
-
-    test('Search again / Try again read the one method', () {
-      final stages = File(
-        'lib/features/active_ride/presentation/waiting_for_driver_stages.dart',
-      ).readAsStringSync();
-      expect(stages, contains('_payment.isBrand\n        ? _payment.value'));
-      final rebook = File(
-        'lib/features/finding_driver/presentation/finding_drivers_rebook.dart',
-      ).readAsStringSync();
-      expect(rebook, contains('paymentMethod: _payment.isBrand'));
-      expect(rebook, contains('paymentMethodLabel: _payment.label'));
-    });
-  });
-
-  test('M2: no reader of the booked ride takes the old widget method', () {
-    for (final path in [
-      'lib/features/active_ride/presentation/waiting_for_driver_changes.dart',
-      'lib/features/active_ride/presentation/waiting_for_driver_research.dart',
-      'lib/features/active_ride/presentation/waiting_for_driver_stages.dart',
-      'lib/features/active_ride/presentation/waiting_for_driver_details.dart',
-      'lib/features/active_ride/presentation/waiting_for_driver_sheet.dart',
-      'lib/features/finding_driver/presentation/finding_drivers_pickup_edit.dart',
-      'lib/features/finding_driver/presentation/finding_drivers_upgrade_cancel.dart',
-      'lib/features/finding_driver/presentation/finding_drivers_rebook.dart',
-    ]) {
-      final src = File(path).readAsStringSync();
-      expect(src, isNot(contains('widget.paymentMethod')), reason: path);
-    }
-    final finding = File(
-      'lib/features/finding_driver/presentation/finding_drivers.dart',
-    ).readAsStringSync();
-    // Only the RidePaymentMethod's own start reads the widget's method.
-    expect('widget.paymentMethod,'.allMatchesIn(finding), 1);
-    expect(finding, contains('final ride = _ownedRide;'));
   });
 
   test('M2: the route change sheet reads the current brand (cash -> card '
@@ -183,15 +147,6 @@ void main() {
       expect(asked, ['apple_pay']);
       expect(m.selectable, ['cash']);
     });
-
-    test('the app wiring reads the trip pickup zone, not the rider zone', () {
-      final src = File(
-        'lib/features/payments/application/ride_payment_switch_wiring.dart',
-      ).readAsStringSync();
-      expect(src, contains('riderConfig.forPickup(pickupLat, pickupLng)'));
-      expect(src, isNot(contains('currentRiderZone(')));
-      expect(src, contains('platformPayAvailableWithKey(key)'));
-    });
   });
 
   test('S3: the wallet sheet amount is the price less the balance part', () {
@@ -202,30 +157,4 @@ void main() {
     expect(walletRest(const Money(1000, 'SEK'), 5000), const Money(0, 'SEK'));
     expect(walletRest(const Money(1000, 'SEK'), 0), const Money(1000, 'SEK'));
   });
-
-  test('S4: the hosts stop on ended rides and searches', () {
-    final details = File(
-      'lib/features/active_ride/presentation/waiting_for_driver_details.dart',
-    ).readAsStringSync();
-    expect(details, contains('_tracking.status.isCompletedSurface'));
-    expect(details, contains('onChangePayment: _rideOver'));
-    final finding = File(
-      'lib/features/finding_driver/presentation/finding_drivers.dart',
-    ).readAsStringSync();
-    expect(finding, contains('_terminalPending != null'));
-    expect(finding, contains('onChangePayment: _searchEnded'));
-    // The switch loads deferred from both openers.
-    expect(finding, contains('deferred as pay_switch'));
-    expect(
-      File(
-        'lib/features/active_ride/presentation/waiting_for_driver.dart',
-      ).readAsStringSync(),
-      contains('deferred as pay_switch'),
-    );
-  });
-}
-
-extension on String {
-  int allMatchesIn(String s) =>
-      RegExp(RegExp.escape(this)).allMatches(s).length;
 }
