@@ -357,7 +357,11 @@ jobs:
                 throw new Error(`Payment: Select ride row did not switch to ${method}; row is "${after}"`);
               }
             }
-            await pickPayment('Apple Pay', 'apple');
+            // R5 (#830): Apple Pay / Google Pay are never listed on the web
+            // (!kIsWeb && platformPayReady, ride_selection_controller.dart);
+            // switch away with the demo build's saved card (DemoSavedCardsStore:
+            // Visa •••• 4242), then back to Pay in car.
+            await pickPayment('Visa', 'card');
             await pickPayment('Pay in car', 'cash');
             await page.screenshot({ path: 'qa-critical-payment-cash.png', fullPage: true });
 
