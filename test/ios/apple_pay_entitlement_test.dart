@@ -9,7 +9,10 @@ void main() {
       r'<key>com\.apple\.developer\.in-app-payments</key>\s*<array>([\s\S]*?)</array>',
     ).firstMatch(text);
     expect(match, isNotNull);
-    expect(match!.group(1), contains('<string>merchant.com.movera.rider</string>'));
+    expect(
+      match!.group(1),
+      contains('<string>merchant.com.movera.rider</string>'),
+    );
     expect(text, contains('aps-environment'));
     expect(text, contains('com.apple.developer.applesignin'));
   });
