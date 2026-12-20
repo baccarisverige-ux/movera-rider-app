@@ -50,10 +50,10 @@ void main() {
           'version': 1,
           'text': 't',
           'accepted': true,
-          'publishableKey': 'pk_test_abc123',
+          'publishableKey': 'pk_test_x',
         }),
       ).read(method: 'apple_pay', zoneId: 'z1');
-      expect(a.publishableKey, 'pk_test_abc123');
+      expect(a.publishableKey, 'pk_test_x');
     });
 
     test('absent: null (older server)', () async {
@@ -65,14 +65,14 @@ void main() {
   });
 
   test('only pk_test_ / pk_live_ keys are taken', () {
-    expect(isUsablePublishableKey('pk_test_abc123'), isTrue);
-    expect(isUsablePublishableKey('pk_live_XYZ9'), isTrue);
+    expect(isUsablePublishableKey('pk_test_x'), isTrue);
+    expect(isUsablePublishableKey('pk_live_FAKE'), isTrue);
     for (final bad in [
       null,
       '',
-      'sk_test_abc',
-      'rk_live_abc',
-      'pk_other_abc',
+      'sk_test_FAKE',
+      'rk_live_FAKE',
+      'pk_other_FAKE',
       'pk_test_',
       'pk_live_a b',
     ]) {
@@ -104,7 +104,7 @@ void main() {
           version: 1,
           text: 't',
           accepted: true,
-          publishableKey: 'sk_live_secret',
+          publishableKey: 'sk_live_FAKE',
         ),
       );
       expect(
