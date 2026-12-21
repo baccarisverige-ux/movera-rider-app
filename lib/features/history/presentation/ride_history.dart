@@ -7,10 +7,10 @@ import 'package:movera_rider/features/history/presentation/past_ride_route_map.d
 import 'package:movera_rider/features/support/presentation/ride_help_screen.dart';
 import 'package:movera_rider/features/history/presentation/ride_history_result.dart';
 import 'package:movera_rider/features/ride_complete/presentation/server_receipt_lines.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/router/routes.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/home/presentation/widgets/rider_tab_scope.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
@@ -280,7 +280,7 @@ class _RideHistoryState extends State<RideHistory> {
     double? height,
     double? letterSpacing,
   }) {
-    return GoogleFonts.poppins(
+    return moveraFont(
       fontSize: size,
       fontWeight: weight,
       color: color,

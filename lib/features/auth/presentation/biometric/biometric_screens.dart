@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/auth/application/auth_controller.dart';
 import 'package:movera_rider/core/auth/biometric/biometric_sign_in.dart';
 import 'package:movera_rider/core/auth/signed_out_notice.dart';
@@ -281,7 +281,7 @@ TextStyle _choiceFont(
   FontWeight weight,
   Color color, {
   double? height,
-}) => GoogleFonts.poppins(
+}) => moveraFont(
   fontSize: size,
   fontWeight: weight,
   color: color,
@@ -928,7 +928,7 @@ class _BiometricUnlockGateState extends State<BiometricUnlockGate> {
 }
 
 TextStyle _font(double size, FontWeight weight, Color color) =>
-    GoogleFonts.urbanist(fontSize: size, fontWeight: weight, color: color);
+    moveraFont(fontSize: size, fontWeight: weight, color: color);
 
 /// The bottom block (mockup v3 left): Movera's fonts, button radius and colours.
 class BiometricQuickBlock extends StatelessWidget {

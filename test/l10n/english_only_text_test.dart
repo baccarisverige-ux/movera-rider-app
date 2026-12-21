@@ -43,6 +43,8 @@ const _dataFiles = {
 };
 
 const _allowed = <String, Set<String>>{
+  // Owner 2026-12-21: the app font's family name (pubspec.yaml), never shown.
+  'never shown; font family name (lib/app/theme/app_font.dart)': {'Inter'},
   // APPLEBAR down-stop shape: an app-logger field, never shown.
   'never shown; home.sheet_down.shape log value (APPLEBAR)': {
     'short (card hidden until full)',

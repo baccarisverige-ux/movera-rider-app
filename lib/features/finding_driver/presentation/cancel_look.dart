@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// v0.18.186 (contract.json#cancelScreens; owner 2026-11-29 mockups
@@ -18,7 +18,7 @@ abstract final class CancelLook {
   /// cancel actions (reservations, ride details).
   static const danger = Color(0xFFB42318);
 
-  static TextStyle title() => GoogleFonts.poppins(
+  static TextStyle title() => moveraFont(
     fontSize: 21,
     fontWeight: FontWeight.w600,
     height: 1.25,
@@ -27,7 +27,7 @@ abstract final class CancelLook {
   );
 
   static TextStyle sub() =>
-      GoogleFonts.poppins(fontSize: 13.5, height: 1.45, color: grey);
+      moveraFont(fontSize: 13.5, height: 1.45, color: grey);
 
   /// The reason's icon (the mockups' icons), by contract reason code.
   static IconData reasonIcon(String code) => switch (code) {
@@ -113,7 +113,7 @@ class CancelReasonList extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             context.l10n.scReasonOptional.toUpperCase(),
-            style: GoogleFonts.poppins(
+            style: moveraFont(
               fontSize: 12,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.6,
@@ -186,7 +186,7 @@ class CancelReasonRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   text,
-                  style: GoogleFonts.poppins(
+                  style: moveraFont(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w500,
                     color: CancelLook.ink,
@@ -241,7 +241,7 @@ class CancelNote extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: 12.8,
                 height: 1.45,
                 color: const Color(0xFF3C4146),
@@ -287,7 +287,7 @@ class CancelMainButton extends StatelessWidget {
             ],
             Text(
               label,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: 15.5,
                 fontWeight: FontWeight.w600,
                 color: Colors.white,
@@ -321,7 +321,7 @@ class CancelTextButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = GoogleFonts.poppins(
+    final style = moveraFont(
       fontSize: 15.5,
       fontWeight: FontWeight.w500,
       color: destructive ? CancelLook.danger : CancelLook.ink,

@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
@@ -23,7 +23,7 @@ TextStyle reservationText(
   double? height,
   double? letterSpacing,
 }) {
-  return GoogleFonts.poppins(
+  return moveraFont(
     fontSize: size,
     fontWeight: weight,
     color: color,

@@ -1,8 +1,8 @@
 import 'dart:async';
 
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// The phases of [ConfirmChangeButton], in order.
@@ -152,7 +152,7 @@ class _ConfirmChangeButtonState extends State<ConfirmChangeButton> {
   }
 
   Widget _content(BuildContext context, bool round) {
-    final style = GoogleFonts.poppins(
+    final style = moveraFont(
       fontSize: 15,
       fontWeight: FontWeight.w600,
       color: Colors.white,

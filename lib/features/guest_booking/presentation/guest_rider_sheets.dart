@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
@@ -19,7 +19,7 @@ const _faded = Color(0xFFABABAB);
 const _error = Color(0xFFB3261E);
 
 TextStyle _t(double size, {FontWeight w = FontWeight.w500, Color c = _ink}) =>
-    GoogleFonts.poppins(fontSize: size, fontWeight: w, color: c);
+    moveraFont(fontSize: size, fontWeight: w, color: c);
 
 Widget _handle() => Center(
   child: Container(

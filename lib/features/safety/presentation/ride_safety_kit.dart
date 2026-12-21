@@ -1,9 +1,9 @@
 import 'dart:async';
 
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/config/emergency_numbers.dart';
 import 'package:movera_rider/core/realtime/sos_availability.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/safety/application/emergency_call_service.dart';
 import 'package:movera_rider/features/safety/application/safety_audio_service.dart';
 import 'package:movera_rider/features/safety/application/safety_controller.dart';
@@ -64,7 +64,7 @@ class SafetyKitMapButton extends StatelessWidget {
                       context.l10n.safetyKit,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.poppins(
+                      style: moveraFont(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: _ink,
@@ -115,7 +115,7 @@ class SafetyKitSheetRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   context.l10n.safetyKit,
-                  style: GoogleFonts.poppins(
+                  style: moveraFont(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                     color: _ink,
@@ -217,11 +217,7 @@ class _RideSafetyKitSheetState extends State<RideSafetyKitSheet> {
     FontWeight weight = FontWeight.w400,
     Color color = _ink,
   }) {
-    return GoogleFonts.poppins(
-      fontSize: size,
-      fontWeight: weight,
-      color: color,
-    );
+    return moveraFont(fontSize: size, fontWeight: weight, color: color);
   }
 
   /// The ride screens (Finding, Waiting, On trip) open the kit with their
@@ -517,7 +513,7 @@ class _Tool extends StatelessWidget {
               Text(
                 label,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.poppins(
+                style: moveraFont(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: _ink,

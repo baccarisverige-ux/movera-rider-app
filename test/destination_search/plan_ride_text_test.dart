@@ -25,6 +25,7 @@ import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/destination_search/presentation/route_picker_page.dart';
 import 'package:movera_rider/shared/widgets/early_input_capture.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../ride_selection/real_fonts.dart';
 
 const _long = 'Klockarvägen 37, 151 62 Södertälje';
 
@@ -79,6 +80,7 @@ void main() {
   setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
     await _fonts();
+    await loadAppInter();
   });
   setUp(() {
     SharedPreferences.setMockInitialValues({});

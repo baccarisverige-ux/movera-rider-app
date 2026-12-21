@@ -1,7 +1,7 @@
 import 'dart:math';
 
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
@@ -289,7 +289,7 @@ class _PriceBumpCardState extends State<PriceBumpCard> {
                   children: [
                     Text(
                       l10n.raiseOfferEntry,
-                      style: GoogleFonts.poppins(
+                      style: moveraFont(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         color: MoveraTokens.ink,
@@ -298,7 +298,7 @@ class _PriceBumpCardState extends State<PriceBumpCard> {
                     const SizedBox(height: 2),
                     Text(
                       l10n.bumpSubtitle,
-                      style: GoogleFonts.poppins(
+                      style: moveraFont(
                         fontSize: 13,
                         height: 1.35,
                         color: MoveraTokens.muted,
@@ -379,7 +379,7 @@ class _PriceBumpCardState extends State<PriceBumpCard> {
                         maxLines: 1,
                         softWrap: false,
                         overflow: TextOverflow.visible,
-                        style: GoogleFonts.poppins(
+                        style: moveraFont(
                           fontSize: 13,
                           fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
                           color: bold ? AppColor.navy : MoveraTokens.muted,
@@ -487,7 +487,7 @@ class _PriceBumpCardState extends State<PriceBumpCard> {
               ),
               key: const ValueKey('price-bump-max'),
               textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: 12.5,
                 height: 1.35,
                 color: MoveraTokens.muted,
@@ -526,7 +526,7 @@ class _PriceBumpCardState extends State<PriceBumpCard> {
                               ),
                             )
                           : l10n.bumpSetNewPrice,
-                      style: GoogleFonts.poppins(
+                      style: moveraFont(
                         fontWeight: FontWeight.w600,
                         fontSize: 16,
                         color: _canConfirm
@@ -541,7 +541,7 @@ class _PriceBumpCardState extends State<PriceBumpCard> {
               onPressed: widget.busy ? null : widget.onKeepWaiting,
               child: Text(
                 l10n.keepWaiting,
-                style: GoogleFonts.poppins(
+                style: moveraFont(
                   fontWeight: FontWeight.w600,
                   fontSize: 15,
                   color: MoveraTokens.muted,
@@ -604,14 +604,14 @@ class _Bubble extends StatelessWidget {
                     children: [
                       TextSpan(
                         text: price,
-                        style: GoogleFonts.poppins(
+                        style: moveraFont(
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       TextSpan(
                         text: ' $unit',
-                        style: GoogleFonts.poppins(
+                        style: moveraFont(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                         ),
@@ -637,7 +637,7 @@ class _Bubble extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.fade,
                         softWrap: false,
-                        style: GoogleFonts.poppins(
+                        style: moveraFont(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: Colors.white,
@@ -728,10 +728,7 @@ class RaiseOfferEntry extends StatelessWidget {
           icon: const Icon(Icons.trending_up_rounded, size: 20),
           label: Text(
             context.l10n.raiseOfferEntry,
-            style: GoogleFonts.poppins(
-              fontWeight: FontWeight.w600,
-              fontSize: 14.5,
-            ),
+            style: moveraFont(fontWeight: FontWeight.w600, fontSize: 14.5),
           ),
           style: OutlinedButton.styleFrom(
             foregroundColor: MoveraTokens.ink,

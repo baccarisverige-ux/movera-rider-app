@@ -26,7 +26,7 @@ extension _SelectRideSheetControl on _SelectRideState {
     double? height,
     double? letterSpacing,
   }) {
-    return GoogleFonts.poppins(
+    return moveraFont(
       fontSize: size,
       fontWeight: weight,
       color: color,

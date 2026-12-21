@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 
@@ -15,7 +15,7 @@ Future<bool> confirmMoveraAction(
   String? cancelLabel,
 }) async {
   TextStyle style(double size, FontWeight weight, Color color) =>
-      GoogleFonts.poppins(fontSize: size, fontWeight: weight, color: color);
+      moveraFont(fontSize: size, fontWeight: weight, color: color);
   const ink = Color(0xFF11181D);
   const muted = Color(0xFF5C656C);
   final confirmed = await MoveraSheet.show<bool>(

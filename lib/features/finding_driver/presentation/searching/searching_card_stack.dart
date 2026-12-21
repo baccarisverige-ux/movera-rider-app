@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/config/searching_sheet_settings.dart';
 import 'package:movera_rider/shared/design_system/motion/movera_motion.dart';
 
@@ -460,7 +460,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
                   card.titleIn(widget.lang),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
+                  style: moveraFont(
                     fontSize: 21,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.3,
@@ -472,7 +472,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
                   card.textIn(widget.lang),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
+                  style: moveraFont(
                     fontSize: 14,
                     height: 1.4,
                     color: Colors.white.withValues(alpha: 0.88),
@@ -504,7 +504,7 @@ class SearchingCardStackState extends State<SearchingCardStack>
                           ),
                           child: Text(
                             card.buttonIn(widget.lang),
-                            style: GoogleFonts.poppins(
+                            style: moveraFont(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: band,

@@ -1,9 +1,9 @@
 import 'dart:async';
 
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
@@ -295,7 +295,7 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
     Color color = _ink,
     double? height,
   }) {
-    return GoogleFonts.poppins(
+    return moveraFont(
       fontSize: size,
       fontWeight: weight,
       color: color,

@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
@@ -34,11 +34,11 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
       builder: (dialogContext) => AlertDialog(
         title: Text(
           context.l10n.deleteAccountQ,
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
+          style: moveraFont(fontWeight: FontWeight.w700),
         ),
         content: Text(
           context.l10n.deleteAccountQBody,
-          style: GoogleFonts.poppins(fontSize: 13.5),
+          style: moveraFont(fontSize: 13.5),
         ),
         actions: [
           TextButton(

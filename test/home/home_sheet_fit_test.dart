@@ -22,6 +22,7 @@ import 'package:movera_rider/shared/widgets/responsive_size.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_recent_places.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_journey_section.dart';
+import '../ride_selection/real_fonts.dart';
 
 /// Home sheet v3e, step 4 (owner "ALL must be on the screen"): at full the
 /// page fits between the capsule and the tab bar with no scrolling at
@@ -795,4 +796,6 @@ Future<void> _textFonts() async {
   ]) {
     await (FontLoader(family)..addFont(bytes(file))).load();
   }
+  // Owner 2026-12-21: the app text is Inter (pubspec.yaml fonts).
+  await loadAppInter();
 }

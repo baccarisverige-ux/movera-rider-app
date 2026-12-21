@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
@@ -128,7 +128,7 @@ class PromotionDetailsSheet extends StatelessWidget {
       formatMoney(Money.fromLegacyMajor(major, currency));
 
   TextStyle _t(double size, {FontWeight w = FontWeight.w500, Color c = _ink}) =>
-      GoogleFonts.poppins(fontSize: size, fontWeight: w, color: c);
+      moveraFont(fontSize: size, fontWeight: w, color: c);
 
   @override
   Widget build(BuildContext context) {

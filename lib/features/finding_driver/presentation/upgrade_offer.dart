@@ -1,8 +1,8 @@
 import 'dart:async';
 
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_card_stack.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_look.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -177,7 +177,7 @@ class UpgradeSearchCard extends StatelessWidget {
               children: [
                 Text(
                   l10n.scUpgradeCardTitle,
-                  style: GoogleFonts.poppins(
+                  style: moveraFont(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w600,
                     color: CancelLook.ink,
@@ -185,10 +185,7 @@ class UpgradeSearchCard extends StatelessWidget {
                 ),
                 Text(
                   line,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12.5,
-                    color: CancelLook.grey,
-                  ),
+                  style: moveraFont(fontSize: 12.5, color: CancelLook.grey),
                 ),
               ],
             ),
@@ -289,7 +286,7 @@ class _UpgradeCountdownCardState extends State<UpgradeCountdownCard> {
                         widget.categoryName,
                         _plus(q.difference!),
                       ),
-                      style: GoogleFonts.poppins(
+                      style: moveraFont(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
                         height: 1.35,
@@ -301,10 +298,7 @@ class _UpgradeCountdownCardState extends State<UpgradeCountdownCard> {
                       q.etaMinutes == null
                           ? l10n.scTakingLongNewPriceNoEta(price)
                           : l10n.scTakingLongNewPrice(price, '${q.etaMinutes}'),
-                      style: GoogleFonts.poppins(
-                        fontSize: 12.5,
-                        color: CancelLook.grey,
-                      ),
+                      style: moveraFont(fontSize: 12.5, color: CancelLook.grey),
                     ),
                   ],
                 ),
@@ -336,7 +330,7 @@ class _UpgradeCountdownCardState extends State<UpgradeCountdownCard> {
                       Text(
                         l10n.scOfferValid(_clock(left)),
                         key: const ValueKey('upgrade-countdown'),
-                        style: GoogleFonts.poppins(
+                        style: moveraFont(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: CancelLook.ink,
@@ -405,7 +399,7 @@ class _UpgradeCountdownCardState extends State<UpgradeCountdownCard> {
                     widget.categoryName,
                     _plus(q.difference!),
                   ),
-                  style: GoogleFonts.poppins(
+                  style: moveraFont(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     height: 1.3,
@@ -417,10 +411,7 @@ class _UpgradeCountdownCardState extends State<UpgradeCountdownCard> {
                   q.etaMinutes == null
                       ? l10n.scTakingLongNewPriceNoEta(price)
                       : l10n.scTakingLongNewPrice(price, '${q.etaMinutes}'),
-                  style: GoogleFonts.poppins(
-                    fontSize: 12.5,
-                    color: CancelLook.grey,
-                  ),
+                  style: moveraFont(fontSize: 12.5, color: CancelLook.grey),
                 ),
               ],
             ),
@@ -527,7 +518,7 @@ class _SwitchPill extends StatelessWidget {
         ),
         child: Text(
           context.l10n.scUpgradeSwitch,
-          style: GoogleFonts.poppins(
+          style: moveraFont(
             fontSize: 14,
             fontWeight: FontWeight.w600,
             color: Colors.white,
@@ -596,7 +587,7 @@ class UpgradeConfirmSheet extends StatelessWidget {
           Expanded(
             child: Text(
               a,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: strong ? 15 : 14,
                 fontWeight: strong ? FontWeight.w600 : FontWeight.w400,
                 color: strong ? CancelLook.ink : CancelLook.grey,
@@ -605,7 +596,7 @@ class UpgradeConfirmSheet extends StatelessWidget {
           ),
           Text(
             b,
-            style: GoogleFonts.poppins(
+            style: moveraFont(
               fontSize: strong ? 15 : 14,
               fontWeight: strong || last ? FontWeight.w600 : FontWeight.w400,
               color: strike ? const Color(0xFF9AA0A5) : CancelLook.ink,
@@ -654,7 +645,7 @@ class UpgradeConfirmSheet extends StatelessWidget {
                   quote.etaMinutes == null
                       ? l10n.scUpgradePickupLineNoEta
                       : l10n.scUpgradePickupLine('${quote.etaMinutes}'),
-                  style: GoogleFonts.poppins(
+                  style: moveraFont(
                     fontSize: 13,
                     color: const Color(0xFF3C4146),
                   ),
@@ -838,7 +829,7 @@ class _UpgradePopupCardState extends State<UpgradePopupCard> {
                                 widget.categoryName,
                                 _plus(q.difference!),
                               ),
-                              style: GoogleFonts.poppins(
+                              style: moveraFont(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
                                 height: 1.35,
@@ -853,7 +844,7 @@ class _UpgradePopupCardState extends State<UpgradePopupCard> {
                                       price,
                                       '${q.etaMinutes}',
                                     ),
-                              style: GoogleFonts.poppins(
+                              style: moveraFont(
                                 fontSize: 12.5,
                                 color: const Color(0xFF444444),
                               ),
@@ -911,7 +902,7 @@ class _UpgradePopupCardState extends State<UpgradePopupCard> {
                           Text(
                             l10n.scOfferValid(_clock(left)),
                             key: const ValueKey('upgrade-popup-countdown'),
-                            style: GoogleFonts.poppins(
+                            style: moveraFont(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: const Color(0xFF111111),
@@ -935,7 +926,7 @@ class _UpgradePopupCardState extends State<UpgradePopupCard> {
                         ),
                         child: Text(
                           l10n.scUpgradeSwitch,
-                          style: GoogleFonts.poppins(
+                          style: moveraFont(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,

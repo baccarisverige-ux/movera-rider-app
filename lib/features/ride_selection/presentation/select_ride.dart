@@ -1,3 +1,4 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/features/payments/application/profile_default_payment_store.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/payments/presentation/card_brand_label.dart';
@@ -26,7 +27,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/features/airport/application/airport_repository.dart';
 import 'package:movera_rider/features/airport/domain/airport.dart';

@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/wallet/domain/wallet_history.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -100,7 +100,7 @@ class _WalletHistorySectionState extends State<WalletHistorySection> {
     double size, {
     FontWeight weight = FontWeight.w500,
     Color color = _ink,
-  }) => GoogleFonts.poppins(fontSize: size, fontWeight: weight, color: color);
+  }) => moveraFont(fontSize: size, fontWeight: weight, color: color);
 
   /// The server's amount as sent: "+125,50 kr" in, "-12.345 DT" out.
   static String _amount(Money amount) {

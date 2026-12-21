@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// c4 Ride details (approved mock-up 2026-12-18, c4-ridedetails-en/sv.png):
 /// the colours, sizes and text styles of the sheet in one place.
@@ -19,29 +19,14 @@ abstract final class RideDetailsStyle {
   /// The hairline between two route points (c3 + 14 px).
   static const double routeLine = 30;
 
-  static TextStyle title() => GoogleFonts.poppins(
-    fontSize: 17,
-    fontWeight: FontWeight.w600,
-    color: ink,
-  );
-  static TextStyle value() => GoogleFonts.poppins(
-    fontSize: 15,
-    fontWeight: FontWeight.w500,
-    color: ink,
-  );
-  static TextStyle labelText() => GoogleFonts.poppins(
-    fontSize: 13,
-    fontWeight: FontWeight.w400,
-    color: label,
-  );
-  static TextStyle link() => GoogleFonts.poppins(
-    fontSize: 13,
-    fontWeight: FontWeight.w500,
-    color: ink,
-  );
-  static TextStyle button(Color color) => GoogleFonts.poppins(
-    fontSize: 15,
-    fontWeight: FontWeight.w600,
-    color: color,
-  );
+  static TextStyle title() =>
+      moveraFont(fontSize: 17, fontWeight: FontWeight.w600, color: ink);
+  static TextStyle value() =>
+      moveraFont(fontSize: 15, fontWeight: FontWeight.w500, color: ink);
+  static TextStyle labelText() =>
+      moveraFont(fontSize: 13, fontWeight: FontWeight.w400, color: label);
+  static TextStyle link() =>
+      moveraFont(fontSize: 13, fontWeight: FontWeight.w500, color: ink);
+  static TextStyle button(Color color) =>
+      moveraFont(fontSize: 15, fontWeight: FontWeight.w600, color: color);
 }

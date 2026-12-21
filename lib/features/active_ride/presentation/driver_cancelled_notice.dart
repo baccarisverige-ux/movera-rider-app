@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// How long the notice stays up. Long enough to read two short lines.
@@ -58,7 +58,7 @@ class DriverCancelledNotice extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: GoogleFonts.poppins(
+                style: moveraFont(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                   color: Colors.white,
@@ -67,7 +67,7 @@ class DriverCancelledNotice extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 body,
-                style: GoogleFonts.poppins(
+                style: moveraFont(
                   fontSize: 13,
                   height: 1.35,
                   color: const Color(0xFFD5DADE),

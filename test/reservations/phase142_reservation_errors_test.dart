@@ -22,6 +22,7 @@ import 'package:movera_rider/features/scheduled_rides/application/stockholm_sche
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../airport/airport_step.dart';
+import '../ride_selection/real_fonts.dart';
 
 /// Storage that can be told to fail its next writes.
 class _FlakyStorage extends MemoryReservationStorage {
@@ -43,7 +44,10 @@ const _offline = ApiError(code: 'NETWORK', message: 'no route to host');
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  setUpAll(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    await loadAppInter();
+  });
 
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});

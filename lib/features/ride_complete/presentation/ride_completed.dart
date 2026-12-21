@@ -2,11 +2,11 @@ import 'package:movera_rider/features/favourites/favourite_drivers.dart';
 
 import 'dart:async';
 
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/app_update/ride_live_signal.dart';
 import 'package:movera_rider/features/ride_complete/domain/tip_refused.dart';
 import 'package:movera_rider/core/api/api_error.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/ride_navigator.dart';
 import 'package:movera_rider/core/api/mutation_attempt.dart';
@@ -266,11 +266,11 @@ class _RideCompletedState extends State<RideCompleted>
       builder: (dialogContext) => AlertDialog(
         title: Text(
           context.l10n.leaveWithoutSending,
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
+          style: moveraFont(fontWeight: FontWeight.w700),
         ),
         content: Text(
           context.l10n.leaveWithoutSendingBody,
-          style: GoogleFonts.poppins(fontSize: 13.5),
+          style: moveraFont(fontSize: 13.5),
         ),
         actions: [
           TextButton(
@@ -489,7 +489,7 @@ class _RideCompletedState extends State<RideCompleted>
                               ? context.l10n.tripSummary
                               : context.l10n.rideSummary,
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.poppins(
+                          style: moveraFont(
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
                             color: MoveraTokens.ink,
@@ -567,7 +567,7 @@ class _RideCompletedState extends State<RideCompleted>
                                 : context.l10n.ratingAfterPayment,
                             key: const ValueKey('completion-feedback-status'),
                             textAlign: TextAlign.center,
-                            style: GoogleFonts.poppins(
+                            style: moveraFont(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w500,
                               color: MoveraTokens.muted,
@@ -624,7 +624,7 @@ class _RideCompletedState extends State<RideCompleted>
                       ),
                       child: Text(
                         context.l10n.done,
-                        style: GoogleFonts.poppins(
+                        style: moveraFont(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                         ),
@@ -698,7 +698,7 @@ class _CompletionHero extends StatelessWidget {
           Text(
             spec.title,
             textAlign: TextAlign.center,
-            style: GoogleFonts.poppins(
+            style: moveraFont(
               fontSize: 23,
               fontWeight: FontWeight.w700,
               color: MoveraTokens.ink,
@@ -710,7 +710,7 @@ class _CompletionHero extends StatelessWidget {
               amount.value,
               key: const ValueKey('completion-hero-amount'),
               textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
                 color: MoveraTokens.ink,
@@ -720,7 +720,7 @@ class _CompletionHero extends StatelessWidget {
               amount.label,
               key: const ValueKey('completion-hero-amount-label'),
               textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
                 color: MoveraTokens.muted,
@@ -733,7 +733,7 @@ class _CompletionHero extends StatelessWidget {
               line,
               key: const ValueKey('completion-pay-in-car'),
               textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
                 color: MoveraTokens.ink,
@@ -747,7 +747,7 @@ class _CompletionHero extends StatelessWidget {
               child: Text(
                 spec.message,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.poppins(
+                style: moveraFont(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                   color: MoveraTokens.muted,
@@ -771,7 +771,7 @@ class _CompletionHero extends StatelessWidget {
                 Expanded(
                   child: Text(
                     spec.statusLabel,
-                    style: GoogleFonts.poppins(
+                    style: moveraFont(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: MoveraTokens.ink,
@@ -804,7 +804,7 @@ class _BelongingsReminder extends StatelessWidget {
           Expanded(
             child: Text(
               context.l10n.checkBelongings,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: MoveraTokens.ink,

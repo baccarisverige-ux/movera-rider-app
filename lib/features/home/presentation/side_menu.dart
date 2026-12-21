@@ -3,9 +3,9 @@ import 'package:movera_rider/app/config/demo_features.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
@@ -146,7 +146,7 @@ class RiderMenuPage extends StatelessWidget {
     double? height,
     double? letterSpacing,
   }) {
-    return GoogleFonts.poppins(
+    return moveraFont(
       fontSize: size,
       fontWeight: weight,
       color: color,

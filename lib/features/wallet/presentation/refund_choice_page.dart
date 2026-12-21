@@ -1,6 +1,6 @@
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/wallet/application/rider_refunds_repository.dart';
@@ -21,7 +21,7 @@ TextStyle _style(
   FontWeight weight = FontWeight.w500,
   Color color = _ink,
   double? height,
-}) => GoogleFonts.poppins(
+}) => moveraFont(
   fontSize: size,
   fontWeight: weight,
   color: color,

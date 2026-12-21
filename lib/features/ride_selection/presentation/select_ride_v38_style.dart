@@ -148,7 +148,7 @@ TextStyle _v38RowText(
   Color color = _v38Price,
   double? height,
   double? letterSpacing,
-}) => GoogleFonts.inter(
+}) => moveraFont(
   fontSize: size,
   fontWeight: weight,
   color: color,
@@ -165,7 +165,7 @@ TextStyle _v38RideText(
   Color color = _v38Price,
   double? height,
   double? letterSpacing,
-}) => GoogleFonts.roboto(
+}) => moveraFont(
   fontSize: size,
   fontWeight: weight,
   color: color,

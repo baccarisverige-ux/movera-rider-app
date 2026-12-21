@@ -1,8 +1,8 @@
 import 'dart:async';
 
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/realtime/realtime_connection.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -125,7 +125,7 @@ class _RealtimeConnectionBannerState extends State<RealtimeConnectionBanner> {
                             children: [
                               Text(
                                 spec.title,
-                                style: GoogleFonts.poppins(
+                                style: moveraFont(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w700,
                                   color: Colors.white,
@@ -134,7 +134,7 @@ class _RealtimeConnectionBannerState extends State<RealtimeConnectionBanner> {
                               const SizedBox(height: 1),
                               Text(
                                 spec.subtitle,
-                                style: GoogleFonts.poppins(
+                                style: moveraFont(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w500,
                                   color: const Color(0xFFD9E0E4),

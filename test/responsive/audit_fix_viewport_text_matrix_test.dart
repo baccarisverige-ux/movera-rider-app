@@ -21,6 +21,7 @@ import 'package:movera_rider/shared/widgets/early_input_capture.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'responsive_harness.dart';
+import '../ride_selection/real_fonts.dart';
 
 /// UI-1, UI-2, UI-9, UI-10, UI-11: every main booking screen at small,
 /// reference, landscape and desktop viewports and at 100/130/200% text, with
@@ -28,7 +29,10 @@ import 'responsive_harness.dart';
 /// ErrorWidget fails the case.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  setUpAll(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    await loadAppInter();
+  });
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     FindingDriverController.active = null;

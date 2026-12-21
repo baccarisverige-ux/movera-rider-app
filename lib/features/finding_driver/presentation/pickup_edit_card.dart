@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/core/contracts/money.dart';
@@ -77,7 +77,7 @@ class PickupEditCard extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               l10n.liveAdjustPickupButton,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
                 color: MoveraTokens.ink,
@@ -85,10 +85,7 @@ class PickupEditCard extends StatelessWidget {
             ),
             Text(
               l10n.fdAdjustSubtitle,
-              style: GoogleFonts.poppins(
-                fontSize: 13,
-                color: MoveraTokens.muted,
-              ),
+              style: moveraFont(fontSize: 13, color: MoveraTokens.muted),
             ),
             const SizedBox(height: 10),
             const Divider(height: 1, color: MoveraTokens.line),
@@ -117,7 +114,7 @@ class PickupEditCard extends StatelessWidget {
                             key: const ValueKey('pickup-edit-address'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.poppins(
+                            style: moveraFont(
                               fontSize: 15,
                               color: MoveraTokens.ink,
                             ),
@@ -159,10 +156,7 @@ class PickupEditCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      style: GoogleFonts.poppins(
-                        fontSize: 14,
-                        color: MoveraTokens.ink,
-                      ),
+                      style: moveraFont(fontSize: 14, color: MoveraTokens.ink),
                     ),
                   ],
                   const SizedBox(height: 10),
@@ -170,7 +164,7 @@ class PickupEditCard extends StatelessWidget {
                     CardHoldNotice(
                       hold: hold,
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.poppins(
+                      style: moveraFont(
                         fontSize: 12.5,
                         color: MoveraTokens.muted,
                       ),
@@ -184,7 +178,7 @@ class PickupEditCard extends StatelessWidget {
                         backgroundColor: SearchingMarkColors.pill,
                         foregroundColor: Colors.white,
                         shape: const StadiumBorder(),
-                        textStyle: GoogleFonts.poppins(
+                        textStyle: moveraFont(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),
@@ -281,7 +275,7 @@ class PickupEditPin extends StatelessWidget {
                   key: const ValueKey('pickup-edit-bubble'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
+                  style: moveraFont(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: MoveraTokens.ink,
@@ -305,7 +299,7 @@ class PickupEditPin extends StatelessWidget {
                   ),
                   child: Text(
                     extra!,
-                    style: GoogleFonts.poppins(
+                    style: moveraFont(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,

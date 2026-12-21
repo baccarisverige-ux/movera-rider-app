@@ -1,8 +1,8 @@
 import 'dart:async';
 
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/auth/application/auth_error_message.dart';
 import 'package:movera_rider/features/business_receipts/application/business_receipt_email_controller.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -47,7 +47,7 @@ class _ReceiptsSectionState extends State<ReceiptsSection> {
     bool strong = false,
     FontWeight? weight,
     Color color = _ink,
-  }) => GoogleFonts.roboto(
+  }) => moveraFont(
     fontSize: size,
     fontWeight: weight ?? (strong ? FontWeight.w600 : FontWeight.w400),
     color: color,

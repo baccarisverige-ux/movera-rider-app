@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/finding_driver/domain/cancellation_reason.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_look.dart';
 import 'package:movera_rider/features/ride_booking/application/sheet_coordinator.dart';
@@ -268,7 +268,7 @@ class CancelInsteadOffer extends StatelessWidget {
           Expanded(
             child: Text(
               question,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: const Color(0xFF1D252C),
@@ -288,7 +288,7 @@ class CancelInsteadOffer extends StatelessWidget {
             ),
             child: Text(
               action,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: Colors.white,

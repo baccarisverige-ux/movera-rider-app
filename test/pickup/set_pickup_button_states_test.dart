@@ -20,6 +20,7 @@ import 'package:movera_rider/features/pickup/presentation/set_pickup_page.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/features/airport/application/airport_repository.dart';
+import '../ride_selection/real_fonts.dart';
 
 const _start = LatLng(59.3326, 18.0649);
 const _degPerMeter = 1 / 111195.08;
@@ -36,7 +37,10 @@ final _noAirports = AirportRepository(get: (_) async => {'items': []});
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  setUpAll(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    await loadAppInter();
+  });
   setUp(() {
     L10n.use('en');
     SetPickupPage.optionA = true;

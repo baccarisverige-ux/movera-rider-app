@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class MoveraEmptyState extends StatelessWidget {
   const MoveraEmptyState({
@@ -69,7 +69,7 @@ class MoveraEmptyState extends StatelessWidget {
                 child: Text(
                   title,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(
+                  style: moveraFont(
                     fontSize: dense ? 14 : (compact ? 15 : 19),
                     fontWeight: FontWeight.w700,
                     color: _ink,
@@ -81,7 +81,7 @@ class MoveraEmptyState extends StatelessWidget {
                 child: Text(
                   message,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(
+                  style: moveraFont(
                     fontSize: compact ? 12 : 13.5,
                     fontWeight: FontWeight.w500,
                     color: _muted,
@@ -106,7 +106,7 @@ class MoveraEmptyState extends StatelessWidget {
                   ),
                   child: Text(
                     actionLabel!,
-                    style: GoogleFonts.poppins(
+                    style: moveraFont(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
                     ),

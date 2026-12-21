@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// G6 (contract v0.18.8 `arrivedWaiting.pin`): the trip PIN the rider
@@ -37,7 +37,7 @@ class TripPinCard extends StatelessWidget {
             Expanded(
               child: Text(
                 context.l10n.tripPinTellDriver,
-                style: GoogleFonts.poppins(
+                style: moveraFont(
                   fontSize: compact ? 12.5 : 13.5,
                   fontWeight: FontWeight.w500,
                   color: const Color(0xFF3F4850),
@@ -78,7 +78,7 @@ class PinBadge extends StatelessWidget {
       children: [
         Text(
           'PIN',
-          style: GoogleFonts.poppins(
+          style: moveraFont(
             fontSize: size * 0.5,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.6,
@@ -88,7 +88,7 @@ class PinBadge extends StatelessWidget {
         const SizedBox(width: 6),
         Text(
           pin.split('').join(' '),
-          style: GoogleFonts.poppins(
+          style: moveraFont(
             fontSize: size,
             fontWeight: FontWeight.w700,
             letterSpacing: 1.5,

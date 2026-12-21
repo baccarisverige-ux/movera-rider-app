@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:movera_rider/shared/widgets/country_flag.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/auth/domain/phone_country.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_style.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
@@ -212,7 +212,7 @@ class _CountryRow extends StatelessWidget {
                   name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.urbanist(
+                  style: moveraFont(
                     fontSize: 15,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     color: AuthColors.ink,
@@ -222,7 +222,7 @@ class _CountryRow extends StatelessWidget {
               const SizedBox(width: 12),
               Text(
                 country.dialLabel,
-                style: GoogleFonts.urbanist(
+                style: moveraFont(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                   color: AuthColors.muted,

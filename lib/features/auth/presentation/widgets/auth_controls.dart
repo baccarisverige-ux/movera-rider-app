@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:movera_rider/shared/widgets/country_flag.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/auth/domain/phone_country.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/phone_country_picker.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_style.dart';
@@ -88,7 +88,7 @@ class AuthPrimaryButton extends StatelessWidget {
                         children: [
                           Text(
                             label,
-                            style: GoogleFonts.urbanist(
+                            style: moveraFont(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                               color: active
@@ -173,7 +173,7 @@ class AuthProviderButton extends StatelessWidget {
                               label,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.urbanist(
+                              style: moveraFont(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
                                 color: AuthColors.ink,
@@ -602,7 +602,7 @@ class AuthNote extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: GoogleFonts.urbanist(
+              style: moveraFont(
                 fontSize: 12.5,
                 height: 1.4,
                 color: AuthColors.noteText,
@@ -642,7 +642,7 @@ class AuthErrorText extends StatelessWidget {
             Expanded(
               child: Text(
                 message,
-                style: GoogleFonts.urbanist(
+                style: moveraFont(
                   fontSize: 12.5,
                   height: 1.4,
                   color: AuthColors.error,

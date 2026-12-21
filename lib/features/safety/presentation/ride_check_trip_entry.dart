@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/safety/application/ride_check_controller.dart';
 import 'package:movera_rider/features/safety/application/ride_check_service.dart';
@@ -123,7 +123,7 @@ class _RecordTile extends StatelessWidget {
       double size, {
       FontWeight weight = FontWeight.w400,
       Color color = _ink,
-    }) => GoogleFonts.poppins(
+    }) => moveraFont(
       fontSize: size,
       fontWeight: weight,
       color: color,

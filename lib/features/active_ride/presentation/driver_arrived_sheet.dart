@@ -1,9 +1,9 @@
 import 'package:movera_rider/features/active_ride/presentation/trip_pin_card.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/driver_profile/presentation/driver_on_way_card.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
@@ -112,7 +112,7 @@ class DriverArrivedSheet extends StatelessWidget {
                   ? context.l10n.driverIsHere
                   : context.l10n.nameIsHere(name),
               textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: 19,
                 fontWeight: FontWeight.w700,
                 color: _ink,
@@ -122,7 +122,7 @@ class DriverArrivedSheet extends StatelessWidget {
             Text(
               context.l10n.driverWaitingAtPickup,
               textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(fontSize: 13, color: _muted),
+              style: moveraFont(fontSize: 13, color: _muted),
             ),
             if (d != null &&
                 ((plate != null && plate.isNotEmpty) || car.isNotEmpty)) ...[
@@ -139,7 +139,7 @@ class DriverArrivedSheet extends StatelessWidget {
                       child: Text(
                         car,
                         maxLines: 2,
-                        style: GoogleFonts.poppins(
+                        style: moveraFont(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
                           color: _ink,
@@ -167,7 +167,7 @@ class DriverArrivedSheet extends StatelessWidget {
                 ),
                 child: Text(
                   context.l10n.imOnTheWay,
-                  style: GoogleFonts.poppins(
+                  style: moveraFont(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                     color: Colors.white,

@@ -1,8 +1,8 @@
 import 'package:movera_rider/core/app_update/min_app_version.dart';
 import 'package:movera_rider/core/config/emergency_numbers.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/content/rider_content.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/content/rider_content_controller.dart';
@@ -18,7 +18,7 @@ const _soft = Color(0xFFF4F6F8);
 const _sos = Color(0xFFC62828);
 
 TextStyle _text(double size, {FontWeight weight = FontWeight.w400, Color? c}) =>
-    GoogleFonts.poppins(
+    moveraFont(
       fontSize: size,
       fontWeight: weight,
       color: c ?? _ink,

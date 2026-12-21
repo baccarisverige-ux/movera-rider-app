@@ -2,11 +2,11 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/promotions/domain/rider_promotion.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
@@ -463,7 +463,7 @@ class PromoTabState extends State<PromoTab> with TickerProviderStateMixin {
     Color color, {
     double? letterSpacing,
     double height = 1.1,
-  }) => GoogleFonts.poppins(
+  }) => moveraFont(
     fontSize: size,
     fontWeight: weight,
     color: color,

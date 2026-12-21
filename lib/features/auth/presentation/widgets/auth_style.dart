@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Colours and type for the sign-in flow ("Moving to a new era").
 ///
@@ -36,7 +36,7 @@ abstract final class AuthColors {
 }
 
 abstract final class AuthText {
-  static TextStyle headline(double size) => GoogleFonts.urbanist(
+  static TextStyle headline(double size) => moveraFont(
     fontSize: size,
     height: 1.1,
     fontWeight: FontWeight.w700,
@@ -45,35 +45,32 @@ abstract final class AuthText {
   );
 
   static TextStyle lede() =>
-      GoogleFonts.urbanist(fontSize: 15, height: 1.45, color: AuthColors.muted);
+      moveraFont(fontSize: 15, height: 1.45, color: AuthColors.muted);
 
-  static TextStyle cardTitle() => GoogleFonts.urbanist(
+  static TextStyle cardTitle() => moveraFont(
     fontSize: 17,
     height: 1.3,
     fontWeight: FontWeight.w600,
     color: AuthColors.ink,
   );
 
-  static TextStyle cardSub() => GoogleFonts.urbanist(
-    fontSize: 13.5,
-    height: 1.4,
-    color: AuthColors.muted,
-  );
+  static TextStyle cardSub() =>
+      moveraFont(fontSize: 13.5, height: 1.4, color: AuthColors.muted);
 
-  static TextStyle label() => GoogleFonts.urbanist(
+  static TextStyle label() => moveraFont(
     fontSize: 12.5,
     fontWeight: FontWeight.w600,
     color: AuthColors.ink,
   );
 
-  static TextStyle input() => GoogleFonts.urbanist(
+  static TextStyle input() => moveraFont(
     fontSize: 16,
     fontWeight: FontWeight.w500,
     color: AuthColors.ink,
   );
 
   static TextStyle small() =>
-      GoogleFonts.urbanist(fontSize: 12, height: 1.45, color: AuthColors.faint);
+      moveraFont(fontSize: 12, height: 1.45, color: AuthColors.faint);
 
   /// Body text in the sign-in font, for the few places that style inline.
   static TextStyle body({
@@ -81,7 +78,7 @@ abstract final class AuthText {
     FontWeight weight = FontWeight.w500,
     Color color = AuthColors.ink,
     double? height,
-  }) => GoogleFonts.urbanist(
+  }) => moveraFont(
     fontSize: size,
     fontWeight: weight,
     color: color,

@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/shared/design_system/movera_hit_area.dart';
 
 /// Saved places redesign v4 (owner 2026-11-27,
@@ -18,7 +18,7 @@ abstract final class SpStyle {
     FontWeight weight = FontWeight.w400,
     Color color = ink,
     double? spacing,
-  }) => GoogleFonts.poppins(
+  }) => moveraFont(
     fontSize: size,
     fontWeight: weight,
     color: color,

@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -106,13 +106,12 @@ class PriceUpdatedDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    TextStyle text(double size, FontWeight weight, Color color) =>
-        GoogleFonts.poppins(
-          fontSize: size,
-          fontWeight: weight,
-          color: color,
-          height: 1.35,
-        );
+    TextStyle text(double size, FontWeight weight, Color color) => moveraFont(
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+      height: 1.35,
+    );
     return Dialog(
       key: ValueKey('$keyPrefix-price-updated'),
       backgroundColor: card,

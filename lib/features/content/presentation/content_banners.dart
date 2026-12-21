@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/content/rider_content.dart';
 import 'package:movera_rider/core/content/rider_content_controller.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -72,7 +72,7 @@ class ContentBanner extends StatelessWidget {
                     item.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.poppins(
+                    style: moveraFont(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: const Color(0xFF1D252C),
@@ -83,7 +83,7 @@ class ContentBanner extends StatelessWidget {
                     item.textIn(L10n.code),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.poppins(
+                    style: moveraFont(
                       fontSize: 12,
                       height: 1.3,
                       color: const Color(0xFF2D5878),

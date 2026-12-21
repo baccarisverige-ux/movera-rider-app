@@ -1,7 +1,7 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/features/auth/presentation/auth_navigation.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_language_button.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_scene.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_style.dart';
@@ -286,7 +286,7 @@ class _TopBar extends StatelessWidget {
             child: Text(
               '$step / $totalSteps',
               textAlign: TextAlign.right,
-              style: GoogleFonts.urbanist(
+              style: moveraFont(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
                 // UI-6: was 0xFF738078 (4.13:1 on white).

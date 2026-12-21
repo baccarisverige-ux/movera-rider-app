@@ -40,7 +40,7 @@ final Expando<ValueNotifier<int>> _aProfileReloads = Expando('profileReload');
 extension _SetPickupSheetA on _SetPickupPageState {
   /// Two weights only: regular and semibold.
   TextStyle _a(double size, {bool strong = false, Color color = _aInk}) =>
-      GoogleFonts.roboto(
+      moveraFont(
         fontSize: size,
         fontWeight: strong ? FontWeight.w600 : FontWeight.w400,
         color: color,

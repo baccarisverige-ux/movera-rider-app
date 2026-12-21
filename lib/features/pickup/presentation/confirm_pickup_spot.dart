@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/location/app_geocoding.dart';
 import 'package:movera_rider/core/location/location_access_notice.dart';
 import 'package:movera_rider/features/pickup/application/pickup_address.dart';
 import 'package:movera_rider/app/router/routes.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/maps/map_owners.dart';
@@ -461,7 +461,7 @@ class _ConfirmPickupSpotState extends State<ConfirmPickupSpot> {
               children: [
                 Text(
                   widget.title ?? context.l10n.confirmPickupSpot,
-                  style: GoogleFonts.poppins(
+                  style: moveraFont(
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                     color: const Color(0xFF1D252C),
@@ -470,7 +470,7 @@ class _ConfirmPickupSpotState extends State<ConfirmPickupSpot> {
                 const SizedBox(height: 4),
                 Text(
                   widget.hint ?? context.l10n.dragMapToMovePin,
-                  style: GoogleFonts.poppins(
+                  style: moveraFont(
                     fontSize: 14,
                     color: const Color(0xFF5C656C),
                   ),
@@ -485,7 +485,7 @@ class _ConfirmPickupSpotState extends State<ConfirmPickupSpot> {
                       if (widget.categoryName != null)
                         rideNameFor(widget.categoryName!),
                     ].join('  ·  '),
-                    style: GoogleFonts.poppins(
+                    style: moveraFont(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
                       color: const Color(0xFF1D252C),
@@ -527,7 +527,7 @@ class _ConfirmPickupSpotState extends State<ConfirmPickupSpot> {
                     liveRegion: true,
                     child: Text(
                       _pickupError!,
-                      style: GoogleFonts.poppins(
+                      style: moveraFont(
                         fontSize: 12.5,
                         color: const Color(0xFF9A3412),
                       ),
@@ -546,7 +546,7 @@ class _ConfirmPickupSpotState extends State<ConfirmPickupSpot> {
                   Text(
                     context.l10n.locOffBody,
                     key: const ValueKey('pickup-fallback-hint'),
-                    style: GoogleFonts.poppins(
+                    style: moveraFont(
                       fontSize: 12.5,
                       color: const Color(0xFF9A3412),
                     ),
@@ -555,7 +555,7 @@ class _ConfirmPickupSpotState extends State<ConfirmPickupSpot> {
                 const SizedBox(height: 4),
                 Text(
                   L10n.place(_address),
-                  style: GoogleFonts.poppins(
+                  style: moveraFont(
                     fontSize: 13,
                     color: const Color(0xFF5C656C),
                   ),
@@ -577,7 +577,7 @@ class _ConfirmPickupSpotState extends State<ConfirmPickupSpot> {
                       ),
                       child: Text(
                         widget.confirmLabel ?? context.l10n.confirmPickup,
-                        style: GoogleFonts.poppins(
+                        style: moveraFont(
                           fontWeight: FontWeight.w600,
                           fontSize: 16,
                           color: Colors.white,

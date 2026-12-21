@@ -1,7 +1,7 @@
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/core/constants/appfontweight.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
@@ -58,7 +58,7 @@ Widget customTextfield({
       }
     },
 
-    style: GoogleFonts.poppins(
+    style: moveraFont(
       color: textColor,
       fontSize: ResSize.setSp(fontSize),
       fontWeight: fwMedium,
@@ -71,7 +71,7 @@ Widget customTextfield({
         horizontal: ResSize.w * contentHorizPadding,
         vertical: ResSize.h * contentVertPadding,
       ),
-      hintStyle: GoogleFonts.poppins(
+      hintStyle: moveraFont(
         color: hintTextColor,
         fontSize: ResSize.setSp(fontSize),
         fontWeight: fwMedium,
@@ -101,7 +101,7 @@ Widget customTextfield({
         borderRadius: BorderRadius.circular(borderRadius),
         borderSide: const BorderSide(color: Colors.transparent, width: 0),
       ),
-      errorStyle: GoogleFonts.poppins(
+      errorStyle: moveraFont(
         color: Colors.red,
         fontSize: ResSize.setSp(fontSize),
         fontWeight: fwMedium,

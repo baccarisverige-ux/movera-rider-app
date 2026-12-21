@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/presentation/declined/declined_sheet.dart';
 import 'package:movera_rider/features/wallet/application/card_debt_method_choice.dart';
@@ -73,7 +73,7 @@ class _CardDebtBalanceRowState extends State<CardDebtBalanceRow> {
     double size, {
     Color color = const Color(0xFF111111),
     FontWeight weight = FontWeight.w400,
-  }) => GoogleFonts.poppins(fontSize: size, fontWeight: weight, color: color);
+  }) => moveraFont(fontSize: size, fontWeight: weight, color: color);
 
   CardDebtMethod get _method => cardDebtMethodChoice(
     walletMethod: widget.walletMethod,
@@ -268,7 +268,7 @@ class _PayNowPillState extends State<_PayNowPill> {
                     : ExcludeSemantics(
                         child: Text(
                           widget.label,
-                          style: GoogleFonts.poppins(
+                          style: moveraFont(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                             color: Colors.white,
