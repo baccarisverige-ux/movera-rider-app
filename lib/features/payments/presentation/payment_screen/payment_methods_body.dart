@@ -26,7 +26,7 @@ TextStyle paymentText(
 
 /// The section heading of the Payment screens ("Payment methods",
 /// "Receipts", Fable: the SAME style): ReceiptsSection's title style.
-TextStyle get paymentSectionHeading => paymentText(22, weight: FontWeight.w600);
+TextStyle get paymentSectionHeading => paymentText(20, weight: FontWeight.w700);
 
 /// Payment screens D-2 (owner pictures 1a/1b/1i/2i/1l/2l, 3a/3b/3c/4a/Ac/Ad,
 /// receipts 9a–9g): the ONE body of the "Payment" sheet (from the category
@@ -104,7 +104,7 @@ class PaymentMethodsBody extends StatelessWidget {
               ?top,
               if (c.businessAllowed) ...[
                 PayingAsCard(business: c.business, onSwitch: c.switchProfile),
-                const SizedBox(height: 22),
+                const SizedBox(height: 21),
               ],
               MoveraBalanceSection(
                 balance: c.balance,
@@ -114,7 +114,7 @@ class PaymentMethodsBody extends StatelessWidget {
                 // D-V: only where vouchers are on in this zone.
                 onAddVoucher: c.canAddVoucher ? onAddVoucher : null,
               ),
-              const SizedBox(height: 30),
+              const SizedBox(height: 27),
               Text(
                 l10n.paymentMethods,
                 key: const ValueKey('payment-methods-heading'),
@@ -128,10 +128,10 @@ class PaymentMethodsBody extends StatelessWidget {
                         ? l10n.savedDefaultBusiness
                         : l10n.savedDefaultPersonal,
                     key: const ValueKey('payment-saved-default'),
-                    style: paymentText(14, color: _grey),
+                    style: paymentText(12.5, color: _grey),
                   ),
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               for (final row in c.rows) _row(context, row),
               if (c.saveFailed)
                 Padding(
@@ -225,8 +225,9 @@ class PaymentMethodsBody extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 14),
+              ConstrainedBox(
+                // 64 pt rows with the line (pictures 1a / 3a).
+                constraints: const BoxConstraints(minHeight: 63),
                 child: Row(
                   children: [
                     Opacity(opacity: muted ? 0.45 : 1, child: leading),
@@ -239,10 +240,7 @@ class PaymentMethodsBody extends StatelessWidget {
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: paymentText(
-                              16.5,
-                              color: muted ? _grey : _ink,
-                            ),
+                            style: paymentText(15, color: muted ? _grey : _ink),
                           ),
                           if (locked && lockedReason != null)
                             Text(
@@ -251,12 +249,12 @@ class PaymentMethodsBody extends StatelessWidget {
                                 'payment-locked-${row.value.brand}',
                               ),
                               maxLines: 3,
-                              style: paymentText(14, color: _grey),
+                              style: paymentText(12, color: _grey),
                             )
                           else if (row.comingSoon)
                             Text(
                               l10n.paymentComingSoon,
-                              style: paymentText(14, color: _grey),
+                              style: paymentText(12, color: _grey),
                             )
                           else if (row.expired)
                             Text(
@@ -264,13 +262,13 @@ class PaymentMethodsBody extends StatelessWidget {
                               key: ValueKey(
                                 'payment-expired-${row.value.brand}',
                               ),
-                              style: paymentText(14, color: _red),
+                              style: paymentText(12, color: _red),
                             )
                           else if (subtitle != null)
                             Text(
                               subtitle,
                               maxLines: 2,
-                              style: paymentText(14, color: _grey),
+                              style: paymentText(12, color: _grey),
                             ),
                         ],
                       ),
@@ -279,7 +277,7 @@ class PaymentMethodsBody extends StatelessWidget {
                       const Icon(
                         Icons.check_circle_outline_rounded,
                         key: ValueKey('payment-row-selected'),
-                        size: 24,
+                        size: 22,
                         color: _ink,
                       ),
                   ],
@@ -306,7 +304,7 @@ class PaymentMethodsBody extends StatelessWidget {
       key: const ValueKey('payment-add-method'),
       onPressed: onAddPaymentMethod,
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size.fromHeight(50),
+        minimumSize: const Size.fromHeight(49),
         alignment: Alignment.centerLeft,
         padding: const EdgeInsets.symmetric(horizontal: 18),
         side: const BorderSide(color: _ink, width: 1.4),
@@ -315,13 +313,10 @@ class PaymentMethodsBody extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.add_rounded, size: 24, color: _ink),
+          const Icon(Icons.add_rounded, size: 22, color: _ink),
           const SizedBox(width: 14),
           Expanded(
-            child: Text(
-              context.l10n.addPaymentMethod,
-              style: paymentText(16.5),
-            ),
+            child: Text(context.l10n.addPaymentMethod, style: paymentText(15)),
           ),
         ],
       ),

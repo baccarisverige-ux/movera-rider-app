@@ -42,13 +42,17 @@ class _ReceiptsSectionState extends State<ReceiptsSection> {
 
   BusinessReceiptEmailController get _c => widget.controller;
 
-  TextStyle _t(double size, {bool strong = false, Color color = _ink}) =>
-      GoogleFonts.roboto(
-        fontSize: size,
-        fontWeight: strong ? FontWeight.w600 : FontWeight.w400,
-        color: color,
-        height: 1.25,
-      );
+  TextStyle _t(
+    double size, {
+    bool strong = false,
+    FontWeight? weight,
+    Color color = _ink,
+  }) => GoogleFonts.roboto(
+    fontSize: size,
+    fontWeight: weight ?? (strong ? FontWeight.w600 : FontWeight.w400),
+    color: color,
+    height: 1.25,
+  );
 
   @override
   void initState() {
@@ -138,7 +142,10 @@ class _ReceiptsSectionState extends State<ReceiptsSection> {
         children: [
           Semantics(
             header: true,
-            child: Text(l10n.receiptsTitle, style: _t(22, strong: true)),
+            child: Text(
+              l10n.receiptsTitle,
+              style: _t(20, weight: FontWeight.w700),
+            ),
           ),
           const SizedBox(height: 10),
           // Change keeps the verified address shown until the new one is.
@@ -203,10 +210,10 @@ class _ReceiptsSectionState extends State<ReceiptsSection> {
     key: const ValueKey('receipts-add'),
     onTap: _c.beginAdd,
     leading: const Icon(Icons.add_rounded, size: 26, color: _ink),
-    title: Text(l10n.workEmailTitle, style: _t(16.5)),
+    title: Text(l10n.workEmailTitle, style: _t(15)),
     subtitle: Text(
       l10n.workEmailAddHint,
-      style: _t(14, color: ReceiptsSection.hint),
+      style: _t(12, color: ReceiptsSection.hint),
     ),
     trailing: const Icon(Icons.chevron_right_rounded, size: 24, color: _ink),
   );
@@ -251,9 +258,9 @@ class _ReceiptsSectionState extends State<ReceiptsSection> {
       email,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: _t(16.5),
+      style: _t(15),
     ),
-    subtitle: Text(l10n.workEmailVerified, style: _t(14, color: _grey)),
+    subtitle: Text(l10n.workEmailVerified, style: _t(12, color: _grey)),
     trailing: const Icon(
       Icons.check_circle_outline_rounded,
       size: 24,

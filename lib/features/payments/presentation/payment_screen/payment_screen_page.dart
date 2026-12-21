@@ -227,7 +227,7 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
                 child: Text(
                   context.l10n.navPayment,
-                  style: paymentText(34, weight: FontWeight.w600),
+                  style: paymentText(30, weight: FontWeight.w700),
                 ),
               ),
               PaymentMethodsBody(

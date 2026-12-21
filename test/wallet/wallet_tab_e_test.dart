@@ -126,11 +126,17 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.text('Used first, the rest is paid with your payment method'),
+      find.text('Used first. The rest is paid with your payment method.'),
       findsOneWidget,
     );
     expect(find.text('Add voucher code'), findsOneWidget);
-    expect(find.text('Gift cards and refunds are added here'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'Gift cards and refunds are added here.',
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
     expect(
       find.text(
         'Your payment preferences are protected and can be changed anytime.',
@@ -219,16 +225,23 @@ void main() {
   testWidgets('vouchers off in the zone: no voucher row', (tester) async {
     await _pump(tester, _wallet(shown: 0), vouchers: false);
     expect(find.text('Add voucher code'), findsNothing);
-    expect(find.text('Gift cards and refunds are added here'), findsOneWidget);
-    // The hint is a separate line: 14 px under "Used first…".
+    expect(
+      find.textContaining(
+        'Gift cards and refunds are added here.',
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
+    // Approved wallet picture: the hint is under "Used first…", 4 pt below,
+    // aligned with it.
     final used = tester.getBottomLeft(
       find.byKey(const ValueKey('movera-used-first')),
     );
     final hint = tester.getTopLeft(
       find.byKey(const ValueKey('movera-gift-hint')),
     );
-    expect(hint.dy - used.dy, greaterThanOrEqualTo(14));
-    expect(find.byKey(const ValueKey('movera-gift-gap')), findsOneWidget);
+    expect(hint.dy - used.dy, moreOrLessEquals(4, epsilon: 0.5));
+    expect(hint.dx, used.dx);
   });
 
   testWidgets('Swedish texts', (tester) async {
@@ -236,7 +249,10 @@ void main() {
     await _pump(tester, _wallet(shown: 0));
     expect(find.text('Din plånbok'), findsOneWidget);
     expect(
-      find.text('Presentkort och återbetalningar läggs till här'),
+      find.textContaining(
+        'Presentkort och återbetalningar läggs till här.',
+        findRichText: true,
+      ),
       findsOneWidget,
     );
   });

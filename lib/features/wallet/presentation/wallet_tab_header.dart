@@ -23,14 +23,18 @@ class WalletTabHeader extends StatelessWidget {
         child: Text(
           title,
           key: const ValueKey('wallet-tab-title'),
-          style: paymentText(30, weight: FontWeight.w700),
+          style: paymentText(20, weight: FontWeight.w700),
         ),
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 4),
       Text(
         subtitle,
         key: const ValueKey('wallet-tab-subtitle'),
-        style: paymentText(15, color: const Color(0xFF6E6E73)),
+        style: paymentText(
+          12.5,
+          weight: FontWeight.w500,
+          color: const Color(0xFF6E6E73),
+        ),
       ),
     ],
   );
@@ -45,10 +49,10 @@ class WalletTabSectionLabel extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     text.toUpperCase(),
     style: paymentText(
-      13,
+      11.5,
       weight: FontWeight.w600,
       color: const Color(0xFF5C656C),
-    ).copyWith(letterSpacing: 2.4),
+    ).copyWith(letterSpacing: 1.6),
   );
 }
 
@@ -60,10 +64,10 @@ class WalletTabCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     key: const ValueKey('wallet-tab-card'),
-    padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+    padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(14),
       border: Border.all(color: const Color(0xFFE5E5EA)),
     ),
     child: child,
@@ -79,12 +83,16 @@ class WalletProtectedLine extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Icon(Icons.lock_rounded, size: 18, color: Color(0xFFE0A100)),
+      const Icon(Icons.lock_rounded, size: 15, color: Color(0xFFD32F2F)),
       const SizedBox(width: 12),
       Expanded(
         child: Text(
           text,
-          style: paymentText(14, color: const Color(0xFF6E6E73)),
+          style: paymentText(
+            12,
+            weight: FontWeight.w500,
+            color: const Color(0xFF6E6E73),
+          ),
         ),
       ),
     ],

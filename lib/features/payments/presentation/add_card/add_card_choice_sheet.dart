@@ -13,7 +13,9 @@ class AddCardChoiceSheet extends StatelessWidget {
   static Future<bool> show(BuildContext context) async {
     final picked = await MoveraSheet.show<bool>(
       context: context,
-      builder: (_) => const MoveraSheet(child: AddCardChoiceSheet()),
+      flat: true,
+      builder: (_) =>
+          const MoveraSheet(showHandle: false, child: AddCardChoiceSheet()),
     );
     return picked ?? false;
   }
@@ -21,22 +23,25 @@ class AddCardChoiceSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    // Hugs its content (owner screenshot): no top safe-area gap, no handle,
+    // 20 pt, the title row, the 56 pt row, bottom safe area only.
     return SafeArea(
       key: const ValueKey('add-card-choice-sheet'),
+      top: false,
       child: Padding(
-        padding: const EdgeInsets.only(top: 16, bottom: 24),
+        padding: const EdgeInsets.only(top: 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 8, 8),
+              padding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
                       l10n.addCard,
-                      style: paymentText(26, weight: FontWeight.w600),
+                      style: paymentText(20, weight: FontWeight.w700),
                     ),
                   ),
                   IconButton(
@@ -56,6 +61,7 @@ class AddCardChoiceSheet extends StatelessWidget {
               title: l10n.internationalCard,
               subtitle: l10n.internationalCardDetail,
               divider: false,
+              minHeight: 56,
               onTap: () => Navigator.of(context).pop(true),
             ),
           ],
