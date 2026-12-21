@@ -192,19 +192,19 @@ class _AddPaymentMethodPageState extends State<AddPaymentMethodPage> {
   }
 
   Widget _heading(String text) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-    child: Text(text, style: paymentText(26, weight: FontWeight.w600)),
+    padding: const EdgeInsets.fromLTRB(20, 19, 20, 4),
+    child: Text(text, style: paymentText(20, weight: FontWeight.w700)),
   );
 
   Widget _bottom(BuildContext context) {
     final l10n = context.l10n;
-    final grey = paymentText(14, color: addGrey);
+    final grey = paymentText(11.5, color: addGrey);
     final link = paymentText(
-      14,
+      11.5,
       color: addInk,
     ).copyWith(decoration: TextDecoration.underline);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+      padding: const EdgeInsets.fromLTRB(34, 8, 34, 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

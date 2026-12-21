@@ -1092,13 +1092,15 @@ class _SetPickupPageState extends State<SetPickupPage>
             right: 0,
             child: IgnorePointer(
               child: Center(
-                child: _PickupPin(
-                  key: const ValueKey('set-pickup-pin'),
-                  lift: _pinDrop,
-                  // Owner 2026-12-15: black on Set pickup at all times,
-                  // the same pin as the airport screen.
-                  color: Colors.black,
-                ),
+                child: _searchingStage
+                    ? const SizedBox.shrink()
+                    : _PickupPin(
+                        key: const ValueKey('set-pickup-pin'),
+                        lift: _pinDrop,
+                        // Owner 2026-12-15: black on Set pickup at all times,
+                        // the same pin as the airport screen.
+                        color: Colors.black,
+                      ),
               ),
             ),
           ),
@@ -1158,12 +1160,22 @@ class _SetPickupPageState extends State<SetPickupPage>
 
   void _bookingStageChanged() {
     final staged = widget.bookingStage?.value != null;
-    if (staged != _staged && mounted) setState(() => _staged = staged);
+    if (mounted && (staged != _staged || staged)) {
+      setState(() => _staged = staged);
+    }
   }
+
+  /// Owner 2026-12-20: the Searching look is full screen: no pin, no sheet.
+  bool get _searchingStage => switch (widget.bookingStage?.value) {
+    HeldSearching() => true,
+    HeldDeclined(:final overSearching) => overSearching,
+    _ => false,
+  };
 
   /// D-4a: Set pickup's own sheet slides away while a booking stage shows.
   Widget _bookingSheet(Widget sheet) {
     if (!_staged) return sheet;
+    if (_searchingStage) return const SizedBox.shrink();
     return TweenAnimationBuilder<Offset>(
       key: const ValueKey('set-pickup-sheet-slide'),
       tween: Tween(begin: Offset.zero, end: const Offset(0, 1.05)),

@@ -46,7 +46,7 @@ class AddPageHeader extends StatelessWidget {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: paymentText(19),
+              style: paymentText(16.5, weight: FontWeight.w500),
             ),
           ),
         ],
@@ -66,6 +66,7 @@ class AddMethodRow extends StatelessWidget {
     this.subtitle,
     this.subtitleColor = addGrey,
     this.divider = true,
+    this.minHeight = 63,
   });
 
   final Widget leading;
@@ -74,6 +75,9 @@ class AddMethodRow extends StatelessWidget {
   final Color subtitleColor;
   final VoidCallback onTap;
   final bool divider;
+
+  /// 63 pt + the line = the 64 pt rows; the Add card pop-up uses 56.
+  final double minHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -84,30 +88,33 @@ class AddMethodRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
-            child: Row(
-              children: [
-                leading,
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: paymentText(16.5)),
-                      if (line != null)
-                        Text(
-                          line,
-                          style: paymentText(14, color: subtitleColor),
-                        ),
-                    ],
+            padding: const EdgeInsets.fromLTRB(20, 0, 16, 0),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: minHeight),
+              child: Row(
+                children: [
+                  leading,
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: paymentText(15)),
+                        if (line != null)
+                          Text(
+                            line,
+                            style: paymentText(12, color: subtitleColor),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  size: 26,
-                  color: addInk,
-                ),
-              ],
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 22,
+                    color: addInk,
+                  ),
+                ],
+              ),
             ),
           ),
           if (divider)

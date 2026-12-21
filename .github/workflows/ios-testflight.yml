@@ -292,6 +292,8 @@ jobs:
           [ "$aps" = production ] || { echo "::error::The signed app has no aps-environment production (push would never reach this iPhone)."; exit 1; }
           codesign -d --entitlements - --xml "$RUNNER_TEMP/ipa/Payload/Runner.app" 2>/dev/null | grep -q 'com.apple.developer.applesignin' \
             || { echo "::error::The signed app has no Sign in with Apple entitlement."; exit 1; }
+          codesign -d --entitlements - --xml "$RUNNER_TEMP/ipa/Payload/Runner.app" 2>/dev/null | grep -q 'merchant.com.movera.rider' \
+            || { echo "::error::The signed app has no Apple Pay merchant merchant.com.movera.rider."; exit 1; }
           echo "IPA_PATH=$PWD/$ipa" >> "$GITHUB_ENV"
 
       - name: Keep the IPA (7 days)

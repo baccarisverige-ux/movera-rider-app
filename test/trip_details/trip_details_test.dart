@@ -16,6 +16,7 @@ import 'package:movera_rider/features/history/application/invoice_download.dart'
 import 'package:movera_rider/features/history/application/invoice_download_io.dart';
 import 'package:movera_rider/features/history/presentation/ride_history.dart';
 import 'package:movera_rider/features/history/presentation/trip_details_page.dart';
+import 'package:movera_rider/features/history/presentation/trip_details_parts.dart';
 import 'package:movera_rider/features/history/presentation/trip_receipt_screen.dart';
 import 'package:movera_rider/features/home/presentation/widgets/home_tab_page.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
@@ -806,5 +807,47 @@ void main() {
     final again = await writeInvoiceFile(temp, 'MOV1-000007.pdf', [4]);
     expect(again.readAsBytesSync(), [4]);
     expect(Directory('${temp.path}/invoices').listSync().length, 1);
+  });
+
+  group('W2: wallet receipt shows the card digits', () {
+    TripReceipt rec(String method, {bool card = true}) => TripReceipt.tryParse(
+      receiptJson('t1')
+        ..['paymentMethod'] = method
+        ..['payment'] = card ? {'brand': 'visa', 'last4': '4242'} : null,
+    )!;
+    final ride = testRide();
+
+    test('Apple Pay with last4', () {
+      expect(
+        TripText.payment(rec('apple_pay'), ride),
+        'Apple Pay · Visa •••• 4242',
+      );
+    });
+    test('Google Pay with last4', () {
+      expect(
+        TripText.payment(rec('google_pay'), ride),
+        'Google Pay · Visa •••• 4242',
+      );
+    });
+    test('wallet without last4: short form', () {
+      expect(
+        TripText.payment(rec('apple_pay', card: false), ride),
+        'Apple Pay',
+      );
+      expect(
+        TripText.payment(rec('google_pay', card: false), ride),
+        'Google Pay',
+      );
+    });
+    test('card unchanged', () {
+      expect(TripText.payment(rec('card'), ride), 'Visa •••• 4242');
+    });
+    test('cash unchanged', () {
+      expect(
+        TripText.payment(rec('cash', card: false), ride),
+        'Visa •••• 4242',
+      );
+      expect(TripText.payment(null, ride), 'Visa •••• 4242');
+    });
   });
 }

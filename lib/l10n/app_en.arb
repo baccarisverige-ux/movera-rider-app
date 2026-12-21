@@ -1067,6 +1067,23 @@
   "@cardDebtPayNowNoCard": {
     "description": "P3 (contract 0.18.228 contract.json#debtWallet.texts.payNowNoCard): the Wallet card debt row with no saved card (no Pay now button)"
   },
+  "cardDebtUnpaidAmount": "Unpaid: {amount}",
+  "@cardDebtUnpaidAmount": {
+    "description": "Wave 2 Pay now (picture d-1 (red amount line of a card debt row in the Movera balance card))",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDebtTryTomorrow": "A card payment failed. We'll try again tomorrow.",
+  "@cardDebtTryTomorrow": {
+    "description": "Wave 2 Pay now (picture d-1, owner Q3=A (not in contract): reason line of an open / next_payment card debt row)"
+  },
+  "cardDebtPaidShort": "Paid. Receipt sent.",
+  "@cardDebtPaidShort": {
+    "description": "Wave 2 Pay now (picture d-5, owner Q3=A (not in contract): green line after Pay now succeeded)"
+  },
   "driveGameFilbyteHint": "Swipe left/right · avoid cars · take coins",
   "@driveGameFilbyteHint": {
     "description": "Hint bar at the bottom of game 1."
@@ -3247,6 +3264,10 @@
   "@priceUpdatedClose": {"description": "v0.18.174 (owner v8): screen-reader label of the ✕ that closes the price popup (does what Not now did)."},
   "payInCarCashOrCard": "Cash or card to the driver",
   "@payInCarCashOrCard": {"description": "Payment screens D-6 / D-2 (owner pictures Bs, 1a, 3a, 2026-12-15): the line under \"Pay in car\" on the Set location pay row, the Payment sheet and the Payments tab."},
+  "walletSheetLabel": "Movera ride (estimate)",
+  "@walletSheetLabel": {
+    "description": "W2: the line label on the Apple Pay / Google Pay sheet (contract.json#walletSheet.label.en)."
+  },
   "ridePriceNowWas": "Now {price}, was {oldPrice}",
   "@ridePriceNowWas": {"description": "PROMOTIONS wire (contract 0.18.213 Quote.appliedDiscount): what a screen reader says for the price on a Choose your ride row with a promotion discount: the price the rider pays, then the crossed-out full price. Both come formatted with their currency.", "placeholders": {"price": {"type": "String"}, "oldPrice": {"type": "String"}}},
   "promotionOfferEnded": "This offer just ended. Here is the new price.",
@@ -4445,6 +4466,42 @@
   "rcRecordingUnsupported": "Recording isn't available on this device.",
   "rcAllowMicrophone": "Allow the microphone to record.",
   "rcRecordingStartFailed": "Couldn't start recording. Try again.",
+  "rideDetailsEdit": "Edit",
+  "@rideDetailsEdit": {
+    "description": "c4 Ride details (approved mock-up 2026-12-18): the Edit link right of an editable address"
+  },
+  "rideDetailsPrice": "Price",
+  "@rideDetailsPrice": {
+    "description": "c4 Ride details: label of the price row"
+  },
+  "rideDetailsFasterPickup": "Faster pickup",
+  "@rideDetailsFasterPickup": {
+    "description": "c4 Ride details: label of the row that opens add money for a faster pickup"
+  },
+  "rideDetailsAddMoney": "Add money",
+  "@rideDetailsAddMoney": {
+    "description": "c4 Ride details: value of the Faster pickup row"
+  },
+  "paymentMethodChanged": "Payment method changed",
+  "@paymentMethodChanged": {
+    "description": "Mock-up (a) v5: the green Confirm button after the ride's payment method was switched"
+  },
+  "paymentSwitchDeclined": "Your card was declined. Choose another card.",
+  "@paymentSwitchDeclined": {
+    "description": "Method switch refused, 402 payment_declined (contract errorTexts.payment_declined)"
+  },
+  "paymentSwitchLocked": "A ride paid by card, Apple Pay or Google Pay is always paid that way.",
+  "@paymentSwitchLocked": {
+    "description": "Method switch refused, 400 payment_method_locked (contract errorTexts.payment_method_locked)"
+  },
+  "paymentSwitchLimit": "The payment method of a ride can be changed at most 3 times.",
+  "@paymentSwitchLimit": {
+    "description": "Method switch refused, 409 payment_switch_limit (contract errorTexts.payment_switch_limit)"
+  },
+  "paymentSwitchBankCheck": "Your bank asks you to confirm this payment.",
+  "@paymentSwitchBankCheck": {
+    "description": "Method switch answered 402 payment_action_required (contract errorTexts.payment_action_required)"
+  },
   "shareTrip": "Share trip",
   "safetyKit": "Safety Kit",
   "safetyKitRecording": "Recording. It stops and is saved on this device when you tap Stop audio or close the Safety Kit.",
@@ -5655,5 +5712,29 @@
   "walletEntryOther": "Wallet change",
   "@walletEntryOther": {
     "description": "BQ-V41: a WalletEntry kind this app version does not know yet."
+  },
+  "walletTabTitle": "Your wallet",
+  "@walletTabTitle": {
+    "description": "Wave 2 (e) Wallet tab heading (picture e-wallet)"
+  },
+  "walletTabSubtitle": "Credit and vouchers for your Movera rides.",
+  "@walletTabSubtitle": {
+    "description": "Wave 2 (e) Wallet tab line under the heading"
+  },
+  "walletGiftHint": "Gift cards and refunds are added here.",
+  "@walletGiftHint": {
+    "description": "Wave 2 (e) grey line under Add voucher code in the Movera balance card"
+  },
+  "usedFirstYourMethod": "Used first. The rest is paid with your payment method.",
+  "@usedFirstYourMethod": {
+    "description": "Wave 2 (e) grey line under the Movera credit on the Wallet tab"
+  },
+  "paymentsTabTitle": "How would you like to pay?",
+  "@paymentsTabTitle": {
+    "description": "Wave 2 (e) Payments tab heading (picture e-payments-tab)"
+  },
+  "paymentsTabSubtitle": "Choose the default method for your Movera rides.",
+  "@paymentsTabSubtitle": {
+    "description": "Wave 2 (e) Payments tab line under the heading"
   }
 }

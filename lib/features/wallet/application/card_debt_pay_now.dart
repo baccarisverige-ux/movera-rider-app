@@ -1,7 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/features/payments/data/platform_pay_available.dart';
+import 'package:movera_rider/features/payments/data/wallet_agreement_repository.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/idempotency.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
+import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/features/wallet/application/card_debt_method_choice.dart';
 import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
@@ -28,6 +33,12 @@ enum CardDebtPayRefusal {
   tooManyTries,
   busy,
   unknown,
+}
+
+/// The rider closed the Apple Pay / Google Pay sheet (nothing was sent), or
+/// stopped the bank check (no second call, nothing charged).
+class CardDebtPayCancelled extends CardDebtPayOutcome {
+  const CardDebtPayCancelled();
 }
 
 class CardDebtPayRefused extends CardDebtPayOutcome {
@@ -77,9 +88,11 @@ class CardDebtPayer {
         return second is _NeedsBank
             ? const CardDebtPayRefused(CardDebtPayRefusal.declined)
             : second.outcome;
-      case CardActionFailed() ||
-          CardActionCancelledByRider() ||
-          CardActionCouldNotStart():
+      case CardActionCancelledByRider():
+        // Fable F2 fix 5: the rider stopped the bank check. Not a decline:
+        // no declined sheet, no second call (the server cleans up the pi_).
+        return const CardDebtPayCancelled();
+      case CardActionFailed() || CardActionCouldNotStart():
         // The server cleans up the unfinished intent.
         return const CardDebtPayRefused(CardDebtPayRefusal.declined);
     }
@@ -137,6 +150,73 @@ class CardDebtPayer {
   };
 }
 
+/// What the Apple Pay / Google Pay sheet gave Pay now (mapped from W1's
+/// PlatformPayResult in card_debt_wallet_pm.dart, which loads deferred).
+sealed class CardDebtWalletPm {
+  const CardDebtWalletPm();
+}
+
+class CardDebtWalletPmGot extends CardDebtWalletPm {
+  const CardDebtWalletPmGot(this.paymentMethodId);
+  final String paymentMethodId;
+}
+
+/// The rider closed the sheet.
+class CardDebtWalletPmClosed extends CardDebtWalletPm {
+  const CardDebtWalletPmClosed();
+}
+
+/// Not available here, or the sheet failed.
+class CardDebtWalletPmNone extends CardDebtWalletPm {
+  const CardDebtWalletPmNone();
+}
+
+typedef CardDebtWalletPmSource =
+    Future<CardDebtWalletPm> Function({
+      required Money amount,
+      required String label,
+    });
+
+/// One Pay now tap with [method] (wave 2): a saved card goes straight to
+/// [CardDebtPayer.pay]; Apple Pay / Google Pay first asks [walletPm] (W1's
+/// sheet) for a fresh pm (owner Q1=A: the sheet shows only "Pay Movera
+/// {amount}"), then the same POST. Closing the sheet sends nothing.
+Future<CardDebtPayOutcome> payCardDebtWith(
+  CardDebtPayer payer,
+  CardDebt debt,
+  CardDebtMethod method, {
+  CardDebtWalletPmSource? walletPm,
+}) async {
+  switch (method) {
+    case CardDebtSavedCard(:final paymentMethodId):
+      return payer.pay(debt, paymentMethodId: paymentMethodId);
+    case CardDebtNoMethod():
+      return const CardDebtPayCancelled();
+    case CardDebtWallet():
+      if (walletPm == null) {
+        return const CardDebtPayRefused(CardDebtPayRefusal.unknown);
+      }
+      final pm = await walletPm(
+        amount: debt.amount,
+        label: cardDebtWalletSheetLabel,
+      );
+      return switch (pm) {
+        CardDebtWalletPmGot(:final paymentMethodId) => payer.pay(
+          debt,
+          paymentMethodId: paymentMethodId,
+        ),
+        CardDebtWalletPmClosed() => const CardDebtPayCancelled(),
+        CardDebtWalletPmNone() => const CardDebtPayRefused(
+          CardDebtPayRefusal.unknown,
+        ),
+      };
+  }
+}
+
+/// Owner Q1=A (2026-12-19): the debt's Apple / Google sheet says only
+/// "Pay Movera {amount}" (the merchant name; no contract text).
+const String cardDebtWalletSheetLabel = 'Movera';
+
 class _Answer {
   const _Answer(this.outcome);
   final CardDebtPayOutcome outcome;
@@ -168,3 +248,28 @@ String cardDebtPaidText(CardDebt debt, AppLocalizations l10n) =>
 /// The ride's date in the app's language ("Ride on {date}").
 String cardDebtDate(CardDebt debt) =>
     L10n.formatDate(debt.createdAt.toLocal(), 'yMMMd');
+
+/// Wave 2 D-8 (E, Wallet tab): the phone wallet Pay now may use:
+/// `apple_pay` on iPhone / `google_pay` on Android, only when [zoneMethods]
+/// lists it, the zone's publishable key comes with GET
+/// /rider/wallet-agreement and the phone has it set up (W's
+/// [platformPayAvailableWithKey], used as is). Web or any miss: null.
+Future<String?> cardDebtWalletMethod({
+  required String zoneId,
+  required List<String> zoneMethods,
+  required ApiClient api,
+}) async {
+  if (kIsWeb) return null;
+  final method = switch (defaultTargetPlatform) {
+    TargetPlatform.iOS => 'apple_pay',
+    TargetPlatform.android => 'google_pay',
+    _ => null,
+  };
+  if (method == null || !zoneMethods.contains(method)) return null;
+  final agreement = await ApiWalletAgreementRepository(
+    api: api,
+  ).read(method: method, zoneId: zoneId);
+  return await platformPayAvailableWithKey(agreement.publishableKey)
+      ? method
+      : null;
+}

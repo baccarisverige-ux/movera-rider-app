@@ -28,6 +28,8 @@ RideSelectionController _ride({
     flags: const FeatureFlags(),
     savedCards: SavedCardsController(store: store),
   );
+  // W3: the phone's wallet is set up (zone key came).
+  selection.platformPayReady = true;
   selection.setZonePaymentMethods(zoneMethods);
   return selection;
 }
@@ -235,9 +237,11 @@ void main() {
             expect(ride.selectedPaymentItem()?.brand, brand, reason: brand);
           }
           if (platform == TargetPlatform.android) {
+            // W3: Google Pay is a ride method on Android; listed only
+            // when the ride can select it (never checked-but-dropped).
             expect(
               rows.contains('google_pay'),
-              isFalse,
+              selectable.contains('google_pay'),
               reason: 'never checked-but-dropped',
             );
           }

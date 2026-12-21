@@ -68,10 +68,13 @@ void main() {
         await tester.tap(find.text('…'));
         await tester.pumpAndSettle();
         expect(find.textContaining('600'), findsOneWidget);
+        // Owner 2026-12-19: ONE Edit, on the drop-off line; it opens the
+        // route screen (which locks the pickup itself once accepted).
         expect(
           find.byKey(const ValueKey('ride-details-edit-pickup')),
-          pencils.pickup ? findsOneWidget : findsNothing,
+          findsNothing,
         );
+        expect(find.text('Edit'), findsOneWidget);
         await tester.tap(
           find.byKey(const ValueKey('ride-details-edit-destination')),
         );

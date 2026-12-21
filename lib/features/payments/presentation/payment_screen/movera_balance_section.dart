@@ -25,7 +25,29 @@ class MoveraBalanceSection extends StatelessWidget {
     required this.onWalletFirstChanged,
     required this.paidWith,
     required this.onAddVoucher,
+    this.showHeading = true,
+    this.openDebtRows = const [],
+    this.paidDebtRows = const [],
+    this.walletTab = false,
   });
+
+  /// Wave 2 (e): false on the Wallet tab (its "MOVERA BALANCE" label is
+  /// outside the card).
+  final bool showHeading;
+
+  /// Wave 2 (e, pictures e-wallet-2 / e-wallet-3): the card debt rows,
+  /// built by the Wallet tab (deferred library) and passed in, so this
+  /// main-bundle file does not import them. [openDebtRows] (an unpaid
+  /// debt) take the credit line's place (e-wallet-2); [paidDebtRows] sit
+  /// under the credit line and its switch (e-wallet-3).
+  final List<Widget> openDebtRows;
+  final List<Widget> paidDebtRows;
+
+  /// Wave 2 (e): the Wallet tab look: the switch sits on the credit line,
+  /// "Used first, the rest is paid with your payment method" is always
+  /// under it, and "Gift cards and refunds are added here" under the
+  /// voucher row.
+  final bool walletTab;
 
   final Money? balance;
   final bool walletFirst;
@@ -50,29 +72,140 @@ class MoveraBalanceSection extends StatelessWidget {
           )
         : l10n.moveraCreditAmount(formatMoney(money));
     final change = onWalletFirstChanged;
+    final switchWidget = change == null
+        ? null
+        : Switch.adaptive(
+            key: const ValueKey('movera-balance-switch'),
+            value: on,
+            onChanged: positive ? change : null,
+            activeTrackColor: _ink,
+          );
+    if (walletTab) {
+      return _walletTabBody(context, title, switchWidget);
+    }
+    return Column(
+      key: const ValueKey('movera-balance-section'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showHeading)
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.moveraBalance,
+                  style: paymentText(16, weight: FontWeight.w700),
+                ),
+              ),
+              if (switchWidget != null)
+                // 36 x 22 pt switch (picture 4a).
+                SizedBox(
+                  width: 36,
+                  height: 22,
+                  child: FittedBox(child: switchWidget),
+                ),
+            ],
+          ),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 47),
+          child: Row(
+            children: [
+              const MoveraCreditTile(),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      key: const ValueKey('movera-credit-line'),
+                      style: paymentText(13.5),
+                    ),
+                    if (on && paidWith != null && change != null)
+                      Text(
+                        l10n.usedFirstRestPaidWith(paidWith!),
+                        key: const ValueKey('movera-used-first'),
+                        style: paymentText(
+                          12,
+                          weight: FontWeight.w500,
+                          color: _grey,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (onAddVoucher != null) ...[
+          const Padding(
+            padding: EdgeInsets.only(left: 46),
+            child: Divider(height: 1, thickness: 1, color: _line),
+          ),
+          InkWell(
+            key: const ValueKey('movera-add-voucher'),
+            onTap: onAddVoucher,
+            child: Padding(
+              padding: EdgeInsets.zero,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 47),
+                child: Row(
+                  children: [
+                    const SizedBox(
+                      width: 30,
+                      child: Icon(Icons.add_rounded, size: 22, color: _ink),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Text(
+                        l10n.addVoucherCode,
+                        style: paymentText(13.5),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _voucherRow(BuildContext context) => InkWell(
+    key: const ValueKey('movera-add-voucher'),
+    onTap: onAddVoucher,
+    child: Padding(
+      padding: const EdgeInsets.only(top: 12, bottom: 4),
+      child: Row(
+        children: [
+          const SizedBox(
+            width: 30,
+            child: Icon(Icons.add_rounded, size: 22, color: _ink),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(context.l10n.addVoucherCode, style: paymentText(15)),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  /// Wave 2 (e, pictures e-wallet-1..3): the Wallet tab card. A card debt
+  /// row takes the credit line's place (e-wallet-2); the balance is the
+  /// one given, never computed here.
+  Widget _walletTabBody(
+    BuildContext context,
+    String title,
+    Widget? switchWidget,
+  ) {
+    final l10n = context.l10n;
     return Column(
       key: const ValueKey('movera-balance-section'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.moveraBalance,
-                style: paymentText(18, weight: FontWeight.w600),
-              ),
-            ),
-            if (change != null)
-              Switch.adaptive(
-                key: const ValueKey('movera-balance-switch'),
-                value: on,
-                onChanged: positive ? change : null,
-                activeTrackColor: _ink,
-              ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const MoveraCreditTile(),
             const SizedBox(width: 16),
@@ -80,17 +213,63 @@ class MoveraBalanceSection extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    key: const ValueKey('movera-credit-line'),
-                    style: paymentText(16.5),
-                  ),
-                  if (on && paidWith != null && change != null)
-                    Text(
-                      l10n.usedFirstRestPaidWith(paidWith!),
-                      key: const ValueKey('movera-used-first'),
-                      style: paymentText(14, color: _grey),
+                  if (openDebtRows.isEmpty) ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            key: const ValueKey('movera-credit-line'),
+                            style: paymentText(15, weight: FontWeight.w600),
+                          ),
+                        ),
+                        if (switchWidget != null)
+                          SizedBox(
+                            width: 36,
+                            height: 22,
+                            child: FittedBox(child: switchWidget),
+                          ),
+                      ],
                     ),
+                    ...paidDebtRows,
+                  ] else
+                    ...openDebtRows,
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.usedFirstYourMethod,
+                    key: const ValueKey('movera-used-first'),
+                    style: paymentText(
+                      12,
+                      weight: FontWeight.w500,
+                      color: _grey,
+                    ),
+                  ),
+                  // Owner-approved wallet picture: the gift line sits under
+                  // "Used first", aligned with it, with a small gift icon.
+                  const SizedBox(
+                    key: ValueKey('movera-gift-spacer'),
+                    height: 4,
+                  ),
+                  Text.rich(
+                    key: const ValueKey('movera-gift-hint'),
+                    TextSpan(
+                      children: [
+                        const WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Padding(
+                            padding: EdgeInsets.only(right: 5),
+                            child: Icon(
+                              Icons.card_giftcard_outlined,
+                              size: 12,
+                              color: _grey,
+                            ),
+                          ),
+                        ),
+                        TextSpan(text: l10n.walletGiftHint),
+                      ],
+                    ),
+                    style: paymentText(12, color: _grey),
+                  ),
                 ],
               ),
             ),
@@ -98,28 +277,10 @@ class MoveraBalanceSection extends StatelessWidget {
         ),
         if (onAddVoucher != null) ...[
           const Padding(
-            padding: EdgeInsets.only(left: 46, top: 12),
+            padding: EdgeInsets.only(top: 12),
             child: Divider(height: 1, thickness: 1, color: _line),
           ),
-          InkWell(
-            key: const ValueKey('movera-add-voucher'),
-            onTap: onAddVoucher,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Row(
-                children: [
-                  const SizedBox(
-                    width: 30,
-                    child: Icon(Icons.add_rounded, size: 26, color: _ink),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Text(l10n.addVoucherCode, style: paymentText(16.5)),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          _voucherRow(context),
         ],
       ],
     );

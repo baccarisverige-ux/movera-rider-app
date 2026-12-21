@@ -261,7 +261,11 @@ jobs:
           }
           const esc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
           function rowNames(name,method){return new RegExp(`^${esc(method)}\\b`).test(name)||new RegExp(`\\brest ${esc(method)}\\b`).test(name);}
-          for(const method of ['Apple Pay','Pay in car']){
+          // R5 (#830): Apple Pay / Google Pay are never listed on the web
+          // (!kIsWeb && platformPayReady, ride_selection_controller.dart), so
+          // switch away with the demo build's saved card (DemoSavedCardsStore:
+          // Visa •••• 4242), then back to Pay in car.
+          for(const method of ['Visa','Pay in car']){
             const before=await payRowName(page);
             await tapNamed(page,before,'Pay row');await page.waitForTimeout(900);
             if(!(await hasButton(page,/^Close$/)))throw new Error('Payment: the Payment screen (X) did not open from the pay row');
@@ -346,7 +350,7 @@ jobs:
             destinationAddress:'Stockholm Central Station',
             pickupLat:59.3293,pickupLng:18.0686,
             destinationLat:59.3301,destinationLng:18.058,
-            rideType:'Movera',price:259,paymentMethod:'Apple Pay',rideId:'qa-restore-1'
+            rideType:'Movera',price:259,paymentMethod:'Cash',rideId:'qa-restore-1' // R5: no Apple Pay on the web; stable key 'Cash' = Pay in car
           };
           const seedHooks=await page.evaluate(()=>typeof window.moveraSeedActiveRide==='function');
           if(!seedHooks){

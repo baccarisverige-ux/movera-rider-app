@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/payments/application/profile_default_payment_store.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/payments/presentation/card_brand_label.dart';
 
@@ -48,6 +49,7 @@ import 'package:movera_rider/core/web/web_overlay.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/ride_selection/application/ride_selection_controller.dart';
 import 'package:movera_rider/features/ride_selection/application/payment_refusal.dart';
+import 'package:movera_rider/features/ride_selection/application/platform_pay_check.dart';
 import 'package:movera_rider/features/booking/application/booking_controller.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
@@ -362,7 +364,9 @@ class _SelectRideState extends State<SelectRide>
       RideSelectionController(
         bookingMode: widget.bookingMode,
         lockBookingMode: widget.lockBookingMode,
-        paymentStore: AppScope.instance.defaultPayment,
+        paymentStore: ProfileDefaultPaymentStore(
+          AppScope.instance.profilePaymentDefaults,
+        ),
       );
   bool _mapReady = false;
 

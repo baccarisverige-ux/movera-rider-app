@@ -127,6 +127,29 @@ void main() {
       );
     });
 
+    // Owner 2026-12-20: the payment starts on the Searching look.
+    testWidgets('golden Searching: pay at search ($device)', (tester) async {
+      await _pump(
+        tester,
+        platform,
+        const HeldSearching(),
+        const Duration(milliseconds: 1000),
+        'searching_pay_$device.png',
+      );
+    });
+
+    testWidgets('golden Searching: declined over Searching ($device)', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        platform,
+        HeldDeclined('Visa •••• 9890', overSearching: true),
+        const Duration(milliseconds: 1000),
+        'searching_declined_$device.png',
+      );
+    });
+
     for (final (picture, card) in [
       ('e1', 'Visa •••• 9890'),
       ('e2', 'Mastercard •••• 5555'),

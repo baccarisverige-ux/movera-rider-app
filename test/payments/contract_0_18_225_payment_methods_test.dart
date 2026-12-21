@@ -32,8 +32,8 @@ void main() {
 
   group('contract 0.18.225', () {
     test('the app claims the copy\'s version (X-Contract-Version)', () {
-      // P2 K5a: the copy is 0.18.229; the app claims 0.18.228 until K5b.
-      expect(contract['version'], '0.18.229');
+      // P2 K5a: the copy is 0.18.230; the app claims 0.18.228 until K5b.
+      expect(contract['version'], '0.18.230');
       expect(TripStateMachine.contractVersion, '0.18.228');
       expect(ApiClient.contractVersion, TripStateMachine.contractVersion);
     });
@@ -59,6 +59,7 @@ void main() {
   }) {
     debugDefaultTargetPlatformOverride = platform;
     final selection = RideSelectionController(savedCards: cards)
+      ..platformPayReady = true
       ..setZonePaymentMethods(zone ?? ZoneDefaults.paymentMethods)
       ..setPaymentOptions(options);
     return selection.payments().map((p) => p.brand).toList();

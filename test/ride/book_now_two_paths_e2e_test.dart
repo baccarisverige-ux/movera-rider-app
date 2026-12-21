@@ -5,6 +5,8 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/pickup/presentation/confirm_pickup_spot.dart';
+import 'package:movera_rider/features/pickup/presentation/set_pickup_booking_overlay.dart';
+import 'package:movera_rider/features/pickup/presentation/set_pickup_hold.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
 import 'package:movera_rider/features/reservations/data/local_reservation_repository.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
@@ -212,4 +214,44 @@ void main() {
     expect(FindingDriverController.active, isNull);
     expect(AppScope.instance.ride.status, RideStatus.idle);
   });
+
+  testWidgets(
+    'Pay at search (owner 2026-12-20): startSearching shows the '
+    'Searching stage, then FindingDrivers replaces it with no screen between',
+    (tester) async {
+      final nav = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(navigatorKey: nav, home: const Text('choose')),
+      );
+      final held = MaterialPageRoute<void>(
+        builder: (_) => const Text('pickup'),
+      );
+      nav.currentState!.push(held);
+      await tester.pumpAndSettle();
+      final hold = SetPickupHold(held);
+      addTearDown(hold.stage.dispose);
+      var done = false;
+      hold.startSearching().then((_) => done = true);
+      expect(hold.stage.value, isA<HeldSearching>());
+      expect(done, isFalse, reason: 'completes only after a frame painted');
+      await tester.pump();
+      expect(done, isTrue);
+      hold.replaceWith(
+        nav.currentState!,
+        MaterialPageRoute<void>(builder: (_) => const Text('finding')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('finding'), findsOneWidget);
+      expect(find.text('pickup'), findsNothing);
+      expect(find.text('choose'), findsNothing);
+      nav.currentState!.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('choose'), findsOneWidget);
+      // Set pickup gone: nothing is staged.
+      final closed = SetPickupHold(held);
+      addTearDown(closed.stage.dispose);
+      await closed.startSearching();
+      expect(closed.stage.value, isNull);
+    },
+  );
 }

@@ -1,0 +1,11 @@
+{
+  "rideDetailsEdit": "Ändra",
+  "rideDetailsPrice": "Pris",
+  "rideDetailsFasterPickup": "Snabbare upphämtning",
+  "rideDetailsAddMoney": "Lägg till pengar",
+  "paymentMethodChanged": "Betalsättet är ändrat",
+  "paymentSwitchDeclined": "Ditt kort nekades. Välj ett annat kort.",
+  "paymentSwitchLocked": "En resa som betalas med kort, Apple Pay eller Google Pay betalas alltid så.",
+  "paymentSwitchLimit": "Betalsättet för en resa kan ändras högst 3 gånger.",
+  "paymentSwitchBankCheck": "Din bank ber dig bekräfta betalningen."
+}

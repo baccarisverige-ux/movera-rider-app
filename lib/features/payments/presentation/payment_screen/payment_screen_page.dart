@@ -23,6 +23,46 @@ import 'package:movera_rider/l10n/l10n.dart';
 Widget appReceiptsSection() =>
     ReceiptsSection(controller: appReceiptsController());
 
+/// W2 switch Layer 2 (mock-up (a) v5): the page opened from a BOOKED ride's
+/// Payment row. A tap moves the radio; "Confirm change" is enabled only on
+/// a method other than [current]; [onConfirm] sends the switch (throws on
+/// a refusal: [errorText] words it as a snackbar, null = nothing shown; the
+/// ride keeps its method); after the green check the page closes and
+/// answers the new brand. The button comes from [button] so the animated
+/// button and the switch code load only with the switch (deferred; the
+/// hosts build this with `ridePaymentConfirm`).
+@immutable
+class PaymentSwitchConfirm {
+  const PaymentSwitchConfirm({
+    required this.current,
+    required this.onConfirm,
+    required this.button,
+    required this.errorText,
+    this.cashLocked = false,
+  });
+
+  /// The Confirm button: enabled, the press, phase busy, error, done.
+  final Widget Function({
+    required bool enabled,
+    required Future<void> Function() onConfirm,
+    required ValueChanged<bool> onBusy,
+    required void Function(Object error) onError,
+    required VoidCallback onDone,
+  })
+  button;
+
+  /// The snackbar words of a refusal; null = show nothing (cancelled).
+  final String? Function(Object error, AppLocalizations l10n) errorText;
+
+  /// The ride's method now (an app brand: `cash`, `card:<pm>`, `apple`...).
+  final String current;
+  final Future<void> Function(String brand) onConfirm;
+
+  /// A card / Apple Pay / Google Pay ride cannot go back to Pay in car
+  /// (contract `cardPayments.methodLocked`).
+  final bool cashLocked;
+}
+
 /// Payment screens D-2 (pictures 3a / 3b / 3c / 4a / Ac / Ad): "Payment" with
 /// an X, opened from the category pay row. A tap selects a method (and saves
 /// it as the profile's default); the X closes and answers the selected
@@ -36,9 +76,14 @@ class PaymentScreenPage extends StatefulWidget {
     this.onAddPaymentMethod,
     this.onAddVoucher,
     this.receipts,
+    this.confirm,
   });
 
   final PaymentScreenController controller;
+
+  /// Null = the Payment sheet as before; set = the booked ride's confirm
+  /// mode ([PaymentSwitchConfirm]).
+  final PaymentSwitchConfirm? confirm;
   final bool walletFirst;
   final ValueChanged<bool>? onWalletFirstChanged;
 
@@ -61,6 +106,7 @@ class PaymentScreenPage extends StatefulWidget {
     Future<bool> Function()? onAddPaymentMethod,
     Future<bool> Function()? onAddVoucher,
     Widget? receipts,
+    PaymentSwitchConfirm? confirm,
   }) {
     return Navigator.of(context).push<String>(
       MaterialPageRoute<String>(
@@ -71,6 +117,7 @@ class PaymentScreenPage extends StatefulWidget {
           onAddPaymentMethod: onAddPaymentMethod,
           onAddVoucher: onAddVoucher,
           receipts: receipts,
+          confirm: confirm,
         ),
       ),
     );
@@ -82,6 +129,8 @@ class PaymentScreenPage extends StatefulWidget {
 
 class _PaymentScreenPageState extends State<PaymentScreenPage> {
   late bool _walletFirst = widget.walletFirst;
+  late String? _picked = widget.confirm?.current;
+  bool _busy = false;
 
   @override
   void initState() {
@@ -91,7 +140,48 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
 
   /// The ride sheet answers only a tap or a profile switch; a plain close
   /// leaves the ride's method as it was (Fable D-2 fault 1).
-  void _close() => Navigator.of(context).pop(widget.controller.rideAnswer);
+  /// Confirm mode: a plain close answers nothing; never while the switch is
+  /// being sent.
+  void _close() {
+    if (_busy) return;
+    Navigator.of(
+      context,
+    ).pop(widget.confirm == null ? widget.controller.rideAnswer : null);
+  }
+
+  void _switchFailed(Object error) {
+    final confirm = widget.confirm;
+    if (!mounted || confirm == null) return;
+    final text = confirm.errorText(error, context.l10n);
+    if (text == null) return;
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          key: const ValueKey('payment-switch-error'),
+          content: Text(text),
+        ),
+      );
+  }
+
+  Widget _confirmButton(PaymentSwitchConfirm confirm) {
+    final picked = _picked;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+        child: confirm.button(
+          enabled: picked != null && picked != confirm.current,
+          onConfirm: () => confirm.onConfirm(picked!),
+          onBusy: (busy) => _busy = busy,
+          onError: _switchFailed,
+          onDone: () {
+            if (mounted) Navigator.of(context).pop(picked);
+          },
+        ),
+      ),
+    );
+  }
 
   /// The host's action; when it changed something (a card added or removed,
   /// a code credited) the list and the credit line are read again.
@@ -105,6 +195,7 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
   @override
   Widget build(BuildContext context) {
     final change = widget.onWalletFirstChanged;
+    final confirm = widget.confirm;
     return PopScope<String>(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -113,6 +204,7 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
       child: Scaffold(
         key: const ValueKey('payment-screen-page'),
         backgroundColor: Colors.white,
+        bottomNavigationBar: confirm == null ? null : _confirmButton(confirm),
         body: SafeArea(
           child: ListView(
             padding: EdgeInsets.zero,
@@ -135,7 +227,7 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
                 child: Text(
                   context.l10n.navPayment,
-                  style: paymentText(34, weight: FontWeight.w600),
+                  style: paymentText(30, weight: FontWeight.w700),
                 ),
               ),
               PaymentMethodsBody(
@@ -150,6 +242,18 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
                 onAddPaymentMethod: _reloading(widget.onAddPaymentMethod),
                 onAddVoucher: _reloading(widget.onAddVoucher),
                 receipts: widget.receipts,
+                picked: confirm == null ? null : _picked,
+                onPick: confirm == null
+                    ? null
+                    : (row) {
+                        if (!_busy) setState(() => _picked = row.value.brand);
+                      },
+                lockedBrands: confirm != null && confirm.cashLocked
+                    ? const {'cash'}
+                    : const {},
+                lockedReason: confirm == null
+                    ? null
+                    : context.l10n.paymentSwitchLocked,
               ),
             ],
           ),

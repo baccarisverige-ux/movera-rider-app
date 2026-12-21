@@ -332,6 +332,9 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'cardDebtCardStopped': l.cardDebtCardStopped,
   'cardDebtTooManyTries': l.cardDebtTooManyTries,
   'cardDebtPayNowNoCard': l.cardDebtPayNowNoCard,
+  'cardDebtUnpaidAmount': l.cardDebtUnpaidAmount('<amount>'),
+  'cardDebtTryTomorrow': l.cardDebtTryTomorrow,
+  'cardDebtPaidShort': l.cardDebtPaidShort,
   'driveGameFilbyteHint': l.driveGameFilbyteHint,
   'driveGameStart': l.driveGameStart,
   'driveGameWin': l.driveGameWin,
@@ -1152,6 +1155,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'bookCategoryForPrice': l.bookCategoryForPrice('<category>', '<price>'),
   'priceUpdatedClose': l.priceUpdatedClose,
   'payInCarCashOrCard': l.payInCarCashOrCard,
+  'walletSheetLabel': l.walletSheetLabel,
   'ridePriceNowWas': l.ridePriceNowWas('<price>', '<oldPrice>'),
   'promotionOfferEnded': l.promotionOfferEnded,
   'scheduleForLater': l.scheduleForLater,
@@ -1662,6 +1666,15 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rcRecordingUnsupported': l.rcRecordingUnsupported,
   'rcAllowMicrophone': l.rcAllowMicrophone,
   'rcRecordingStartFailed': l.rcRecordingStartFailed,
+  'rideDetailsEdit': l.rideDetailsEdit,
+  'rideDetailsPrice': l.rideDetailsPrice,
+  'rideDetailsFasterPickup': l.rideDetailsFasterPickup,
+  'rideDetailsAddMoney': l.rideDetailsAddMoney,
+  'paymentMethodChanged': l.paymentMethodChanged,
+  'paymentSwitchDeclined': l.paymentSwitchDeclined,
+  'paymentSwitchLocked': l.paymentSwitchLocked,
+  'paymentSwitchLimit': l.paymentSwitchLimit,
+  'paymentSwitchBankCheck': l.paymentSwitchBankCheck,
   'shareTrip': l.shareTrip,
   'safetyKit': l.safetyKit,
   'safetyKitRecording': l.safetyKitRecording,
@@ -2181,6 +2194,12 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'walletEntryFee': l.walletEntryFee,
   'walletEntryDebtPaid': l.walletEntryDebtPaid,
   'walletEntryOther': l.walletEntryOther,
+  'walletTabTitle': l.walletTabTitle,
+  'walletTabSubtitle': l.walletTabSubtitle,
+  'walletGiftHint': l.walletGiftHint,
+  'usedFirstYourMethod': l.usedFirstYourMethod,
+  'paymentsTabTitle': l.paymentsTabTitle,
+  'paymentsTabSubtitle': l.paymentsTabSubtitle,
 };
 
 /// The messages with a count, rendered with 1 for every count, so
@@ -2268,6 +2287,7 @@ const messagePlaceholders = <String, List<String>>{
   'cardDebtQuoteLine': ['amount'],
   'cardDebtEntryPaid': ['date'],
   'cardDebtPaid': ['amount', 'date'],
+  'cardDebtUnpaidAmount': ['amount'],
   'driveGameBest': ['score'],
   'driveGameCoins': ['coins'],
   'dpTripsSince': ['trips', 'year'],
@@ -3194,6 +3214,12 @@ class _Exhaustive implements AppLocalizations {
   String get cardDebtTooManyTries => '';
   @override
   String get cardDebtPayNowNoCard => '';
+  @override
+  String cardDebtUnpaidAmount(String amount) => '';
+  @override
+  String get cardDebtTryTomorrow => '';
+  @override
+  String get cardDebtPaidShort => '';
   @override
   String get driveGameFilbyteHint => '';
   @override
@@ -4835,6 +4861,8 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get payInCarCashOrCard => '';
   @override
+  String get walletSheetLabel => '';
+  @override
   String ridePriceNowWas(String price, String oldPrice) => '';
   @override
   String get promotionOfferEnded => '';
@@ -5854,6 +5882,24 @@ class _Exhaustive implements AppLocalizations {
   String get rcAllowMicrophone => '';
   @override
   String get rcRecordingStartFailed => '';
+  @override
+  String get rideDetailsEdit => '';
+  @override
+  String get rideDetailsPrice => '';
+  @override
+  String get rideDetailsFasterPickup => '';
+  @override
+  String get rideDetailsAddMoney => '';
+  @override
+  String get paymentMethodChanged => '';
+  @override
+  String get paymentSwitchDeclined => '';
+  @override
+  String get paymentSwitchLocked => '';
+  @override
+  String get paymentSwitchLimit => '';
+  @override
+  String get paymentSwitchBankCheck => '';
   @override
   String get shareTrip => '';
   @override
@@ -6892,4 +6938,16 @@ class _Exhaustive implements AppLocalizations {
   String get walletEntryDebtPaid => '';
   @override
   String get walletEntryOther => '';
+  @override
+  String get walletTabTitle => '';
+  @override
+  String get walletTabSubtitle => '';
+  @override
+  String get walletGiftHint => '';
+  @override
+  String get usedFirstYourMethod => '';
+  @override
+  String get paymentsTabTitle => '';
+  @override
+  String get paymentsTabSubtitle => '';
 }

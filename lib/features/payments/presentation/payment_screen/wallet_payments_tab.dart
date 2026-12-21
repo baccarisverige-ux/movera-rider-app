@@ -9,6 +9,8 @@ import 'package:movera_rider/features/payments/presentation/payment_screen/payme
 import 'package:movera_rider/features/wallet/application/rider_refunds_repository.dart';
 import 'package:movera_rider/features/wallet/application/wallet_controller.dart';
 import 'package:movera_rider/features/wallet/presentation/refund_choice_page.dart';
+import 'package:movera_rider/features/wallet/presentation/wallet_tab_header.dart';
+import 'package:movera_rider/l10n/l10n.dart';
 // D-3: Wallet & Payments opens Add Payment Method through this file.
 export 'package:movera_rider/features/payments/presentation/add_card/add_payment_flow.dart';
 // D-V: the hosts open the voucher sheet through this file.
@@ -106,10 +108,22 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
         key: const ValueKey('wallet-payments-tab'),
         controller: _controller,
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 30),
-        top: RefundsWaitingCard(
-          repository: widget.refunds,
-          refreshToken: widget.refreshToken,
-          onChanged: _controller.load,
+        // Wave 2 (e, picture e-payments-tab): the heading on top.
+        top: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            WalletTabHeader(
+              title: context.l10n.paymentsTabTitle,
+              subtitle: context.l10n.paymentsTabSubtitle,
+            ),
+            const SizedBox(height: 24),
+            RefundsWaitingCard(
+              repository: widget.refunds,
+              refreshToken: widget.refreshToken,
+              onChanged: _controller.load,
+            ),
+          ],
         ),
         receipts: _receipts,
         walletFirst: widget.walletFirst,

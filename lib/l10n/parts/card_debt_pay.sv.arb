@@ -1,0 +1,5 @@
+{
+  "cardDebtUnpaidAmount": "Obetalt: {amount}",
+  "cardDebtTryTomorrow": "En kortbetalning misslyckades. Vi försöker igen i morgon.",
+  "cardDebtPaidShort": "Betalt. Kvitto skickat."
+}

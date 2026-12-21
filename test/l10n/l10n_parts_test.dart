@@ -223,18 +223,30 @@ void main() {
     // Payment screens D-7 (ride area): + 3 pay row texts (en 2971 -> 2977
     // with their @ notes, fr and sv 2142 -> 2145).
     // (Merged with new #822 (Release 3 line-up): counts and hashes recomputed.)
+    // Wave 2 D (card_debt_pay area): + 3 Pay now texts
+    // (en 3039 -> 3045, fr and sv 2176 -> 2179; merged with #815 067d23d2).
+    // (Merged with W1 #830 745d35ac, + its platform_pay text: recomputed.)
+    // Wave 2 E (wallet_tab area, merged with D #832 3bbc4207): + 6 texts
+    // (en 3047 -> 3059 with their @ notes, fr and sv 2180 -> 2186).
+    // c4 Ride details + method switch (#828): + the ride_details area (9 keys).
+    // (Merged into W2 switch layer 2: counts and hashes recomputed.)
+    // (Merged with #815 top 89395d49: counts and hashes recomputed.)
+    // (Merged with W1 #830 745d35ac, platform_pay: recomputed.)
+    // (E merged with S #831 48d9a5b7: both sides, counts and hashes recomputed.)
+    // 2026-12-21 (#842 pay-size): walletGiftHint and usedFirstYourMethod take
+    // the owner-approved wallet text (ending full stops); en/fr/sv recomputed.
     const before = {
       'en': (
-        '6ff6c1697eed03458b03a811ae5c8ebba361becdd0607fde67f54ed10c952334',
-        3039,
+        'a3ddcaf852b26139795d3cfaee739feb22669b3f61afd61c7890243002d60511',
+        3077,
       ),
       'fr': (
-        '30c379ab9e66faa03c6358ae541399b9b85cd04557a61c686120a386ec74ce7c',
-        2176,
+        '059f6403207c6d08624f5a45d57653fcbd086f79b1777242e29616dcabe36d52',
+        2195,
       ),
       'sv': (
-        '37a7472c1dd8656418e1992c5b65c40d19bfd68c708a2de303e2784e7d66373d',
-        2176,
+        'dda28186839418aaefd43be6b2c7d25eda69d9d0826b1fab5a2d5b8dc5dbcb4c',
+        2195,
       ),
     };
     for (final lang in _langs) {

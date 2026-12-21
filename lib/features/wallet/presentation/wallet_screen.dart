@@ -921,3 +921,210 @@ class _OldPaymentsTabState extends State<OldPaymentsTab> {
     );
   }
 }
+
+/// Wave 2 (e, pictures e-wallet-1..3, e-wallet-FLOW): the Wallet tab body.
+/// "Your wallet", the Movera balance card (credit or card debt rows from
+/// builder D, "Used first…", Add voucher code, the gift line), the lock
+/// line and the wallet history. The balance is the server's
+/// (debtWallet.shownBalance), never computed here.
+extension _WalletTab on _WalletHomeState {
+  Future<void> _loadTabExtras() async {
+    bool first = false;
+    bool vouchers = false;
+    String? card;
+    String? walletMethod;
+    try {
+      walletMethod = await (widget.walletMethod ?? _appWalletMethod)();
+    } catch (error) {
+      // Not readable: no phone wallet on Pay now.
+      AppLog.warning(
+        'wallet_tab.wallet_method_read_failed',
+        extra: {'error': '$error'},
+      );
+    }
+    try {
+      card = await (widget.defaultCardId ?? _appDefaultCardId)();
+    } catch (error) {
+      // Not readable: Pay now without a default card.
+      AppLog.warning(
+        'wallet_tab.default_card_read_failed',
+        extra: {'error': '$error'},
+      );
+    }
+    try {
+      first = await _wallet.loadUseWalletFirst();
+    } catch (error) {
+      // Not readable: the switch shows OFF.
+      AppLog.warning(
+        'wallet_tab.use_wallet_first_read_failed',
+        extra: {'error': '$error'},
+      );
+    }
+    try {
+      vouchers = await (widget.vouchersAvailable ?? appVouchersEnabled)();
+    } catch (error) {
+      // Not readable: no voucher row.
+      AppLog.warning(
+        'wallet_tab.vouchers_read_failed',
+        extra: {'error': '$error'},
+      );
+    }
+    if (!mounted) return;
+    // ignore: invalid_use_of_protected_member
+    setState(() {
+      _walletFirst = first;
+      _vouchers = vouchers;
+      _defaultCardId = card;
+      _walletMethod = walletMethod;
+    });
+  }
+
+  Future<void> _setWalletFirst(bool value) async {
+    // ignore: invalid_use_of_protected_member
+    setState(() => _walletFirst = value);
+    // CODE-16: not saved = the switch goes back.
+    if (!await _wallet.saveUseWalletFirst(value) && mounted) {
+      // ignore: invalid_use_of_protected_member
+      setState(() => _walletFirst = !value);
+    }
+  }
+
+  CardDebtPayer? get _payer {
+    if (widget.debtPayer case final payer?) return payer;
+    try {
+      return CardDebtPayer.forApi(AppScope.instance.api);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<String?> _appWalletMethod() async {
+    final zone = await currentRiderZone();
+    return cardDebtWalletMethod(
+      zoneId: zone.id,
+      zoneMethods: (await AppScope.instance.riderConfig.forZone(
+        zone.id,
+      )).paymentMethods,
+      api: AppScope.instance.api,
+    );
+  }
+
+  /// The rider's default card (personal profile), not just any card.
+  static Future<String?> _appDefaultCardId() async {
+    final d = await AppScope.instance.profilePaymentDefaults.defaultFor(
+      RideProfileKind.personal,
+    );
+    final id = d.paymentMethodId;
+    return d.method == 'card' && id != null && id.isNotEmpty ? id : null;
+  }
+
+  Widget _debtRow(CardDebt debt, CardDebtPayer payer) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: CardDebtBalanceRow(
+      key: ValueKey('wallet-tab-debt-${debt.tripId}'),
+      debt: debt,
+      payer: payer,
+      // Phone wallet only when the zone lists it, the phone has it set up
+      // and the zone's publishable key is there (never on the web).
+      walletMethod: _walletMethod,
+      savedCardId: _defaultCardId,
+      onPaid: _restore,
+      onChangePaymentMethod: _changePaymentMethod,
+    ),
+  );
+
+  /// d-6 "Change payment method": the Payment methods screen; on return
+  /// the tab reads the default card and the wallet again.
+  Future<void> _changePaymentMethod() async {
+    final open = widget.onChangePaymentMethod ?? _openAppPaymentMethods;
+    await open(context);
+    if (!mounted) return;
+    await _loadTabExtras();
+    await _restore();
+  }
+
+  Future<void> _openAppPaymentMethods(BuildContext context) =>
+      PaymentScreenPage.open(
+        context,
+        controller: appPaymentScreenController(shownBalance: () async => null),
+        onAddPaymentMethod: () => openAppAddPaymentMethod(context),
+      );
+
+  Widget _walletTab(BuildContext context) {
+    final l10n = context.l10n;
+    final Widget body;
+    if (_failed) {
+      body = MoveraEmptyState(
+        icon: Icons.error_outline_rounded,
+        title: l10n.walletLoadFailed,
+        message: l10n.walletLoadFailedBody,
+        actionLabel: l10n.retry,
+        onAction: _restore,
+        compact: true,
+      );
+    } else if (_loading) {
+      body = MoveraEmptyState(
+        icon: Icons.hourglass_empty_rounded,
+        title: l10n.loadingWallet,
+        message: l10n.checkingBalance,
+        compact: true,
+      );
+    } else {
+      final payer = (_cardDebt?.debts.isNotEmpty ?? false) ? _payer : null;
+      final open = <Widget>[];
+      final paid = <Widget>[];
+      for (final debt in _cardDebt?.debts ?? const <CardDebt>[]) {
+        if (payer == null || debt.status == CardDebtStatus.waived) continue;
+        (debt.status == CardDebtStatus.paid ? paid : open).add(
+          _debtRow(debt, payer),
+        );
+      }
+      body = WalletTabCard(
+        child: MoveraBalanceSection(
+          walletTab: true,
+          showHeading: false,
+          balance: _shown ?? walletBalanceMoney(_balance, _currency),
+          walletFirst: _walletFirst,
+          onWalletFirstChanged: _setWalletFirst,
+          paidWith: null,
+          onAddVoucher: _vouchers
+              ? () async {
+                  if (await openAppVoucherSheet(context) == true) _restore();
+                }
+              : null,
+          openDebtRows: open,
+          paidDebtRows: paid,
+        ),
+      );
+    }
+    return ColoredBox(
+      color: Colors.white,
+      child: SingleChildScrollView(
+        key: const ValueKey('wallet-tab-e'),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            WalletTabHeader(
+              title: l10n.walletTabTitle,
+              subtitle: l10n.walletTabSubtitle,
+            ),
+            const SizedBox(height: 21),
+            WalletTabSectionLabel(l10n.moveraBalance),
+            const SizedBox(height: 10),
+            body,
+            const SizedBox(height: 16),
+            WalletProtectedLine(text: l10n.paymentPrefsProtected),
+            if (_wallet.available) ...[
+              const SizedBox(height: 18),
+              WalletHistorySection(
+                key: ValueKey('wallet-history-$_balance'),
+                source: widget.history ?? AppScope.instance.walletHistory,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

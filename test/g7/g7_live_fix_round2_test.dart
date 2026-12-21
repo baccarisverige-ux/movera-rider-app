@@ -169,16 +169,15 @@ void main() {
     ('in-app booking', booked),
   ]) {
     group('$name, beforePickup off', () {
-      // v0.18.143 (owner 2026-11-20): the dots open Ride details; its
-      // pickup pencil is the pickup move and the destination pencil says
-      // the route changes once in the car.
-      testWidgets('ride card dots: Ride details; pickup pencil = pickup move, '
-          'destination pencil refused', (tester) async {
+      // Owner 2026-12-19: the dots open Ride details; with route changes
+      // off there is no Edit, the "Move pickup" row is the pickup move.
+      testWidgets('ride card dots: Ride details; Move pickup row = pickup '
+          'move, no Edit', (tester) async {
         await show(tester, build());
         await tester.tap(find.byTooltip('Ride details').first);
         await tester.pumpAndSettle();
         await tester.tap(
-          find.byKey(const ValueKey('ride-details-edit-pickup')),
+          find.byKey(const ValueKey('ride-details-move-pickup')),
         );
         await tester.pumpAndSettle();
         expect(find.byType(ConfirmPickupSpot), findsOneWidget);
@@ -187,7 +186,8 @@ void main() {
 
       // Reviewer nit: with the zone's beforePickup off the route cannot
       // change before pickup, so Ride details shows no destination pencil
-      // and no "+" (the pickup pencil stays).
+      // and no "+"; no Edit at all, the Move pickup row stays (owner
+      // 2026-12-19).
       testWidgets('Ride details: no route pencils before pickup', (
         tester,
       ) async {
@@ -204,6 +204,11 @@ void main() {
         );
         expect(
           find.byKey(const ValueKey('ride-details-edit-pickup')),
+          findsNothing,
+        );
+        expect(find.text('Edit'), findsNothing);
+        expect(
+          find.byKey(const ValueKey('ride-details-move-pickup')),
           findsOneWidget,
         );
       });

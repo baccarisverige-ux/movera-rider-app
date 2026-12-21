@@ -27,6 +27,8 @@ class MoveraSheet extends StatelessWidget {
     // interceptor is a native view under the whole sheet; a map (a second
     // native view) inside it made iOS drop the rows painted after the map.
     bool interceptPointers = true,
+    // Straight top edge with a shadow (the Add card pop-up).
+    bool flat = false,
   }) async {
     final motion = MoveraSheetMotion.of(context);
     final route = MoveraModalSheetRoute<T>(
@@ -41,12 +43,20 @@ class MoveraSheet extends StatelessWidget {
         return Sheet(
           physics: MoveraSheetMotion.physics,
           scrollConfiguration: const SheetScrollConfiguration(),
-          decoration: MoveraSheetMotion.decoration(color: backgroundColor),
+          decoration: flat
+              ? MoveraSheetMotion.flatDecoration(color: backgroundColor)
+              : MoveraSheetMotion.decoration(color: backgroundColor),
           child: Padding(
             padding: EdgeInsets.only(bottom: keyboardInset),
             child: PointerInterceptor(
               intercepting: interceptPointers,
-              child: builder(ctx),
+              // The flat box decoration has no Material of its own (ink).
+              child: flat
+                  ? Material(
+                      type: MaterialType.transparency,
+                      child: builder(ctx),
+                    )
+                  : builder(ctx),
             ),
           ),
         );

@@ -182,6 +182,7 @@ class _WalletHistorySectionState extends State<WalletHistorySection> {
         title: l10n.walletHistoryEmpty,
         message: l10n.walletHistoryEmptyBody,
         compact: true,
+        dense: true,
       );
     } else {
       body = Column(
@@ -218,7 +219,7 @@ class _WalletHistorySectionState extends State<WalletHistorySection> {
       children: [
         Text(
           l10n.walletHistoryTitle,
-          style: _style(15, weight: FontWeight.w700),
+          style: _style(16, weight: FontWeight.w700),
         ),
         const SizedBox(height: 6),
         body,
