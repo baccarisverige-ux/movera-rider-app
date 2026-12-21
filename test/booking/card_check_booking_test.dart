@@ -111,6 +111,34 @@ void main() {
   });
 
   group('CardBookingRefusal', () {
+    test('owner 2026-12-21: the bank check waits for the zoom-out first; '
+        'a decline never zooms', () async {
+      final log = <String>[];
+      final zoom = Completer<void>();
+      final c = FakeConfirmer();
+      final step = CardBookingRefusal().handle(
+        apiError('payment_action_required', details: ['paymentIntentId:$pi']),
+        c,
+        beforeCheck: () async {
+          log.add('zoom');
+          await zoom.future;
+        },
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(log, ['zoom']);
+      expect(c.calls, isEmpty, reason: 'no bank check while the map moves');
+      zoom.complete();
+      expect(await step, isA<CardBookingRetry>());
+      expect(c.calls, [pi]);
+      var zoomed = false;
+      await CardBookingRefusal().handle(
+        apiError('payment_declined'),
+        c,
+        beforeCheck: () async => zoomed = true,
+      );
+      expect(zoomed, isFalse);
+    });
+
     test(
       'payment_declined → declined; card_attempts_blocked → blocked; others → null',
       () async {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_booking_overlay.dart';
@@ -27,13 +29,37 @@ class SetPickupHold {
   }
 
   /// Owner 2026-12-20: the full-screen Searching look; completes once it
-  /// has painted, so the payment sheet rises over it. Nothing when closed.
-  Future<void> startSearching() async {
+  /// has painted and (owner 2026-12-21, L-RIDER-SEARCH-ZOOMOUT) the map has
+  /// zoomed out around the pickup, so the payment sheet rises after that.
+  /// Never waits longer than [D15Timing.searchZoomMaxWait] for the zoom.
+  /// Nothing when closed.
+  ///
+  /// Owner 2026-12-21 ("When no screen normal behave"): only a payment
+  /// screen (wallet sheet, bank check) waits for the zoom-out; pass
+  /// [waitForZoom] false before a card hold with no screen (the map still
+  /// zooms out, the hold is not delayed). A later call with the default
+  /// (e.g. right before a bank check) waits for what is left of the zoom.
+  Future<void> startSearching({bool waitForZoom = true}) async {
     if (!isOpen) return;
-    if (stage.value is! HeldSearching) stage.value = const HeldSearching();
+    final current = stage.value;
+    final HeldSearching searching;
+    if (current is HeldSearching) {
+      searching = current;
+    } else {
+      searching = HeldSearching(
+        zoomed: Completer<void>(),
+        zoomStarted: ValueNotifier<bool>(false),
+      );
+      stage.value = searching;
+    }
     final binding = SchedulerBinding.instance;
     binding.ensureVisualUpdate();
     await binding.endOfFrame;
+    if (!waitForZoom) return;
+    final zoomed = searching.zoomed;
+    if (zoomed == null || zoomed.isCompleted) return;
+    if (!(searching.zoomStarted?.value ?? false)) return;
+    await zoomed.future.timeout(D15Timing.searchZoomMaxWait, onTimeout: () {});
   }
 
   /// D15-e1: the declined sheet naming [card]; answers the rider's choice

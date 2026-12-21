@@ -31,8 +31,22 @@ class HeldConfirming extends HeldBookingStage {
 /// Apple / Google Pay sheet, the card hold and the bank check rise over it,
 /// then the real Finding your driver replaces it. [HeldConfirming] and
 /// [ConfirmingRideSheet] stay in the code, unused (Rule 21).
+///
+/// Owner 2026-12-21 (L-RIDER-SEARCH-ZOOMOUT): the map first eases out to a
+/// wider view around the pickup; [zoomed] completes once that move is done,
+/// so the payment sheet only rises after it.
 class HeldSearching extends HeldBookingStage {
-  const HeldSearching();
+  const HeldSearching({this.zoomed, this.zoomStarted});
+  final Completer<void>? zoomed;
+
+  /// Set when the overlay has started the zoom-out (it shows); when no
+  /// overlay shows, nothing waits for a zoom.
+  final ValueNotifier<bool>? zoomStarted;
+
+  void markZoomed() {
+    final done = zoomed;
+    if (done != null && !done.isCompleted) done.complete();
+  }
 }
 
 /// D15-e1: the veil and the declined sheet naming [card]; over the
@@ -51,11 +65,25 @@ class HeldDeclined extends HeldBookingStage {
 abstract final class D15Timing {
   static const toLine = Duration(milliseconds: 1150);
   static const toSheet = Duration(milliseconds: 3050);
+
+  /// D15-b: the zoom-out while "Confirming your ride".
+  static const confirmZoomBy = -1.5;
+
+  /// Owner 2026-12-21: the Searching zoom-out (about two levels wider,
+  /// still on the pickup) before any payment sheet.
+  static const searchZoomBy = -2.0;
+
+  /// The camera move's length; the sheet waits for it.
+  static const searchZoom = Duration(milliseconds: 650);
+
+  /// The sheet never waits longer than this for the zoom-out (map not
+  /// ready, camera call stuck).
+  static const searchZoomMaxWait = Duration(milliseconds: 900);
 }
 
 /// The overlay over Set pickup's map (the page's own sheet is hidden while
 /// a stage is set). [pinY] is the pin's tip; [onZoomOut] zooms the map out
-/// once (D15-b).
+/// once (D15-b) by the given zoom levels and completes when the move is done.
 class SetPickupBookingOverlay extends StatefulWidget {
   const SetPickupBookingOverlay({
     super.key,
@@ -66,7 +94,7 @@ class SetPickupBookingOverlay extends StatefulWidget {
 
   final ValueListenable<HeldBookingStage?> stage;
   final double pinY;
-  final VoidCallback onZoomOut;
+  final FutureOr<void> Function(double by) onZoomOut;
 
   @override
   State<SetPickupBookingOverlay> createState() =>
@@ -102,7 +130,12 @@ class _SetPickupBookingOverlayState extends State<SetPickupBookingOverlay> {
     final wasConfirming = _shown is HeldConfirming;
     final wasSearching = _shown is HeldSearching;
     _shown = stage;
-    if (stage is HeldSearching && !wasSearching) widget.onZoomOut();
+    if (stage is HeldSearching && !wasSearching) {
+      stage.zoomStarted?.value = true;
+      Future<void>.sync(
+        () => widget.onZoomOut(D15Timing.searchZoomBy),
+      ).catchError((Object _) {}).whenComplete(stage.markZoomed);
+    }
     if (stage is HeldConfirming && !wasConfirming) {
       _phase = _Phase.spinner;
       for (final t in _timers) {
@@ -114,7 +147,7 @@ class _SetPickupBookingOverlayState extends State<SetPickupBookingOverlay> {
           Timer(D15Timing.toLine, () {
             if (!mounted) return;
             setState(() => _phase = _Phase.line);
-            widget.onZoomOut();
+            widget.onZoomOut(D15Timing.confirmZoomBy);
           }),
         )
         ..add(
