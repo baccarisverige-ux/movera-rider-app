@@ -124,7 +124,11 @@ class MoveraBalanceSection extends StatelessWidget {
                       Text(
                         l10n.usedFirstRestPaidWith(paidWith!),
                         key: const ValueKey('movera-used-first'),
-                        style: paymentText(12, color: _grey),
+                        style: paymentText(
+                          12,
+                          weight: FontWeight.w500,
+                          color: _grey,
+                        ),
                       ),
                   ],
                 ),
@@ -234,7 +238,11 @@ class MoveraBalanceSection extends StatelessWidget {
                   Text(
                     l10n.usedFirstYourMethod,
                     key: const ValueKey('movera-used-first'),
-                    style: paymentText(12, color: _grey),
+                    style: paymentText(
+                      12,
+                      weight: FontWeight.w500,
+                      color: _grey,
+                    ),
                   ),
                   // Owner-approved wallet picture: the gift line sits under
                   // "Used first", aligned with it, with a small gift icon.

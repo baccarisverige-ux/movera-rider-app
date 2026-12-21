@@ -30,7 +30,11 @@ class WalletTabHeader extends StatelessWidget {
       Text(
         subtitle,
         key: const ValueKey('wallet-tab-subtitle'),
-        style: paymentText(12.5, color: const Color(0xFF6E6E73)),
+        style: paymentText(
+          12.5,
+          weight: FontWeight.w500,
+          color: const Color(0xFF6E6E73),
+        ),
       ),
     ],
   );
@@ -84,7 +88,11 @@ class WalletProtectedLine extends StatelessWidget {
       Expanded(
         child: Text(
           text,
-          style: paymentText(12, color: const Color(0xFF6E6E73)),
+          style: paymentText(
+            12,
+            weight: FontWeight.w500,
+            color: const Color(0xFF6E6E73),
+          ),
         ),
       ),
     ],

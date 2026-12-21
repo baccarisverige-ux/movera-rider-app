@@ -233,17 +233,19 @@ void main() {
     // (Merged with #815 top 89395d49: counts and hashes recomputed.)
     // (Merged with W1 #830 745d35ac, platform_pay: recomputed.)
     // (E merged with S #831 48d9a5b7: both sides, counts and hashes recomputed.)
+    // 2026-12-21 (#842 pay-size): walletGiftHint and usedFirstYourMethod take
+    // the owner-approved wallet text (ending full stops); en/fr/sv recomputed.
     const before = {
       'en': (
-        '5768e7f3370cbbccbd28ef22ebcdda4f6cce380e0b5405c4fc497a040087e741',
+        'a3ddcaf852b26139795d3cfaee739feb22669b3f61afd61c7890243002d60511',
         3077,
       ),
       'fr': (
-        'f94ad74cfbee2487f025f0d127ae3646b7b1370ec869af08afdc336d6c5962f9',
+        '059f6403207c6d08624f5a45d57653fcbd086f79b1777242e29616dcabe36d52',
         2195,
       ),
       'sv': (
-        '448fe735daa9f3af3c259ef6e0b41b8279e1cb0684e3398a48030646258ac600',
+        'dda28186839418aaefd43be6b2c7d25eda69d9d0826b1fab5a2d5b8dc5dbcb4c',
         2195,
       ),
     };
