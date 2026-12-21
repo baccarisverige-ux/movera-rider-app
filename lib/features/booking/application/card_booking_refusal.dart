@@ -43,8 +43,9 @@ class CardBookingRefusal {
   /// booking's other branches handle it).
   Future<CardBookingStep?> handle(
     Object error,
-    CardActionConfirmer confirmer,
-  ) async {
+    CardActionConfirmer confirmer, {
+    Future<void> Function()? beforeCheck,
+  }) async {
     if (error is! ApiError) return null;
     switch (error.detail) {
       case 'card_attempts_blocked':
@@ -58,6 +59,9 @@ class CardBookingRefusal {
           return const CardBookingDeclined();
         }
         _checked = true;
+        // Owner 2026-12-21: a bank check screen shows only after the map
+        // has zoomed out (Set pickup); the hold itself never waited.
+        if (beforeCheck != null) await beforeCheck();
         final result = await confirmer.confirm(intent);
         AppLog.info(
           'booking.card_check',
