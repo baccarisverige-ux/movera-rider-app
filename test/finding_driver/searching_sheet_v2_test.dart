@@ -129,7 +129,7 @@ void main() {
     final bar = tester.widget<LinearProgressIndicator>(
       find.byType(LinearProgressIndicator),
     );
-    expect(bar.color, const Color(0xFF16A34A));
+    expect(bar.color, const Color(0xFF2F4FE0));
   });
 
   testWidgets(
