@@ -5,11 +5,11 @@ import 'package:flutter/material.dart';
 /// brand mark). One widget for the Set location pay row, the Payment sheet
 /// and the Payments tab.
 class PayInCarIcon extends StatelessWidget {
-  const PayInCarIcon({super.key, this.size = 30, this.tile = false});
+  const PayInCarIcon({super.key, this.size = 30, this.tile = true});
 
-  /// Owner 2026-12-21 (payment-approved.png): in the payment lists the note
-  /// sits on a light green rounded tile, dark green ink. The other places
-  /// (Choose a ride, Set location) keep the plain green note.
+  /// Owner 2026-12-21 (payment-approved.png, "We have new one"): the note
+  /// sits on a light green rounded tile, dark green ink, everywhere. false
+  /// draws the old plain green note (kept, not used).
   final bool tile;
 
   static const Color tileFill = Color(0xFFD3F0B4);

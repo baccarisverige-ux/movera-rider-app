@@ -186,7 +186,7 @@ class PaymentMethodsBody extends StatelessWidget {
         null,
       ),
       PaymentRowKind.cash => (
-        const PayInCarIcon(tile: true),
+        const PayInCarIcon(),
         l10n.payCash,
         l10n.payInCarCashOrCard,
       ),
