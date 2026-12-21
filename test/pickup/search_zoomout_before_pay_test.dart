@@ -102,4 +102,49 @@ void main() {
     expect(done, 2);
     expect(zooms, [D15Timing.searchZoomBy]);
   });
+
+  testWidgets('saved card: the map zooms out but the hold does not wait', (
+    tester,
+  ) async {
+    final hold = await pumpHeld(tester);
+    var held = false;
+    unawaited(hold.startSearching(waitForZoom: false).then((_) => held = true));
+    await tester.pump();
+    await tester.pump();
+    expect(zooms, [D15Timing.searchZoomBy], reason: 'zoom as on main');
+    expect(held, isTrue, reason: 'card hold not delayed by the zoom');
+    expect(zoomMove.isCompleted, isFalse);
+  });
+
+  testWidgets('saved card then bank check: the check waits for the zoom', (
+    tester,
+  ) async {
+    final hold = await pumpHeld(tester);
+    final log = <String>[];
+    unawaited(
+      hold.startSearching(waitForZoom: false).then((_) => log.add('hold')),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(log, ['hold']);
+    // The server answers payment_action_required: before the bank check.
+    unawaited(hold.startSearching().then((_) => log.add('bank check')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(log, ['hold'], reason: 'no bank check while the map moves');
+    zoomMove.complete();
+    await tester.pump();
+    await tester.pump();
+    expect(log, ['hold', 'bank check']);
+    expect(zooms, [D15Timing.searchZoomBy], reason: 'one zoom only');
+  });
+
+  testWidgets('pay in car: no Searching, no zoom, nothing waits', (
+    tester,
+  ) async {
+    await pumpHeld(tester);
+    // Pay in car never calls startSearching (unchanged from main).
+    await tester.pump(const Duration(seconds: 1));
+    expect(zooms, isEmpty);
+  });
 }

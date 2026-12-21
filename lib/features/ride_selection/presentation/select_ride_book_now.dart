@@ -332,7 +332,11 @@ extension _SelectRideBookNow on _SelectRideState {
           }
           booking.useWalletSheetPaymentMethod(wallet, pm, sheetAmount);
         }
-        if (CardHold.paysByCard(payment.brand)) await hold?.startSearching();
+        // Owner 2026-12-21: a card hold has no screen of its own: the map
+        // zooms out as on main, the hold is not delayed.
+        if (CardHold.paysByCard(payment.brand)) {
+          await hold?.startSearching(waitForZoom: false);
+        }
         rideId = await booking.submitFinding(
           stops: stops,
           pickupAddress: _pickupAddress,
@@ -422,6 +426,7 @@ extension _SelectRideBookNow on _SelectRideState {
           final step = await cardRefusal.handle(
             error,
             booking.cardActionConfirmer,
+            beforeCheck: () async => hold?.startSearching(),
           );
           // Every way out but the repeat forgets the bank check.
           if (step is! CardBookingRetry) booking.clearCardCheck();

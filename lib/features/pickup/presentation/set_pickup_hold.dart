@@ -33,7 +33,13 @@ class SetPickupHold {
   /// zoomed out around the pickup, so the payment sheet rises after that.
   /// Never waits longer than [D15Timing.searchZoomMaxWait] for the zoom.
   /// Nothing when closed.
-  Future<void> startSearching() async {
+  ///
+  /// Owner 2026-12-21 ("When no screen normal behave"): only a payment
+  /// screen (wallet sheet, bank check) waits for the zoom-out; pass
+  /// [waitForZoom] false before a card hold with no screen (the map still
+  /// zooms out, the hold is not delayed). A later call with the default
+  /// (e.g. right before a bank check) waits for what is left of the zoom.
+  Future<void> startSearching({bool waitForZoom = true}) async {
     if (!isOpen) return;
     final current = stage.value;
     final HeldSearching searching;
@@ -49,6 +55,7 @@ class SetPickupHold {
     final binding = SchedulerBinding.instance;
     binding.ensureVisualUpdate();
     await binding.endOfFrame;
+    if (!waitForZoom) return;
     final zoomed = searching.zoomed;
     if (zoomed == null || zoomed.isCompleted) return;
     if (!(searching.zoomStarted?.value ?? false)) return;
