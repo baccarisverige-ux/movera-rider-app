@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:ui' as ui;
 
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/shared/widgets/movera_map_markers.dart'
@@ -101,7 +101,7 @@ abstract final class SearchingRiderMarker {
       final text = TextPainter(
         text: TextSpan(
           text: '!',
-          style: GoogleFonts.poppins(
+          style: moveraFont(
             color: Colors.white,
             fontSize: 10,
             fontWeight: FontWeight.w700,
@@ -134,7 +134,7 @@ abstract final class AdjustPillMarker {
   static TextPainter _label(String label) => TextPainter(
     text: TextSpan(
       text: label,
-      style: GoogleFonts.poppins(
+      style: moveraFont(
         color: AppColor.navy,
         fontSize: 13,
         fontWeight: FontWeight.w600,

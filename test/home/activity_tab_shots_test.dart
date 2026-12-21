@@ -19,6 +19,8 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../ride_selection/real_fonts.dart';
+
 /// ACTIVITY-TAB pictures for the owner (today's bar; the iOS 26 system bar
 /// is a UiKitView and is not drawn in Flutter tests). Opt-in:
 /// `ACTIVITY_SHOTS=<dir> flutter test <this>`; skipped otherwise, so CI
@@ -38,6 +40,8 @@ Future<void> _fonts() async {
     );
   }
   await inter.load();
+  // Owner 2026-12-21: the app's own Inter family (pubspec.yaml fonts).
+  await loadAppInter();
   // The page's GoogleFonts.poppins texts: Inter under Poppins' names (no
   // network in tests).
   for (final (fam, w) in [

@@ -1,8 +1,8 @@
 import 'dart:async';
 
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
 import 'package:movera_rider/shared/widgets/price_shimmer.dart';
 import 'package:movera_rider/features/payments/presentation/declined/declined_sheet.dart';
@@ -298,7 +298,7 @@ class _HeldSearchingPanelState extends State<HeldSearchingPanel>
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Text(
                   context.l10n.findingDriver,
-                  style: GoogleFonts.poppins(
+                  style: moveraFont(
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                     color: const Color(0xFF111111),

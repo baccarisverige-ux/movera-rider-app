@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching_map_marks.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -35,7 +35,7 @@ class ShareLocationSheet extends StatelessWidget {
             Text(
               l10n.fdShareTitle,
               textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
                 color: MoveraTokens.ink,
@@ -45,10 +45,7 @@ class ShareLocationSheet extends StatelessWidget {
             Text(
               l10n.fdShareBody,
               textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
-                fontSize: 14,
-                color: MoveraTokens.muted,
-              ),
+              style: moveraFont(fontSize: 14, color: MoveraTokens.muted),
             ),
             const SizedBox(height: 18),
             SizedBox(
@@ -60,7 +57,7 @@ class ShareLocationSheet extends StatelessWidget {
                   backgroundColor: SearchingMarkColors.pill,
                   foregroundColor: Colors.white,
                   shape: const StadiumBorder(),
-                  textStyle: GoogleFonts.poppins(
+                  textStyle: moveraFont(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),
@@ -76,10 +73,7 @@ class ShareLocationSheet extends StatelessWidget {
                 foregroundColor: MoveraTokens.muted,
                 minimumSize: const Size(120, 44),
               ),
-              child: Text(
-                l10n.notNow,
-                style: GoogleFonts.poppins(fontSize: 15),
-              ),
+              child: Text(l10n.notNow, style: moveraFont(fontSize: 15)),
             ),
           ],
         ),

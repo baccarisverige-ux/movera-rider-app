@@ -1,6 +1,6 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/vouchers/application/voucher_controller.dart';
 import 'package:movera_rider/features/vouchers/application/voucher_wiring.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -16,12 +16,8 @@ TextStyle _text(
   double size, {
   FontWeight weight = FontWeight.w400,
   Color color = _ink,
-}) => GoogleFonts.roboto(
-  fontSize: size,
-  fontWeight: weight,
-  color: color,
-  height: 1.25,
-);
+}) =>
+    moveraFont(fontSize: size, fontWeight: weight, color: color, height: 1.25);
 
 /// Payment screens D-V (owner 2026-12-17): "Add voucher code" → this sheet:
 /// one code field and "Add"; errors under the field; on success "{amount}

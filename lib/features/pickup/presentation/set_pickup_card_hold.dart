@@ -22,7 +22,7 @@ extension _SetPickupCardHold on _SetPickupPageState {
       CardHoldNotice(
         hold: hold,
         padding: const EdgeInsets.only(bottom: 10, left: 2, right: 2),
-        style: GoogleFonts.roboto(
+        style: moveraFont(
           fontSize: 13.5,
           color: const Color(0xFF48484A),
           height: 1.3,

@@ -294,7 +294,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
           Text(
             message,
             key: const ValueKey('search-step-message'),
-            style: GoogleFonts.poppins(
+            style: moveraFont(
               fontSize: 14,
               fontWeight: FontWeight.w600,
               color: const Color(0xFF1F2A30),
@@ -358,7 +358,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(
               headline,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
                 color: const Color(0xFF111111),
@@ -370,17 +370,14 @@ extension _FindingDriversMapPanel on _FindingDriversState {
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(
               subtitle,
-              style: GoogleFonts.poppins(
-                fontSize: 13.5,
-                color: const Color(0xFF666666),
-              ),
+              style: moveraFont(fontSize: 13.5, color: const Color(0xFF666666)),
             ),
           ),
           if (_match.offerConfirmation != null) ...[
             const SizedBox(height: 10),
             Text(
               _match.offerConfirmation!,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: const Color(0xFF2D5878),

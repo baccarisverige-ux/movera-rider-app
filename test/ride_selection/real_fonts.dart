@@ -30,6 +30,7 @@ Future<void> loadRealFonts() async {
     }
   }
   await load('Inter_800', ['test/fonts/inter_800.ttf']);
+  await loadAppInter();
   // Owner 2026-12-10: the ride rows in Roboto, bundled with the app.
   await load('Roboto_regular', ['assets/google_fonts/Roboto-Regular.ttf']);
   await load('Roboto_500', ['assets/google_fonts/Roboto-Medium.ttf']);
@@ -59,4 +60,20 @@ String? _flutterRoot() {
     dir = dir.parent;
   }
   return null;
+}
+
+bool _interLoaded = false;
+
+/// Owner 2026-12-21: the app's own "Inter" family (pubspec.yaml fonts, the
+/// same files as test/fonts/inter_*.ttf). Flutter tests do not load the
+/// app's pubspec fonts, so tests that measure real text load it here.
+Future<void> loadAppInter() async {
+  if (_interLoaded) return;
+  _interLoaded = true;
+  final loader = FontLoader('Inter');
+  for (final w in const [400, 500, 600, 700, 800]) {
+    final bytes = File('test/fonts/inter_$w.ttf').readAsBytesSync();
+    loader.addFont(Future.value(ByteData.sublistView(bytes)));
+  }
+  await loader.load();
 }

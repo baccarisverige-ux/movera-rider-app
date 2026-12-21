@@ -1,10 +1,10 @@
 import 'package:movera_rider/features/home/presentation/widgets/rider_tab_scope.dart';
 import 'package:movera_rider/app/config/demo_features.dart';
 import 'package:movera_rider/features/payments/presentation/card_brand_label.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/core/config/zone_settings.dart';
@@ -70,7 +70,7 @@ Future<void> showVoucherUnavailableSheet(BuildContext context) async {
               Text(
                 context.l10n.vouchersNotYet,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.poppins(
+                style: moveraFont(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                   color: ink,
@@ -80,7 +80,7 @@ Future<void> showVoucherUnavailableSheet(BuildContext context) async {
               Text(
                 context.l10n.vouchersNotYetBody,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.poppins(
+                style: moveraFont(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                   color: muted,
@@ -431,7 +431,7 @@ class _WalletHomeState extends State<WalletHome> {
     Color color = _ink,
     double? height,
   }) {
-    return GoogleFonts.poppins(
+    return moveraFont(
       fontSize: size,
       fontWeight: weight,
       color: color,

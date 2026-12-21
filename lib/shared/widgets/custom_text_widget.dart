@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/shared/widgets/responsive_size.dart';
 
@@ -37,7 +37,7 @@ class TextWidget extends StatelessWidget {
       text!,
       maxLines: maxLines,
       overflow: overflow,
-      style: GoogleFonts.poppins(
+      style: moveraFont(
         foreground: foreground,
         letterSpacing: letterSpacing,
         fontSize: ResSize.setSp(fontSize!),

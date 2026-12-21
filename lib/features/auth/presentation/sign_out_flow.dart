@@ -1,7 +1,7 @@
 import 'dart:async';
 
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/auth/application/auth_controller.dart';
@@ -23,11 +23,11 @@ Future<void> confirmAndSignOut(
     builder: (dialogContext) => AlertDialog(
       title: Text(
         context.l10n.signOutQ,
-        style: GoogleFonts.urbanist(fontWeight: FontWeight.w700),
+        style: moveraFont(fontWeight: FontWeight.w700),
       ),
       content: Text(
         context.l10n.signOutQBody,
-        style: GoogleFonts.urbanist(fontSize: 13.5),
+        style: moveraFont(fontSize: 13.5),
       ),
       actions: [
         TextButton(
@@ -84,7 +84,7 @@ class _SigningOut extends StatelessWidget {
             Expanded(
               child: Text(
                 context.l10n.signingOut,
-                style: GoogleFonts.urbanist(fontSize: 14),
+                style: moveraFont(fontSize: 14),
               ),
             ),
           ],

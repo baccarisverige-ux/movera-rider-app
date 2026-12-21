@@ -1,6 +1,6 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/contracts/money.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
 import 'package:movera_rider/features/promotions/presentation/promotion_details_sheet.dart';
@@ -125,7 +125,7 @@ class _PayWithPageState extends State<PayWithPage> {
   static const Color _accent = PayWithPage._accent;
 
   TextStyle _t(double size, {FontWeight w = FontWeight.w500, Color c = _ink}) =>
-      GoogleFonts.poppins(fontSize: size, fontWeight: w, color: c);
+      moveraFont(fontSize: size, fontWeight: w, color: c);
 
   Widget _section(String title, {Widget? trailing}) => Padding(
     padding: const EdgeInsets.only(top: 22, bottom: 4),

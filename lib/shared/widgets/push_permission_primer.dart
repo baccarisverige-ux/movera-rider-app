@@ -1,7 +1,7 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/notifications/push_permission_gate.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
@@ -131,7 +131,7 @@ class _PushPrimerSheetState extends State<PushPrimerSheet> {
             const SizedBox(height: 12),
             Text(
               title,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
                 color: _ink,
@@ -140,17 +140,13 @@ class _PushPrimerSheetState extends State<PushPrimerSheet> {
             const SizedBox(height: 6),
             Text(
               body,
-              style: GoogleFonts.poppins(
-                fontSize: 13.5,
-                height: 1.4,
-                color: _muted,
-              ),
+              style: moveraFont(fontSize: 13.5, height: 1.4, color: _muted),
             ),
             if (_failed) ...[
               const SizedBox(height: 8),
               Text(
                 context.l10n.pushFailed,
-                style: GoogleFonts.poppins(
+                style: moveraFont(
                   fontSize: 12.5,
                   color: const Color(0xFF9A3412),
                 ),
@@ -176,10 +172,7 @@ class _PushPrimerSheetState extends State<PushPrimerSheet> {
                       : _blocked
                       ? context.l10n.tryAgain
                       : context.l10n.pushTurnOn,
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: moveraFont(fontSize: 15, fontWeight: FontWeight.w600),
                 ),
               ),
             ),
@@ -276,7 +269,7 @@ class _PushStatusBannerState extends State<PushStatusBanner> {
               ),
               title: Text(
                 context.l10n.pushRideUpdatesOff,
-                style: GoogleFonts.poppins(
+                style: moveraFont(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: _ink,
@@ -288,7 +281,7 @@ class _PushStatusBannerState extends State<PushStatusBanner> {
                     : widget.isWeb
                     ? context.l10n.pushTurnOnInBrowser
                     : context.l10n.pushTurnOnInSettings,
-                style: GoogleFonts.poppins(fontSize: 12.5, color: _muted),
+                style: moveraFont(fontSize: 12.5, color: _muted),
               ),
               trailing: const Icon(Icons.chevron_right_rounded, color: _muted),
               onTap: () => _open(blocked),

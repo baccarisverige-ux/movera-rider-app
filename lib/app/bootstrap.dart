@@ -142,7 +142,8 @@ Future<void> bootstrap() async {
 }
 
 Future<void> _bootSteps() async {
-  // UI-15: bundled Poppins, when present, means no font download at start.
+  // UI-15: google_fonts families bundled, when present, mean no font download
+  // at start. The app text (Inter) is a pubspec font and never downloads.
   await configureBundledFonts();
   // Before anything can call the API: a 401 during start-up still has a
   // Sign in screen to show.

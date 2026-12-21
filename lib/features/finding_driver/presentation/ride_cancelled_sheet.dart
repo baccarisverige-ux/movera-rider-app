@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_look.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
@@ -69,7 +69,7 @@ class RideCancelledSheet extends StatelessWidget {
             ),
             child: Text(
               route,
-              style: GoogleFonts.poppins(fontSize: 14, color: CancelLook.grey),
+              style: moveraFont(fontSize: 14, color: CancelLook.grey),
             ),
           ),
           const SizedBox(height: 16),

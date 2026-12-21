@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
@@ -68,7 +68,7 @@ class _CardDebtRowsState extends State<CardDebtRows> {
     double size, {
     FontWeight weight = FontWeight.w500,
     double alpha = 1,
-  }) => GoogleFonts.poppins(
+  }) => moveraFont(
     fontSize: size,
     fontWeight: weight,
     color: Colors.white.withValues(alpha: alpha),
@@ -190,7 +190,7 @@ class _CardDebtRowsState extends State<CardDebtRows> {
                               )
                             : Text(
                                 l10n.cardDebtPayNow,
-                                style: GoogleFonts.poppins(
+                                style: moveraFont(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -234,10 +234,7 @@ Future<SavedCard?> chooseCardForDebt(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
             child: Text(
               l10n.paymentMethod,
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
+              style: moveraFont(fontSize: 16, fontWeight: FontWeight.w600),
             ),
           ),
           for (final card in cards)
@@ -246,10 +243,7 @@ Future<SavedCard?> chooseCardForDebt(
               leading: const Icon(Icons.credit_card_rounded),
               title: Text(
                 '${card.brand.toUpperCase()} •••• ${card.last4}',
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: moveraFont(fontSize: 13, fontWeight: FontWeight.w600),
               ),
               onTap: () => Navigator.of(sheet).pop(card),
             ),

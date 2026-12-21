@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 
@@ -115,7 +115,7 @@ class _RaiseBidRowState extends State<RaiseBidRow> {
                         ),
                       ],
                     ),
-                    style: GoogleFonts.poppins(
+                    style: moveraFont(
                       fontSize: 14,
                       color: const Color(0xFF111111),
                     ),
@@ -187,7 +187,7 @@ class _RaiseBidRowState extends State<RaiseBidRow> {
                                   child: Text(
                                     l10n.searchRaiseButton,
                                     maxLines: 1,
-                                    style: GoogleFonts.poppins(
+                                    style: moveraFont(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
                                       color: Colors.white,
@@ -241,7 +241,7 @@ class _Chip extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: GoogleFonts.poppins(
+          style: moveraFont(
             fontSize: 13,
             fontWeight: FontWeight.w600,
             color: const Color(0xFF111111),
@@ -295,7 +295,7 @@ class SearchAddressCard extends StatelessWidget {
                   children: [
                     Text(
                       category,
-                      style: GoogleFonts.inter(
+                      style: moveraFont(
                         fontSize: 12,
                         fontWeight: FontWeight.w400,
                         color: const Color(0xFF111111),
@@ -333,7 +333,7 @@ class SearchAddressCard extends StatelessWidget {
                                 leadingDistribution:
                                     TextLeadingDistribution.even,
                               ),
-                              style: GoogleFonts.inter(
+                              style: moveraFont(
                                 height: 1.0,
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w500,
@@ -351,7 +351,7 @@ class SearchAddressCard extends StatelessWidget {
                   meetAt,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
+                  style: moveraFont(
                     fontSize: 15.5,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.4,
@@ -360,7 +360,7 @@ class SearchAddressCard extends StatelessWidget {
                 ),
                 Text(
                   payLine,
-                  style: GoogleFonts.inter(
+                  style: moveraFont(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                     color: const Color(0xFF2F4FE0),
@@ -411,15 +411,12 @@ Future<void> showPayInCarInfo(BuildContext context) {
           children: [
             Text(
               l10n.payInCarInfoTitle,
-              style: GoogleFonts.poppins(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-              ),
+              style: moveraFont(fontSize: 20, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             Text(
               l10n.payInCarInfoBody,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: 14,
                 color: const Color(0xFF444444),
                 height: 1.45,

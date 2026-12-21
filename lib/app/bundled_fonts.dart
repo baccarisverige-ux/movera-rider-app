@@ -1,12 +1,16 @@
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// UI-15: the Poppins files the app needs (weights 300 to 900, no italics).
+/// UI-15 (history): the Poppins files the app once needed. Owner 2026-12-21:
+/// the app text is now Inter, bundled as a pubspec font family
+/// (assets/fonts/inter, see lib/app/theme/app_font.dart), so it never
+/// downloads. This check stays for the google_fonts families still used
+/// (the Urbanist wordmark, Roboto); Poppins is no longer drawn by the app.
 ///
 /// google_fonts already prefers a bundled file over a download. Put these
 /// files (from fonts.google.com, OFL) in `assets/google_fonts/` and
 /// [configureBundledFonts] also switches runtime fetching off, so a first or
-/// offline start draws Poppins straight away and never calls
+/// offline start draws them straight away and never calls
 /// fonts.gstatic.com.
 const List<String> bundledPoppinsFiles = [
   'Poppins-Light.ttf',

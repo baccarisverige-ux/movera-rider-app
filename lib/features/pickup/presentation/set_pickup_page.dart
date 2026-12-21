@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'dart:math' as math;
 
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:flutter/semantics.dart' show SemanticsService;
 import 'package:flutter/services.dart' show HapticFeedback;
-import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/core/config/zone_clock.dart';
@@ -1058,7 +1058,7 @@ class _SetPickupPageState extends State<SetPickupPage>
     double size, {
     FontWeight weight = FontWeight.w400,
     Color color = _ink,
-  }) => GoogleFonts.poppins(
+  }) => moveraFont(
     fontSize: size,
     fontWeight: weight,
     color: color,

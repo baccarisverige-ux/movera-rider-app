@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/ride_booking/application/sheet_coordinator.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
@@ -43,11 +43,7 @@ class _QuickRideNotesSheetState extends State<QuickRideNotesSheet> {
     FontWeight weight = FontWeight.w400,
     Color color = MoveraTokens.ink,
   }) {
-    return GoogleFonts.poppins(
-      fontSize: size,
-      fontWeight: weight,
-      color: color,
-    );
+    return moveraFont(fontSize: size, fontWeight: weight, color: color);
   }
 
   void _submit() => Navigator.pop(context, _notes);
@@ -245,7 +241,7 @@ class _NoteTile extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       label,
-                      style: GoogleFonts.poppins(
+                      style: moveraFont(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
                         color: selected ? Colors.white : MoveraTokens.ink,

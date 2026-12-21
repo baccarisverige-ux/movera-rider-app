@@ -1,6 +1,6 @@
 import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
@@ -51,7 +51,7 @@ TextStyle waitingText(
   FontWeight weight = FontWeight.w400,
   Color? color,
 }) {
-  return GoogleFonts.poppins(
+  return moveraFont(
     fontSize: size,
     fontWeight: weight,
     color: color ?? MoveraTokens.ink,

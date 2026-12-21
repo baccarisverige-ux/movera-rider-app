@@ -173,7 +173,7 @@ void main() {
       seatsText.style!.fontSize,
       closeTo(0.85 * 16 * (1082 / 2048) / (1456 / 2048), 0.01),
     );
-    expect(seatsText.style!.fontFamily, contains('Roboto'));
+    expect(seatsText.style!.fontFamily, contains('Inter'));
     // Tap target and the chosen card's semantics.
     expect(tester.getSize(card).height, greaterThanOrEqualTo(44));
     expect(

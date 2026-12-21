@@ -1,7 +1,7 @@
 import 'dart:async';
 
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/destination_search/domain/place_suggestion.dart';
@@ -173,7 +173,7 @@ class AddressSuggestionList extends StatelessWidget {
                             s.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.poppins(
+                            style: moveraFont(
                               color: _ink,
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
@@ -184,10 +184,7 @@ class AddressSuggestionList extends StatelessWidget {
                               s.subtitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.poppins(
-                                color: _muted,
-                                fontSize: 12,
-                              ),
+                              style: moveraFont(color: _muted, fontSize: 12),
                             ),
                         ],
                       ),
@@ -247,7 +244,7 @@ class AddressSuggestionList extends StatelessWidget {
                               s.subtitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.poppins(
+                              style: moveraFont(
                                 color: _plainMuted,
                                 fontSize: 13,
                               ),
@@ -285,7 +282,7 @@ class AddressSuggestionList extends StatelessWidget {
                         currentLocationLabel ?? '',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.poppins(
+                        style: moveraFont(
                           color: _plainInk,
                           fontSize: 15,
                           fontWeight: FontWeight.w500,
@@ -296,10 +293,7 @@ class AddressSuggestionList extends StatelessWidget {
                           currentLocationDetail!,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(
-                            color: _plainMuted,
-                            fontSize: 13,
-                          ),
+                          style: moveraFont(color: _plainMuted, fontSize: 13),
                         ),
                     ],
                   ),
@@ -315,7 +309,7 @@ class AddressSuggestionList extends StatelessWidget {
 
   /// [title] with the first case-insensitive match of [typed] in bold.
   static TextSpan boldMatch(String title, String typed) {
-    final base = GoogleFonts.poppins(color: _plainInk, fontSize: 16);
+    final base = moveraFont(color: _plainInk, fontSize: 16);
     final bold = base.copyWith(fontWeight: FontWeight.w600);
     final at = typed.isEmpty
         ? -1

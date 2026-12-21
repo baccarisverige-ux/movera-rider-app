@@ -110,7 +110,7 @@ class _WalletScreenState extends State<WalletScreen> {
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: _ink,
@@ -264,7 +264,7 @@ class _OldPaymentsTabState extends State<OldPaymentsTab> {
     Color color = _ink,
     double? height,
   }) {
-    return GoogleFonts.poppins(
+    return moveraFont(
       fontSize: size,
       fontWeight: weight,
       color: color,

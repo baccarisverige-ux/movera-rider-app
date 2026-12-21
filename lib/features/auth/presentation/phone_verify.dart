@@ -4,10 +4,10 @@ import 'package:movera_rider/features/auth/presentation/biometric/biometric_scre
 
 import 'dart:math';
 
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/config/env.dart';
@@ -417,7 +417,7 @@ class _PhoneVerificationState extends State<PhoneVerification> {
     return PinTheme(
       width: width,
       height: 66,
-      textStyle: GoogleFonts.urbanist(
+      textStyle: moveraFont(
         fontSize: 26,
         fontWeight: FontWeight.w700,
         color: AuthColors.ink,
@@ -501,10 +501,7 @@ class _PhoneVerificationState extends State<PhoneVerification> {
       ),
       child: Text(
         context.l10n.resendCode,
-        style: GoogleFonts.urbanist(
-          fontSize: 13.5,
-          fontWeight: FontWeight.w600,
-        ),
+        style: moveraFont(fontSize: 13.5, fontWeight: FontWeight.w600),
       ),
     );
   }

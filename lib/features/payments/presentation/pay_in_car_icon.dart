@@ -5,7 +5,15 @@ import 'package:flutter/material.dart';
 /// brand mark). One widget for the Set location pay row, the Payment sheet
 /// and the Payments tab.
 class PayInCarIcon extends StatelessWidget {
-  const PayInCarIcon({super.key, this.size = 30});
+  const PayInCarIcon({super.key, this.size = 30, this.tile = true});
+
+  /// Owner 2026-12-21 (payment-approved.png, "We have new one"): the note
+  /// sits on a light green rounded tile, dark green ink, everywhere. false
+  /// draws the old plain green note (kept, not used).
+  final bool tile;
+
+  static const Color tileFill = Color(0xFFD3F0B4);
+  static const Color tileInk = Color(0xFF16541A);
 
   /// The square the icon sits in (the 30 x 30 logo tiles of the pictures).
   final double size;
@@ -14,10 +22,20 @@ class PayInCarIcon extends StatelessWidget {
   static const Color green = Color(0xFF15803D);
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: size,
-    child: const CustomPaint(painter: _CashNotePainter()),
-  );
+  Widget build(BuildContext context) => tile
+      ? Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: tileFill,
+            borderRadius: BorderRadius.circular(size * 0.25),
+          ),
+          child: const CustomPaint(painter: _TileNotePainter()),
+        )
+      : SizedBox.square(
+          dimension: size,
+          child: const CustomPaint(painter: _CashNotePainter()),
+        );
 }
 
 class _CashNotePainter extends CustomPainter {
@@ -58,4 +76,43 @@ class _CashNotePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CashNotePainter oldDelegate) => false;
+}
+
+/// The banknote on the tile: filled dark green note, a thin light inner
+/// frame, a light coin in the centre and two small light dots.
+class _TileNotePainter extends CustomPainter {
+  const _TileNotePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    final c = Offset(s / 2, s / 2);
+    final note = Rect.fromCenter(center: c, width: s * 0.66, height: s * 0.4);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(note, Radius.circular(s * 0.05)),
+      Paint()..color = PayInCarIcon.tileInk,
+    );
+    final light = Paint()..color = PayInCarIcon.tileFill;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        note.deflate(s * 0.055),
+        Radius.circular(s * 0.025),
+      ),
+      Paint()
+        ..color = PayInCarIcon.tileFill
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = s * 0.03,
+    );
+    canvas
+      ..drawCircle(c, s * 0.075, light)
+      ..drawCircle(Offset(note.left + note.width * 0.22, c.dy), s * 0.03, light)
+      ..drawCircle(
+        Offset(note.right - note.width * 0.22, c.dy),
+        s * 0.03,
+        light,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_TileNotePainter oldDelegate) => false;
 }

@@ -1,6 +1,6 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/airport/domain/airport.dart';
 import 'package:movera_rider/features/destination_search/domain/place_suggestion.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -23,7 +23,7 @@ TextStyle airportText(
   double size, {
   FontWeight w = FontWeight.w400,
   Color c = airportInk,
-}) => GoogleFonts.poppins(fontSize: size, fontWeight: w, color: c);
+}) => moveraFont(fontSize: size, fontWeight: w, color: c);
 
 /// "Terminal 2D", or "Terminals 2F, 2E" for an airline at several points.
 String airlineTerminalText(AirportPickup airport, AirportAirline airline) {

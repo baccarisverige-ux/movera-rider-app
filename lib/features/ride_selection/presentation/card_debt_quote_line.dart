@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
@@ -42,7 +42,7 @@ class CardDebtQuoteLine extends StatelessWidget {
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
             // The same look as the walletDebt line above it.
-            style: GoogleFonts.poppins(
+            style: moveraFont(
               fontSize: 12,
               fontWeight: FontWeight.w500,
               color: const Color(0xFF5C656C),

@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/router/routes.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/home_history_observer.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
@@ -455,7 +455,7 @@ class _HomeReservationChronoState extends State<HomeReservationChrono>
                                             parts.primary,
                                             maxLines: 1,
                                             softWrap: false,
-                                            style: GoogleFonts.poppins(
+                                            style: moveraFont(
                                               fontSize: parts.secondary == null
                                                   ? 13
                                                   : 11,
@@ -469,7 +469,7 @@ class _HomeReservationChronoState extends State<HomeReservationChrono>
                                               parts.secondary!,
                                               maxLines: 1,
                                               softWrap: false,
-                                              style: GoogleFonts.poppins(
+                                              style: moveraFont(
                                                 fontSize: 9,
                                                 fontWeight: FontWeight.w600,
                                                 color: const Color(0xFF6B757B),
@@ -534,7 +534,7 @@ class _NoDriverFoundSheet extends StatelessWidget {
           children: [
             Text(
               context.l10n.termNoDriverFound,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
                 color: HomeReservationChrono.ink,
@@ -545,7 +545,7 @@ class _NoDriverFoundSheet extends StatelessWidget {
               canRebook
                   ? context.l10n.chronoNoDriverRebook
                   : context.l10n.chronoNoDriverCancel,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: 13,
                 color: const Color(0xFF6B757B),
                 height: 1.35,

@@ -1,6 +1,6 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/payments/presentation/card_brand_label.dart';
 
 /// The official mark files in `files/` (see README.md: source, date, terms),
@@ -78,7 +78,7 @@ class BrandMarkTile extends StatelessWidget {
         child: Text(
           nameOf(brand),
           maxLines: 1,
-          style: GoogleFonts.roboto(
+          style: moveraFont(
             fontSize: 11,
             fontWeight: FontWeight.w600,
             color: const Color(0xFF11181D),

@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
 import 'package:movera_rider/features/payments/domain/payment_default.dart';
 import 'package:movera_rider/features/payments/presentation/brand_marks/brand_mark.dart';
@@ -17,12 +17,8 @@ TextStyle paymentText(
   double size, {
   FontWeight weight = FontWeight.w400,
   Color color = _ink,
-}) => GoogleFonts.roboto(
-  fontSize: size,
-  fontWeight: weight,
-  color: color,
-  height: 1.25,
-);
+}) =>
+    moveraFont(fontSize: size, fontWeight: weight, color: color, height: 1.25);
 
 /// The section heading of the Payment screens ("Payment methods",
 /// "Receipts", Fable: the SAME style): ReceiptsSection's title style.
@@ -299,27 +295,24 @@ class PaymentMethodsBody extends StatelessWidget {
   static Widget _dimmed(bool locked, Widget child) =>
       locked ? Opacity(opacity: 0.5, child: child) : child;
 
-  Widget _addButton(BuildContext context) {
-    return OutlinedButton(
-      key: const ValueKey('payment-add-method'),
-      onPressed: onAddPaymentMethod,
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size.fromHeight(49),
-        alignment: Alignment.centerLeft,
-        padding: const EdgeInsets.symmetric(horizontal: 18),
-        side: const BorderSide(color: _ink, width: 1.4),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        foregroundColor: _ink,
-      ),
+  /// Owner 2026-12-21: a plain row with "+", like "Add voucher code".
+  Widget _addButton(BuildContext context) => InkWell(
+    key: const ValueKey('payment-add-method'),
+    onTap: onAddPaymentMethod,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 49),
       child: Row(
         children: [
-          const Icon(Icons.add_rounded, size: 22, color: _ink),
-          const SizedBox(width: 14),
+          const SizedBox(
+            width: 30,
+            child: Icon(Icons.add_rounded, size: 22, color: _ink),
+          ),
+          const SizedBox(width: 16),
           Expanded(
             child: Text(context.l10n.addPaymentMethod, style: paymentText(15)),
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
 }

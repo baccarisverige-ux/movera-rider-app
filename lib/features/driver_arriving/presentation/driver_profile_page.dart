@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/features/driver_arriving/presentation/driver_photo_avatar.dart';
@@ -28,10 +28,7 @@ class DriverProfilePage extends StatelessWidget {
                 child: Text(
                   context.l10n.driver,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: moveraFont(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
               ),
               const SizedBox(width: 48),
@@ -44,10 +41,7 @@ class DriverProfilePage extends StatelessWidget {
               radius: 44,
               fallback: Text(
                 driver.firstName.isEmpty ? '?' : driver.firstName[0],
-                style: GoogleFonts.poppins(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: moveraFont(fontSize: 28, fontWeight: FontWeight.w700),
               ),
             ),
           ),
@@ -55,7 +49,7 @@ class DriverProfilePage extends StatelessWidget {
           Text(
             driver.firstName,
             textAlign: TextAlign.center,
-            style: GoogleFonts.poppins(
+            style: moveraFont(
               fontSize: 28,
               fontWeight: FontWeight.w700,
               color: const Color(0xFF1D252C),
@@ -85,7 +79,7 @@ class DriverProfilePage extends StatelessWidget {
             const SizedBox(height: 24),
             Text(
               context.l10n.vehicle,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: const Color(0xFF5C656C),
@@ -95,35 +89,26 @@ class DriverProfilePage extends StatelessWidget {
             if (driver.plate != null)
               Text(
                 driver.plate!,
-                style: GoogleFonts.poppins(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: moveraFont(fontSize: 22, fontWeight: FontWeight.w700),
               ),
             if (driver.vehicleLabel.isNotEmpty)
               Text(
                 driver.vehicleLabel,
-                style: GoogleFonts.poppins(
-                  fontSize: 15,
-                  color: const Color(0xFF5C656C),
-                ),
+                style: moveraFont(fontSize: 15, color: const Color(0xFF5C656C)),
               ),
           ],
           if (driver.languages.isNotEmpty) ...[
             const SizedBox(height: 20),
             Text(
               context.l10n.driverLanguages,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: const Color(0xFF5C656C),
               ),
             ),
             const SizedBox(height: 6),
-            Text(
-              driver.languages.join(', '),
-              style: GoogleFonts.poppins(fontSize: 15),
-            ),
+            Text(driver.languages.join(', '), style: moveraFont(fontSize: 15)),
           ],
         ],
       ),
@@ -135,7 +120,7 @@ class DriverProfilePage extends StatelessWidget {
       children: [
         Text(
           value,
-          style: GoogleFonts.poppins(
+          style: moveraFont(
             fontSize: 22,
             fontWeight: FontWeight.w700,
             color: const Color(0xFF1D252C),
@@ -143,10 +128,7 @@ class DriverProfilePage extends StatelessWidget {
         ),
         Text(
           label,
-          style: GoogleFonts.poppins(
-            fontSize: 12,
-            color: const Color(0xFF5C656C),
-          ),
+          style: moveraFont(fontSize: 12, color: const Color(0xFF5C656C)),
         ),
       ],
     );

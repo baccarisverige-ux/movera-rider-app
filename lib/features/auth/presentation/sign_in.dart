@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:movera_rider/features/auth/presentation/biometric/biometric_screens.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/auth/signed_out_notice.dart';
 import 'package:movera_rider/features/auth/application/auth_controller.dart';
@@ -341,7 +341,7 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
                               TextSpan(
                                 text: context.l10n.consentTerms,
                                 recognizer: _termsTap,
-                                style: GoogleFonts.urbanist(
+                                style: moveraFont(
                                   fontWeight: FontWeight.w700,
                                   color: AuthColors.ink,
                                   decoration: TextDecoration.underline,
@@ -351,7 +351,7 @@ class _SignInState extends State<SignIn> with SingleTickerProviderStateMixin {
                               TextSpan(
                                 text: context.l10n.consentPrivacy,
                                 recognizer: _privacyTap,
-                                style: GoogleFonts.urbanist(
+                                style: moveraFont(
                                   fontWeight: FontWeight.w700,
                                   color: AuthColors.ink,
                                   decoration: TextDecoration.underline,

@@ -1,7 +1,7 @@
 import 'package:dotted_line/dotted_line.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/core/config/zone_clock.dart';
@@ -399,7 +399,7 @@ class _ScheduleRideState extends State<ScheduleRide> {
                         Text(
                           // rider-90: in the app language.
                           context.l10n.scheduleHeaderCaps,
-                          style: GoogleFonts.poppins(
+                          style: moveraFont(
                             color: _scheduleMuted,
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
@@ -411,7 +411,7 @@ class _ScheduleRideState extends State<ScheduleRide> {
                     const SizedBox(height: 26),
                     Text(
                       context.l10n.planYourRide,
-                      style: GoogleFonts.poppins(
+                      style: moveraFont(
                         color: _scheduleInk,
                         fontSize: 28,
                         fontWeight: FontWeight.w700,
@@ -420,7 +420,7 @@ class _ScheduleRideState extends State<ScheduleRide> {
                     const SizedBox(height: 5),
                     Text(
                       context.l10n.schedWherePickup,
-                      style: GoogleFonts.poppins(
+                      style: moveraFont(
                         color: _scheduleMuted,
                         fontSize: 13,
                         fontWeight: FontWeight.w400,
@@ -495,7 +495,7 @@ class _ScheduleRideState extends State<ScheduleRide> {
                           icon: const Icon(Icons.add_rounded, size: 19),
                           label: Text(
                             context.l10n.addAStop,
-                            style: GoogleFonts.poppins(
+                            style: moveraFont(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
@@ -521,7 +521,7 @@ class _ScheduleRideState extends State<ScheduleRide> {
                           Expanded(
                             child: Text(
                               context.l10n.schedDateNext,
-                              style: GoogleFonts.poppins(
+                              style: moveraFont(
                                 color: _scheduleMuted,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w400,
@@ -566,7 +566,7 @@ class _ScheduleRideState extends State<ScheduleRide> {
                       ),
                       child: Text(
                         context.l10n.next,
-                        style: GoogleFonts.poppins(
+                        style: moveraFont(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
@@ -616,7 +616,7 @@ class _ScheduleRideState extends State<ScheduleRide> {
             onEditingComplete: controller == _dropoffController
                 ? null
                 : () => FocusScope.of(context).nextFocus(),
-            style: GoogleFonts.poppins(
+            style: moveraFont(
               color: _scheduleInk,
               fontSize: 13.5,
               fontWeight: FontWeight.w600,
@@ -626,12 +626,12 @@ class _ScheduleRideState extends State<ScheduleRide> {
               hintText: hint,
               border: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(vertical: 14),
-              labelStyle: GoogleFonts.poppins(
+              labelStyle: moveraFont(
                 color: _scheduleMuted,
                 fontSize: 10.5,
                 fontWeight: FontWeight.w500,
               ),
-              hintStyle: GoogleFonts.poppins(
+              hintStyle: moveraFont(
                 color: _scheduleMuted.withValues(alpha: 0.7),
                 fontSize: 13,
                 fontWeight: FontWeight.w400,
@@ -722,7 +722,7 @@ class _ScheduleRideState extends State<ScheduleRide> {
                 location!,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.poppins(
+                style: moveraFont(
                   fontSize: 15,
                   fontWeight: fwSemiBold,
                   color: AppColor.black,

@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/shared/styles/contrast.dart';
 
 /// Where the badge sits on the selected ride row (plan R2).
@@ -148,7 +148,7 @@ class _RideBadgeState extends State<RideBadge>
               context,
             ).clamp(maxScaleFactor: 1.3),
             style: widget.variant == RideBadgeVariant.line
-                ? GoogleFonts.inter(
+                ? moveraFont(
                     color: ink,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,

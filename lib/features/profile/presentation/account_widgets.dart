@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -27,7 +27,7 @@ TextStyle accountText(
   double? height,
   double? letterSpacing,
 }) {
-  return GoogleFonts.poppins(
+  return moveraFont(
     fontSize: size,
     fontWeight: weight,
     color: color,

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
@@ -10,7 +11,6 @@ import 'package:movera_rider/features/airport/application/airport_repository.dar
 import 'package:movera_rider/features/airport/domain/airport.dart';
 import 'package:movera_rider/features/airport/presentation/airport_terminal_page.dart';
 import 'package:movera_rider/features/home/presentation/widgets/saved_places_row.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/config/rider_zones.dart';
 import 'package:movera_rider/core/config/zone_settings.dart';
@@ -919,7 +919,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
     double size, {
     FontWeight weight = FontWeight.w500,
     Color color = _ink,
-  }) => GoogleFonts.poppins(fontSize: size, fontWeight: weight, color: color);
+  }) => moveraFont(fontSize: size, fontWeight: weight, color: color);
 
   /// Plan your ride step 2 (Fable 2026-12-05): every text on this screen
   /// is 0.8 x its old size, never under 11 pt; the rider's system text

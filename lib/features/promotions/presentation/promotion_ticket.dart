@@ -1,6 +1,6 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/core/constants/appfontweight.dart';
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
@@ -60,7 +60,7 @@ class PromotionTicket extends StatelessWidget {
             promotion.title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.poppins(
+            style: moveraFont(
               fontSize: ResSize.setSp(12.2),
               fontWeight: fwSemiBold,
               color: _ink,

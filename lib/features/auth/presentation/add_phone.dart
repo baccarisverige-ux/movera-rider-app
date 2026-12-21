@@ -1,7 +1,7 @@
 import 'dart:async';
 
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/auth/application/auth_controller.dart';
 import 'package:movera_rider/features/auth/application/auth_error_message.dart';
@@ -146,7 +146,7 @@ class _AddPhoneNumberState extends State<AddPhoneNumber> {
                     child: Text(
                       who,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.urbanist(
+                      style: moveraFont(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                         color: AuthColors.ink,

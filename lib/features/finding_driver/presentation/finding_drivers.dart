@@ -1,3 +1,4 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/core/contracts/search_step.dart';
 
 import 'dart:async';
@@ -27,7 +28,6 @@ import 'package:movera_rider/features/promotions/domain/applied_discount.dart';
 import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';

@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/shared/design_system/tokens.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -32,7 +32,7 @@ class StillLookingCard extends StatelessWidget {
         children: [
           Text(
             context.l10n.stillLooking,
-            style: GoogleFonts.poppins(
+            style: moveraFont(
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: MoveraTokens.ink,
@@ -42,7 +42,7 @@ class StillLookingCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             context.l10n.stillLookingBody,
-            style: GoogleFonts.poppins(
+            style: moveraFont(
               fontSize: 13,
               height: 1.35,
               color: const Color(0xFF5C656C),
@@ -64,7 +64,7 @@ class StillLookingCard extends StatelessWidget {
                   ),
                   child: Text(
                     context.l10n.cancelRequest,
-                    style: GoogleFonts.poppins(
+                    style: moveraFont(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
@@ -86,7 +86,7 @@ class StillLookingCard extends StatelessWidget {
                   ),
                   child: Text(
                     context.l10n.keepSearching,
-                    style: GoogleFonts.poppins(
+                    style: moveraFont(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),

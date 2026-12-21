@@ -1,7 +1,7 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/location/location_access_issue.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -143,7 +143,7 @@ class LocationAccessNotice extends StatelessWidget {
                   children: [
                     Text(
                       _title,
-                      style: GoogleFonts.poppins(
+                      style: moveraFont(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: _ink,
@@ -152,7 +152,7 @@ class LocationAccessNotice extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       _body,
-                      style: GoogleFonts.poppins(
+                      style: moveraFont(
                         fontSize: 12.5,
                         height: 1.35,
                         color: _muted,
@@ -168,7 +168,7 @@ class LocationAccessNotice extends StatelessWidget {
                             foregroundColor: _ink,
                             padding: const EdgeInsets.symmetric(horizontal: 0),
                             minimumSize: const Size(48, 44),
-                            textStyle: GoogleFonts.poppins(
+                            textStyle: moveraFont(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w600,
                             ),

@@ -4,8 +4,8 @@ import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/active_ride/presentation/booked_driver_banner.dart';
 import 'package:movera_rider/features/safety/application/ride_check_controller.dart';
@@ -105,7 +105,7 @@ TextStyle _text(
   double? letterSpacing,
   double? height,
 }) {
-  return GoogleFonts.poppins(
+  return moveraFont(
     fontSize: size,
     fontWeight: weight,
     color: color,

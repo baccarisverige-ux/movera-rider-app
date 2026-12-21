@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/features/finding_driver/presentation/games/search_games.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -14,7 +14,7 @@ TextStyle gameText(
   FontWeight weight = FontWeight.w400,
   Color color = const Color(0xFF1D252C),
   double? height,
-}) => GoogleFonts.poppins(
+}) => moveraFont(
   fontSize: size,
   fontWeight: weight,
   color: color,

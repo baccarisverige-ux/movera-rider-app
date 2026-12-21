@@ -1,6 +1,6 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/active_ride/application/route_change_controller.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
@@ -106,7 +106,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
       CardHoldNotice(
         hold: hold,
         padding: const EdgeInsets.only(bottom: 10),
-        style: GoogleFonts.poppins(fontSize: 12.5, color: _muted),
+        style: moveraFont(fontSize: 12.5, color: _muted),
       ),
     ];
   }
@@ -173,7 +173,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
       body: [
         Text(
           priceChanged ? context.l10n.priceChangedTitle : context.l10n.newRoute,
-          style: GoogleFonts.poppins(
+          style: moveraFont(
             fontSize: 20,
             fontWeight: FontWeight.w700,
             color: _ink,
@@ -211,7 +211,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
                   children: [
                     Text(
                       context.l10n.newPrice,
-                      style: GoogleFonts.poppins(
+                      style: moveraFont(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: _muted,
@@ -220,7 +220,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
                     const SizedBox(height: 2),
                     Text(
                       priceNote,
-                      style: GoogleFonts.poppins(fontSize: 12.5, color: _muted),
+                      style: moveraFont(fontSize: 12.5, color: _muted),
                     ),
                   ],
                 ),
@@ -238,7 +238,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
                     children: [
                       Text(
                         _kr(quote.newPriceKr),
-                        style: GoogleFonts.poppins(
+                        style: moveraFont(
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                           color: _ink,
@@ -247,7 +247,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
                       if (quote.changesPrice)
                         Text(
                           _kr(quote.oldPriceKr),
-                          style: GoogleFonts.poppins(
+                          style: moveraFont(
                             fontSize: 13,
                             color: _muted,
                             decoration: TextDecoration.lineThrough,
@@ -265,7 +265,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
           Text(
             context.l10n.g7RouteLeavesFixedPrice,
             key: const ValueKey('route-change-leaves-fixed-price'),
-            style: GoogleFonts.poppins(fontSize: 12.5, color: _muted),
+            style: moveraFont(fontSize: 12.5, color: _muted),
           ),
         ],
         const SizedBox(height: 18),
@@ -296,7 +296,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
       body: [
         Text(
           more ? context.l10n.confirmPayment : context.l10n.chooseRefund,
-          style: GoogleFonts.poppins(
+          style: moveraFont(
             fontSize: 20,
             fontWeight: FontWeight.w700,
             color: _ink,
@@ -305,7 +305,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
         const SizedBox(height: 6),
         Text(
           more ? context.l10n.routeChargedNow : context.l10n.routeCostsLess,
-          style: GoogleFonts.poppins(fontSize: 13.5, color: _muted),
+          style: moveraFont(fontSize: 13.5, color: _muted),
         ),
         const SizedBox(height: 16),
         Container(
@@ -436,7 +436,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
                   children: [
                     Text(
                       title,
-                      style: GoogleFonts.poppins(
+                      style: moveraFont(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
                         color: _ink,
@@ -445,7 +445,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: GoogleFonts.poppins(fontSize: 12.5, color: _muted),
+                      style: moveraFont(fontSize: 12.5, color: _muted),
                     ),
                   ],
                 ),
@@ -488,7 +488,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
         child: Text(
           label,
           textAlign: TextAlign.center,
-          style: GoogleFonts.poppins(
+          style: moveraFont(
             fontWeight: FontWeight.w600,
             fontSize: 16,
             color: Colors.white,
@@ -507,7 +507,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
         style: TextButton.styleFrom(foregroundColor: _accent),
         child: Text(
           label,
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 15),
+          style: moveraFont(fontWeight: FontWeight.w600, fontSize: 15),
         ),
       ),
     );
@@ -522,7 +522,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
           Expanded(
             child: Text(
               left,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: 14,
                 color: bold ? _ink : _muted,
                 fontWeight: bold ? FontWeight.w600 : FontWeight.w500,
@@ -535,7 +535,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
             child: Text(
               right,
               textAlign: TextAlign.end,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: bold ? 16 : 14,
                 fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
                 color: _ink,
@@ -561,7 +561,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
                 if (label != null)
                   Text(
                     label,
-                    style: GoogleFonts.poppins(
+                    style: moveraFont(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
                       color: _muted,
@@ -571,7 +571,7 @@ class _RouteChangeSheetState extends State<RouteChangeSheet> {
                   address,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
+                  style: moveraFont(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
                     color: _ink,

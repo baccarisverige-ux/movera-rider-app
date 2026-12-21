@@ -1,5 +1,5 @@
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -165,7 +165,7 @@ class RideTerminalStateSheet extends StatelessWidget {
                       children: [
                         Text(
                           spec.eyebrow,
-                          style: GoogleFonts.poppins(
+                          style: moveraFont(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: _terminalMuted,
@@ -175,7 +175,7 @@ class RideTerminalStateSheet extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           spec.title,
-                          style: GoogleFonts.poppins(
+                          style: moveraFont(
                             fontSize: 21,
                             height: 1.2,
                             fontWeight: FontWeight.w700,
@@ -191,7 +191,7 @@ class RideTerminalStateSheet extends StatelessWidget {
             const SizedBox(height: 14),
             Text(
               spec.message,
-              style: GoogleFonts.poppins(
+              style: moveraFont(
                 fontSize: 14,
                 height: 1.55,
                 fontWeight: FontWeight.w400,
@@ -218,7 +218,7 @@ class RideTerminalStateSheet extends StatelessWidget {
                   Expanded(
                     child: Text(
                       spec.reassurance,
-                      style: GoogleFonts.poppins(
+                      style: moveraFont(
                         fontSize: 12.5,
                         height: 1.4,
                         fontWeight: FontWeight.w500,
@@ -246,10 +246,7 @@ class RideTerminalStateSheet extends StatelessWidget {
                 ),
                 child: Text(
                   spec.primaryLabel,
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: moveraFont(fontSize: 15, fontWeight: FontWeight.w600),
                 ),
               ),
             ),
@@ -266,7 +263,7 @@ class RideTerminalStateSheet extends StatelessWidget {
                   ),
                   child: Text(
                     secondaryLabel!,
-                    style: GoogleFonts.poppins(
+                    style: moveraFont(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                     ),

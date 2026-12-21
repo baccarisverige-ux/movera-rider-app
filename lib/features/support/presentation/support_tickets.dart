@@ -1,6 +1,6 @@
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
+import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/core/contracts/status_words.g.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
@@ -64,7 +64,7 @@ class _SupportTicketListState extends State<SupportTicketList> {
                   key: ValueKey('support-ticket-${ticket.id}'),
                   title: Text(
                     ticket.subject,
-                    style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+                    style: moveraFont(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(supportTicketStatus(l, ticket.status)),
                   trailing: const Icon(Icons.chevron_right_rounded),
@@ -197,7 +197,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread> {
                   children: [
                     Text(
                       ticket.subject,
-                      style: GoogleFonts.poppins(
+                      style: moveraFont(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                       ),
@@ -227,14 +227,14 @@ class _SupportTicketThreadState extends State<SupportTicketThread> {
                               if (message.fromSupport)
                                 Text(
                                   supportSenderLine(l, message),
-                                  style: GoogleFonts.poppins(
+                                  style: moveraFont(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               Text(
                                 message.text,
-                                style: GoogleFonts.poppins(
+                                style: moveraFont(
                                   fontSize: 14,
                                   color: message.fromSupport
                                       ? const Color(0xFF0B2A3C)

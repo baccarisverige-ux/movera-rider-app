@@ -91,7 +91,7 @@ extension _RoutePickerMapBar on _RoutePickerPageState {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.poppins(
+                    style: moveraFont(
                       fontSize: 15,
                       fontWeight: FontWeight.w500,
                       color: _barInk,
