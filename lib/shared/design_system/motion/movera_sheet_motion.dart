@@ -52,6 +52,25 @@ class MoveraSheetMotion {
       ),
     );
   }
+
+  /// Owner-approved Add card pop-up: a straight top edge, a thin #E9E9E9
+  /// top line and a soft shadow above (0 -8 24, 18 % black).
+  static SheetDecoration flatDecoration({Color color = Colors.white}) {
+    return BoxSheetDecoration(
+      size: SheetSize.fit,
+      decoration: BoxDecoration(
+        color: color,
+        border: const Border(top: BorderSide(color: Color(0xFFE9E9E9))),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x2E000000),
+            offset: Offset(0, -8),
+            blurRadius: 24,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class MoveraModalSheetRoute<T> extends ModalSheetRoute<T> {

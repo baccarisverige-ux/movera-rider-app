@@ -10,6 +10,7 @@ class MoveraEmptyState extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.compact = false,
+    this.dense = false,
   });
 
   final IconData icon;
@@ -18,6 +19,10 @@ class MoveraEmptyState extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
   final bool compact;
+
+  /// The Wallet tab (Payments type scale, picture 1a): a 40 pt circle and
+  /// 14 / 12 pt text. Only with [compact].
+  final bool dense;
 
   static const _ink = Color(0xFF1D252C);
   static const _muted = Color(0xFF5C656C);
@@ -46,22 +51,26 @@ class MoveraEmptyState extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: compact ? 48 : 64,
-                height: compact ? 48 : 64,
+                width: dense ? 40 : (compact ? 48 : 64),
+                height: dense ? 40 : (compact ? 48 : 64),
                 decoration: const BoxDecoration(
                   color: _soft,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, color: _accent, size: compact ? 24 : 30),
+                child: Icon(
+                  icon,
+                  color: _accent,
+                  size: dense ? 20 : (compact ? 24 : 30),
+                ),
               ),
-              SizedBox(height: compact ? 12 : 18),
+              SizedBox(height: dense ? 10 : (compact ? 12 : 18)),
               // rider-j8-16: the container label reads title and message once.
               ExcludeSemantics(
                 child: Text(
                   title,
                   textAlign: TextAlign.center,
                   style: GoogleFonts.poppins(
-                    fontSize: compact ? 15 : 19,
+                    fontSize: dense ? 14 : (compact ? 15 : 19),
                     fontWeight: FontWeight.w700,
                     color: _ink,
                   ),

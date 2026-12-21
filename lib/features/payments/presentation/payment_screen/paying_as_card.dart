@@ -30,30 +30,31 @@ class PayingAsCard extends StatelessWidget {
       container: true,
       child: Container(
         key: ValueKey(business ? 'paying-as-business' : 'paying-as-personal'),
-        padding: const EdgeInsets.fromLTRB(18, 12, 16, 12),
+        padding: const EdgeInsets.fromLTRB(15, 0, 15, 0),
         decoration: BoxDecoration(
           color: business ? businessFill : Colors.white,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: ink, width: 1.4),
         ),
+        constraints: const BoxConstraints(minHeight: 54),
         child: Row(
           children: [
             Icon(
               business ? Icons.business_center_rounded : Icons.person_rounded,
-              size: 26,
+              size: 19,
               color: ink,
             ),
-            const SizedBox(width: 18),
+            const SizedBox(width: 11.5),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(l10n.payingAs, style: paymentText(14, color: _grey)),
+                  Text(l10n.payingAs, style: paymentText(11.5, color: _grey)),
                   Text(
                     current,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: paymentText(18, weight: FontWeight.w600, color: ink),
+                    style: paymentText(15, weight: FontWeight.w600, color: ink),
                   ),
                 ],
               ),
@@ -73,12 +74,12 @@ class PayingAsCard extends StatelessWidget {
                       Text(
                         l10n.scUpgradeSwitch,
                         style: paymentText(
-                          16,
+                          13,
                           weight: FontWeight.w600,
                           color: ink,
                         ).copyWith(decoration: TextDecoration.underline),
                       ),
-                      Text(other, style: paymentText(13.5, color: _grey)),
+                      Text(other, style: paymentText(10.5, color: _grey)),
                     ],
                   ),
                 ),
