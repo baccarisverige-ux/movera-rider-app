@@ -61,7 +61,7 @@ Future<void> _pump(
                 child: SetPickupBookingOverlay(
                   stage: notifier,
                   pinY: _pinY,
-                  onZoomOut: () {},
+                  onZoomOut: (_) {},
                 ),
               ),
             ],

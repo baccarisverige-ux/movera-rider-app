@@ -1187,9 +1187,16 @@ class _SetPickupPageState extends State<SetPickupPage>
     );
   }
 
-  /// D15-b: the map zooms out once while the ride is confirmed.
-  void _zoomOutForBooking() {
-    _map?.animateCamera(CameraUpdate.zoomBy(-1.5)).ignore();
+  /// D15-b: the map zooms out once while the ride is confirmed; owner
+  /// 2026-12-21: on Searching it eases out around the pickup and completes
+  /// once the move is done (the payment sheet waits for it). No map: done.
+  Future<void> _zoomOutForBooking(double by) async {
+    final map = _map;
+    if (map == null) return;
+    await Future.wait<void>([
+      map.animateCamera(CameraUpdate.zoomBy(by)),
+      Future<void>.delayed(D15Timing.searchZoom),
+    ]);
   }
 
   Widget _liveMap() {
