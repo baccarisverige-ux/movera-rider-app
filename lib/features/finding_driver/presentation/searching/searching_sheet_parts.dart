@@ -4,8 +4,9 @@ import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 
 /// Owner 2026-11-30 (approved sheet-v12.png, contract v0.18.192
-/// `contract.json#searchingSheet.sheet`): the green search progress line.
-const searchGreen = Color(0xFF16A34A);
+/// `contract.json#searchingSheet.sheet`): the search progress line.
+/// Owner 2026-12-21 (pickup-card-font-approved.png): Movera blue.
+const searchGreen = Color(0xFF2F4FE0);
 
 class SearchProgressLine extends StatelessWidget {
   const SearchProgressLine({super.key, required this.value});
@@ -294,9 +295,10 @@ class SearchAddressCard extends StatelessWidget {
                   children: [
                     Text(
                       category,
-                      style: GoogleFonts.poppins(
+                      style: GoogleFonts.inter(
                         fontSize: 12,
-                        color: const Color(0xFF777777),
+                        fontWeight: FontWeight.w400,
+                        color: const Color(0xFF111111),
                       ),
                     ),
                     if (onAddStop != null) ...[
@@ -311,18 +313,30 @@ class SearchAddressCard extends StatelessWidget {
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
-                              vertical: 1,
+                              vertical: 3,
                             ),
                             decoration: const ShapeDecoration(
                               shape: StadiumBorder(
-                                side: BorderSide(color: Color(0xFFE3E3E3)),
+                                side: BorderSide(
+                                  color: Color(0xFFDDDDE2),
+                                  width: 0.5,
+                                ),
                               ),
                             ),
                             child: Text(
                               '+ ${l10n.searchAddStopChip}',
-                              style: GoogleFonts.poppins(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
+                              // Centred on the capitals: one-line box,
+                              // leading split evenly above and below.
+                              textHeightBehavior: const TextHeightBehavior(
+                                applyHeightToFirstAscent: false,
+                                applyHeightToLastDescent: false,
+                                leadingDistribution:
+                                    TextLeadingDistribution.even,
+                              ),
+                              style: GoogleFonts.inter(
+                                height: 1.0,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w500,
                                 color: const Color(0xFF111111),
                               ),
                             ),
@@ -337,17 +351,19 @@ class SearchAddressCard extends StatelessWidget {
                   meetAt,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
+                  style: GoogleFonts.inter(
+                    fontSize: 15.5,
                     fontWeight: FontWeight.w700,
+                    letterSpacing: -0.4,
                     color: const Color(0xFF111111),
                   ),
                 ),
                 Text(
                   payLine,
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    color: const Color(0xFF2A5F9E),
+                  style: GoogleFonts.inter(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: const Color(0xFF2F4FE0),
                   ),
                 ),
               ],
