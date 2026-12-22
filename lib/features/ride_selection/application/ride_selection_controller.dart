@@ -217,6 +217,10 @@ class RideSelectionController {
   /// drop-off is closer to the pickup than the zone's minTripMeters).
   bool dropoffTooClose = false;
 
+  /// The terminal the rider picked is not offered any more
+  /// (airport_point_invalid): forgotten, she chooses again.
+  bool airportPointGone = false;
+
   /// Rides whose quote ran out: until a new one lands they have no price
   /// to show, and their list price is never taken as the fare
   /// (rider-u185, P4).
@@ -728,6 +732,7 @@ class RideSelectionController {
     usedFallback = false;
     notServed = false;
     dropoffTooClose = false;
+    airportPointGone = false;
     final catalog = rides();
     if (catalog.isEmpty) return;
     // rider-r4-29: a category the catalog no longer offers keeps no quote;
@@ -804,6 +809,8 @@ class RideSelectionController {
         ),
       );
       if (generation == _quoteGeneration && !_disposed) onProgress?.call();
+      // The rest of the round would be priced without the terminal.
+      if (airportPointGone) return;
     }
     if (generation != _quoteGeneration) return;
     busyRetry.record(busy: _busyRound, retryAfter: _busyRetryAfter);
@@ -846,6 +853,7 @@ class RideSelectionController {
       if (error is QuoteCategoryNotOffered) notOfferedIds.add(rideId);
       if (isNotServedError(error)) notServed = true;
       if (isDropoffTooCloseError(error)) dropoffTooClose = true;
+      if (isAirportPointGoneError(error)) airportPointGone = true;
       if (isRetryableQuoteFailure(error)) {
         _busyRound = true;
         final wait = error is ApiError ? error.retryAfter : null;
@@ -855,7 +863,8 @@ class RideSelectionController {
         }
       } else if (error is! QuoteCategoryNotOffered &&
           !isNotServedError(error) &&
-          !isDropoffTooCloseError(error)) {
+          !isDropoffTooCloseError(error) &&
+          !isAirportPointGoneError(error)) {
         _failedRound = true;
       }
       _failedQuoteIds.add(rideId);

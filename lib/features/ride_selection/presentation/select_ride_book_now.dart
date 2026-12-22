@@ -434,6 +434,10 @@ extension _SelectRideBookNow on _SelectRideState {
           _offerEnded();
           return;
         }
+        if (isAirportPointGoneError(error)) {
+          await _airportPointGone();
+          return;
+        }
         // Fable research M1: the real card hold is above the one shown.
         // Nothing was booked or held; the rider is told (the contract's
         // words) and gets a fresh price, as for an ended offer.
