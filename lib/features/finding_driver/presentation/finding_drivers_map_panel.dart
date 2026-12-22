@@ -404,6 +404,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
                   '+${formatMoney(Money.fromLegacyMajor(step, _match.currency))}',
               maxIncrease: _match.maxOfferPrice - _match.currentPrice,
               busy: _match.editInFlight,
+              onOpened: _roomForRaise,
               onRaise: (step) => _raiseOffer(_match.confirmPriceIncrease(step)),
             ),
             const SizedBox(height: 12),
@@ -442,7 +443,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
               stackKey: _raceCardStackKey,
               stack: SearchingCardStack(
                 key: const ValueKey('finding-card-stack'),
-                cards: sheet.shown,
+                cards: sheet.shownFor(payInCar: _payment.paidInCar),
                 lang: lang,
                 autoAdvanceSeconds: sheet.autoAdvanceSeconds,
                 swipeBlocked: _race.capturing,

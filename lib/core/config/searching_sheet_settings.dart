@@ -121,6 +121,12 @@ class SearchingSheetSettings {
       if (c.on && (c.id != 'game' || gameOn)) c,
   ];
 
+  /// [shown] for one ride: "Pay in the car" only on a ride paid in the car.
+  List<SearchingCardSettings> shownFor({required bool payInCar}) => [
+    for (final c in shown)
+      if (payInCar || c.id != 'payment') c,
+  ];
+
   static bool validImage(Object? v) {
     if (v is! String) return false;
     if (v.startsWith('https://')) return v.length <= 2048 && !v.contains(' ');
