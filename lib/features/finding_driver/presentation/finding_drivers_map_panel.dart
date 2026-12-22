@@ -208,6 +208,16 @@ extension _FindingDriversMapPanel on _FindingDriversState {
   /// Owner 2026-11-30 ("Keep map zoom like that by default"): the whole
   /// route above the sheet and below the top buttons; again after the map
   /// size changed (popup shown or closed).
+  /// Plan job 18: how much of the map's lower edge is covered now.
+  double _coveredBelow(MediaQueryData media) {
+    if (_editingPickup) return _cardHeight.value;
+    if (_popupOn) return _cardHeight.value + media.padding.bottom + 24;
+    final sheet = _sheetController.hasClient
+        ? _sheetController.metrics?.offset
+        : null;
+    return sheet ?? _smallSheet(media);
+  }
+
   void _fitRoute() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final controller = _mapController;
@@ -234,11 +244,14 @@ extension _FindingDriversMapPanel on _FindingDriversState {
           : math.min(sheetNow ?? _smallSheet(media), media.size.height * 0.75);
       debugRouteFits++;
       debugLastFitBottom = bottom;
+      final lift = LogoOverSheet.lift(bottom, mapHeight);
       final fit = findingRouteFit(
         points: points,
         viewportHeight: mapHeight,
-        topObstruction: media.padding.top + 64,
-        bottomObstruction: bottom,
+        // Over a high sheet the map box stands up by [lift]: the same place
+        // on the screen.
+        topObstruction: media.padding.top + 64 + lift,
+        bottomObstruction: bottom - lift,
       );
       // Owner build 52 ("the zoom in/out is not perfect"): one eased move of
       // a fixed 400 ms (reference: ~350-400 ms ease) instead of the
