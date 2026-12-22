@@ -158,6 +158,9 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     _editTarget = _pickupPosition;
     _editZoom = 16;
     _editAddress = _shortPlace(_pickupAddress);
+    _editAddressAt = _pickupPosition;
+    _editSettling = false;
+    _editHeight = null;
     _editQuote = null;
     _editSeq++;
     _loadMapBits();
@@ -179,6 +182,29 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
       _editPinAboveCentre,
     );
     _editQuote = null;
+    // An answer for the place before is not this place's.
+    _editSeq++;
+    if (_editSettling) return;
+    _editSettling = true;
+    setState(() {});
+  }
+
+  /// How long Confirm waits for the address of the pin's place (as Set
+  /// pickup); then the place is named by its coordinates.
+  static const Duration _editAddressWait = Duration(seconds: 3);
+
+  bool _editNear(LatLng a, LatLng b) =>
+      GeoDistance.metersBetween(
+        a.latitude,
+        a.longitude,
+        b.latitude,
+        b.longitude,
+      ) <
+      5;
+
+  void _nameEditPlace(String address, LatLng at) {
+    _editAddress = address;
+    _editAddressAt = at;
   }
 
   Future<void> _onEditCameraIdle() async {
@@ -186,10 +212,32 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     final seq = ++_editSeq;
     final target = _editTarget;
     final point = GeoPoint(target.latitude, target.longitude);
-    final address = await _pickupEditor.addressAt(point);
+    final lookup = _pickupEditor.addressAt(point);
+    String? address;
+    var late = false;
+    try {
+      address = await lookup.timeout(_editAddressWait);
+    } on TimeoutException {
+      late = true;
+    }
     if (!mounted || seq != _editSeq) return;
-    if (address != null && address.trim().isNotEmpty) _editAddress = address;
+    if (!isUnusablePickupLabel(address)) {
+      _nameEditPlace(address!, target);
+    } else if (!_editNear(_editAddressAt, target)) {
+      // No street known here: never the street of another place.
+      _nameEditPlace(droppedPinPickupAddress(target), target);
+    }
+    _editSettling = false;
     setState(() {});
+    if (late) {
+      unawaited(
+        lookup.then((address) {
+          if (!mounted || seq != _editSeq || _editBusy) return;
+          if (isUnusablePickupLabel(address)) return;
+          setState(() => _nameEditPlace(address!, target));
+        }),
+      );
+    }
     if (!_editBeyond) return;
     final ride = _ownedRide;
     if (ride == null) return;
@@ -200,6 +248,7 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
 
   void _endPickupEdit() {
     _editingPickup = false;
+    _editSettling = false;
     _editQuote = null;
     _editBusy = false;
     _editSeq++;
@@ -209,7 +258,7 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
 
   Future<void> _confirmPickupEdit() async {
     final ride = _ownedRide;
-    if (ride == null || _editBusy) return;
+    if (ride == null || _editBusy || _editSettling) return;
     final beyond = _editBeyond;
     if (beyond && _editQuote == null) return;
     setState(() => _editBusy = true);
@@ -245,7 +294,7 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     final picked = await _pickupEditor.search(context, ride);
     if (!mounted || picked == null) return;
     _editTarget = LatLng(picked.point.latitude, picked.point.longitude);
-    _editAddress = picked.address;
+    _nameEditPlace(picked.address, _editTarget);
     await _mapController?.animateCamera(
       CameraUpdate.newLatLng(_editCameraFor(_editTarget, _editZoom)),
     );
@@ -319,7 +368,25 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
 
   /// The edit mode's layers over the map: the centred pin, ✕, the
   /// my-location button and the compact card.
+  /// Another height of the screen (a tablet turned, a browser window): the
+  /// pin stands elsewhere, so the map follows and the place stays.
+  void _keepEditPlace(double height) {
+    final before = _editHeight;
+    _editHeight = height;
+    if (before == null || before == height) return;
+    final place = _editTarget;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_editingPickup) return;
+      unawaited(
+        _mapController?.animateCamera(
+          CameraUpdate.newLatLng(_editCameraFor(place, _editZoom)),
+        ),
+      );
+    });
+  }
+
   List<Widget> _editLayers(MediaQueryData media) {
+    _keepEditPlace(media.size.height);
     final quote = _editBeyond ? _editQuote : null;
     return [
       Positioned(
@@ -366,7 +433,7 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
               ),
               PickupEditCard(
                 address: _editAddress,
-                busy: _editBusy,
+                busy: _editBusy || _editSettling,
                 oldPrice: quote?.oldPriceKr,
                 newPrice: quote?.newPriceKr,
                 currency: quote?.currency ?? _match.currency,

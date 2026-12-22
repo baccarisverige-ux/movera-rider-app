@@ -1,6 +1,7 @@
 // The place under the drawn pin must be the place that is saved and whose
 // address is shown (owner's safety: the driver goes there). "Change pickup"
 // while a driver is searched. Measured on the real screen, in metres.
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -49,8 +50,12 @@ class _Editor extends SearchingPickupEditor {
   @override
   Future<String?> addressAt(GeoPoint point) async {
     asked.add(point);
-    return 'Sveavägen 46';
+    return answer == null ? 'Sveavägen 46' : answer!(point);
   }
+
+  /// The address lookup of a test (null: always the same street at once).
+  Future<String?> Function(GeoPoint point)? answer;
+  final names = <String>[];
 
   /// The points whose address was asked for (it is the one shown).
   final asked = <GeoPoint>[];
@@ -69,6 +74,7 @@ class _Editor extends SearchingPickupEditor {
     RouteChangeQuote? quote,
   ) async {
     applied.add((point: point, quote: quote));
+    names.add(address);
     return RouteChangeController.adoptMovedPickup(ride, address, point);
   }
 
@@ -131,6 +137,9 @@ void main() {
     }
   }
 
+  /// The screen's size (a test may change it).
+  final screen = ValueNotifier(const Size(390, 844));
+
   Future<void> pumpFinding(
     WidgetTester tester, {
     required SearchingRiderLocation location,
@@ -151,8 +160,12 @@ void main() {
     final controller = FindingDriverController(realtime: realtime, api: api);
     final nav = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
-      MediaQuery(
-        data: MediaQueryData(size: size, disableAnimations: reduceMotion),
+      ValueListenableBuilder<Size>(
+        valueListenable: screen..value = size,
+        builder: (_, now, child) => MediaQuery(
+          data: MediaQueryData(size: now, disableAnimations: reduceMotion),
+          child: child!,
+        ),
         child: ScreenUtilInit(
           designSize: const Size(375, 812),
           builder: (_, __) => MaterialApp(
@@ -255,6 +268,130 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('pickup-edit-confirm')));
     await settle(tester, 6);
     expect(metres(editor.applied.single.point, found), lessThan(3));
+  });
+
+  group('Confirm while the map still moves', () {
+    const there = LatLng(59.1960, 17.6170);
+    final confirm = find.byKey(const ValueKey('pickup-edit-confirm'));
+    String shown(WidgetTester tester) => tester
+        .widget<Text>(find.byKey(const ValueKey('pickup-edit-address')))
+        .data!;
+
+    void drag(LatLng target) => maps.emit(
+      CameraMoveEvent(
+        maps.createdIds.last,
+        CameraPosition(target: target, zoom: 16),
+      ),
+    );
+    void rest() => maps.emit(CameraIdleEvent(maps.createdIds.last));
+
+    testWidgets('nothing is sent; once it rests and the address is there, '
+        'point and address are of the same place', (tester) async {
+      final answers = <Completer<String?>>[];
+      final editor = _Editor()
+        ..answer = (_) {
+          answers.add(Completer<String?>());
+          return answers.last.future;
+        };
+      await pumpFinding(tester, location: _Location(null), editor: editor);
+      marker(tester, 'pickup-adjust')!.onTap!();
+      await settle(tester, 4);
+      drag(there);
+      await settle(tester, 2);
+      await tester.tap(confirm, warnIfMissed: false);
+      await settle(tester, 2);
+      expect(editor.applied, isEmpty, reason: 'the map still moves');
+      expect(
+        find.descendant(
+          of: confirm,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+        reason: 'the button waits',
+      );
+      rest();
+      await settle(tester, 2);
+      await tester.tap(confirm, warnIfMissed: false);
+      await settle(tester, 2);
+      expect(editor.applied, isEmpty, reason: 'its address is not there yet');
+      answers.last.complete('Storgatan 7');
+      await settle(tester, 2);
+      expect(shown(tester), 'Storgatan 7');
+      final under = underPin(tester, there, 16);
+      await tester.tap(confirm);
+      await settle(tester, 4);
+      expect(metres(editor.applied.single.point, under), lessThan(3));
+      expect(metres(editor.asked.last, under), lessThan(3));
+      expect(editor.names.single, 'Storgatan 7');
+    });
+
+    testWidgets('an answer for an older place is never used', (tester) async {
+      final answers = <Completer<String?>>[];
+      final editor = _Editor()
+        ..answer = (_) {
+          answers.add(Completer<String?>());
+          return answers.last.future;
+        };
+      await pumpFinding(tester, location: _Location(null), editor: editor);
+      marker(tester, 'pickup-adjust')!.onTap!();
+      await settle(tester, 4);
+      drag(there);
+      rest();
+      await settle(tester, 2);
+      final old = answers.last;
+      drag(const LatLng(59.1957, 17.6163));
+      await settle(tester, 1);
+      old.complete('Old street 1');
+      await settle(tester, 2);
+      expect(shown(tester), isNot('Old street 1'));
+      await tester.tap(confirm, warnIfMissed: false);
+      await settle(tester, 2);
+      expect(editor.applied, isEmpty);
+    });
+
+    for (final (how, answer) in <(String, Future<String?> Function())>[
+      ('has no answer', () async => null),
+      ('never comes back', () => Completer<String?>().future),
+    ]) {
+      testWidgets('the address lookup $how: the rider can confirm, never '
+          'with the address of another place', (tester) async {
+        final editor = _Editor();
+        await pumpFinding(tester, location: _Location(null), editor: editor);
+        marker(tester, 'pickup-adjust')!.onTap!();
+        await settle(tester, 4);
+        moveCamera(const LatLng(59.1957, 17.6163), 16);
+        await settle(tester, 3);
+        expect(shown(tester), 'Sveavägen 46');
+        editor.answer = (_) => answer();
+        moveCamera(there, 16);
+        // Bounded, as on Set pickup.
+        await settle(tester, 35);
+        expect(shown(tester), isNot('Sveavägen 46'));
+        final under = underPin(tester, there, 16);
+        await tester.tap(confirm);
+        await settle(tester, 4);
+        expect(metres(editor.applied.single.point, under), lessThan(3));
+        expect(editor.names.single, isNot('Sveavägen 46'));
+        expect(editor.names.single, isNotEmpty);
+      });
+    }
+
+    testWidgets('the screen changes its height: the pin stays on the place', (
+      tester,
+    ) async {
+      final editor = _Editor();
+      await pumpFinding(tester, location: _Location(null), editor: editor);
+      marker(tester, 'pickup-adjust')!.onTap!();
+      await settle(tester, 4);
+      moveCamera(there, 16);
+      await settle(tester, 4);
+      final place = underPin(tester, there, 16);
+      maps.sent.clear();
+      tester.view.physicalSize = const Size(390, 700);
+      screen.value = const Size(390, 700);
+      await settle(tester, 4);
+      expect(metres(underPin(tester, maps.target, 16), place), lessThan(3));
+    });
   });
 
   const here = LatLng(59.1960, 17.6170);
