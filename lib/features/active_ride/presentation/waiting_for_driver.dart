@@ -104,6 +104,7 @@ import 'package:movera_rider/shared/design_system/motion/sheet_driven.dart';
 import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
 import 'package:movera_rider/shared/design_system/movera_icon_button.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 import 'package:movera_rider/shared/widgets/movera_map_markers.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/shared/widgets/parkable_map.dart';
@@ -585,6 +586,8 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                       cameraBottomPadding: _cameraClearance(media),
                       cameraMiddleSheet: _minSheet(media),
                       cameraHeld: () => _sheetMoving || !_sheetAtRest,
+                      sheet: _sheetController,
+                      coveredBelow: () => _sheetOffset(media),
                       onTripRoute: (points) {
                         final rideId = _rideId?.trim();
                         if (rideId == null || rideId.isEmpty) return;

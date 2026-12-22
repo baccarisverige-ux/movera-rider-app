@@ -55,21 +55,24 @@ extension _SelectRideTiles on _SelectRideState {
               // (Fable B, option a) is the hit area laid over it below.
               SizedBox(
                 width: double.infinity,
-                height: _SelectRideState._handleHeight,
+                height: _handleRow,
                 // Owner 2026-12-10 (competitor image 2): only a light grey
                 // 36 x 5 handle, 8 under the sheet's top.
-                child: Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Container(
-                    key: const ValueKey('select-ride-grabber'),
-                    width: 36,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: _v38Grabber,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                ),
+                // Plan job 10: no line under the promotion row.
+                child: _promoBandPercent != null
+                    ? null
+                    : Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Container(
+                          key: const ValueKey('select-ride-grabber'),
+                          width: 36,
+                          height: 5,
+                          decoration: BoxDecoration(
+                            color: _v38Grabber,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                      ),
               ),
               // The screen's name stays a heading for screen readers only.
               Semantics(
@@ -264,6 +267,19 @@ extension _SelectRideTiles on _SelectRideState {
     return Stack(
       children: [
         Positioned.fill(child: body),
+        // Plan job 10: the thin line under the promotion row.
+        if (_promoBandPercent != null)
+          Positioned(
+            key: const ValueKey('select-ride-promo-line'),
+            left: 0,
+            right: 0,
+            top: 0,
+            // One physical pixel (owner 2026-12-22).
+            height: 1 / media.devicePixelRatio,
+            child: const IgnorePointer(
+              child: ColoredBox(color: Color(0xFFE0E0E2)),
+            ),
+          ),
         // The handle's touch area, transparent, over the handle row and the
         // gap under it (see its height); the first card's and the chips'
         // own taps work below it.
@@ -277,7 +293,7 @@ extension _SelectRideTiles on _SelectRideState {
             // card (and above the chips at HIGH): the 13 pt handle row and
             // the 10 pt under it, full width; a taller area would cover the
             // first card's frame or the chips.
-            height: _SelectRideState._handleHeight + _v38ListTop,
+            height: _handleRow + _v38ListTop,
             child: Semantics(
               button: true,
               label: _sheetSlide.value > 0.98
@@ -628,7 +644,12 @@ extension _SelectRideTiles on _SelectRideState {
       promotion,
       categories: [
         for (final ride in _allRides)
-          PromotionCategory(id: ride.id, name: ride.name),
+          PromotionCategory(
+            id: ride.id,
+            name: ride.name,
+            imageKey: ride.image,
+            glyph: ride.glyphKey,
+          ),
       ],
       prices: _promotionPrices(),
       currency: _selection.currency,
@@ -853,12 +874,16 @@ extension _SelectRideTiles on _SelectRideState {
             Expanded(child: _nameAndSeats(ride, titleStyle)),
             const SizedBox(width: 6),
             if (discount > 0) ...[
-              const Padding(
-                padding: EdgeInsets.only(top: 5),
+              Padding(
+                padding: const EdgeInsets.only(top: 5),
                 child: Icon(
                   Icons.local_offer_rounded,
                   size: 12,
-                  color: _v38Green,
+                  // Plan job 10: the colour chosen in admin.
+                  color: switch (_promotion?.tagColour) {
+                    final int c => Color(c),
+                    null => _v38Green,
+                  },
                 ),
               ),
               const SizedBox(width: 4),
@@ -975,11 +1000,17 @@ extension _SelectRideTiles on _SelectRideState {
     required Widget child,
   }) {
     if (!selected) return child;
+    // Plan job 15 (B14): the reveal clips; 1 pt under the line keeps the
+    // bottom of its letters ("Everyday ride").
+    final whole = Padding(
+      padding: const EdgeInsets.only(bottom: 1),
+      child: child,
+    );
     return SizeTransition(
       key: ValueKey('select-ride-note-reveal-${ride.id}'),
       sizeFactor: detail,
       alignment: AlignmentDirectional.topStart,
-      child: FadeTransition(opacity: detail, child: child),
+      child: FadeTransition(opacity: detail, child: whole),
     );
   }
 
@@ -990,7 +1021,8 @@ extension _SelectRideTiles on _SelectRideState {
     _RideOption ride,
     ({String word, Color colour, bool always}) badge,
   ) => Padding(
-    padding: const EdgeInsets.only(top: 6),
+    // 6 pt under the description's letters: its own 1 pt (B14) and these 5.
+    padding: const EdgeInsets.only(top: 5),
     child: KeyedSubtree(
       key: ValueKey('select-ride-badge-${ride.id}'),
       child: RideBadge(

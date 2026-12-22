@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movera_rider/shared/widgets/later_calendar_icon.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
@@ -819,14 +820,14 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
       child: Column(
         children: [
           _selectionRow(
-            icon: Icons.calendar_today_outlined,
+            icon: const LaterCalendarIcon(size: 20),
             label: context.l10n.date,
             value: L10n.formatDate(_selectedDateTime, 'EEE, d MMMM'),
             onTap: _chooseDate,
           ),
           const Divider(height: 1, indent: 58, endIndent: 16, color: _line),
           _selectionRow(
-            icon: Icons.schedule_rounded,
+            icon: const Icon(Icons.schedule_rounded, color: _ink, size: 20),
             label: context.l10n.time,
             value: DateFormat('HH:mm').format(_selectedDateTime),
             onTap: _chooseTime,
@@ -837,7 +838,7 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
   }
 
   Widget _selectionRow({
-    required IconData icon,
+    required Widget icon,
     required String label,
     required String value,
     required VoidCallback onTap,
@@ -851,7 +852,7 @@ class _ScheduleDateTimeSelectorState extends State<ScheduleDateTimeSelector> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
           child: Row(
             children: [
-              Icon(icon, color: _ink, size: 20),
+              icon,
               const SizedBox(width: 18),
               Text(
                 label,

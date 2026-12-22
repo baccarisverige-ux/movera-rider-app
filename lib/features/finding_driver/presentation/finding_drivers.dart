@@ -98,6 +98,7 @@ import 'package:movera_rider/shared/design_system/motion/movera_sheet_physics.da
 import 'package:movera_rider/shared/design_system/movera_icon_button.dart';
 import 'package:movera_rider/shared/formatters/place_format.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/shared/widgets/logo_over_sheet.dart';
 import 'package:movera_rider/shared/widgets/movera_map_markers.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
@@ -252,6 +253,14 @@ class _FindingDriversState extends State<FindingDrivers>
   /// G25: the map's controller, so a map kept while parked (native) is
   /// attached again when this screen is back on top.
   GoogleMapController? _mapController;
+
+  /// Plan job 18: the height of the card over the map while the sheet is
+  /// away (change pickup, the upgrade popup).
+  final ValueNotifier<double> _cardHeight = ValueNotifier(0);
+  late final Listenable _mapCover = Listenable.merge([
+    _sheetController,
+    _cardHeight,
+  ]);
 
   /// G25 step B: this screen's place in the one trip map (handed to
   /// Waiting at "driver found", taken back after a driver drop).
@@ -1012,6 +1021,7 @@ class _FindingDriversState extends State<FindingDrivers>
     _pulseTimer?.cancel();
     _popupTimer?.cancel();
     _routeFitTimer?.cancel();
+    _cardHeight.dispose();
     _tick.dispose();
     _panelRev.dispose();
     _mapBits.dispose();
@@ -1106,41 +1116,52 @@ class _FindingDriversState extends State<FindingDrivers>
                     },
                     builder: (context, sharedKey) => ValueListenableBuilder<int>(
                       valueListenable: _mapBits,
-                      builder: (context, _, _) => CustomGoogleMap(
-                        key: sharedKey ?? const ValueKey('finding-map'),
-                        // Owner, live test 2026-10-26 (N6): the booking and trip maps stay
-                        // flat; the route is read from above, never along a tilted horizon.
-                        tiltWithZoom: false,
-                        initialPosition: CameraPosition(
-                          target: _pickupPosition,
-                          zoom: 14.0,
+                      builder: (context, _, _) => LogoOverSheet(
+                        // Plan job 18: the Google logo stands on the sheet
+                        // (or on the card that is there instead).
+                        height: media.size.height,
+                        sheet: _mapCover,
+                        covered: () => _coveredBelow(media),
+                        // The still pin reads the ground of a still box.
+                        mayLift: !_editingPickup,
+                        builder: (context, padding) => CustomGoogleMap(
+                          key: sharedKey ?? const ValueKey('finding-map'),
+                          padding: padding,
+                          framePadding: EdgeInsets.zero,
+                          // Owner, live test 2026-10-26 (N6): the booking and trip maps stay
+                          // flat; the route is read from above, never along a tilted horizon.
+                          tiltWithZoom: false,
+                          initialPosition: CameraPosition(
+                            target: _pickupPosition,
+                            zoom: 14.0,
+                          ),
+                          markers: _markers,
+                          polylines: _polylines,
+                          circles: _editCircles,
+                          polygons: _editPolygons,
+                          onCameraMove: _onEditCameraMove,
+                          onCameraIdle: () => unawaited(_onEditCameraIdle()),
+                          myLocationEnabled: false,
+                          myLocationButtonEnabled: false,
+                          zoomControlsEnabled: false,
+                          mapToolbarEnabled: false,
+                          compassEnabled: false,
+                          buildingsEnabled: false,
+                          indoorViewEnabled: false,
+                          tiltGesturesEnabled: false,
+                          rotateGesturesEnabled: false,
+                          mapType: MapType.normal,
+                          onMapCreated: (controller) {
+                            _mapReady = true;
+                            _mapController = controller;
+                            _mapSeat.noteCreated(controller);
+                            AppScope.instance.maps.attach(
+                              controller,
+                              owner: MapOwners.finding,
+                            );
+                            unawaited(_refreshRoadRoute());
+                          },
                         ),
-                        markers: _markers,
-                        polylines: _polylines,
-                        circles: _editCircles,
-                        polygons: _editPolygons,
-                        onCameraMove: _onEditCameraMove,
-                        onCameraIdle: () => unawaited(_onEditCameraIdle()),
-                        myLocationEnabled: false,
-                        myLocationButtonEnabled: false,
-                        zoomControlsEnabled: false,
-                        mapToolbarEnabled: false,
-                        compassEnabled: false,
-                        buildingsEnabled: false,
-                        indoorViewEnabled: false,
-                        tiltGesturesEnabled: false,
-                        rotateGesturesEnabled: false,
-                        mapType: MapType.normal,
-                        onMapCreated: (controller) {
-                          _mapReady = true;
-                          _mapController = controller;
-                          _mapSeat.noteCreated(controller);
-                          AppScope.instance.maps.attach(
-                            controller,
-                            owner: MapOwners.finding,
-                          );
-                          unawaited(_refreshRoadRoute());
-                        },
                       ),
                     ),
                   ),
@@ -1371,17 +1392,22 @@ class _FindingDriversState extends State<FindingDrivers>
                 right: 16,
                 bottom: media.padding.bottom + 24,
                 child: PointerInterceptor(
-                  child: UpgradePopupCard(
-                    quote: _upgrade!.paying(_match.moveraDiscountMinor),
-                    categoryName: upgradeCategoryName(_upgrade!.toCategoryId!),
-                    until: _popupUntil!,
-                    seconds: _popupSeconds,
-                    image: _zoneConfig?.searchingSheet.popupImage,
-                    onClose: _closeUpgradePopup,
-                    onSwitch: () {
-                      _closeUpgradePopup();
-                      unawaited(_switchUpgrade(context));
-                    },
+                  child: CoverHeight(
+                    height: _cardHeight,
+                    child: UpgradePopupCard(
+                      quote: _upgrade!.paying(_match.moveraDiscountMinor),
+                      categoryName: upgradeCategoryName(
+                        _upgrade!.toCategoryId!,
+                      ),
+                      until: _popupUntil!,
+                      seconds: _popupSeconds,
+                      image: _zoneConfig?.searchingSheet.popupImage,
+                      onClose: _closeUpgradePopup,
+                      onSwitch: () {
+                        _closeUpgradePopup();
+                        unawaited(_switchUpgrade(context));
+                      },
+                    ),
                   ),
                 ),
               ),

@@ -41,8 +41,9 @@ class FakeDefaults implements ProfilePaymentDefaultsRepository {
   @override
   Future<ProfilePaymentDefaults> save(
     RideProfileKind profile,
-    PaymentDefault value,
-  ) async {
+    PaymentDefault value, {
+    String? zoneId,
+  }) async {
     saves.add('${profile.name} ${value.brand}');
     final e = saveError;
     if (e != null) throw e;

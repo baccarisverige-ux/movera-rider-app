@@ -72,7 +72,10 @@ extension _SelectRidePickers on _SelectRideState {
                 ),
                 const SizedBox(height: 12),
                 _sheetChoice(
-                  icon: Icons.bolt_rounded,
+                  icon: const Icon(
+                    Icons.bolt_rounded,
+                    color: _SelectRideState._ink,
+                  ),
                   title: context.l10n.bookNow,
                   subtitle: context.l10n.bookNowBody,
                   selected: _selection.bookingMode == BookingMode.now,
@@ -83,7 +86,7 @@ extension _SelectRidePickers on _SelectRideState {
                   },
                 ),
                 _sheetChoice(
-                  icon: Icons.calendar_month_rounded,
+                  icon: const LaterCalendarIcon(size: 20, box: 24),
                   title: context.l10n.bookForLater,
                   subtitle: context.l10n.bookForLaterBody,
                   selected: _selection.bookingMode == BookingMode.scheduled,
@@ -115,6 +118,7 @@ extension _SelectRidePickers on _SelectRideState {
           owed: _selection.walletOwed,
         ),
         ride: () => rideMethodsOf(_selection),
+        rideZoneId: () => servedZoneIdOf(_zoneConfig),
         // D-V: the TRIP zone's config (read only).
         vouchersAvailable: () async => _zoneConfig?.vouchersEnabled == true,
       ),

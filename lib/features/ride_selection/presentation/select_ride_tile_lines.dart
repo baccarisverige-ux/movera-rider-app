@@ -402,7 +402,7 @@ extension _SelectRideTileLines on _SelectRideState {
   }
 
   Widget _sheetChoice({
-    required IconData icon,
+    required Widget icon,
     required String title,
     required String subtitle,
     required bool selected,
@@ -423,7 +423,7 @@ extension _SelectRideTileLines on _SelectRideState {
         ),
         child: Row(
           children: [
-            Icon(icon, color: _SelectRideState._ink),
+            icon,
             const SizedBox(width: 12),
             Expanded(
               child: Column(
