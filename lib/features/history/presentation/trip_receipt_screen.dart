@@ -59,6 +59,8 @@ class TripReceiptScreen extends StatelessWidget {
     final part = base?.longerRide;
     final fits = (part?.amountMinor ?? 0) <= (paid?.amountMinor ?? 0);
     final longer = fits ? part : null;
+    final oldFee = base?.oldFee;
+    final noFee = total != null && oldFee != null ? total - oldFee : total;
     final length = RideRouteSummary(
       seconds: receipt?.durationSeconds,
     ).label(l10n);
@@ -104,8 +106,11 @@ class TripReceiptScreen extends StatelessWidget {
             if (total != null)
               TripMoneyLine(
                 label: picked ? l10n.tripReceiptRide : l10n.tripCancellationFee,
-                // Job 21: the ride and the longer ride add up to the total.
-                value: TripText.money(longer == null ? total : total - longer),
+                // Job 21: the ride, the longer ride and an old fee add up to
+                // the total.
+                value: TripText.money(
+                  longer == null ? noFee! : noFee! - longer,
+                ),
               ),
             if (longer != null)
               TripMoneyLine(
@@ -113,6 +118,7 @@ class TripReceiptScreen extends StatelessWidget {
                 label: l10n.longRideLine,
                 value: TripText.money(longer),
               ),
+            ?tripOldFeeRow(l10n, base),
             if (credit != null)
               TripMoneyLine(
                 label: l10n.receiptMoveraPromotion,
@@ -125,7 +131,7 @@ class TripReceiptScreen extends StatelessWidget {
                 value: TripText.money(paid),
                 strong: true,
               ),
-            ...tripCardSplit(l10n, base),
+            ...tripPaidRows(l10n, base),
             Text(
               TripText.payment(receipt, ride),
               style: reservationText(13.5, color: kReservationMuted),
