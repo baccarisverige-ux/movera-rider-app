@@ -37,6 +37,7 @@ class RiderRefund {
     this.payoutStatus,
     this.payoutTo,
     this.choices = const <RefundChoice>[],
+    this.createdAt,
   });
 
   final String refundId;
@@ -62,6 +63,23 @@ class RiderRefund {
   /// What the server lets the rider choose, in the server's order. A value
   /// this app does not know is left out (never shown, never sent).
   final List<RefundChoice> choices;
+
+  /// When the refund was made (the server's stamp).
+  final DateTime? createdAt;
+
+  /// Job 13 (owner 2026-12-22): how long a card refund is told in Wallet &
+  /// Payments. The bank needs "5–10 days"; ten bank days are at most 14 days
+  /// without holidays. After that the money is on the card.
+  static const toldFor = Duration(days: 14);
+
+  /// A card refund that may still be on its way at [now]. One without a
+  /// date is told (never hidden by a missing value).
+  bool onItsWay(DateTime now) {
+    final made = createdAt;
+    return toCard &&
+        status != 'rejected' &&
+        (made == null || now.difference(made) < toldFor);
+  }
 
   /// The refund still needs the rider's choice.
   bool get waiting => destination == null && choices.isNotEmpty;
@@ -119,6 +137,7 @@ class RiderRefund {
       payoutStatus: payoutStatus is String ? payoutStatus : null,
       payoutTo: payoutTo is String ? payoutTo : null,
       choices: choices,
+      createdAt: DateTime.tryParse(raw['createdAt']?.toString() ?? ''),
     );
   }
 }

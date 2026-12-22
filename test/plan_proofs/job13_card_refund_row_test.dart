@@ -1,0 +1,160 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:movera_rider/app/config/env.dart';
+import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/features/payments/presentation/payment_screen/wallet_payments_tab.dart';
+import 'package:movera_rider/features/wallet/application/rider_refunds_repository.dart';
+import 'package:movera_rider/l10n/l10n.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../payments/payment_screen_fakes.dart';
+
+/// Plan job 13 (B8, owner 2026-12-22): a card refund is one plain row under
+/// "Movera credit", above "Add voucher code", only while it is on its way.
+void main() {
+  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+  tearDown(() => L10n.use('en'));
+
+  Map<String, Object?> refund({
+    String id = 'rfd_1',
+    int minor = 300,
+    String currency = 'SEK',
+    String? destination = 'card',
+    int daysAgo = 1,
+    List<String>? choices,
+  }) => {
+    'refundId': id,
+    'tripId': 'trp_1',
+    'amount': {'amountMinor': minor, 'currency': currency},
+    'reason': 'x',
+    'status': 'done',
+    'destination': destination,
+    'payoutStatus': null,
+    'createdAt': DateTime.now()
+        .subtract(Duration(days: daysAgo))
+        .toUtc()
+        .toIso8601String(),
+    'choices': ?choices,
+  };
+
+  var reads = 0;
+  RiderRefundsRepository serving(List<Map<String, Object?>> items) {
+    reads = 0;
+    return RiderRefundsRepository(
+      api: ApiClient(
+        env: const AppEnv(
+          flavor: AppFlavor.staging,
+          apiBaseUrl: 'https://x.invalid',
+        ),
+        client: MockClient((request) async {
+          reads++;
+          return http.Response(
+            jsonEncode({'items': items, 'nextCursor': null}),
+            200,
+          );
+        }),
+      ),
+    );
+  }
+
+  Future<void> show(
+    WidgetTester tester,
+    List<Map<String, Object?>> items, {
+    bool voucher = true,
+  }) async {
+    tester.view.physicalSize = const Size(402, 874);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: WalletPaymentsTab(
+            key: UniqueKey(),
+            refunds: serving(items),
+            controller: Harness(balance: const Money(0)).controller,
+            onAddVoucher: voucher ? () async => false : null,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  for (final (lang, title, days) in [
+    ('en', '3,00\u00A0kr refunded to your card.', 'It can take 5–10 days.'),
+    (
+      'sv',
+      '3,00\u00A0kr har återbetalats till ditt kort.',
+      'Det kan ta 5–10 dagar.',
+    ),
+    (
+      'fr',
+      '3,00\u00A0kr remboursés sur votre carte.',
+      'Cela peut prendre 5 à 10 jours.',
+    ),
+  ]) {
+    testWidgets('$lang: one row under Movera credit, above the voucher row', (
+      tester,
+    ) async {
+      L10n.use(lang);
+      await show(tester, [refund()]);
+      expect(find.text(title), findsOneWidget);
+      expect(find.text(days), findsOneWidget);
+      expect(find.text(L10n.current.refundToCard), findsNothing);
+      double y(Finder f) => tester.getTopLeft(f).dy;
+      final credit = find.byKey(const ValueKey('movera-credit-line'));
+      final voucher = find.byKey(const ValueKey('movera-add-voucher'));
+      expect(y(credit), lessThan(y(find.text(title))));
+      expect(y(find.text(days)), lessThan(y(voucher)));
+      // The same left edge as the credit line; nothing to tap.
+      expect(
+        tester.getTopLeft(find.text(title)).dx,
+        tester.getTopLeft(credit).dx,
+      );
+      expect(
+        find.ancestor(of: find.text(title), matching: find.byType(InkWell)),
+        findsNothing,
+      );
+      expect(reads, 1);
+    });
+  }
+
+  testWidgets('no refund, or one older than 14 days: no row', (tester) async {
+    await show(tester, []);
+    expect(find.textContaining('refunded'), findsNothing);
+    await show(tester, [refund(daysAgo: 15)]);
+    expect(find.textContaining('refunded'), findsNothing);
+    expect(find.text(L10n.current.refundToCard), findsNothing);
+    await show(tester, [refund(daysAgo: 13)]);
+    expect(find.textContaining('refunded'), findsOneWidget);
+  });
+
+  testWidgets('a refund that waits for a choice keeps its box on top', (
+    tester,
+  ) async {
+    await show(tester, [
+      refund(),
+      refund(id: 'rfd_2', destination: null, choices: ['wallet', 'bank']),
+    ]);
+    final waiting = find.byKey(const ValueKey('refund-waiting-rfd_2'));
+    expect(waiting, findsOneWidget);
+    expect(
+      tester.getTopLeft(waiting).dy,
+      lessThan(tester.getTopLeft(find.textContaining('refunded')).dy),
+    );
+  });
+
+  testWidgets('no voucher row in the zone: the row still shows', (
+    tester,
+  ) async {
+    await show(tester, [refund()], voucher: false);
+    expect(find.textContaining('refunded'), findsOneWidget);
+  });
+}

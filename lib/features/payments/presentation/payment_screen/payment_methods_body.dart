@@ -35,6 +35,8 @@ TextStyle get paymentSectionHeading => paymentText(20, weight: FontWeight.w700);
 ///   answers Q6); the category host drives the per-ride switch.
 /// - [receipts]: shown at the bottom for Business only.
 /// - [top]: shown above everything (the refund waiting card).
+/// - [refunds]: the card refund rows under the Movera credit line (job 13);
+///   none on the Payment sheet.
 class PaymentMethodsBody extends StatelessWidget {
   const PaymentMethodsBody({
     super.key,
@@ -45,6 +47,7 @@ class PaymentMethodsBody extends StatelessWidget {
     this.onAddVoucher,
     this.receipts,
     this.top,
+    this.refunds = const [],
     this.padding = const EdgeInsets.fromLTRB(20, 4, 20, 30),
     this.picked,
     this.onPick,
@@ -59,6 +62,7 @@ class PaymentMethodsBody extends StatelessWidget {
   final VoidCallback? onAddVoucher;
   final Widget? receipts;
   final Widget? top;
+  final List<Widget> refunds;
   final EdgeInsets padding;
 
   /// W2 switch confirm mode (booked ride): the brand the radio is on; null
@@ -106,6 +110,7 @@ class PaymentMethodsBody extends StatelessWidget {
                 balance: c.balance,
                 walletFirst: walletFirst,
                 onWalletFirstChanged: onWalletFirstChanged,
+                refunds: refunds,
                 paidWith: _methodName(context, c.selectedRow),
                 // D-V: only where vouchers are on in this zone.
                 onAddVoucher: c.canAddVoucher ? onAddVoucher : null,
