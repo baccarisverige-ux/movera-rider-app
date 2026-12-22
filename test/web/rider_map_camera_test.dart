@@ -85,4 +85,37 @@ void main() {
     final pinch = out['pinch'] as Map<String, dynamic>;
     expect(pinch['zoom'] as num, greaterThan(13.8));
   }, skip: _hasNode() ? false : 'node is not installed');
+
+  test('L-WEB-ADJUST-TAP: a finger tap on a pin is left to the browser (its '
+      'click), a drag or a second finger on it stays the map\'s; Google never '
+      'sees the touch', () async {
+    final run = await Process.run('node', [
+      'test/web/rider_map_camera_harness.js',
+      'web/rider_map_camera.js',
+    ]);
+    expect(run.exitCode, 0, reason: '${run.stderr}');
+    final out = jsonDecode(run.stdout as String) as Map<String, dynamic>;
+    Map<String, dynamic> of(String key) => out[key] as Map<String, dynamic>;
+    List<Object?> prevented(String key) =>
+        of(key)['prevented'] as List<Object?>;
+    // No touch event of a tap is held back, or no click is made.
+    expect(prevented('pinTap'), isEmpty, reason: 'the pin gets its click');
+    expect(prevented('pinTwoTaps'), isEmpty);
+    expect(of('pinTwoTaps')['zoom'], 13, reason: 'two taps on it: no zoom');
+    expect(prevented('mapTap'), [
+      'touchstart',
+      'touchmove',
+      'touchend',
+    ], reason: 'as before');
+    expect(
+      prevented('pinDrag').last,
+      'touchend',
+      reason: 'no click after a drag',
+    );
+    expect(prevented('pinDrag'), contains('touchmove'));
+    expect(prevented('pinTwoFingers'), contains('touchend'));
+    for (final key in ['pinTap', 'pinDrag', 'pinTwoFingers', 'mapTap']) {
+      expect(of(key)['stopped'], of(key)['events'], reason: '$key: Google');
+    }
+  }, skip: _hasNode() ? false : 'node is not installed');
 }
