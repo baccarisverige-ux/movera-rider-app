@@ -53,6 +53,10 @@ class RidePaymentMethod extends ValueNotifier<String> {
   /// [isBrandValue] of the current value.
   bool get isBrand => isBrandValue(value);
 
+  /// Whether the ride is paid in the car: the method itself; the shown name
+  /// only while no method is known.
+  bool get paidInCar => isBrand ? value == 'cash' : L10n.isCashLabel(value);
+
   /// N1: back on a screen after another one changed the method (Finding
   /// after Waiting): takes [stored] (the session's or the saved ride's
   /// method) when it is a brand; a label or nothing changes nothing.

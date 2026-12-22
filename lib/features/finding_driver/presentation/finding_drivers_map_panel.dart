@@ -442,7 +442,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
               stackKey: _raceCardStackKey,
               stack: SearchingCardStack(
                 key: const ValueKey('finding-card-stack'),
-                cards: sheet.shownFor(payInCar: isCashPayment(_payment.label)),
+                cards: sheet.shownFor(payInCar: _payment.paidInCar),
                 lang: lang,
                 autoAdvanceSeconds: sheet.autoAdvanceSeconds,
                 swipeBlocked: _race.capturing,

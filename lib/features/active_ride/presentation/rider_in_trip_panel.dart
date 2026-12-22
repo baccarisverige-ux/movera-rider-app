@@ -38,7 +38,13 @@ class RiderInTripPanel extends StatelessWidget {
     this.stopPaused = false,
     this.moveraCredit,
     this.payInCar,
+    this.paidInCar,
   });
+
+  /// Whether the ride is paid in the car, from its method; null: the name
+  /// in [paymentMethod] says it.
+  final bool? paidInCar;
+  bool get _inCar => paidInCar ?? isCashPayment(paymentMethod);
 
   /// Lane B job 1 (contract 0.18.209 `TripProjection.moveraCredit`, fixed
   /// when the trip starts; only when `money.moveraCredit.enabled` was ON in
@@ -60,7 +66,7 @@ class RiderInTripPanel extends StatelessWidget {
   String? get _payInCarLine {
     final credit = moveraCredit;
     if (credit == null || credit.amountMinor <= 0) return null;
-    if (credit.currency != currency || !isCashPayment(paymentMethod)) {
+    if (credit.currency != currency || !_inCar) {
       return null;
     }
     final server = payInCar;
@@ -320,10 +326,7 @@ class RiderInTripPanel extends StatelessWidget {
           // Owner 2026-11-23: the games row at the bottom of the sheet.
           const SizedBox(height: 16),
           // Owner 2026-11-30 (decision 1): the same 3D card stack.
-          RideSheetCardStack(
-            rideId: rideId,
-            payInCar: isCashPayment(paymentMethod),
-          ),
+          RideSheetCardStack(rideId: rideId, payInCar: _inCar),
         ],
       ),
     );

@@ -514,7 +514,7 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
           frontIsGame: moveraRaceFrontIsGame(
             _raceCardStackKey,
             SearchingSheetSettings.current
-                .shownFor(payInCar: isCashPayment(_payment.label))
+                .shownFor(payInCar: _payment.paidInCar)
                 .map((c) => c.id)
                 .toList(),
           ),
