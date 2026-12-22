@@ -112,7 +112,8 @@ extension _SelectRideQuotes on _SelectRideState {
       quoteId: quote.id,
       lockMeters: quote.pickupLockMeters,
       // Fable research M1: the card hold of the pin's quote.
-      cardHold: quote.cardHold,
+      cardHold: _selection.cardHoldFor(quote),
+      cardHoldAgain: () => _selection.cardHoldFor(quote),
     );
   }
 

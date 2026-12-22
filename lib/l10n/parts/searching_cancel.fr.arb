@@ -33,7 +33,7 @@
   "scReasonDriverOrCarNotSuitable": "Le chauffeur ou la voiture ne convient pas",
   "scCancelOnWayFreeNote": "Gratuit pendant {minutes} min après l’acceptation du chauffeur. Ensuite, les frais d’annulation sont de {amount}.",
   "scCancelArrivedSub": "Votre chauffeur attend au point de prise en charge.",
-  "scCancelArrivedNoShowNote": "Le temps d’attente gratuit est écoulé. Si vous annulez maintenant, cela compte comme une absence du passager : {amount}.",
+  "scCancelArrivedNoShowNote": "Le temps d’attente gratuit est écoulé. Si vous annulez maintenant, cela compte comme une absence du passager : {amount}.",
   "scCancelWithFee": "Annuler la course · {amount}",
   "scCancelScheduledTitle": "Annuler la course programmée ?",
   "scCancelScheduledNote": "Annulation gratuite jusqu’à {window} avant la prise en charge. Ensuite, les frais sont de {amount}."

@@ -8,6 +8,7 @@ import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platf
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/core/realtime/mock_ride_realtime.dart';
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/active_ride/presentation/ride_terminal_state_sheet.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
@@ -232,6 +233,53 @@ void main() {
     expect(finding.destinationAddress, 'Solna centrum, 171 45 Solna');
     await tester.pumpWidget(const SizedBox());
   });
+
+  // L-BLOCKED-SEARCH-AGAIN: the server refuses a blocked rider's booking.
+  for (final end in [RideStatus.noShow, RideStatus.endedByDriver]) {
+    for (final before in [true, false]) {
+      testWidgets('a rider blocked ${before ? 'before' : 'after'} the '
+          '${end.name} sheet opens: no Search again, only Back to home', (
+        tester,
+      ) async {
+        const banned = RiderModeration(level: ModerationLevel.banned);
+        addTearDown(() => RiderModeration.current.value = RiderModeration.none);
+        final realtime = await pumpTrip(
+          tester,
+          'n10-blocked-${end.name}-$before',
+          [
+            RideStatus.driverArriving,
+            RideStatus.driverWaiting,
+            if (end == RideStatus.endedByDriver) ...[
+              RideStatus.tripStarted,
+              RideStatus.tripInProgress,
+            ],
+          ],
+        );
+        if (before) RiderModeration.current.value = banned;
+        realtime.emit(end);
+        // At no moment, not even while the sheet comes up.
+        for (var i = 0; i < 20; i++) {
+          await frames(tester, 1);
+          if (before) expect(find.text('Search again'), findsNothing);
+        }
+        expect(
+          find.byKey(ValueKey<String>('ride-terminal-state-${end.name}')),
+          findsOneWidget,
+        );
+        if (!before) {
+          expect(find.text('Search again'), findsOneWidget);
+          RiderModeration.current.value = banned;
+          await tester.pump();
+          expect(find.text('Search again'), findsNothing);
+        }
+        expect(find.text('Back to home'), findsOneWidget);
+        await tester.tap(find.text('Back to home'));
+        await frames(tester, 20);
+        expect(find.byType(FindingDrivers), findsNothing);
+        expect(find.text('home root'), findsOneWidget);
+      });
+    }
+  }
 
   // Owner N6: the trip map reads the route from above (no tilt with zoom).
   testWidgets('N6: the trip map stays flat', (tester) async {

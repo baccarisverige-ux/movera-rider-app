@@ -267,20 +267,7 @@ extension _WaitingDetails on _WaitingForDriverState {
   void _onTripG7() {
     final rideId = _rideId?.trim();
     if (rideId == null || rideId.isEmpty) return;
-    final check = _tracking.rideCheck;
-    final trigger = parseRideCheckTrigger(check?.trigger);
-    if (check != null &&
-        trigger != null &&
-        check.openForRider(DateTime.now().toUtc())) {
-      unawaited(
-        RideCheckController.shared.openServer(
-          rideId: rideId,
-          checkId: check.checkId,
-          trigger: trigger,
-          askedAt: check.askedAt,
-        ),
-      );
-    }
+    RideCheckController.shared.serverAsked(rideId, _tracking.rideCheck);
     // The pending card follows the projection (a change from another
     // device, an answer): rebuild when its state moved.
     final shownKey =

@@ -1,3 +1,5 @@
+import 'package:movera_rider/features/support/presentation/support_limits.dart';
+import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
@@ -5,6 +7,7 @@ import 'package:movera_rider/features/ride_complete/domain/ride_dispute_not_serv
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/features/support/application/support_contact.dart';
+import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/domain/support.dart';
 import 'package:movera_rider/features/support/presentation/support_tickets.dart';
@@ -228,7 +231,7 @@ class SupportHome extends StatelessWidget {
             // A1 live fix (owner "Both"): the admin topics on Help's first
             // screen, below the chips; nothing removed, no second "Other".
             const SizedBox(height: 12),
-            const SupportTopicLines(),
+            const SupportTopicLines(otherWhenFailed: true),
             const SizedBox(height: 28),
             Text(
               context.l10n.supportSomethingElse,
@@ -533,7 +536,11 @@ class HelpArticle extends StatelessWidget {
 }
 
 class SupportMessages extends StatelessWidget {
-  const SupportMessages({super.key});
+  const SupportMessages({super.key, this.canWrite = false});
+
+  /// Job 19, F2: the topics to write about below the tickets. For a blocked
+  /// rider, who has no other way to a new ticket.
+  final bool canWrite;
 
   @override
   Widget build(BuildContext context) {
@@ -545,9 +552,13 @@ class SupportMessages extends StatelessWidget {
           // Contract v0.9.0: the rider's tickets and Movera's answers come
           // from movera-server. The demo transport has none (rider-u229: it
           // never says "No active cases" to a rider who just sent one).
-          if (SupportTicketRepository().available)
-            const SupportTicketList()
-          else
+          if (SupportTicketRepository().available) ...[
+            const SupportTicketList(),
+            if (canWrite) ...[
+              const SizedBox(height: 16),
+              const SupportTopicLines(all: true),
+            ],
+          ] else
             _EmptyCard(
               icon: Icons.forum_outlined,
               title: context.l10n.supportCasesNotListed,
@@ -594,9 +605,22 @@ String supportTopicLabel(AppLocalizations l, String code) => switch (code) {
 /// v0.18.15 (owner "Both"): the admin topics that are on, below the existing
 /// lines; "other" is left out because "Something else" is already there.
 class SupportTopicLines extends StatefulWidget {
-  const SupportTopicLines({super.key, this.ride, this.load});
+  const SupportTopicLines({
+    super.key,
+    this.ride,
+    this.load,
+    this.otherWhenFailed = false,
+    this.all = false,
+  });
 
   final SupportRide? ride;
+
+  /// When the topics cannot be read: "other" and Try again. False on a page
+  /// that has its own "Something else" line, where only Try again is added.
+  final bool otherWhenFailed;
+
+  /// "other" too, on a page without its own "Something else".
+  final bool all;
   final Future<List<String>> Function()? load;
 
   @override
@@ -604,16 +628,26 @@ class SupportTopicLines extends StatefulWidget {
 }
 
 class _SupportTopicLinesState extends State<SupportTopicLines> {
-  late final Future<List<String>> _topics =
+  late Future<List<String>> _topics = _load();
+
+  Future<List<String>> _load() =>
       (widget.load ?? SupportTicketRepository().topics)();
 
   @override
   Widget build(BuildContext context) => FutureBuilder<List<String>>(
     future: _topics,
     builder: (context, snapshot) {
-      final topics = (snapshot.data ?? const <String>[])
-          .where((code) => code != 'other')
-          .toList();
+      final error = snapshot.error;
+      // Job 19: the server does not let this rider write.
+      if (error is ApiError && error.detail == 'account_suspended') {
+        return const SizedBox.shrink(key: ValueKey('support-topic-lines'));
+      }
+      final failed = snapshot.hasError;
+      final topics = [
+        for (final code in snapshot.data ?? const <String>[])
+          if (widget.all || code != 'other') code,
+        if (failed && (widget.all || widget.otherWhenFailed)) 'other',
+      ];
       return Column(
         key: const ValueKey('support-topic-lines'),
         children: [
@@ -627,6 +661,14 @@ class _SupportTopicLinesState extends State<SupportTopicLines> {
                   SupportChat(ride: widget.ride, topic: code),
                 ),
               ),
+            ),
+          if (failed)
+            TextButton(
+              key: const ValueKey('support-topics-retry'),
+              onPressed: () => setState(() {
+                _topics = _load();
+              }),
+              child: Text(context.l10n.tryAgain),
             ),
         ],
       );
@@ -649,6 +691,7 @@ class SupportChat extends StatefulWidget {
     this.send,
     this.sendHelp,
     this.sendTopic,
+    this.initialText = '',
   });
 
   final SupportRide? ride;
@@ -673,6 +716,9 @@ class SupportChat extends StatefulWidget {
   /// v0.18.15: opens the ticket on [topic]; defaults to POST /support/tickets.
   final SupportTopicSender? sendTopic;
 
+  /// Job 19, N8: words the rider already wrote on a ticket that closed.
+  final String initialText;
+
   /// The trip id a Support row stands for (History keys on-demand rides as
   /// `ondemand-<tripId>`). Null when the row has no id.
   static String? tripIdOf(SupportRide? ride) {
@@ -688,20 +734,27 @@ class SupportChat extends StatefulWidget {
 }
 
 class _SupportChatState extends State<SupportChat> {
-  final TextEditingController _detail = TextEditingController();
+  late final TextEditingController _detail = TextEditingController(
+    text: widget.initialText.isEmpty ? SupportDraft.take() : widget.initialText,
+  );
   bool _sending = false;
   bool _sent = false;
+
+  /// The last try was refused because the topic is closed.
+  bool _topicClosed = false;
   String? _sentText;
   String? _error;
+
+  /// Job 19, N3: one for the screen, so a second try keeps its key.
+  final SupportTicketRepository _tickets = SupportTicketRepository();
 
   String? get _tripId => SupportChat.tripIdOf(widget.ride);
 
   SupportHelpSender? get _helpSender {
     final custom = widget.sendHelp;
     if (custom != null) return custom;
-    final tickets = SupportTicketRepository();
-    if (!tickets.available) return null;
-    return ({required String text}) => tickets.open(
+    if (!_tickets.available) return null;
+    return ({required String text}) => _tickets.open(
       category: 'help',
       subject: SupportTicketRepository.subjectOf(
         text,
@@ -725,7 +778,24 @@ class _SupportChatState extends State<SupportChat> {
     super.dispose();
   }
 
+  /// Why a message was not sent. A closed topic keeps the words for the
+  /// next topic the rider picks.
+  String _errorText(Object error) {
+    _topicClosed = SupportDraft.isTopicClosed(error);
+    if (_topicClosed) {
+      SupportDraft.keep(_detail.text);
+      return widget.issue == null
+          ? context.l10n.supportTopicClosed
+          : context.l10n.supportTopicClosedNoChooser;
+    }
+    return error is RideDisputeNotServed
+        ? context.l10n.reportNotOnServer
+        : supportLimitText(context.l10n, error) ??
+              context.l10n.supportSendFailed;
+  }
+
   void _onDetailChanged() {
+    if (_topicClosed) SupportDraft.keep(_detail.text);
     if (mounted) setState(() {});
   }
 
@@ -788,9 +858,7 @@ class _SupportChatState extends State<SupportChat> {
       if (!mounted) return;
       setState(() {
         _sending = false;
-        _error = error is RideDisputeNotServed
-            ? context.l10n.reportNotOnServer
-            : context.l10n.supportSendFailed;
+        _error = _errorText(error);
       });
     }
   }
@@ -800,7 +868,6 @@ class _SupportChatState extends State<SupportChat> {
   Future<void> _submitTopic(String topic) async {
     final detail = _detail.text.trim();
     if (detail.isEmpty || _sending || _sent) return;
-    final tickets = SupportTicketRepository();
     setState(() {
       _sending = true;
       _error = null;
@@ -808,7 +875,7 @@ class _SupportChatState extends State<SupportChat> {
     try {
       await (widget.sendTopic ??
           ({String? tripId, required String category, required String text}) =>
-              tickets.open(
+              _tickets.open(
                 tripId: tripId,
                 category: category,
                 subject: SupportTicketRepository.subjectOf(
@@ -828,9 +895,7 @@ class _SupportChatState extends State<SupportChat> {
       if (!mounted) return;
       setState(() {
         _sending = false;
-        _error = error is RideDisputeNotServed
-            ? context.l10n.reportNotOnServer
-            : context.l10n.supportSendFailed;
+        _error = _errorText(error);
       });
     }
   }

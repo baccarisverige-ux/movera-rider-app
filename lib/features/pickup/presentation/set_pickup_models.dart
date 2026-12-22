@@ -47,10 +47,15 @@ class SetPickupFare {
     this.quoteId,
     this.lockMeters = 0,
     this.cardHold,
+    this.cardHoldAgain,
   });
 
+  /// [cardHold] worked out again after the payment or credit changed.
+  final Money? Function()? cardHoldAgain;
+
   /// Fable research M1 (contract.json#cardPayments.holdShown): the
-  /// server's card hold for this fare's quote (`Quote.cardHold`); null in
+  /// server's card hold for this fare's quote (`Quote.cardHold`, less what
+  /// Movera credit pays; zero: nothing is held); null in
   /// a zone with card payments off. Shown above Confirm only for a card,
   /// Apple Pay or Google Pay.
   final Money? cardHold;

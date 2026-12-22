@@ -10,6 +10,8 @@ import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
 import 'package:movera_rider/features/reservations/application/reservation_error_message.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
+import 'package:movera_rider/features/reservations/presentation/paused_booking_note.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_live_ride.dart';
 import 'package:movera_rider/features/reservations/presentation/upcoming_reservation.dart';
@@ -541,40 +543,44 @@ class _NoDriverFoundSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Text(
-              canRebook
-                  ? context.l10n.chronoNoDriverRebook
-                  : context.l10n.chronoNoDriverCancel,
-              style: moveraFont(
-                fontSize: 13,
-                color: const Color(0xFF6B757B),
-                height: 1.35,
+            if (RiderModeration.noRideChanges)
+              const PausedBookingNote()
+            else ...[
+              Text(
+                canRebook
+                    ? context.l10n.chronoNoDriverRebook
+                    : context.l10n.chronoNoDriverCancel,
+                style: moveraFont(
+                  fontSize: 13,
+                  color: const Color(0xFF6B757B),
+                  height: 1.35,
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            if (canRebook) ...[
-              FilledButton(
-                key: const Key('reservation-no-driver-rebook'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: HomeReservationChrono.ink,
+              const SizedBox(height: 16),
+              if (canRebook) ...[
+                FilledButton(
+                  key: const Key('reservation-no-driver-rebook'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: HomeReservationChrono.ink,
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  onPressed: () =>
+                      Navigator.of(context).pop(_NoDriverChoice.rebook),
+                  child: Text(context.l10n.rebook),
+                ),
+                const SizedBox(height: 8),
+              ],
+              OutlinedButton(
+                key: const Key('reservation-no-driver-cancel'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: HomeReservationChrono.ink,
                   minimumSize: const Size.fromHeight(48),
                 ),
                 onPressed: () =>
-                    Navigator.of(context).pop(_NoDriverChoice.rebook),
-                child: Text(context.l10n.rebook),
+                    Navigator.of(context).pop(_NoDriverChoice.cancel),
+                child: Text(context.l10n.cancelReservation),
               ),
-              const SizedBox(height: 8),
             ],
-            OutlinedButton(
-              key: const Key('reservation-no-driver-cancel'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: HomeReservationChrono.ink,
-                minimumSize: const Size.fromHeight(48),
-              ),
-              onPressed: () =>
-                  Navigator.of(context).pop(_NoDriverChoice.cancel),
-              child: Text(context.l10n.cancelReservation),
-            ),
           ],
         ),
       ),

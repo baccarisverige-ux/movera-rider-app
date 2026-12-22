@@ -85,7 +85,7 @@
   "rcCrashBody": "Un freinage très brusque. La carte s'ouvre aussitôt.",
   "rcWhatHappens": "Ce qui se passe",
   "rcWhatHappensBody1": "La carte reste affichée jusqu'à votre réponse. Si vous signalez un accident, une personne blessée ou un sentiment d'insécurité, l'équipe sécurité Movera est alertée avec les détails du trajet, du chauffeur et du passager.",
-  "rcWhatHappensBody2": "Movera n'appelle jamais le 112 à votre place : « Appeler le 112 » ouvre votre téléphone. L'audio que vous enregistrez reste uniquement sur ce téléphone.",
+  "rcWhatHappensBody2": "Movera n'appelle jamais le 112 à votre place : « Appeler le 112 » ouvre votre téléphone. L'audio que vous enregistrez reste uniquement sur ce téléphone.",
   "rcTryDemo": "Essayer (démo)",
   "rcTryDemoBody": "Rejoue un trajet fictif et montre ce que vous verriez.",
   "rcDemoDroppedFar": "Chauffeur arrivé loin du point d'arrivée",
@@ -106,5 +106,12 @@
   "rcRecordingSaved": "Enregistrement conservé uniquement sur ce téléphone.",
   "rcRecordingUnsupported": "L'enregistrement n'est pas disponible sur cet appareil.",
   "rcAllowMicrophone": "Autorisez le micro pour enregistrer.",
-  "rcRecordingStartFailed": "Impossible de démarrer l'enregistrement. Réessayez."
+  "rcRecordingStartFailed": "Impossible de démarrer l'enregistrement. Réessayez.",
+  "rcLineLongStop": "La voiture est arrêtée depuis longtemps.",
+  "rcLineOffRoute": "La voiture a quitté l'itinéraire.",
+  "rcLineDroppedFar": "Le trajet s'est terminé loin de la destination.",
+  "rcLineLonger": "Votre trajet prend plus de temps que prévu.",
+  "rcInfoFinishedFar": "Votre chauffeur termine le trajet loin de votre point d'arrivée.",
+  "rcInfoLongStop": "La voiture s'arrête longtemps, hors d'un arrêt prévu.",
+  "rcInfoOffRoute": "La voiture quitte l'itinéraire."
 }

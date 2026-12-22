@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/storage/preferences_store.dart';
@@ -31,6 +32,10 @@ class ServerSavedPlaces {
   /// sign-out removes it with the rest of the rider's data).
   static const uploadedKey = 'movera_saved_places_uploaded';
   static const _path = '/api/v1/rider/places';
+
+  /// LIVE-23: a place was refused, over the country's number (wired by the
+  /// app, see `AppScope`).
+  static void Function() onTooMany = () {};
 
   /// What the server holds, by placeId; null until the first read.
   Map<String, ServerPlace>? _known;
@@ -139,20 +144,31 @@ class ServerSavedPlaces {
       if (saved != null) known[saved.placeId] = saved;
     }
     var newIds = false;
+    var refused = false;
     for (final create in plan.creates) {
-      final saved = ServerPlace.from(await _api.post(_path, body: create.body));
+      final Map<String, dynamic> answer;
+      try {
+        answer = await _api.post(_path, body: create.body);
+      } on ApiError catch (error) {
+        if (error.reason != 'too_many_places') rethrow;
+        refused = true;
+        continue;
+      }
+      final saved = ServerPlace.from(answer);
       if (saved == null) continue;
       known.removeWhere((_, p) => p.kind != 'other' && p.kind == saved.kind);
       known[saved.placeId] = saved;
       if (saved.kind == 'other') newIds = true;
     }
     // A new custom place takes the server's id on the phone too, so the
-    // next change of it is a PUT, not a second place.
-    if (newIds) {
+    // next change of it is a PUT, not a second place. A refused place goes
+    // from the phone too: it was not saved, and would be asked for again.
+    if (newIds || refused) {
       await _store.save(
         snapshotFor(known.values.toList(), recent: local.recent),
       );
     }
+    if (refused) onTooMany();
   }
 }
 

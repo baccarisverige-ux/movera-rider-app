@@ -274,6 +274,7 @@ void main() {
         'provider': 'google',
         'idToken': 'id-google',
         'app': 'rider',
+        'limitedSession': true,
       });
       expect(result, isA<ProviderPhoneRequired>());
     });

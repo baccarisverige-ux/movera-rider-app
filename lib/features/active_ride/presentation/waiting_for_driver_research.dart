@@ -9,6 +9,7 @@ extension _WaitingResearch on _WaitingForDriverState {
     _researching = true;
     final lostDriver = _tracking.driver ?? widget.driver;
     final byDriver = _tracking.droppedByDriver;
+    final unsure = _tracking.driverChangeUnsure;
     _tracking.dispose();
 
     // The rider is not asked anything: their ride is still on, so the search
@@ -19,10 +20,12 @@ extension _WaitingResearch on _WaitingForDriverState {
       return;
     }
     // Q13: an admin reassign is not the driver's doing; the rider just sees
-    // the search, then the next driver assigned. Nor is a drop learned from
-    // a normal read, which does not say who gave the ride back.
+    // the search, then the next driver assigned. A drop learned from a plain
+    // read does not say who gave the ride back: the neutral words.
     if (byDriver) {
       showDriverCancelledNotice(context, driverName: lostDriver?.firstName);
+    } else if (unsure) {
+      showNewDriverSearchNotice(context);
     }
 
     await _parkMapForStageChange();

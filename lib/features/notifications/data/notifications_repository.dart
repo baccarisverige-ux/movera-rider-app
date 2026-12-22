@@ -63,7 +63,14 @@ class NotificationsRepository {
     _items.insert(
       index,
       AppNotification(
-        kind: payload.isRideEvent ? 'ride' : 'info',
+        // Job 19, N2: a support answer keeps its kind, so its row opens
+        // the ticket, as the server's own row does; a refund too.
+        kind: payload.isRideEvent
+            ? 'ride'
+            : payload.type == PushPayload.supportReplyKind ||
+                  payload.type == PushPayload.refundKind
+            ? payload.type
+            : 'info',
         title: title?.isNotEmpty == true ? title! : 'Movera',
         // rider-u128: no body means no second line; the wire type
         // ('ride.driver_arrived') is not text for the rider.

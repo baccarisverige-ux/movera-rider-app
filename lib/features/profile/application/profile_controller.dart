@@ -26,6 +26,15 @@ class ProfileController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Job 19 (D11): the block screen reads the level again (see
+  /// [SyncedProfileRepository.readLevel]); a device-only profile has none.
+  Future<void> readLevel() async {
+    final store = _store;
+    if (store is! SyncedProfileRepository) return;
+    await store.readLevel();
+    notifyListeners();
+  }
+
   /// [hydrate] at sign-in, then the server profile takes the language the
   /// app speaks, so the server speaks to the rider in it: a language picked
   /// on Sign in, which could not be saved without a session (rider-r5-42),

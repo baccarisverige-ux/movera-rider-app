@@ -217,7 +217,7 @@ extension _SelectRideBookNow on _SelectRideState {
         )) {
       final newHold = CardHold.shownFor(
         payment.brand,
-        bookable.quote.cardHold,
+        _selection.cardHoldFor(bookable.quote),
         creditPaysAll: _selection
             .walletSplitFor(bookable.quote.payMinor)
             .paidByWallet,

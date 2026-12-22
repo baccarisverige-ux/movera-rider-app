@@ -435,6 +435,7 @@ class _FindingDriversState extends State<FindingDrivers>
     _stops = List<RouteStop>.from(widget.stops);
     _sheetController.addListener(_syncSheetOverlay);
     moveraNavigationEpoch.addListener(_onNavigationChanged);
+    RiderModeration.current.addListener(_onBlockChanged);
     setWebOverlayOpen(false);
     _match.onPayment = _payment.observeLive;
     _payment.addListener(_onPaymentChanged);
@@ -1051,6 +1052,7 @@ class _FindingDriversState extends State<FindingDrivers>
     }
     _match.onRaiseLimitRefused = null;
     moveraNavigationEpoch.removeListener(_onNavigationChanged);
+    RiderModeration.current.removeListener(_onBlockChanged);
     _sheetController.removeListener(_syncSheetOverlay);
     _sheetController.dispose();
     _driverMatched.dispose();

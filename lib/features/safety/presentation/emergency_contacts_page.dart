@@ -90,9 +90,7 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
           height: 52,
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: items.length >= kMaxEmergencyContacts
-                ? null
-                : () => _edit(),
+            onPressed: _edit,
             style: ElevatedButton.styleFrom(
               backgroundColor: SafetyUi.ink,
               foregroundColor: Colors.white,
@@ -103,9 +101,7 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
               ),
             ),
             child: Text(
-              items.length >= kMaxEmergencyContacts
-                  ? context.l10n.contactsMax
-                  : context.l10n.contactAdd,
+              context.l10n.contactAdd,
               style: SafetyUi.text(
                 15.5,
                 weight: FontWeight.w600,

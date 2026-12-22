@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:movera_rider/features/saved_places/application/place_limit_notice.dart';
 import 'package:movera_rider/core/api/account_refusals.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/airport/application/airport_repository.dart';
@@ -147,6 +148,9 @@ class AppScope {
     _endChatsWhenNoRide();
     // Job 19: any 403 account_suspended shows the blocked screen.
     AccountRefusals.onRefused = RiderModeration.onRefused;
+    LocationRepository.mayAsk = () =>
+        !RiderModeration.current.value.blocksRiding;
+    ServerSavedPlaces.onTooMany = showPlaceLimitNotice;
     AccountRefusals.blocked = () => RiderModeration.current.value.blocksRiding;
     api = ApiClient(
       env: environment,

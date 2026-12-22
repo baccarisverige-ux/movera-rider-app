@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/payments/domain/card_hold.dart';
 import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 import 'package:movera_rider/features/profile/domain/rider_outstanding.dart';
 import 'package:movera_rider/core/config/live_data_only.dart';
@@ -493,6 +494,14 @@ class RideSelectionController {
       currency: currency,
     );
   }
+
+  /// The card hold of [quote] with this ride's credit taken off, as the
+  /// server holds it (L-CREDIT-PART-HOLD-TEXT). Null: no card in the zone.
+  Money? cardHoldFor(RideQuote quote) => CardHold.afterCredit(
+    quote.cardHold,
+    totalMinor: quote.totalMinor,
+    creditMinor: walletSplitFor(quote.totalMinor).walletMinor,
+  );
 
   /// Whether the rider has a saved card. Without one, the generic "Card"
   /// method opens Add card first.

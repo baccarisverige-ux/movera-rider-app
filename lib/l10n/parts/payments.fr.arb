@@ -5,7 +5,7 @@
   "fareChangedRefreshing": "Le tarif a changé ou n’est plus valable. Nouveau calcul en cours…",
   "cardExpires": "Expire le {date}",
   "walletWrongCurrency": "Votre solde est en {wallet}. Il ne peut pas servir à régler une course en {ride}.",
-  "walletSplit": "Portefeuille : −{wallet} · Reste à payer : {rest}",
+  "walletSplit": "Portefeuille : −{wallet} · Reste à payer : {rest}",
   "payCash": "Payer à bord",
   "promotion": "Promotion",
   "promotionPercent": "Promotion {percent} %",

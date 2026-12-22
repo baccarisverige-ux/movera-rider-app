@@ -264,7 +264,9 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
     // The reasons are on the cancel sheet itself now (mockup d), so the
     // separate why-sheet (showCancelReasonSheet committed) is not shown here.
     final reason = _cancelReason.value;
-    if (reason != null) unawaited(_match.sendCancelReason(reason));
+    if (reason != null && !RiderModeration.noRideChanges) {
+      unawaited(_match.sendCancelReason(reason));
+    }
     if (!mounted) return;
     // Mockup e: "Resan är avbokad · Ingen avgift" with Beställ igen.
     final again = await showRideCancelledSheet(

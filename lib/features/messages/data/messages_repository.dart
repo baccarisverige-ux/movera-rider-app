@@ -157,6 +157,8 @@ class MessagesRepository extends ChangeNotifier {
     } else if (local >= 0) {
       _messages[local] = sent.copyWith(localId: localId);
     } else {
+      // The ride ended meanwhile: nothing stays (chat.appStorage).
+      if (_closed) return;
       _messages.add(sent.copyWith(localId: localId));
     }
     _sortByServerTime();
