@@ -1158,6 +1158,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'walletSheetLabel': l.walletSheetLabel,
   'ridePriceNowWas': l.ridePriceNowWas('<price>', '<oldPrice>'),
   'promotionOfferEnded': l.promotionOfferEnded,
+  'promotionOfferMethod': l.promotionOfferMethod,
   'scheduleForLater': l.scheduleForLater,
   'later': l.later,
   'scheduleARide': l.scheduleARide,
@@ -4867,6 +4868,8 @@ class _Exhaustive implements AppLocalizations {
   String ridePriceNowWas(String price, String oldPrice) => '';
   @override
   String get promotionOfferEnded => '';
+  @override
+  String get promotionOfferMethod => '';
   @override
   String get scheduleForLater => '';
   @override

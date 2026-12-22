@@ -501,6 +501,7 @@ class _SelectRideState extends State<SelectRide>
         );
       }
     }
+    _selection.onPriceMethodChanged = _onPriceMethodChanged;
     _selection.ensureCatalogSelection();
     _catalogIds = _selection.rides().map((ride) => ride.id).toList();
     // Fresh categories from the server, without blocking: the known list
@@ -640,12 +641,20 @@ class _SelectRideState extends State<SelectRide>
   /// its pickup; a pin back inside its circle books it while it is valid.
   ({RideQuote quote, LatLng at})? _circleRoot;
 
+  /// A changed method is looked at once ([_onPriceMethodChanged]).
+  bool _methodChangeSeen = false;
+
+  /// The method changed while a booking flow is open: Set pickup's price is
+  /// asked again.
+  bool _pinPriceDue = false;
+
   /// A quote that is still good for the next [_quoteMargin], or null.
   static const _quoteMargin = Duration(seconds: 10);
 
   @override
   void dispose() {
     AppScope.instance.promotion.removeListener(_onPromotionChanged);
+    _selection.onPriceMethodChanged = null;
     _zones.removeListener(_onZonesChanged);
     WidgetsBinding.instance.removeObserver(this);
     _glideTicker?.cancel();

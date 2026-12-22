@@ -96,11 +96,15 @@ class SetPickupPayment {
     required this.brand,
     required this.name,
     required this.detail,
+    this.newPrice = false,
   });
 
   final String brand;
   final String name;
   final String detail;
+
+  /// The price shown was for the method before: it is asked again.
+  final bool newPrice;
 }
 
 class SetPickupResult {

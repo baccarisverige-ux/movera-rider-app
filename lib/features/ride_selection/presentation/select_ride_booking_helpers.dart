@@ -160,12 +160,14 @@ extension _SelectRideBookingHelpers on _SelectRideState {
     _circleRoot = quote == null ? null : (quote: quote, at: _pickupPosition);
     final promotion = _promotion;
     final applied = _appliedDiscountFor(ride);
-    SetPickupPayment paymentLine() {
+    _pinPriceDue = false;
+    SetPickupPayment paymentLine({bool newPrice = false}) {
       final item = _selection.selectedPaymentItem();
       return SetPickupPayment(
         brand: item?.brand ?? 'cash',
         name: item?.name ?? context.l10n.payCash,
         detail: item?.detail ?? '',
+        newPrice: newPrice,
       );
     }
 
@@ -211,7 +213,11 @@ extension _SelectRideBookingHelpers on _SelectRideState {
       brandMark: _brandMark,
       onChangePayment: () async {
         await _showPaymentPicker();
-        return paymentLine();
+        if (!mounted) return null;
+        _priceForMethod();
+        final due = _pinPriceDue;
+        _pinPriceDue = false;
+        return paymentLine(newPrice: due);
       },
       onRequote: (pin) => _requoteFromPin(ride, pin),
       // The street under the pin from the geocoder this screen was given.

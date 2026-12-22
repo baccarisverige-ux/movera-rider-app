@@ -19,6 +19,7 @@ import 'package:movera_rider/features/fare/application/fare_controller.dart';
 import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
 import 'package:movera_rider/features/payments/data/default_payment_store.dart';
 import 'package:movera_rider/features/booking/domain/later_ride_methods.dart';
+import 'package:movera_rider/features/booking/domain/trip_payment_fields.dart';
 import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
@@ -269,10 +270,19 @@ class RideSelectionController {
   /// Stores the id of the row at [index] (clamped); no rows: none.
   set selectedPayment(int index) {
     final list = payments();
+    final before = quotePaymentMethodOf(_selectedBrand);
     _selectedBrand = list.isEmpty
         ? null
         : list[index.clamp(0, list.length - 1).toInt()].brand;
+    if (quotePaymentMethodOf(_selectedBrand) != before) {
+      onPriceMethodChanged?.call();
+    }
   }
+
+  /// The method the prices are asked for changed (Pay in car to a card; not
+  /// one card to another), whoever changed it. It may be called while the
+  /// screen builds.
+  VoidCallback? onPriceMethodChanged;
 
   DateTime? scheduledFor;
   BookingMode bookingMode;
@@ -307,6 +317,7 @@ class RideSelectionController {
             pickupPoint.longitude,
           ).toUtc(wall)
         : null;
+    quotes.paymentMethod = _priceMethod;
     return quotes;
   }
 
@@ -315,6 +326,78 @@ class RideSelectionController {
   /// price) or as a ride now. Only quotes of movera-server are noted; any
   /// other quote is taken as it is.
   final Map<String, bool> _quotePricedAsBooked = {};
+
+  /// The method a price is asked for now; null: none chosen.
+  String? get _priceMethod =>
+      quotePaymentMethodOf(selectedPaymentItem()?.brand);
+
+  /// The method each server quote was asked for (as [_quotePricedAsBooked]).
+  final Map<String, String?> _quoteMethods = {};
+
+  /// Whether [id]'s quote may be shown and booked with the method chosen
+  /// now: a price with a discount only with the method it was asked for.
+  bool quoteFitsMethod(String id) =>
+      !_quoteMethods.containsKey(id) ||
+      (authoritativeQuotes[id]?.appliedOffMinor ?? 0) <= 0 ||
+      _quoteMethods[id] == _priceMethod;
+
+  /// Prices with a discount dropped because the method changed, and the
+  /// method each was asked for ([takeOfferLostByMethod]).
+  final Map<String, String?> _offersOfOtherMethod = {};
+
+  /// Drops every price asked for another method than the one chosen now;
+  /// true: the prices must be asked again. Only when a discount is at
+  /// stake: one is on such a price, or [promotion] (the rider has one);
+  /// else the prices are the same for every method and stay.
+  bool dropPricesOfOtherMethod({required bool promotion}) {
+    if (_disposed || !_pricesByMode) return false;
+    final now = _priceMethod;
+    final other = [
+      for (final entry in _quoteMethods.entries)
+        if (entry.value != now) entry.key,
+    ];
+    if (other.isEmpty) return false;
+    if (!promotion && other.every(quoteFitsMethod)) return false;
+    _quoteGeneration += 1;
+    _pinQuoteGeneration += 1;
+    for (final id in other) {
+      if (!quoteFitsMethod(id)) _offersOfOtherMethod[id] = _quoteMethods[id];
+      _dropPrice(id);
+    }
+    return true;
+  }
+
+  /// True once when a price that had a discount came back without one
+  /// because of the method chosen (the server's answer says so). Prices
+  /// still on their way are waited for.
+  bool takeOfferLostByMethod() {
+    final answered = [
+      for (final id in _offersOfOtherMethod.keys)
+        if (authoritativeQuotes.containsKey(id)) id,
+    ];
+    if (answered.isEmpty) return false;
+    final lost = answered.any(
+      (id) =>
+          authoritativeQuotes[id]!.appliedOffMinor <= 0 &&
+          _quoteMethods[id] != _offersOfOtherMethod[id],
+    );
+    _offersOfOtherMethod.clear();
+    return lost;
+  }
+
+  /// [id]'s price is no longer shown or booked, as a quote that ran out:
+  /// the list price is not this ride's fare.
+  void _dropPrice(String id) {
+    offeredPrices.remove(id);
+    quoteIds.remove(id);
+    quoteExpiresAt.remove(id);
+    authoritativeQuotes.remove(id);
+    _quotePickups.remove(id);
+    _quotePricedAsBooked.remove(id);
+    _quoteMethods.remove(id);
+    unavailableQuoteIds.add(id);
+    _expiredQuoteIds.add(id);
+  }
 
   /// Whether the server prices by booking mode here (the contract wire).
   bool get _pricesByMode {
@@ -354,15 +437,7 @@ class RideSelectionController {
     _pinQuoteGeneration += 1;
     for (final id in _quotePricedAsBooked.keys.toList()) {
       if (quoteIsForBookingMode(id)) continue;
-      offeredPrices.remove(id);
-      quoteIds.remove(id);
-      quoteExpiresAt.remove(id);
-      authoritativeQuotes.remove(id);
-      _quotePickups.remove(id);
-      _quotePricedAsBooked.remove(id);
-      unavailableQuoteIds.add(id);
-      // As a quote that ran out: the list price is not this ride's fare.
-      _expiredQuoteIds.add(id);
+      _dropPrice(id);
     }
     _bookingModeRequote = true;
   }
@@ -742,6 +817,7 @@ class RideSelectionController {
       authoritativeQuotes.remove(id);
       _quotePickups.remove(id);
       _quotePricedAsBooked.remove(id);
+      _quoteMethods.remove(id);
     }
     final width = parallelism.clamp(1, catalog.length).toInt();
     _busyRound = false;
@@ -826,6 +902,7 @@ class RideSelectionController {
       final server = _priceForMode(pickupPoint);
       final asBooked =
           server is ApiQuoteRepository && server.scheduledAt != null;
+      final method = server is ApiQuoteRepository ? server.paymentMethod : null;
       final quote = await _withManagedTimeout(
         (server ?? _quotes).quote(
           rideType: rideId,
@@ -840,7 +917,10 @@ class RideSelectionController {
       );
       if (generation != _quoteGeneration) return;
       adoptQuote(rideId, quote, pickupPoint: pickupPoint);
-      if (_pricesByMode) _quotePricedAsBooked[rideId] = asBooked;
+      if (_pricesByMode) {
+        _quotePricedAsBooked[rideId] = asBooked;
+        _quoteMethods[rideId] = method;
+      }
     } catch (error) {
       if (generation != _quoteGeneration) return;
       if (error is QuoteCategoryNotOffered) notOfferedIds.add(rideId);
@@ -865,6 +945,7 @@ class RideSelectionController {
       authoritativeQuotes.remove(rideId);
       _quotePickups.remove(rideId);
       _quotePricedAsBooked.remove(rideId);
+      _quoteMethods.remove(rideId);
       unavailableQuoteIds.add(rideId);
     } finally {
       if (_quotingGeneration == generation) _quotingIds.remove(rideId);
@@ -897,6 +978,7 @@ class RideSelectionController {
     final server = _priceForMode(pickupPoint);
     if (fresh && server is ApiQuoteRepository) server.forgetAnswers();
     final asBooked = server is ApiQuoteRepository && server.scheduledAt != null;
+    final method = server is ApiQuoteRepository ? server.paymentMethod : null;
     final quote = await _withManagedTimeout(
       (server ?? _quotes).quote(
         rideType: rideId,
@@ -911,7 +993,10 @@ class RideSelectionController {
     );
     if (_disposed || generation != _pinQuoteGeneration) return null;
     adoptQuote(rideId, quote, pickupPoint: pickupPoint);
-    if (_pricesByMode) _quotePricedAsBooked[rideId] = asBooked;
+    if (_pricesByMode) {
+      _quotePricedAsBooked[rideId] = asBooked;
+      _quoteMethods[rideId] = method;
+    }
     return quote;
   }
 
@@ -929,6 +1014,7 @@ class RideSelectionController {
     quoteExpiresAt[rideId] = quote.expiresAt;
     authoritativeQuotes[rideId] = quote;
     _quotePricedAsBooked.remove(rideId);
+    _quoteMethods.remove(rideId);
     if (pickupPoint == null) {
       _quotePickups.remove(rideId);
     } else {
@@ -980,7 +1066,7 @@ class RideSelectionController {
 
   bool quoteIsAvailable(String id, {DateTime? now}) {
     if (unavailableQuoteIds.contains(id)) return false;
-    if (!quoteIsForBookingMode(id)) return false;
+    if (!quoteIsForBookingMode(id) || !quoteFitsMethod(id)) return false;
     final quote = authoritativeQuotes[id];
     if (quote == null || !quote.bookable) {
       return false;
@@ -998,14 +1084,7 @@ class RideSelectionController {
     if (expiresAt == null || expiresAt.isAfter(now ?? ServerClock.now())) {
       return;
     }
-    offeredPrices.remove(id);
-    quoteIds.remove(id);
-    quoteExpiresAt.remove(id);
-    authoritativeQuotes.remove(id);
-    _quotePickups.remove(id);
-    _quotePricedAsBooked.remove(id);
-    unavailableQuoteIds.add(id);
-    _expiredQuoteIds.add(id);
+    _dropPrice(id);
   }
 
   /// rider-r4-29: drops every quote spent by [now] (default the server

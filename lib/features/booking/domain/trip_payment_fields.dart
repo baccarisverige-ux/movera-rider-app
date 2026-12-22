@@ -29,6 +29,16 @@ String contractPaymentMethodOf(String? brand) {
   return known ?? (throw UnknownPaymentMethodException(brand));
 }
 
+/// [contractPaymentMethodOf] for a price question: null (the field is left
+/// out) when no known method is chosen, where a booking refuses.
+String? quotePaymentMethodOf(String? brand) {
+  try {
+    return contractPaymentMethodOf(brand);
+  } on UnknownPaymentMethodException {
+    return null;
+  }
+}
+
 /// The payment fields of `POST /trips`, the same for a ride now and a ride
 /// booked for later: the method, the saved card or the wallet sheet's
 /// payment method, the wallet agreement and the hold the rider saw.

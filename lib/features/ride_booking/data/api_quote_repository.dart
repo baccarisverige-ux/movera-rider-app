@@ -76,6 +76,12 @@ class ApiQuoteRepository implements QuoteRepository {
   /// controller before it asks for prices.
   DateTime? scheduledAt;
 
+  /// The contract `PaymentMethod` the price is asked for (`QuoteRequest
+  /// .paymentMethod`): a discount may be for some methods only, so the
+  /// server prices the method the ride is booked with. Null: none chosen,
+  /// the field is left out. Set as [scheduledAt], before each question.
+  String? paymentMethod;
+
   @override
   Future<RideQuote> quote({
     required String rideType,
@@ -248,6 +254,7 @@ class ApiQuoteRepository implements QuoteRepository {
           for (final stop in stops)
             contractPlace(stop.latitude, stop.longitude, stop.address),
         ],
+        'paymentMethod': ?paymentMethod,
       };
       final key = jsonEncode(body);
       final category = CategoryIds.canonical(rideType);
