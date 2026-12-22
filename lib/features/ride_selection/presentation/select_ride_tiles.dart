@@ -1000,11 +1000,17 @@ extension _SelectRideTiles on _SelectRideState {
     required Widget child,
   }) {
     if (!selected) return child;
+    // Plan job 15 (B14): the reveal clips; 1 pt under the line keeps the
+    // bottom of its letters ("Everyday ride").
+    final whole = Padding(
+      padding: const EdgeInsets.only(bottom: 1),
+      child: child,
+    );
     return SizeTransition(
       key: ValueKey('select-ride-note-reveal-${ride.id}'),
       sizeFactor: detail,
       alignment: AlignmentDirectional.topStart,
-      child: FadeTransition(opacity: detail, child: child),
+      child: FadeTransition(opacity: detail, child: whole),
     );
   }
 
@@ -1015,7 +1021,8 @@ extension _SelectRideTiles on _SelectRideState {
     _RideOption ride,
     ({String word, Color colour, bool always}) badge,
   ) => Padding(
-    padding: const EdgeInsets.only(top: 6),
+    // 6 pt under the description's letters: its own 1 pt (B14) and these 5.
+    padding: const EdgeInsets.only(top: 5),
     child: KeyedSubtree(
       key: ValueKey('select-ride-badge-${ride.id}'),
       child: RideBadge(

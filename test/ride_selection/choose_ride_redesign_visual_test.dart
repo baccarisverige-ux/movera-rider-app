@@ -2,9 +2,9 @@
 // CHOOSE-RIDE-REDESIGN-PLAN.md points 1-8): rows, cars, frame, top bar,
 // pay row, buttons, title. Badge placement waits for R-3a (not here).
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/shared/widgets/later_calendar_icon.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/ride_booking/data/catalog_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
@@ -731,9 +731,7 @@ void main() {
       await v38Close(tester);
     });
 
-    testWidgets('schedule_button_grey_square_solar_calendar_test', (
-      tester,
-    ) async {
+    testWidgets('schedule_button_grey_square_calendar_test', (tester) async {
       await pumpV38(tester);
       final square = tester.widget<Material>(
         find.byKey(const ValueKey('select-ride-book-later-square')),
@@ -747,11 +745,11 @@ void main() {
         tester.getSize(find.byKey(const ValueKey('select-ride-book-later'))),
         const Size(55, 55),
       );
-      final icon = tester.widget<SvgPicture>(
+      // Owner 2026-12-22 (plan job 12): the new calendar, same size.
+      final icon = tester.widget<LaterCalendarIcon>(
         find.byKey(const ValueKey('select-ride-book-later-icon')),
       );
-      expect(icon.width, 22);
-      expect(icon.height, 22);
+      expect(icon.size, 22);
       expect(find.byIcon(Icons.calendar_month_rounded), findsNothing);
       await v38Close(tester);
     });
@@ -861,7 +859,8 @@ void main() {
       final reveal = inList('select-ride-badge-reveal-economy');
       expect(tester.getSize(reveal).height, 0, reason: 'none at MIDDLE');
       await v38JumpTo(tester, 'full');
-      expect(tester.getSize(reveal).height, closeTo(26, 0.5));
+      // 5 + 20: the 6 pt gap is 1 pt under the description (B14) and 5 here.
+      expect(tester.getSize(reveal).height, closeTo(25, 0.5));
       final badge = inList('select-ride-badge-economy');
       final widget = tester.widget<RideBadge>(
         find.descendant(of: badge, matching: find.byType(RideBadge)),
@@ -980,10 +979,10 @@ void main() {
       final plain = chosenHeight('comfort');
       await choose(tester, 'priority');
       expect(inList('select-ride-badge-priority'), findsOneWidget);
-      expect(chosenHeight('priority'), closeTo(plain + 26, 0.01));
+      expect(chosenHeight('priority'), closeTo(plain + 25, 0.01));
       await choose(tester, 'economy');
       expect(inList('select-ride-badge-economy'), findsOneWidget);
-      expect(chosenHeight('economy'), closeTo(plain + 26, 0.01));
+      expect(chosenHeight('economy'), closeTo(plain + 25, 0.01));
       // The badge never changes the rows that are not chosen.
       expect(
         tester.getSize(inList('select-ride-card-comfort').first).height,

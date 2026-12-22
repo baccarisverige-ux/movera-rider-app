@@ -26,6 +26,11 @@ class AppAssets {
   static const String solarAdd = 'assets/icons/solar_add.svg';
   static const String solarWallet = 'assets/icons/solar_wallet.svg';
   static const String solarCalendar = 'assets/icons/solar_calendar.svg';
+
+  /// Owner 2026-12-22 (plan job 12, job-12-approved-five-places.png): the
+  /// "book later" calendar, our own drawing, in five places; [solarCalendar]
+  /// is kept.
+  static const String calendarOwner = 'assets/icons/calendar_owner.svg';
   // APPLEBAR icons v2 (owner 2026-12-08): the system bar's selected
   // pictures, one filled part each, one colour (a template).
   static const String solarHomeSelected =
