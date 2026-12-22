@@ -239,18 +239,20 @@ void main() {
     // @ notes, fr and sv 2195 -> 2199).
     // 2026-12-22 (job 2, B11): + scUpgradePickupLineMethod (searching_cancel).
     // 2026-12-22 (job 16): fdAdjustPill = "Adjust location" (searching_screen).
+    // 2026-12-22 (job 15): cardCheckNoMoney is the box title, its second
+    // sentence is + cardCheckOnlyCard (payment_screen).
     const before = {
       'en': (
-        'e2a4722d7017d1c1b5d13b930eba29de10041d559ea3c977b4c26c941d9d098e',
-        3087,
+        '7edf5a88262d74fca0a1b86765aff9af6859fff91dcc1169883de0a70f9bae8b',
+        3089,
       ),
       'fr': (
-        '051ace77ae056595149c3fbc0ac2ce209fb27deec1aee2161b32f06b941d84a9',
-        2200,
+        '448a9d8b6bb80ac791e09cd758140d04846594861aa19340a297d64825f8d658',
+        2201,
       ),
       'sv': (
-        '55461563af8e6cec3f8b238e616ee6f55e53311bfa4bf59f98e2ccadb38bcb71',
-        2200,
+        '1c4dee0c006f8094d788de2c266bd272b2c5659744928bc509d3800487a53e54',
+        2201,
       ),
     };
     for (final lang in _langs) {
