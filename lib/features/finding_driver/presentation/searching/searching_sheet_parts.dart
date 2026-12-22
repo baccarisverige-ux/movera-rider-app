@@ -111,6 +111,17 @@ class RaiseBidRowState extends State<RaiseBidRow> {
 
   bool _allowed(int step) => RaiseBidRow.allowed(step, widget.maxIncrease);
 
+  /// The end of the closed row (also while it is open), with its padding and
+  /// line, measured in [parent]; null before the first layout.
+  double? closedEndIn(RenderBox parent) {
+    final head = _headKey.currentContext?.findRenderObject();
+    if (head is! RenderBox || !head.hasSize || !parent.hasSize) return null;
+    return head
+            .localToGlobal(Offset(0, head.size.height), ancestor: parent)
+            .dy +
+        9;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;

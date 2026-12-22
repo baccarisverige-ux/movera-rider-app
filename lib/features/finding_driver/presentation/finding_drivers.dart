@@ -1114,7 +1114,7 @@ class _FindingDriversState extends State<FindingDrivers>
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    const mapReserve = 300.0;
+    final mapReserve = 300.0 + _raise.lift;
     return PopScope(
       canPop: _leaving && !_rebooking,
       onPopInvokedWithResult: (didPop, _) {

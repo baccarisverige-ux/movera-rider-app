@@ -343,6 +343,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
     final raiseSteps = _raiseSteps(_match.currency);
     final maxIncrease = _match.maxOfferPrice - _match.currentPrice;
     _syncGameActive();
+    _liftLow();
     return SingleChildScrollView(
       // N4: the sheet's own scroll controller, so the drag is shared.
       primary: true,

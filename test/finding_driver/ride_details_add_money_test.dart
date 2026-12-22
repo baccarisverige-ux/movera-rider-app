@@ -13,6 +13,7 @@ import 'package:http/http.dart' as http;
 import 'package:movera_rider/app/app.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
+import 'package:movera_rider/app/theme/app_theme.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/in_process_mock_client.dart';
@@ -31,6 +32,7 @@ import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../fixtures/fake_maps_platform.dart';
+import '../ride_selection/real_fonts.dart';
 
 class _Feed extends RideRealtime {
   final events = StreamController<RideRealtimeEvent>.broadcast();
@@ -69,7 +71,10 @@ class _Server extends http.BaseClient {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  setUpAll(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    await loadRealFonts();
+  });
 
   late GoogleMapsFlutterPlatform maps;
   late _Feed feed;
@@ -107,9 +112,14 @@ void main() {
     Size size = const Size(390, 844),
     double text = 1,
     String language = 'en',
+    double bar = 0,
+    Duration ago = Duration.zero,
+    String pickup = 'Sergels torg',
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
+    tester.view.padding = FakeViewPadding(top: 47, bottom: bar);
+    tester.view.viewPadding = FakeViewPadding(top: 47, bottom: bar);
     addTearDown(tester.view.reset);
     L10n.use(language);
     server = _Server(InProcessMockClient());
@@ -140,6 +150,7 @@ void main() {
       MoveraScreenUtilInit(
         builder: (_, _) => MaterialApp(
           navigatorKey: nav,
+          theme: moveraTheme(),
           locale: Locale(language),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -159,7 +170,7 @@ void main() {
         MaterialPageRoute<void>(
           settings: const RouteSettings(name: AppRoutes.findingDriver),
           builder: (_) => FindingDrivers(
-            pickupAddress: 'Sergels torg',
+            pickupAddress: pickup,
             destinationAddress: 'Medborgarplatsen',
             pickupPosition: const LatLng(59.3326, 18.0649),
             destinationPosition: const LatLng(59.3143, 18.0735),
@@ -168,7 +179,7 @@ void main() {
             paymentMethod: 'Cash',
             paymentMethodId: 'cash',
             realtime: feed,
-            searchStartedAt: DateTime.now(),
+            searchStartedAt: DateTime.now().subtract(ago),
             controller: match,
           ),
         ),
@@ -336,6 +347,167 @@ void main() {
           greaterThan(tester.getBottomLeft(box).dy),
         );
       }
+    });
+  });
+
+  group('the closed box is whole on the first look (owner 2026-12-22)', () {
+    const long = 'Klockarvägen 39, 151 62 Södertälje';
+    const waited = Duration(seconds: 200);
+    final sheet = find.byKey(const ValueKey('finding-sheet-card'));
+    double low(WidgetTester tester, Size size) =>
+        size.height - tester.getTopLeft(sheet).dy;
+
+    for (final language in ['en', 'sv']) {
+      for (final bar in [0.0, 34.0]) {
+        testWidgets('390 x 844, $language, bottom $bar: free under it; the '
+            'map and its button go with the sheet', (tester) async {
+          const size = Size(390, 844);
+          await search(
+            tester,
+            language: language,
+            bar: bar,
+            ago: waited,
+            pickup: long,
+          );
+          await wait(tester, 20);
+          final end = tester.getRect(box).bottom;
+          // Swedish over the home bar would need 75: 72 leaves 9 free.
+          final free = language == 'sv' && bar > 0 ? 9 : 12;
+          expect(end, lessThanOrEqualTo(844 - bar - free + 0.5));
+          expect(low(tester, size), greaterThan(844 * 0.34));
+          expect(low(tester, size), lessThanOrEqualTo(844 * 0.34 + 72.5));
+          expect(low(tester, size), lessThanOrEqualTo(844 * 0.602 - 48));
+          final dynamic screen = tester.state(find.byType(FindingDrivers));
+          expect(screen.debugLastFitBottom, closeTo(low(tester, size), 1));
+          expect(
+            tester.getRect(find.byIcon(Icons.my_location_rounded)).bottom,
+            lessThan(tester.getTopLeft(sheet).dy),
+          );
+        });
+      }
+    }
+
+    testWidgets('402 x 874, as in the approved picture: nothing moves', (
+      tester,
+    ) async {
+      for (final bar in [0.0, 34.0]) {
+        await search(
+          tester,
+          size: const Size(402, 874),
+          bar: bar,
+          ago: waited,
+          pickup: long,
+        );
+        await wait(tester, 20);
+        expect(low(tester, const Size(402, 874)), closeTo(874 * 0.34, 0.1));
+        expect(tester.getRect(box).bottom, lessThanOrEqualTo(874 - 12));
+      }
+    });
+
+    testWidgets('every text of the search, en, sv, fr: the closed box is '
+        'whole', (tester) async {
+      const size = Size(390, 844);
+      for (final language in ['en', 'sv', 'fr']) {
+        for (final sec in [0, 20, 50, 62, 75, 87, 100, 200]) {
+          // Two lines and two lines: more than 72 is needed.
+          if (language == 'fr' && sec == 87) continue;
+          await search(
+            tester,
+            language: language,
+            bar: 34,
+            ago: Duration(seconds: sec),
+            pickup: long,
+          );
+          await wait(tester, 20);
+          expect(
+            tester.getRect(box).bottom,
+            lessThanOrEqualTo(844 - 12),
+            reason: '$language $sec s: ${match.copy.headline}',
+          );
+          expect(low(tester, size), lessThanOrEqualTo(844 * 0.34 + 72.5));
+        }
+      }
+    });
+
+    testWidgets('a running search: the stop goes up with a longer text and '
+        'not down again with a shorter one', (tester) async {
+      const size = Size(390, 844);
+      await search(
+        tester,
+        pickup: long,
+        bar: 34,
+        ago: const Duration(seconds: 62),
+      );
+      final before = low(tester, size);
+      expect(before, greaterThan(844 * 0.34 + 20));
+      final short = match.copy.headline;
+      await wait(tester, 340);
+      final up = low(tester, size);
+      expect(up, greaterThan(before + 5));
+      await wait(tester, 130);
+      expect(match.copy.headline, short, reason: 'setup: short again');
+      expect(low(tester, size), up);
+    });
+
+    testWidgets('without the box (3 kr, blocked) and where 72 is not enough: '
+        'as before; it comes back down when the box goes', (tester) async {
+      await search(tester, price: 3, ago: waited, pickup: long, bar: 34);
+      await wait(tester, 20);
+      expect(low(tester, const Size(390, 844)), closeTo(844 * 0.34, 0.1));
+      await search(tester, ago: waited, pickup: long, bar: 34, text: 2);
+      await wait(tester, 20);
+      expect(low(tester, const Size(390, 844)), closeTo(844 * 0.34, 0.1));
+      await search(tester, size: const Size(320, 568), ago: waited);
+      await wait(tester, 20);
+      expect(low(tester, const Size(320, 568)), closeTo(568 * 0.34, 0.1));
+      await search(tester, ago: waited, pickup: long, bar: 34);
+      await wait(tester, 20);
+      expect(low(tester, const Size(390, 844)), greaterThan(844 * 0.34 + 20));
+      RiderModeration.current.value = const RiderModeration(
+        level: ModerationLevel.banned,
+      );
+      await wait(tester, 25);
+      expect(low(tester, const Size(390, 844)), closeTo(844 * 0.34, 0.5));
+    });
+
+    testWidgets('it never moves under her finger: the box comes while she '
+        'drags; released low, the sheet lands on the new stop', (tester) async {
+      RiderModeration.current.value = const RiderModeration(
+        level: ModerationLevel.banned,
+      );
+      await search(tester, ago: waited, pickup: long, bar: 34);
+      const size = Size(390, 844);
+      expect(low(tester, size), closeTo(844 * 0.34, 0.1), reason: 'setup');
+      final finger = await tester.startGesture(const Offset(195, 640));
+      for (var i = 0; i < 6; i++) {
+        await finger.moveBy(const Offset(0, -10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      final held = low(tester, size);
+      expect(held, greaterThan(844 * 0.34 + 30), reason: 'setup');
+      RiderModeration.current.value = RiderModeration.none;
+      await wait(tester, 25);
+      expect(box, findsOneWidget);
+      expect(low(tester, size), closeTo(held, 0.5));
+      for (var i = 0; i < 6; i++) {
+        await finger.moveBy(const Offset(0, 10));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await finger.up();
+      await wait(tester, 25);
+      expect(tester.getRect(box).bottom, lessThanOrEqualTo(844 - 34 - 11.5));
+      // Pulled up and down again it rests on the same stop.
+      final rest = low(tester, size);
+      await tester.flingFrom(
+        const Offset(195, 600),
+        const Offset(0, -200),
+        900,
+      );
+      await wait(tester, 12);
+      expect(low(tester, size), greaterThan(rest + 40));
+      await tester.flingFrom(const Offset(195, 500), const Offset(0, 300), 900);
+      await wait(tester, 25);
+      expect(low(tester, size), closeTo(rest, 0.5));
     });
   });
 
