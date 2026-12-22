@@ -85,7 +85,7 @@
   "rcCrashBody": "Un freinage très brusque. La carte s'ouvre aussitôt.",
   "rcWhatHappens": "Ce qui se passe",
   "rcWhatHappensBody1": "La carte reste affichée jusqu'à votre réponse. Si vous signalez un accident, une personne blessée ou un sentiment d'insécurité, l'équipe sécurité Movera est alertée avec les détails du trajet, du chauffeur et du passager.",
-  "rcWhatHappensBody2": "Movera n'appelle jamais le 112 à votre place : « Appeler le 112 » ouvre votre téléphone. L'audio que vous enregistrez reste uniquement sur ce téléphone.",
+  "rcWhatHappensBody2": "Movera n'appelle jamais le 112 à votre place : « Appeler le 112 » ouvre votre téléphone. L'audio que vous enregistrez reste uniquement sur ce téléphone.",
   "rcTryDemo": "Essayer (démo)",
   "rcTryDemoBody": "Rejoue un trajet fictif et montre ce que vous verriez.",
   "rcDemoDroppedFar": "Chauffeur arrivé loin du point d'arrivée",
