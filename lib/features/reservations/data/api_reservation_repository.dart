@@ -10,6 +10,7 @@ import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:movera_rider/core/contracts/wire_time.dart';
 import 'package:movera_rider/features/reservations/data/reservation_policy_catalog.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
+import 'package:movera_rider/features/payments/domain/app_payment_methods.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_errors.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_policy.dart';
@@ -175,6 +176,7 @@ class ApiReservationRepository
   static String wirePayment(String method) {
     final m = method.toLowerCase();
     if (m.contains('apple')) return 'apple_pay';
+    if (isAppMethod(m)) return 'card';
     if (m.startsWith('card') || m.contains('card')) return 'card';
     return 'cash';
   }
@@ -451,7 +453,11 @@ class ApiReservationRepository
             ),
       currency: fare?.currency ?? draft?.currency ?? Money.defaultCurrency,
       paymentMethod:
-          draft?.paymentMethod ?? (trip['paymentMethod'] as String? ?? 'cash'),
+          draft?.paymentMethod ??
+          // Klarna, Revolut Pay and Link come as "card" plus their own name.
+          (isAppMethod(trip['appPaymentMethod'] as String?)
+              ? trip['appPaymentMethod'] as String
+              : trip['paymentMethod'] as String? ?? 'cash'),
       status: statusOf(trip['status']),
       // v0.18.152 (bookLater.liveFixes.driverShown): a list driver holds
       // the ride; no driver details until he drives to the pickup.
