@@ -97,6 +97,9 @@ class BookingController {
   /// D-4a: forgets a bank check not used yet (every way out of a booking).
   void clearCardCheck() => _store.clearCardCheck();
 
+  /// W2: the sheet's pm_ is forgotten whatever is unanswered (a new ride).
+  void forgetWalletPaymentMethod() => _store.forgetWalletPaymentMethod();
+
   /// W2: the same booking again (pickup-circle refusal): the bank check is
   /// forgotten, the sheet pm_ kept (no second sheet).
   void clearCardCheckKeepingWalletPaymentMethod() =>

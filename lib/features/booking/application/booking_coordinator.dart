@@ -104,7 +104,7 @@ class BookingCoordinator {
   /// Every POST of the flow names it as paymentMethodId (first POST,
   /// lost-answer retry, price_changed_ask repeat); the repeat after a bank
   /// check names the checked pi_ instead. Another method drops it. Cleared
-  /// with [clearCardCheck]. Never logged.
+  /// with [clearCardCheck] and the moment the ride is booked. Never logged.
   ({String method, String id, Money? amount, DateTime at})?
   _walletPaymentMethod;
 
@@ -144,8 +144,8 @@ class BookingCoordinator {
         cardCheckClock().difference(pm.at) < BookingAttempt.reuseWindow;
   }
 
-  /// W2 (Fable M1): the hard clear (sign-out / data wipe): the pm_ is
-  /// forgotten whatever is unanswered.
+  /// W2 (Fable M1): the hard clear (sign-out / data wipe, a new ride
+  /// after an ended one): the pm_ is forgotten whatever is unanswered.
   void forgetWalletPaymentMethod() => _walletPaymentMethod = null;
 
   /// W2: whether this flow already has the sheet's payment method.
@@ -563,6 +563,9 @@ class BookingCoordinator {
     started.then<void>(
       (_) {
         if (identical(_inflight, started)) _inflight = null;
+        // Booked: the sheet's pm_ was for this ride only. The next booking
+        // ("Search again" too) opens its own sheet.
+        _walletPaymentMethod = null;
       },
       onError: (Object _, StackTrace __) {
         if (identical(_inflight, started)) _inflight = null;

@@ -241,8 +241,7 @@ void main() {
             'reason': reason,
             if (reason == 'payment_action_required')
               'details': ['paymentIntentId:pi_check1'],
-            if (reason == 'price_changed_ask')
-              'details': ['freshTotal:{"amountMinor":26900,"currency":"SEK"}'],
+            if (reason == 'price_changed_ask') 'details': ['fresh:26900 SEK'],
           }),
           _status(reason),
           headers: {'content-type': 'application/json'},
@@ -311,8 +310,9 @@ void main() {
       log.add('says ${((e.widget as SnackBar).content as Text).data}');
     }
     for (final key in ['declined-sheet', 'card-attempts-blocked']) {
-      if (find.byKey(ValueKey(key)).evaluate().isNotEmpty)
+      if (find.byKey(ValueKey(key)).evaluate().isNotEmpty) {
         log.add('shows $key');
+      }
     }
     return log;
   }
@@ -331,7 +331,6 @@ void main() {
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }
-      debugPrint('REC ${jsonEncode([key, log])}');
       expect(log, bookNowRequests[key]);
     });
   }
