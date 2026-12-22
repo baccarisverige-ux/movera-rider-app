@@ -1970,6 +1970,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'scUpgradeConfirmBody': l.scUpgradeConfirmBody,
   'scUpgradeDifference': l.scUpgradeDifference,
   'scUpgradePickupLine': l.scUpgradePickupLine('<minutes>'),
+  'scUpgradePickupLineMethod': l.scUpgradePickupLineMethod('<minutes>', '<method>'),
   'scUpgradePickupLineNoEta': l.scUpgradePickupLineNoEta,
   'scUpgradeConfirmButton': l.scUpgradeConfirmButton('<category>'),
   'scUpgradeKeep': l.scUpgradeKeep,
@@ -2507,6 +2508,7 @@ const messagePlaceholders = <String, List<String>>{
   'scUpgradeCardLineNoEta': ['category', 'price'],
   'scUpgradeConfirmTitle': ['category'],
   'scUpgradePickupLine': ['minutes'],
+  'scUpgradePickupLineMethod': ['minutes', 'method'],
   'scUpgradeConfirmButton': ['category'],
   'scTakingLongUpgrade': ['category', 'difference'],
   'scTakingLongNewPrice': ['price', 'minutes'],
@@ -6499,6 +6501,8 @@ class _Exhaustive implements AppLocalizations {
   String get scUpgradeDifference => '';
   @override
   String scUpgradePickupLine(String minutes) => '';
+  @override
+  String scUpgradePickupLineMethod(String minutes, String method) => '';
   @override
   String get scUpgradePickupLineNoEta => '';
   @override

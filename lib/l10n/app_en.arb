@@ -5079,6 +5079,18 @@
       }
     }
   },
+  "scUpgradePickupLineMethod": "Pickup in about {minutes} min · {method}",
+  "@scUpgradePickupLineMethod": {
+    "description": "scUpgradePickupLine for a ride not paid in the car (job 2, B11, 2026-12-22); method = Apple Pay, Visa •••• 1234, ...",
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
   "scUpgradePickupLineNoEta": "Pay in the car",
   "@scUpgradePickupLineNoEta": {
     "description": "v0.18.186 contract.json#upgradeWhileSearching.texts.upgradePickupLineNoEta (owner 2026-11-29 mockup-v1 \"Everything now\")."
