@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -9,96 +9,269 @@ import 'package:movera_rider/app/app.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/features/account_status/application/blocked_ride_watch.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
+import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
+import 'package:movera_rider/features/finding_driver/presentation/ride_details_sheet.dart';
 import 'package:movera_rider/features/profile/data/synced_profile_repository.dart';
+import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
+import 'package:movera_rider/features/ride_booking/data/active_trip_repositories.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Plan job 19, safety: a blocked rider whose app restarts during a ride must
-/// keep the ride on the screen (driver, chat, safety) until it has ended.
-/// RED on main c2be713c: the blocked screen covers the ride. No fix here yet.
+/// Plan job 19, safety: a blocked rider keeps a ride that is going on the
+/// screen (driver, chat, safety) until it has ended; then the blocked screen
+/// shows. Today's server answers a blocked rider's ride reads as before and
+/// says the block only in `GET /rider/profile`.
+ApiClient _api(MockClientHandler handler) => ApiClient(
+  env: const AppEnv(
+    flavor: AppFlavor.staging,
+    apiBaseUrl: 'https://api.staging.movera.example',
+  ),
+  client: MockClient(handler),
+);
+
+/// The profile read, as today's server answers it.
+Future<void> _readProfile({required bool blocked}) => SyncedProfileRepository(
+  api: _api(
+    (_) async => http.Response(
+      jsonEncode({
+        'riderId': 'r1',
+        'version': 1,
+        'firstName': 'R',
+        if (blocked) 'status': 'suspended',
+        if (blocked) 'moderation': {'level': 'banned', 'reason': 'Unpaid fees'},
+      }),
+      200,
+    ),
+  ),
+).hydrate();
+
+Future<void> _keepRide(RideStatus status) => RideSnapshotStore.save(
+  RideSnapshot(
+    status: status,
+    savedAt: DateTime.now(),
+    pickupAddress: 'A',
+    destinationAddress: 'B',
+    pickupLat: 59.3293,
+    pickupLng: 18.0686,
+    destinationLat: 59.3326,
+    destinationLng: 18.0649,
+    rideType: 'Movera',
+    price: 259,
+    paymentMethod: 'Cash',
+    rideId: 'trp_going',
+    driver: const MatchedDriver(id: 'd1', firstName: 'Driver'),
+    version: 12,
+  ),
+);
+
+/// `GET /rider/trips/active` with [answer] as the server's reply.
+Future<RideSnapshot?> Function() _active(MockClientHandler answer) =>
+    ApiActiveTripRepository(
+      api: _api(answer),
+      onTrip: (trip) => AppScope.instance.ride.observeKind(trip),
+    ).fetchActive;
+
+http.Response _trip(String status, {String kind = 'live'}) => http.Response(
+  jsonEncode({
+    'tripId': 'trp_server',
+    'kind': kind,
+    'status': status,
+    'version': 3,
+    'pickup': {'lat': 59.3293, 'lng': 18.0686, 'address': 'A'},
+    'dropoff': {'lat': 59.3326, 'lng': 18.0649, 'address': 'B'},
+    'categoryId': 'movera',
+    'fare': {'amountMinor': 25900, 'currency': 'SEK'},
+    'createdAt': '2026-12-22T10:00:00Z',
+    'updatedAt': '2026-12-22T10:00:00Z',
+  }),
+  200,
+);
+
+Future<void> _wait(WidgetTester tester, [int tenths = 10]) async {
+  for (var i = 0; i < tenths; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+final _blockedScreen = find.byKey(const ValueKey('account-status-support'));
+
+bool _rideCanBeTouched(WidgetTester tester) {
+  final centre = tester.getCenter(find.byType(MaterialApp));
+  return tester
+      .hitTestOnBinding(centre)
+      .path
+      .map((e) => e.target)
+      .contains(tester.renderObject(find.byType(WaitingForDriver)));
+}
+
+Future<void> _start(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(const MoveraApp());
+  await _wait(tester);
+}
+
+/// The app goes away inside the test, so no timer outlives it.
+Future<void> _close(WidgetTester tester) async {
+  AppScope.instance.rideRealtime.cancelRide();
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 1));
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    RideSnapshotStore.epoch = 0;
+    RideSnapshotStore.rideLive.value = false;
+    AppScope.instance.ride.reset();
+    RideRestoreCoordinator.instance
+      ..showing = RestoredSurface.home
+      ..debugNewStart();
+    RiderModeration.current.value = RiderModeration.none;
+  });
+  tearDown(() {
+    BlockedRideWatch.debugRead = null;
+    RiderModeration.current.value = RiderModeration.none;
+  });
+
   for (final blocked in [false, true]) {
-    testWidgets('the app restarts during a ride, rider blocked: $blocked: '
+    testWidgets('a ride is going, rider blocked: $blocked: '
         'the ride can be seen and used', (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      RideSnapshotStore.epoch = 0;
-      AppScope.instance.ride
-        ..rideId = null
-        ..suppressRestore = false
-        ..authoritativeVersion = null
-        ..authoritativeUpdatedAt = null
-        ..restoreFromBackend(RideStatus.idle);
-      addTearDown(() => RiderModeration.current.value = RiderModeration.none);
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await RideSnapshotStore.save(
-        RideSnapshot(
-          status: RideStatus.tripInProgress,
-          savedAt: DateTime.now(),
-          pickupAddress: 'A',
-          destinationAddress: 'B',
-          pickupLat: 59.3293,
-          pickupLng: 18.0686,
-          destinationLat: 59.3326,
-          destinationLng: 18.0649,
-          rideType: 'Movera',
-          price: 259,
-          paymentMethod: 'Cash',
-          rideId: 'trp_going',
-          driver: const MatchedDriver(id: 'd1', firstName: 'Driver'),
-          version: 12,
-        ),
-      );
-      await tester.pumpWidget(const MoveraApp());
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      await _keepRide(RideStatus.tripInProgress);
+      await _start(tester);
       expect(find.byType(WaitingForDriver), findsOneWidget, reason: 'setup');
-      // The profile read of the app's start.
-      final profile = SyncedProfileRepository(
-        api: ApiClient(
-          env: const AppEnv(
-            flavor: AppFlavor.staging,
-            apiBaseUrl: 'https://api.staging.movera.example',
-          ),
-          client: MockClient(
-            (_) async => http.Response(
-              jsonEncode({
-                'riderId': 'r1',
-                'version': 1,
-                'firstName': 'R',
-                if (blocked) 'status': 'suspended',
-                if (blocked)
-                  'moderation': {'level': 'banned', 'reason': 'Unpaid fees'},
-              }),
-              200,
-            ),
-          ),
-        ),
+      await _readProfile(blocked: blocked);
+      await _wait(tester);
+      expect(_blockedScreen, findsNothing);
+      expect(_rideCanBeTouched(tester), isTrue);
+      await _close(tester);
+    });
+
+    testWidgets('ride details, rider blocked: $blocked: no route or payment '
+        'change while blocked, cancel stays', (tester) async {
+      await _keepRide(RideStatus.driverArriving);
+      await _start(tester);
+      await _readProfile(blocked: blocked);
+      await _wait(tester);
+      tester
+          .widget<WaitingRideDetailsCard>(find.byType(WaitingRideDetailsCard))
+          .onMore!();
+      await _wait(tester);
+      final sheet = tester.widget<RideDetailsSheet>(
+        find.byType(RideDetailsSheet),
       );
-      await profile.hydrate();
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
+      final off = blocked ? isNull : isNotNull;
+      expect(sheet.onEditDestination, off);
+      expect(sheet.onAddStop, off);
+      expect(sheet.onChangePayment, off);
+      if (blocked) {
+        expect(sheet.onEditPickup, isNull);
+        expect(sheet.onMovePickup, isNull);
       }
-      final centre = tester.getCenter(find.byType(MaterialApp));
-      final onTop = tester.hitTestOnBinding(centre).path.map((e) => e.target);
-      final ride = tester.renderObject(find.byType(WaitingForDriver));
-      final seen = onTop.contains(ride);
-      final gate = find
-          .byKey(const ValueKey('account-status-support'))
-          .evaluate()
-          .isNotEmpty;
-      AppScope.instance.rideRealtime.cancelRide();
-      expect(gate, isFalse, reason: 'the blocked screen covers the ride');
-      expect(seen, isTrue, reason: 'the ride cannot be touched');
+      expect(sheet.onCancelTrip, isNotNull);
+      await _close(tester);
     });
   }
+
+  testWidgets('blocked before the app started: the kept ride opens', (
+    tester,
+  ) async {
+    await _keepRide(RideStatus.tripInProgress);
+    await _readProfile(blocked: true);
+    await _start(tester);
+    expect(_blockedScreen, findsNothing);
+    expect(_rideCanBeTouched(tester), isTrue);
+    await _close(tester);
+  });
+
+  testWidgets('the ride ends while blocked: then the blocked screen shows', (
+    tester,
+  ) async {
+    await _keepRide(RideStatus.tripInProgress);
+    await _start(tester);
+    await _readProfile(blocked: true);
+    await _wait(tester);
+    expect(_blockedScreen, findsNothing);
+    AppScope.instance.ride.restoreFromBackend(RideStatus.paymentFinalized);
+    await _wait(tester);
+    expect(_blockedScreen, findsOneWidget);
+    await _close(tester);
+  });
+
+  testWidgets('blocked with no ride: the blocked screen, as before', (
+    tester,
+  ) async {
+    await _start(tester);
+    await _readProfile(blocked: true);
+    await _wait(tester);
+    expect(_blockedScreen, findsOneWidget);
+    await _close(tester);
+  });
+
+  testWidgets('the ride cannot be read: not blocked for good, read again', (
+    tester,
+  ) async {
+    var reads = 0;
+    var up = false;
+    BlockedRideWatch.debugRead = _active((_) async {
+      reads++;
+      return up ? http.Response('', 204) : throw http.ClientException('down');
+    });
+    await _start(tester);
+    await _readProfile(blocked: true);
+    await _wait(tester);
+    expect(reads, greaterThan(0));
+    expect(_blockedScreen, findsNothing);
+    up = true;
+    await _wait(tester, 100);
+    expect(_blockedScreen, findsOneWidget);
+    await _close(tester);
+  });
+
+  group('only the server has the ride:', () {
+    Future<RideGoing> ask(WidgetTester tester, http.Response answer) async {
+      BlockedRideWatch.debugRead = _active((_) async => answer);
+      await _start(tester);
+      await _readProfile(blocked: true);
+      await _wait(tester);
+      final shown = _blockedScreen.evaluate().isNotEmpty;
+      await _close(tester);
+      return shown ? RideGoing.no : RideGoing.yes;
+    }
+
+    testWidgets('on trip: kept', (t) async {
+      expect(await ask(t, _trip('in_trip')), RideGoing.yes);
+    });
+    testWidgets('booked, driver not on the way: blocked', (t) async {
+      expect(await ask(t, _trip('accepted', kind: 'scheduled')), RideGoing.no);
+    });
+    testWidgets('booked, driver on the way: kept', (t) async {
+      expect(
+        await ask(t, _trip('driver_to_pickup', kind: 'scheduled')),
+        RideGoing.yes,
+      );
+    });
+    testWidgets('the read is refused for the block: blocked', (t) async {
+      final refused = http.Response(
+        jsonEncode({
+          'code': 'forbidden',
+          'reason': 'account_suspended',
+          'message': 'This account is suspended.',
+          'requestId': 'q1',
+          'retryable': false,
+        }),
+        403,
+      );
+      expect(await ask(t, refused), RideGoing.no);
+    });
+  });
 }
