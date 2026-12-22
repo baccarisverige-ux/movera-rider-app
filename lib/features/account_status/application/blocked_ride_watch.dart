@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_error.dart';
+import 'package:movera_rider/core/contracts/repository_authority.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
@@ -18,9 +19,9 @@ enum RideGoing { unknown, yes, no }
 /// blocked screen shows. A booked ride whose driver is not on the way yet is
 /// not a ride that is going.
 ///
-/// The ride on this phone decides first. Without one the server's active trip
-/// does; until that is read the answer is [RideGoing.unknown] and the app
-/// stays open, with SOS and support, and asks again.
+/// The server's active trip decides. Until it is read the ride on this phone
+/// counts; without one the answer is [RideGoing.unknown] and the app stays
+/// open, with SOS and support, and asks again.
 class BlockedRideWatch extends ChangeNotifier {
   BlockedRideWatch({
     RideSession? ride,
@@ -42,10 +43,15 @@ class BlockedRideWatch extends ChangeNotifier {
   final Future<RideSnapshot?> Function() _read;
   final Future<void> Function() _open;
 
+  bool get _asksServer =>
+      debugRead != null ||
+      AppScope.instance.activeTrips is ServerBackedRepository;
+
   bool _on = false;
   bool _disposed = false;
   bool _wasGoing = false;
   RideGoing _answer = RideGoing.unknown;
+  String? _overId;
   int _round = 0;
   int _failures = 0;
   Timer? _next;
@@ -61,6 +67,7 @@ class BlockedRideWatch extends ChangeNotifier {
         status.isMatched ||
         status == RideStatus.cancelledByDriver;
     return live &&
+        (_overId == null || _ride.rideId != _overId) &&
         !_ride.isBookedAhead(_ride.rideId, status) &&
         (RideSnapshotStore.rideLive.value ||
             AppScope.instance.rideLive.onRideScreen);
@@ -71,6 +78,7 @@ class BlockedRideWatch extends ChangeNotifier {
     if (_on) return;
     _on = true;
     _answer = RideGoing.unknown;
+    _overId = null;
     _wasGoing = _going;
     _ride.statusListenable.addListener(_changed);
     RideSnapshotStore.rideLive.addListener(_changed);
@@ -126,6 +134,9 @@ class BlockedRideWatch extends ChangeNotifier {
           !trip.status.isCompletedSurface &&
           !_ride.isBookedAhead(trip.rideId, trip.status);
       _answer = going ? RideGoing.yes : RideGoing.no;
+      // The server has no ride that is going: the copy on this phone is old.
+      // A build without a server has only that copy.
+      _overId = !going && _asksServer ? _ride.rideId : null;
       _wasGoing = _going;
       if (going && !_going) {
         again = readEvery;

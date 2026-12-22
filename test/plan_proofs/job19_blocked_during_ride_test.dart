@@ -267,6 +267,45 @@ void main() {
     await _close(tester);
   });
 
+  for (final kept in [RideStatus.tripInProgress, RideStatus.findingDriver]) {
+    testWidgets('this phone still keeps a ride (${kept.name}), the server has '
+        'none: the blocked screen', (tester) async {
+      BlockedRideWatch.debugRead = _active((_) async => http.Response('', 204));
+      await _keepRide(kept);
+      await _start(tester);
+      await _readProfile(blocked: true);
+      await _wait(tester);
+      expect(_blockedScreen, findsOneWidget);
+      await _close(tester);
+    });
+  }
+
+  testWidgets('this phone and the server have the ride: kept', (tester) async {
+    BlockedRideWatch.debugRead = _active((_) async => _trip('in_trip'));
+    await _keepRide(RideStatus.tripInProgress);
+    await _start(tester);
+    await _readProfile(blocked: true);
+    await _wait(tester);
+    expect(_blockedScreen, findsNothing);
+    expect(_rideCanBeTouched(tester), isTrue);
+    await _close(tester);
+  });
+
+  testWidgets('this phone keeps a ride, the server does not answer: kept', (
+    tester,
+  ) async {
+    BlockedRideWatch.debugRead = _active(
+      (_) async => throw http.ClientException('down'),
+    );
+    await _keepRide(RideStatus.tripInProgress);
+    await _start(tester);
+    await _readProfile(blocked: true);
+    await _wait(tester, 30);
+    expect(_blockedScreen, findsNothing);
+    expect(_rideCanBeTouched(tester), isTrue);
+    await _close(tester);
+  });
+
   group('only the server has the ride:', () {
     Future<RideGoing> ask(WidgetTester tester, http.Response answer) async {
       BlockedRideWatch.debugRead = _active((_) async => answer);
