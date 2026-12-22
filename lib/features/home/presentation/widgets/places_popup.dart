@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/shared/widgets/later_calendar_icon.dart';
 import 'package:movera_rider/features/home/presentation/widgets/premium_top_actions.dart';
 import 'package:movera_rider/features/saved_places/application/quick_save.dart';
 import 'package:movera_rider/features/saved_places/presentation/place_save_sheet.dart';
@@ -355,11 +356,7 @@ class PlacesPopup extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
-                            Icons.calendar_month_outlined,
-                            size: 16,
-                            color: _ink,
-                          ),
+                          const LaterCalendarIcon(size: 14.5, box: 16),
                           const SizedBox(width: 5),
                           Text(
                             context.l10n.later,
