@@ -243,18 +243,19 @@ void main() {
     // (en 3077 -> 3078, fr and sv 2195 -> 2196).
     // Bank check of a raise / route change (ride_details area):
     // + walletNoHigherPrice (en 3078 -> 3080, fr and sv 2196 -> 2197).
+    // 2026-12-22 (job 2, B11): + scUpgradePickupLineMethod (searching_cancel).
     const before = {
       'en': (
-        '62e3b48fbe635d2d89a5172085b8c827176ce06c72f8d05d6726dcc372e4159e',
-        3090,
+        'f3c04b1a0199c3a238b47541b5f185493e0cbeec349927ee82303fbf71ec0b60',
+        3092,
       ),
       'fr': (
-        'a6a14098c4347de25c60552e8765f5cca619dde8a20cf602fa5ff23338ac43d1',
-        2202,
+        '3ef94983d883a9e7b75379825715e82ba18c091959e0c44c502e3c2b25e1b354',
+        2203,
       ),
       'sv': (
-        'd51e205a21134a6da14911cf33920b0c8674af61b4249b764bb5c2a199d5a1b8',
-        2202,
+        'e887a6204393a77a11d88e264b39874d7a5d611038d382886c84457cb3e95bea',
+        2203,
       ),
     };
     for (final lang in _langs) {

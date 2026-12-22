@@ -29,17 +29,18 @@ jobs:
           flutter-version: '3.47.7'
           cache: true
 
-      # 2026-12-22: 107 Android jobs in two weeks were red because Maven Central refused a download (429). The saved cache
-      # lacked the same files in every run, and GitHub never updates a saved cache, so each run asked Maven for them again
-      # (or had no cache at all). The key now changes with Flutter and the plugins too. Only downloads are kept (small).
-      - name: Cache what Gradle downloads
-        uses: actions/cache@v4
+      # This workflow never runs on main, so a copy it saves is no use to anyone else and fills the space (2 GB per branch).
+      # Read only: the downloads that the job "Android unit tests" saves on main (L-GRADLE-429).
+      - name: Fetch the saved Gradle downloads
+        uses: actions/cache/restore@v4
         with:
           path: |
             ~/.gradle/caches/modules-2
             ~/.gradle/wrapper
-          key: gradle-apk-${{ runner.os }}-3.47.7-${{ hashFiles('pubspec.lock', 'android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: gradle-apk-${{ runner.os }}-3.47.7-
+          key: gradle-unit-${{ runner.os }}-3.47.7-${{ hashFiles('pubspec.lock', 'android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-unit-${{ runner.os }}-3.47.7-
+            gradle-unit-${{ runner.os }}-
 
       - run: flutter pub get
 
@@ -69,9 +70,12 @@ jobs:
           grep -q "android.permission.POST_NOTIFICATIONS" android/app/src/main/AndroidManifest.xml
           ! grep -Fq '\\n' android/app/src/main/AndroidManifest.xml
 
+      # Maven Central refuses GitHub's machines (429): a copy of it is asked first (L-GRADLE-429).
+      - name: Ask a copy of Maven Central first
+        run: mkdir -p ~/.gradle/init.d && cp android/ci/maven_mirror.init.gradle ~/.gradle/init.d/
       - name: Android debug build
         run: |
           # v0.18.154 P16c: the build knows its version (minimum app version check).
-          flutter build apk --debug -t lib/main_demo.dart \
+          bash tool/download_retry.sh flutter build apk --debug -t lib/main_demo.dart \
             --dart-define=MOVERA_APP_VERSION="$(sh tool/app_version.sh "${GITHUB_RUN_NUMBER:-}")"
           test -f build/app/outputs/flutter-apk/app-debug.apk

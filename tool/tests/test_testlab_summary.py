@@ -1085,7 +1085,7 @@ class BuildModeVerdictTest(unittest.TestCase):
         self.assertIn('TL_BUILD: ${{ inputs.testlab_build }}', job)
         # Debug: today's lines, unchanged.
         self.assertIn('flutter build apk --debug \\', job)
-        self.assertIn('(cd android && ./gradlew app:assembleAndroidTest --no-daemon -q)', job)
+        self.assertIn('(cd android && bash ../tool/download_retry.sh ./gradlew app:assembleAndroidTest --no-daemon -q)', job)
         # Profile: the app and its test APK are both the profile variant.
         profile = job.split('flutter build apk --profile', 1)[1].split('ls -la out', 1)[0]
         self.assertIn('--dart-define=MOVERA_APP_VERSION="$app_version"', profile)

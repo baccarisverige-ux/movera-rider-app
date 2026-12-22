@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:intl/date_symbol_data_local.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart';
 import 'package:movera_rider/l10n/generated/app_localizations.dart';
 
@@ -71,14 +71,14 @@ abstract final class L10n {
 
   static bool _dateSymbolsReady = false;
 
-  /// intl's month and weekday names for every app language. They ship with
-  /// the package, so this is synchronous in practice.
+  /// The month and weekday names. Flutter already carries them for its
+  /// calendar, and loading any language fills them all in, at once. intl's
+  /// own file (date_symbol_data_local) would put them in the web build a
+  /// second time (test/l10n/date_languages_test.dart).
   static void _ensureDateSymbols() {
     if (_dateSymbolsReady) return;
     _dateSymbolsReady = true;
-    for (final l in languages) {
-      initializeDateFormatting(l.code);
-    }
+    GlobalMaterialLocalizations.delegate.load(const Locale(fallbackCode));
   }
 
   /// [pattern] (an intl pattern such as `EEE, d MMM`) in the language in

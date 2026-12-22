@@ -36,6 +36,7 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/features/finding_driver/presentation/ride_cancelled_sheet.dart';
+import 'package:movera_rider/features/finding_driver/presentation/searching/search_payment_name.dart';
 import 'package:movera_rider/features/finding_driver/presentation/upgrade_offer.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_route_fit.dart';
 import 'package:movera_rider/features/finding_driver/application/upgrade_popup_memory.dart';
@@ -269,6 +270,9 @@ class _FindingDriversState extends State<FindingDrivers>
     id: widget.paymentMethodId ?? AppScope.instance.ride.bookedPaymentMethodId,
     onChange: appRememberRidePayment,
   );
+
+  /// Plan job 2: the method's name on the payment line.
+  late final SearchPaymentName _payName = SearchPaymentName(_payment);
 
   /// rider-u106: "Try again" is creating the new booking. The screen must
   /// not be left meanwhile, or the new live search has no owner.
@@ -1032,6 +1036,7 @@ class _FindingDriversState extends State<FindingDrivers>
   @override
   void dispose() {
     _match.onPayment = null;
+    _payName.dispose();
     _payment.dispose();
     _searchFleet.dispose();
     _pulseTimer?.cancel();
@@ -1357,9 +1362,12 @@ class _FindingDriversState extends State<FindingDrivers>
                                     Expanded(
                                       key: _sheetCardKey,
                                       child: RepaintBoundary(
-                                        child: ValueListenableBuilder<int>(
-                                          valueListenable: _panelRev,
-                                          builder: (context, _, _) {
+                                        child: ListenableBuilder(
+                                          listenable: Listenable.merge([
+                                            _panelRev,
+                                            _payName,
+                                          ]),
+                                          builder: (context, _) {
                                             final copy = _match.copy;
                                             return _panelBody(
                                               (_match.elapsedSeconds / 90)

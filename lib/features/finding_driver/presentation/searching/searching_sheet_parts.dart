@@ -59,6 +59,17 @@ class RaiseBidRow extends StatefulWidget {
   final bool busy;
   final bool initiallyOpen;
 
+  /// The steps the row shows.
+  static Iterable<int> shownSteps(List<int> steps) => steps.take(3);
+
+  static bool allowed(int step, double? maxIncrease) =>
+      maxIncrease == null || step <= maxIncrease + 0.001;
+
+  /// Job 15 (B10): at least one shown step fits under the limit. When none
+  /// fits, every button would be grey: the screen shows no row.
+  static bool usable(List<int> steps, double? maxIncrease) =>
+      shownSteps(steps).any((step) => allowed(step, maxIncrease));
+
   @override
   State<RaiseBidRow> createState() => _RaiseBidRowState();
 }
@@ -75,13 +86,12 @@ class _RaiseBidRowState extends State<RaiseBidRow> {
     }
   }
 
-  bool _allowed(int step) =>
-      widget.maxIncrease == null || step <= widget.maxIncrease! + 0.001;
+  bool _allowed(int step) => RaiseBidRow.allowed(step, widget.maxIncrease);
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final steps = widget.steps.take(3).toList();
+    final steps = RaiseBidRow.shownSteps(widget.steps).toList();
     return AnimatedContainer(
       key: const ValueKey('raise-bid-row'),
       duration: const Duration(milliseconds: 280),
@@ -324,37 +334,7 @@ class SearchAddressCard extends StatelessWidget {
                           key: const ValueKey('search-add-stop-chip'),
                           onTap: onAddStop,
                           customBorder: const StadiumBorder(),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: const ShapeDecoration(
-                              shape: StadiumBorder(
-                                side: BorderSide(
-                                  color: Color(0xFFDDDDE2),
-                                  width: 0.5,
-                                ),
-                              ),
-                            ),
-                            child: Text(
-                              '+ ${l10n.searchAddStopChip}',
-                              // Centred on the capitals: one-line box,
-                              // leading split evenly above and below.
-                              textHeightBehavior: const TextHeightBehavior(
-                                applyHeightToFirstAscent: false,
-                                applyHeightToLastDescent: false,
-                                leadingDistribution:
-                                    TextLeadingDistribution.even,
-                              ),
-                              style: moveraFont(
-                                height: 1.0,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w500,
-                                color: const Color(0xFF111111),
-                              ),
-                            ),
-                          ),
+                          child: const _AddStopChip(),
                         ),
                       ),
                     ],
@@ -396,7 +376,7 @@ class SearchAddressCard extends StatelessWidget {
                 width: 38,
                 height: 38,
                 decoration: const BoxDecoration(
-                  color: Color(0xFFF1F3F5),
+                  color: searchButtonGrey,
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
@@ -408,6 +388,60 @@ class SearchAddressCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Owner 2026-12-22 (job 2, "Let's go with A"): the one soft grey of the
+/// "+ Stop" and ••• buttons.
+const Color searchButtonGrey = Color(0xFFF1F2F4);
+
+/// The "+ Stop" button, design A: soft grey, no line, 26 pt high, fully
+/// round, a drawn 9 pt plus, medium weight.
+class _AddStopChip extends StatelessWidget {
+  const _AddStopChip();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minHeight: 26),
+    padding: const EdgeInsets.only(left: 9, right: 11),
+    decoration: const ShapeDecoration(
+      color: searchButtonGrey,
+      shape: StadiumBorder(),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const CustomPaint(size: Size.square(9), painter: _PlusPainter()),
+        const SizedBox(width: 5),
+        Text(
+          context.l10n.searchAddStopChip,
+          style: moveraFont(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: const Color(0xFF111111),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _PlusPainter extends CustomPainter {
+  const _PlusPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFF111111)
+      ..strokeWidth = size.width * 0.15
+      ..strokeCap = StrokeCap.round;
+    final (mid, a, b) = (size.width / 2, size.width * .1, size.width * .9);
+    canvas
+      ..drawLine(Offset(mid, a), Offset(mid, b), paint)
+      ..drawLine(Offset(a, mid), Offset(b, mid), paint);
+  }
+
+  @override
+  bool shouldRepaint(_PlusPainter old) => false;
 }
 
 /// "Så funkar det" on the Betala i bilen card.
