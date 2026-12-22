@@ -5,6 +5,7 @@ import 'package:movera_rider/core/notifications/push_payload.dart';
 import 'package:movera_rider/core/notifications/push_service.dart';
 import 'package:movera_rider/features/auth/application/user_data_wipe.dart';
 import 'package:movera_rider/features/notifications/application/notifications_controller.dart';
+import 'package:movera_rider/features/support/application/support_updates.dart';
 
 typedef RidePushOpener = Future<bool> Function(String rideId);
 typedef NotificationsPushOpener = void Function();
@@ -88,6 +89,9 @@ class PushCoordinator {
   void _handleForeground(PushPayload payload) {
     // v0.18.56 §78: an incoming-call push is no Notifications row.
     if (!payload.isIncomingCall) _notifications.ingest(payload, read: false);
+    // Job 19, N6: an open support page reads its ticket again.
+    final ticketId = payload.routedTicketId;
+    if (ticketId != null) SupportUpdates.ticketAnswered(ticketId);
     AppLog.info(
       'push.foreground',
       extra: {'type': payload.type, 'rideId': payload.routedRideId ?? ''},

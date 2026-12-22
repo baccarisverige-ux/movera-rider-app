@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/contracts/status_words.g.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
+import 'package:movera_rider/features/support/application/support_updates.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -22,65 +25,121 @@ class SupportTicketList extends StatefulWidget {
 String supportTicketStatus(AppLocalizations l, String status) =>
     statusWord(l, 'ticketStatus', status) ?? l.swTicketStatusOpen;
 
-class _SupportTicketListState extends State<SupportTicketList> {
+/// Job 19, N6: reads the server when the page opens, when Movera answers (a
+/// push) and when the rider comes back to the app. What is shown stays until
+/// the new answer is here, and stays when a read fails.
+mixin _SupportRead<W extends StatefulWidget, T> on State<W> {
+  T? _shown;
+  bool _failedToLoad = false;
+  int _reads = 0;
+  StreamSubscription<String>? _answers;
+  late final AppLifecycleListener _lifecycle;
+
+  Future<T> _fetch();
+
+  /// Whether an answer on [ticketId] changes this page.
+  bool _concerns(String ticketId) => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: () => unawaited(_read()));
+    _answers = SupportUpdates.answered.listen((ticketId) {
+      if (_concerns(ticketId)) unawaited(_read());
+    });
+    unawaited(_read());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    unawaited(_answers?.cancel());
+    super.dispose();
+  }
+
+  Future<void> _read() async {
+    final read = ++_reads;
+    try {
+      final next = await _fetch();
+      if (mounted && read == _reads) setState(() => _show(next));
+    } catch (_) {
+      if (!mounted || read != _reads || _shown != null) return;
+      setState(() => _failedToLoad = true);
+    }
+  }
+
+  /// Shows [next]; a read that started earlier no longer counts.
+  void _show(T next) {
+    _reads++;
+    _shown = next;
+    _failedToLoad = false;
+  }
+}
+
+class _SupportTicketListState extends State<SupportTicketList>
+    with _SupportRead<SupportTicketList, List<SupportTicketView>> {
   late final SupportTicketRepository _repo =
       widget.repository ?? SupportTicketRepository();
-  late Future<List<SupportTicketView>> _tickets = _repo.mine();
 
-  void _reload() => setState(() => _tickets = _repo.mine());
+  @override
+  Future<List<SupportTicketView>> _fetch() => _repo.mine();
+
+  void _retry() {
+    setState(() => _failedToLoad = false);
+    unawaited(_read());
+  }
+
+  /// The ticket may have changed on its own page: read again on return.
+  Future<void> _open(SupportTicketView ticket) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            SupportTicketThread(ticketId: ticket.id, repository: _repo),
+      ),
+    );
+    if (mounted) unawaited(_read());
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return FutureBuilder<List<SupportTicketView>>(
-      future: _tickets,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snapshot.hasError) {
-          return Column(
-            key: const ValueKey('support-tickets-error'),
-            children: [
-              Text(l.supportTicketsFailed),
-              TextButton(onPressed: _reload, child: Text(l.retry)),
-            ],
-          );
-        }
-        final tickets = snapshot.data ?? const <SupportTicketView>[];
-        if (tickets.isEmpty) {
-          return Text(
-            l.supportTicketsEmpty,
-            key: const ValueKey('support-tickets-empty'),
-          );
-        }
-        return Column(
-          key: const ValueKey('support-tickets'),
-          children: [
-            for (final ticket in tickets)
-              Card(
-                elevation: 0,
-                child: ListTile(
-                  key: ValueKey('support-ticket-${ticket.id}'),
-                  title: Text(
-                    ticket.subject,
-                    style: moveraFont(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(supportTicketStatus(l, ticket.status)),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => SupportTicketThread(
-                        ticketId: ticket.id,
-                        repository: _repo,
-                      ),
-                    ),
-                  ),
-                ),
+    final tickets = _shown;
+    if (tickets == null) {
+      if (!_failedToLoad) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      return Column(
+        key: const ValueKey('support-tickets-error'),
+        children: [
+          Text(l.supportTicketsFailed),
+          TextButton(onPressed: _retry, child: Text(l.retry)),
+        ],
+      );
+    }
+    if (tickets.isEmpty) {
+      return Text(
+        l.supportTicketsEmpty,
+        key: const ValueKey('support-tickets-empty'),
+      );
+    }
+    return Column(
+      key: const ValueKey('support-tickets'),
+      children: [
+        for (final ticket in tickets)
+          Card(
+            elevation: 0,
+            child: ListTile(
+              key: ValueKey('support-ticket-${ticket.id}'),
+              title: Text(
+                ticket.subject,
+                style: moveraFont(fontWeight: FontWeight.w600),
               ),
-          ],
-        );
-      },
+              subtitle: Text(supportTicketStatus(l, ticket.status)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => unawaited(_open(ticket)),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -110,10 +169,14 @@ class SupportTicketThread extends StatefulWidget {
   State<SupportTicketThread> createState() => _SupportTicketThreadState();
 }
 
-class _SupportTicketThreadState extends State<SupportTicketThread> {
-  late Future<SupportTicketView> _ticket = widget.repository.one(
-    widget.ticketId,
-  );
+class _SupportTicketThreadState extends State<SupportTicketThread>
+    with _SupportRead<SupportTicketThread, SupportTicketView> {
+  @override
+  Future<SupportTicketView> _fetch() => widget.repository.one(widget.ticketId);
+
+  @override
+  bool _concerns(String ticketId) => ticketId == widget.ticketId;
+
   final _reply = TextEditingController();
   bool _sending = false;
   bool _failed = false;
@@ -133,10 +196,10 @@ class _SupportTicketThreadState extends State<SupportTicketThread> {
     });
     try {
       final next = await widget.repository.write(widget.ticketId, text);
-      _reply.clear();
       if (!mounted) return;
+      _reply.clear();
       setState(() {
-        _ticket = Future.value(next);
+        _show(next);
         _sending = false;
       });
     } catch (_) {
@@ -159,10 +222,10 @@ class _SupportTicketThreadState extends State<SupportTicketThread> {
     });
     try {
       final next = await widget.repository.comment(widget.ticketId, text);
-      _reply.clear();
       if (!mounted) return;
+      _reply.clear();
       setState(() {
-        _ticket = Future.value(next);
+        _show(next);
         _sending = false;
       });
     } catch (_) {
@@ -179,15 +242,15 @@ class _SupportTicketThreadState extends State<SupportTicketThread> {
     final l = context.l10n;
     return Scaffold(
       appBar: AppBar(title: Text(l.supportMessagesTitle)),
-      body: FutureBuilder<SupportTicketView>(
-        future: _ticket,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final ticket = snapshot.data;
-          if (snapshot.hasError || ticket == null) {
-            return Center(child: Text(l.supportTicketsFailed));
+      body: Builder(
+        builder: (context) {
+          final ticket = _shown;
+          if (ticket == null) {
+            return Center(
+              child: _failedToLoad
+                  ? Text(l.supportTicketsFailed)
+                  : const CircularProgressIndicator(),
+            );
           }
           return Column(
             children: [
