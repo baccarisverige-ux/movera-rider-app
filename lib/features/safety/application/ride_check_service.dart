@@ -114,6 +114,14 @@ class RideCheckService {
     return latest;
   }
 
+  /// The card of [checkId] was finished on this phone.
+  Future<bool> answered(String rideId, String checkId) async =>
+      (await _store.cachedRideCheckEvents(rideId)).any(
+        (event) =>
+            event.eventId == checkId &&
+            event.status == RideCheckStatus.resolved,
+      );
+
   Future<RideCheckEvent> resolve(RideCheckEvent event) {
     return _store.respondEvent(
       rideId: event.rideId,
