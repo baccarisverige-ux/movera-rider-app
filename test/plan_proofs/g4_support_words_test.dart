@@ -50,9 +50,7 @@ void main() {
           "écrivez à l'assistance.",
     ),
   ]) {
-    testWidgets('$lang: a banned account is not told "paused"', (
-      tester,
-    ) async {
+    testWidgets('$lang: a banned account is not told "paused"', (tester) async {
       L10n.use(lang);
       RiderModeration.current.value = const RiderModeration(
         level: ModerationLevel.banned,
