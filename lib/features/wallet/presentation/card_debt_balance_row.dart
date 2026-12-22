@@ -50,7 +50,8 @@ class CardDebtBalanceRow extends StatefulWidget {
   /// is Pay in car, say) Pay now uses the one card, or asks which.
   final List<SavedCard> savedCards;
 
-  /// After a paid answer: the host reads the wallet again.
+  /// After a paid answer, or the answer card_debt_not_open: the host reads
+  /// the wallet again.
   final VoidCallback onPaid;
 
   /// "VISA •••• 4242" for the declined sheet; optional.
@@ -127,6 +128,18 @@ class _CardDebtBalanceRowState extends State<CardDebtBalanceRow> {
         break;
       case CardDebtPayRefused(why: CardDebtPayRefusal.declined):
         await _showDeclined(method, card);
+      case CardDebtPayRefused(why: CardDebtPayRefusal.notOpen):
+        // C6 (row L-DEBT-ROW-STAYS): the debt is no longer open (paid or
+        // waived elsewhere). Say so, and the host reads the wallet again,
+        // so the row goes. Nothing is sent again.
+        messenger?.showSnackBar(
+          SnackBar(
+            content: Text(
+              cardDebtRefusalText(CardDebtPayRefusal.notOpen, l10n),
+            ),
+          ),
+        );
+        widget.onPaid();
       case CardDebtPayRefused(:final why):
         messenger?.showSnackBar(
           SnackBar(content: Text(cardDebtRefusalText(why, l10n))),
