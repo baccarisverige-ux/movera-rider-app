@@ -440,7 +440,7 @@ extension _SelectRideBookNow on _SelectRideState {
           _offerEnded();
           return;
         }
-        if (isAirportPointGoneError(error)) {
+        if (isAirportTerminalGone(error)) {
           await _airportPointGone();
           return;
         }

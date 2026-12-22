@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +17,8 @@ import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 import 'package:movera_rider/features/wallet/presentation/card_debt_balance_row.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
+
+import '../contracts/contract_fixtures.dart' show contractJson;
 
 /// Wave 2 (d) Pay now, pictures d-1 / d-5: the card debt row inside the
 /// Movera balance card. States open / next_payment / disputed / paid; no Pay
@@ -148,8 +149,7 @@ void main() {
   // Every code the server stops the daily tries with (contract debtWallet
   // hardStopDeclineCodes, hardStopAdviceCodes, offSessionStopDeclineCodes).
   final contract =
-      (jsonDecode(File('contracts/contract.json').readAsStringSync())
-              as Map<String, dynamic>)['debtWallet']
+      (contractJson('contract.json')! as Map<String, dynamic>)['debtWallet']
           as Map<String, dynamic>;
   List<String> codes(String key) => (contract[key] as List).cast<String>();
   final reason = find.byKey(const ValueKey('card-debt-balance-reason-trp_1'));

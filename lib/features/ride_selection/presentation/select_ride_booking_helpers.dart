@@ -45,11 +45,10 @@ extension _SelectRideBookingHelpers on _SelectRideState {
   /// forgotten and the rider goes back to choose, as on the first price.
   Future<void> _airportPointGone() async {
     final stops = await _routeStops();
-    AirportPlaceMemory.forgetIn([
+    forgetAirportTerminals([
       for (final at in [_pickupPosition, widget.destinationPosition])
-        ApiQuoteRepository.contractPlace(at.latitude, at.longitude),
-      for (final stop in stops)
-        ApiQuoteRepository.contractPlace(stop.latitude, stop.longitude),
+        (at.latitude, at.longitude),
+      for (final stop in stops) (stop.latitude, stop.longitude),
     ]);
     if (!mounted) return;
     MoveraToast.show(context, context.l10n.airportChooseTerminal);
