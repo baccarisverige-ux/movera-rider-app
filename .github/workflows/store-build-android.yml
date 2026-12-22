@@ -122,7 +122,9 @@ jobs:
           [ -n "$MAPS_API_KEY" ] || { echo "::error::The Android Google Maps key secret is empty (blank map)."; exit 1; }
           echo "::add-mask::$MAPS_API_KEY"
           name="$(sed -n 's/^version: *//p' pubspec.yaml)"
-          flutter build appbundle --release -t lib/main_production.dart \
+          # A second try when a download is refused. No saved copy here: any job on main could write one, and what the real
+          # key signs is always fetched fresh.
+          bash tool/download_retry.sh flutter build appbundle --release -t lib/main_production.dart \
             --build-name="${name%%+*}" --build-number="$(printf '%s' "$BUILD_NUMBER" | tr -d '[:space:]')" \
             --dart-define=MOVERA_APP_VERSION="$(sh tool/app_version.sh "$(printf '%s' "$BUILD_NUMBER" | tr -d '[:space:]')")" \
             --dart-define-from-file="$RUNNER_TEMP/store-defines.json"
