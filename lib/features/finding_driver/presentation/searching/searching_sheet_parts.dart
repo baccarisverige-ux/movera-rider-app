@@ -53,6 +53,17 @@ class RaiseBidRow extends StatefulWidget {
   final bool busy;
   final bool initiallyOpen;
 
+  /// The steps the row shows.
+  static Iterable<int> shownSteps(List<int> steps) => steps.take(3);
+
+  static bool allowed(int step, double? maxIncrease) =>
+      maxIncrease == null || step <= maxIncrease + 0.001;
+
+  /// Job 15 (B10): at least one shown step fits under the limit. When none
+  /// fits, every button would be grey: the screen shows no row.
+  static bool usable(List<int> steps, double? maxIncrease) =>
+      shownSteps(steps).any((step) => allowed(step, maxIncrease));
+
   @override
   State<RaiseBidRow> createState() => _RaiseBidRowState();
 }
@@ -61,13 +72,12 @@ class _RaiseBidRowState extends State<RaiseBidRow> {
   late bool _open = widget.initiallyOpen;
   int? _picked;
 
-  bool _allowed(int step) =>
-      widget.maxIncrease == null || step <= widget.maxIncrease! + 0.001;
+  bool _allowed(int step) => RaiseBidRow.allowed(step, widget.maxIncrease);
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final steps = widget.steps.take(3).toList();
+    final steps = RaiseBidRow.shownSteps(widget.steps).toList();
     return AnimatedContainer(
       key: const ValueKey('raise-bid-row'),
       duration: const Duration(milliseconds: 280),

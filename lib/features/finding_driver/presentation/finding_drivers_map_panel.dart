@@ -340,6 +340,8 @@ extension _FindingDriversMapPanel on _FindingDriversState {
     final price = formatMoney(
       Money.fromLegacyMajor(_match.payPrice, _match.currency),
     );
+    final raiseSteps = _raiseSteps(_match.currency);
+    final maxIncrease = _match.maxOfferPrice - _match.currentPrice;
     _syncGameActive();
     return SingleChildScrollView(
       // N4: the sheet's own scroll controller, so the drag is shared.
@@ -395,13 +397,15 @@ extension _FindingDriversMapPanel on _FindingDriversState {
           const SizedBox(height: 14),
           // "Höj ditt bud": one small closed row while the raise step is
           // active (as before); "Snabbare upphämtning" is popup only.
-          if (_match.showPriceBump || _match.showRaiseEntry) ...[
+          // Job 15 (B10): no row when no step fits under the limit.
+          if ((_match.showPriceBump || _match.showRaiseEntry) &&
+              RaiseBidRow.usable(raiseSteps, maxIncrease)) ...[
             RaiseBidRow(
               priceText: price,
-              steps: _raiseSteps(_match.currency),
+              steps: raiseSteps,
               stepLabel: (step) =>
                   '+${formatMoney(Money.fromLegacyMajor(step, _match.currency))}',
-              maxIncrease: _match.maxOfferPrice - _match.currentPrice,
+              maxIncrease: maxIncrease,
               busy: _match.editInFlight,
               onRaise: (step) => _raiseOffer(_match.confirmPriceIncrease(step)),
             ),

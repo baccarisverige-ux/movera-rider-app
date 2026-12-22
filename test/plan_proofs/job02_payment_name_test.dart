@@ -7,7 +7,6 @@ import 'package:movera_rider/features/finding_driver/presentation/upgrade_offer.
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
 import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
 import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
-import 'package:movera_rider/features/payments/domain/saved_card.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 const _visa = SavedCard(
