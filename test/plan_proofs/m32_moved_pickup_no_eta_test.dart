@@ -1,9 +1,11 @@
-// Found on rider main 02d22a97:
+// Found on rider main 02d22a97 (step 1, pictures docs/proof/m32/):
 // - A trip that never had a time: "Driver is on the way", no minutes.
-// - Pickup moved, no time sent: the card keeps the OLD time to the OLD
-//   pickup, "Arrives in 5 min · 1.2 km" (not "0 min", not "on the way"):
-//   the tracking keeps its last server ETA until a newer one comes
-//   (driver_tracking_controller.dart _takeServerFacts; carriedSeconds).
+// - Pickup moved, no time sent: the card kept the OLD time to the OLD
+//   pickup, "Arrives in 5 min · 1.2 km": the tracking kept its last server
+//   ETA until a newer one came (_takeServerFacts; carriedSeconds).
+// Repair (ANSWERS-G 20:08): on a pickup move without a time, the kept
+// server time and the carried seconds are dropped; the card says "Driver
+// is on the way" until the new time comes, then shows it.
 //
 // M32 step 1 (ORDERS-M, L-MOVED-ETA-JUMP, proof only): the server empties
 // the trip's stored time and road when the pickup moves (server
@@ -215,19 +217,18 @@ void main() {
     feed.add(lat: 59.341, lng: 18.051);
     await _settle(t);
     await _picture(t, 'no_time_after_move');
-    final oldTimeStays = _shows('Arrives in 5 min · 1.2 km');
-    final onTheWay = _shows('Driver is on the way');
-    final zero = _shows('0 min');
-    // ignore: avoid_print
-    print(
-      'M32 after the move, no time sent: old "5 min · 1.2 km" shown = '
-      '$oldTimeStays, "Driver is on the way" = $onTheWay, "0 min" = $zero',
+    expect(_shows('0 min'), isFalse, reason: 'no "0 min"');
+    expect(
+      _shows('Arrives in 5 min'),
+      isFalse,
+      reason: 'no old time to the old pickup',
     );
-    expect(zero, isFalse, reason: 'no "0 min"');
-    // Found on 02d22a97: the OLD time to the OLD pickup stays (the
-    // tracking keeps its last server ETA until a newer one arrives;
-    // driver_tracking_controller.dart _takeServerFacts / carriedSeconds).
-    expect(oldTimeStays, isTrue);
-    expect(onTheWay, isFalse);
+    expect(_shows('Driver is on the way'), isTrue);
+
+    // The new time to the new pickup comes: it is shown.
+    feed.add(lat: 59.342, lng: 18.052, payload: {etaKey: _eta(496, 2100)});
+    await _settle(t);
+    await _picture(t, 'new_time_after_move');
+    expect(_shows('Arrives in 9 min · 2.1 km'), isTrue);
   });
 }
