@@ -1,6 +1,6 @@
+import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
-import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/contracts/repository_authority.dart';
 import 'package:movera_rider/core/contracts/trip_settlement.dart';
 import 'package:movera_rider/core/contracts/wire_time.dart';
@@ -130,8 +130,11 @@ class ApiRideHistoryRepository
       terminalStatus: snapshot.status,
       endedEarly: endedEarly,
       charged: endedEarly
-          ? (finishedEarly ? Money.fromWire(finish['total']) : null) ??
-                Money.fromWire(trip['fare'])
+          ? TripDiscount.chargedOf({
+              ...trip,
+              if (finishedEarly && finish['total'] is Map)
+                'fare': finish['total'],
+            })
           : null,
       // rider-r5-51: `cancellation.at` is stable; `updatedAt` moves with
       // every later rating, payment or refund change.

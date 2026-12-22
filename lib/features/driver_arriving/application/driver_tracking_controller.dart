@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/contracts/trip_eta.dart';
@@ -55,6 +56,10 @@ class DriverTrackingController {
   /// N9: the trip's fare as the last accepted projection carried it (the
   /// server's final fare once the trip ends). Null until the wire says.
   Money? fare;
+
+  /// Plan job 3: what Movera's promotion takes off [fare], from the same
+  /// projection's fare lines. Null until the wire says.
+  int? discountMinor;
 
   /// G33: the projection's `finish.cashToCollect` (what the rider pays the
   /// driver in the car), and whether `finish.endedEarly` was set.
@@ -607,6 +612,14 @@ class DriverTrackingController {
                 _clearWaitingDeadlines();
               }
               fare = event.fare ?? fare;
+              if (event.fare case final newest?
+                  when event.payload[fareLinesKey] is List) {
+                discountMinor = TripDiscount.minorOf(
+                  event.payload,
+                  currency: newest.currency,
+                  fareMinor: newest.amountMinor,
+                );
+              }
               // Lane B job 1 (owner D6): every whole projection says the
               // credit and the pay-in-car amount again; absent = none.
               if (event.payload[wholeProjectionKey] == true) {

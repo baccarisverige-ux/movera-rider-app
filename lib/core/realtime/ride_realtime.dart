@@ -33,6 +33,9 @@ const String acceptedAtKey = 'acceptedAt';
 /// N9: the projection's `fare` (Money) on a realtime event.
 const String fareKey = 'fare';
 
+/// The projection's `fareLines` (`TripDiscount` reads them by this name).
+const String fareLinesKey = 'fareLines';
+
 /// G33 (contract v0.18.78 `finish.payInCarLine`): the projection's
 /// `finish.cashToCollect` (Money, what the rider pays the driver in the car)
 /// and whether `finish.endedEarly` is true, on a realtime event.
