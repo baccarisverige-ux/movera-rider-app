@@ -5342,6 +5342,10 @@
       }
     }
   },
+  "payCardInApp": "You pay in the app. Nothing to pay in the car.",
+  "@payCardInApp": {
+    "description": "Owner 2026-12-22: text of the payment picture card on a ride whose method changed from paying in the car to one paid in the app; its title is the method."
+  },
   "swTripStatusDraft": "Draft",
   "@swTripStatusDraft": {"description": "Contract status word statusWords.families.tripStatus.draft (tool/gen_status_words.py)."},
   "swTripStatusQuoted": "Quoted",

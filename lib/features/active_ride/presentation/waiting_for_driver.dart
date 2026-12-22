@@ -25,6 +25,7 @@ import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/features/finding_driver/presentation/searching/search_payment_name.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
 import 'package:movera_rider/features/payments/presentation/ride_payment_switch.dart'
     deferred as pay_switch;
@@ -266,6 +267,12 @@ class _WaitingForDriverState extends State<WaitingForDriver>
         if (mounted) setState(() {});
       });
 
+  /// The method's name, also for a card chosen during the ride.
+  late final SearchPaymentName _payName = SearchPaymentName(_payment)
+    ..addListener(() {
+      if (mounted) setState(() {});
+    });
+
   /// The trip chat on the live wire: read once, then kept current by the
   /// trip stream's `message` events (v0.18.56 §78 `chat.stream`) so the
   /// Message button's unread badge follows. Null in the demo, which has no
@@ -425,6 +432,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     _messages?.dispose();
     _sheetController.dispose();
     _tracking.dispose();
+    _payName.dispose();
     _payment.dispose();
     final rideId = _rideId?.trim();
     if (rideId != null && rideId.isNotEmpty) {

@@ -236,18 +236,20 @@ void main() {
     // 2026-12-21 (#842 pay-size): walletGiftHint and usedFirstYourMethod take
     // the owner-approved wallet text (ending full stops); en/fr/sv recomputed.
     // 2026-12-22 (job 2, B11): + scUpgradePickupLineMethod (searching_cancel).
+    // 2026-12-22 (owner: the same selected payment method): + payCardInApp
+    // (searching_sheet area).
     const before = {
       'en': (
-        '0e927c4e1f180a706215a8282fe389d897967d3cf6c9040a68c35ceef2a327c6',
-        3079,
+        '464570632b7ab68394bccb17cc31256a4020502f1fc01698d0d8bce3b03328d0',
+        3081,
       ),
       'fr': (
-        'e35ebb52288ae92fbf68becd83fbaf54cdaf1772c69f15bbc704d81192459fb2',
-        2196,
+        '5981be57cce80324a16fd94a43e882b757aa80a0cae05de4374aa346658ef314',
+        2197,
       ),
       'sv': (
-        '2fd9f57b9c267f165d5b5547177149ec2bd24421bef3c4f7a49798d962b223ec',
-        2196,
+        '2a01794767be9a07be4a220858771673791d452de3a03657173ab863b734a3d5',
+        2197,
       ),
     };
     for (final lang in _langs) {

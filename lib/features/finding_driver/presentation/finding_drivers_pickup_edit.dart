@@ -392,10 +392,13 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
   }
 
   /// The zone's cards of this ride (see [_payInCarCard]).
-  List<SearchingCardSettings> _shownCards(SearchingSheetSettings sheet) => [
-    for (final card in sheet.shown)
-      if (_payInCarCard || card.id != 'payment') card,
-  ];
+  List<SearchingCardSettings> _shownCards(SearchingSheetSettings sheet) =>
+      rideCards(
+        sheet,
+        withPayCard: _payInCarCard,
+        method: _payName.name,
+        l10n: context.l10n,
+      );
 
   /// The Smart Stack card buttons (contract.json#searchingSheet.stack):
   /// safety -> Safety Kit, payment -> pay in the car info, places -> Saved
@@ -412,7 +415,9 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
           ),
         );
       case 'payment':
-        unawaited(showPayInCarInfo(context));
+        unawaited(
+          _payName.name == null ? showPayInCarInfo(context) : _openDetails(),
+        );
       case 'places':
         unawaited(
           _coverWith(

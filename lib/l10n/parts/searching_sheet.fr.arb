@@ -13,5 +13,6 @@
   "dmNow": "maintenant",
   "dmReplyOneTap": "Répondez en un geste",
   "arrivedTitle": "Votre chauffeur est là",
-  "arrivedSubtitle": "{name} vous attend au point de prise en charge"
+  "arrivedSubtitle": "{name} vous attend au point de prise en charge",
+  "payCardInApp": "Vous payez dans l'application. Rien à payer dans la voiture."
 }

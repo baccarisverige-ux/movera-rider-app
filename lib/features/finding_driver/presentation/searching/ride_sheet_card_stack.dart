@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/config/searching_sheet_settings.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/drive_games/movera_race.dart';
+import 'package:movera_rider/features/finding_driver/presentation/searching/pay_card_words.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_card_stack.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
 import 'package:movera_rider/features/safety/presentation/ride_safety_kit.dart';
 import 'package:movera_rider/features/saved_places/presentation/saved_places.dart';
+import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 
 /// Owner 2026-11-30 (other-sheets mockups all-3-v2.png, decision 1): the same
@@ -16,17 +18,21 @@ class RideSheetCardStack extends StatefulWidget {
   const RideSheetCardStack({
     super.key,
     required this.rideId,
-    required this.payInCar,
+    required this.paymentName,
+    this.onDetails,
     this.driverAssigned = true,
     this.active = true,
   });
 
   final String? rideId;
 
-  /// The ride is paid in the car. Read once, when the sheet opens: only then
-  /// the "Pay in the car" card is among the cards; a later change of method
-  /// leaves the list as it is, so nothing jumps.
-  final bool payInCar;
+  /// The ride's payment method now; null = paid in the car. Null when the
+  /// sheet opens: the "Pay in the car" card is among the cards, and after a
+  /// change of method it stays with other words ([rideCards]).
+  final String? paymentName;
+
+  /// Opens the ride's details (the payment card's button after a change).
+  final VoidCallback? onDetails;
   final bool driverAssigned;
 
   /// False once the ride ends: an open game closes.
@@ -41,16 +47,18 @@ class _RideSheetCardStackState extends State<RideSheetCardStack> {
   final MoveraRaceController _race = MoveraRaceController();
   late final bool _payInCarCard;
 
-  List<SearchingCardSettings> get _cards => [
-    for (final card in SearchingSheetSettings.current.shown)
-      if (_payInCarCard || card.id != 'payment') card,
-  ];
+  List<SearchingCardSettings> get _cards => rideCards(
+    SearchingSheetSettings.current,
+    withPayCard: _payInCarCard,
+    method: widget.paymentName,
+    l10n: context.l10n,
+  );
   final GlobalKey _stackKey = GlobalKey(debugLabel: 'ride-sheet-cards');
 
   @override
   void initState() {
     super.initState();
-    _payInCarCard = widget.payInCar;
+    _payInCarCard = widget.paymentName == null;
   }
 
   @override
@@ -80,7 +88,11 @@ class _RideSheetCardStackState extends State<RideSheetCardStack> {
           ),
         );
       case 'payment':
-        unawaited(showPayInCarInfo(context));
+        if (widget.paymentName == null) {
+          unawaited(showPayInCarInfo(context));
+        } else {
+          widget.onDetails?.call();
+        }
       case 'places':
         unawaited(
           Navigator.push<void>(context, RightToLeftTransition(SavedPlaces())),

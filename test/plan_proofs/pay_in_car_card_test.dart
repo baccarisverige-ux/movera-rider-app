@@ -17,6 +17,7 @@ import 'package:movera_rider/features/finding_driver/presentation/searching/sear
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
+import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -197,8 +198,8 @@ void main() {
     });
   }
 
-  testWidgets('changed to a card during the search: the cards stay, nothing '
-      'jumps', (tester) async {
+  testWidgets('changed to a card during the search: nothing jumps and the card '
+      'names the chosen method', (tester) async {
     // No map: its platform view never answers.
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(
@@ -253,5 +254,26 @@ void main() {
     expect(AppScope.instance.ride.bookedPaymentMethodId, startsWith('card:'));
     expect(ids(tester), all);
     expect(stack(tester).index, 1);
+    // Owner 2026-12-22: the card names the chosen method, in its place.
+    final card = tester.widget<SearchingCardStack>(cards).cards[1];
+    expect(card.titleIn('en'), 'Visa •••• 4242');
+    expect(card.textIn('en'), 'You pay in the app. Nothing to pay in the car.');
+    expect(
+      find.descendant(
+        of: cards,
+        matching: find.text('Pay in the car', skipOffstage: false),
+        skipOffstage: false,
+      ),
+      findsNothing,
+    );
+    // Close Ride details, still open from the change.
+    await tester.binding.handlePopRoute();
+    await settle();
+    expect(find.byKey(const ValueKey('ride-details-payment')), findsNothing);
+    // Its button opens the ride's details, never "You pay the driver".
+    tester.widget<SearchingCardStack>(cards).onAction('payment');
+    await settle();
+    expect(find.byKey(const ValueKey('ride-details-payment')), findsOneWidget);
+    expect(find.text(L10n.current.payInCarInfoTitle), findsNothing);
   });
 }

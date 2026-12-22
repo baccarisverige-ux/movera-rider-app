@@ -2017,6 +2017,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'dmReplyOneTap': l.dmReplyOneTap,
   'arrivedTitle': l.arrivedTitle,
   'arrivedSubtitle': l.arrivedSubtitle('<name>'),
+  'payCardInApp': l.payCardInApp,
   'swTripStatusDraft': l.swTripStatusDraft,
   'swTripStatusQuoted': l.swTripStatusQuoted,
   'swTripStatusRequested': l.swTripStatusRequested,
@@ -6586,6 +6587,8 @@ class _Exhaustive implements AppLocalizations {
   String get arrivedTitle => '';
   @override
   String arrivedSubtitle(String name) => '';
+  @override
+  String get payCardInApp => '';
   @override
   String get swTripStatusDraft => '';
   @override
