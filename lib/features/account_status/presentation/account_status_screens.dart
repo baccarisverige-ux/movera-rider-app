@@ -31,83 +31,101 @@ class AccountStatusScreen extends StatelessWidget {
     return Material(
       color: Colors.white,
       child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Spacer(),
-              Icon(
-                paused ? Icons.pause_circle_outline : Icons.block,
-                size: 56,
-                color: const Color(0xFFB3261E),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                paused ? l10n.accountPausedTitle : l10n.accountBlockedTitle,
-                key: const ValueKey('account-status-title'),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF111111),
-                ),
-              ),
-              if (moderation.reason case final reason?) ...[
-                const SizedBox(height: 12),
-                Text(
-                  reason,
-                  key: const ValueKey('account-status-reason'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    color: Color(0xFF333333),
+        // Job 19, F2: scrolls only when it does not fit (small phone, large
+        // text), so the ways to reach Movera are never cut off.
+        child: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
+              child: IntrinsicHeight(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Spacer(),
+                      Icon(
+                        paused ? Icons.pause_circle_outline : Icons.block,
+                        size: 56,
+                        color: const Color(0xFFB3261E),
+                      ),
+                      const SizedBox(height: 20),
+                      Text(
+                        paused
+                            ? l10n.accountPausedTitle
+                            : l10n.accountBlockedTitle,
+                        key: const ValueKey('account-status-title'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF111111),
+                        ),
+                      ),
+                      if (moderation.reason case final reason?) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          reason,
+                          key: const ValueKey('account-status-reason'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: Color(0xFF333333),
+                          ),
+                        ),
+                      ],
+                      if (paused && until != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          l10n.accountPausedUntil(
+                            DateFormat.yMMMd(
+                              locale,
+                            ).add_Hm().format(until.toLocal()),
+                          ),
+                          key: const ValueKey('account-status-until'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF111111),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      Text(
+                        l10n.accountStatusBody,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: Color(0xFF6B7280),
+                        ),
+                      ),
+                      const Spacer(),
+                      FilledButton(
+                        key: const ValueKey('account-status-support'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF111111),
+                          minimumSize: const Size.fromHeight(52),
+                        ),
+                        onPressed: onContactSupport,
+                        child: Text(l10n.accountStatusContactSupport),
+                      ),
+                      const SupportContactLines(),
+                      const SizedBox(height: 12),
+                      OutlinedButton(
+                        key: const ValueKey('account-status-sign-out'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF111111),
+                          minimumSize: const Size.fromHeight(52),
+                        ),
+                        onPressed: onSignOut,
+                        child: Text(l10n.accountStatusSignOut),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-              if (paused && until != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  l10n.accountPausedUntil(
-                    DateFormat.yMMMd(locale).add_Hm().format(until.toLocal()),
-                  ),
-                  key: const ValueKey('account-status-until'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF111111),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              Text(
-                l10n.accountStatusBody,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
               ),
-              const Spacer(),
-              FilledButton(
-                key: const ValueKey('account-status-support'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF111111),
-                  minimumSize: const Size.fromHeight(52),
-                ),
-                onPressed: onContactSupport,
-                child: Text(l10n.accountStatusContactSupport),
-              ),
-              const SupportContactLines(),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                key: const ValueKey('account-status-sign-out'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF111111),
-                  minimumSize: const Size.fromHeight(52),
-                ),
-                onPressed: onSignOut,
-                child: Text(l10n.accountStatusSignOut),
-              ),
-            ],
+            ),
           ),
         ),
       ),

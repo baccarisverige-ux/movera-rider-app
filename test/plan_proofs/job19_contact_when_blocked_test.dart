@@ -133,5 +133,30 @@ void main() {
     await tester.pumpWidget(_app(gate: true));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.text(_phone));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_phone));
+    expect(opened, ['tel:+46100000000']);
+  });
+
+  testWidgets('large text on a phone: nothing runs over', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _legal(tester, contact);
+    RiderModeration.current.value = RiderModeration.fromJson({
+      'level': 'paused',
+      'reason': 'Repeated cancellations',
+      'until': '2026-12-30T10:00:00Z',
+    });
+    await tester.pumpWidget(_app(gate: true));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.text(_phone));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_phone));
+    expect(opened, ['tel:+46100000000']);
   });
 }

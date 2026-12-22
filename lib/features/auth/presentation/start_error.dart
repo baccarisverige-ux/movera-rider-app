@@ -60,7 +60,8 @@ class _StartErrorState extends State<StartError> {
     return Scaffold(
       backgroundColor: Colors.white,
       body: Center(
-        child: Padding(
+        // Job 19, F2: scrolls only when it does not fit.
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(32),
           child: Column(
             mainAxisSize: MainAxisSize.min,

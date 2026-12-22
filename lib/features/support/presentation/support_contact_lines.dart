@@ -32,10 +32,7 @@ class SupportContactLines extends StatelessWidget {
         final details = SupportDetails.fromLegalCompany(
           legal.texts?.company ?? const {},
         );
-        final published = details.email.trim();
-        final contact = published.isEmpty
-            ? const SupportContact()
-            : SupportContact(email: published);
+        final contact = SupportContact(email: details.email.trim());
         final phone = details.phone.trim();
         if (!contact.available && phone.isEmpty) return const SizedBox.shrink();
         return Padding(
@@ -47,7 +44,7 @@ class SupportContactLines extends StatelessWidget {
               if (contact.available)
                 _line(
                   Icons.mail_outline_rounded,
-                  contact.email.trim(),
+                  contact.email,
                   () => unawaited(contact.openEmail()),
                 ),
               if (phone.isNotEmpty)
