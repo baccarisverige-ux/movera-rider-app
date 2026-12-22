@@ -342,13 +342,14 @@ class Workflows(unittest.TestCase):
                 # Nothing is made or renewed at Apple.
                 for word in ('allowProvisioningUpdates', 'authenticationKey', 'ensure_bundle_id', 'match', 'cert ', 'sigh'):
                     self.assertNotIn(word, code)
+                self.assertEqual(set(re.findall(r'fastlane (?:-v )?_?([0-9.]+)_?', code)), {'2.243.0'} if 'ios' in name else set())
                 if 'android' in name:
                     self.assertLess(code.index('store_build_guard.py target'), code.index('flutter build'))
                     self.assertLess(code.index('store_build_guard.py key'), code.index('flutter build'))
                 else:
                     self.assertLess(code.index('store_build_guard.py apple\n'), code.index('flutter build'))
                     self.assertLess(code.index('check_bundle_id'), code.index('flutter build'))
-                for word in ('fastlane ios upload', 'upload_to', 'altool', 'notarytool', 'sentry-cli', 'androidpublisher',
+                for word in ('ios upload', 'upload_to', 'altool', 'notarytool', 'sentry-cli', 'androidpublisher',
                              '<string>upload</string>', 'supply', 'curl', 'main_staging', 'MOVERA_FLAVOR=staging'):
                     self.assertNotIn(word, code)
                 uses = re.findall(r'uses: ([^@\s]+)@(\S+)', code)
@@ -356,9 +357,9 @@ class Workflows(unittest.TestCase):
                 for action, version in uses:
                     if not action.startswith('actions/'):
                         self.assertRegex(version, r'^[0-9a-f]{40}$', 'pinned to one commit')
-                self.assertEqual(set(re.findall(r'fastlane ios (\w+)', code)), {'check_bundle_id'} if 'ios' in name else set())
+                self.assertEqual(set(re.findall(r'fastlane .*\bios (\w+)', code)), {'check_bundle_id'} if 'ios' in name else set())
                 self.assertIn('MOVERA_SUPPORT_EMAIL: ${{ vars.MOVERA_SUPPORT_EMAIL }}', code)
-                self.assertIn('retention-days: 5', code)
+                self.assertIn('retention-days: 1\n', code)
                 # Every value passes the guard's one checked file; the one switch is for a test, not for the app.
                 self.assertEqual(set(re.findall(r'--dart-define=(\S+)', code)) - {'STORE_BUILD_CHECK=true', 'MOVERA_APP_VERSION="$(sh'}, set())
                 # The rider's own rule names the version on the command too: the same value as in the file.

@@ -104,8 +104,9 @@ jobs:
       - name: Set up fastlane
         run: |
           set -euo pipefail
-          command -v fastlane >/dev/null || gem install fastlane --no-document
-          fastlane --version | tail -1
+          # The version of our last TestFlight runs; exactly this one is started below.
+          gem list -i fastlane -v 2.243.0 >/dev/null || gem install fastlane -v 2.243.0 --no-document
+          fastlane _2.243.0_ --version | tail -1
 
       # Only looks: a missing app id or capability stops the build. The key file is gone again after this step.
       - name: App id, capabilities and team at Apple (looks only)
@@ -130,7 +131,7 @@ jobs:
           grep -q 'BEGIN PRIVATE KEY' "$ASC_KEY_PATH" || { echo "::error::STORE_ASC_KEY_P8 is not a .p8 private key (raw or base64)."; exit 1; }
           export ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_PATH
           cd ios
-          fastlane ios check_bundle_id
+          fastlane _2.243.0_ ios check_bundle_id
 
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
@@ -305,12 +306,12 @@ jobs:
             "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 
       # The dSYMs make crash reports readable; they go to Sentry only when the build is really sent to the store.
-      - name: Keep the app here (5 days; not a store upload)
+      - name: Keep the app here (1 day; not a store upload)
         uses: actions/upload-artifact@v4
         with:
           name: rider-store-iphone-${{ inputs.build_number }}
           path: |
             build/ios/ipa/*.ipa
             build/ios/archive/Runner.xcarchive/dSYMs
-          retention-days: 5
+          retention-days: 1
           if-no-files-found: error

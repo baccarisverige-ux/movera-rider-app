@@ -135,10 +135,10 @@ jobs:
         if: always()
         run: rm -rf "$RUNNER_TEMP/store-key" "$RUNNER_TEMP/store-defines.json"
 
-      - name: Keep the bundle here (5 days; not a store upload)
+      - name: Keep the bundle here (1 day; not a store upload)
         uses: actions/upload-artifact@v4
         with:
           name: rider-store-android-${{ inputs.build_number }}
           path: build/app/outputs/bundle/release/app-release.aab
-          retention-days: 5
+          retention-days: 1
           if-no-files-found: error
