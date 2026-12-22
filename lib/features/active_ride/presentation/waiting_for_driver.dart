@@ -668,9 +668,11 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                 final offset = _sheetOffset(media);
                 final mid = _minSheet(media);
                 final fade = (1 - (offset - mid) / 32).clamp(0.0, 1.0);
+                final bottom = _recenterBottom(media, offset);
+                if (bottom == null) return const SizedBox.shrink();
                 return Positioned(
                   right: 12,
-                  bottom: offset + 16,
+                  bottom: bottom,
                   child: IgnorePointer(
                     ignoring: fade < 0.5,
                     child: Opacity(opacity: fade, child: child),
