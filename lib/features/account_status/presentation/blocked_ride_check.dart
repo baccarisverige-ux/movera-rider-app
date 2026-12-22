@@ -3,8 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/notifications/push_payload.dart';
-import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
-import 'package:movera_rider/features/ride_complete/data/last_completed_ride.dart';
+import 'package:movera_rider/features/account_status/application/kept_ride.dart';
 import 'package:movera_rider/features/safety/application/ride_check_controller.dart';
 import 'package:movera_rider/features/safety/domain/ride_check_trigger.dart';
 import 'package:movera_rider/features/safety/presentation/ride_check_card.dart';
@@ -66,7 +65,7 @@ class _BlockedRideCheckState extends State<BlockedRideCheck> {
     _end?.cancel();
     if (check == null) return;
     final id = check.checkId;
-    final ended = LastCompletedRide.forRide(check.rideId)?.completedAt;
+    final ended = KeptRide.endOf(check.rideId);
     _closeAfter(id, ended);
     if (ended == null) unawaited(_readEnd(id, check.rideId));
   }
@@ -89,10 +88,9 @@ class _BlockedRideCheckState extends State<BlockedRideCheck> {
 
   /// After a restart the ride's end is in the copy kept on this phone.
   Future<void> _readEnd(String id, String rideId) async {
-    final kept = await RideSnapshotStore.readForArchive();
-    final ended = kept?.completedAt;
+    final ended = await KeptRide.readEnd(rideId);
     if (!mounted || id != _checkId || ended == null) return;
-    if (kept?.rideId?.trim() == rideId) setState(() => _closeAfter(id, ended));
+    setState(() => _closeAfter(id, ended));
   }
 
   /// Opens the card of a Ride check push, for a ride of this phone only.
@@ -112,7 +110,7 @@ class _BlockedRideCheckState extends State<BlockedRideCheck> {
         answerBy != null &&
         trigger != null &&
         DateTime.now().isBefore(answerBy.add(BlockedRideCheck.answerWithin)) &&
-        await _isMine(rideId) &&
+        await KeptRide.has(rideId) &&
         !await _checks.answered(rideId, check.checkId)) {
       // Answers begun before a restart come back first.
       await _checks.resume(rideId);
@@ -126,11 +124,6 @@ class _BlockedRideCheckState extends State<BlockedRideCheck> {
     if (identical(_opening, push)) _opening = null;
     if (identical(_pushed.value, push)) _pushed.value = null;
   }
-
-  Future<bool> _isMine(String rideId) async =>
-      _ride.rideId?.trim() == rideId ||
-      LastCompletedRide.forRide(rideId) != null ||
-      (await RideSnapshotStore.readForArchive())?.rideId?.trim() == rideId;
 
   @override
   Widget build(BuildContext context) {
