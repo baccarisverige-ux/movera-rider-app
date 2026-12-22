@@ -28,7 +28,13 @@ class BookingAttempt {
   /// same pin) instead of a re-quoted body. Null until a request was sent.
   Future<String> Function()? replay;
 
-  bool matches(String otherIntentKey, {DateTime? now}) =>
+  /// [window]: a later ride may be sent again for longer (its server keeps
+  /// the key for a day).
+  bool matches(
+    String otherIntentKey, {
+    DateTime? now,
+    Duration window = reuseWindow,
+  }) =>
       intentKey == otherIntentKey &&
-      (now ?? DateTime.now()).difference(startedAt) < reuseWindow;
+      (now ?? DateTime.now()).difference(startedAt) < window;
 }

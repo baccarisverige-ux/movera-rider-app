@@ -47,24 +47,25 @@ extension _FindingDriverRaise on FindingDriverController {
     });
     try {
       // R-O2: raised on the trip this search last saw.
-      final version = _priceMutation.versionFor(
+      // The request as last sent: the repeat after the bank's check is the
+      // same one (same body, same key).
+      var version = _priceMutation.versionFor(
         intent,
         ride.projectionVersionOf(id),
       );
-      final key = _priceMutation.keyFor(intent);
+      var key = _priceMutation.keyFor(intent);
       // Contract v0.5.5 (owner decision 25): on the live wire the raise is
       // its own command, with the trip version the rider last saw; the
       // server answers the TripProjection with the new fare. The demo's
       // mock keeps the pre-v0.5 PATCH.
-      Future<Map<String, dynamic>> raise({int? fresh, String? freshKey}) =>
-          api.contractWire
+      Future<Map<String, dynamic>> raise() => api.contractWire
           ? api.post(
               '/api/v1/trips/${Uri.encodeComponent(id)}/raise-price',
               body: {
                 'increase': increase.toJson(),
-                'expectedVersion': ?(fresh ?? version),
+                'expectedVersion': ?version,
               },
-              idempotencyKey: freshKey ?? key,
+              idempotencyKey: key,
             )
           : api.patch(
               '/api/v1/rides/$id',
@@ -75,37 +76,72 @@ extension _FindingDriverRaise on FindingDriverController {
               },
               idempotencyKey: key,
             );
-      Map<String, dynamic> response;
-      try {
-        response = await raise();
-      } on ApiError catch (error) {
-        // v0.18.32 L33 (contract.json#bookedRideSeen.versionRetry): the trip
-        // moved on (a booked ride being searched, a new offer): the 409
-        // carries it; the raise is sent once more with its version (a new
-        // key: nothing was applied). A second refusal reaches the rider.
-        final fresh = error.code == 'version_mismatch'
-            ? (error.projection?['version'])
-            : null;
-        if (fresh is! num) {
-          // Not stale: as before (rider-u97), a retryable error is sent
-          // again with the same key; anything else reaches the rider.
-          if (!error.isRetryable) rethrow;
-          if (_appliedEditDropped(editToken)) return false;
-          response = await raise();
-        } else {
-          if (_appliedEditDropped(editToken)) return false;
-          _priceMutation.reset();
-          final freshKey = _priceMutation.keyFor(intent);
-          _priceMutation.versionFor(intent, fresh.toInt());
-          response = await raise(fresh: fresh.toInt(), freshKey: freshKey);
+      Future<Map<String, dynamic>> send() async {
+        try {
+          return await raise();
+        } on ApiError catch (error) {
+          // v0.18.32 L33 (contract.json#bookedRideSeen.versionRetry): the trip
+          // moved on (a booked ride being searched, a new offer): the 409
+          // carries it; the raise is sent once more with its version (a new
+          // key: nothing was applied). A second refusal reaches the rider.
+          final fresh = error.code == 'version_mismatch'
+              ? (error.projection?['version'])
+              : null;
+          // A driver took the ride, or the card is stopped for now: nothing
+          // is sent again.
+          if (_driverTook(error) || error.detail == 'card_attempts_blocked') {
+            rethrow;
+          }
+          if (fresh is! num) {
+            // Not stale: as before (rider-u97), a retryable error is sent
+            // again with the same key; anything else reaches the rider.
+            if (!error.isRetryable) rethrow;
+          } else {
+            _priceMutation.reset();
+            key = _priceMutation.keyFor(intent);
+            version = _priceMutation.versionFor(intent, fresh.toInt());
+          }
+        } catch (_) {
+          // rider-u97: a timeout or dropped connection says nothing about
+          // whether the server applied the raise. The same request again
+          // (same key) gets the server's answer and the fare it applied.
         }
-      } catch (error) {
-        // rider-u97: a timeout or dropped connection says nothing about
-        // whether the server applied the raise. The same request again
-        // (same key) gets the server's answer and the fare it applied.
-        if (error is ApiError && !error.isRetryable) rethrow;
-        if (_appliedEditDropped(editToken)) return false;
-        response = await raise();
+        if (_appliedEditDropped(editToken)) throw const _RaiseDropped();
+        return raise();
+      }
+
+      // The extra hold of a raise on a card ride: the bank's check opens
+      // once, then the same raise goes again; the server finds its own hold
+      // by the ride and the new price.
+      final sent = await CardCheckedSend(
+        _confirmer ?? StripeCardActionConfirmer(api: api),
+        isOpen: () =>
+            !_appliedEditDropped(editToken) &&
+            !_assigned &&
+            !_assignmentPending,
+      ).send(send);
+      final Map<String, dynamic> response;
+      switch (sent) {
+        case CardSendDone(:final value):
+          response = value;
+        case CardSendClosed():
+          // A driver came during the check, else the rider closed it: the
+          // old offer stands and nothing is said (an empty text).
+          _priceMutation.reset();
+          return _raiseStopped(
+            _assigned || _assignmentPending
+                ? L10n.current.editOfferTooLate
+                : '',
+          );
+        case CardSendCouldNotStart():
+          _priceMutation.reset();
+          return _raiseStopped(L10n.current.paymentSwitchBankCheck);
+        case CardSendRefused():
+          _priceMutation.reset();
+          return _raiseStopped(L10n.current.paymentSwitchDeclined);
+        case CardSendBlocked():
+          _priceMutation.reset();
+          return _raiseStopped(L10n.current.cardAttemptsBlocked);
       }
       _priceMutation.succeeded(intent);
       ride.observeProjection(response);
@@ -173,7 +209,21 @@ extension _FindingDriverRaise on FindingDriverController {
       _onTick?.call(elapsedSeconds);
       _reportQa();
       return true;
+    } on _RaiseDropped {
+      return false;
     } catch (error) {
+      if (_driverTook(error)) {
+        _priceMutation.reset();
+        return _raiseStopped(L10n.current.editOfferTooLate);
+      }
+      if (error is ApiError && error.detail == 'wallet_no_higher_price') {
+        _priceMutation.reset();
+        return _raiseStopped(
+          L10n.current.walletNoHigherPrice(
+            walletNameOf(snapshot.paymentMethodId ?? snapshot.paymentMethod),
+          ),
+        );
+      }
       if (FindingDriverController._raiseTooHigh(error)) {
         // v0.18.6 (G4-E4): the server's limit is lower than this screen
         // knew (the admin lowered it). Nothing changed; the zone's config
@@ -195,4 +245,26 @@ extension _FindingDriverRaise on FindingDriverController {
       _finishEdit(editToken);
     }
   }
+
+  /// Nothing was raised; the rider reads [text] (empty: nothing).
+  bool _raiseStopped(String text) {
+    editFeedback = text;
+    _onTick?.call(elapsedSeconds);
+    _reportQa();
+    return false;
+  }
+
+  /// The server refused because the ride has a driver now.
+  static bool _driverTook(Object error) =>
+      error is ApiError &&
+      const {
+        'accepted',
+        'driver_to_pickup',
+        'arrived',
+      }.contains(error.projection?['status']);
+}
+
+/// The search ended while a raise was on its way: nothing more is sent.
+class _RaiseDropped implements Exception {
+  const _RaiseDropped();
 }

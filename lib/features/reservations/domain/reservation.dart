@@ -159,6 +159,10 @@ class ReservationDraft {
     required this.categoryImage,
     required this.price,
     required this.paymentMethod,
+    this.paymentBrand,
+    this.cardCheck,
+    this.walletMethodId,
+    this.cardHoldShown,
     this.passengerCount = 4,
     this.currency = 'SEK',
     this.estimatedDropoffAt,
@@ -209,7 +213,22 @@ class ReservationDraft {
   final int passengerCount;
   final double price;
   final String currency;
+
+  /// The method's name as the rider reads it ("Visa •••• 4242").
   final String paymentMethod;
+
+  /// The method itself (`cash`, `card:<id>`, `apple`, ...): what is sent.
+  /// Never read from [paymentMethod]; null = only Pay in car can be booked.
+  final String? paymentBrand;
+
+  /// The bank-checked PaymentIntent of the repeat after a 402.
+  final String? cardCheck;
+
+  /// The payment method the Apple Pay / Google Pay sheet gave.
+  final String? walletMethodId;
+
+  /// The card hold the rider saw above Confirm.
+  final Money? cardHoldShown;
   final DateTime? estimatedDropoffAt;
   final String? note;
   final String? parentReservationId;
@@ -340,6 +359,7 @@ class Reservation {
     required this.categoryImage,
     required this.price,
     required this.paymentMethod,
+    this.paymentBrand,
     required this.status,
     this.passengerCount = 4,
     this.currency = 'SEK',
@@ -406,6 +426,10 @@ class Reservation {
   final double price;
   final String currency;
   final String paymentMethod;
+
+  /// The method itself as the server keeps it (`cash`, `card:<id>`,
+  /// `apple`, ...); null: a ride kept without it.
+  final String? paymentBrand;
   final ReservationStatus status;
   final ReservationDriver? driver;
   final String? note;
@@ -540,6 +564,8 @@ class Reservation {
       moveraDiscountMinor: moveraDiscountMinor ?? this.moveraDiscountMinor,
       currency: currency ?? this.currency,
       paymentMethod: paymentMethod ?? this.paymentMethod,
+      // Another method's name never keeps this one's id.
+      paymentBrand: paymentMethod == null ? paymentBrand : null,
       status: status ?? this.status,
       driver: clearDriver ? null : (driver ?? this.driver),
       note: note ?? this.note,
@@ -586,6 +612,7 @@ class Reservation {
     if (moveraDiscountMinor > 0) 'moveraDiscountMinor': moveraDiscountMinor,
     'currency': currency,
     'paymentMethod': paymentMethod,
+    'paymentBrand': ?paymentBrand,
     'status': status.name,
     if (driver != null) 'driver': driver!.toJson(),
     if (note != null) 'note': note,
@@ -670,6 +697,7 @@ class Reservation {
         },
         currency: (map['currency'] as String?) ?? 'SEK',
         paymentMethod: (map['paymentMethod'] as String?) ?? 'Apple Pay',
+        paymentBrand: map['paymentBrand'] as String?,
         status: status,
         driver: ReservationDriver.tryParse(map['driver']),
         note: map['note'] as String?,

@@ -40,6 +40,21 @@ extension _SelectRideBookingHelpers on _SelectRideState {
     unawaited(_loadQuotes());
   }
 
+  /// The picked airport terminal was taken away between the price and the
+  /// booking (airport_point_invalid). Nothing was booked: the terminal is
+  /// forgotten and the rider goes back to choose, as on the first price.
+  Future<void> _airportPointGone() async {
+    final stops = await _routeStops();
+    forgetAirportTerminals([
+      for (final at in [_pickupPosition, widget.destinationPosition])
+        (at.latitude, at.longitude),
+      for (final stop in stops) (stop.latitude, stop.longitude),
+    ]);
+    if (!mounted) return;
+    MoveraToast.show(context, context.l10n.airportChooseTerminal);
+    unawaited(Navigator.of(context).maybePop());
+  }
+
   /// Fable research M1 (409 `card_hold_changed`): says the amount held on
   /// the card changed and prices Choose your ride again, as [_offerEnded].
   void _cardHoldChanged() {
@@ -53,6 +68,8 @@ extension _SelectRideBookingHelpers on _SelectRideState {
     // ignore: invalid_use_of_protected_member
     setState(() {});
     unawaited(_loadQuotes());
+    // The credit may have covered less than this phone thought.
+    unawaited(_loadWalletBalance());
   }
 
   String? _driverNote(String? extra) {

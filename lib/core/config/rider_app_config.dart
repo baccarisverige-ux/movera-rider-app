@@ -316,8 +316,9 @@ class RiderAppConfig {
   final bool walletUsedFirst;
 
   /// v0.18.229: the app methods a zone lists, in its order, once each.
+  /// None while [appMethodsOpen] is false.
   static List<String> _appMethods(Object? raw) {
-    if (raw is! List) return const [];
+    if (raw is! List || !appMethodsOpen) return const [];
     final out = <String>[];
     for (final id in raw) {
       if (id is String && kAppMethods.contains(id.trim())) {
@@ -328,8 +329,9 @@ class RiderAppConfig {
   }
 
   /// v0.18.229: the paymentOptions status of the app methods.
+  /// None while [appMethodsOpen] is false.
   static Map<String, String> _appOptions(Object? raw) {
-    if (raw is! List) return const {};
+    if (raw is! List || !appMethodsOpen) return const {};
     final out = <String, String>{};
     for (final item in raw) {
       if (item is! Map) continue;
@@ -353,6 +355,7 @@ class RiderAppConfig {
       if (method is! String || days is! int || days < 1 || days > 365) {
         continue;
       }
+      if (!appMethodsOpen && kAppMethods.contains(method)) continue;
       out[method] = days;
     }
     return out;

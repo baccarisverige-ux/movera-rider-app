@@ -313,6 +313,9 @@ class ApiClient {
     return _send('DELETE', path, body: body, idempotencyKey: idempotencyKey);
   }
 
+  /// The token calls go out with now (who is signed in); null without one.
+  Future<String?> readAccessToken() async => _tokens?.readAccess();
+
   /// A file the rider's token opens (v0.18.5 `GET /rider/trips/{tripId}/
   /// driver-photo`): the body's bytes, or null on 404. Same bearer and
   /// refresh rules as every call; the bytes are never written anywhere.

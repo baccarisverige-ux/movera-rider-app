@@ -1,0 +1,226 @@
+// W2 switch openers (finding drivers, driver on the way, in trip): the
+// method comes from the server projection; cash -> card never reads as
+// "pay the driver"; the current method is an app brand and the price is
+// what the rider pays now; a stale or network answer reads the ride again;
+// nothing opens once the ride has ended.
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:movera_rider/app/config/env.dart';
+import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
+import 'package:movera_rider/features/payments/application/payment_switch_controller.dart';
+import 'package:movera_rider/features/payments/application/profile_payment_default_controller.dart';
+import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
+import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
+import 'package:movera_rider/features/payments/data/default_payment_store.dart';
+import 'package:movera_rider/features/payments/data/platform_pay_sheet.dart';
+import 'package:movera_rider/features/payments/data/saved_cards_store.dart';
+import 'package:movera_rider/features/payments/presentation/ride_payment_switch.dart';
+import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
+import 'package:movera_rider/l10n/l10n.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../payments/payment_screen_fakes.dart';
+
+const _live = AppEnv(
+  flavor: AppFlavor.staging,
+  apiBaseUrl: 'https://x.invalid',
+);
+
+PaymentScreenController _sheet(RideMethods methods) => PaymentScreenController(
+  defaults: ProfilePaymentDefaultController(
+    repository: FakeDefaults(),
+    legacy: MemoryDefaultPaymentStore('cash'),
+    offer: (m) async => MethodOffer.available,
+    cards: () async => const [visa],
+    platform: () => TargetPlatform.iOS,
+    clock: () => paymentNow,
+  ),
+  cards: SavedCardsController(store: MemorySavedCardsStore(const [visa])),
+  offer: (m) async => MethodOffer.available,
+  shownBalance: () async => null,
+  loadBusiness: () async => false,
+  saveBusiness: (_) async {},
+  platform: () => TargetPlatform.iOS,
+  clock: () => paymentNow,
+  ride: () => methods,
+);
+
+/// A server: GET answers [serverRide]; PATCH answers [patch] (status, body).
+class _Server {
+  _Server(this.serverRide);
+  Map<String, Object?> serverRide;
+  (int, Map<String, Object?>) Function(Map<String, dynamic> body)? patch;
+  final gets = <String>[];
+  final patches = <Map<String, dynamic>>[];
+
+  ApiClient get api => ApiClient(
+    env: _live,
+    client: MockClient((request) async {
+      if (request.method == 'GET') {
+        gets.add(request.url.path);
+        return _json({'projection': serverRide}, 200);
+      }
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      patches.add(body);
+      final answer =
+          patch?.call(body) ??
+          (
+            200,
+            {
+              'projection': {...serverRide, ...body, 'version': 9},
+            },
+          );
+      return _json(answer.$2, answer.$1);
+    }),
+  );
+}
+
+http.Response _json(Object body, int status) => http.Response(
+  jsonEncode(body),
+  status,
+  headers: {'content-type': 'application/json'},
+);
+
+Future<BuildContext> _host(WidgetTester tester) async {
+  late BuildContext ctx;
+  await tester.pumpWidget(
+    MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(
+        body: Builder(
+          builder: (context) {
+            ctx = context;
+            return const SizedBox();
+          },
+        ),
+      ),
+    ),
+  );
+  return ctx;
+}
+
+/// Money, tests only (worker 5, 2026-12-22), row 7: a booked ride is
+/// moved to a card while the real Payment page is open. Stand-in server only.
+void main() {
+  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    L10n.use('en');
+  });
+
+  List<String> texts() => [
+    for (final e in find.byType(Text).evaluate())
+      ?((e.widget as Text).data ?? (e.widget as Text).textSpan?.toPlainText()),
+  ];
+
+  Future<({Future<void> done})> open(
+    WidgetTester tester,
+    _Server server,
+    RidePaymentMethod method,
+  ) async {
+    final session = RideSession()..rideId = 'trp_1';
+    final api = server.api;
+    final ctx = await _host(tester);
+    final done = changeRidePayment(
+      ctx,
+      tripId: 'trp_1',
+      method: method,
+      price: const Money(21700, 'SEK'),
+      reread: () => method.reread(api, 'trp_1', session: session),
+      loadMethods: (current) async => RideMethods(
+        selectable: ['cash', 'card:pm_visa', 'apple'],
+        current: current,
+      ),
+      controller: _sheet,
+      switcher: PaymentSwitchController(
+        api: api,
+        session: session,
+        walletSheet: FakePlatformPaySheet(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return (done: done);
+  }
+
+  testWidgets('row 7: another phone moved the ride to a card while this page '
+      'is open: the page then shows the card as the method, Pay in car is '
+      'locked', (tester) async {
+    final server = _Server({
+      'tripId': 'trp_1',
+      'version': 4,
+      'paymentMethod': 'cash',
+    });
+    server.patch = (_) =>
+        (409, {'code': 'version_mismatch', 'message': 'changed'});
+    final method = RidePaymentMethod(label: 'Cash');
+    final page = await open(tester, server, method);
+    server.serverRide = {
+      'tripId': 'trp_1',
+      'version': 5,
+      'paymentMethod': 'card',
+      'paymentMethodId': 'pm_visa',
+    };
+    await tester.tap(find.byKey(const ValueKey('payment-row-apple')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('payment-switch-confirm')));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    debugPrint('ROW 7 page: ${texts()}');
+    expect(method.value, 'card:pm_visa', reason: 'set-up: read again');
+    expect(find.byKey(const ValueKey('payment-switch-error')), findsOneWidget);
+    final locked = find
+        .byKey(const ValueKey('payment-locked-cash'))
+        .evaluate()
+        .length;
+    final said = find.text(L10n.current.rideJustChanged).evaluate().length;
+    Navigator.of(
+      tester.element(find.byKey(const ValueKey('payment-switch-error'))),
+    ).pop();
+    await tester.pumpAndSettle();
+    await page.done;
+    expect(locked, 1);
+    expect(said, 1);
+  });
+
+  testWidgets('the news comes while the page is open and nothing was sent: '
+      'the card is the method, Pay in car is locked, and it says so', (
+    tester,
+  ) async {
+    final server = _Server({
+      'tripId': 'trp_1',
+      'version': 4,
+      'paymentMethod': 'cash',
+    });
+    final method = RidePaymentMethod(label: 'Cash');
+    final page = await open(tester, server, method);
+    expect(find.byKey(const ValueKey('payment-locked-cash')), findsNothing);
+    method.observeLive({'paymentMethod': 'card', 'paymentMethodId': 'pm_visa'});
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const ValueKey('payment-locked-cash')), findsOneWidget);
+    expect(find.text(L10n.current.rideJustChanged), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('payment-switch-confirm')));
+    await tester.pump(const Duration(seconds: 2));
+    expect(server.patches, isEmpty, reason: 'the same method: no change');
+    await tester.tap(find.byKey(const ValueKey('payment-screen-close')));
+    await tester.pumpAndSettle();
+    await page.done;
+    expect(method.value, 'card:pm_visa');
+  });
+
+  test('a card named without its id keeps the card known here', () {
+    final method = RidePaymentMethod(label: 'Visa', id: 'card:pm_visa');
+    method.observeLive({'paymentMethod': 'card'});
+    expect(method.value, 'card:pm_visa');
+    method.observeLive({'paymentMethod': 'apple_pay'});
+    expect(method.value, 'apple');
+  });
+}

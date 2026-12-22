@@ -106,7 +106,46 @@ extension _SelectRidePickers on _SelectRideState {
     }
   }
 
+  /// The method of a booked ride changes through the switch of a ride under
+  /// way (its page, its Confirm button, the bank check): saved on the server
+  /// at once. True: this is such a ride.
+  Future<bool> _changeBookedPayment() async {
+    final id = widget.editingReservationId;
+    if (id == null || !_reservations.serverBacked) return false;
+    final booked = _reservations.byId(id);
+    if (booked == null) return false;
+    if (!await loadPaySwitch(context, pay_switch.loadLibrary) || !mounted) {
+      return true;
+    }
+    final method = RidePaymentMethod(
+      label: booked.paymentMethod,
+      id: booked.paymentBrand,
+    );
+    try {
+      final before = method.value;
+      await pay_switch.changeRidePayment(
+        context,
+        tripId: id,
+        method: method,
+        price: Money.fromLegacyMajor(booked.payPrice, booked.currency),
+        pickupLat: booked.pickup.lat,
+        pickupLng: booked.pickup.lng,
+        offers: LaterRideMethods.offers,
+      );
+      if (method.value != before) await _reservations.refresh(now: true);
+      if (!mounted) return true;
+      setState(() {
+        _selection.bookedPayment = method.value;
+        _selection.selectPaymentNamed(method.value);
+      });
+    } finally {
+      method.dispose();
+    }
+    return true;
+  }
+
   Future<void> _showPaymentPicker() async {
+    if (await _changeBookedPayment() || !mounted) return;
     // Payment screens D-2 (pictures 3a / 3b / 3c / 4a / Ac / Ad): the
     // "Payment" screen; the per-ride wallet-first switch as before.
     final brand = await PaymentScreenPage.open(

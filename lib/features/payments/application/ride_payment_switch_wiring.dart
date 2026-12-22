@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
+import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
 import 'package:movera_rider/features/payments/application/zone_method_offer.dart';
@@ -37,4 +38,11 @@ Future<RideMethods> appBookedRideMethods(
     },
     platform: defaultTargetPlatform,
   );
+}
+
+/// What the rider owes for earlier card rides in [currency] (GET /wallet
+/// `cardDebt.total`; a disputed debt is not in it).
+Future<Money?> appRideCardDebt(String currency) async {
+  final wallet = AppScope.instance.walletController.forCurrency(currency);
+  return wallet.available ? (await wallet.loadShown()).cardDebt?.total : null;
 }

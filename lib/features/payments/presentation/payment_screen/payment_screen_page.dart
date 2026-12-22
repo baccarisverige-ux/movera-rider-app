@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:movera_rider/core/api/rider_error_kind.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
 import 'package:movera_rider/features/business_receipts/presentation/receipts_section.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_wiring.dart';
@@ -39,6 +41,9 @@ class PaymentSwitchConfirm {
     required this.button,
     required this.errorText,
     this.cashLocked = false,
+    this.debtLine,
+    this.live,
+    this.locksCash,
   });
 
   /// The Confirm button: enabled, the press, phase busy, error, done.
@@ -61,6 +66,17 @@ class PaymentSwitchConfirm {
   /// A card / Apple Pay / Google Pay ride cannot go back to Pay in car
   /// (contract `cardPayments.methodLocked`).
   final bool cashLocked;
+
+  /// What stands above Confirm for a picked method other than [current]: the
+  /// unpaid card rides it takes along (contract `debtWallet.nextRide`).
+  final Widget? Function(String brand)? debtLine;
+
+  /// The ride's method as it changes while the page is open (another phone);
+  /// null: it stays [current].
+  final ValueListenable<String>? live;
+
+  /// [cashLocked] for a method that came in from [live].
+  final bool Function(String brand)? locksCash;
 }
 
 /// Payment screens D-2 (pictures 3a / 3b / 3c / 4a / Ac / Ad): "Payment" with
@@ -130,12 +146,51 @@ class PaymentScreenPage extends StatefulWidget {
 class _PaymentScreenPageState extends State<PaymentScreenPage> {
   late bool _walletFirst = widget.walletFirst;
   late String? _picked = widget.confirm?.current;
+  late String? _current = widget.confirm?.current;
+  late bool _cashLocked = widget.confirm?.cashLocked ?? false;
   bool _busy = false;
 
   @override
   void initState() {
     super.initState();
+    widget.confirm?.live?.addListener(_onLive);
     widget.controller.load();
+  }
+
+  @override
+  void dispose() {
+    widget.confirm?.live?.removeListener(_onLive);
+    super.dispose();
+  }
+
+  /// The ride's method changed under the open page. While her own change is
+  /// on its way this waits for its answer ([_switchFailed]).
+  void _onLive() {
+    if (!_busy && _takeLive()) _say(rideJustChangedMessage);
+  }
+
+  /// Shows the ride's method of now; true when it was another one.
+  bool _takeLive() {
+    final confirm = widget.confirm;
+    final now = confirm?.live?.value;
+    if (!mounted || now == null || now == _current) return false;
+    setState(() {
+      _current = _picked = now;
+      _cashLocked = confirm!.locksCash?.call(now) ?? _cashLocked;
+    });
+    widget.controller.load();
+    return true;
+  }
+
+  void _say(String text) {
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          key: const ValueKey('payment-switch-error'),
+          content: Text(text),
+        ),
+      );
   }
 
   /// The ride sheet answers only a tap or a profile switch; a plain close
@@ -152,32 +207,33 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
   void _switchFailed(Object error) {
     final confirm = widget.confirm;
     if (!mounted || confirm == null) return;
+    if (_takeLive()) return _say(rideJustChangedMessage);
     final text = confirm.errorText(error, context.l10n);
-    if (text == null) return;
-    ScaffoldMessenger.maybeOf(context)
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          key: const ValueKey('payment-switch-error'),
-          content: Text(text),
-        ),
-      );
+    if (text != null) _say(text);
   }
 
   Widget _confirmButton(PaymentSwitchConfirm confirm) {
     final picked = _picked;
+    final changed = picked != null && picked != _current;
     return SafeArea(
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-        child: confirm.button(
-          enabled: picked != null && picked != confirm.current,
-          onConfirm: () => confirm.onConfirm(picked!),
-          onBusy: (busy) => _busy = busy,
-          onError: _switchFailed,
-          onDone: () {
-            if (mounted) Navigator.of(context).pop(picked);
-          },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (changed) ?confirm.debtLine?.call(picked),
+            confirm.button(
+              enabled: changed,
+              onConfirm: () => confirm.onConfirm(picked!),
+              onBusy: (busy) => _busy = busy,
+              onError: _switchFailed,
+              onDone: () {
+                if (mounted) Navigator.of(context).pop(picked);
+              },
+            ),
+          ],
         ),
       ),
     );
@@ -248,7 +304,7 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
                     : (row) {
                         if (!_busy) setState(() => _picked = row.value.brand);
                       },
-                lockedBrands: confirm != null && confirm.cashLocked
+                lockedBrands: confirm != null && _cashLocked
                     ? const {'cash'}
                     : const {},
                 lockedReason: confirm == null

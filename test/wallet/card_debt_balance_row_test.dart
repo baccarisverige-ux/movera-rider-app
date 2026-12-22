@@ -10,10 +10,15 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/payments/data/platform_pay_sheet.dart';
+import 'package:movera_rider/features/payments/domain/saved_card.dart';
 import 'package:movera_rider/features/wallet/application/card_debt_pay_now.dart';
 import 'package:movera_rider/features/wallet/application/card_debt_wallet_pm.dart';
 import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 import 'package:movera_rider/features/wallet/presentation/card_debt_balance_row.dart';
+import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/formatters/money.dart';
+
+import '../contracts/contract_fixtures.dart' show contractJson;
 
 /// Wave 2 (d) Pay now, pictures d-1 / d-5: the card debt row inside the
 /// Movera balance card. States open / next_payment / disputed / paid; no Pay
@@ -25,11 +30,23 @@ class _Confirmer implements CardActionConfirmer {
       const CardActionSucceeded();
 }
 
-CardDebt _debt(CardDebtStatus status) => CardDebt(
-  tripId: 'trp_1',
-  amount: const Money(17900, 'SEK'),
-  status: status,
-  createdAt: DateTime.utc(2026, 12, 10, 8),
+CardDebt _debt(CardDebtStatus status, {String? stop, String? last4}) =>
+    CardDebt(
+      tripId: 'trp_1',
+      amount: const Money(17900, 'SEK'),
+      status: status,
+      createdAt: DateTime.utc(2026, 12, 10, 8),
+      stopReason: stop,
+      paymentMethodLast4: last4,
+    );
+
+SavedCard _card(String id, String last4) => SavedCard(
+  id: id,
+  brand: 'visa',
+  last4: last4,
+  expMonth: 8,
+  expYear: DateTime.now().year + 2,
+  holder: '',
 );
 
 void main() {
@@ -87,6 +104,9 @@ void main() {
     CardDebtStatus status, {
     String? wallet,
     String? card = 'pm_card_1',
+    String? stop,
+    String? last4,
+    List<SavedCard> saved = const [],
     PlatformPaySheet? sheet,
     VoidCallback? onChange,
   }) async {
@@ -94,10 +114,11 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: CardDebtBalanceRow(
-            debt: _debt(status),
+            debt: _debt(status, stop: stop, last4: last4),
             payer: payer(),
             walletMethod: wallet,
             savedCardId: card,
+            savedCards: saved,
             onPaid: () => paidCalls++,
             walletPm: walletPmFrom(sheet ?? FakePlatformPaySheet()),
             savedCardName: 'VISA •••• 4242',
@@ -116,13 +137,159 @@ void main() {
       await pump(tester, status);
       expect(find.textContaining('Unpaid: '), findsOneWidget);
       expect(find.textContaining('179'), findsOneWidget);
+      // The server tries by the day only while the debt is open.
       expect(
         find.text("A card payment failed. We'll try again tomorrow."),
-        findsOneWidget,
+        status == CardDebtStatus.open ? findsOneWidget : findsNothing,
       );
       expect(pay, findsOneWidget);
     });
   }
+
+  // Every code the server stops the daily tries with (contract debtWallet
+  // hardStopDeclineCodes, hardStopAdviceCodes, offSessionStopDeclineCodes).
+  final contract =
+      (contractJson('contract.json')! as Map<String, dynamic>)['debtWallet']
+          as Map<String, dynamic>;
+  List<String> codes(String key) => (contract[key] as List).cast<String>();
+  final reason = find.byKey(const ValueKey('card-debt-balance-reason-trp_1'));
+  String said(WidgetTester tester) => tester.widget<Text>(reason).data!;
+
+  for (final lang in ['en', 'sv', 'fr']) {
+    test('$lang: the reason in the words of the contract', () {
+      L10n.use(lang);
+      addTearDown(() => L10n.use('en'));
+      String text(String key, {String last4 = ''}) =>
+          ((contract['texts'] as Map)[key] as Map)[lang]
+              .toString()
+              .replaceAll('{amount}', formatMoney(const Money(17900, 'SEK')))
+              .replaceAll(
+                '{date}',
+                cardDebtDate(_debt(CardDebtStatus.nextPayment)),
+              )
+              .replaceAll('{last4}', last4);
+      for (final code in codes('offSessionStopDeclineCodes')) {
+        expect(
+          cardDebtReasonText(
+            _debt(CardDebtStatus.nextPayment, stop: code, last4: '4242'),
+            L10n.current,
+          ),
+          text('tryNeedsYou'),
+          reason: code,
+        );
+      }
+      for (final code in {
+        ...codes('hardStopDeclineCodes'),
+        ...codes('hardStopAdviceCodes'),
+      }) {
+        expect(
+          cardDebtReasonText(
+            _debt(CardDebtStatus.nextPayment, stop: code, last4: '4242'),
+            L10n.current,
+          ),
+          text('tryStopped', last4: '4242'),
+          reason: code,
+        );
+      }
+    });
+  }
+
+  test('the stopped codes are those of the contract', () {
+    expect(cardDebtStoppedCodes, {
+      ...codes('hardStopDeclineCodes'),
+      ...codes('hardStopAdviceCodes'),
+    });
+  });
+
+  testWidgets('a stopped card without its number: no empty dots', (
+    tester,
+  ) async {
+    await pump(tester, CardDebtStatus.nextPayment, stop: 'expired_card');
+    expect(said(tester), L10n.current.cardDebtCardStopped);
+    expect(pay, findsOneWidget);
+  });
+
+  testWidgets('tries used up: no promise of tomorrow, Pay now stays', (
+    tester,
+  ) async {
+    await pump(tester, CardDebtStatus.nextPayment, stop: 'max_tries');
+    expect(find.text(L10n.current.cardDebtTryTomorrow), findsNothing);
+    expect(pay, findsOneWidget);
+  });
+
+  test('tomorrow only while the server really tries again', () {
+    CardDebt debt(String status, int tries, int max, [String? stop]) =>
+        CardDebt.fromWire({
+          'tripId': 'trp_1',
+          'amount': {'amountMinor': 17900, 'currency': 'SEK'},
+          'status': status,
+          'createdAt': '2026-12-10T08:00:00Z',
+          'nextRetryAt': null,
+          'tries': tries,
+          'maxTries': max,
+          'stopReason': stop,
+        })!;
+    final tomorrow = L10n.current.cardDebtTryTomorrow;
+    String? words(CardDebt d) => cardDebtReasonText(d, L10n.current);
+    expect(words(debt('open', 0, 8)), tomorrow);
+    expect(words(debt('open', 7, 8)), tomorrow);
+    expect(words(debt('open', 8, 8)), isNull);
+    expect(words(debt('open', 5, 3)), isNull, reason: 'admin lowered it');
+    expect(
+      words(debt('next_payment', 8, 8, 'max_tries')),
+      L10n.current.cardDebtMaxTries,
+    );
+    expect(words(debt('next_payment', 1, 8, 'a_later_code')), isNull);
+    expect(words(debt('next_payment', 1, 8)), isNull);
+  });
+
+  testWidgets('no default card, one saved: Pay now takes it', (tester) async {
+    await pump(
+      tester,
+      CardDebtStatus.open,
+      card: null,
+      saved: [_card('pm_a', '1111')],
+    );
+    expect(find.text(L10n.current.cardDebtPayNowNoCard), findsNothing);
+    await tester.tap(pay);
+    await tester.pumpAndSettle();
+    expect(jsonDecode(calls.single.body)['paymentMethodId'], 'pm_a');
+    expect(paidCalls, 1);
+  });
+
+  testWidgets('no default card, two saved: the rider says which; closing '
+      'pays nothing', (tester) async {
+    await pump(
+      tester,
+      CardDebtStatus.open,
+      card: null,
+      saved: [_card('pm_a', '1111'), _card('pm_b', '2222')],
+    );
+    await tester.tap(pay);
+    await tester.pumpAndSettle();
+    expect(calls, isEmpty);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(calls, isEmpty);
+    await tester.tap(pay);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('card-debt-method-pm_b')));
+    await tester.pumpAndSettle();
+    expect(jsonDecode(calls.single.body)['paymentMethodId'], 'pm_b');
+  });
+
+  testWidgets('a default card: paid with it at once, never a question', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      CardDebtStatus.open,
+      saved: [_card('pm_a', '1111'), _card('pm_b', '2222')],
+    );
+    await tester.tap(pay);
+    await tester.pumpAndSettle();
+    expect(jsonDecode(calls.single.body)['paymentMethodId'], 'pm_card_1');
+  });
 
   testWidgets('disputed: contract text, no Pay now', (tester) async {
     await pump(tester, CardDebtStatus.disputed);
