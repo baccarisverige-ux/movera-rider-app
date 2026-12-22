@@ -171,7 +171,10 @@ class PushCoordinator {
     }
 
     final openWallet = _openWallet;
-    if (payload.destination == PushDestination.wallet && openWallet != null) {
+    // L-REFUND-TAP-FALLBACK: a refund that no longer waits is in the Wallet.
+    if ((payload.destination == PushDestination.wallet ||
+            payload.destination == PushDestination.refund) &&
+        openWallet != null) {
       try {
         if (await openWallet()) return;
       } catch (error, stack) {

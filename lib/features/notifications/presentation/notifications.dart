@@ -1,6 +1,7 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
+import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
@@ -26,6 +27,7 @@ class NotificationScreen extends StatelessWidget {
     this.openRide,
     this.openHistory,
     this.openRefund,
+    this.openWallet,
     this.openSupport,
   });
 
@@ -36,9 +38,26 @@ class NotificationScreen extends StatelessWidget {
   /// [openRefundFromNotification] without.
   final NotificationRideOpener? openRefund;
 
+  /// Opens the Wallet; the app's [openWalletFromNotification] without.
+  final Future<bool> Function()? openWallet;
+
   /// Job 19, N2: opens a support answer's ticket; the app's
   /// [openSupportTicketFromNotification] without.
   final NotificationRideOpener? openSupport;
+
+  /// Whether the waiting refund of [trip] opened; false also when the
+  /// refunds cannot be read.
+  Future<bool> _refundOpened(String trip) async {
+    try {
+      return await (openRefund ?? openRefundFromNotification)(trip);
+    } catch (error) {
+      AppLog.warning(
+        'notifications.refund_open_failed',
+        extra: {'tripId': trip, 'error': '$error'},
+      );
+      return false;
+    }
+  }
 
   /// Where a tap on an ended ride goes (FLOW-18); defaults to Ride History.
   final void Function(BuildContext context)? openHistory;
@@ -124,9 +143,12 @@ class NotificationScreen extends StatelessWidget {
                                     type: PushPayload.refundKind,
                                     deepLink: notification.deepLink,
                                   ).routedRefundTripId;
-                              if (trip != null &&
-                                  await (openRefund ??
-                                      openRefundFromNotification)(trip)) {
+                              if (trip != null && await _refundOpened(trip)) {
+                                return;
+                              }
+                              // Nothing waits any more: the Wallet.
+                              if (await (openWallet ??
+                                  openWalletFromNotification)()) {
                                 return;
                               }
                               if (!context.mounted) return;
@@ -147,7 +169,8 @@ class NotificationScreen extends StatelessWidget {
                                   notification.kind,
                                   notification.deepLink,
                                 ) &&
-                                await openWalletFromNotification()) {
+                                await (openWallet ??
+                                    openWalletFromNotification)()) {
                               return;
                             }
                             if (!context.mounted) return;
