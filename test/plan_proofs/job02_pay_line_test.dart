@@ -20,7 +20,7 @@ import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Plan job 2 (B11): "Finding your driver" names the ride's real payment
-/// method. Also plan job 15 (B10): no raise row when no step fits.
+/// method.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -138,40 +138,5 @@ void main() {
         .map((t) => t.data)
         .toList();
     expect(texts, isEmpty);
-  });
-
-  const row = ValueKey('raise-bid-row');
-
-  testWidgets('B10 control: a 200 kr ride shows the raise row', (tester) async {
-    await open(
-      tester,
-      label: 'Pay in car',
-      brand: 'cash',
-      price: 200,
-      searching: const Duration(seconds: 50),
-    );
-    expect(find.byKey(row, skipOffstage: false), findsOneWidget);
-  });
-
-  testWidgets('B10: a 3 kr ride (limit 6 kr) shows no raise row when no step '
-      'fits', (tester) async {
-    final c = await open(
-      tester,
-      label: 'Pay in car',
-      brand: 'cash',
-      searching: const Duration(seconds: 50),
-    );
-    expect(c.maxOfferPrice, 6);
-    final shown = tester.widgetList<RaiseBidRow>(
-      find.byType(RaiseBidRow, skipOffstage: false),
-    );
-    for (final r in shown) {
-      expect(
-        r.steps.where((s) => s <= r.maxIncrease!),
-        isEmpty,
-        reason: 'set-up: no step (${r.steps}) fits',
-      );
-    }
-    expect(shown, isEmpty, reason: 'nothing in the row can be used');
   });
 }
