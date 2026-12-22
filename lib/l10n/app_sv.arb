@@ -975,6 +975,7 @@
   "longRideBankSaidNo": "Banken godkände inte det högre beloppet. Ditt pris är fortfarande {agreed}.",
   "longRideClosed": "Frågan är stängd. Ditt pris är fortfarande {agreed}.",
   "longRideAccepted": "Du har godkänt ett pris upp till {max}. Slutpriset visas i slutet.",
+  "longRideLine": "Längre resa",
   "receiptFareInclVat": "Pris inkl. moms",
   "receiptMoveraPromotion": "Movera-kampanj",
   "receiptPaidToDriver": "Betalt till föraren",

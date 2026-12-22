@@ -238,18 +238,19 @@ void main() {
     // Ride Check (contract 0.18.233): + rcLine* (4) and rcInfo* (3) without
     // numbers; sv rcIsEverythingOk and rcImOk say "OK" as the contract does.
     // Plan job 21 (contract 0.18.244 longRide): + longRide* (20).
+    // Job 21 (long_ride area): + longRideLine (en with its @ note).
     const before = {
       'en': (
-        'aee459f1091b6ca3f54505660eb2ef61a6a1f8015aae6558bbf5fe7c61d44c40',
-        3131,
+        'ea2266cf2d8c13be517bdcbbcddb9de79131775858af6df347faa9faf5fa4030',
+        3133,
       ),
       'fr': (
-        'e89fdf9ed9a36b5eea661e7a355fa69990729255d5444e64040d715fc6bdf100',
-        2222,
+        'fd9b6fa0d2eec6efd771b6469d3432bdff37f645addad3817a88aa8f20f42786',
+        2223,
       ),
       'sv': (
-        '2f7d7030585e09b114d874407a4fe58610eca1500404bcc04e63f868d2847e84',
-        2222,
+        'd5b1d34402da7f0db4ae403f8fbb2cff4e21eb3c322c9889842ba5f9fde2716b',
+        2223,
       ),
     };
     for (final lang in _langs) {
