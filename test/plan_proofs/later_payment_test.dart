@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/features/booking/domain/later_ride_methods.dart';
 import 'package:movera_rider/features/booking/domain/trip_payment_fields.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/reservations/application/reservation_error_message.dart';
@@ -425,7 +426,10 @@ void main() {
     useBlankMaps();
   });
 
-  tearDown(() => RideSelectionController.walletsForLater = false);
+  tearDown(() {
+    LaterRideMethods.wallets = false;
+    LaterRideMethods.cards = true;
+  });
 
   Future<(_App, _Server)> later(
     WidgetTester tester,
@@ -465,7 +469,7 @@ void main() {
     testWidgets('book for later with $brand: the method and its id', (
       tester,
     ) async {
-      RideSelectionController.walletsForLater = true;
+      LaterRideMethods.wallets = true;
       await _onPhone(platform, () async {
         final (app, server) = await later(tester, brand);
         expect(find.text(L10n.current.confirmAndSchedule), findsNothing);
@@ -515,6 +519,27 @@ void main() {
       });
     });
   }
+
+  testWidgets('one switch: without saved cards a later ride offers Pay in car '
+      'only; a ride now is as before', (tester) async {
+    LaterRideMethods.cards = false;
+    await _onPhone(TargetPlatform.iOS, () async {
+      final app = await _pumpSelect(
+        tester,
+        _Server(),
+        scheduledFor: tomorrow(),
+      );
+      app.selection.setZonePaymentMethods(_zone);
+      app.selection.setPlatformPayReady(true);
+      expect(app.selection.payments().map((p) => p.brand), ['cash']);
+      app.selection.scheduleFor(null);
+      expect(
+        app.selection.payments().map((p) => p.brand),
+        containsAll(['cash', 'card:demo-visa-4242', 'apple']),
+      );
+      await close(tester);
+    });
+  });
 
   testWidgets('the bank wants a check: checked, sent once more with the '
       'checked hold, booked once', (tester) async {

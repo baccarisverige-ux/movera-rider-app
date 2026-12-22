@@ -97,21 +97,29 @@ Future<void> changeRidePayment(
   PaymentScreenController Function(RideMethods methods)? controller,
   PaymentSwitchController? switcher,
   Future<bool> Function()? reread,
-  // False: Apple Pay / Google Pay is not offered (a ride booked for later).
-  bool wallets = true,
+  // A ride booked for later offers fewer methods; its own always stays.
+  bool Function(String brand)? offers,
 }) async {
   final id = tripId?.trim() ?? '';
   if (id.isEmpty || (ended?.call() ?? false)) return;
   final read = reread ?? () => appRereadRidePayment(id, method);
   final readOk = await read();
-  final methods =
+  final listed =
       await (loadMethods ??
           (current) => appBookedRideMethods(
             current,
             pickupLat: pickupLat,
             pickupLng: pickupLng,
-            wallets: wallets,
           ))(method.value);
+  final methods = offers == null
+      ? listed
+      : RideMethods(
+          selectable: [
+            for (final brand in listed.selectable)
+              if (brand == listed.current || offers(brand)) brand,
+          ],
+          current: listed.current,
+        );
   if (!context.mounted || (ended?.call() ?? false)) return;
   var fromServer = false;
   final brand = await RidePaymentSwitch.open(

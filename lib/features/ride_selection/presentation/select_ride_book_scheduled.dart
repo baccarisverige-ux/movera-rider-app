@@ -113,7 +113,13 @@ extension _SelectRideBookScheduled on _SelectRideState {
           await hold?.close();
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.l10n.priceUnavailableRefreshing)),
+            SnackBar(
+              content: Text(
+                payment == null
+                    ? context.l10n.noPaymentMethod
+                    : context.l10n.priceUnavailableRefreshing,
+              ),
+            ),
           );
           unawaited(_loadQuotes());
           return;

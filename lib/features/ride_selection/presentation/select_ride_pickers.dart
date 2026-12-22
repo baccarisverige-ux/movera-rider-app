@@ -127,7 +127,7 @@ extension _SelectRidePickers on _SelectRideState {
         price: Money.fromLegacyMajor(booked.payPrice, booked.currency),
         pickupLat: booked.pickup.lat,
         pickupLng: booked.pickup.lng,
-        wallets: RideSelectionController.walletsForLater,
+        offers: LaterRideMethods.offers,
       );
       if (method.value != before) await _reservations.refresh(now: true);
       if (!mounted) return true;

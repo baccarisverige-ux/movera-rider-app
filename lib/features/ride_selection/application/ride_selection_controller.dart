@@ -18,8 +18,7 @@ import 'package:movera_rider/core/performance/performance_budgets.dart';
 import 'package:movera_rider/features/fare/application/fare_controller.dart';
 import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
 import 'package:movera_rider/features/payments/data/default_payment_store.dart';
-import 'package:movera_rider/features/payments/domain/wallet_agreement.dart'
-    show walletWireOf;
+import 'package:movera_rider/features/booking/domain/later_ride_methods.dart';
 import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
@@ -526,12 +525,6 @@ class RideSelectionController {
   /// hidden (no key = no sheet).
   bool platformPayReady = false;
 
-  /// Fable 2026-12-22: Apple Pay / Google Pay is not offered for a ride
-  /// booked for later until its hold is proven to be renewed without the
-  /// rider, and the "Confirm your card" push to open the confirm step.
-  /// Saved cards and Pay in car are offered as for a ride now.
-  static bool walletsForLater = false;
-
   /// W3: [ready] from the phone; keeps the chosen method by brand.
   void setPlatformPayReady(bool ready) =>
       _keepPayment(() => platformPayReady = ready);
@@ -564,12 +557,10 @@ class RideSelectionController {
           if (zoneMethod != null && !zonePaymentMethods.contains(zoneMethod)) {
             return false;
           }
-          if (item.brand == 'cash') return _flags.enableCash;
-          if (createsReservation &&
-              !walletsForLater &&
-              walletWireOf(item.brand) != null) {
+          if (createsReservation && !LaterRideMethods.offers(item.brand)) {
             return false;
           }
+          if (item.brand == 'cash') return _flags.enableCash;
           // Apple Pay on iPhone (and the web). No Google Pay (G8).
           // W3 (Fable): never on the web, and only when the phone's wallet
           // is set up ([platformPayReady]).
