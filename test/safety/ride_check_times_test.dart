@@ -324,6 +324,24 @@ void main() {
       expect(asks(7900, 180), isFalse);
       expect(asks(8300, 180), isTrue);
     });
+
+    test('the end of the ride: an old position takes off at most 5 km '
+        '(as the server and the driver app, job 31)', () {
+      bool asks(double meters, int seconds) =>
+          _monitor(own).tripEnded(
+            _at(north: 9000 + meters),
+            age: Duration(seconds: seconds),
+          ) !=
+          null;
+      // Admin's 5 km + 5 km for 5 minutes: the most an old position adds.
+      expect(asks(9900, 300), isFalse);
+      expect(asks(10200, 300), isTrue);
+      // Ten minutes old: still only 5 km more, not 10.
+      expect(asks(10200, 600), isTrue);
+      expect(asks(14000, 600), isTrue);
+      // An hour old: the same 10 km in all.
+      expect(asks(10200, 3600), isTrue);
+    });
   });
 
   group("the server's question", () {
