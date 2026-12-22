@@ -117,6 +117,21 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
 
   late int _tab = widget.initialTab;
 
+  /// The tabs whose list is scrolled away from its top (job C8).
+  final Set<int> _scrolled = {};
+
+  bool _onListScroll(ScrollUpdateNotification notification) {
+    final metrics = notification.metrics;
+    if (notification.depth != 0 || metrics.axis != Axis.vertical) {
+      return false;
+    }
+    final scrolled = metrics.pixels > metrics.minScrollExtent + 0.5;
+    if (scrolled != _scrolled.contains(_tab)) {
+      setState(() => scrolled ? _scrolled.add(_tab) : _scrolled.remove(_tab));
+    }
+    return false;
+  }
+
   /// FLOW-17: bumped each time Payments is shown, so it re-reads the
   /// balance a top-up on the Wallet tab just changed.
   int _paymentsVisits = 0;
@@ -259,12 +274,46 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
               ),
             ),
             Expanded(
-              child: IndexedStack(
-                index: _tab,
-                children: [
-                  const WalletHome(embedded: true),
-                  WalletScreen(embedded: true, refreshToken: _paymentsVisits),
-                ],
+              // Job C8 (session A 19:22): while a tab's list is scrolled,
+              // its top 16 pt (32 at text 2.0 and up) fade into the white,
+              // so the cut half of a line is not seen under the tabs.
+              child: NotificationListener<ScrollUpdateNotification>(
+                onNotification: _onListScroll,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    IndexedStack(
+                      index: _tab,
+                      children: [
+                        const WalletHome(embedded: true),
+                        WalletScreen(
+                          embedded: true,
+                          refreshToken: _paymentsVisits,
+                        ),
+                      ],
+                    ),
+                    if (_scrolled.contains(_tab))
+                      Positioned(
+                        key: const ValueKey('wallet-list-top-fade'),
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        // 16 pt at 1.0, growing with the text up to 2.0.
+                        height: 16 * scale.clamp(1.0, 2.0),
+                        child: const IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [Colors.white, Color(0x00FFFFFF)],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ],
