@@ -2133,6 +2133,7 @@
   "supportReplySend": "Skicka",
   "supportTicketClosedNote": "Det här ärendet är löst. Öppna ett nytt ärende om du behöver mer hjälp.",
   "supportTopicClosed": "Det här ämnet är stängt. Välj ett annat. Ditt meddelande finns kvar här.",
+  "supportTopicClosedNoChooser": "Det här ämnet är stängt. Ditt meddelande finns kvar. Öppna Support och välj ett annat ämne.",
   "supportReplyFailed": "Meddelandet skickades inte. Försök igen.",
   "supportTicketLimit": "Du har redan öppna konversationer med supporten. Skriv i en av dem.",
   "supportMessageLimit": "Du har nått dagens gräns för meddelanden. Försök igen i morgon.",

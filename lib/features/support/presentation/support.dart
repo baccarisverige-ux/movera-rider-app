@@ -784,7 +784,9 @@ class _SupportChatState extends State<SupportChat> {
     _topicClosed = SupportDraft.isTopicClosed(error);
     if (_topicClosed) {
       SupportDraft.keep(_detail.text);
-      return context.l10n.supportTopicClosed;
+      return widget.issue == null
+          ? context.l10n.supportTopicClosed
+          : context.l10n.supportTopicClosedNoChooser;
     }
     return error is RideDisputeNotServed
         ? context.l10n.reportNotOnServer

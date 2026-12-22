@@ -240,6 +240,7 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
     final controller = this.controller ?? AppScope.instance.rideComplete;
     final detail = TextEditingController();
     var submitting = false;
+    var topicClosed = false;
     String? error;
     await MoveraSheet.show<void>(
       context: context,
@@ -264,13 +265,14 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
                 );
               }
             } catch (failure) {
+              topicClosed = SupportDraft.isTopicClosed(failure);
               if (sheetContext.mounted) {
                 setState(() {
                   submitting = false;
                   error = failure is RideDisputeNotServed
                       ? context.l10n.reportNotOnServer
-                      : SupportDraft.isTopicClosed(failure)
-                      ? context.l10n.supportTopicClosed
+                      : topicClosed
+                      ? context.l10n.supportTopicClosedNoChooser
                       : context.l10n.issueSubmitFailed;
                 });
               }
@@ -336,6 +338,8 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
         },
       ),
     );
+    // The words go along to the next topic the rider picks in Support.
+    if (topicClosed) SupportDraft.keep(detail.text);
     detail.dispose();
   }
 

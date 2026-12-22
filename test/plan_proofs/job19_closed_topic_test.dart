@@ -6,7 +6,9 @@ import 'package:movera_rider/features/ride_booking/data/driver_repository.dart';
 import 'package:movera_rider/features/ride_complete/application/ride_complete_controller.dart';
 import 'package:movera_rider/features/ride_complete/data/ride_dispute_repository.dart';
 import 'package:movera_rider/features/ride_complete/presentation/trip_detail.dart';
+import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
+import 'package:movera_rider/features/support/domain/support.dart';
 import 'package:movera_rider/features/support/presentation/ride_help_screen.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -18,6 +20,10 @@ import 'job19_support_server.dart';
 const _closed =
     'This topic is closed. Please choose another one. '
     'Your message is still here.';
+
+const _closedNoChooser =
+    'This topic is closed. Your message is kept. '
+    'Open Support and choose another topic.';
 
 /// Plan job 19: a topic that is closed (400 topic_off) says so in the text
 /// the owner approved, and the words stay, also on the next topic.
@@ -35,6 +41,7 @@ void main() {
         ? null
         : SupportServer.refuse(400, 'invalid_request', 'topic_off');
     addTearDown(() => SupportTicketRepository.debugApi = null);
+    addTearDown(SupportDraft.clear);
   });
 
   Future<void> pump(WidgetTester tester, Widget home) async {
@@ -136,8 +143,40 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('receipt-dispute-submit')));
     await tester.pumpAndSettle();
-    expect(find.text(_closed), findsOneWidget);
+    expect(find.text(_closedNoChooser), findsOneWidget);
     expect(find.text('The total is wrong'), findsOneWidget);
+
+    // Kept: Support opens the next topic with these words.
+    await tester.tapAt(const Offset(195, 10));
+    await tester.pumpAndSettle();
+    await pump(tester, const SupportChat(topic: 'account'));
+    expect(find.text('The total is wrong'), findsOneWidget);
+  });
+
+  testWidgets('a ride issue has no topics on its page', (tester) async {
+    final ride = SupportRide(
+      title: 'Slussen',
+      when: DateTime(2026, 12, 22),
+      price: 122,
+      image: 'assets/images/rides_upcoming_empty.webp',
+      id: 'trp_1',
+    );
+    final disputes = RideDisputeRepository(api: server.api);
+    await pump(
+      tester,
+      SupportChat(
+        ride: ride,
+        issue: 'Price',
+        send: ({required rideId, required reason, detail}) =>
+            disputes.submit(rideId: rideId, reason: reason, detail: detail),
+      ),
+    );
+    await tester.enterText(field, 'Too much');
+    await tester.pump();
+    await tester.tap(sendButton);
+    await tester.pumpAndSettle();
+    expect(find.text(_closedNoChooser), findsOneWidget);
+    expect(find.text('Too much'), findsOneWidget);
   });
 
   for (final (code, text) in [
