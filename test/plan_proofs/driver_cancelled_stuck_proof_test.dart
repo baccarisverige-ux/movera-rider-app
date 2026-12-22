@@ -1,0 +1,479 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart'
+    show GoogleMapsFlutterPlatform;
+import 'package:http/http.dart' as http;
+import 'package:movera_rider/app/config/env.dart';
+import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/app/router/routes.dart';
+import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/contracts/matched_driver.dart';
+import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/core/realtime/api_ride_realtime.dart';
+import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
+import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
+import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
+import 'package:movera_rider/features/finding_driver/presentation/searching_services.dart';
+import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
+import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
+import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../fixtures/fake_maps_platform.dart';
+
+/// PROOF (audits/driver-cancel-stuck-2026-12-01.md in the Rules repo): the
+/// driver cancels before pickup, the server says `searching` without a
+/// driver, and the rider must leave "Driver found".
+///
+/// The two real screens and the real transport run against a stand-in
+/// server. "GREEN" tests are controls; "RED" tests show the fault and stay
+/// red until it is fixed.
+const _ride = 'trp_proof';
+const _ali = {'driverId': 'drv-ali', 'firstName': 'Ali'};
+const _sara = {'driverId': 'drv-sara', 'firstName': 'Sara'};
+
+/// The stand-in server: one trip, `GET /trips/{id}` and its event stream.
+class _Server extends http.BaseClient {
+  int version = 3;
+  String status = 'searching';
+  Map<String, Object?>? driver;
+  bool offline = false;
+
+  /// Over the stream limit: the trip stream is refused, reads still answer.
+  bool refuseStreams = false;
+  int reads = 0;
+  int opened = 0;
+  int openNow = 0;
+  int mostOpen = 0;
+  final List<StreamController<List<int>>> _streams = [];
+
+  Map<String, Object?> get projection => {
+    'tripId': _ride,
+    'status': status,
+    'version': version,
+    'sequence': version,
+    'updatedAt': DateTime.utc(2026, 12, 22, 9, version).toIso8601String(),
+    'driver': driver,
+    'fare': {'amountMinor': 14900, 'currency': 'SEK'},
+    'pickup': {'address': 'Pickup', 'lat': 59.1955, 'lng': 17.6165},
+  };
+
+  /// Every event so far; a stream opened with `?after=n` replays the rest.
+  final List<({int sequence, String frame})> _log = [];
+
+  /// Moves the trip on. [tell] sends the event on the open streams.
+  void change(
+    String to, {
+    Map<String, Object?>? by,
+    required String kind,
+    bool tell = true,
+  }) {
+    version += 1;
+    status = to;
+    driver = by;
+    final frame = _frame(kind);
+    _log.add((sequence: version, frame: frame));
+    if (!tell) return;
+    for (final s in _streams) {
+      s.add(utf8.encode(frame));
+    }
+  }
+
+  /// The phone loses the network: open streams end, calls fail.
+  void goOffline() {
+    offline = true;
+    for (final s in List.of(_streams)) {
+      unawaited(s.close());
+    }
+  }
+
+  String _frame(String kind) {
+    final event = jsonEncode({
+      'eventId': 'evt_$version',
+      'tripId': _ride,
+      'sequence': version,
+      'version': version,
+      'kind': kind,
+      'occurredAt': projection['updatedAt'],
+      'serverTime': projection['updatedAt'],
+      'projection': projection,
+    });
+    return 'id: $version\nevent: $kind\ndata: $event\n\n';
+  }
+
+  void accepted(Map<String, Object?> by, {bool tell = true}) =>
+      change('driver_to_pickup', by: by, kind: 'driver_accepted', tell: tell);
+
+  void driverCancels({bool tell = true}) =>
+      change('searching', kind: 'driver_cancelled', tell: tell);
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (offline) throw http.ClientException('offline');
+    final path = request.url.path;
+    if (path.endsWith('/trips/$_ride/events')) {
+      if (refuseStreams) {
+        return _json(503, {'code': 'too_many_streams'});
+      }
+      opened += 1;
+      openNow += 1;
+      if (openNow > mostOpen) mostOpen = openNow;
+      late final StreamController<List<int>> lines;
+      lines = StreamController<List<int>>(
+        onCancel: () {
+          openNow -= 1;
+          _streams.remove(lines);
+        },
+      );
+      _streams.add(lines);
+      final after = int.tryParse(request.url.queryParameters['after'] ?? '');
+      for (final e in _log) {
+        if (after != null && e.sequence > after) {
+          lines.add(utf8.encode(e.frame));
+        }
+      }
+      return http.StreamedResponse(lines.stream, 200);
+    }
+    if (path.endsWith('/$_ride')) {
+      reads += 1;
+      return _json(200, projection);
+    }
+    return _json(404, {
+      'code': 'not_found',
+      'message': 'no',
+      'requestId': 'r',
+      'retryable': false,
+    });
+  }
+
+  static http.StreamedResponse _json(int status, Object body) =>
+      http.StreamedResponse(
+        Stream.value(utf8.encode(jsonEncode(body))),
+        status,
+        headers: {'content-type': 'application/json'},
+      );
+}
+
+class _Location extends SearchingRiderLocation {
+  @override
+  Future<GeoPoint?> current() async => null;
+  @override
+  Future<GeoPoint?> request() async => null;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const live = AppEnv(
+    flavor: AppFlavor.staging,
+    apiBaseUrl: 'https://x.invalid',
+  );
+  late GoogleMapsFlutterPlatform previous;
+  late _Server server;
+  late ApiClient api;
+  late ApiRideRealtime realtime;
+  late DateTime now;
+
+  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    RideSnapshotStore.epoch = 0;
+    FindingDriverController.active = null;
+    previous = GoogleMapsFlutterPlatform.instance;
+    GoogleMapsFlutterPlatform.instance = FakeMapsPlatform();
+    CustomGoogleMap.debugWaitForMaps = false;
+    AppScope.instance.ride
+      ..rideId = null
+      ..suppressRestore = false
+      ..authoritativeVersion = null
+      ..authoritativeUpdatedAt = null
+      ..status = RideStatus.idle;
+    now = DateTime.now();
+    server = _Server();
+    api = ApiClient(client: server, env: live);
+    realtime = ApiRideRealtime(
+      api: api,
+      pollInterval: const Duration(seconds: 2),
+      clock: () => now,
+    );
+  });
+
+  tearDown(() {
+    GoogleMapsFlutterPlatform.instance = previous;
+    CustomGoogleMap.debugWaitForMaps = null;
+  });
+
+  Future<void> settle(WidgetTester tester, [int n = 30]) async {
+    for (var i = 0; i < n; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
+      now = now.add(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<GlobalKey<NavigatorState>> host(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      ScreenUtilInit(
+        designSize: const Size(375, 812),
+        builder: (_, __) => MaterialApp(
+          navigatorKey: nav,
+          home: const Scaffold(body: Text('home')),
+        ),
+      ),
+    );
+    return nav;
+  }
+
+  Future<void> finish(WidgetTester tester) async {
+    realtime.dispose();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 70));
+  }
+
+  RideSnapshot stored(RideStatus status, {MatchedDriver? driver}) =>
+      RideSnapshot(
+        status: status,
+        savedAt: DateTime.now(),
+        searchStartedAt: DateTime.now(),
+        pickupAddress: 'Pickup',
+        destinationAddress: 'Drop-off',
+        pickupLat: 59.1955,
+        pickupLng: 17.6165,
+        destinationLat: 59.2,
+        destinationLng: 17.63,
+        rideType: 'Movera',
+        price: 149,
+        paymentMethod: 'Cash',
+        rideId: _ride,
+        version: server.version,
+        driver: driver,
+      );
+
+  /// The search screen, as after a booking.
+  Future<FindingDriverController> openFinding(WidgetTester tester) async {
+    AppScope.instance.ride
+      ..rideId = _ride
+      ..status = RideStatus.findingDriver;
+    await RideSnapshotStore.save(stored(RideStatus.findingDriver));
+    final nav = await host(tester);
+    final controller = FindingDriverController(realtime: realtime, api: api);
+    unawaited(
+      nav.currentState!.push(
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: AppRoutes.findingDriver),
+          builder: (_) => FindingDrivers(
+            pickupAddress: 'Pickup',
+            destinationAddress: 'Drop-off',
+            pickupPosition: const LatLng(59.1955, 17.6165),
+            destinationPosition: const LatLng(59.2, 17.63),
+            rideType: 'Movera',
+            price: 149,
+            paymentMethod: 'Cash',
+            realtime: realtime,
+            controller: controller,
+            riderLocation: _Location(),
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+    expect(find.byType(FindingDrivers), findsOneWidget);
+    expect(find.byType(WaitingForDriver), findsNothing);
+    return controller;
+  }
+
+  /// "Driver found" alone, as a restart opens it from the phone's copy.
+  Future<void> openWaitingAfterRestart(WidgetTester tester) async {
+    const ali = MatchedDriver(id: 'drv-ali', firstName: 'Ali');
+    await RideSnapshotStore.save(
+      stored(RideStatus.driverArriving, driver: ali),
+    );
+    AppScope.instance.ride.backendReconcile(
+      RideStatus.driverArriving,
+      id: _ride,
+      version: server.version,
+    );
+    final nav = await host(tester);
+    unawaited(
+      nav.currentState!.push(
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: AppRoutes.waitingForDriver),
+          builder: (_) => WaitingForDriver(
+            pickupAddress: 'Pickup',
+            destinationAddress: 'Drop-off',
+            pickupPosition: const LatLng(59.1955, 17.6165),
+            destinationPosition: const LatLng(59.2, 17.63),
+            rideType: 'Movera',
+            price: 149,
+            paymentMethod: 'Cash',
+            driver: ali,
+            rideId: _ride,
+            realtime: realtime,
+          ),
+        ),
+      ),
+    );
+  }
+
+  void expectSearching() {
+    expect(
+      find.byType(WaitingForDriver),
+      findsNothing,
+      reason:
+          'the server says ${server.status} (version ${server.version}, '
+          '"Driver found" on screen: '
+          '${find.text('Driver found').evaluate().isNotEmpty}, '
+          'read ${server.reads} times, ${server.opened} streams opened), so "Driver found" must be gone',
+    );
+    expect(AppScope.instance.ride.status, RideStatus.findingDriver);
+  }
+
+  testWidgets('GREEN control: driver cancels on an open app, then a second '
+      'driver takes the ride', (tester) async {
+    await openFinding(tester);
+    server.accepted(_ali);
+    await settle(tester);
+    expect(find.byType(WaitingForDriver), findsOneWidget);
+
+    server.driverCancels();
+    await settle(tester, 60);
+    expectSearching();
+    expect(find.byType(FindingDrivers), findsOneWidget);
+
+    server.accepted(_sara);
+    await settle(tester, 60);
+    expect(find.byType(WaitingForDriver), findsOneWidget);
+    expect(find.textContaining('Sara'), findsWidgets);
+    expect(find.textContaining('Ali'), findsNothing);
+    expect(
+      server.mostOpen,
+      lessThanOrEqualTo(1),
+      reason: 'one trip stream at a time (${server.opened} opened)',
+    );
+    await finish(tester);
+  });
+
+  testWidgets('GREEN restart: the first answer is a plain searching', (
+    tester,
+  ) async {
+    server.accepted(_ali, tell: false);
+    final seen = server.version;
+    server.driverCancels(tell: false);
+    // The phone's copy is from before the cancel.
+    server.version = seen;
+    await openWaitingAfterRestart(tester);
+    server.version = seen + 1;
+    await settle(tester, 60);
+    expectSearching();
+    await finish(tester);
+  });
+
+  testWidgets(
+    'GREEN background on "Driver found": the connection was lost, the '
+    'driver cancelled meanwhile',
+    (tester) async {
+      await openFinding(tester);
+      server.accepted(_ali);
+      await settle(tester);
+      expect(find.byType(WaitingForDriver), findsOneWidget);
+
+      server.goOffline();
+      server.driverCancels(tell: false);
+      await settle(tester, 80);
+      server.offline = false;
+      await settle(tester, 250);
+      expectSearching();
+      await finish(tester);
+    },
+  );
+
+  testWidgets(
+    'GREEN background on the search: accept and cancel arrive together '
+    'when the app comes back',
+    (tester) async {
+      await openFinding(tester);
+      server.goOffline();
+      await settle(tester, 20);
+      server.accepted(_ali, tell: false);
+      server.driverCancels(tell: false);
+      // The stream replays both missed events after each other.
+      server.offline = false;
+      await settle(tester, 250);
+      expectSearching();
+      expect(find.byType(FindingDrivers), findsOneWidget);
+      await finish(tester);
+    },
+  );
+
+  testWidgets(
+    'GREEN streams refused (over the limit): the reads still carry the '
+    'cancel',
+    (tester) async {
+      server.refuseStreams = true;
+      await openFinding(tester);
+      server.accepted(_ali, tell: false);
+      await settle(tester, 60);
+      expect(find.byType(WaitingForDriver), findsOneWidget);
+      server.driverCancels(tell: false);
+      await settle(tester, 100);
+      expectSearching();
+      expect(server.opened, 0);
+      await finish(tester);
+    },
+  );
+
+  testWidgets('RED the driver accepts and cancels within the same second', (
+    tester,
+  ) async {
+    await openFinding(tester);
+    server.accepted(_ali);
+    server.driverCancels();
+    await settle(tester, 250);
+    expectSearching();
+    expect(find.byType(FindingDrivers), findsOneWidget);
+    await finish(tester);
+  });
+
+  testWidgets('RED the search itself read the match, and the driver cancelled '
+      'before "Driver found" had its first answer', (tester) async {
+    final controller = await openFinding(tester);
+    // The stream is silent; the search's own check reads the match.
+    server.accepted(_ali, tell: false);
+    await tester.runAsync(controller.checkServerSearchState);
+    server.driverCancels(tell: false);
+    await settle(tester, 250);
+    expectSearching();
+    await finish(tester);
+  });
+
+  testWidgets(
+    'GREEN the same, and a second driver then takes the ride: the rider '
+    'sees the second driver',
+    (tester) async {
+      final controller = await openFinding(tester);
+      server.accepted(_ali, tell: false);
+      await tester.runAsync(controller.checkServerSearchState);
+      server.driverCancels(tell: false);
+      await settle(tester, 60);
+      server.accepted(_sara);
+      await settle(tester, 60);
+      expect(find.byType(WaitingForDriver), findsOneWidget);
+      expect(find.textContaining('Sara'), findsWidgets);
+      expect(find.textContaining('Ali'), findsNothing);
+      await finish(tester);
+    },
+  );
+}
