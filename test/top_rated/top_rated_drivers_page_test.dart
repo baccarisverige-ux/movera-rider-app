@@ -1,7 +1,7 @@
 // Job 22, second screen "Only top-rated drivers" (owner's picture approved
 // 2026-12-22). The page is built but NOT linked: two of its sentences are
-// parked by the owner because they are not true yet.
-import 'dart:io';
+// parked by the owner because they are not true yet. The "not linked" guard
+// is in test/architecture/guard_test.dart.
 import 'dart:ui' as ui;
 
 import 'package:crypto/crypto.dart';
@@ -282,23 +282,4 @@ void main() {
       );
     });
   }
-
-  test('parked: no other file in lib knows the page', () {
-    // Owner 2026-12-22: the page may not be linked or reachable, also not by
-    // a hidden route, until the parked sentences are true or changed.
-    const page =
-        'lib/features/top_rated/presentation/top_rated_drivers_page.dart';
-    final users = Directory('lib')
-        .listSync(recursive: true)
-        .whereType<File>()
-        .where((f) => f.path.endsWith('.dart'))
-        .where((f) => f.path.replaceAll(r'\', '/') != page)
-        .where((f) {
-          final source = f.readAsStringSync();
-          return source.contains('top_rated_drivers_page') ||
-              source.contains('TopRatedDriversPage');
-        })
-        .map((f) => f.path);
-    expect(users, isEmpty);
-  });
 }
