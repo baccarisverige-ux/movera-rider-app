@@ -43,13 +43,15 @@ void main() {
     WidgetTester tester, {
     int searchedSec = 50,
     double safeBottom = 0,
+    double safeTop = 0,
+    Size size = const Size(390, 844),
   }) async {
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    tester.view.padding = FakeViewPadding(bottom: safeBottom);
-    tester.view.viewPadding = FakeViewPadding(bottom: safeBottom);
+    tester.view.padding = FakeViewPadding(top: safeTop, bottom: safeBottom);
+    tester.view.viewPadding = FakeViewPadding(top: safeTop, bottom: safeBottom);
     addTearDown(tester.view.resetPadding);
     addTearDown(tester.view.resetViewPadding);
     RideRestoreCoordinator.instance.showing = RestoredSurface.home;
@@ -156,6 +158,55 @@ void main() {
       final confirm = find.byKey(const ValueKey('raise-bid-confirm'));
       expect(confirm, findsOneWidget);
       expect(tester.getRect(confirm).bottom, lessThanOrEqualTo(844 - bar));
+    });
+  }
+
+  // Small screens: Raise is seen, and the sheet leaves the Safety Kit button
+  // on the map free, also pulled to its top (L-SAFETY-SMALL-SCREEN).
+  for (final (size, top, bar) in [
+    (const Size(320, 568), 20.0, 0.0),
+    (const Size(360, 640), 24.0, 48.0),
+  ]) {
+    testWidgets('${size.width.round()} x ${size.height.round()}: Raise is '
+        'seen and the Safety Kit button is free', (tester) async {
+      await openFinding(tester, size: size, safeTop: top, safeBottom: bar);
+      final kit = find.byKey(const ValueKey('trip-safety-button'));
+      final toggle = find.byKey(const ValueKey('raise-bid-toggle'));
+      void kitIsFree() {
+        expect(kit.hitTestable(), findsOneWidget);
+        final sheet = tester
+            .getRect(find.byKey(const ValueKey('finding-sheet-card')))
+            .top;
+        expect(sheet - tester.getRect(kit).bottom, greaterThanOrEqualTo(8));
+      }
+
+      // The closed row is under the screen's end here: pulled up once.
+      await tester.dragFrom(
+        Offset(size.width / 2, size.height - 60 - bar),
+        const Offset(0, -100),
+      );
+      await tester.pump(const Duration(milliseconds: 700));
+      kitIsFree();
+      await tester.tap(toggle);
+      for (var i = 0; i < 16; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      final confirm = find.byKey(const ValueKey('raise-bid-confirm'));
+      expect(confirm.hitTestable(), findsOneWidget);
+      expect(
+        tester.getRect(confirm).bottom,
+        lessThanOrEqualTo(size.height - bar),
+      );
+      kitIsFree();
+      await tester.flingFrom(
+        Offset(size.width / 2, size.height - 100 - bar),
+        const Offset(0, -200),
+        1500,
+      );
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      kitIsFree();
     });
   }
 
