@@ -20,6 +20,10 @@ class SupportServer {
   String status = 'open';
   final Map<String, List<Map<String, Object?>>> messages = {};
 
+  /// The rider's own answer about the support, and the unread mark.
+  Map<String, Object?>? feedback;
+  bool unread = false;
+
   /// When true a read (GET) fails.
   bool readsFail = false;
 
@@ -52,6 +56,8 @@ class SupportServer {
     'status': status,
     'updatedAt': '2026-12-22T10:00:00Z',
     'messages': messages[id] ?? const [],
+    'feedback': ?feedback,
+    if (unread) 'unread': true,
   };
 
   void say(String id, String text) => (messages[id] ??= []).add({
@@ -60,6 +66,17 @@ class SupportServer {
     'text': text,
     'at': '2026-12-22T10:00:00Z',
   });
+
+  /// An automatic message; `support_took` carries the first name.
+  void auto(String id, String kind, String text, {String? name}) =>
+      (messages[id] ??= []).add({
+        'messageId': 'm${messages[id]!.length}',
+        'from': 'support',
+        'text': text,
+        'at': '2026-12-22T10:00:00Z',
+        'auto': kind,
+        'supportName': ?name,
+      });
 
   static http.Response refuse(int code, String error, String reason) =>
       http.Response(

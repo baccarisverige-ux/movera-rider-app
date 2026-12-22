@@ -254,7 +254,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('support-ticket-reply')), findsNothing);
-      // Owner "Not rating only comment suggestions": no stars, a comment.
+      // Owner 2026-12-22 (contract 0.18.231, replaces "no stars"): stars and
+      // an optional comment.
+      await tester.tap(find.byKey(const ValueKey('support-ticket-star-5')));
+      await tester.pump();
       await tester.enterText(
         find.byKey(const ValueKey('support-ticket-comment')),
         'Quick help, thanks!',
@@ -263,7 +266,7 @@ void main() {
         find.byKey(const ValueKey('support-ticket-comment-send')),
       );
       await tester.pumpAndSettle();
-      expect(posts.single, {'text': 'Quick help, thanks!'});
+      expect(posts.single, {'stars': 5, 'text': 'Quick help, thanks!'});
       expect(
         find.byKey(const ValueKey('support-ticket-comment-done')),
         findsOneWidget,

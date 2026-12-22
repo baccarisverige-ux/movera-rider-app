@@ -14,6 +14,7 @@ class SupportTicketMessage {
     required this.at,
     this.adminName,
     this.supportName,
+    this.auto,
   });
 
   /// `rider` or `support`.
@@ -26,6 +27,9 @@ class SupportTicketMessage {
   /// name only; never an e-mail.
   final String? supportName;
 
+  /// v0.18.231: an automatic message, by its kind (`finished`, …).
+  final String? auto;
+
   bool get fromSupport => from == 'support';
 
   static SupportTicketMessage fromJson(Map<String, dynamic> json) =>
@@ -35,6 +39,7 @@ class SupportTicketMessage {
         at: DateTime.tryParse(json['at']?.toString() ?? '') ?? DateTime(0),
         adminName: json['adminName']?.toString(),
         supportName: json['supportName']?.toString(),
+        auto: json['auto']?.toString(),
       );
 }
 
@@ -49,6 +54,7 @@ class SupportTicketView {
     this.tripId,
     this.messages = const <SupportTicketMessage>[],
     this.feedback,
+    this.unread = false,
   });
 
   final String id;
@@ -61,9 +67,15 @@ class SupportTicketView {
   final String? tripId;
   final List<SupportTicketMessage> messages;
 
-  /// v0.18.15 (owner "Not rating only comment suggestions"): the rider's
-  /// optional comment after the ticket was solved.
+  /// The rider's comment after the ticket was finished; empty when only
+  /// stars were given (v0.18.231), null when nothing was given yet.
   final String? feedback;
+
+  /// v0.18.231: Movera wrote since the rider last opened the ticket.
+  final bool unread;
+
+  /// Whether the chat ends with the automatic "finished" message.
+  bool get saysFinished => messages.any((m) => m.auto == 'finished');
 
   /// Owner 2026-11-02 "Can't write": takes no more messages.
   bool get isClosed => status == 'closed' || status == 'resolved';
@@ -77,6 +89,7 @@ class SupportTicketView {
     tripId: tripId,
     messages: messages,
     feedback: feedback,
+    unread: unread,
   );
 
   static SupportTicketView fromJson(Map<String, dynamic> json) =>
@@ -89,7 +102,11 @@ class SupportTicketView {
             DateTime.tryParse(json['updatedAt']?.toString() ?? '') ??
             DateTime(0),
         tripId: json['tripId']?.toString(),
-        feedback: (json['feedback'] as Map?)?['text']?.toString(),
+        feedback: switch (json['feedback']) {
+          final Map<dynamic, dynamic> given => given['text']?.toString() ?? '',
+          _ => null,
+        },
+        unread: json['unread'] == true,
         messages: [
           for (final item in (json['messages'] as List? ?? const []))
             if (item is Map)
@@ -212,15 +229,19 @@ class SupportTicketRepository {
     );
   }
 
-  /// v0.18.15: an optional comment once the ticket is solved (no stars).
-  Future<SupportTicketView> comment(String ticketId, String text) async {
+  /// v0.18.231 (owner 2026-12-22, replaces "no stars"): 1–5 stars and an
+  /// optional comment once the ticket is finished; once for both.
+  Future<SupportTicketView> rate(
+    String ticketId, {
+    required int stars,
+    String text = '',
+  }) async {
     final body = text.trim();
-    if (body.isEmpty) throw ArgumentError.value(text, 'text');
-    final intent = 'fb|$ticketId|$body';
+    final intent = 'fb|$ticketId|$stars|$body';
     return _post(
       intent,
       '/api/v1/support/tickets/${Uri.encodeComponent(ticketId)}/feedback',
-      {'text': body},
+      {'stars': stars, if (body.isNotEmpty) 'text': body},
     );
   }
 
