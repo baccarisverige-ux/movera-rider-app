@@ -87,6 +87,7 @@ export 'package:movera_rider/core/widgets/price_updated_dialog.dart'
 import 'package:movera_rider/features/finding_driver/presentation/still_looking_card.dart';
 import 'package:movera_rider/features/active_ride/presentation/ride_terminal_state_sheet.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
+import 'package:movera_rider/features/payments/application/ride_payment_opening.dart';
 import 'package:movera_rider/features/payments/presentation/ride_payment_switch.dart'
     deferred as pay_switch;
 import 'package:movera_rider/features/active_ride/application/route_change_controller.dart'
@@ -980,6 +981,7 @@ class _FindingDriversState extends State<FindingDrivers>
             ? null
             : () => _changeRoute(sheet, RouteChangeEntry.newStop),
         paymentListenable: _payment.labels,
+        paymentOpening: _payOpening,
         onChangePayment: _searchEnded || fixed
             ? null
             : () => _changePayment(sheet),
@@ -1001,13 +1003,15 @@ class _FindingDriversState extends State<FindingDrivers>
   /// S4: no switch once the search is over (leaving, an ended ride).
   bool get _searchEnded => _leaving || _terminalPending != null || !mounted;
 
+  final RidePaymentOpening _payOpening = RidePaymentOpening();
+
   // The switch (page, controller, wallet sheet) loads on first use.
-  Future<void> _changePayment(BuildContext sheet) async {
-    if (!await loadPaySwitch(sheet, pay_switch.loadLibrary) || !sheet.mounted) {
-      return;
-    }
-    await pay_switch.changeRidePayment(
+  Future<void> _changePayment(BuildContext sheet) => _payOpening.run(
+    sheet,
+    load: pay_switch.loadLibrary,
+    open: (opened) => pay_switch.changeRidePayment(
       sheet,
+      onOpen: opened,
       tripId: _match.ownedRideId ?? AppScope.instance.ride.rideId,
       method: _payment,
       // What the rider pays now (as the sheet's Price row).
@@ -1025,8 +1029,8 @@ class _FindingDriversState extends State<FindingDrivers>
       pickupLat: _pickupPosition.latitude,
       pickupLng: _pickupPosition.longitude,
       ended: () => _searchEnded,
-    );
-  }
+    ),
+  );
 
   @override
   void didChangeDependencies() {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:movera_rider/features/payments/presentation/brand_marks/brand_mark.dart';
 import 'package:movera_rider/features/payments/presentation/movera_credit_tile.dart';
 import 'package:movera_rider/features/payments/presentation/pay_in_car_icon.dart';
+import 'package:movera_rider/features/payments/presentation/payment_opening_ring.dart';
 import 'package:movera_rider/features/payments/presentation/ride_profile_chip.dart';
 
 /// The logo at the left of the pay row.
@@ -46,6 +47,7 @@ class SelectRidePayRow extends StatelessWidget {
     required this.sublineStyle,
     required this.ink,
     this.chipReload,
+    this.opening = false,
   });
 
   final PayRowLogo logo;
@@ -63,6 +65,9 @@ class SelectRidePayRow extends StatelessWidget {
   /// Makes the chip read the rider's profile again (after the Payment screen
   /// closes).
   final Listenable? chipReload;
+
+  /// The Payment page is on its way: a small ring in the arrow's place.
+  final bool opening;
 
   /// Payment screens D-7 is the pay row. Off, Choose a ride shows the row
   /// before it (pay row C), kept in the screen (Rule 21) as
@@ -133,12 +138,18 @@ class SelectRidePayRow extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 2),
-                          Icon(
-                            Icons.keyboard_arrow_down,
-                            key: const ValueKey('select-ride-pay-arrow'),
-                            size: 22,
-                            color: ink,
-                          ),
+                          if (opening)
+                            const PaymentOpeningRing(
+                              key: ValueKey('select-ride-pay-opening'),
+                              size: 22,
+                            )
+                          else
+                            Icon(
+                              Icons.keyboard_arrow_down,
+                              key: const ValueKey('select-ride-pay-arrow'),
+                              size: 22,
+                              color: ink,
+                            ),
                         ],
                       ),
                       Text(

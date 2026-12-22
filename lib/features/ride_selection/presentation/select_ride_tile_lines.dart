@@ -188,6 +188,7 @@ extension _SelectRideTileLines on _SelectRideState {
                   reload.value++;
                 },
           chipReload: reload,
+          opening: _payOpening.value,
           // Pictures 6a–6f: the name 16 regular ink, the line 12.5 grey.
           nameStyle: _v38RowText(16, weight: FontWeight.w400, height: 1.2),
           sublineStyle: _v38RowText(12.5, color: _v38Grey, height: 1.2),

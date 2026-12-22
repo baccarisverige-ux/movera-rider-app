@@ -40,6 +40,7 @@ class RideDetailsSheet extends StatelessWidget {
     this.onChangePayment,
     this.onFasterPickup,
     this.paymentListenable,
+    this.paymentOpening,
   });
 
   /// c4 / mock-up (a): the Payment row opens the payment list (null = the
@@ -52,6 +53,9 @@ class RideDetailsSheet extends StatelessWidget {
   /// The ride's current method while the sheet is open (after a switch);
   /// null = [paymentMethod].
   final ValueListenable<String>? paymentListenable;
+
+  /// True while the payment list is on its way: the row shows a ring.
+  final ValueListenable<bool>? paymentOpening;
 
   /// Guest booking R6: the ride, for its guest line; null = this session's.
   final String? rideId;
@@ -111,6 +115,7 @@ class RideDetailsSheet extends StatelessWidget {
     void Function(BuildContext sheet)? onChangePayment,
     void Function(BuildContext sheet)? onFasterPickup,
     ValueListenable<String>? paymentListenable,
+    ValueListenable<bool>? paymentOpening,
   }) => MoveraSheet.show<void>(
     context: context,
     builder: (sheet) => RideDetailsSheet(
@@ -139,6 +144,7 @@ class RideDetailsSheet extends StatelessWidget {
           ? null
           : () => onFasterPickup(sheet),
       paymentListenable: paymentListenable,
+      paymentOpening: paymentOpening,
     ),
   );
 
@@ -271,21 +277,17 @@ class RideDetailsSheet extends StatelessWidget {
     );
   }
 
-  Widget _payment(BuildContext context) {
-    Widget row(String method) => RideDetailsRow(
+  Widget _payment(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([paymentListenable, paymentOpening]),
+    builder: (context, _) => RideDetailsRow(
       key: const ValueKey('ride-details-payment'),
       label: context.l10n.navPayment,
       // Pay in car shown in the app language (rider-u231).
-      value: paymentLabelFor(method),
+      value: paymentLabelFor(paymentListenable?.value ?? paymentMethod),
       onTap: onChangePayment,
-    );
-    final listenable = paymentListenable;
-    if (listenable == null) return row(paymentMethod);
-    return ValueListenableBuilder<String>(
-      valueListenable: listenable,
-      builder: (context, method, _) => row(method),
-    );
-  }
+      opening: paymentOpening?.value ?? false,
+    ),
+  );
 
   Widget _button({
     required Key key,
