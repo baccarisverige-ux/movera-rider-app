@@ -8,7 +8,7 @@ extension _WaitingResearch on _WaitingForDriverState {
     if (_researching) return;
     _researching = true;
     final lostDriver = _tracking.driver ?? widget.driver;
-    final byAdmin = _tracking.reassignedByAdmin;
+    final byDriver = _tracking.droppedByDriver;
     _tracking.dispose();
 
     // The rider is not asked anything: their ride is still on, so the search
@@ -19,8 +19,9 @@ extension _WaitingResearch on _WaitingForDriverState {
       return;
     }
     // Q13: an admin reassign is not the driver's doing; the rider just sees
-    // the search, then the next driver assigned.
-    if (!byAdmin) {
+    // the search, then the next driver assigned. Nor is a plain `searching`,
+    // which does not say who gave the ride back.
+    if (byDriver) {
       showDriverCancelledNotice(context, driverName: lostDriver?.firstName);
     }
 

@@ -80,7 +80,10 @@ extension _WaitingFeed on _WaitingForDriverState {
     // of routing it through the generic terminal queue. The generic queue is
     // intentionally gated on route-current state; that can strand this
     // transient event when Waiting has just replaced the matching stage.
-    if (status == RideStatus.cancelledByDriver) {
+    //
+    // A plain `searching` over a shown driver is that drop too: the feed only
+    // calls it a cancel when it saw the match itself.
+    if (status == RideStatus.cancelledByDriver || _tracking.backToSearch) {
       if (!_leaving && !_completedOpened) {
         unawaited(_researchAfterDriverCancel());
       }

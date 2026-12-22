@@ -16,6 +16,7 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/contracts/matched_driver.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/core/realtime/api_ride_realtime.dart';
+import 'package:movera_rider/features/active_ride/presentation/driver_cancelled_notice.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
@@ -32,8 +33,8 @@ import '../fixtures/fake_maps_platform.dart';
 /// driver, and the rider must leave "Driver found".
 ///
 /// The two real screens and the real transport run against a stand-in
-/// server. "GREEN" tests are controls; "RED" tests show the fault and stay
-/// red until it is fixed.
+/// server. Tests marked "FAULT" are red on main c2be713c; the others are
+/// controls and rules the fix must keep.
 const _ride = 'trp_proof';
 const _ali = {'driverId': 'drv-ali', 'firstName': 'Ali'};
 const _sara = {'driverId': 'drv-sara', 'firstName': 'Sara'};
@@ -44,6 +45,15 @@ class _Server extends http.BaseClient {
   String status = 'searching';
   Map<String, Object?>? driver;
   bool offline = false;
+
+  /// Reads fail while the streams work: a replay comes before any read.
+  bool failReads = false;
+
+  /// A booked ride (its projection is `scheduled` with a pickup time).
+  bool booked = false;
+
+  /// Who gave the ride back, as `cancellation.actor`.
+  String? givenBackBy;
 
   /// Over the stream limit: the trip stream is refused, reads still answer.
   bool refuseStreams = false;
@@ -60,11 +70,15 @@ class _Server extends http.BaseClient {
     'sequence': version,
     'updatedAt': DateTime.utc(2026, 12, 22, 9, version).toIso8601String(),
     'driver': driver,
+    if (booked) 'kind': 'scheduled',
+    if (booked) 'scheduledAt': '2026-12-22T12:00:00.000Z',
+    if (givenBackBy != null) 'cancellation': {'actor': givenBackBy},
     'fare': {'amountMinor': 14900, 'currency': 'SEK'},
     'pickup': {'address': 'Pickup', 'lat': 59.1955, 'lng': 17.6165},
   };
 
-  /// Every event so far; a stream opened with `?after=n` replays the rest.
+  /// Every event so far; a stream replays those after `?after=n`, or all of
+  /// them on a first open.
   final List<({int sequence, String frame})> _log = [];
 
   /// Moves the trip on. [tell] sends the event on the open streams.
@@ -113,6 +127,11 @@ class _Server extends http.BaseClient {
   void driverCancels({bool tell = true}) =>
       change('searching', kind: 'driver_cancelled', tell: tell);
 
+  void adminMoves({bool tell = true}) {
+    givenBackBy = 'admin';
+    change('searching', kind: 'trip_projection', tell: tell);
+  }
+
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     if (offline) throw http.ClientException('offline');
@@ -134,13 +153,14 @@ class _Server extends http.BaseClient {
       _streams.add(lines);
       final after = int.tryParse(request.url.queryParameters['after'] ?? '');
       for (final e in _log) {
-        if (after != null && e.sequence > after) {
+        if (e.sequence > (after ?? 0)) {
           lines.add(utf8.encode(e.frame));
         }
       }
       return http.StreamedResponse(lines.stream, 200);
     }
     if (path.endsWith('/$_ride')) {
+      if (failReads) throw http.ClientException('read failed');
       reads += 1;
       return _json(200, projection);
     }
@@ -295,6 +315,19 @@ void main() {
     return controller;
   }
 
+  /// The search's own check reads the match; "Driver found" is not open yet.
+  Future<void> searchReadsMatch(
+    WidgetTester tester,
+    FindingDriverController controller,
+  ) async {
+    unawaited(controller.checkServerSearchState());
+    for (var i = 0; i < 50 && !AppScope.instance.ride.status.isMatched; i++) {
+      await tester.pump();
+    }
+    expect(AppScope.instance.ride.status.isMatched, isTrue);
+    expect(find.byType(WaitingForDriver), findsNothing);
+  }
+
   /// "Driver found" alone, as a restart opens it from the phone's copy.
   Future<void> openWaitingAfterRestart(WidgetTester tester) async {
     const ali = MatchedDriver(id: 'drv-ali', firstName: 'Ali');
@@ -341,7 +374,7 @@ void main() {
     expect(AppScope.instance.ride.status, RideStatus.findingDriver);
   }
 
-  testWidgets('GREEN control: driver cancels on an open app, then a second '
+  testWidgets('control: driver cancels on an open app, then a second '
       'driver takes the ride', (tester) async {
     await openFinding(tester);
     server.accepted(_ali);
@@ -366,9 +399,7 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('GREEN restart: the first answer is a plain searching', (
-    tester,
-  ) async {
+  testWidgets('restart: the first answer is a plain searching', (tester) async {
     server.accepted(_ali, tell: false);
     final seen = server.version;
     server.driverCancels(tell: false);
@@ -381,61 +412,52 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets(
-    'GREEN background on "Driver found": the connection was lost, the '
-    'driver cancelled meanwhile',
-    (tester) async {
-      await openFinding(tester);
-      server.accepted(_ali);
-      await settle(tester);
-      expect(find.byType(WaitingForDriver), findsOneWidget);
+  testWidgets('background on "Driver found": the connection was lost, the '
+      'driver cancelled meanwhile', (tester) async {
+    await openFinding(tester);
+    server.accepted(_ali);
+    await settle(tester);
+    expect(find.byType(WaitingForDriver), findsOneWidget);
 
-      server.goOffline();
-      server.driverCancels(tell: false);
-      await settle(tester, 80);
-      server.offline = false;
-      await settle(tester, 250);
-      expectSearching();
-      await finish(tester);
-    },
-  );
+    server.goOffline();
+    server.driverCancels(tell: false);
+    await settle(tester, 80);
+    server.offline = false;
+    await settle(tester, 250);
+    expectSearching();
+    await finish(tester);
+  });
 
-  testWidgets(
-    'GREEN background on the search: accept and cancel arrive together '
-    'when the app comes back',
-    (tester) async {
-      await openFinding(tester);
-      server.goOffline();
-      await settle(tester, 20);
-      server.accepted(_ali, tell: false);
-      server.driverCancels(tell: false);
-      // The stream replays both missed events after each other.
-      server.offline = false;
-      await settle(tester, 250);
-      expectSearching();
-      expect(find.byType(FindingDrivers), findsOneWidget);
-      await finish(tester);
-    },
-  );
+  testWidgets('background on the search: accept and cancel arrive together '
+      'when the app comes back', (tester) async {
+    await openFinding(tester);
+    server.goOffline();
+    await settle(tester, 20);
+    server.accepted(_ali, tell: false);
+    server.driverCancels(tell: false);
+    // The stream replays both missed events after each other.
+    server.offline = false;
+    await settle(tester, 250);
+    expectSearching();
+    expect(find.byType(FindingDrivers), findsOneWidget);
+    await finish(tester);
+  });
 
-  testWidgets(
-    'GREEN streams refused (over the limit): the reads still carry the '
-    'cancel',
-    (tester) async {
-      server.refuseStreams = true;
-      await openFinding(tester);
-      server.accepted(_ali, tell: false);
-      await settle(tester, 60);
-      expect(find.byType(WaitingForDriver), findsOneWidget);
-      server.driverCancels(tell: false);
-      await settle(tester, 100);
-      expectSearching();
-      expect(server.opened, 0);
-      await finish(tester);
-    },
-  );
+  testWidgets('streams refused (over the limit): the reads still carry the '
+      'cancel', (tester) async {
+    server.refuseStreams = true;
+    await openFinding(tester);
+    server.accepted(_ali, tell: false);
+    await settle(tester, 60);
+    expect(find.byType(WaitingForDriver), findsOneWidget);
+    server.driverCancels(tell: false);
+    await settle(tester, 100);
+    expectSearching();
+    expect(server.opened, 0);
+    await finish(tester);
+  });
 
-  testWidgets('RED the driver accepts and cancels within the same second', (
+  testWidgets('FAULT the driver accepts and cancels within the same second', (
     tester,
   ) async {
     await openFinding(tester);
@@ -447,33 +469,141 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('RED the search itself read the match, and the driver cancelled '
-      'before "Driver found" had its first answer', (tester) async {
+  testWidgets(
+    'FAULT the search itself read the match, and the driver cancelled '
+    'before "Driver found" had its first answer',
+    (tester) async {
+      final controller = await openFinding(tester);
+      server.refuseStreams = true; // only the normal read answers
+      // The stream is silent; the search's own check reads the match.
+      server.accepted(_ali, tell: false);
+      await searchReadsMatch(tester, controller);
+      server.driverCancels(tell: false);
+      await settle(tester, 250);
+      expectSearching();
+      await finish(tester);
+    },
+  );
+
+  testWidgets('the same, and a second driver then takes the ride: the rider '
+      'sees the second driver', (tester) async {
     final controller = await openFinding(tester);
-    // The stream is silent; the search's own check reads the match.
+    server.refuseStreams = true; // only the normal read answers
     server.accepted(_ali, tell: false);
-    await tester.runAsync(controller.checkServerSearchState);
+    await searchReadsMatch(tester, controller);
     server.driverCancels(tell: false);
+    await settle(tester, 60);
+    server.accepted(_sara);
+    await settle(tester, 60);
+    expect(find.byType(WaitingForDriver), findsOneWidget);
+    expect(find.textContaining('Sara'), findsWidgets);
+    expect(find.textContaining('Ali'), findsNothing);
+    await finish(tester);
+  });
+
+  testWidgets('FAULT the missed accept and cancel are replayed before the '
+      'first normal read', (tester) async {
+    await openFinding(tester);
+    server.goOffline();
+    await settle(tester, 20);
+    server.accepted(_ali, tell: false);
+    server.driverCancels(tell: false);
+    server.failReads = true;
+    server.offline = false;
+    await settle(tester, 150);
+    server.failReads = false;
     await settle(tester, 250);
     expectSearching();
     await finish(tester);
   });
 
-  testWidgets(
-    'GREEN the same, and a second driver then takes the ride: the rider '
-    'sees the second driver',
-    (tester) async {
-      final controller = await openFinding(tester);
-      server.accepted(_ali, tell: false);
-      await tester.runAsync(controller.checkServerSearchState);
-      server.driverCancels(tell: false);
-      await settle(tester, 60);
-      server.accepted(_sara);
-      await settle(tester, 60);
-      expect(find.byType(WaitingForDriver), findsOneWidget);
-      expect(find.textContaining('Sara'), findsWidgets);
-      expect(find.textContaining('Ali'), findsNothing);
-      await finish(tester);
-    },
-  );
+  testWidgets('an old searching replayed after a second driver took the '
+      'ride: the rider keeps the second driver', (tester) async {
+    await openFinding(tester);
+    server.accepted(_ali);
+    await settle(tester);
+    server.driverCancels();
+    await settle(tester, 100);
+    expect(find.byType(WaitingForDriver), findsNothing);
+    // "Driver found" opens for Sara; its new stream replays the whole ride
+    // (Ali, his cancel, Sara) and no read answers first.
+    server.failReads = true;
+    server.accepted(_sara);
+    for (var i = 0; i < 80; i++) {
+      await settle(tester, 1);
+      expect(find.byType(DriverCancelledNotice), findsNothing);
+    }
+    server.failReads = false;
+    await settle(tester, 80);
+    expect(find.byType(WaitingForDriver), findsOneWidget);
+    expect(find.textContaining('Sara'), findsWidgets);
+    expect(AppScope.instance.ride.status, RideStatus.driverArriving);
+    await finish(tester);
+  });
+
+  testWidgets('an open app: the driver cancel is told, an admin move is not', (
+    tester,
+  ) async {
+    await openFinding(tester);
+    server.accepted(_ali);
+    await settle(tester);
+    server.driverCancels();
+    await settle(tester, 15);
+    expect(find.byType(DriverCancelledNotice), findsWidgets);
+    await settle(tester, 80);
+    server.accepted(_sara);
+    await settle(tester);
+    expect(find.byType(WaitingForDriver), findsOneWidget);
+    server.adminMoves();
+    for (var i = 0; i < 60; i++) {
+      await settle(tester, 1);
+      expect(find.byType(DriverCancelledNotice), findsNothing);
+    }
+    expectSearching();
+    await finish(tester);
+  });
+
+  testWidgets('FAULT an admin moves the ride before the first answer: back '
+      'to the search, no "cancelled" text', (tester) async {
+    final controller = await openFinding(tester);
+    server.refuseStreams = true; // only the normal read answers
+    server.accepted(_ali, tell: false);
+    await searchReadsMatch(tester, controller);
+    server.adminMoves(tell: false);
+    for (var i = 0; i < 100; i++) {
+      await settle(tester, 1);
+      expect(find.byType(DriverCancelledNotice), findsNothing);
+    }
+    expectSearching();
+    await finish(tester);
+  });
+
+  // Today's behaviour, kept on purpose.
+  testWidgets('a booked ride given back before its driver drove: unchanged', (
+    tester,
+  ) async {
+    server.booked = true;
+    final controller = await openFinding(tester);
+    server.refuseStreams = true; // only the normal read answers
+    server.change('accepted', by: _ali, kind: 'driver_accepted', tell: false);
+    await searchReadsMatch(tester, controller);
+    server.driverCancels(tell: false);
+    await settle(tester, 100);
+    expect(find.byType(WaitingForDriver), findsOneWidget);
+    expect(find.byType(DriverCancelledNotice), findsNothing);
+    await finish(tester);
+  });
+
+  testWidgets('FAULT a booked ride whose driver was on the way goes back to '
+      'the search', (tester) async {
+    server.booked = true;
+    final controller = await openFinding(tester);
+    server.refuseStreams = true; // only the normal read answers
+    server.accepted(_ali, tell: false);
+    await searchReadsMatch(tester, controller);
+    server.driverCancels(tell: false);
+    await settle(tester, 250);
+    expectSearching();
+    await finish(tester);
+  });
 }
