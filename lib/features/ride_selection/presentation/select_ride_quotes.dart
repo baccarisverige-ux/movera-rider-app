@@ -27,6 +27,14 @@ extension _SelectRideQuotes on _SelectRideState {
     });
   }
 
+  /// The default method is known: prices held for it show.
+  void _onHeldOffersShown() {
+    if (!mounted) return;
+    // ignore: invalid_use_of_protected_member
+    setState(() {});
+    _openPreferredOnce();
+  }
+
   /// A discount may be for some methods only: prices shown for another
   /// method go and are asked again, when a discount is at stake. While a
   /// booking flow is open Set pickup asks its own price and the list is
