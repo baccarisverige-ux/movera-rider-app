@@ -352,7 +352,7 @@ extension _SelectRideBookScheduled on _SelectRideState {
               if (mounted) await _paymentMethodRefused(error.detail);
               return;
             }
-            if (isAirportPointGoneError(error)) {
+            if (isAirportTerminalGone(error)) {
               await hold?.close();
               if (mounted) await _airportPointGone();
               return;

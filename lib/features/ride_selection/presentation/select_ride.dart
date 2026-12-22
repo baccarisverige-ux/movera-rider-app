@@ -1,5 +1,4 @@
 import 'package:movera_rider/app/theme/app_font.dart';
-import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/features/payments/application/profile_default_payment_store.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/payments/presentation/card_brand_label.dart';
@@ -54,6 +53,7 @@ import 'package:movera_rider/core/performance/route_transition_metrics.dart';
 import 'package:movera_rider/core/web/web_overlay.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/ride_selection/application/ride_selection_controller.dart';
+import 'package:movera_rider/features/ride_selection/application/airport_terminal_gone.dart';
 import 'package:movera_rider/features/ride_selection/application/payment_refusal.dart';
 import 'package:movera_rider/features/ride_selection/application/platform_pay_check.dart';
 import 'package:movera_rider/features/booking/application/booking_controller.dart';
