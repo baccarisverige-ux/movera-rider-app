@@ -59,7 +59,7 @@
   "reasonLine": "Motif : {reason}",
   "cancelReservation": "Annuler la réservation",
   "cancelledFeeCharged": "Frais d’annulation {amount}",
-  "cancelledNoShowFee": "Frais de non-présentation du passager : {amount}",
+  "cancelledNoShowFee": "Frais de non-présentation du passager : {amount}",
   "cancelledNoFee": "Pas de frais",
   "freeRuleHours": "{count, plural, =1{1 heure} other{{count} heures}}",
   "cancelFreeChained": "Annulation gratuite : votre chauffeur termine d'abord une autre course"
