@@ -240,7 +240,7 @@
   "g7RouteConfirm": "Confirmer le changement",
   "g7RouteAccepted": "Le chauffeur a accepté le nouvel itinéraire.",
   "g7RouteRefused": "Le chauffeur n'a pas pu accepter le changement. La course continue vers la première destination.",
-  "g7StopPrice": "Attente à un arrêt : {perMin}/min",
+  "g7StopPrice": "Attente à un arrêt : {perMin}/min",
   "g7StopFree": "{min} min gratuites à chaque arrêt, puis {perMin}/min",
   "g7RouteWithdraw": "Annuler le changement",
   "g7RouteWithdrawn": "Changement annulé. La course continue vers la première destination.",
