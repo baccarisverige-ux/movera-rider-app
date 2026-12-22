@@ -18,6 +18,7 @@ import 'package:movera_rider/features/reservations/domain/reservation_status.dar
 import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/features/trips/domain/trip.dart';
 import 'package:movera_rider/features/booking/application/ride_profile_wire.dart';
+import 'package:movera_rider/features/booking/domain/later_ride_methods.dart';
 import 'package:movera_rider/features/booking/domain/trip_payment_fields.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
 import 'package:movera_rider/features/payments/domain/app_payment_methods.dart';
@@ -191,6 +192,10 @@ class ApiReservationRepository
   @override
   Future<Reservation> createReservation(ReservationDraft draft) async {
     final brand = _brandOf(draft);
+    // Whatever way a draft came here: only what a later ride offers.
+    if (!LaterRideMethods.offers(brand)) {
+      throw UnknownPaymentMethodException(brand);
+    }
     final quoted = await _quote(
       categoryId: draft.categoryId,
       at: draft.scheduledPickupAt,
