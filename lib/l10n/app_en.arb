@@ -4503,6 +4503,15 @@
   "@paymentSwitchBankCheck": {
     "description": "Method switch answered 402 payment_action_required (contract errorTexts.payment_action_required)"
   },
+  "walletNoHigherPrice": "This {wallet} ride cannot take a higher price. Choose another payment method first.",
+  "@walletNoHigherPrice": {
+    "description": "402 wallet_no_higher_price (contract 0.18.245): a raised offer or a dearer route on an Apple Pay / Google Pay ride without a saved agreement.",
+    "placeholders": {
+      "wallet": {
+        "type": "String"
+      }
+    }
+  },
   "shareTrip": "Share trip",
   "safetyKit": "Safety Kit",
   "safetyKitRecording": "Recording. It stops and is saved on this device when you tap Stop audio or close the Safety Kit.",
