@@ -131,7 +131,10 @@ class _RaiseBidRowState extends State<RaiseBidRow> {
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         TextSpan(
-                          text: '  ·  ${widget.priceText}',
+                          // C5 (row L-ADD-MONEY-KR-WRAP): the amount and its
+                          // "kr" never part (non-breaking spaces).
+                          text:
+                              '  ·  ${widget.priceText.replaceAll(' ', '\u00A0')}',
                           style: const TextStyle(
                             color: Color(0xFF666666),
                             fontSize: 12.5,
