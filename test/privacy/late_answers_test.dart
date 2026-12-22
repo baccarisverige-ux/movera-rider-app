@@ -88,6 +88,20 @@ void main() {
       expect(rides.cached, isEmpty);
     });
 
+    test('one ride read that lands after the sign-out is dropped', () async {
+      final server = _HeldServer();
+      final rides = ApiReservationRepository(api: server.api());
+      final read = rides.getReservation('trp_rider1');
+      await server.asked(1);
+      rides.clearLocal(); // the sign-out
+      server.answer(
+        0,
+        (page()['items']! as List).first as Map<String, Object?>,
+      );
+      await read;
+      expect(rides.cached, isEmpty);
+    });
+
     test('two reads at once, no sign-out: the rides show', () async {
       final server = _HeldServer();
       final rides = ApiReservationRepository(api: server.api());
