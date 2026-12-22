@@ -83,13 +83,13 @@ self.addEventListener('push', function(event) {
       }
     }).catch(function() {}).then(function() {
       // Always, whatever happened above (a rejected promise is silent too).
-      // One notice per trip: a newer push (moment) for the same trip
-      // replaces it. tripId is the trip; rideId is only its legacy alias
-      // (contract 0.18.48, "Ids").
-      // A chat notice has its own: it never replaces "Driver arrived".
-      var chat = (data.kind || data.type) === 'trip_message';
+      // One notice per trip and kind: a newer push (moment) replaces the
+      // older one of its own kind only, so a chat notice never takes away a
+      // waiting Ride check or call. tripId is the trip; rideId is only its
+      // legacy alias (contract 0.18.48, "Ids").
+      var kind = data.kind || data.type;
       var tag = trip
-        ? (chat ? 'movera-chat-' : 'movera-ride-') + trip
+        ? 'movera-ride-' + trip + (kind ? '-' + kind : '')
         : (data.notificationId || undefined);
       return self.registration.showNotification(String(shown.title || 'Movera'), {
         body: shown.body ? String(shown.body) : '',

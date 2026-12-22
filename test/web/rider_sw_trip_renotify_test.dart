@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 /// S8 (2026-11-07): rider #532 gives every push of one trip the same tag
-/// `movera-ride-<tripId>` (before #532 real trip pushes had no rideId, so
+/// `movera-ride-<tripId>` (since L-CHAT-PUSH with the kind behind it) (before #532 real trip pushes had no rideId, so
 /// each push had its own notificationId tag). Without `renotify: true` a
 /// notice that replaces one with the same tag is shown silently (no sound,
 /// no vibration, no banner: Notifications API "alert steps" skipped; Chrome
@@ -33,7 +33,7 @@ void main() {
       final shown =
           ((jsonDecode(run.stdout as String) as Map)['shown'] as List).single
               as Map;
-      expect(shown['tag'], 'movera-ride-t7');
+      expect(shown['tag'], 'movera-ride-t7-trip_update');
       expect(shown['renotify'], isTrue, reason: 'options: $shown');
     },
   );

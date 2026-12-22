@@ -56,7 +56,7 @@ void main() {
         allOf(
           containsPair('title', 'Driver arrived'),
           containsPair('body', 'Volvo XC60'),
-          containsPair('tag', 'movera-ride-r1'),
+          containsPair('tag', 'movera-ride-r1-driver_arrived'),
         ),
       ]);
       // The Firebase JS SDK's page side only fires onMessage for this shape.
@@ -167,25 +167,50 @@ void main() {
       'visible',
       payload: moment('driver_arrived', 'Votre chauffeur est arrivé'),
     );
-    expect(arriving['shown'], [containsPair('tag', 'movera-ride-t7')]);
-    expect(arrived['shown'], [containsPair('tag', 'movera-ride-t7')]);
+    expect(arriving['shown'], [
+      containsPair('tag', 'movera-ride-t7-trip_moment'),
+    ]);
+    expect(arrived['shown'], [
+      containsPair('tag', 'movera-ride-t7-trip_moment'),
+    ]);
   }, skip: _hasNode() ? false : 'node is not installed');
 
-  test('a chat notice never replaces the ride notice of its trip', () async {
+  // L-CHAT-PUSH: one notice per ride and kind.
+  Map<String, Object?> of(String kind, String id, String title) => {
+    'from': '1234',
+    'data': {
+      'notificationId': id,
+      'kind': kind,
+      'tripId': 't7',
+      'title': title,
+      'body': '',
+    },
+  };
+
+  for (final kind in ['ride_check', 'call_ringing', 'trip_update']) {
+    test('$kind waits, then a chat notice: both are there', () async {
+      final run = await _push(
+        'hidden',
+        payload: [
+          of(kind, 'n1', 'First'),
+          of('trip_message', 'n2', 'New message from Anna'),
+        ],
+      );
+      expect(run['tray'], [
+        containsPair('title', 'First'),
+        containsPair('title', 'New message from Anna'),
+      ]);
+    }, skip: _hasNode() ? false : 'node is not installed');
+  }
+
+  test('two chat notices of one ride: only the newest is there', () async {
     final run = await _push(
       'hidden',
-      payload: {
-        'from': '1234',
-        'data': {
-          'notificationId': 'ntf_2',
-          'kind': 'trip_message',
-          'tripId': 't7',
-          'deepLink': 'movera://trips/t7',
-          'title': 'New message from Anna',
-          'body': 'Open Movera to read it.',
-        },
-      },
+      payload: [
+        of('trip_message', 'n1', 'First'),
+        of('trip_message', 'n2', 'Second'),
+      ],
     );
-    expect(run['shown'], [containsPair('tag', 'movera-chat-t7')]);
+    expect(run['tray'], [containsPair('title', 'Second')]);
   }, skip: _hasNode() ? false : 'node is not installed');
 }
