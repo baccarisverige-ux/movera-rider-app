@@ -500,6 +500,7 @@ class ReservationFillButton extends StatelessWidget {
             onTap: onTap,
             borderRadius: BorderRadius.circular(18),
             child: Center(
+              heightFactor: 1,
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
@@ -549,6 +550,7 @@ class ReservationGhostButton extends StatelessWidget {
             onTap: onTap,
             borderRadius: BorderRadius.circular(18),
             child: Center(
+              heightFactor: 1,
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
