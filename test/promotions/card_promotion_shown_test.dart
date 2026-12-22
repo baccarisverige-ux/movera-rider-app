@@ -49,7 +49,7 @@ Json receiptOf(Json answer, {String? id}) => {
 };
 
 /// The answers of S1 plus the field that says what the card paid (contract
-/// 0.18.246 `cardPart`, on the trip and on the receipt): S1 did not send it
+/// 0.18.247 `cardPart`, on the trip and on the receipt): S1 did not send it
 /// yet, its value is what S1 charged ([taken]).
 Json withPart(Json answer, [int? part]) => {
   ...answer,
