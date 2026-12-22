@@ -286,6 +286,7 @@ class AppScope {
       activeTrips = ApiActiveTripRepository(
         api: api,
         categoryLabel: (id) => catalog.labelOf(id),
+        onTrip: (trip) => ride.observeKind(trip),
       );
     } else {
       payments = LocalPaymentRepository();

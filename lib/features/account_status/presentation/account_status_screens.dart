@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:movera_rider/app/navigator_key.dart';
+import 'package:movera_rider/features/account_status/application/blocked_ride_watch.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/auth/presentation/sign_out_flow.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
@@ -190,6 +191,24 @@ class ModerationGate extends StatefulWidget {
 
 class _ModerationGateState extends State<ModerationGate> {
   RiderModeration? _closedWarning;
+  final BlockedRideWatch _ride = BlockedRideWatch();
+
+  @override
+  void initState() {
+    super.initState();
+    RiderModeration.current.addListener(_watchRide);
+    _watchRide();
+  }
+
+  @override
+  void dispose() {
+    RiderModeration.current.removeListener(_watchRide);
+    _ride.dispose();
+    super.dispose();
+  }
+
+  void _watchRide() =>
+      RiderModeration.current.value.blocksRiding ? _ride.start() : _ride.stop();
 
   Future<void> _signOut() async {
     RiderModeration.current.value = RiderModeration.none;
@@ -198,10 +217,13 @@ class _ModerationGateState extends State<ModerationGate> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<RiderModeration>(
-      valueListenable: RiderModeration.current,
-      builder: (context, moderation, child) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([RiderModeration.current, _ride]),
+      builder: (context, child) {
+        final moderation = RiderModeration.current.value;
         if (moderation.blocksRiding) {
+          // Job 19, safety: never over a ride that is going (or may be).
+          if (_ride.value != RideGoing.no) return child!;
           // Support opens on top of the level screen (its own route).
           return Stack(
             children: [
