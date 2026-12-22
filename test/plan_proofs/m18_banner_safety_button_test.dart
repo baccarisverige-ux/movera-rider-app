@@ -216,6 +216,23 @@ bool _buttonTakes(WidgetTester t, Offset at) {
   return t.hitTestOnBinding(at).path.any((e) => parts.contains(e.target));
 }
 
+/// A tap at [at] lands on the banner (nothing is drawn over it).
+bool _bannerTakes(WidgetTester t, Offset at) {
+  final parts = <RenderObject>{
+    for (final e
+        in find
+            .descendant(
+              of: _banner,
+              matching: find.byWidgetPredicate((_) => true),
+            )
+            .evaluate())
+      if (e.renderObject != null) e.renderObject!,
+    for (final e in _banner.evaluate())
+      if (e.renderObject != null) e.renderObject!,
+  };
+  return t.hitTestOnBinding(at).path.any((e) => parts.contains(e.target));
+}
+
 Future<void> _picture(WidgetTester t, String name) async {
   final boundary =
       _shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -276,6 +293,16 @@ void main() {
             Offset(button.right - 28, button.center.dy),
           ]) {
             expect(_buttonTakes(t, at), isTrue, reason: 'a tap at $at');
+          }
+          // ANSWERS-G 21:44: on the ride screen the banner stands above
+          // the sheet (on a 320 phone the sheet reaches it at every text size).
+          if (screen == 'ride') {
+            final shown = banner.intersect(Offset.zero & size);
+            expect(
+              _bannerTakes(t, shown.center),
+              isTrue,
+              reason: 'the banner is on top at ${shown.center}',
+            );
           }
           await t.pumpWidget(const SizedBox());
           await t.pump(const Duration(seconds: 30));
