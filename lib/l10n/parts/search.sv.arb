@@ -90,5 +90,7 @@
   "searchStepNoDriverNearby": "Ingen förare i närheten just nu. Vi fortsätter leta.",
   "searchStepNoDriverFound": "Ingen förare hittades till din bokade resa. Du betalar ingenting.",
   "dropoffTooClose": "Avlämningen är för nära upphämtningen",
-  "chooseOnMapBar": "Välj på kartan"
+  "chooseOnMapBar": "Välj på kartan",
+  "lateSearchHeading": "Letar fortfarande",
+  "lateSearchKeep": "Fortsätt leta"
 }

@@ -1975,6 +1975,8 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'searchStepNoDriverFound': l.searchStepNoDriverFound,
   'dropoffTooClose': l.dropoffTooClose,
   'chooseOnMapBar': l.chooseOnMapBar,
+  'lateSearchHeading': l.lateSearchHeading,
+  'lateSearchKeep': l.lateSearchKeep,
   'scSearchingTitle': l.scSearchingTitle,
   'scSearchingSub': l.scSearchingSub,
   'scSearchingEdit': l.scSearchingEdit,
@@ -6537,6 +6539,10 @@ class _Exhaustive implements AppLocalizations {
   String get dropoffTooClose => '';
   @override
   String get chooseOnMapBar => '';
+  @override
+  String get lateSearchHeading => '';
+  @override
+  String get lateSearchKeep => '';
   @override
   String get scSearchingTitle => '';
   @override

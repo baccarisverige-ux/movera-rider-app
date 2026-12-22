@@ -255,18 +255,20 @@ void main() {
     // 2026-12-22 (job 13, B8): + cardRefundRowTitle, cardRefundRowDays,
     // cardRefundRowRest (payments). Merged onto the support head (C8):
     // en 3119 -> 3125, fr and sv 2221 -> 2224, hashes recomputed.
+    // Decision 96 (late-search words): + lateSearchHeading, lateSearchKeep
+    // (search): en 3125 -> 3129, fr and sv 2224 -> 2226.
     const before = {
       'en': (
-        '08f818418a2edac043586cd07f56c02baf833333fe8d3bc9485a4bd54fa4e8ae',
-        3125,
+        '43de61be6a5baa7b95e74bdf14e1945bcf2eb3a69c1b5af245e1eb0d4ade9c77',
+        3129,
       ),
       'fr': (
-        '37e717565318b88a07825e7a23d622db08b2fd757df40b6e3dccc5d80c1f84e8',
-        2224,
+        '7c6d2b2d7650e85c01a2954b8bf784bc9b1d81cd88201922eb1003b1a94ed90b',
+        2226,
       ),
       'sv': (
-        'dd64aa5ae4acd567fc9485ffe884f52ea3c68deef5ef4c4dcbc655112a3b6c53',
-        2224,
+        'd615d96cb8c122cd00f8f74fb2028d109bc670d713cb47fa8dd221ac6e000005',
+        2226,
       ),
     };
     for (final lang in _langs) {

@@ -123,5 +123,9 @@
   "dropoffTooClose": "Drop-off is too close to pickup",
   "@dropoffTooClose": {"description": "v0.18.44 §67 (same-address fix, boss answer decisions/driver-g15.md): the server refused the quote with dropoff_too_close (drop-off closer than the zone's minTripMeters, default 300 m); the rider stays on the destination step"},
   "chooseOnMapBar": "Choose on map",
-  "@chooseOnMapBar": {"description": "#759 round 2 (owner 2026-12-06, mockup-choose-on-map-v6 A): the bar on top of the keyboard on Plan your ride; opens Choose on map for the focused field"}
+  "@chooseOnMapBar": {"description": "#759 round 2 (owner 2026-12-06, mockup-choose-on-map-v6 A): the bar on top of the keyboard on Plan your ride; opens Choose on map for the focused field"},
+  "lateSearchHeading": "Still looking",
+  "@lateSearchHeading": {"description": "Decision 96 (owner, picture 1 Text only, 2026-12-22): the searching sheet's heading when the search runs late; Cancel and Keep searching stand beside it as plain words"},
+  "lateSearchKeep": "Keep searching",
+  "@lateSearchKeep": {"description": "Decision 96: the plain word beside the late-search heading that keeps the search going (black, 600)"}
 }

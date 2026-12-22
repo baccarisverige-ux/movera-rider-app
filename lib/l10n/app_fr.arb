@@ -1969,6 +1969,8 @@
   "searchStepNoDriverFound": "Aucun chauffeur n’a été trouvé pour votre course programmée. Vous ne payez rien.",
   "dropoffTooClose": "Le point de dépose est trop proche du point de prise en charge",
   "chooseOnMapBar": "Choisir sur la carte",
+  "lateSearchHeading": "Toujours en recherche",
+  "lateSearchKeep": "Continuer",
   "scSearchingTitle": "Recherche de votre chauffeur",
   "scSearchingSub": "Nous demandons aux chauffeurs à proximité.",
   "scSearchingEdit": "Modifier",
