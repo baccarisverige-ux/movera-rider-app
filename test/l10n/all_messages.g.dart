@@ -1233,6 +1233,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'resPlanReturnBody': l.resPlanReturnBody,
   'resThingsToKnow': l.resThingsToKnow,
   'resPausedCancel': l.resPausedCancel,
+  'resBlockedCancel': l.resBlockedCancel,
   'resViewTerms': l.resViewTerms,
   'resYourDriverName': l.resYourDriverName('<name>'),
   'resPlateLabel': l.resPlateLabel('<plate>'),
@@ -5050,6 +5051,8 @@ class _Exhaustive implements AppLocalizations {
   String get resThingsToKnow => '';
   @override
   String get resPausedCancel => '';
+  @override
+  String get resBlockedCancel => '';
   @override
   String get resViewTerms => '';
   @override

@@ -20,7 +20,10 @@ class PausedBookingNote extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text(
-        context.l10n.resPausedCancel,
+        // Row L-SUPPORT-RIDER-SMALL: a banned account is not "paused".
+        RiderModeration.current.value.level == ModerationLevel.banned
+            ? context.l10n.resBlockedCancel
+            : context.l10n.resPausedCancel,
         style: reservationText(14, color: kReservationMuted, height: 1.35),
       ),
       const SizedBox(height: 12),

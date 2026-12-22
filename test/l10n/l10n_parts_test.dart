@@ -255,18 +255,21 @@ void main() {
     // 2026-12-22 (job 16): fdAdjustPill = "Adjust location" (searching_screen).
     // 2026-12-22 (owner: the same selected payment method): + payCardInApp
     // (searching_sheet area): en 3119 -> 3121, fr and sv 2221 -> 2222.
+    // Row L-SUPPORT-RIDER-SMALL (session G, G4): + resBlockedCancel
+    // (reservations area), supportTicketClosedNote new words: en 3121 ->
+    // 3123, fr and sv 2222 -> 2223.
     const before = {
       'en': (
-        '9f93f60fed274c3ceeb7efa104c37359b5708726525b644543da4e885764d0c2',
-        3121,
+        '107ad63811380527936527eaf505b9b655ff80f8b862fa409a1aa670f1095135',
+        3123,
       ),
       'fr': (
-        '4538eb9aa83c3849936d3c7d6379664a1548bd89bd26ae1bf80577d331c7d282',
-        2222,
+        'ac9e0031f1bed1f6c1c8727592f85320232eacd8233c9550b8d75a4f5b31b01c',
+        2223,
       ),
       'sv': (
-        'eca741d7cfd7412d8821bc9c37c2eb8da6969a19a366b412341c0a82426d88b0',
-        2222,
+        '576101aa49500f4f857a966ff4f48e13cff8a72de079ef8f41d3f437a2076e33',
+        2223,
       ),
     };
     for (final lang in _langs) {
