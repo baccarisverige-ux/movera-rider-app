@@ -7,6 +7,8 @@ import 'package:http/testing.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/features/home/data/home_repository.dart';
+import 'package:movera_rider/features/notifications/application/notifications_controller.dart';
+import 'package:movera_rider/features/notifications/data/notifications_repository.dart';
 import 'package:movera_rider/features/payments/data/api_payment_method_repository.dart';
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
 import 'package:movera_rider/features/reservations/data/api_reservation_repository.dart';
@@ -63,6 +65,55 @@ void main() {
       expect(await first, 'card:pm_rider1');
       server.answer(1, {'defaultMethodId': 'card:pm_rider1'});
       expect(await second, 'card:pm_rider1');
+    });
+  });
+
+  group('notifications', () {
+    Map<String, dynamic> page() => {
+      'items': [
+        {
+          'notificationId': 'ntf_rider1',
+          'kind': 'refund',
+          'title': 'Rider 1: your refund',
+          'body': '50,00 kr',
+          'at': '2026-12-22T20:00:00Z',
+        },
+      ],
+    };
+
+    test('a list that lands after the sign-out is dropped', () async {
+      final store = NotificationsRepository();
+      final answer = Completer<Map<String, dynamic>>();
+      final feed = NotificationsController(
+        store: store,
+        fetch: (_) => answer.future,
+      );
+      final read = feed.refreshFromServer();
+      store.clear(); // the sign-out
+      answer.complete(page());
+      await read;
+      expect(feed.feed(), isEmpty);
+    });
+
+    test('two reads at once, no sign-out: the list shows', () async {
+      final store = NotificationsRepository();
+      final answers = [
+        Completer<Map<String, dynamic>>(),
+        Completer<Map<String, dynamic>>(),
+      ];
+      var asked = 0;
+      final feed = NotificationsController(
+        store: store,
+        fetch: (_) => answers[asked++].future,
+      );
+      final first = feed.refreshFromServer();
+      final second = feed.refreshFromServer();
+      answers[0].complete(page());
+      await first;
+      expect(feed.feed().map((n) => n.messageId), ['ntf_rider1']);
+      answers[1].complete(page());
+      await second;
+      expect(feed.feed().map((n) => n.messageId), ['ntf_rider1']);
     });
   });
 
