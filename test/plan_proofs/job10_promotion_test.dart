@@ -70,7 +70,7 @@ Map<String, Object?> _wire() => {
   'look': {'bandColour': '#7A0019', 'tagColour': '#AA5500'},
 };
 
-const _band = ValueKey('select-ride-promo-band');
+const _band = ValueKey('select-ride-promo-row');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -122,6 +122,8 @@ void main() {
     await v38Frames(t, 3);
     final icons = t
         .widgetList<Icon>(find.byIcon(Icons.local_offer_rounded))
+        // The rows' tags (the promotion row's own is 16).
+        .where((i) => i.size == 12)
         .map((i) => i.color)
         .toSet();
     await v38Close(t);

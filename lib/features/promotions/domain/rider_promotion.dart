@@ -16,6 +16,7 @@ class RiderPromotion {
     this.rules = const [],
     this.textColour = defaultTextColour,
     this.priceTagColour = defaultPriceTagColour,
+    this.tagColour,
     this.designs = const [],
     this.minFareMinor,
     this.oneOfferPerRide = true,
@@ -42,6 +43,9 @@ class RiderPromotion {
   /// chose; [defaultTextColour] / [defaultPriceTagColour] when absent.
   final int textColour;
   final int priceTagColour;
+
+  /// The price tag colour the server sent (`look.tagColour`); null: none.
+  final int? tagColour;
 
   /// The Home card designs of this promotion (`designs`), each on or off.
   final List<PromotionDesign> designs;
@@ -96,10 +100,14 @@ class RiderPromotion {
           : const [],
       rules: rules is List ? rules.whereType<String>().toList() : const [],
       textColour:
-          _colour(look is Map ? look['textColour'] : null) ?? defaultTextColour,
+          _look(look, 'bandColour') ??
+          _look(look, 'textColour') ??
+          defaultTextColour,
       priceTagColour:
-          _colour(look is Map ? look['priceTagColour'] : null) ??
+          _look(look, 'tagColour') ??
+          _look(look, 'priceTagColour') ??
           defaultPriceTagColour,
+      tagColour: _look(look, 'tagColour'),
       designs: designs is List
           ? designs
                 .map(PromotionDesign.fromJson)
@@ -111,6 +119,11 @@ class RiderPromotion {
       card: PromotionCard.fromJson(json['card']),
     );
   }
+
+  /// The server names them `bandColour` and `tagColour` (0.18.213); the
+  /// draft's names are still read.
+  static int? _look(Object? look, String name) =>
+      _colour(look is Map ? look[name] : null);
 
   /// `#RRGGBB` as opaque ARGB, or null.
   static int? _colour(Object? raw) {
