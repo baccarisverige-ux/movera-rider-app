@@ -78,8 +78,8 @@ void main() {
 
   for (final (language, wallet, card) in [
     ('en', 'Movera Wallet', 'Card'),
-    ('sv', 'Movera Wallet', 'Kort'),
-    ('fr', 'Movera Wallet', 'Carte'),
+    ('sv', 'Movera Plånbok', 'Kort'),
+    ('fr', 'Portefeuille Movera', 'Carte'),
   ]) {
     testWidgets('$language: 217,00 = wallet 30,00 + card 187,00', (t) async {
       L10n.use(language);
