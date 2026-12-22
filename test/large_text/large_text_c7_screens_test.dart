@@ -10,11 +10,14 @@ import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../fixtures/fake_maps_platform.dart';
 import '../responsive/responsive_harness.dart';
+import '../ride_selection/pay_row_d7_harness.dart';
 import '../ride_selection/real_fonts.dart';
 import 'large_text_audit.dart';
 import 'large_text_screens.dart';
 
-/// Job C7 (b), 2026-12-22: on Confirm pickup, with the sheet up, the bags
+/// Job C7 (b) and (e), 2026-12-22.
+///
+/// (b) On Confirm pickup, with the sheet up, the bags
 /// choices ("No", "1–2", "3+") are whole and nothing overflows, at text
 /// 1.0, 1.6, 2.0 and 3.12, on 320x568, 375x667 and 390x844, in English,
 /// Swedish and French. Before, the 26 pt choices in a 32 pt track cut their
@@ -79,6 +82,62 @@ void main() {
                           ...faultsIn(t, choice),
                         ].whereType<Object>().join(', ');
                   faults.add('$where bags $i: $why');
+                }
+              }
+            });
+            for (final e in errors) {
+              faults.add('$where: ${e.split('\n').first}');
+            }
+            await collectFlutterErrors(() => leaveScreen(t));
+            t.takeException();
+          }
+        }
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+      expect(faults, isEmpty, reason: faults.join('\n'));
+    });
+  }
+
+  // (e) The reader (17:50): on 320 x 568 at 3.12 with a Visa the pay row
+  // hid the chosen ride's minutes. With the sheet low as it opens, the
+  // chosen ride's name, its price and its minutes are whole and in view.
+  for (final text in const [1.0, 1.6, 2.0, 3.12]) {
+    testWidgets('1-choose-ride: chosen ride, price and minutes in view on 320 '
+        'at text $text', (t) async {
+      final faults = <String>[];
+      final phone = phones.first;
+      try {
+        for (final language in const ['en', 'sv', 'fr']) {
+          for (final state in const [
+            PayRowState.applePay,
+            PayRowState.visaBusiness,
+          ]) {
+            debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+            final where = '$language ${state.name}';
+            final errors = await collectFlutterErrors(() async {
+              await pumpPayRow(
+                t,
+                state,
+                size: phone.$1,
+                top: phone.$2,
+                bottom: phone.$3,
+                textScale: text,
+                language: language,
+              );
+              for (final (what, finder) in [
+                ('chosen ride', find.text('Movera')),
+                ('its price', find.textContaining('259,00')),
+                ('its minutes', _key('select-ride-minutes-economy')),
+              ]) {
+                if (finder.evaluate().isEmpty) {
+                  faults.add('$where $what: not there');
+                  continue;
+                }
+                final fault = controlFault(t, finder.first);
+                if (fault != null) faults.add('$where $what: $fault');
+                for (final f in faultsIn(t, finder.first)) {
+                  faults.add('$where $what: $f');
                 }
               }
             });
