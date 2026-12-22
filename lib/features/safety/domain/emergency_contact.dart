@@ -6,8 +6,6 @@ const kEmergencyContactRelationships = [
   'Other',
 ];
 
-const kMaxEmergencyContacts = 5;
-
 class EmergencyContact {
   const EmergencyContact({
     required this.id,

@@ -62,5 +62,6 @@
   "spQuickTagline": "Boka snabbare till dina vanliga ställen",
   "spFavoritesHeader": "FAVORITER",
   "spOtherPlacesHeader": "ANDRA PLATSER",
-  "spSavePlace": "Spara plats"
+  "spSavePlace": "Spara plats",
+  "savedPlacesLimit": "Du har nått gränsen för sparade platser. Ta bort en för att lägga till en ny."
 }

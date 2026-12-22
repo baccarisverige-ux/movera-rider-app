@@ -2207,7 +2207,6 @@
   "recordingSavedLocal": "Recording saved on this device. Automatic upload is unavailable.",
   "recordingFailed": "Recording could not be saved. Check microphone access and try again.",
   "recordAudio": "Record audio",
-  "contactsMax": "Maximum 5 contacts",
   "contactsIntro": "Add people you trust so they can be reached quickly when you need help.",
   "contactsEmptyTitle": "No emergency contacts yet",
   "contactsEmptyBody": "Add someone you trust so they can be reached quickly.",
@@ -4605,7 +4604,7 @@
   "shareEmptyTitle": "No trusted contacts yet",
   "shareEmptyBody": "Add an emergency contact first, then choose who can follow your rides.",
   "shareAddContact": "Add emergency contact",
-  "contactLimit": "You can add up to 5 emergency contacts.",
+  "contactLimit": "You have reached the limit for emergency contacts. Remove one to add another.",
   "contactInvalidPhone": "Enter a Swedish mobile number.",
   "contactDuplicatePhone": "That number is already saved.",
   "contactInvalidName": "Enter a contact name.",
@@ -4666,6 +4665,8 @@
   "@shareTripWith": {"description": "Share trip sheet: opens the phone's share sheet with the link"},
   "shareTripStop": "Stop sharing",
   "@shareTripStop": {"description": "Share trip sheet: ends every live link of the trip"},
+  "shareTripTooMany": "This ride already has {max} live links. Stop sharing one to make a new one.",
+  "@shareTripTooMany": {"description": "LIVE-22: 409 too_many_shares", "placeholders": {"max": {"type": "int"}}},
   "shareTripStopped": "Sharing stopped. The link no longer works.",
   "@shareTripStopped": {"description": "Share trip sheet: after Stop sharing"},
   "shareTripStopFailed": "Could not stop sharing. Please try again.",
@@ -4843,6 +4844,7 @@
   "@spSavePlace": {
     "description": "Saved places v4: the main button on Add / edit place."
   },
+  "savedPlacesLimit": "You have reached the limit for saved places. Remove one to add another.",
   "whereTo": "Where to?",
   "currentLocation": "Current location",
   "homeSearchInterrupted": "Your ride search was interrupted. Book again when you are ready.",

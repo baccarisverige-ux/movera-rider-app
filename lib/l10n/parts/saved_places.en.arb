@@ -157,5 +157,6 @@
   "spSavePlace": "Save place",
   "@spSavePlace": {
     "description": "Saved places v4: the main button on Add / edit place."
-  }
+  },
+  "savedPlacesLimit": "You have reached the limit for saved places. Remove one to add another."
 }

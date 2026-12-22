@@ -221,13 +221,14 @@ class SafetyMockApi {
       return (status: 200, payload: {'code': 'OK', 'contacts': contacts});
     }
     if (path == '/api/v1/safety/contacts' && method == 'POST') {
-      if (contacts.length >= 5) {
+      // The server's default (countryLimits.emergencyContactsPerPerson).
+      if (contacts.length >= 10) {
         return (
-          status: 409,
+          status: 400,
           payload: {
-            'code': 'conflict',
-            'reason': 'contact_limit',
-            'message': 'Max 5 contacts',
+            'code': 'invalid_request',
+            'reason': 'too_many_contacts',
+            'message': 'At most 10 emergency contacts per person.',
             'retryable': false,
           },
         );

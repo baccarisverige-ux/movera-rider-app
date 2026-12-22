@@ -300,9 +300,6 @@ class SafetyStore {
     String? idempotencyKey,
   }) async {
     await _ensure();
-    if (_cache.contacts.length >= kMaxEmergencyContacts) {
-      throw SafetyException('CONTACT_LIMIT', L10n.current.contactLimit);
-    }
     final e164 = SwedishPhone.toE164(phone);
     if (e164 == null) {
       throw SafetyException('INVALID_PHONE', L10n.current.contactInvalidPhone);

@@ -327,7 +327,6 @@
   "recordingSavedLocal": "Enregistrement sauvegardé sur cet appareil. L’envoi automatique est indisponible.",
   "recordingFailed": "L’enregistrement n’a pas pu être sauvegardé. Vérifiez l’accès au micro et réessayez.",
   "recordAudio": "Enregistrer l’audio",
-  "contactsMax": "5 contacts maximum",
   "contactsIntro": "Ajoutez des personnes de confiance, joignables rapidement si vous avez besoin d’aide.",
   "contactsEmptyTitle": "Aucun contact d'urgence pour l'instant",
   "contactsEmptyBody": "Ajoutez une personne de confiance, joignable rapidement.",
