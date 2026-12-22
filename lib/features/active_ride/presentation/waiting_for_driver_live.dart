@@ -87,7 +87,7 @@ extension _WaitingLive on _WaitingForDriverState {
   }
 
   /// rider-u23: the feed went straight from the dropped driver to the next
-  /// one. Say so, close the old driver's arrived sheet, and announce the
+  /// one. Say so when the server did, close the old driver's arrived sheet, and announce the
   /// new driver's arrival when it comes.
   void _onDriverReplaced(MatchedDriver lost) {
     if (_arrivedSheetShowing) {
@@ -99,7 +99,9 @@ extension _WaitingLive on _WaitingForDriverState {
     _arrivalAnnounced = false;
     // The next driver's arrival is news again, after a reload too.
     unawaited(_saveArrivalAnnounced(false));
-    showDriverCancelledNotice(context, driverName: lost.firstName);
+    if (_tracking.droppedByDriver) {
+      showDriverCancelledNotice(context, driverName: lost.firstName);
+    }
   }
 
   /// rider-u49: a reload must not show the arrived sheet the rider already

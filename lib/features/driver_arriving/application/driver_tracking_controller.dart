@@ -131,8 +131,8 @@ class DriverTrackingController {
   /// demo feed says `searching` each time it is opened.
   bool backToSearch = false;
 
-  /// The last back-to-searching was told as a driver cancel, so the rider
-  /// may read that their driver cancelled.
+  /// The last event was told as a driver cancel, so the rider may read that
+  /// their driver cancelled.
   bool droppedByDriver = false;
 
   /// v0.18.7 (Q4): the server's road-route ETA as the last event carried
@@ -518,10 +518,7 @@ class DriverTrackingController {
                   status.isMatched &&
                   _backInSearch(event.status) &&
                   !_heldBooking(event);
-              droppedByDriver =
-                  !event.isAdminReassign &&
-                  (event.status == RideStatus.cancelledByDriver ||
-                      event.kind == RealtimeKind.driverCancelled);
+              droppedByDriver = event.toldAsDriverCancel;
               status = event.status;
               lastSignal = event.signal;
               signalMessage = event.message;

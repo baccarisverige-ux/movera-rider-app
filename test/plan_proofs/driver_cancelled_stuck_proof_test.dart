@@ -666,4 +666,48 @@ void main() {
       },
     );
   }
+
+  // Fable 3's rule: "cancelled" only when the server's own event said so. The
+  // feed has seen the driver; only a normal read brings the change.
+  for (final who in ['admin', null]) {
+    testWidgets('RULE a drop learned from a normal read only (server names '
+        '${who ?? 'nobody'}): '
+        'back to the search, no "cancelled" text', (tester) async {
+      await openFinding(tester);
+      server.accepted(_ali);
+      await settle(tester);
+      expect(find.byType(WaitingForDriver), findsOneWidget);
+      server.goOffline();
+      server.givenBackBy = who;
+      server.change('searching', kind: 'trip_projection', tell: false);
+      server.refuseStreams = true;
+      server.offline = false;
+      for (var i = 0; i < 120; i++) {
+        await settle(tester, 1);
+        expect(find.byType(DriverCancelledNotice), findsNothing);
+      }
+      expectSearching();
+      await finish(tester);
+    });
+  }
+
+  testWidgets('RULE a second driver seen on a normal read only: the second '
+      'driver, no "cancelled" text', (tester) async {
+    await openFinding(tester);
+    server.accepted(_ali);
+    await settle(tester);
+    server.goOffline();
+    server.adminMoves(tell: false);
+    server.givenBackBy = null;
+    server.accepted(_sara, tell: false);
+    server.refuseStreams = true;
+    server.offline = false;
+    for (var i = 0; i < 120; i++) {
+      await settle(tester, 1);
+      expect(find.byType(DriverCancelledNotice), findsNothing);
+    }
+    expect(find.byType(WaitingForDriver), findsOneWidget);
+    expect(find.textContaining('Sara'), findsWidgets);
+    await finish(tester);
+  });
 }
