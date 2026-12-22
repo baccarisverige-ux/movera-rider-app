@@ -19,9 +19,12 @@ class WhereToCard extends StatelessWidget {
 
   static const Color _premiumInk = Color(0xFF1D252C);
 
-  /// The grey behind the selected tab, as the iPhone draws it on white.
-  static const Color fill = Color(0xFFEBEBEB);
-  static const Color outline = Color(0xFFD9D9D9);
+  /// The grey behind the selected tab, measured on the iPhone.
+  static const Color fill = Color(0xFFEAEAEB);
+
+  /// The thin white line of the tab bar, and a light grey line inside it.
+  static const Color outline = AppColor.white;
+  static const Color inline = Color(0xFFE3E3E3);
 
   /// More than half of any height: always fully round ends.
   static const double _round = 999;
@@ -36,8 +39,10 @@ class WhereToCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Owner 2026-12-22 (decision 97): the flat grey of the selected Home
-    // button in the tab bar, round ends and a very light grey outline. The
-    // outline is painted over the bar so the layout stays exactly as before.
+    // button in the tab bar and round ends. Decisions 103 to 108: the tab
+    // bar's thin white line outside, a light grey line inside it and a very
+    // soft shadow. The lines are painted over the bar, so the layout stays
+    // exactly as before.
     return CustomPaint(
       foregroundPainter: const _WhereToEdge(),
       child: Container(
@@ -50,6 +55,13 @@ class WhereToCard extends StatelessWidget {
           // Was a 0.8 #E8EDEF border: kept as layout only (transparent), the
           // outline is painted by [_WhereToEdge].
           border: Border.all(color: Colors.transparent, width: 0.8),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0B000000),
+              blurRadius: 8.4,
+              offset: Offset(0, 2),
+            ),
+          ],
         ),
         child: Row(
           // UI-3: stretch both tap targets to the card's full height.
@@ -158,22 +170,33 @@ class WhereToCard extends StatelessWidget {
   }
 }
 
-/// The bar's 1 pt outline.
+/// The bar's two thin lines: white outside, light grey just inside it.
 class _WhereToEdge extends CustomPainter {
   const _WhereToEdge();
 
+  static const double _white = 1;
+  static const double _grey = 1;
+
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Offset.zero & size,
-        Radius.circular(size.shortestSide / 2),
-      ).deflate(0.5),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = WhereToCard.outline,
+    final bar = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(size.shortestSide / 2),
     );
+    final pen = Paint()..style = PaintingStyle.stroke;
+    canvas
+      ..drawRRect(
+        bar.deflate(_white + _grey / 2),
+        Paint.from(pen)
+          ..strokeWidth = _grey
+          ..color = WhereToCard.inline,
+      )
+      ..drawRRect(
+        bar.deflate(_white / 2),
+        pen
+          ..strokeWidth = _white
+          ..color = WhereToCard.outline,
+      );
   }
 
   @override
