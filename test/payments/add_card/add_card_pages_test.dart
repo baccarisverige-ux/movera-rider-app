@@ -76,10 +76,32 @@ void main() {
       (tester) async {
         await open(tester);
         expect(find.text('Card information'), findsOneWidget);
-        expect(
-          find.text('No money is taken (0 kr). We only check your card.'),
-          findsOneWidget,
-        );
+        // Job 15 (owner 2026-12-22): two lines in a light grey box with a
+        // shield, no green check.
+        final zero = find.byKey(const ValueKey('add-card-zero'));
+        for (final text in [
+          'No money is taken (0 kr)',
+          'We only check your card.',
+        ]) {
+          expect(
+            find.descendant(of: zero, matching: find.text(text)),
+            findsOneWidget,
+          );
+        }
+        final box =
+            tester
+                    .widget<Container>(
+                      find
+                          .descendant(
+                            of: zero,
+                            matching: find.byType(Container),
+                          )
+                          .first,
+                    )
+                    .decoration!
+                as BoxDecoration;
+        expect(box.color, const Color(0xFFF5F5F6));
+        expect(find.byIcon(Icons.check_rounded), findsNothing);
         expect(find.textContaining('PCI DSS Level 1'), findsOneWidget);
         // The official "Powered by Stripe" badge file (brand_marks).
         expect(find.byKey(const ValueKey('stripe-badge-mark')), findsOneWidget);

@@ -292,6 +292,16 @@ void noPartlyCoveredText() {
               }
             }
             expect(cut, isEmpty, reason: 'partly hidden: $cut');
+            // Job 15 (Fable): the grey box itself is never cut either.
+            final zero = tester.getRect(
+              find.byKey(const ValueKey('add-card-zero')),
+            );
+            final fold = button.top - 8;
+            expect(
+              zero.bottom <= fold + 0.5 || zero.top >= fold - 0.5,
+              isTrue,
+              reason: 'the box is cut: $zero at $fold',
+            );
             tester.view.resetViewInsets();
             await pump();
             expect(find.byKey(pci), findsOneWidget, reason: 'back when closed');

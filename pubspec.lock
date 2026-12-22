@@ -1178,12 +1178,11 @@ packages:
     source: hosted
     version: "11.5.0"
   stripe_ios:
-    dependency: transitive
+    dependency: "direct overridden"
     description:
-      name: stripe_ios
-      sha256: "0f7afed3ac61e544e7525da9b692b23d93e762d56f6c9aa7f77fc6d9a686a65d"
-      url: "https://pub.dev"
-    source: hosted
+      path: "packages/stripe_ios"
+      relative: true
+    source: path
     version: "11.5.0"
   stripe_platform_interface:
     dependency: transitive

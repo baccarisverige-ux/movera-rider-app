@@ -235,18 +235,20 @@ void main() {
     // (E merged with S #831 48d9a5b7: both sides, counts and hashes recomputed.)
     // 2026-12-21 (#842 pay-size): walletGiftHint and usedFirstYourMethod take
     // the owner-approved wallet text (ending full stops); en/fr/sv recomputed.
+    // 2026-12-22 (job 15): cardCheckNoMoney is the box title, its second
+    // sentence is + cardCheckOnlyCard (payment_screen).
     const before = {
       'en': (
-        'a3ddcaf852b26139795d3cfaee739feb22669b3f61afd61c7890243002d60511',
-        3077,
+        'e67d8e1e0b6c39e07410b99094ca73e5b4c89ba30cc32017cfd81cf67579e123',
+        3079,
       ),
       'fr': (
-        '059f6403207c6d08624f5a45d57653fcbd086f79b1777242e29616dcabe36d52',
-        2195,
+        'a7c2698c010f03c82fa9fe526cbe7497d99e46e602dd6deb282687cac8433420',
+        2196,
       ),
       'sv': (
-        'dda28186839418aaefd43be6b2c7d25eda69d9d0826b1fab5a2d5b8dc5dbcb4c',
-        2195,
+        '1d482d2737067e03bec3cd5f82aec0aed2f78fa69b6f4a190f91f28f900995c5',
+        2196,
       ),
     };
     for (final lang in _langs) {
