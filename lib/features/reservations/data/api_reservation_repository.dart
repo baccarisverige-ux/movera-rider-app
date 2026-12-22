@@ -273,11 +273,11 @@ class ApiReservationRepository
   Future<String?> _account() async =>
       UserDataWipe.riderIdFor(accessToken: await _api.readAccessToken());
 
-  /// [sent] when it may be sent again: it is [account]'s own and the server
-  /// still knows its key.
+  /// [sent] when it may be sent again: it is [account]'s own (an unknown
+  /// account never matches) and the server still knows its key.
   _Sent? _fresh(_Sent? sent, String? account) =>
       sent != null &&
-          sent.account == account &&
+          sent.isOf(account) &&
           sent.attempt.matches(
             sent.attempt.intentKey,
             now: _now(),
@@ -321,7 +321,7 @@ class ApiReservationRepository
         return await post();
       } catch (error) {
         if (!_noAnswer(error)) rethrow;
-        if (await _account() != sent.account) {
+        if (!sent.isOf(await _account())) {
           _forget(sent);
           rethrow;
         }
@@ -359,7 +359,8 @@ class ApiReservationRepository
   /// ride it booked, or null when there is none to show: refused and the
   /// draft is another one now ([same] false), or the ride is over already
   /// (the rider found it and cancelled it, or it is gone: 404). No answer,
-  /// or the ride may not be read: thrown, still kept.
+  /// or the ride may not be read: thrown, still kept. Refused a second time
+  /// it ends, or it would stop every later booking.
   Future<Reservation?> _settle(_Sent sent, {required bool same}) async {
     final Map<String, dynamic> trip;
     try {
@@ -375,7 +376,15 @@ class ApiReservationRepository
     try {
       now = await _api.get('$tripsPath/${Uri.encodeComponent(id)}');
     } on ApiError catch (error) {
-      if (error.statusCode != 404) rethrow;
+      if (error.statusCode != 404) {
+        if (!_refused(error)) rethrow;
+        if (!sent.readRefused) {
+          sent.readRefused = true;
+          rethrow;
+        }
+        _forget(sent);
+        throw const EarlierRideUnconfirmedException();
+      }
       _byId.remove(id);
       _versions.remove(id);
       _forget(sent);
@@ -720,7 +729,7 @@ class ApiReservationRepository
 
 /// One booking or change as it was first sent: its key and its exact body.
 class _Sent {
-  const _Sent({
+  _Sent({
     required this.attempt,
     required this.account,
     required this.path,
@@ -732,6 +741,12 @@ class _Sent {
 
   /// Whose request it is; it never goes out under another account.
   final String? account;
+
+  /// The server refused once to show the ride it booked.
+  bool readRefused = false;
+
+  bool isOf(String? now) => account != null && account == now;
+
   final String path;
   final Map<String, dynamic> body;
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -12,6 +13,7 @@ import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/auth/token_store.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
+import 'package:movera_rider/features/reservations/application/reservation_error_message.dart';
 import 'package:movera_rider/features/reservations/data/api_reservation_repository.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_errors.dart';
@@ -245,10 +247,21 @@ ReservationController _app(
   TokenStore? tokens,
 }) => ReservationController(
   store: ApiReservationRepository(
-    api: ApiClient(client: server.client, env: _staging, tokens: tokens),
+    api: ApiClient(
+      client: server.client,
+      env: _staging,
+      tokens: tokens ?? _signedIn(),
+    ),
     now: now,
   ),
 );
+
+/// A phone with one rider signed in.
+TokenStore _signedIn() {
+  final tokens = MemoryTokenStore();
+  unawaited(_signIn(tokens, 'rdr_a'));
+  return tokens;
+}
 
 /// Signs [rider] in: a token with the server's `sub`.
 Future<void> _signIn(TokenStore tokens, String rider, {int turn = 1}) {
@@ -308,7 +321,11 @@ void main() {
     WidgetTester tester,
     _Server server,
   ) async {
-    final api = ApiClient(client: server.client, env: _staging);
+    final api = ApiClient(
+      client: server.client,
+      env: _staging,
+      tokens: _signedIn(),
+    );
     final selection = RideSelectionController(
       catalog: RideCatalogController(api: api, cache: MemoryRideCatalogCache()),
       quotes: ApiQuoteRepository(api: api),
@@ -618,6 +635,32 @@ void main() {
     expect(server.booked, hasLength(1));
   });
 
+  test('the read is refused again: the second one ends it with the server '
+      'text, the next tap books normally', () async {
+    final server = _Server()
+      ..loseAnswers = 1
+      ..dropRepeats = 1;
+    final app = _app(server);
+    await _fails(() => app.create(_draft()));
+    server.refuseRead = 403;
+    expect(
+      ((await _fails(() => app.create(_draft()))) as ApiError).statusCode,
+      403,
+    );
+    server.refuseRead = 403;
+    final second = await _fails(() => app.create(_draft(hour: 9)));
+    expect(
+      reservationErrorMessage(second, ReservationAction.book),
+      "Movera is having trouble right now and couldn't confirm your booking. "
+      'Check Upcoming rides before trying again.',
+    );
+    expect(server.booked, hasLength(1));
+    final keys = server.sent.map((s) => s.$1).toSet();
+    await app.create(_draft(hour: 9));
+    expect(server.booked, hasLength(2));
+    expect(keys, isNot(contains(server.sent.last.$1)));
+  });
+
   group('another account on the same phone', () {
     final patch = ReservationPatch(
       scheduledPickupAt: DateTime.utc(2026, 11, 5, 9),
@@ -677,6 +720,24 @@ void main() {
         );
         expect(server.sent, hasLength(1));
       }
+    });
+
+    test('an unknown account never matches: nothing is repeated', () async {
+      final server = _Server()..loseRequests = 1;
+      // A token that does not say whose it is.
+      await tokens.save(access: 'opaque', refresh: 'opaque');
+      final app = _app(server, tokens: tokens);
+      await _fails(() => app.create(_draft()));
+      expect(server.sent, hasLength(1));
+      await app.create(_draft());
+      expect(server.sent.map((s) => s.$1).toSet(), hasLength(2));
+      server
+        ..sent.clear()
+        ..loseRequests = 1;
+      await _fails(() => app.update('trp_1', patch));
+      expect(server.sent, hasLength(1));
+      await app.update('trp_1', patch);
+      expect(server.sent.map((s) => s.$1).toSet(), hasLength(2));
     });
 
     test('a renewed token of the same account still finds the '
