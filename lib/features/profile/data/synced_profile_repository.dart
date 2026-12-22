@@ -102,6 +102,22 @@ class SyncedProfileRepository
     if (_syncPending && _serverKnown) await _resync();
   }
 
+  /// Job 19 (D11): the block screen's read of the rider's level (back in
+  /// the app, and every 60 s while it shows). Unlike [hydrate] it reads the
+  /// server even when the profile is known, so a block that has ended opens
+  /// the app. At most one read at a time (it joins one already on its way);
+  /// a failed read changes nothing; unsaved changes are not sent (a blocked
+  /// rider's write is refused, it would repeat every minute).
+  Future<void> readLevel() {
+    final pending = _reading;
+    if (pending != null) return pending;
+    late final Future<void> read;
+    read = _fetch().whenComplete(() {
+      if (identical(_reading, read)) _reading = null;
+    });
+    return _reading = read;
+  }
+
   Future<void>? _resyncing;
 
   /// Sends the pending change once, however many hydrates are waiting on

@@ -338,7 +338,7 @@ class _ModerationGateState extends State<ModerationGate> {
         if (app != null && app != AppLifecycleState.resumed) return;
         unawaited(
           (ModerationGate.debugReadLevel ??
-              AppScope.instance.profile.hydrate)(),
+              AppScope.instance.profile.readLevel)(),
         );
       });
     } else {
