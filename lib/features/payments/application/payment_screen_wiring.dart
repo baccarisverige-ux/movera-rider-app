@@ -30,13 +30,16 @@ Money shownBalanceOf({
 
 /// The app's [PaymentScreenController]: the rider's zone config decides the
 /// methods, the shared Personal / Business choice, the per-profile default.
+/// [rideZoneId]: the trip zone a [ride]'s methods come from.
 PaymentScreenController appPaymentScreenController({
   required Future<Money?> Function() shownBalance,
   FeatureFlags flags = FeatureFlags.current,
   RideMethods Function()? ride,
   Future<bool> Function()? vouchersAvailable,
+  String? Function()? rideZoneId,
 }) {
   final scope = AppScope.instance;
+  String? listZoneId;
   return PaymentScreenController(
     defaults: scope.profilePaymentDefaults,
     cards: scope.savedCards,
@@ -44,14 +47,18 @@ PaymentScreenController appPaymentScreenController({
     offer: (method) async {
       try {
         final zone = await currentRiderZone();
-        return methodOfferIn(await scope.riderConfig.forZone(zone.id), method);
+        final config = await scope.riderConfig.forZone(zone.id);
+        listZoneId = zone.id;
+        return methodOfferIn(config, method);
       } catch (_) {
+        listZoneId = null;
         return unservedListingOffer(method);
       }
     },
     // The ride sheet lists the ride's own methods only.
     initialMethods: ride == null ? UnservedPaymentMethods.current : null,
     ride: ride,
+    listZoneId: ride == null ? () => listZoneId : rideZoneId,
     cardAddable: ride == null ? appCardAddable : null,
     // D-V: W&P reads the rider's zone; the ride sheet passes its trip zone's.
     vouchersAvailable:

@@ -9,7 +9,10 @@ import 'package:http/testing.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/screen_scale.dart';
 import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
+import 'package:movera_rider/features/payments/application/payment_screen_wiring.dart';
+import 'package:movera_rider/features/payments/domain/payment_default.dart';
 import 'package:movera_rider/features/payments/application/profile_payment_default_controller.dart';
 import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
 import 'package:movera_rider/features/payments/data/default_payment_store.dart';
@@ -31,37 +34,40 @@ void main() {
 
   late List<Uri> puts;
 
-  ApiClient server({required String defaultZone}) => ApiClient(
-    env: const AppEnv(
-      flavor: AppFlavor.staging,
-      apiBaseUrl: 'https://api.example.test',
-    ),
-    client: MockClient((request) async {
-      if (request.method == 'PUT') {
-        puts.add(request.url);
-        final zone = request.url.queryParameters['zoneId'] ?? defaultZone;
-        final method = (jsonDecode(request.body) as Map)['method'];
-        if (method == 'card' && zone != 'FR-PC') {
+  ApiClient server({required String defaultZone, String cardZone = 'FR-PC'}) =>
+      ApiClient(
+        env: const AppEnv(
+          flavor: AppFlavor.staging,
+          apiBaseUrl: 'https://api.example.test',
+        ),
+        client: MockClient((request) async {
+          if (request.method == 'PUT') {
+            puts.add(request.url);
+            final zone = request.url.queryParameters['zoneId'] ?? defaultZone;
+            final method = (jsonDecode(request.body) as Map)['method'];
+            if (method == 'card' && zone != cardZone) {
+              return http.Response(
+                jsonEncode({
+                  'code': 'invalid_request',
+                  'reason': 'payment_method_not_available',
+                  'message': 'This payment method cannot be used.',
+                }),
+                400,
+              );
+            }
+          }
           return http.Response(
-            jsonEncode({
-              'code': 'invalid_request',
-              'reason': 'payment_method_not_available',
-              'message': 'This payment method cannot be used.',
-            }),
-            400,
+            jsonEncode({'personal': null, 'business': null}),
+            200,
           );
-        }
-      }
-      return http.Response(
-        jsonEncode({'personal': null, 'business': null}),
-        200,
+        }),
       );
-    }),
-  );
 
   Future<PaymentScreenController> pickCard({
     required String defaultZone,
     MethodOffer card = MethodOffer.available,
+    String? riderZone = 'FR-PC',
+    String cardZone = 'FR-PC',
   }) async {
     puts = [];
     Future<MethodOffer> offer(String m) async => m == 'cash'
@@ -71,7 +77,7 @@ void main() {
     final c = PaymentScreenController(
       defaults: ProfilePaymentDefaultController(
         repository: ApiProfilePaymentDefaultsRepository(
-          api: server(defaultZone: defaultZone),
+          api: server(defaultZone: defaultZone, cardZone: cardZone),
         ),
         legacy: MemoryDefaultPaymentStore('cash'),
         offer: offer,
@@ -84,6 +90,7 @@ void main() {
       saveBusiness: (_) async {},
       businessAllowed: false,
       platform: () => TargetPlatform.iOS,
+      listZoneId: () => riderZone,
     );
     addTearDown(c.dispose);
     await c.load();
@@ -108,11 +115,64 @@ void main() {
       'the card is saved', () async {
     final c = await pickCard(defaultZone: 'Z001');
     expect(puts, hasLength(1), reason: 'set-up: the card was chosen');
+    expect(puts.single.queryParameters, {'zoneId': 'FR-PC'});
     expect(
       c.saveFailed,
       isFalse,
       reason: '"Couldn\'t save that change"; asked: ${puts.single.query}',
     );
+  });
+
+  test('reverse: card on in the server\'s default zone, off in the rider\'s '
+      'zone (the list was read before): refused', () async {
+    final c = await pickCard(defaultZone: 'Z001', cardZone: 'Z001');
+    expect(puts.single.queryParameters, {'zoneId': 'FR-PC'});
+    expect(c.saveFailed, isTrue);
+    expect(c.selected, const PaymentDefault(method: 'cash'));
+  });
+
+  test('no zone known: none is sent, as before', () async {
+    for (final zone in [null, '']) {
+      await pickCard(defaultZone: 'FR-PC', riderZone: zone);
+      expect(puts.single.hasQuery, isFalse, reason: 'zone "$zone"');
+    }
+  });
+
+  test('the app\'s own Payment screen sends the zone of its list; a ride\'s '
+      'sheet sends the trip\'s zone', () async {
+    final sent = <String>[];
+    final print = debugPrint;
+    debugPrint = (m, {wrapWidth}) => sent.add(m ?? '');
+    addTearDown(() => debugPrint = print);
+    Future<List<String>> pick(PaymentScreenController c) async {
+      sent.clear();
+      await c.load();
+      final row = c.rows.firstWhere((r) => r.selectable && !c.isSelected(r));
+      await c.select(row);
+      c.dispose();
+      return [
+        for (final l in sent)
+          if (l.contains('api.PUT') && l.contains('/rider/payment-defaults')) l,
+      ];
+    }
+
+    final zone = (await currentRiderZone()).id;
+    final own = await pick(
+      appPaymentScreenController(shownBalance: () async => null),
+    );
+    final ride = await pick(
+      appPaymentScreenController(
+        shownBalance: () async => null,
+        ride: () => const RideMethods(
+          selectable: ['cash', 'card:demo-visa-4242'],
+          current: 'cash',
+        ),
+        rideZoneId: () => 'TRIP-ZONE',
+      ),
+    );
+    debugPrint = print;
+    expect(own.single, contains('payment-defaults?zoneId=$zone,'));
+    expect(ride.single, contains('payment-defaults?zoneId=TRIP-ZONE,'));
   });
 
   testWidgets('Choose a ride, opened as Home and Rebook open it (no payment '

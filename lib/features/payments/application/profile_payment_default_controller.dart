@@ -76,9 +76,14 @@ class ProfilePaymentDefaultController {
   }
 
   /// Sets [profile]'s default; an older server keeps today's single default.
-  Future<void> setDefault(RideProfileKind profile, PaymentDefault value) async {
+  /// [zoneId]: the zone the rider's list was built with.
+  Future<void> setDefault(
+    RideProfileKind profile,
+    PaymentDefault value, {
+    String? zoneId,
+  }) async {
     try {
-      await _repository.save(profile, value);
+      await _repository.save(profile, value, zoneId: zoneId);
     } on Object catch (error) {
       final older = await _olderServer();
       if (!older) rethrow;

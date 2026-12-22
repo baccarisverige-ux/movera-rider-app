@@ -115,6 +115,7 @@ extension _SelectRidePickers on _SelectRideState {
           owed: _selection.walletOwed,
         ),
         ride: () => rideMethodsOf(_selection),
+        rideZoneId: () => _zoneConfig?.zoneId,
         // D-V: the TRIP zone's config (read only).
         vouchersAvailable: () async => _zoneConfig?.vouchersEnabled == true,
       ),
