@@ -94,11 +94,12 @@ void main() {
     L10n.use('en');
   });
 
-  /// Opens the cancel sheet while the driver waits, after [payload].
+  /// Opens the cancel sheet after an update with [status] and [payload].
   Future<String?> sheetNote(
     WidgetTester tester,
-    Map<String, Object?> payload,
-  ) async {
+    Map<String, Object?> payload, {
+    RideStatus status = RideStatus.driverWaiting,
+  }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);
@@ -129,7 +130,7 @@ void main() {
       const Duration(minutes: 10),
     );
     feed.add(
-      RideStatus.driverWaiting,
+      status,
       payload: {acceptedAtKey: WireTime.format(accepted), ...payload},
     );
     await tester.pump();
@@ -151,6 +152,9 @@ void main() {
   /// made. The free cancel starts [freeIn] from now.
   Map<String, Object?> chained(Duration freeIn) => {
     wholeProjectionKey: true,
+    waitingArrivedAtKey: WireTime.format(
+      DateTime.now().toUtc().subtract(const Duration(minutes: 6)),
+    ),
     cancelPreviewKey: {'feeNow': _money(6500, 'SEK'), 'kind': 'no_show'},
     chainKey: {
       'queued': false,
@@ -163,6 +167,21 @@ void main() {
   ) async {
     LiveDataOnly.on = true;
     final note = await sheetNote(tester, chained(const Duration(minutes: -1)));
+    expect(note, L10n.current.noFeeToCancel);
+  });
+
+  testWidgets('the same while the driver is on the way', (tester) async {
+    LiveDataOnly.on = true;
+    final note = await sheetNote(
+      tester,
+      chained(const Duration(minutes: -1))
+        ..remove(waitingArrivedAtKey)
+        ..[cancelPreviewKey] = {
+          'feeNow': _money(5000, 'SEK'),
+          'kind': 'cancel',
+        },
+      status: RideStatus.driverArriving,
+    );
     expect(note, L10n.current.noFeeToCancel);
   });
 

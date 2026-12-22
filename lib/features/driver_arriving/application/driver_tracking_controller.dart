@@ -332,6 +332,10 @@ class DriverTrackingController {
     // A whole projection says whether a preview applies.
     if (event.payload[wholeProjectionKey] == true) {
       cancelPreview = event.cancelPreview?.onDevice(ServerClock.toDevice);
+      // Fix job 5 (owner Q3 + Q5): a trip taken next by a driver on a trip.
+      // L-NOSHOW-65: read before the driver arrives too, not only after.
+      chainQueued = event.chainQueued;
+      chainFreeCancelAt = _onDevice(event.chainFreeCancelAt);
       // v0.18.108 (job C9b): a whole projection says whether the open stop
       // is away; only on board.
       stopAway = event.stopAway && _onBoard.contains(event.status);
@@ -408,9 +412,6 @@ class DriverTrackingController {
       server == null ? null : ServerClock.toDevice(server);
 
   void _takeWaitingDeadlines(RideRealtimeEvent event) {
-    // Fix job 5 (owner Q3 + Q5): a trip taken next by a driver on a trip.
-    chainQueued = event.chainQueued;
-    chainFreeCancelAt = _onDevice(event.chainFreeCancelAt);
     waitingFreeUntil = _onDevice(event.waitingFreeUntil);
     waitingNoShowAt = _onDevice(event.waitingNoShowAt);
     // v0.18.93 (contract.json#autoArrive): null again when the clock goes on.
