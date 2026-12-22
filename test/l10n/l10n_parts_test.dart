@@ -241,18 +241,20 @@ void main() {
     // 2026-12-22 (job 16): fdAdjustPill = "Adjust location" (searching_screen).
     // 2026-12-22 (job 15): cardCheckNoMoney is the box title, its second
     // sentence is + cardCheckOnlyCard (payment_screen).
+    // Job 22 (top_rated area, page not linked yet): + 10 texts (en 3077 ->
+    // 3097 with their @ notes, fr and sv 2195 -> 2205).
     const before = {
       'en': (
-        '7edf5a88262d74fca0a1b86765aff9af6859fff91dcc1169883de0a70f9bae8b',
-        3089,
+        '948264097519b06f64dc9843ded83ffd0e3b7d187c61d2b67a5b9a611de9bf6c',
+        3109,
       ),
       'fr': (
-        '448a9d8b6bb80ac791e09cd758140d04846594861aa19340a297d64825f8d658',
-        2201,
+        '9ca66446a72b425ddb9fb740904675cd82daf6872afff39328184435b1ffcfef',
+        2211,
       ),
       'sv': (
-        '1c4dee0c006f8094d788de2c266bd272b2c5659744928bc509d3800487a53e54',
-        2201,
+        'a973f4cc28eaaafd51e424eda2a6ae2d2d4ce4505ada6e5828c602c9a98a7d9b',
+        2211,
       ),
     };
     for (final lang in _langs) {

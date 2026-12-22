@@ -2169,6 +2169,16 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rideHelpSend': l.rideHelpSend,
   'rideHelpSent': l.rideHelpSent,
   'rideHelpOpenMessages': l.rideHelpOpenMessages,
+  'topRatedTitle': l.topRatedTitle,
+  'topRatedParkedIntro': l.topRatedParkedIntro,
+  'topRatedVerifiedTitle': l.topRatedVerifiedTitle,
+  'topRatedParkedVerifiedBody': l.topRatedParkedVerifiedBody,
+  'topRatedRatedTitle': l.topRatedRatedTitle,
+  'topRatedParkedStarsBody': l.topRatedParkedStarsBody,
+  'topRatedBestStayTitle': l.topRatedBestStayTitle,
+  'topRatedParkedBestStayBody': l.topRatedParkedBestStayBody,
+  'topRatedSupportTitle': l.topRatedSupportTitle,
+  'topRatedSupportBody': l.topRatedSupportBody,
   'tripDetailsBadge': l.tripDetailsBadge,
   'tripRideWith': l.tripRideWith('<name>'),
   'tripRateYourRide': l.tripRateYourRide,
@@ -6900,6 +6910,26 @@ class _Exhaustive implements AppLocalizations {
   String get rideHelpSent => '';
   @override
   String get rideHelpOpenMessages => '';
+  @override
+  String get topRatedTitle => '';
+  @override
+  String get topRatedParkedIntro => '';
+  @override
+  String get topRatedVerifiedTitle => '';
+  @override
+  String get topRatedParkedVerifiedBody => '';
+  @override
+  String get topRatedRatedTitle => '';
+  @override
+  String get topRatedParkedStarsBody => '';
+  @override
+  String get topRatedBestStayTitle => '';
+  @override
+  String get topRatedParkedBestStayBody => '';
+  @override
+  String get topRatedSupportTitle => '';
+  @override
+  String get topRatedSupportBody => '';
   @override
   String get tripDetailsBadge => '';
   @override
