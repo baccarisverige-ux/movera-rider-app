@@ -15,7 +15,7 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-PARTS = 4
+PARTS = 6
 ROOT = Path(__file__).resolve().parents[1]
 SECONDS = 'tool/test_part_seconds.json'
 SLOW = 2.0  # seconds from which a file is worth its own line
