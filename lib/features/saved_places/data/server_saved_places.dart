@@ -71,6 +71,7 @@ class ServerSavedPlaces {
 
   /// Sign-out: forget what the server said and stop sending.
   void reset() {
+    _signIn++;
     _known = null;
     _serverContract = null;
     unawaited(_watch?.cancel());
@@ -100,7 +101,13 @@ class ServerSavedPlaces {
     }
   }
 
+  /// L-LATE-ANSWERS-ALL: raised only by [reset] (a sign-out). A pull
+  /// notes it when it begins; an answer of an older sign-in is neither
+  /// kept nor stored on the phone.
+  int _signIn = 0;
+
   Future<void> _pull() async {
+    final signIn = _signIn;
     await _readServerContract();
     final prefs = await PreferencesStore.load();
     Map<String, dynamic> answer;
@@ -110,10 +117,13 @@ class ServerSavedPlaces {
         '$_path/import',
         body: {'items': requestsFor(local)},
       );
+      // Not the next rider's flag either: their own places still go up.
+      if (signIn != _signIn) return;
       await prefs.setString(uploadedKey, '1');
     } else {
       answer = await _api.get(_path);
     }
+    if (signIn != _signIn) return;
     final places = ServerPlace.listFrom(answer);
     _known = {for (final p in places) p.placeId: p};
     final local = await _store.load();
