@@ -24,8 +24,9 @@ class _Provider implements ProviderTokenSource {
 }
 
 /// Plan job 19, F2 step 2: a blocked rider signs in to write to support.
-/// Against the stand-in server; off in every build until it is connected.
+/// Against the stand-in server; on in every build since contract 0.18.231.
 void main() {
+  final connected = LimitedSession.enabled;
   TestWidgetsFlutterBinding.ensureInitialized();
   late BlockedServer server;
   late MemoryTokenStore tokens;
@@ -41,7 +42,7 @@ void main() {
       providerTokens: _Provider(),
     );
     addTearDown(() {
-      LimitedSession.enabled = false;
+      LimitedSession.enabled = true;
       RiderModeration.current.value = RiderModeration.none;
     });
   });
@@ -96,34 +97,24 @@ void main() {
     );
   }
 
-  test(
-    'switched off (every build today): nothing is asked, refused as now',
-    () async {
-      LimitedSession.enabled = false;
-      await expectLater(
-        sms(),
-        throwsA(
-          isA<ApiError>().having(
-            (e) => e.detail,
-            'detail',
-            'account_suspended',
-          ),
-        ),
-      );
-      await expectLater(
-        auth.signIn(provider: 'apple'),
-        throwsA(isA<ApiError>()),
-      );
-      for (final request in server.posts) {
-        expect(server.bodyOf(request).containsKey('limitedSession'), isFalse);
-      }
-      expect(await tokens.readAccess(), isNull);
-      expect(RiderModeration.current.value, RiderModeration.none);
-    },
-  );
+  test('switched off by the build: nothing is asked, refused as now', () async {
+    LimitedSession.enabled = false;
+    await expectLater(
+      sms(),
+      throwsA(
+        isA<ApiError>().having((e) => e.detail, 'detail', 'account_suspended'),
+      ),
+    );
+    await expectLater(auth.signIn(provider: 'apple'), throwsA(isA<ApiError>()));
+    for (final request in server.posts) {
+      expect(server.bodyOf(request).containsKey('limitedSession'), isFalse);
+    }
+    expect(await tokens.readAccess(), isNull);
+    expect(RiderModeration.current.value, RiderModeration.none);
+  });
 
-  test('the switch is off unless a build turns it on', () {
-    expect(const bool.fromEnvironment('MOVERA_LIMITED_SESSION'), isFalse);
+  test('connected: on without any build switch', () {
+    expect(connected, isTrue);
   });
 
   testWidgets('no Face ID offer after a limited sign-in', (tester) async {

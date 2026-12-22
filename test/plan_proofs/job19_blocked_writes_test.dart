@@ -40,7 +40,7 @@ void main() {
       BlockedServer.moderation,
     );
     addTearDown(() {
-      LimitedSession.enabled = false;
+      LimitedSession.enabled = true;
       SupportTicketRepository.debugApi = null;
       SupportDraft.clear();
       RiderModeration.current.value = RiderModeration.none;
@@ -237,7 +237,7 @@ void main() {
     });
   });
 
-  testWidgets('switched off (every build today): the page is as before', (
+  testWidgets('switched off by the build: the page is as before', (
     tester,
   ) async {
     LimitedSession.enabled = false;

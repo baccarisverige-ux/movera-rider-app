@@ -3,11 +3,14 @@
 /// decides what is open; the app only asks for it at sign-in and shows the
 /// support pages above the blocked screen.
 ///
-/// NOT CONNECTED: off until the server serves the limited session
-/// (`contract.json#riderModeration.limitedSession`, not released yet). Off,
-/// nothing is sent and nothing is shown.
+/// Connected (contract 0.18.231 `riderModeration.limitedSession`): needs the
+/// server of that contract, so this app is released after it. A build with
+/// `MOVERA_LIMITED_SESSION=false` sends nothing and shows nothing.
 abstract final class LimitedSession {
-  static bool enabled = const bool.fromEnvironment('MOVERA_LIMITED_SESSION');
+  static bool enabled = const bool.fromEnvironment(
+    'MOVERA_LIMITED_SESSION',
+    defaultValue: true,
+  );
 
   /// What the three sign-in calls send along.
   static Map<String, dynamic> get signInField => {
