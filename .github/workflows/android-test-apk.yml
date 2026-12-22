@@ -112,6 +112,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # Read only: the downloads that the job "Android unit tests" saves on main (L-GRADLE-429).
+      - name: Fetch the saved Gradle downloads
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-unit-${{ runner.os }}-3.47.7-${{ hashFiles('pubspec.lock', 'android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-unit-${{ runner.os }}-3.47.7-
+            gradle-unit-${{ runner.os }}-
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -148,6 +159,8 @@ jobs:
           fi
           printf '%s' "$RIDER_MAP_ID" | grep -Eq '^[A-Za-z0-9]+$'
           mkdir -p out
+          # The builds below check out other commits, which may not have this script.
+          cp tool/download_retry.sh "$RUNNER_TEMP/download_retry.sh"
           build() {
             ref="$1"; number="$2"; name="$3"
             git checkout -q --force "$ref" 2>/dev/null || git checkout -q --force "origin/$ref"
@@ -155,7 +168,7 @@ jobs:
             # The Account screen's "Version x (build)" line reads MOVERA_APP_VERSION: give it the APK's real build number
             # (owner 2026-11-11: know which APK is installed).
             app_version="$(sed -n 's/^version: *//p' pubspec.yaml)"; app_version="${app_version%%+*}+${GITHUB_RUN_NUMBER}"
-            flutter build apk --release \
+            bash "$RUNNER_TEMP/download_retry.sh" flutter build apk --release \
               -t lib/main_staging.dart \
               --build-number="$number" \
               --dart-define=MOVERA_FLAVOR=staging \
@@ -353,6 +366,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # Read only: the downloads that the job "Android unit tests" saves on main (L-GRADLE-429).
+      - name: Fetch the saved Gradle downloads
+        if: steps.peers.outputs.ready == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-unit-${{ runner.os }}-3.47.7-${{ hashFiles('pubspec.lock', 'android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-unit-${{ runner.os }}-3.47.7-
+            gradle-unit-${{ runner.os }}-
       - uses: subosito/flutter-action@v2
         if: steps.peers.outputs.ready == 'true'
         with:
@@ -378,7 +403,7 @@ jobs:
           # staging dart-defines as the test APKs above; no test number in them.
           case "$TL_BUILD" in debug|profile) ;; *) echo "::error::testlab_build must be debug or profile"; exit 1 ;; esac
           if [ "$TL_BUILD" = debug ]; then
-            flutter build apk --debug \
+            bash tool/download_retry.sh flutter build apk --debug \
               -t "$TARGET" \
               --dart-define=MOVERA_FLAVOR=staging \
               --dart-define=MOVERA_API_BASE_URL="$LIVE_API" \
@@ -393,7 +418,7 @@ jobs:
               --dart-define=MOVERA_GOOGLE_MAP_ID="$RIDER_MAP_ID"
             mkdir -p out
             cp build/app/outputs/flutter-apk/app-debug.apk out/app-debug.apk
-            (cd android && ./gradlew app:assembleAndroidTest --no-daemon -q)
+            (cd android && bash ../tool/download_retry.sh ./gradlew app:assembleAndroidTest --no-daemon -q)
             cp build/app/outputs/apk/androidTest/debug/app-debug-androidTest.apk out/app-debug-androidTest.apk
           else
             # Profile (owner 2026-11-22): release speed (AOT), so the frame checks
@@ -402,7 +427,7 @@ jobs:
             # -PmoveraTestBuildType=profile sets testBuildType (android/app/build.gradle.kts;
             # without it Gradle only has the debug androidTest variant). Flutter's
             # profile build type starts from debug, so both APKs get the debug key.
-            flutter build apk --profile \
+            bash tool/download_retry.sh flutter build apk --profile \
               -t "$TARGET" \
               --dart-define=MOVERA_FLAVOR=staging \
               --dart-define=MOVERA_API_BASE_URL="$LIVE_API" \
@@ -417,7 +442,7 @@ jobs:
               --dart-define=MOVERA_GOOGLE_MAP_ID="$RIDER_MAP_ID"
             mkdir -p out
             cp build/app/outputs/flutter-apk/app-profile.apk out/app-profile.apk
-            (cd android && ./gradlew app:assembleAndroidTest -PmoveraTestBuildType=profile --no-daemon -q)
+            (cd android && bash ../tool/download_retry.sh ./gradlew app:assembleAndroidTest -PmoveraTestBuildType=profile --no-daemon -q)
             cp build/app/outputs/apk/androidTest/profile/app-profile-androidTest.apk out/app-profile-androidTest.apk
           fi
           ls -la out
