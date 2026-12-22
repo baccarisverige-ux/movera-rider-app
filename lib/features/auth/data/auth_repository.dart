@@ -1,6 +1,8 @@
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/auth/limited_session.dart';
 import 'package:movera_rider/core/auth/token_store.dart';
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/auth/application/pending_rider_name.dart';
 import 'package:movera_rider/features/auth/domain/otp_challenge.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -83,6 +85,7 @@ class AuthRepository {
         'sessionId': challenge.sessionId,
         'code': normalizedCode,
         if (challenge.link != null) 'linkToken': challenge.link!.linkToken,
+        ...LimitedSession.signInField,
       },
     );
     await _persistTokens(response);
@@ -94,7 +97,10 @@ class AuthRepository {
     } else {
       await PendingRiderName.clear();
     }
-    return OtpVerifyResult(isNewRider: isNewRider);
+    return OtpVerifyResult(
+      isNewRider: isNewRider,
+      limited: LimitedSession.isLimited(response),
+    );
   }
 
   /// Signs in with Apple or Google: `POST /auth/provider { provider,
@@ -125,6 +131,7 @@ class AuthRepository {
         'idToken': idToken,
         'app': 'rider',
         if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+        ...LimitedSession.signInField,
       },
     );
     if (response['code'] == 'PHONE_REQUIRED') {
@@ -147,7 +154,7 @@ class AuthRepository {
       );
     }
     await _persistTokens(response);
-    return const ProviderSignedIn();
+    return ProviderSignedIn(limited: LimitedSession.isLimited(response));
   }
 
   /// Contract v0.15.0 (owner 2026-10-29, decision 5): a number answered
@@ -169,8 +176,15 @@ class AuthRepository {
     Map<String, dynamic> response,
   ) async {
     await _persistTokens(response);
-    return const OtpVerifyResult(isNewRider: false);
+    return OtpVerifyResult(
+      isNewRider: false,
+      limited: LimitedSession.isLimited(response),
+    );
   }
+
+  /// Job 19, F2: the level of the rider who just signed in.
+  Future<RiderModeration> readModeration() async =>
+      RiderModeration.fromRider(await _api.get('/api/v1/rider/profile'));
 
   Future<void> _persistTokens(Map<String, dynamic> response) async {
     final access = response['accessToken'];

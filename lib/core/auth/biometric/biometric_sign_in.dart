@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:movera_rider/core/auth/limited_session.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
@@ -433,7 +434,11 @@ class BiometricSignIn {
     try {
       answer = await _api.post(
         refreshPath,
-        body: {'deviceId': await _deviceId(), 'biometricToken': token},
+        body: {
+          'deviceId': await _deviceId(),
+          'biometricToken': token,
+          ...LimitedSession.signInField,
+        },
       );
     } on ApiError catch (error) {
       final status = error.statusCode ?? 0;

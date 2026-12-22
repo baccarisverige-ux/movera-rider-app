@@ -221,6 +221,7 @@ Future<void> offerBiometricSignIn(
   BuildContext context, {
   BiometricSignIn? service,
   String? phone,
+  bool limited = false,
 }) async {
   final bio = service ?? BiometricSignIn.instance;
   if (bio == null) return;
@@ -228,6 +229,8 @@ Future<void> offerBiometricSignIn(
   await bio.afterSmsSignIn();
   // v0.18.195 (`apps.quickSignIn`): the masked number for "Välkommen tillbaka".
   if (phone != null) await bio.rememberPhone(phone);
+  // Job 19, F2: a blocked rider's sign-in enrols no Face ID.
+  if (limited) return;
   if (!await bio.shouldOffer()) return;
   // v0.18.195 (`setting.askScreen`): the admin can turn the screen off.
   if (!await bio.reportStatus()) return;
