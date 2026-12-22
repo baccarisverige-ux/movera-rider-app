@@ -171,6 +171,7 @@ extension _WaitingSheet on _WaitingForDriverState {
         // Lane B job 1 (v0.18.209): the amount to pay in the car.
         moveraCredit: _tracking.moveraCredit,
         payInCar: _tracking.payInCar,
+        paidInCar: _payment.paidInCar,
         onCancel: _confirmCancel,
       );
     }
@@ -241,6 +242,7 @@ extension _WaitingSheet on _WaitingForDriverState {
           RideSheetCardStack(
             rideId: _rideId,
             active: !_tracking.status.isTerminal,
+            payInCar: _payment.paidInCar,
           ),
         ],
       ),

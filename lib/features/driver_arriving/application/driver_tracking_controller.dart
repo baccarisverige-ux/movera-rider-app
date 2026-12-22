@@ -361,6 +361,19 @@ class DriverTrackingController {
   /// v0.18.7: the server facts an event carries whatever the ordering
   /// verdict on its status: the ETA (no version change on the tick), the
   /// terms, the waiting cost, the cancellation and the pickup.
+  /// How the ride is paid, on every projection that is not older than what
+  /// this phone knows (an old answer never brings the old method back).
+  void Function(Map<Object?, Object?> payment)? onPayment;
+
+  void _takePayment(RideRealtimeEvent event, RideSession session) {
+    final payment = event.ridePayment;
+    if (payment == null) return;
+    final known = session.projectionVersionOf(event.tripId);
+    final version = event.version;
+    if (known != null && version != null && version < known) return;
+    onPayment?.call(payment);
+  }
+
   void _takeServerFacts(RideRealtimeEvent event) {
     terms = event.terms ?? terms;
     // A whole projection says whether a preview applies.
@@ -540,6 +553,7 @@ class DriverTrackingController {
                 _dropAlreadyInSession(event);
             final statusChanged = accepted && event.status != status;
             _takeServerFacts(event);
+            _takePayment(event, _ride ?? AppScope.instance.ride);
             if (accepted) {
               backToSearch =
                   persistRideSnapshot &&

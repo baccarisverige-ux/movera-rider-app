@@ -53,6 +53,10 @@ class RidePaymentMethod extends ValueNotifier<String> {
   /// [isBrandValue] of the current value.
   bool get isBrand => isBrandValue(value);
 
+  /// Whether the ride is paid in the car: the method itself; the shown name
+  /// only while no method is known.
+  bool get paidInCar => isBrand ? value == 'cash' : L10n.isCashLabel(value);
+
   /// N1: back on a screen after another one changed the method (Finding
   /// after Waiting): takes [stored] (the session's or the saved ride's
   /// method) when it is a brand; a label or nothing changes nothing.
@@ -116,6 +120,16 @@ class RidePaymentMethod extends ValueNotifier<String> {
     if (brand == null) return false;
     value = brand;
     return true;
+  }
+
+  /// Live news or the normal read ([RideRealtimeEvent.ridePayment]). A
+  /// card named without its id never replaces the same method known better.
+  void observeLive(Map<Object?, Object?> payment) {
+    if (payment['paymentMethodId'] == null &&
+        payment['paymentMethod'] == PaymentDefault.fromBrand(value).method) {
+      return;
+    }
+    observeProjection(payment);
   }
 
   /// After a stale or network answer: reads the ride again

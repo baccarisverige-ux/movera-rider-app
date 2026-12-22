@@ -293,6 +293,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     moveraNavigationEpoch.addListener(_onNavigationChanged);
     setWebOverlayOpen(false);
     _tracking.driver = widget.driver;
+    _tracking.onPayment = _payment.observeLive;
     SafetyController.shared.load();
     final realtime = _realtime;
     if (realtime is MockRideRealtime) {
@@ -438,6 +439,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     _messages?.dispose();
     _sheetController.dispose();
     _tracking.dispose();
+    _tracking.onPayment = null;
     _payment.dispose();
     final rideId = _rideId?.trim();
     if (rideId != null && rideId.isNotEmpty) {
