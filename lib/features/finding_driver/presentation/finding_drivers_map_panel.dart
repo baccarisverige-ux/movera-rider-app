@@ -404,6 +404,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
                   '+${formatMoney(Money.fromLegacyMajor(step, _match.currency))}',
               maxIncrease: _match.maxOfferPrice - _match.currentPrice,
               busy: _match.editInFlight,
+              onOpened: _roomForRaise,
               onRaise: (step) => _raiseOffer(_match.confirmPriceIncrease(step)),
             ),
             const SizedBox(height: 12),

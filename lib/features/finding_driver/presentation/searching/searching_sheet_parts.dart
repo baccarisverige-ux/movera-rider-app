@@ -39,7 +39,13 @@ class RaiseBidRow extends StatefulWidget {
     this.maxIncrease,
     this.busy = false,
     this.initiallyOpen = false,
+    this.onOpened,
   });
+
+  /// The rider opened the row, which now grows by [openHeight]: the host
+  /// makes room, given where the closed row ends on the screen.
+  final ValueChanged<double>? onOpened;
+  static const double openHeight = 46;
 
   final String priceText;
 
@@ -60,6 +66,14 @@ class RaiseBidRow extends StatefulWidget {
 class _RaiseBidRowState extends State<RaiseBidRow> {
   late bool _open = widget.initiallyOpen;
   int? _picked;
+
+  void _toggle() {
+    setState(() => _open = !_open);
+    final box = context.findRenderObject();
+    if (_open && box is RenderBox && box.hasSize) {
+      widget.onOpened?.call(box.localToGlobal(Offset(0, box.size.height)).dy);
+    }
+  }
 
   bool _allowed(int step) =>
       widget.maxIncrease == null || step <= widget.maxIncrease! + 0.001;
@@ -84,7 +98,7 @@ class _RaiseBidRowState extends State<RaiseBidRow> {
           InkWell(
             key: const ValueKey('raise-bid-toggle'),
             borderRadius: BorderRadius.circular(12),
-            onTap: () => setState(() => _open = !_open),
+            onTap: _toggle,
             child: Row(
               children: [
                 Container(
