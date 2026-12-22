@@ -6,6 +6,7 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/contracts/repository_authority.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
@@ -83,6 +84,7 @@ class BlockedRideWatch extends ChangeNotifier {
     _ride.statusListenable.addListener(_changed);
     RideSnapshotStore.rideLive.addListener(_changed);
     AppScope.instance.rideLive.addListener(_changed);
+    RiderModeration.refusals.addListener(_refused);
     unawaited(_ask());
   }
 
@@ -96,6 +98,14 @@ class BlockedRideWatch extends ChangeNotifier {
     _ride.statusListenable.removeListener(_changed);
     RideSnapshotStore.rideLive.removeListener(_changed);
     AppScope.instance.rideLive.removeListener(_changed);
+    RiderModeration.refusals.removeListener(_refused);
+  }
+
+  /// The server refuses a ride's calls once it has ended: the end may have
+  /// been missed here, so the server is asked again.
+  void _refused() {
+    if (!_going || (_next?.isActive ?? false)) return;
+    _next = Timer(firstRetry, () => unawaited(_ask()));
   }
 
   void _changed() {
