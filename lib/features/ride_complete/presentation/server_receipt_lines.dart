@@ -136,6 +136,16 @@ class _ServerReceiptLinesState extends State<ServerReceiptLines> {
     final receipt = _receipt;
     if (receipt == null) return const SizedBox.shrink();
     final l10n = context.l10n;
+    // Job 21: the part above the agreed price. It is in the total, so it
+    // stands above it (the ride summary has its total further up).
+    final longer = receipt.longerRide;
+    final longerRide = longer == null
+        ? null
+        : _line(
+            l10n.longRideLine,
+            formatMoney(longer),
+            key: const ValueKey('receipt-longer-ride'),
+          );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -145,20 +155,15 @@ class _ServerReceiptLinesState extends State<ServerReceiptLines> {
             key: const ValueKey('receipt-heading'),
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
           ),
+          ?longerRide,
           if (receipt.total case final total?)
             _line(
               l10n.total,
               formatMoney(total),
               key: const ValueKey('receipt-total'),
             ),
-        ],
-        // Job 21: the part above the agreed price, in the total.
-        if (receipt.longerRide case final longer?)
-          _line(
-            l10n.longRideLine,
-            formatMoney(longer),
-            key: const ValueKey('receipt-longer-ride'),
-          ),
+        ] else
+          ?longerRide,
         // v0.18.209 (contract.json#moveraCredit.receiptNumber): printed on
         // the receipt when the server sent one (absent on older trips).
         if (receipt.receiptNumber case final number?)

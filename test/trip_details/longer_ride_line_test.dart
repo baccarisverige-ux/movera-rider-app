@@ -46,13 +46,18 @@ Future<void> openReceipt(WidgetTester t, Map<String, dynamic> json) async {
 }
 
 /// The ride summary and the sheet in Activity.
-Future<void> lines(WidgetTester t, Map<String, dynamic> json) async {
+Future<void> lines(
+  WidgetTester t,
+  Map<String, dynamic> json, {
+  bool total = true,
+}) async {
+  await t.pumpWidget(const SizedBox());
   await t.pumpWidget(
     MaterialApp(
       home: Scaffold(
         body: ServerReceiptLines(
           rideId: 'trip_arlanda',
-          showTotal: true,
+          showTotal: total,
           loader: (_) async => ServerReceipt.tryParse(json),
         ),
       ),
@@ -79,6 +84,13 @@ void main() {
         text(t, find.byKey(const ValueKey('trip-total'))),
         endsWith('589,00 kr'),
       );
+      // Above the total: never read as something on top of it.
+      expect(
+        t.getBottomLeft(row).dy,
+        lessThanOrEqualTo(
+          t.getTopLeft(find.byKey(const ValueKey('trip-total'))).dy,
+        ),
+      );
     });
   }
 
@@ -91,8 +103,17 @@ void main() {
   });
 
   testWidgets('the ride summary and the sheet in Activity say it', (t) async {
+    await lines(t, receipt(), total: false);
+    expect(text(t, row), 'Längre resa|100,00 kr');
     await lines(t, receipt());
     expect(text(t, row), 'Längre resa|100,00 kr');
+    // The sheet has the total here: the line stands above it.
+    expect(
+      t.getBottomLeft(row).dy,
+      lessThanOrEqualTo(
+        t.getTopLeft(find.byKey(const ValueKey('receipt-total'))).dy,
+      ),
+    );
   });
 
   for (final (name, fare) in [
