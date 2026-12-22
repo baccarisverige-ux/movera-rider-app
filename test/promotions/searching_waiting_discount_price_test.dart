@@ -94,6 +94,7 @@ class _Booking extends BookingController {
     required double destinationLat,
     required double destinationLng,
     List<RouteStop> stops = const <RouteStop>[],
+    String? paymentMethod,
   }) async {
     final index = quotesAsked < quotes.length ? quotesAsked : quotes.length - 1;
     quotesAsked++;

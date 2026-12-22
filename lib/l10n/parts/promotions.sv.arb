@@ -1,4 +1,5 @@
 {
   "ridePriceNowWas": "Nu {price}, tidigare {oldPrice}",
-  "promotionOfferEnded": "Erbjudandet har precis upphört. Här är det nya priset."
+  "promotionOfferEnded": "Erbjudandet gäller inte längre. Här är det nya priset.",
+  "promotionOfferMethod": "Erbjudandet gäller inte med det här betalsättet. Här är det nya priset."
 }

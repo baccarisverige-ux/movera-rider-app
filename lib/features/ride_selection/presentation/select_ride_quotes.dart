@@ -16,6 +16,48 @@ double _quoteOff(RideQuote quote) => Money(
 ).major;
 
 extension _SelectRideQuotes on _SelectRideState {
+  /// The method the prices are asked for changed, maybe while this screen
+  /// builds: looked at once, right after.
+  void _onPriceMethodChanged() {
+    if (_methodChangeSeen) return;
+    _methodChangeSeen = true;
+    scheduleMicrotask(() {
+      _methodChangeSeen = false;
+      if (mounted) _priceForMethod();
+    });
+  }
+
+  /// A discount may be for some methods only: prices shown for another
+  /// method go and are asked again, when a discount is at stake. While a
+  /// booking flow is open Set pickup asks its own price and the list is
+  /// priced when the flow lets go. True: prices are asked again.
+  bool _priceForMethod() {
+    final circle = _bookingInFlight ? _circleRoot?.quote : null;
+    if (!_selection.dropPricesOfOtherMethod(
+      promotion: _promotion != null || (circle?.appliedOffMinor ?? 0) > 0,
+    )) {
+      return false;
+    }
+    // The first circle's price was for the other method too.
+    _circleRoot = null;
+    // ignore: invalid_use_of_protected_member
+    setState(() {});
+    if (_bookingInFlight) {
+      _pinPriceDue = true;
+      _catalogRequoteDeferred = true;
+    } else {
+      unawaited(_loadQuotes());
+    }
+    return true;
+  }
+
+  /// Said once: the price came back without its discount because of the
+  /// method chosen.
+  void _sayOfferLostByMethod() {
+    if (!mounted || !_selection.takeOfferLostByMethod()) return;
+    MoveraToast.show(context, context.l10n.promotionOfferMethod);
+  }
+
   /// rider-r4-29: [requoteSpent] (a booking flow just released the lock)
   /// prices again right away when a quote ran out meanwhile: the expiry
   /// timer skipped it while the flow was open.
@@ -91,6 +133,9 @@ extension _SelectRideQuotes on _SelectRideState {
     final quote = await pending;
     if (quote == null || !mounted) return null;
     _pinQuoteAdopted = true;
+    // The method changed: the first circle has this price now.
+    if (pin == _pickupPosition) _circleRoot ??= (quote: quote, at: pin);
+    _sayOfferLostByMethod();
     return _fareFor(quote);
   }
 
@@ -234,6 +279,7 @@ extension _SelectRideQuotes on _SelectRideState {
       // Reported below.
     }
     if (!mounted) return null;
+    _sayOfferLostByMethod();
     return _bookableQuote(ride.id);
   }
 
