@@ -1,11 +1,11 @@
-# Movera API v0.18.231 — generated from contract.json (+ CONTRACT.md §7). PROPOSED; no backend exists.
+# Movera API v0.18.235 — generated from contract.json (+ CONTRACT.md §7). PROPOSED; no backend exists.
 openapi: 3.1.0
 info:
   title: Movera API
-  version: 0.18.231
+  version: 0.18.235
   description: '**Proposed contract — no backend exists yet.** One future backend serves the Rider (Flutter), Driver (Flutter)
     and Admin (React/TS) apps. Source of truth for names, enums, transitions, realtime and errors is `contract.json` + `CONTRACT.md`
-    v0.18.231 in this folder; this file must agree with them.
+    v0.18.235 in this folder; this file must agree with them.
 
 
     Wire rules: ids match `^[A-Za-z0-9_-]{1,64}$`; times are RFC 3339 UTC with `Z`; durations are integer seconds; money is
@@ -84,7 +84,7 @@ tags:
 - name: Admin · Finance
 x-contract:
   name: movera
-  version: 0.18.231
+  version: 0.18.235
   source: contract.json
 paths:
   /auth/otp/request:
@@ -1752,7 +1752,11 @@ paths:
         also a booked trip in searching, offered or accepted that no list driver holds or ever held (its search started: 30
         min before the pickup, or at once when booked under 30 min ahead): the rider app shows the normal Finding driver and
         driver screens, the driver at accept. A ride a list driver holds, or gave back before driving, is not returned before
-        driver_to_pickup.'
+        driver_to_pickup. v0.18.235 (contract.json#riderModeration.limitedSession.runningRide): v0.18.235 (Fable 3, safety):
+        GET /rider/trips/active gives a blocked rider the ride that is going, so an app restart or another phone finds it
+        again. It returns that ride only (200). When no ride of his is going, also when he only has a booked ride whose driver
+        is not on the way yet: 204, as for every rider, so the app knows for certain that nothing is going. A rider who is
+        not blocked: unchanged.'
       tags:
       - Rider · Booking
       x-actor:
@@ -1791,6 +1795,7 @@ paths:
               description: Echo of the request id (server-generated if absent).
               schema:
                 type: string
+      x-limited-session: running-ride
   /rider/nearby-vehicles:
     get:
       operationId: getRiderNearbyVehicles
@@ -3178,17 +3183,19 @@ paths:
         fixes that arrive late are looked at for a long stop. v0.18.118 (contract chain supervisor 2026-11-16 SF2, Rules audits/impact/contract-chain-supervisor-2026-11-16.md;
         server src/safety/rideCheckServer.ts ONBOARD): "On a trip" = with the rider on board (rider_onboard, in_trip or approaching_dropoff,
         onTrip.rideCheck.detection.when); in other statuses no scan is booked. The time the same fix keeps being sent counts
-        as standing time for long_stop, unless the fix said the car was moving (onTrip.rideCheck.detection.long_stop). The
-        Idempotency-Key header is checked as on every mutation (missing or not 16-128 characters: 400) but is never stored:
-        a repeat with the same key runs again; it is never replayed and never 409, also with another body. A resent batch
-        is safe: a fix that is not new writes no location event and the trip trace keeps one row per fix time. v0.18.218 (contract.json#staleFix):
-        POST /driver/location: a fix with resentAt and moving not true is stored while measuredAt is at most max(10, staleFixMaxMinutes)
-        minutes old (without resentAt: 10 minutes, unchanged); older is not stored (it does not count in accepted), so the
-        driver is then set offline by the unchanged no-position rule (configDefaults.noFixMinutesBeforeOffline). resentAt
-        is used only when it is not before measuredAt, not more than resentAheadSeconds after the server''s time and not more
-        than resentMaxAgeSeconds before it; otherwise the fix is handled as if it had no resentAt (never refused for that).
-        A newer measured position replaces the stored one and clears the mark. A driver app that does not send resentAt behaves
-        exactly as before: only (a) applies, and a position measured more than 10 minutes ago is not stored.'
+        as standing time for long_stop, unless the fix said the car was moving (onTrip.rideCheck.detection.long_stop). v0.18.233:
+        with the rider on board, a send whose only position is a repeated one that is too old to be stored books the scan
+        too (it is used only for the long stop). The Idempotency-Key header is checked as on every mutation (missing or not
+        16-128 characters: 400) but is never stored: a repeat with the same key runs again; it is never replayed and never
+        409, also with another body. A resent batch is safe: a fix that is not new writes no location event and the trip trace
+        keeps one row per fix time. v0.18.218 (contract.json#staleFix): POST /driver/location: a fix with resentAt and moving
+        not true is stored while measuredAt is at most max(10, staleFixMaxMinutes) minutes old (without resentAt: 10 minutes,
+        unchanged); older is not stored (it does not count in accepted), so the driver is then set offline by the unchanged
+        no-position rule (configDefaults.noFixMinutesBeforeOffline). resentAt is used only when it is not before measuredAt,
+        not more than resentAheadSeconds after the server''s time and not more than resentMaxAgeSeconds before it; otherwise
+        the fix is handled as if it had no resentAt (never refused for that). A newer measured position replaces the stored
+        one and clears the mark. A driver app that does not send resentAt behaves exactly as before: only (a) applies, and
+        a position measured more than 10 minutes ago is not stored.'
       tags:
       - Driver · Session
       x-actor:
@@ -7844,7 +7851,9 @@ paths:
         kept (an older admin tab). Never saved = the defaults below. A default message the admin removed stays removed. At
         most 30 messages per country; id 1-40 characters A-Z a-z 0-9 _ - and unique; text 1-1000 characters in each of sv,
         fr and en (all three needed); minutes 1-10080, needed for support_silent and person_silent and refused on the others.
-        Wrong: 400 invalid_request, reason auto_message_invalid, details name the message id.'
+        Wrong: 400 invalid_request, reason auto_message_invalid, details name the message id. v0.18.235 (Fable 3): A silence
+        message is sent only for a silence that began after the message was switched on or its minutes were changed. (support_silent
+        and person_silent; the server keeps that time for itself, nothing new in the API.)'
       tags:
       - Admin · Support
       x-actor:
@@ -10332,36 +10341,36 @@ paths:
         "problem:<code>"] (not_a_list, too_many_steps, pct_or_amount, up_to_missing, pct_out_of_range, amount_out_of_range,
         above_not_last, last_not_above, up_to_out_of_range, up_to_not_increasing); nothing is saved. v0.18.123 (configDocs.keptKeys;
         country_rules: payoutMode, payoutSchedule, maxRiderDebt, driverOwesLimit, calls.adminCallRoles, calls.phoneProvider,
-        driverPayRequest, riderFeeStripe, smsSignInOtherCountries, mapCars; dispatch: radar.reaskAfterSeconds, exclusive.reaskAfterSeconds):
-        v0.18.123 (SF-F1-3 safe config saves; owner 2026-11-17 Q-SCS-1 "Keep values, save rest (Rec.)", 2026-11-16 Q-SCS-2
-        "No, keep current (Rec.)", Rules audits/impact/safe-config-saves.md §3, decisions/session-2026-11-06.md): PUT /admin/config/{doc}
-        replaces the draft, except the kept keys of the document listed here (dotted paths). A kept key that the stored document
-        (the scope''s draft, else the scope''s own live document) has and the sent document leaves out is kept by the server:
-        its stored value is copied into the draft, the rest is saved as sent. The save is never refused for a missing kept
-        key. A key the request names in removeKeys is really removed (left out as sent). A scope with no own document (a zone
-        on the standard, a first save) has no stored document and keeps nothing, so a Standard-only key never gets into a
-        zone document. The answer (ConfigDraft.keptKeys) and the audit line config.draft (details.kept) list the paths the
-        server kept; both are absent when nothing was kept. Publish is unchanged (the draft is already whole). Rule for later:
-        a field that no whole-document admin screen owns goes on this list in the same contract version that adds it. ConfigDraftUpdate.removeKeys
-        (optional, array of dotted paths): each must be a kept key of that document, else 400 invalid_request, reason unknown_kept_key,
-        details ["key:<path>"], nothing saved. A named key that the sent document carries is saved as sent (removeKeys only
-        stops the keep). v0.18.130 (configDocs.keptKeys; driver_app_config: realtime.oneStream, realtime.oneStreamFallback,
-        offers.autoOffline.silentExcludeSeconds, offers.autoOffline.silentPushSeconds): v0.18.130 (SCS guard re-check follow-up,
-        owner Q-SCS-1 "Keep values, save rest (Rec.)"): the driver document keeps realtime.oneStream (driverOneStream, v0.18.122)
-        when a save leaves out realtime, so the one-live-connection switch never falls back to off by a save from another
-        screen. offers.autoOffline is not listed: every admin save of the driver document starts from the server document
-        and writes offers whole from the Dispatch page that owns it. Publish and Restore are unchanged (Restore names a removed
-        kept key in removeKeys, as for the other documents). v0.18.150 (driverOneStreamFallback): the driver document also
-        keeps realtime.oneStreamFallback (the two backup numbers under the switch) when a save leaves it out, the same way.
-        v0.18.139 (driverPayRequest): CountryRules.driverPayRequest { enabled (default false), dayOfMonth (1-28, default 1),
-        payLink (an https:// link, at most 500 characters, '''' = none), minAmount (Money in the country''s currency, 0 or
-        above, or null) } on the country standard only (Admin > Pricing > Tips & limits; a zone''s own value is ignored).
-        configDefaults.driverPayRequest: off, day 1, no link, no amount, in every country. Saving enabled true needs minAmount
-        in the country''s currency (else 400 invalid_request, reason pay_request_needs_amount); v0.18.141 DRAFT (owner 2026-11-20
-        "So we use stripe ... And for the driver to pay his monthly invoice"): Stripe replaces the payment link, so payLink
-        is no longer needed to switch it on (the reason pay_request_needs_link is no longer sent); payLink stays as hidden
-        legacy (Rule D: hidden, not removed): kept, checked when set, sent to the app (DriverPayMovera.payLink) only while
-        Stripe is not available (DriverPayMovera.stripe false); with neither Stripe nor a usable link, DriverPayMovera.enabled
+        driverPayRequest, riderFeeStripe, smsSignInOtherCountries, mapCars; dispatch: radar.reaskAfterSeconds, exclusive.reaskAfterSeconds,
+        searchStopAfterMin): v0.18.123 (SF-F1-3 safe config saves; owner 2026-11-17 Q-SCS-1 "Keep values, save rest (Rec.)",
+        2026-11-16 Q-SCS-2 "No, keep current (Rec.)", Rules audits/impact/safe-config-saves.md §3, decisions/session-2026-11-06.md):
+        PUT /admin/config/{doc} replaces the draft, except the kept keys of the document listed here (dotted paths). A kept
+        key that the stored document (the scope''s draft, else the scope''s own live document) has and the sent document leaves
+        out is kept by the server: its stored value is copied into the draft, the rest is saved as sent. The save is never
+        refused for a missing kept key. A key the request names in removeKeys is really removed (left out as sent). A scope
+        with no own document (a zone on the standard, a first save) has no stored document and keeps nothing, so a Standard-only
+        key never gets into a zone document. The answer (ConfigDraft.keptKeys) and the audit line config.draft (details.kept)
+        list the paths the server kept; both are absent when nothing was kept. Publish is unchanged (the draft is already
+        whole). Rule for later: a field that no whole-document admin screen owns goes on this list in the same contract version
+        that adds it. ConfigDraftUpdate.removeKeys (optional, array of dotted paths): each must be a kept key of that document,
+        else 400 invalid_request, reason unknown_kept_key, details ["key:<path>"], nothing saved. A named key that the sent
+        document carries is saved as sent (removeKeys only stops the keep). v0.18.130 (configDocs.keptKeys; driver_app_config:
+        realtime.oneStream, realtime.oneStreamFallback, offers.autoOffline.silentExcludeSeconds, offers.autoOffline.silentPushSeconds):
+        v0.18.130 (SCS guard re-check follow-up, owner Q-SCS-1 "Keep values, save rest (Rec.)"): the driver document keeps
+        realtime.oneStream (driverOneStream, v0.18.122) when a save leaves out realtime, so the one-live-connection switch
+        never falls back to off by a save from another screen. offers.autoOffline is not listed: every admin save of the driver
+        document starts from the server document and writes offers whole from the Dispatch page that owns it. Publish and
+        Restore are unchanged (Restore names a removed kept key in removeKeys, as for the other documents). v0.18.150 (driverOneStreamFallback):
+        the driver document also keeps realtime.oneStreamFallback (the two backup numbers under the switch) when a save leaves
+        it out, the same way. v0.18.139 (driverPayRequest): CountryRules.driverPayRequest { enabled (default false), dayOfMonth
+        (1-28, default 1), payLink (an https:// link, at most 500 characters, '''' = none), minAmount (Money in the country''s
+        currency, 0 or above, or null) } on the country standard only (Admin > Pricing > Tips & limits; a zone''s own value
+        is ignored). configDefaults.driverPayRequest: off, day 1, no link, no amount, in every country. Saving enabled true
+        needs minAmount in the country''s currency (else 400 invalid_request, reason pay_request_needs_amount); v0.18.141
+        DRAFT (owner 2026-11-20 "So we use stripe ... And for the driver to pay his monthly invoice"): Stripe replaces the
+        payment link, so payLink is no longer needed to switch it on (the reason pay_request_needs_link is no longer sent);
+        payLink stays as hidden legacy (Rule D: hidden, not removed): kept, checked when set, sent to the app (DriverPayMovera.payLink)
+        only while Stripe is not available (DriverPayMovera.stripe false); with neither Stripe nor a usable link, DriverPayMovera.enabled
         is false (nothing to pay with); a dayOfMonth outside 1-28 or a payLink that is not https or is too long is 400 invalid_request,
         reason pay_request_invalid. A kept key of country_rules (configDocs.keptKeys.country_rules): a whole-document save
         that leaves it out keeps the stored value, and a Restore or Undo last publish keeps today''s live value, so no other
@@ -11941,18 +11950,18 @@ paths:
         }: nothing else changes, the search goes on) and Cancel free (answer stop: the normal rider cancel, free because no
         driver has accepted). keep-waiting accepts searchStep.kind keep_waiting or no_driver_nearby, once per step for wait;
         v0.18.191: stop is always the free cancel while searching or offered (contract.json#cancelFreeAnyTime.keepWaitingStop).
-        No answer: the search goes on. Owner N2 ''search keeps going until the rider cancels'': a LIVE ride''s search has
-        no end time any more. radius.maxWaitMin and the busy step no longer end it (busy is shown as a message only, never
-        after no_driver_nearby; keep_waiting is not shown after no_driver_nearby, which already asks). The trip leaves the
-        search only when a driver accepts, the rider cancels, or an admin acts. A zone with no published dispatch rules still
-        ends after 10 min (nobody can be dispatched). Supersedes, for live rides, the ''search end'' and ''busy: the search
-        ends'' rules of contract.json#dispatch.rules. v0.18.191 (contract.json#cancelFreeAnyTime): POST /trips/{tripId}/keep-waiting
-        { answer: stop } (Cancel free) is ALWAYS the normal free rider cancel while the trip is searching or offered, even
-        when the current search step was already answered, is not a question, or there is none (before v0.18.191 it was 409
-        invalid_transition "There is no question to answer now."). The once-per-step rule (409 invalid_transition) applies
-        only to answer wait. A trip that is no longer searching or offered: 409 invalid_transition with the projection, as
-        before. No body change. Rider app: if the stop answer still fails it falls back to POST /rides/{id}/cancel (the X
-        › Cancel trip path), never an error toast.'
+        No answer: the search goes on. v0.18.232: a LIVE ride''s search ends by itself after DispatchDocument.searchStopAfterMin
+        minutes (default 15, contract.json#dispatch.searchStop). Until then it goes on: radius.maxWaitMin and the busy step
+        do not end it (busy is shown as a message only, never after no_driver_nearby; keep_waiting is not shown after no_driver_nearby,
+        which already asks). Before that the trip leaves the search only when a driver accepts, the rider cancels, or an admin
+        acts. A zone with no published dispatch rules still ends after 10 min (nobody can be dispatched). For live rides this
+        replaces the ''search end'' and ''busy: the search ends'' rules of contract.json#dispatch.rules. v0.18.191 (contract.json#cancelFreeAnyTime):
+        POST /trips/{tripId}/keep-waiting { answer: stop } (Cancel free) is ALWAYS the normal free rider cancel while the
+        trip is searching or offered, even when the current search step was already answered, is not a question, or there
+        is none (before v0.18.191 it was 409 invalid_transition "There is no question to answer now."). The once-per-step
+        rule (409 invalid_transition) applies only to answer wait. A trip that is no longer searching or offered: 409 invalid_transition
+        with the projection, as before. No body change. Rider app: if the stop answer still fails it falls back to POST /rides/{id}/cancel
+        (the X › Cancel trip path), never an error toast.'
       tags:
       - Rider · Booking
       x-actor:
@@ -27660,10 +27669,12 @@ paths:
         pauses or resumes all tries (finance.edit, reason, audited). v0.18.230 (contract.json#debtWallet.erasedRider): Admin
         › Payments › Card money (CardMoneyOverview.debts) and the card box of the admin trip read and the admin receipt (CardPaymentState.debt.status,
         the raw debt status; it may also be disputed, sent since v0.18.228 and listed in the enum from v0.18.230): status
-        written_off. The Card money rows also carry writtenOffAt (Timestamp or null) and writtenOffBy (''system:erased_rider''
-        or null), read only (no dispute on / off button), label adminLabel; an unknown status shows the raw word. Both fields
-        are optional and null for every other status; an older admin leaves the row out and does not show the trip''s card
-        box (no crash, read only).'
+        written_off. The Card money rows also carry writtenOffAt (Timestamp or null) and writtenOffBy (''system:erased_rider'',
+        ''system:under_minimum'' or null; v0.18.234), read only (no dispute on / off button), label adminLabel; an unknown
+        status shows the raw word. Both fields are optional and null for every other status; an older admin leaves the row
+        out and does not show the trip''s card box (no crash, read only). v0.18.234: system:under_minimum = the debt was under
+        Stripe''s smallest charge, so Movera dropped it (owner 2026-12-22); the rider need not be erased. The admin shows
+        the sums in CardMoneyOverview.writtenOff (writtenOffSums).'
       tags:
       - Admin · Money
       x-actor:
@@ -32009,7 +32020,11 @@ components:
           allOf:
           - $ref: '#/components/schemas/SearchStep'
           description: 'v0.5.1 (CONTRACT.md §3.6): the latest rider-waiting step while searching (rider view). Changing it
-            does not change version.'
+            does not change version. v0.18.232 (contract.json#dispatch.searchStop): System expire: status expired, ended_by_command
+            expire, endedAt set, no fee. TripProjection.searchStep { kind no_driver_found }. Open offers are withdrawn; the
+            card hold, the wallet part and the promotion part are released. The rider gets ONE push, riderTripPush no_driver_found.
+            The ride can be asked again as a new booking. The rider app shows riderTripPush.texts.no_driver_found (title and
+            body) for a live ride. noDriverNearby.texts.no_driver_found speaks of a booked ride and stays for that one.'
         stopVisits:
           type: array
           items:
@@ -35155,7 +35170,12 @@ components:
             claim. A ticket waiting for the person (status pending) is never freed. SupportSettings.autoFreeMinutes per country.
             ONLY a Super admin changes it: a PUT with another value than the stored one from anybody else is 403 forbidden,
             reason super_admin_only, and nothing is saved; without the field, or with the stored value, the other settings
-            save as today. The admin shows it read-only to the others.'
+            save as today. The admin shows it read-only to the others. The LATER of SupportTicket.waitingSince (the person''s
+            OLDEST message with no staff answer after it) and SupportTicket.takenAt (when the present staff member got the
+            chat), so whoever takes a chat always has the full time. An automatic message is never an answer. v0.18.235 (text
+            correction, Fable 3): the free time counts from the LATER of the oldest unanswered message and the time the chat
+            was taken, never from the oldest message alone; wherever an earlier text of 0.18.231 says otherwise, this is the
+            rule.'
     AlertEvent:
       type: object
       required:
@@ -35858,7 +35878,11 @@ components:
       - long_stop
       - off_route
       - possible_crash
-      description: 'v0.12.0: what made the app open the ride check card (contract.json#safety.rideCheck.triggers).'
+      description: 'v0.12.0: what made the app open the ride check card (contract.json#safety.rideCheck.triggers). v0.18.233:
+        when the server asks: contract.json#onTrip.rideCheck.detection. v0.18.233 (owner approved sv and fr): the title asks
+        the question (texts.title), the line under it gives the reason, the same in the card and in the push. No number (minutes,
+        metres, km, percent) in any ride check reason, push or info text in the apps; the emergency number 112 is the only
+        digit. A server question never shows a setting as if it was measured.'
     IncidentRideCheck:
       type: object
       description: v0.12.0 (CONTRACT.md §22).
@@ -37907,7 +37931,15 @@ components:
       description: 'Ride check settings (Safety). v0.18.9: DriverAppConfig.rideCheck (Admin › Safety › Ride check, per zone,
         live: the server reads the zone''s live driver document at each check). GET /rider/config serves the same object as
         RiderAppConfig.rideCheck (copied from the zone''s driver document), so both apps show the same numbers. A missing
-        field or one outside its range reads as the default.'
+        field or one outside its range reads as the default. v0.18.233: the five row switches farCheckOn, stopCheckOn, routeCheckOn,
+        longerCheckOn and crashCheckOn are optional; missing = the default. `on` false stops every reason. The server and
+        both apps read them from the zone, like the numbers: an app never uses its own number or switch when the zone sends
+        one. farOn, stopOn, routeOn, crashOn and longerOn are not read. (The admin saved them in published zones while nothing
+        used them, so an old saved value can never switch a check on or off silently.) v0.18.233: PUT of the driver document
+        with a rideCheck number outside settings.ranges: 400 invalid_request, reason invalid_document. A number already stored
+        outside its range still reads as the default. v0.18.233: a zone that has its own saved numbers keeps them (no automatic
+        change). No zone above 20 minutes for stopMinutes before the driver app build that keeps sending the repeated position
+        is the lowest allowed build.'
       properties:
         'on':
           type: boolean
@@ -37918,10 +37950,8 @@ components:
           type: number
           minimum: 0
           description: 'v0.18.9: Long stop: the car stood still (every fix within 50 m) this many minutes with the rider on
-            board (default 2; 1–30). v0.18.118 (owner 2026-11-16 "Keep, note at setting (Rec.)"): A stop seen only as one
-            repeated fix is found only when stopMinutes is below about 10 (a fix can be sent again for at most 10 minutes
-            after it was measured; detection.long_stop).'
-          default: 2
+            board (default 15; 1–30). A repeated position of a standing car counts too (detection.long_stop).'
+          default: 15
         offRouteKm:
           type: number
           minimum: 0
@@ -37932,8 +37962,8 @@ components:
           type: integer
           minimum: 0
           description: 'v0.18.9: Unexpected end: the driver ended the trip (complete, or cancel with the rider on board) farther
-            than this from the drop-off (default 500; 100–5000).'
-          default: 500
+            than this from the drop-off (default 5000; 100–20000).'
+          default: 5000
         noAnswerSeconds:
           type: integer
           minimum: 0
@@ -37964,6 +37994,33 @@ components:
             An admin change applies from the trip''s next scan. The trigger rules, repeatMinutes, the complete / cancel check
             (dropped_far) and the apps are unchanged.'
           default: 30
+        farCheckOn:
+          type: boolean
+          description: 'v0.18.233: Ended far from the destination (dropped_far): true = asked (default true); false = neither
+            the server nor the apps ask for this reason.'
+          default: true
+        stopCheckOn:
+          type: boolean
+          description: 'v0.18.233: Long stop (long_stop): true = asked (default true); false = neither the server nor the
+            apps ask for this reason.'
+          default: true
+        routeCheckOn:
+          type: boolean
+          description: 'v0.18.233: Off route (off_route): true = asked (default true); false = neither the server nor the
+            apps ask for this reason.'
+          default: true
+        longerCheckOn:
+          type: boolean
+          description: 'v0.18.233: Trip takes longer than expected (the apps'' own check, reported as off_route): true = asked;
+            false (default) = not asked. It is the traffic jam alarm, so it is off; the check stays in the apps'' code.'
+          default: false
+        crashCheckOn:
+          type: boolean
+          description: 'v0.18.233: crashCheckOn: whether an app that can notice a possible crash may ask for this reason (default
+            true, as before). It promises no detection: at 0.18.233 no app build notices a crash reliably (rider: GPS speed
+            only; driver: no sensor). Until a later version says otherwise, the admin shows this row as ''Not active yet''
+            and no app, store or info text promises a crash check.'
+          default: true
     CategoryWaiting:
       type: object
       description: Waiting terms of one category. Default free wait 5 min, xl 3 min (contract.json#configDefaults).
@@ -40981,12 +41038,12 @@ components:
             message (default ''No driver nearby right now. We keep searching for you.'') }, per zone (Admin › Dispatch). A
             live ride still without a driver afterSec seconds after its search started shows the rider TripProjection.searchStep
             { kind no_driver_nearby, message } ONCE (one search step, id nd, fired once per search). The search keeps going.
-            Booked rides never get it (they have P17). Owner N2 ''search keeps going until the rider cancels'': a LIVE ride''s
-            search has no end time any more. radius.maxWaitMin and the busy step no longer end it (busy is shown as a message
-            only, never after no_driver_nearby; keep_waiting is not shown after no_driver_nearby, which already asks). The
-            trip leaves the search only when a driver accepts, the rider cancels, or an admin acts. A zone with no published
-            dispatch rules still ends after 10 min (nobody can be dispatched). Supersedes, for live rides, the ''search end''
-            and ''busy: the search ends'' rules of contract.json#dispatch.rules.'
+            Booked rides never get it (they have P17). v0.18.232: a LIVE ride''s search ends by itself after DispatchDocument.searchStopAfterMin
+            minutes (default 15, contract.json#dispatch.searchStop). Until then it goes on: radius.maxWaitMin and the busy
+            step do not end it (busy is shown as a message only, never after no_driver_nearby; keep_waiting is not shown after
+            no_driver_nearby, which already asks). Before that the trip leaves the search only when a driver accepts, the
+            rider cancels, or an admin acts. A zone with no published dispatch rules still ends after 10 min (nobody can be
+            dispatched). For live rides this replaces the ''search end'' and ''busy: the search ends'' rules of contract.json#dispatch.rules.'
           required:
           - 'on'
           - afterSec
@@ -41181,6 +41238,21 @@ components:
                 ride.'
               default: true
           additionalProperties: false
+        searchStopAfterMin:
+          type: integer
+          minimum: 5
+          maximum: 120
+          default: 15
+          description: 'v0.18.232 (contract.json#dispatch.searchStop): A live ride (kind live) in searching or offered ends
+            by itself searchStopAfterMin minutes after its search started, with the app open or closed. A NEW search starts
+            the time again: the driver cancelled, the price was raised, the route was changed, or an upgrade. Keep waiting
+            (keep-waiting, answer wait) does not. A search keeps the number it started with: a changed setting counts for
+            the next search. A search started before this version uses 15 minutes from its start. A zone with no published
+            dispatch rules: 10 minutes, the same end (endedAt, no_driver_found, one push). When noDriverNearby.afterSec is
+            not below searchStopAfterMin, the step is never shown; the admin warns. DispatchDocument.searchStopAfterMin, per
+            zone (Admin › Dispatch; its own, else its country standard, else the default): a whole number of minutes. Outside
+            the range: 400 invalid_request, reason invalid_document. A kept key (configDocs.keptKeys.dispatch): a save that
+            leaves it out, from an older admin, keeps the stored value.'
       x-server-only: true
       x-ranges:
         radar.drivers:
@@ -45243,8 +45315,9 @@ components:
             - realtime.oneStream
             - realtime.oneStreamFallback
             - riderFeeStripe
+            - searchStopAfterMin
             - smsSignInOtherCountries
-          maxItems: 18
+          maxItems: 19
           description: 'v0.18.123 (configDocs.keptKeys.removeKeys): ConfigDraftUpdate.removeKeys (optional, array of dotted
             paths): each must be a kept key of that document, else 400 invalid_request, reason unknown_kept_key, details ["key:<path>"],
             nothing saved. A named key that the sent document carries is saved as sent (removeKeys only stops the keep).'
@@ -49138,7 +49211,10 @@ components:
         a trip_projection event without a version change; also on every GET /trips/{tripId}. Both apps open the same ''Is
         everything OK?'' card (texts below) when rideCheck has a checkId they have not answered and their own side has no
         answer, and answer with the existing POST /{rider|driver}/trips/{tripId}/ride-check { checkId, trigger, at, answer
-        } (contract §22). A shown report is not needed (the server already counts the card as shown at askedAt).'
+        } (contract §22). A shown report is not needed (the server already counts the card as shown at askedAt). One open
+        server check per trip at a time; the same trigger again only after repeatMinutes. v0.18.233: A side that answered
+        OK to the same reason within repeatMinutes, also in the app''s own card, is not asked again. An OK from one side never
+        closes the other side''s question.'
       required:
       - checkId
       - trigger
@@ -60484,10 +60560,12 @@ components:
                   disputed and written_off added in v0.18.230. Admin › Payments › Card money (CardMoneyOverview.debts) and
                   the card box of the admin trip read and the admin receipt (CardPaymentState.debt.status, the raw debt status;
                   it may also be disputed, sent since v0.18.228 and listed in the enum from v0.18.230): status written_off.
-                  The Card money rows also carry writtenOffAt (Timestamp or null) and writtenOffBy (''system:erased_rider''
-                  or null), read only (no dispute on / off button), label adminLabel; an unknown status shows the raw word.
-                  Both fields are optional and null for every other status; an older admin leaves the row out and does not
-                  show the trip''s card box (no crash, read only).'
+                  The Card money rows also carry writtenOffAt (Timestamp or null) and writtenOffBy (''system:erased_rider'',
+                  ''system:under_minimum'' or null; v0.18.234), read only (no dispute on / off button), label adminLabel;
+                  an unknown status shows the raw word. Both fields are optional and null for every other status; an older
+                  admin leaves the row out and does not show the trip''s card box (no crash, read only). v0.18.234: system:under_minimum
+                  = the debt was under Stripe''s smallest charge, so Movera dropped it (owner 2026-12-22); the rider need
+                  not be erased. The admin shows the sums in CardMoneyOverview.writtenOff (writtenOffSums).'
             additionalProperties: false
           - type: 'null'
         openDisputes:
@@ -60608,10 +60686,12 @@ components:
                   an erased rider (read only, no dispute button). Admin › Payments › Card money (CardMoneyOverview.debts)
                   and the card box of the admin trip read and the admin receipt (CardPaymentState.debt.status, the raw debt
                   status; it may also be disputed, sent since v0.18.228 and listed in the enum from v0.18.230): status written_off.
-                  The Card money rows also carry writtenOffAt (Timestamp or null) and writtenOffBy (''system:erased_rider''
-                  or null), read only (no dispute on / off button), label adminLabel; an unknown status shows the raw word.
-                  Both fields are optional and null for every other status; an older admin leaves the row out and does not
-                  show the trip''s card box (no crash, read only).'
+                  The Card money rows also carry writtenOffAt (Timestamp or null) and writtenOffBy (''system:erased_rider'',
+                  ''system:under_minimum'' or null; v0.18.234), read only (no dispute on / off button), label adminLabel;
+                  an unknown status shows the raw word. Both fields are optional and null for every other status; an older
+                  admin leaves the row out and does not show the trip''s card box (no crash, read only). v0.18.234: system:under_minimum
+                  = the debt was under Stripe''s smallest charge, so Movera dropped it (owner 2026-12-22); the rider need
+                  not be erased. The admin shows the sums in CardMoneyOverview.writtenOff (writtenOffSums).'
               retries:
                 type: integer
                 minimum: 0
@@ -60657,8 +60737,9 @@ components:
                 type:
                 - string
                 - 'null'
-                description: 'v0.18.230 (contract.json#debtWallet.erasedRider): who wrote it off: ''system:erased_rider'';
-                  null for every other status.'
+                description: 'v0.18.230 (contract.json#debtWallet.erasedRider): who wrote it off: ''system:erased_rider''
+                  or ''system:under_minimum'' (v0.18.234: under Stripe''s smallest charge, dropped by Movera); null for every
+                  other status.'
             additionalProperties: false
         disputes:
           type: array
@@ -60860,6 +60941,37 @@ components:
             amount, shown balance); a dispute on / off button with a reason; settings in Dispatch › Card & Apple Pay of the
             zone: Card debt retries on / off, tries per day (1-3, default 1), max tries (1-8, default 8). Texts en / sv /
             fr.'
+        writtenOff:
+          type: array
+          items:
+            type: object
+            required:
+            - currency
+            - reason
+            - count
+            - amount
+            properties:
+              currency:
+                type: string
+                description: The currency of the debts and of amount.
+              reason:
+                type: string
+                enum:
+                - erased_rider
+                - under_minimum
+                description: Why they were written off.
+              count:
+                type: integer
+                minimum: 1
+                description: How many debts.
+              amount:
+                $ref: '#/components/schemas/Money'
+          description: 'v0.18.234 (contract.json#debtWallet.erasedRider.writtenOffSums): v0.18.234 (Fable 1, small rest):
+            CardMoneyOverview.writtenOff, optional: a list of { currency, reason, count, amount }, one row per currency and
+            reason. reason: erased_rider (writtenOffBy system:erased_rider) or under_minimum (writtenOffBy system:under_minimum).
+            count = how many debts have status written_off, amount = their sum (Money, the same currency), within the admin''s
+            zones, counted over all of them, not only the newest 200 rows of debts. No row when there is none. An admin that
+            does not know a reason shows the raw word; an older server leaves the list out. Read only.'
       additionalProperties: false
     CloseCardAlertRequest:
       type: object
