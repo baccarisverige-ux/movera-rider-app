@@ -201,12 +201,20 @@ jobs:
       - name: Contract copy matches its CHECKSUMS
         run: cd contracts && sha256sum --quiet -c CHECKSUMS
 
-  test:
-    name: Unit and widget tests (once) + coverage
+  # 2026-12-22: the suite took 34 to 49 minutes in one job, and a slow runner cut it at 50 while every test was green.
+  # It now runs in 4 parts at the same time (tool/test_parts.py deals the files out by measured time), and the job
+  # "test" below puts the parts together under the old name.
+  test-parts:
+    name: Unit and widget tests, part ${{ matrix.part }} of 4
     needs: [changes]
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    strategy:
+      # A red part does not stop the others, so one run shows every failing test.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -219,12 +227,29 @@ jobs:
           path: ~/.pub-cache
           key: pub-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ hashFiles('pubspec.lock') }}
       - run: flutter pub get --enforce-lockfile
-      - name: Full unit + widget suite with coverage
-        run: flutter test --coverage
+      - name: Unit + widget tests of this part, with coverage
+        run: |
+          mkdir -p coverage
+          rm -f coverage/lcov.info  # a copy is in git; only this run's result may be handed over
+          python3 tool/test_parts.py list ${{ matrix.part }} > "$RUNNER_TEMP/files.txt"
+          mapfile -t files < "$RUNNER_TEMP/files.txt"
+          echo "${#files[@]} test files in this part"
+          flutter test --coverage --file-reporter json:coverage/report.json "${files[@]}"
+      - name: Hand over this part's results
+        if: "!cancelled()"
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-part-${{ matrix.part }}
+          path: |
+            coverage/report.json
+            coverage/lcov.info
+          retention-days: 7
+          overwrite: true
       # The zone tests depend on the machine's time zone, so they run again
       # under a zone with daylight saving on each side of UTC (from
       # architecture-gates).
       - name: Time-zone reruns (Europe/Stockholm, America/New_York)
+        if: "!cancelled() && matrix.part == 1"
         run: |
           for tz in Europe/Stockholm America/New_York; do
             TZ=$tz flutter test \
@@ -232,7 +257,24 @@ jobs:
               test/core/audit_fix_r4_device_zone_test.dart \
               test/audit/owner9_zone_pickup_time_test.dart
           done
+
+  test:
+    name: Unit and widget tests (once) + coverage
+    needs: [changes, test-parts]
+    # Also after a red part, so the coverage is there as before; the run stays red.
+    if: "!cancelled() && needs.changes.outputs.code == 'true'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: test-part-*
+          path: test-parts
+      - name: Every test file ran exactly once; the coverage of all parts together
+        run: python3 tool/test_parts.py join test-parts
       - name: lib/core coverage floor
+        if: "!cancelled()"
         run: |
           python3 - <<'PY'
           import os, sys
@@ -260,6 +302,7 @@ jobs:
           name: coverage-lcov
           path: coverage/lcov.info
           if-no-files-found: warn
+          overwrite: true
 
   integration:
     name: Linux integration tests
@@ -471,7 +514,7 @@ jobs:
   gate:
     name: gate
     if: always()
-    needs: [changes, static, test, integration, android-unit, web-build, web-memory, secret-scan]
+    needs: [changes, static, test-parts, test, integration, android-unit, web-build, web-memory, secret-scan]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
