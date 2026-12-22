@@ -831,6 +831,7 @@ class _SelectRideState extends State<SelectRide>
     _media = media;
     _settledStop ??= _midValue(media);
     _syncTimePins();
+    _keepMapOnSheet(media);
     _scheduleNearbySync();
     final showLiveMap = _mapReady && !_mapParked;
     // G25: the map exists (mounted, maybe parked) once the route settled.

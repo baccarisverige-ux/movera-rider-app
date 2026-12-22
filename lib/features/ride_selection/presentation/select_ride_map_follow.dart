@@ -126,6 +126,7 @@ extension _SelectRideMapFollow on _SelectRideState {
       _r5.join = null;
       return;
     }
+    final before = _r5.frames?.key;
     final pose = _cameraForSheet(media);
     if (pose == null) return;
     final view = mapViewOf(AppScope.instance.maps.controller!);
@@ -133,6 +134,10 @@ extension _SelectRideMapFollow on _SelectRideState {
       // The sheet moves under a flight (the first framing, a road line):
       // from where the camera is now, softly onto the sheet's way.
       view.interrupt();
+      _joinTheSheet(view.pose);
+    } else if (before != null && before != _r5.frames?.key) {
+      // The framing itself changed (the road line, the promotion row,
+      // another car's row): glide onto it.
       _joinTheSheet(view.pose);
     }
     _r5.camera.show(_onTheWay(pose));
@@ -144,6 +149,16 @@ extension _SelectRideMapFollow on _SelectRideState {
     if (from == null || MoveraMotion.reduced(context)) return;
     _r5.join = (from: from, since: _frameTime);
     _nextJoinFrame();
+  }
+
+  /// Called with every build: another framing at rest, too, is a glide.
+  void _keepMapOnSheet(MediaQueryData media) {
+    final frames = _r5.frames;
+    if (!selectRideMapFollowsSheet || frames == null) return;
+    if (frames.key == _framesKey(media)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _mapFollowsTheSheet();
+    });
   }
 
   Duration get _frameTime =>

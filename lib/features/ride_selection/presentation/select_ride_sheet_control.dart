@@ -558,7 +558,10 @@ extension _SelectRideSheetControl on _SelectRideState {
   Future<void> _fitRoute({bool force = false}) {
     // Plan job 11: a move of the sheet needs no flight, the camera goes with
     // it in every frame.
-    if (!force && _fitSlideTarget != null && _mapGoesWithSheet) {
+    // Once it goes with the sheet, a new framing is a glide too.
+    if (!force &&
+        (_fitSlideTarget != null || _r5.frames != null) &&
+        _mapGoesWithSheet) {
       _mapFollowsTheSheet();
       return Future<void>.value();
     }

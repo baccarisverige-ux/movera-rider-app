@@ -298,4 +298,38 @@ void main() {
     await t.pump(const Duration(seconds: 30));
     debugDefaultTargetPlatformOverride = null;
   });
+
+  testWidgets('another framing at rest (a road line, the promotion row): a '
+      'glide, then still', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await pumpV38(t);
+    await v38Frames(t, 120);
+    await v38JumpTo(t, 'low');
+    await v38Frames(t, 40);
+    final view = mapViewOf(AppScope.instance.maps.controller!);
+    maps.sent.clear();
+    // The room over the map changes, as those do.
+    t.view.padding = FakeViewPadding(top: 130 * t.view.devicePixelRatio);
+    addTearDown(t.view.resetPadding);
+    final start = view.pose!;
+    var last = start;
+    var biggest = 0.0;
+    for (var i = 0; i < 40; i++) {
+      await t.pump(_step);
+      final step = _gap(view.pose!, last);
+      if (step > biggest) biggest = step;
+      last = view.pose!;
+    }
+    final way = _gap(start, last);
+    expect(way, greaterThan(10), reason: 'the framing is another one');
+    expect(biggest, lessThan(way * 0.2), reason: 'a glide, no jump');
+    maps.sent.clear();
+    for (var i = 0; i < 60; i++) {
+      await t.pump(_step);
+    }
+    expect(maps.sent, isEmpty, reason: 'then it is still');
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pump(const Duration(seconds: 30));
+    debugDefaultTargetPlatformOverride = null;
+  });
 }
