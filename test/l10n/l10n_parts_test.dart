@@ -235,19 +235,20 @@ void main() {
     // (E merged with S #831 48d9a5b7: both sides, counts and hashes recomputed.)
     // 2026-12-21 (#842 pay-size): walletGiftHint and usedFirstYourMethod take
     // the owner-approved wallet text (ending full stops); en/fr/sv recomputed.
-    // The unpaid card ride (card_debt_pay area): + tryNeedsYou, tryStopped.
+    // The unpaid card ride (card_debt_pay area): + tryNeedsYou, tryStopped,
+    // and from contract 0.18.245 maxTries and holdShownCredit.
     const before = {
       'en': (
-        'fddcef4dddaff5ec89bf102969a746cdcabfe7a5c3c0ea8a22a5d6fe5185c669',
-        3081,
+        '0a057ab3bfb2ce25609c18e1a8eaca4f5e41df2bc3e4db22c8abf9e82fdb07c5',
+        3085,
       ),
       'fr': (
-        'f00bd03656cc7d82590fa10492464971d1e1da28941e3b18bca68bf986412c7f',
-        2197,
+        '994e0850d552e908c28edbbde9f47c081a95208ee3b42917ee0aeecaf0abb3bb',
+        2199,
       ),
       'sv': (
-        '678e70dda39859d0d9513e6c830e6fd11c75fb8eb8e5ca15df8b3d4a5b56ccb8',
-        2197,
+        'ff609ad56dd3837c4ca18d13694547ecc7def8923f089d0cd6713e1f75242883',
+        2199,
       ),
     };
     for (final lang in _langs) {

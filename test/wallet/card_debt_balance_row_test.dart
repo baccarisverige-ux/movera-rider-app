@@ -194,6 +194,13 @@ void main() {
     });
   }
 
+  test('the stopped codes are those of the contract', () {
+    expect(cardDebtStoppedCodes, {
+      ...codes('hardStopDeclineCodes'),
+      ...codes('hardStopAdviceCodes'),
+    });
+  });
+
   testWidgets('a stopped card without its number: no empty dots', (
     tester,
   ) async {
@@ -228,7 +235,11 @@ void main() {
     expect(words(debt('open', 7, 8)), tomorrow);
     expect(words(debt('open', 8, 8)), isNull);
     expect(words(debt('open', 5, 3)), isNull, reason: 'admin lowered it');
-    expect(words(debt('next_payment', 8, 8, 'max_tries')), isNull);
+    expect(
+      words(debt('next_payment', 8, 8, 'max_tries')),
+      L10n.current.cardDebtMaxTries,
+    );
+    expect(words(debt('next_payment', 1, 8, 'a_later_code')), isNull);
     expect(words(debt('next_payment', 1, 8)), isNull);
   });
 

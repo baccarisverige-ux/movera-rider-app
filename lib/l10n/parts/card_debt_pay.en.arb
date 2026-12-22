@@ -42,5 +42,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "cardDebtMaxTries": "We will not try again by ourselves. Pay now, or it is taken with your next ride paid by card.",
+  "@cardDebtMaxTries": {"description": "Contract 0.18.245 contract.json#debtWallet.texts.maxTries: the reason line when the daily tries are used up"}
 }

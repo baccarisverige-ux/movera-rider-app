@@ -337,6 +337,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'cardDebtPaidShort': l.cardDebtPaidShort,
   'cardDebtTryNeedsYou': l.cardDebtTryNeedsYou('<amount>', '<date>'),
   'cardDebtTryStopped': l.cardDebtTryStopped('<amount>', '<date>', '<last4>'),
+  'cardDebtMaxTries': l.cardDebtMaxTries,
   'driveGameFilbyteHint': l.driveGameFilbyteHint,
   'driveGameStart': l.driveGameStart,
   'driveGameWin': l.driveGameWin,
@@ -1157,6 +1158,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'bookCategoryForPrice': l.bookCategoryForPrice('<category>', '<price>'),
   'priceUpdatedClose': l.priceUpdatedClose,
   'payInCarCashOrCard': l.payInCarCashOrCard,
+  'cardHoldCredit': l.cardHoldCredit,
   'walletSheetLabel': l.walletSheetLabel,
   'ridePriceNowWas': l.ridePriceNowWas('<price>', '<oldPrice>'),
   'promotionOfferEnded': l.promotionOfferEnded,
@@ -3229,6 +3231,8 @@ class _Exhaustive implements AppLocalizations {
   @override
   String cardDebtTryStopped(String amount, String date, String last4) => '';
   @override
+  String get cardDebtMaxTries => '';
+  @override
   String get driveGameFilbyteHint => '';
   @override
   String get driveGameStart => '';
@@ -4868,6 +4872,8 @@ class _Exhaustive implements AppLocalizations {
   String get priceUpdatedClose => '';
   @override
   String get payInCarCashOrCard => '';
+  @override
+  String get cardHoldCredit => '';
   @override
   String get walletSheetLabel => '';
   @override

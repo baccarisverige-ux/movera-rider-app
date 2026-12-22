@@ -245,22 +245,54 @@ String cardDebtRefusalText(CardDebtPayRefusal why, AppLocalizations l10n) =>
 String cardDebtPaidText(CardDebt debt, AppLocalizations l10n) =>
     l10n.cardDebtPaid(formatMoney(debt.amount), cardDebtDate(debt));
 
-/// The reason line of a payable [debt], from what the server does with it
-/// (contract `debtWallet.dailyRetry` / `hardStop`): "tomorrow" only while
-/// the daily tries run; the bank wants the rider; the card cannot be used.
-/// Null: no words (the tries are used up).
+/// The stop reasons of a card that cannot be used (contract `debtWallet`
+/// hardStopDeclineCodes and hardStopAdviceCodes).
+const cardDebtStoppedCodes = {
+  'lost_card',
+  'stolen_card',
+  'pickup_card',
+  'restricted_card',
+  'fraudulent',
+  'merchant_blacklist',
+  'security_violation',
+  'stop_payment_order',
+  'revocation_of_authorization',
+  'revocation_of_all_authorizations',
+  'invalid_account',
+  'new_account_information_available',
+  'expired_card',
+  'incorrect_number',
+  'invalid_number',
+  'card_not_supported',
+  'currency_not_supported',
+  'transaction_not_allowed',
+  'not_permitted',
+  'service_not_allowed',
+  'invalid_expiry_month',
+  'invalid_expiry_year',
+  'pin_try_exceeded',
+  'do_not_try_again',
+  'confirm_card_data',
+};
+
+/// The reason line of a payable [debt] (contract 0.18.245
+/// `debtWallet.stateTexts`, the first row that fits). Null: no row fits,
+/// only the amount and Pay now, never a promise to try again.
 String? cardDebtReasonText(CardDebt debt, AppLocalizations l10n) {
+  if (debt.triedDaily) return l10n.cardDebtTryTomorrow;
   final amount = formatMoney(debt.amount);
   final date = cardDebtDate(debt);
   return switch (debt.stopReason) {
-    null || 'max_tries' => debt.triedDaily ? l10n.cardDebtTryTomorrow : null,
     'authentication_required' ||
     'authentication_not_handled' => l10n.cardDebtTryNeedsYou(amount, date),
-    _ => switch (debt.paymentMethodLast4) {
-      final last4? => l10n.cardDebtTryStopped(amount, date, last4),
-      // Apple Pay / Google Pay, or a removed card: no card number to name.
-      null => l10n.cardDebtCardStopped,
-    },
+    'max_tries' => l10n.cardDebtMaxTries,
+    final code when cardDebtStoppedCodes.contains(code) =>
+      switch (debt.paymentMethodLast4) {
+        final last4? => l10n.cardDebtTryStopped(amount, date, last4),
+        // Apple Pay / Google Pay, or a removed card: no number to name.
+        null => l10n.cardDebtCardStopped,
+      },
+    _ => null,
   };
 }
 

@@ -430,8 +430,10 @@ void main() {
       await _onPhone(TargetPlatform.iOS, () async {
         await toSetPickup(tester, credit: 100);
         final said = reserve.evaluate().length;
+        final instead = texts(tester).contains(L10n.current.cardHoldCredit);
         await close(tester);
         expect(said, 0);
+        expect(instead, isTrue, reason: 'contract holdShownCredit');
       });
     });
 
@@ -455,10 +457,11 @@ void main() {
           await settle(tester, 60);
           final popup = find.byKey(const ValueKey('select-ride-price-accept'));
           final open = popup.evaluate().length;
+          final words = texts(tester).contains(L10n.current.cardHoldCredit);
           final seen = find
               .descendant(
                 of: find.byKey(const ValueKey('select-ride-price-updated')),
-                matching: reserve,
+                matching: find.textContaining('We reserve'),
               )
               .evaluate()
               .length;
@@ -469,6 +472,7 @@ void main() {
           await close(tester);
           expect(open, 1, reason: 'set-up: the popup');
           expect(seen, said);
+          expect(words, credit > 0);
           expect(
             server.tripBodies.single['cardHoldShown']['amountMinor'],
             credit > 0 ? 0 : greaterThan(rise),

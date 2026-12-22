@@ -3,5 +3,6 @@
   "cardDebtTryTomorrow": "Un paiement par carte a échoué. Nous réessaierons demain.",
   "cardDebtPaidShort": "Payé. Reçu envoyé.",
   "cardDebtTryNeedsYou": "Votre banque vous demande de confirmer le paiement de {amount} pour votre course du {date}. Ouvrez votre portefeuille et appuyez sur Payer maintenant.",
-  "cardDebtTryStopped": "Votre carte •••• {last4} ne peut pas être utilisée pour les {amount} de votre course du {date}. Veuillez payer maintenant dans votre portefeuille avec un autre moyen."
+  "cardDebtTryStopped": "Votre carte •••• {last4} ne peut pas être utilisée pour les {amount} de votre course du {date}. Veuillez payer maintenant dans votre portefeuille avec un autre moyen.",
+  "cardDebtMaxTries": "Nous ne réessaierons plus de nous-mêmes. Payez maintenant, sinon le montant sera prélevé avec votre prochaine course payée par carte."
 }
