@@ -131,7 +131,10 @@ extension _SelectRidePickers on _SelectRideState {
       );
       if (method.value != before) await _reservations.refresh(now: true);
       if (!mounted) return true;
-      setState(() => _selection.selectPaymentNamed(method.value));
+      setState(() {
+        _selection.bookedPaymentBrand = method.value;
+        _selection.selectPaymentNamed(method.value);
+      });
     } finally {
       method.dispose();
     }

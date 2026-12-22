@@ -4,6 +4,7 @@ import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
+import 'package:movera_rider/features/booking/domain/later_ride_methods.dart';
 import 'package:movera_rider/features/business_receipts/application/business_receipt_email_controller.dart';
 import 'package:movera_rider/features/business_receipts/data/business_receipt_email_repository.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
@@ -79,7 +80,9 @@ RideMethods rideMethodsOf(
       !kIsWeb &&
       (cardsOnServer ?? appCardsOnServer()) &&
       ride.zonePaymentMethods.contains('card') &&
-      ride.paymentStatusOf('cards') == 'available',
+      ride.paymentStatusOf('cards') == 'available' &&
+      // Not where the ride could not be paid with it.
+      (!ride.createsReservation || LaterRideMethods.offers('cards')),
 );
 
 /// D-3, Wallet & Payments: a card can be added in the rider's zone now (its

@@ -507,7 +507,8 @@ class _SelectRideState extends State<SelectRide>
     unawaited(_selection.refreshCatalog());
     final paymentName =
         widget.initialPaymentMethod ??
-        (widget.editingReservationId == null ? null : _bookedPayment);
+        _bookedPayment;
+    _selection.bookedPaymentBrand = _bookedPayment;
     _selection.selectPaymentNamed(paymentName);
     unawaited(_loadSavedCards(paymentName));
     if (widget.initialScheduledFor != null) {

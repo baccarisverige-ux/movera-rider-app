@@ -557,7 +557,9 @@ class RideSelectionController {
           if (zoneMethod != null && !zonePaymentMethods.contains(zoneMethod)) {
             return false;
           }
-          if (createsReservation && !LaterRideMethods.offers(item.brand)) {
+          if (createsReservation &&
+              item.brand != bookedPaymentBrand &&
+              !LaterRideMethods.offers(item.brand)) {
             return false;
           }
           if (item.brand == 'cash') return _flags.enableCash;
@@ -1163,10 +1165,26 @@ class RideSelectionController {
     unawaited(store.save(selected.brand));
   }
 
+  /// The method of the booked ride being changed: it stays listed, whatever
+  /// a new ride for later offers (the screen shows the ride as it is).
+  String? bookedPaymentBrand;
+
+  /// Now and later offer other methods ([LaterRideMethods]). A method that
+  /// drops out comes back with its mode, unless the rider chose another one
+  /// meanwhile. Never stored as the rider's choice.
+  void _setMode(BookingMode mode) {
+    final before = selectedPaymentItem()?.brand;
+    bookingMode = mode;
+    _reselect(before);
+    if (before != null && selectedPaymentItem()?.brand != before) {
+      _wanted = (item) => item.brand == before;
+    }
+  }
+
   void setBookingMode(BookingMode mode) {
     if (lockBookingMode && mode != BookingMode.scheduled) return;
     final before = _pricedAsBooked;
-    _keepPayment(() => bookingMode = mode);
+    _setMode(mode);
     if (mode == BookingMode.now) {
       scheduledFor = null;
     }
@@ -1178,10 +1196,10 @@ class RideSelectionController {
     scheduledFor = at;
     if (at == null) {
       if (!lockBookingMode) {
-        _keepPayment(() => bookingMode = BookingMode.now);
+        _setMode(BookingMode.now);
       }
     } else {
-      _keepPayment(() => bookingMode = BookingMode.scheduled);
+      _setMode(BookingMode.scheduled);
     }
     _onPricingChanged(before);
   }

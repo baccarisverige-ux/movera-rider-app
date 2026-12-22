@@ -300,7 +300,9 @@ Future<_App> _pumpSelect(
           booking: booking,
           initialScheduledFor: scheduledFor,
           // As the booked ride's page opens it (scheduled_category_gate).
-          initialPaymentMethod: editingReservationId == null ? null : 'card',
+          initialPaymentMethod: editingReservationId == null
+              ? null
+              : res.byId(editingReservationId)?.paymentBrand,
           editingReservationId: editingReservationId,
         ),
       ),
@@ -426,16 +428,15 @@ void main() {
     useBlankMaps();
   });
 
-  tearDown(() {
-    LaterRideMethods.wallets = false;
-    LaterRideMethods.cards = true;
-  });
+  tearDown(() => LaterRideMethods.debugAllOn = false);
 
   Future<(_App, _Server)> later(
     WidgetTester tester,
     String brand, {
     void Function(_Server server)? before,
   }) async {
+    // The finished booking of every method, still off for the rider.
+    LaterRideMethods.debugAllOn = true;
     final server = _Server();
     before?.call(server);
     final app = await _pumpSelect(tester, server, scheduledFor: tomorrow());
@@ -469,7 +470,7 @@ void main() {
     testWidgets('book for later with $brand: the method and its id', (
       tester,
     ) async {
-      LaterRideMethods.wallets = true;
+      LaterRideMethods.debugAllOn = true;
       await _onPhone(platform, () async {
         final (app, server) = await later(tester, brand);
         expect(find.text(L10n.current.confirmAndSchedule), findsNothing);
@@ -486,58 +487,107 @@ void main() {
     });
   }
 
-  for (final (brand, platform) in [
-    ('apple', TargetPlatform.iOS),
-    ('google_pay', TargetPlatform.android),
+  String row(WidgetTester tester) => tester
+      .widget<Text>(find.byKey(const ValueKey('select-ride-pay-name')))
+      .data!;
+
+  for (final (brand, name, platform) in [
+    ('card:demo-visa-4242', 'Visa •••• 4242', TargetPlatform.iOS),
+    ('apple', 'Apple Pay', TargetPlatform.iOS),
+    ('google_pay', 'Google Pay', TargetPlatform.android),
   ]) {
-    testWidgets('$brand is not offered for later (until it is proven), a '
-        'saved card and Pay in car are; offered again for a ride now', (
-      tester,
-    ) async {
+    testWidgets('later offers only Pay in car: $name is chosen for now, the '
+        'row says Pay in car before Confirm and that is what is booked; back '
+        'to now it is $name again', (tester) async {
       await _onPhone(platform, () async {
-        final app = await _pumpSelect(
-          tester,
-          _Server(),
-          scheduledFor: tomorrow(),
-        );
+        final server = _Server();
+        final app = await _pumpSelect(tester, server);
+        await _pay(tester, app, brand);
+        expect(row(tester), name);
         List<String> brands() =>
             app.selection.payments().map((p) => p.brand).toList();
-        app.selection.setZonePaymentMethods(_zone);
-        app.selection.setPlatformPayReady(true);
-        expect(
-          brands(),
-          containsAll(['cash', 'card:demo-visa-4242', 'card:pm_mc']),
-        );
-        expect(brands(), isNot(contains(brand)));
-        app.selection.scheduleFor(null);
-        expect(brands(), contains(brand));
-        app.selection.selectPaymentByBrand(brand);
-        // Back to later: the choice goes to Pay in car, as shown.
+        expect(brands(), containsAll(['cash', brand]));
+
         app.selection.scheduleFor(tomorrow());
-        expect(app.selection.selectedPaymentItem()?.brand, 'cash');
+        await tester.pumpAndSettle(const Duration(milliseconds: 100));
+        await settle(tester, 10);
+        expect(brands(), ['cash']);
+        expect(row(tester), L10n.current.payCash);
+
+        app.selection.scheduleFor(null);
+        await settle(tester, 10);
+        expect(row(tester), name);
+        expect(app.selection.selectedPaymentItem()?.brand, brand);
+
+        // Later once more, and booked.
+        app.selection.scheduleFor(tomorrow());
+        await settle(tester, 10);
+        await tester.tap(find.text(L10n.current.ctaSchedule('Movera')));
+        await settle(tester, 30);
+        expect(find.text(L10n.current.confirmAndSchedule), findsOneWidget);
+        expect(find.text(L10n.current.payCash), findsWidgets);
+        expect(find.textContaining(name), findsNothing);
+        await tester.tap(find.text(L10n.current.confirmAndSchedule));
+        await settle(tester, 60);
         await close(tester);
+        expect(server.tripBodies.single['kind'], 'scheduled');
+        expect(server.tripBodies.single['paymentMethod'], 'cash');
+        expect(server.tripBodies.single['paymentMethodId'], isNull);
+        expect(app.reservations.all.single.paymentBrand, 'cash');
+        expect(
+          L10n.isCashLabel(app.reservations.all.single.paymentMethod),
+          isTrue,
+        );
       });
     });
   }
 
-  testWidgets('one switch: without saved cards a later ride offers Pay in car '
-      'only; a ride now is as before', (tester) async {
-    LaterRideMethods.cards = false;
+  testWidgets('a method the rider chooses while later wins over the one of '
+      'now', (tester) async {
     await _onPhone(TargetPlatform.iOS, () async {
+      final app = await _pumpSelect(tester, _Server());
+      await _pay(tester, app, 'card:demo-visa-4242');
+      app.selection.scheduleFor(tomorrow());
+      app.selection.selectPayment(0);
+      app.selection.scheduleFor(null);
+      expect(app.selection.selectedPaymentItem()?.brand, 'cash');
+      await close(tester);
+    });
+  });
+
+  testWidgets('a booked ride paid by card shows its card when it is changed; '
+      'nothing else is offered but Pay in car', (tester) async {
+    await _onPhone(TargetPlatform.iOS, () async {
+      final server = _Server();
+      final reservations = ReservationController(
+        store: ApiReservationRepository(
+          api: ApiClient(client: server.client, env: _staging),
+          cardName: (_) => 'Visa •••• 4242',
+        ),
+      );
+      await tester.runAsync(reservations.hydrate);
       final app = await _pumpSelect(
         tester,
-        _Server(),
-        scheduledFor: tomorrow(),
+        server,
+        scheduledFor: tomorrow().add(const Duration(hours: 1)),
+        reservations: reservations,
+        editingReservationId: 'trp_9',
+        pickupConfirmed: true,
       );
       app.selection.setZonePaymentMethods(_zone);
-      app.selection.setPlatformPayReady(true);
-      expect(app.selection.payments().map((p) => p.brand), ['cash']);
-      app.selection.scheduleFor(null);
-      expect(
-        app.selection.payments().map((p) => p.brand),
-        containsAll(['cash', 'card:demo-visa-4242', 'apple']),
-      );
+      await settle(tester, 5);
+      expect(app.selection.payments().map((p) => p.brand), [
+        'cash',
+        'card:demo-visa-4242',
+      ]);
+      expect(row(tester), 'Visa •••• 4242');
+      await tester.tap(find.text(L10n.current.ctaSchedule('Movera')));
+      await settle(tester, 30);
+      await tester.tap(find.text(L10n.current.resConfirmChanges));
+      await settle(tester, 60);
       await close(tester);
+      expect(server.rescheduleBodies, hasLength(1));
+      expect(reservations.byId('trp_9')!.paymentMethod, 'Visa •••• 4242');
     });
   });
 
@@ -716,10 +766,11 @@ void main() {
     });
   }
 
-  testWidgets('changing a booked ride: opens on its card; another card is '
+  testWidgets('changing a booked ride (every method on): another card is '
       'saved at once by the payment switch, not by the other changes', (
     tester,
   ) async {
+    LaterRideMethods.debugAllOn = true;
     await _onPhone(TargetPlatform.iOS, () async {
       final server = _Server()..booked = _Server._booked('cash');
       server.booked.remove('paymentMethodId');
