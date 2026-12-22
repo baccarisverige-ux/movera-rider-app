@@ -226,6 +226,7 @@ abstract final class OnDemandRideHistoryStore {
           : snapshot.rideType,
       categoryImage: _categoryImage(snapshot.rideType),
       price: snapshot.price,
+      moveraDiscountMinor: snapshot.moveraDiscountMinor,
       currency: snapshot.currency,
       paymentMethod: snapshot.paymentMethod,
       status: reservationStatus,

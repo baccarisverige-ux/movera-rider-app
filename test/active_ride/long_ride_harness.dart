@@ -146,6 +146,7 @@ Future<GlobalKey<NavigatorState>> pumpRide(
   TripServer server,
   TripFeed feed, {
   String language = 'en',
+  int wallet = 0,
 }) async {
   L10n.use(language);
   addTearDown(() => L10n.use('en'));
@@ -184,7 +185,7 @@ Future<GlobalKey<NavigatorState>> pumpRide(
       ),
     ),
   );
-  openRide(nav, server, feed);
+  openRide(nav, server, feed, wallet: wallet);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
   feed.send();
@@ -195,8 +196,9 @@ Future<GlobalKey<NavigatorState>> pumpRide(
 void openRide(
   GlobalKey<NavigatorState> nav,
   TripServer server,
-  TripFeed feed,
-) => nav.currentState!.push(
+  TripFeed feed, {
+  int wallet = 0,
+}) => nav.currentState!.push(
   MaterialPageRoute<void>(
     builder: (_) => WaitingForDriver(
       pickupAddress: 'P',
@@ -206,6 +208,7 @@ void openRide(
       rideType: 'Movera',
       price: 300,
       paymentMethod: 'Apple Pay',
+      walletAmountMinor: wallet,
       rideId: tripId,
       realtime: feed,
       controller: ActiveRideController(

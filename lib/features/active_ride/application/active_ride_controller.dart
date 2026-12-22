@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/core/web/web_search_interrupted.dart';
 import 'package:movera_rider/core/contracts/trip_status.dart';
 import 'package:movera_rider/app/di.dart';
@@ -210,7 +211,7 @@ class ActiveRideController {
       final trip = await _readTrip(id);
       if (trip?['status'] == 'cancelled_by_rider') {
         outcome = RideCancelOutcome.confirmed;
-        charged = Money.fromWire(trip!['fare']);
+        charged = TripDiscount.chargedOf(trip!);
       }
     }
     if (outcome == RideCancelOutcome.confirmed) {
@@ -475,10 +476,11 @@ class ActiveRideController {
     return ride is Map ? RiderCancelOutcomeFee.fromProjection(ride) : null;
   }
 
-  /// The projection's `fare` in a command response.
+  /// What the rider pays by the trip in a command response: its `fare`, by
+  /// card less Movera's promotion.
   static Money? _chargedFare(Map<String, dynamic> response) {
     final ride = _commandProjection(response);
-    return ride is Map ? Money.fromWire(ride['fare']) : null;
+    return ride is Map ? TripDiscount.chargedOf(ride) : null;
   }
 
   /// rider-u33: the fee the server charged for a cancel (contract §6
@@ -625,6 +627,7 @@ class ActiveRideController {
     Money? charged,
     Money? cashToCollect,
     bool finishedEarly = false,
+    int? moveraDiscountMinor,
   }) async {
     if (!status.isCompletedSurface) {
       throw ArgumentError.value(
@@ -656,7 +659,12 @@ class ActiveRideController {
       // rider-25: a repeat (a resync on the summary) keeps the first time.
       completedAt: snapshot.completedAt ?? now,
       price: settled?.major ?? snapshot.price,
+      moveraDiscountMinor: moveraDiscountMinor,
     );
+    // Plan job 3: the card pays the fare less Movera's promotion.
+    final pays = settled != null && TripDiscount.byCard(completed.paymentMethod)
+        ? TripDiscount.less(settled, completed.moveraDiscountMinor)
+        : settled;
     // G33: only an amount in the trip's currency is this trip's; a repeat
     // without one (a resync on the summary) keeps the first.
     final kept = id != null && LastCompletedRide.forRide(id) != null;
@@ -666,7 +674,7 @@ class ActiveRideController {
         : null;
     LastCompletedRide.remember(
       completed,
-      charged: settled ?? LastCompletedRide.charged,
+      charged: pays ?? LastCompletedRide.charged,
       cashToCollect: cash ?? (kept ? LastCompletedRide.cashToCollect : null),
       finishedEarly: cash != null
           ? finishedEarly

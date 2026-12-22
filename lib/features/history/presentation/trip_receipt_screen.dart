@@ -125,6 +125,7 @@ class TripReceiptScreen extends StatelessWidget {
                 value: TripText.money(paid),
                 strong: true,
               ),
+            ...tripCardSplit(l10n, base),
             Text(
               TripText.payment(receipt, ride),
               style: reservationText(13.5, color: kReservationMuted),

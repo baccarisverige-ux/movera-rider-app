@@ -1,6 +1,13 @@
 import 'package:movera_rider/features/payments/domain/app_payment_methods.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
+/// The name of a receipt's card method (`card | apple_pay | google_pay`).
+String cardMethodLabel(String? wire) => switch (wire) {
+  'apple_pay' => 'Apple Pay',
+  'google_pay' => 'Google Pay',
+  _ => L10n.current.payCard,
+};
+
 /// A ride payment method's name as the rider reads it. The stored name
 /// ("Cash") stays the method's identity; only what is shown is translated.
 String paymentNameFor(String brand, String name) => switch (brand) {
