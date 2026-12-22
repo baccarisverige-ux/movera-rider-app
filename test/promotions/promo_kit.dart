@@ -17,6 +17,7 @@ import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/features/booking/application/booking_controller.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
 import 'package:movera_rider/features/reservations/data/api_reservation_repository.dart';
+import 'package:movera_rider/features/payments/data/default_payment_store.dart';
 import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
@@ -225,6 +226,7 @@ Future<PromoApp> pumpPromoSelect(
   WidgetTester tester,
   PromoServer server, {
   DateTime? scheduledFor,
+  DefaultPaymentStore? paymentStore,
 }) async {
   final api = ApiClient(
     client: server.client,
@@ -237,6 +239,7 @@ Future<PromoApp> pumpPromoSelect(
     catalog: RideCatalogController(api: api, cache: MemoryRideCatalogCache()),
     quotes: ApiQuoteRepository(api: api),
     flags: FeatureFlags(),
+    paymentStore: paymentStore,
   );
   addTearDown(selection.dispose);
   final reservations = ReservationController(
