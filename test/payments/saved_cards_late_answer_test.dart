@@ -50,6 +50,29 @@ void main() {
     expect(cards.list().map((c) => c.id), ['pm_rider2']);
   });
 
+  test('two reads at once: the first answer is there for who waited for it, '
+      'and an older one never replaces a newer one', () async {
+    final store = _HeldStore();
+    final cards = SavedCardsController(store: store);
+    final first = cards.load();
+    final second = cards.load();
+    store.answer(0, const [riderOneCard]);
+    await first;
+    expect(cards.isLoaded, isTrue);
+    expect(cards.list().map((c) => c.id), ['pm_rider1']);
+    store.answer(1, const [riderOneCard, riderTwoCard]);
+    await second;
+    expect(cards.list(), hasLength(2));
+
+    final older = cards.load();
+    final newer = cards.load();
+    store.answer(3, const [riderTwoCard]);
+    await newer;
+    store.answer(2, const [riderOneCard]);
+    await older;
+    expect(cards.list().map((c) => c.id), ['pm_rider2']);
+  });
+
   test('a failed removal after the sign-out does not bring the cards '
       'back', () async {
     final store = _HeldStore(failWrite: true);

@@ -19,18 +19,23 @@ class SavedCardsController extends ChangeNotifier {
   List<SavedCard> _cards = const [];
   bool _loaded = false;
 
-  /// C9 privacy (session A 22:27): raised by every [clearLocal] and every
-  /// new [load]. An answer is kept only while it is unchanged, so a read
-  /// still on its way at a sign-out, or overtaken by a newer read, never
-  /// puts the cards it brings back.
+  /// C9 privacy: raised by every [clearLocal]. A read still on its way at a
+  /// sign-out never puts the cards it brings back.
+  int _signIn = 0;
+
+  /// The reads begun, and the newest one whose answer is shown: an older
+  /// answer that comes later never replaces a newer one.
   int _reads = 0;
+  int _shown = 0;
 
   bool get isLoaded => _loaded;
 
   Future<void> load() async {
+    final signIn = _signIn;
     final read = ++_reads;
     final cards = await _store.read();
-    if (read != _reads) return;
+    if (signIn != _signIn || read < _shown) return;
+    _shown = read;
     _cards = cards;
     _loaded = true;
     notifyListeners();
@@ -38,7 +43,7 @@ class SavedCardsController extends ChangeNotifier {
 
   /// Forgets the signed-out rider's cards in memory.
   void clearLocal() {
-    _reads++;
+    _signIn++;
     _cards = const [];
     _loaded = false;
     notifyListeners();
@@ -78,14 +83,16 @@ class SavedCardsController extends ChangeNotifier {
     final next = _cards.where((c) => c.id != id).toList();
     if (next.length == _cards.length) return;
     final before = _cards;
-    final read = _reads;
+    final signIn = _signIn;
+    final shown = _shown;
     _cards = next;
     try {
       await _store.write(_cards);
     } catch (_) {
       // Payment screens D-1 (Fable): a failed removal keeps the card shown,
-      // unless the rider signed out meanwhile (C9 privacy).
-      if (read == _reads) {
+      // unless the rider signed out meanwhile (C9 privacy) or a newer read
+      // has brought the list.
+      if (signIn == _signIn && shown == _shown) {
         _cards = before;
         notifyListeners();
       }
