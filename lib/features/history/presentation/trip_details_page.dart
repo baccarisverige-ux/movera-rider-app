@@ -6,6 +6,7 @@ import 'package:movera_rider/features/history/application/trip_details_model.dar
 import 'package:movera_rider/features/history/application/invoice_download.dart';
 import 'package:movera_rider/features/history/presentation/expandable_ride_card.dart';
 import 'package:movera_rider/features/history/presentation/past_ride_route_map.dart';
+import 'package:movera_rider/features/history/presentation/trip_credit_note_button.dart';
 import 'package:movera_rider/features/history/presentation/trip_details_parts.dart';
 import 'package:movera_rider/features/history/presentation/trip_receipt_screen.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
@@ -201,8 +202,15 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
             source: _model.source,
             tripId: _model.tripId,
             save: widget.saveInvoice,
+            onDownloaded: _model.readReceiptAgain,
           ),
         ],
+        TripCreditNoteButtons(
+          source: _model.source,
+          tripId: _model.tripId,
+          notes: receipt?.creditNotes ?? const [],
+          save: widget.saveInvoice,
+        ),
       ],
     );
   }

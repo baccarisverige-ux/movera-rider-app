@@ -235,18 +235,19 @@ void main() {
     // (E merged with S #831 48d9a5b7: both sides, counts and hashes recomputed.)
     // 2026-12-21 (#842 pay-size): walletGiftHint and usedFirstYourMethod take
     // the owner-approved wallet text (ending full stops); en/fr/sv recomputed.
+    // Job 4 (trip_details area): + 3 credit note texts (en with @ notes).
     const before = {
       'en': (
-        'a3ddcaf852b26139795d3cfaee739feb22669b3f61afd61c7890243002d60511',
-        3077,
+        '5f2817278505f3f7f88e1c5e171989d1ea848a69a6dbf232e9b59b08d9fe94f3',
+        3083,
       ),
       'fr': (
-        '059f6403207c6d08624f5a45d57653fcbd086f79b1777242e29616dcabe36d52',
-        2195,
+        'f5f78fb1869125fba736440070d80c1e703d2873810625412f78785072bcd3b9',
+        2198,
       ),
       'sv': (
-        'dda28186839418aaefd43be6b2c7d25eda69d9d0826b1fab5a2d5b8dc5dbcb4c',
-        2195,
+        'c1bbf799ec84e8677efb91ce060aa54e73ede1a109aec03e2d5c63cd1bf1a2a7',
+        2198,
       ),
     };
     for (final lang in _langs) {

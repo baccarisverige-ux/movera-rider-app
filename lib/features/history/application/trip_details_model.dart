@@ -37,6 +37,15 @@ class TripDetailsModel extends ChangeNotifier {
     _notify();
   }
 
+  /// Job 4: after an invoice download. A refund before the invoice gets its
+  /// credit note when the invoice is first read. No answer keeps the old one.
+  Future<void> readReceiptAgain() async {
+    final next = await source.receiptOf(tripId).catchError((_) => null);
+    if (next == null) return;
+    receipt = next;
+    _notify();
+  }
+
   /// The rider's own stars: the server's, else the ones just accepted.
   int? get myStars => receipt?.myStars ?? _given;
 

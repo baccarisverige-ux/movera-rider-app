@@ -5657,6 +5657,26 @@
   "@tripInvoiceFailed": {
     "description": "P1b (owner 2026-12-16, contract 0.18.226): rider trip details page / receipt: any other invoice download failure"
   },
+  "tripCreditNoteDownload": "Download credit note",
+  "@tripCreditNoteDownload": {
+    "description": "Job 4 (owner 2026-12-22, design B): rider trip details page: the button under Download invoice"
+  },
+  "tripCreditNoteRefund": "Refund {amount} · {date}",
+  "@tripCreditNoteRefund": {
+    "description": "Job 4 (owner 2026-12-22, design B): rider trip details page: the line under it; {amount} = the credit note's amount, {date} = the day of the refund",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "tripCreditNoteFailed": "The credit note could not be downloaded. Try again.",
+  "@tripCreditNoteFailed": {
+    "description": "Job 4 (owner 2026-12-22, design B): rider trip details page: under the button after a failed download"
+  },
   "walletHistoryTitle": "Wallet activity",
   "@walletHistoryTitle": {
     "description": "BQ-V41 = BQ-V20 (owner G12 Q5, decisions/driver-g12.md:12): heading of the wallet history on the Wallet page, read from GET /wallet/entries."
