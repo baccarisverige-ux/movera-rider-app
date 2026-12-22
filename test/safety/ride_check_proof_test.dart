@@ -9,14 +9,19 @@ import 'package:http/testing.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/lifecycle/app_lifecycle.dart';
 import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/api/in_process_mock_client.dart';
+import 'package:movera_rider/core/api/safety_mock_api.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/core/realtime/api_ride_realtime.dart';
 import 'package:movera_rider/core/realtime/realtime_connection.dart';
+import 'package:movera_rider/features/safety/application/emergency_call_service.dart';
+import 'package:movera_rider/features/safety/application/ride_check_controller.dart';
 import 'package:movera_rider/features/safety/application/safety_controller.dart';
 import 'package:movera_rider/features/safety/data/safety_data_sources.dart';
 import 'package:movera_rider/features/safety/data/safety_repository.dart';
 import 'package:movera_rider/features/safety/data/safety_store.dart';
 import 'package:movera_rider/features/safety/domain/ride_check_monitor.dart';
+import 'package:movera_rider/features/safety/domain/ride_check_record.dart';
 import 'package:movera_rider/features/safety/domain/ride_check_trigger.dart';
 import 'package:movera_rider/features/safety/presentation/ride_check_card.dart';
 import 'package:movera_rider/features/safety/presentation/ride_check_page.dart';
@@ -111,6 +116,93 @@ void main() {
     test('holds: one single wrong GPS position is dropped', () {
       final monitor = _monitor(zone)..addSample(_sample(_at(), 0));
       expect(monitor.addSample(_sample(_at(east: 6000), 10)), isNull);
+    });
+  });
+
+  group('the card after the car drove on', () {
+    late RideCheckController rideCheck;
+    setUp(() async {
+      resetSafetyMockForProcess();
+      SafetyStore.resetShared();
+      SafetyRepository.resetShared();
+      SafetyController.resetShared();
+      final safety = SafetyController(
+        session: SafetyStore(
+          local: PreferencesSafetyLocalDataSource(memoryOnly: true),
+          remote: ApiSafetyRemoteDataSource(
+            ApiClient(client: InProcessMockClient()),
+          ),
+        ),
+        emergency: EmergencyCallService(dialer: RecordingEmergencyDialer()),
+      );
+      await safety.load();
+      rideCheck = RideCheckController.forSafety(safety);
+      RideCheckController.tripMonitoring = true;
+      rideCheck.attachTrip(
+        const RideCheckTripContext(rideId: 'r1'),
+        RideCheckPlan(pickup: _at(north: -2000), destination: _at(north: 9000)),
+      );
+    });
+    tearDown(() {
+      rideCheck.dispose();
+      RideCheckController.tripMonitoring = false;
+    });
+
+    /// Three minutes of normal driving, a position every 10 s.
+    Future<void> driveOn(int from) async {
+      for (var s = 10; s <= 180; s += 10) {
+        rideCheck.addSample('r1', _sample(_at(north: s * 12), from + s));
+      }
+      await pumpEventQueue();
+    }
+
+    test('RED: the app asked (long stop), the car drives on for 3 min: the '
+        'card is closed', () async {
+      for (var s = 0; s <= 1000; s += 10) {
+        rideCheck.addSample('r1', _sample(_at(), s));
+      }
+      await pumpEventQueue();
+      expect(rideCheck.session?.trigger, RideCheckTrigger.longStop);
+      await driveOn(1000);
+      expect(rideCheck.session, isNull);
+    });
+
+    test('RED: the server asked (long stop), the car drives on for 3 min: '
+        'the card is closed', () async {
+      rideCheck.addSample('r1', _sample(_at(), 0));
+      await rideCheck.openServer(
+        rideId: 'r1',
+        checkId: 'srv_long_stop_1',
+        trigger: RideCheckTrigger.longStop,
+        askedAt: _t0,
+      );
+      expect(rideCheck.session?.checkId, 'srv_long_stop_1');
+      await driveOn(0);
+      expect(rideCheck.session, isNull);
+    });
+  });
+
+  group('possible crash from GPS (not to be changed)', () {
+    /// The car drives at [kmh], then its position freezes and gets a new
+    /// time each [gap] seconds.
+    bool crashAt(int kmh, int gap) {
+      final monitor = _monitor(zone);
+      var hit = false;
+      for (final (i, step) in const [0, 1, 2, 2, 2].indexed) {
+        final found = monitor.addSample(
+          _sample(_at(north: step * gap * kmh / 3.6), i * gap),
+        );
+        hit = hit || found?.trigger == RideCheckTrigger.possibleCrash;
+      }
+      return hit;
+    }
+
+    test('holds: a frozen position with 10 s between positions is no crash, '
+        '50 to 140 km/h', () {
+      expect([
+        for (var kmh = 50; kmh <= 140; kmh += 10)
+          if (crashAt(kmh, 10)) kmh,
+      ], isEmpty);
     });
   });
 
