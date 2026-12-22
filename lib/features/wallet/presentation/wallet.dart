@@ -108,6 +108,13 @@ class WalletAndPaymentsScreen extends StatefulWidget {
 }
 
 class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
+  /// Large text (job C4): from this text scale the tabs stack (as the
+  /// app's other large-text layouts, 1.6).
+  static const _stackedTabsFrom = 1.6;
+
+  /// Large text (job C4): a tab's text is never held under 2.0.
+  static const _tabMaxTextScale = 2.0;
+
   late int _tab = widget.initialTab;
 
   /// FLOW-17: bumped each time Payments is shown, so it re-reads the
@@ -116,6 +123,58 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    // Large text (job C4): from text 1.6 (the app's large text) the two
+    // tabs sit one above the other, each the full width, so "Payments" is
+    // whole. Below, side by side as before.
+    final stacked = scale >= _stackedTabsFrom;
+    final tabs = [(0, context.l10n.menuWallet), (1, context.l10n.payments)];
+    Widget tab(int index, String title) {
+      // One node for a screen reader: the tab and that it is the selected
+      // one.
+      final button = MergeSemantics(
+        child: Semantics(
+          selected: _tab == index,
+          child: OutlinedButton(
+            key: ValueKey('wallet-tab-$index'),
+            onPressed: () => setState(() {
+              if (index == 1 && _tab != 1) {
+                _paymentsVisits++;
+              }
+              _tab = index;
+            }),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 42),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              backgroundColor: _tab == index
+                  ? Colors.white
+                  : Colors.transparent,
+              foregroundColor: const Color(0xFF111111),
+              side: _tab == index
+                  ? const BorderSide(color: Color(0xFF111111), width: 1.5)
+                  : BorderSide.none,
+              // The app's button font (theme), 15 pt medium.
+              textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+        ),
+      );
+      // Large text (job C4): a tab's text is held at 2.0, never under.
+      return scale > _tabMaxTextScale
+          ? MediaQuery.withClampedTextScaling(
+              maxScaleFactor: _tabMaxTextScale,
+              child: button,
+            )
+          : button;
+    }
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -143,7 +202,9 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
                     child: Text(
                       context.l10n.walletAndPayments,
                       textAlign: TextAlign.center,
-                      maxLines: 1,
+                      // Session A (18:55): from 1.6 the title may take two
+                      // lines.
+                      maxLines: stacked ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 16,
@@ -168,7 +229,7 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
                   Positioned.fill(
                     child: Center(
                       child: SizedBox(
-                        height: 42,
+                        height: stacked ? double.infinity : 42,
                         width: double.infinity,
                         child: DecoratedBox(
                           key: const ValueKey('wallet-tab-track'),
@@ -180,64 +241,20 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
                       ),
                     ),
                   ),
-                  Row(
-                    children: [
-                      for (final (index, title) in [
-                        (0, context.l10n.menuWallet),
-                        (1, context.l10n.payments),
-                      ])
-                        Expanded(
-                          // One node for a screen reader: the tab and that it
-                          // is the selected one.
-                          child: MergeSemantics(
-                            child: Semantics(
-                              selected: _tab == index,
-                              child: OutlinedButton(
-                                key: ValueKey('wallet-tab-$index'),
-                                onPressed: () => setState(() {
-                                  if (index == 1 && _tab != 1) {
-                                    _paymentsVisits++;
-                                  }
-                                  _tab = index;
-                                }),
-                                style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size(0, 42),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  backgroundColor: _tab == index
-                                      ? Colors.white
-                                      : Colors.transparent,
-                                  foregroundColor: const Color(0xFF111111),
-                                  side: _tab == index
-                                      ? const BorderSide(
-                                          color: Color(0xFF111111),
-                                          width: 1.5,
-                                        )
-                                      : BorderSide.none,
-                                  // The app's button font (theme), 15 pt medium.
-                                  textStyle: Theme.of(context)
-                                      .textTheme
-                                      .labelLarge
-                                      ?.copyWith(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                ),
-                                child: Text(
-                                  title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
+                  if (stacked)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (index, title) in tabs) tab(index, title),
+                      ],
+                    )
+                  else
+                    Row(
+                      children: [
+                        for (final (index, title) in tabs)
+                          Expanded(child: tab(index, title)),
+                      ],
+                    ),
                 ],
               ),
             ),
