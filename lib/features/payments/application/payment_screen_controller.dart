@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
+import 'package:movera_rider/features/payments/application/payment_screen_memory.dart';
 import 'package:movera_rider/features/payments/application/profile_payment_default_controller.dart';
 import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
 import 'package:movera_rider/features/payments/domain/payment_default.dart';
@@ -97,6 +100,7 @@ class PaymentScreenController extends ChangeNotifier {
     this.ride,
     this.cardAddable,
     this.vouchersAvailable,
+    this.memory,
     TargetPlatform Function()? platform,
     DateTime Function()? clock,
   }) : _defaults = defaults,
@@ -140,6 +144,10 @@ class PaymentScreenController extends ChangeNotifier {
   /// (a live build: Pay in car only); null = nothing until it answers.
   final List<String>? initialMethods;
 
+  /// Job C9: what this rider's screen showed earlier in this app run; shown
+  /// at once, then corrected in place. Null = none (the ride sheet).
+  final PaymentScreenMemory? memory;
+
   bool _business = false;
   List<PaymentRow> _rows = const [];
   PaymentDefault? _selected;
@@ -161,6 +169,37 @@ class PaymentScreenController extends ChangeNotifier {
 
   /// D-V: "Add voucher code" is shown (vouchers on in this zone now).
   bool get canAddVoucher => _canAddVoucher;
+
+  /// Job C9: which parts have answered (or were known from [memory]).
+  bool _balanceKnown = false;
+  bool _balanceAnswered = false;
+  bool _vouchersKnown = false;
+  bool _cardAddKnown = false;
+  bool _defaultKnown = false;
+  bool _restored = false;
+
+  /// One number per reload; an older reload's late answers are dropped.
+  int _loads = 0;
+
+  /// The balance is known (a failed read leaves the last known one, or
+  /// none: then its place stays a quiet block).
+  bool get balanceKnown => _balanceKnown;
+
+  /// The selected mark is the rider's own default (or the last known one).
+  bool get defaultKnown => _defaultKnown;
+
+  /// Every part that sets the screen's layout has answered: the methods,
+  /// the balance (or its read failed), "Add voucher code" and "+ Add
+  /// payment method". The mark is filled in place later.
+  bool get layoutKnown =>
+      _loaded && _balanceAnswered && _vouchersKnown && _cardAddKnown;
+
+  /// The screen came from [memory] (a second opening).
+  bool get restored => _restored;
+
+  /// C9: an unknown balance or method list is a quiet block, never "0,00"
+  /// (the Payments tab, the screen with a [memory]); elsewhere as before.
+  bool get balanceUnknownQuiet => memory != null;
 
   bool get business => businessAllowed && _business;
   RideProfileKind get profile =>
@@ -195,63 +234,159 @@ class PaymentScreenController extends ChangeNotifier {
     return null;
   }
 
+  /// Job C9: every read starts at once (the zone's methods, the saved
+  /// cards, "+ Add payment method", vouchers, the balance, the default);
+  /// each part shows as soon as it answers; what [memory] knew shows first.
+  /// One failed read never hides the others.
   Future<void> load() async {
+    _restore();
     final edits = _edits;
-    final business = businessAllowed && await _loadBusiness();
-    if (edits == _edits) _business = business;
-    await _reload();
+    final business = _readBusiness().then((business) {
+      if (edits == _edits) _business = business;
+    });
+    await _reload(before: business);
   }
 
-  Future<void> _reload() async {
+  Future<bool> _readBusiness() async {
+    if (!businessAllowed) return false;
+    try {
+      return await _loadBusiness();
+    } catch (error) {
+      AppLog.warning(
+        'payments.screen_profile_read_failed',
+        extra: {'error': '$error'},
+      );
+      return _business;
+    }
+  }
+
+  void _restore() {
+    final known = memory?.screen;
+    if (known == null || _restored || _loaded) return;
+    _restored = true;
+    _business = known.business;
+    _rows = known.rows;
+    _loaded = true;
+    _selected = known.selected;
+    _balance = known.balance;
+    _balanceKnown = known.balanceKnown;
+    _balanceAnswered = true;
+    _canAddCard = known.canAddCard;
+    _cardAddKnown = true;
+    _canAddVoucher = known.canAddVoucher;
+    _vouchersKnown = true;
+    notifyListeners();
+  }
+
+  void _remember() {
+    final memory = this.memory;
+    if (memory == null || !_loaded) return;
+    memory.screen = PaymentScreenSnapshot(
+      business: _business,
+      rows: _rows,
+      selected: _selected,
+      balance: _balance,
+      balanceKnown: _balanceKnown,
+      canAddCard: _canAddCard,
+      canAddVoucher: _canAddVoucher,
+    );
+  }
+
+  /// [before]: what must be known before the default is read (the
+  /// profile); the other reads do not wait for it.
+  Future<void> _reload({Future<void>? before}) async {
+    final load = ++_loads;
     final edits = _edits;
+    bool current() => load == _loads;
+    void show() {
+      _remember();
+      notifyListeners();
+    }
+
+    // The saved cards are read together with the zone's methods; they are
+    // listed only where the zone takes card (as before).
+    final cards = ride == null ? _loadCards() : null;
     final initial = initialMethods;
     if (!_loaded && initial != null) {
       _rows = _provisionalRows(initial);
       notifyListeners();
       if (initial.contains('card')) {
-        await _loadCards();
-        if (edits != _edits || _loaded) return;
-        _rows = [..._provisionalRows(initial), ..._cardRows()];
-        notifyListeners();
+        unawaited(
+          cards?.then((_) {
+            if (!current() || _loaded) return;
+            _rows = [..._provisionalRows(initial), ..._cardRows()];
+            notifyListeners();
+          }),
+        );
       }
     }
-    // Each part shows as soon as it is known (a slow wallet or default read
-    // never hides the methods).
-    final rows = await _buildRows();
-    if (edits != _edits) return;
-    _rows = rows;
-    _loaded = true;
-    _canAddCard = await _cardAddable();
-    if (edits != _edits) return;
-    _canAddVoucher = await _vouchersAvailable();
-    if (edits != _edits) return;
-    // Until the default answers, Pay in car is marked (as the Payments tab
-    // always did); a tap meanwhile wins over the late answer.
-    _selected ??= rows.any((r) => r.kind == PaymentRowKind.cash)
-        ? const PaymentDefault(method: 'cash')
-        : null;
-    notifyListeners();
-    final balance = await _readBalance();
-    if (edits != _edits) return;
-    _balance = balance;
-    notifyListeners();
-    // The ride sheet shows the ride's own method until a profile switch;
-    // elsewhere (and when the ride has none) the profile's default.
-    final current = ride?.call().current;
-    var selected = ride != null && !_switched && current != null
-        ? PaymentDefault.fromBrand(current)
-        : await _defaults.defaultFor(profile);
-    if (edits != _edits) return;
-    // After Switch on the ride sheet: the other profile's default only when
-    // the ride can use it; else the ride's own method stays (Fable D-3
-    // carry-over).
-    if (ride != null &&
-        current != null &&
-        !rows.any((r) => r.selectable && r.value.brand == selected.brand)) {
-      selected = PaymentDefault.fromBrand(current);
-    }
-    _selected = selected;
-    notifyListeners();
+    final rows = _buildRows(cards).then((rows) {
+      if (!current()) return rows;
+      _rows = rows;
+      _loaded = true;
+      show();
+      return rows;
+    });
+    final cardAdd = _cardAddable().then((value) {
+      if (!current()) return;
+      _canAddCard = value;
+      _cardAddKnown = true;
+      show();
+    });
+    final vouchers = _vouchersAvailable().then((value) {
+      if (!current()) return;
+      _canAddVoucher = value;
+      _vouchersKnown = true;
+      show();
+    });
+    final balance = _readBalance().then((value) {
+      if (!current()) return;
+      _balanceAnswered = true;
+      if (value case (final Money? money,)) {
+        _balance = money;
+        _balanceKnown = true;
+      }
+      show();
+    });
+    final selected = () async {
+      await before;
+      // The ride sheet shows the ride's own method until a profile switch;
+      // elsewhere (and when the ride has none) the profile's default.
+      final ride = this.ride;
+      final rideCurrent = ride?.call().current;
+      PaymentDefault selected;
+      if (ride != null && !_switched && rideCurrent != null) {
+        selected = PaymentDefault.fromBrand(rideCurrent);
+      } else {
+        try {
+          selected = await _defaults.defaultFor(profile);
+        } catch (error) {
+          // Until it is known: no mark, or the last known one (C9).
+          AppLog.warning(
+            'payments.screen_default_failed',
+            extra: {'error': '$error'},
+          );
+          return;
+        }
+      }
+      if (ride != null && rideCurrent != null) {
+        // After Switch on the ride sheet: the other profile's default only
+        // when the ride can use it; else the ride's own method stays (Fable
+        // D-3 carry-over).
+        final listed = await rows;
+        if (!listed.any(
+          (r) => r.selectable && r.value.brand == selected.brand,
+        )) {
+          selected = PaymentDefault.fromBrand(rideCurrent);
+        }
+      }
+      // A tap meanwhile wins over the late answer.
+      if (!current() || edits != _edits) return;
+      _selected = selected;
+      _defaultKnown = true;
+      show();
+    }();
+    await Future.wait([rows, cardAdd, vouchers, balance, selected]);
   }
 
   Future<bool> _vouchersAvailable() async {
@@ -272,9 +407,11 @@ class PaymentScreenController extends ChangeNotifier {
     }
   }
 
-  Future<Money?> _readBalance() async {
+  /// The balance's answer; null when the read failed (C9: then the last
+  /// known one stays).
+  Future<(Money?,)?> _readBalance() async {
     try {
-      return await _shownBalance();
+      return (await _shownBalance(),);
     } catch (error) {
       AppLog.warning(
         'payments.screen_balance_failed',
@@ -369,35 +506,37 @@ class PaymentScreenController extends ChangeNotifier {
     return rows;
   }
 
-  Future<List<PaymentRow>> _buildRows() async {
+  /// [cards]: the saved cards' read, started with the others (C9).
+  Future<List<PaymentRow>> _buildRows(Future<void>? cards) async {
     final ride = this.ride;
     if (ride != null) return _rideRows(ride());
-    final rows = <PaymentRow>[];
     final ios = _platform() == TargetPlatform.iOS;
     final android = _platform() == TargetPlatform.android;
-    Future<void> add(PaymentRowKind kind, String method) async {
-      var offer = await _offer(method);
+    Future<PaymentRow?> rowOf(PaymentRowKind kind, String method) async {
+      var offer = await _offerOf(method);
       // Rule D: Pay in car is always there until a loaded config says off.
       if (method == 'cash' && offer == MethodOffer.unknown) {
         offer = MethodOffer.available;
       }
       if (offer == MethodOffer.available || offer == MethodOffer.comingSoon) {
-        rows.add(
-          PaymentRow(
-            kind: kind,
-            value: PaymentDefault(method: method),
-            comingSoon: offer == MethodOffer.comingSoon,
-          ),
+        return PaymentRow(
+          kind: kind,
+          value: PaymentDefault(method: method),
+          comingSoon: offer == MethodOffer.comingSoon,
         );
       }
+      return null;
     }
 
-    if (ios) await add(PaymentRowKind.applePay, 'apple_pay');
-    if (android) await add(PaymentRowKind.googlePay, 'google_pay');
-    await add(PaymentRowKind.cash, 'cash');
-    final card = await _offer('card');
+    final listed = await Future.wait([
+      if (ios) rowOf(PaymentRowKind.applePay, 'apple_pay'),
+      if (android) rowOf(PaymentRowKind.googlePay, 'google_pay'),
+      rowOf(PaymentRowKind.cash, 'cash'),
+    ]);
+    final card = await _offerOf('card');
+    final rows = <PaymentRow>[...listed.nonNulls];
     if (card == MethodOffer.available) {
-      await _loadCards();
+      await (cards ?? _loadCards());
       rows.addAll(_cardRows());
     } else if (card == MethodOffer.comingSoon) {
       // On in admin, not taken yet: one greyed "Card" row (as before).
@@ -410,6 +549,20 @@ class PaymentScreenController extends ChangeNotifier {
       );
     }
     return rows;
+  }
+
+  /// C9: a method whose offer cannot be read is not listed (Pay in car:
+  /// Rule D above); the other rows still show.
+  Future<MethodOffer> _offerOf(String method) async {
+    try {
+      return await _offer(method);
+    } catch (error) {
+      AppLog.warning(
+        'payments.screen_offer_failed',
+        extra: {'method': method, 'error': '$error'},
+      );
+      return MethodOffer.unknown;
+    }
   }
 
   Future<void> _loadCards() async {

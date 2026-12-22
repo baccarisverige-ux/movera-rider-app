@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
+import 'package:movera_rider/features/payments/application/payment_screen_memory.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/card_refund_row.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
+import 'package:movera_rider/features/payments/presentation/payment_screen/payment_quiet_blocks.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_screen_page.dart';
 import 'package:movera_rider/features/wallet/application/rider_refunds_repository.dart';
 import 'package:movera_rider/features/wallet/application/wallet_controller.dart';
@@ -69,9 +73,23 @@ class WalletPaymentsTab extends StatefulWidget {
 class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
   late final PaymentScreenController _controller =
       widget.controller ??
-      appPaymentScreenController(flags: widget.flags, shownBalance: _balance);
+      appPaymentScreenController(
+        flags: widget.flags,
+        shownBalance: _balance,
+        memory: appPaymentScreenMemory(),
+      );
+  late final PaymentScreenMemory? _memory = _controller.memory;
   List<RiderRefund> _cardRefunds = const [];
   late final Widget _receipts = widget.receipts ?? appReceiptsSection();
+
+  /// Job C9: at the very first opening the tab is one quiet layout until
+  /// the parts that set its layout (the refunds, the methods, the balance,
+  /// the voucher and add rows) have answered, so nothing jumps; at most
+  /// [_quietAtMost], then each part still unknown keeps a quiet block.
+  static const _quietAtMost = Duration(seconds: 2);
+  late bool _open = _memory == null || _memory.screen != null;
+  late bool _refundsRead = _memory?.refunds != null;
+  Timer? _quietTimer;
 
   Future<Money?> _balance() async {
     final zone = await currentRiderZone();
@@ -86,7 +104,36 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
   @override
   void initState() {
     super.initState();
+    final known = _memory?.refunds;
+    if (known != null) _cardRefunds = known.refunded;
+    if (!_open) {
+      _controller.addListener(_maybeOpen);
+      _quietTimer = Timer(_quietAtMost, _openNow);
+    }
     _controller.load();
+  }
+
+  void _maybeOpen() {
+    if (_controller.layoutKnown && _refundsRead) _openNow();
+  }
+
+  void _openNow() {
+    _quietTimer?.cancel();
+    _controller.removeListener(_maybeOpen);
+    if (!_open && mounted) setState(() => _open = true);
+  }
+
+  void _refundsAnswered(RefundRows? rows) {
+    if (rows != null) _memory?.refunds = rows;
+    _refundsRead = true;
+    if (!_open) _maybeOpen();
+  }
+
+  @override
+  void dispose() {
+    _quietTimer?.cancel();
+    _controller.removeListener(_maybeOpen);
+    super.dispose();
   }
 
   @override
@@ -105,47 +152,75 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
 
   @override
   Widget build(BuildContext context) {
+    final header = WalletTabHeader(
+      title: context.l10n.paymentsTabTitle,
+      subtitle: context.l10n.paymentsTabSubtitle,
+    );
+    final body = PaymentMethodsBody(
+      key: const ValueKey('wallet-payments-tab'),
+      controller: _controller,
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 30),
+      // Job 13 (owner 2026-12-22): a card refund is a row under Movera
+      // credit, once Stripe has sent it.
+      refunds: [
+        for (final refund in _cardRefunds)
+          CardRefundRow(
+            key: ValueKey('refund-card-${refund.refundId}'),
+            amount: refund.cardAmount,
+            loweredDebt: refund.loweredDebt,
+          ),
+      ],
+      // Wave 2 (e, picture e-payments-tab): the heading on top.
+      top: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          header,
+          const SizedBox(height: 24),
+          RefundsWaitingCard(
+            repository: widget.refunds,
+            refreshToken: widget.refreshToken,
+            onChanged: _controller.load,
+            initial: _memory?.refunds,
+            onRead: _memory == null ? null : _refundsAnswered,
+            onCardRefunds: (refunds) => setState(() => _cardRefunds = refunds),
+          ),
+        ],
+      ),
+      receipts: _receipts,
+      walletFirst: widget.walletFirst,
+      onWalletFirstChanged: widget.onWalletFirstChanged,
+      onAddPaymentMethod: _reloading(widget.onAddPaymentMethod),
+      onAddVoucher: _reloading(widget.onAddVoucher),
+    );
     return SingleChildScrollView(
       physics: const ClampingScrollPhysics(),
-      child: PaymentMethodsBody(
-        key: const ValueKey('wallet-payments-tab'),
-        controller: _controller,
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 30),
-        // Job 13 (owner 2026-12-22): a card refund is a row under Movera
-        // credit, once Stripe has sent it.
-        refunds: [
-          for (final refund in _cardRefunds)
-            CardRefundRow(
-              key: ValueKey('refund-card-${refund.refundId}'),
-              amount: refund.cardAmount,
-              loweredDebt: refund.loweredDebt,
+      child: _memory == null
+          ? body
+          // C9: the body is built (its reads run) while the quiet layout
+          // shows; the same place in the tree, so nothing reads twice.
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Visibility(visible: _open, maintainState: true, child: body),
+                if (!_open)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 30),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        header,
+                        const SizedBox(height: 24),
+                        PaymentQuietLayout(
+                          business: _controller.businessAllowed,
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
-        ],
-        // Wave 2 (e, picture e-payments-tab): the heading on top.
-        top: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            WalletTabHeader(
-              title: context.l10n.paymentsTabTitle,
-              subtitle: context.l10n.paymentsTabSubtitle,
-            ),
-            const SizedBox(height: 24),
-            RefundsWaitingCard(
-              repository: widget.refunds,
-              refreshToken: widget.refreshToken,
-              onChanged: _controller.load,
-              onCardRefunds: (refunds) =>
-                  setState(() => _cardRefunds = refunds),
-            ),
-          ],
-        ),
-        receipts: _receipts,
-        walletFirst: widget.walletFirst,
-        onWalletFirstChanged: widget.onWalletFirstChanged,
-        onAddPaymentMethod: _reloading(widget.onAddPaymentMethod),
-        onAddVoucher: _reloading(widget.onAddVoucher),
-      ),
     );
   }
 }

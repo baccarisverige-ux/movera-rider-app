@@ -8,6 +8,7 @@ import 'package:movera_rider/features/booking/domain/later_ride_methods.dart';
 import 'package:movera_rider/features/business_receipts/application/business_receipt_email_controller.dart';
 import 'package:movera_rider/features/business_receipts/data/business_receipt_email_repository.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
+import 'package:movera_rider/features/payments/application/payment_screen_memory.dart';
 import 'package:movera_rider/features/payments/application/profile_payment_default_controller.dart';
 import 'package:movera_rider/features/payments/data/api_saved_cards_store.dart';
 import 'package:movera_rider/features/payments/application/zone_method_offer.dart';
@@ -46,6 +47,7 @@ PaymentScreenController appPaymentScreenController({
   RideMethods Function()? ride,
   Future<bool> Function()? vouchersAvailable,
   String? Function()? rideZoneId,
+  PaymentScreenMemory? memory,
 }) {
   final scope = AppScope.instance;
   String? listZoneId;
@@ -76,8 +78,17 @@ PaymentScreenController appPaymentScreenController({
     loadBusiness: RideProfileChoice.load,
     saveBusiness: RideProfileChoice.save,
     businessAllowed: flags.businessProfile,
+    memory: memory,
   );
 }
+
+PaymentScreenMemory? _appMemory;
+
+/// Job C9: the app's memory of the Payments tab, forgotten with the
+/// rider's saved cards (the sign-out wipe, also on another rider's
+/// sign-in).
+PaymentScreenMemory appPaymentScreenMemory() =>
+    _appMemory ??= PaymentScreenMemory.forCards(AppScope.instance.savedCards);
 
 /// The ride's payment choice, read-only (Fable D-2 fault 2): the sheet
 /// opened from Choose a ride lists exactly what the ride can select.
@@ -152,3 +163,7 @@ void keepRideMethod(RideSelectionController ride, String? before) {
   final cash = list.indexWhere((item) => item.brand == 'cash');
   ride.selectedPayment = cash >= 0 ? cash : 0;
 }
+
+/// Job C9: tests start each as a fresh app run (test/flutter_test_config).
+@visibleForTesting
+void forgetAppPaymentScreenMemory() => _appMemory?.forget();
