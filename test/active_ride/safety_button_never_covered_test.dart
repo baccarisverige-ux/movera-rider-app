@@ -78,12 +78,13 @@ void main() {
     RideStatus status,
     String language, {
     double text = 1,
+    double bottom = 0,
   }) async {
     t.view
       ..devicePixelRatio = 1
       ..physicalSize = size
-      ..padding = FakeViewPadding(top: top)
-      ..viewPadding = FakeViewPadding(top: top);
+      ..padding = FakeViewPadding(top: top, bottom: bottom)
+      ..viewPadding = FakeViewPadding(top: top, bottom: bottom);
     t.platformDispatcher.textScaleFactorTestValue = text;
     addTearDown(t.view.reset);
     addTearDown(t.platformDispatcher.clearAllTestValues);
@@ -248,4 +249,102 @@ void main() {
     );
     await leave(t);
   });
+
+  // L-SAFETY-SMALL-SCREEN: the ride sheet's stops end 8 points under the
+  // Safety Kit button, on every screen. Before, the top stop was at least
+  // 48 points over the middle one, room or not: it covered the button.
+  double sheetTop(WidgetTester t) =>
+      t.getTopLeft(find.byKey(const ValueKey('waiting-panel'))).dy;
+
+  Future<void> rest(WidgetTester t) async {
+    for (var i = 0; i < 12; i += 1) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  for (final (name, size, top, bottom, text) in [
+    ('320 x 568', const Size(320, 568), 20.0, 0.0, 1.0),
+    ('320 x 568, no status bar', const Size(320, 568), 0.0, 0.0, 1.0),
+    ('320 x 568, largest text', const Size(320, 568), 20.0, 0.0, 3.1),
+    ('360 x 640, buttons bar', const Size(360, 640), 24.0, 48.0, 1.0),
+    ('360 x 640, largest text', const Size(360, 640), 24.0, 0.0, 3.1),
+  ]) {
+    for (final status in states) {
+      testWidgets('$name ${status.name}: the sheet pulled up leaves the '
+          'safety button free', (t) async {
+        final opened = await pumpRide(
+          t,
+          size,
+          top,
+          status,
+          'fr',
+          text: text,
+          bottom: bottom,
+        );
+        skipKnownNotice();
+        final button = t.getRect(safety);
+        expect(sheetTop(t) - button.bottom, greaterThanOrEqualTo(8));
+        // Slowly up, further than it goes: it can be tapped in every frame.
+        final finger = await t.startGesture(
+          Offset(size.width / 2, sheetTop(t) + 12),
+        );
+        for (var i = 0; i < 40; i += 1) {
+          await finger.moveBy(const Offset(0, -6));
+          await t.pump(const Duration(milliseconds: 16));
+          expect(safety.hitTestable(), findsOneWidget, reason: 'step $i');
+        }
+        await finger.up();
+        await rest(t);
+        // And with a fling to the highest stop.
+        await t.flingFrom(
+          Offset(size.width / 2, sheetTop(t) + 12),
+          const Offset(0, -200),
+          1500,
+        );
+        await rest(t);
+        expect(sheetTop(t) - button.bottom, greaterThanOrEqualTo(8));
+        for (final x in [button.left + 14, button.right - 14]) {
+          for (final y in [button.top + 6, button.bottom - 6]) {
+            opened.count = 0;
+            await t.tapAt(Offset(x, y));
+            await t.pump(const Duration(milliseconds: 500));
+            expect(opened.count, 1, reason: 'a tap at $x, $y');
+            t.state<NavigatorState>(find.byType(Navigator).first).pop();
+            await rest(t);
+          }
+        }
+        await leave(t);
+      });
+    }
+  }
+
+  // Screens with room keep their stops: the numbers before the change.
+  for (final (size, top, bottom, middle, full) in [
+    (const Size(375, 667), 20.0, 0.0, 173.0, 92.0),
+    (const Size(390, 844), 47.0, 34.0, 316.0, 119.0),
+    (const Size(402, 874), 62.0, 34.0, 346.0, 134.0),
+    (const Size(430, 932), 59.0, 34.0, 370.9, 131.0),
+    (const Size(360, 800), 24.0, 48.0, 258.0, 105.6),
+  ]) {
+    testWidgets('${size.width.round()} x ${size.height.round()}: the stops '
+        'stay where they were', (t) async {
+      await pumpRide(
+        t,
+        size,
+        top,
+        RideStatus.tripInProgress,
+        'fr',
+        bottom: bottom,
+      );
+      expect(sheetTop(t), moreOrLessEquals(middle, epsilon: 0.5));
+      await t.flingFrom(
+        Offset(size.width / 2, sheetTop(t) + 12),
+        const Offset(0, -200),
+        1500,
+      );
+      await rest(t);
+      expect(sheetTop(t), moreOrLessEquals(full, epsilon: 0.5));
+      await leave(t);
+    });
+  }
 }
