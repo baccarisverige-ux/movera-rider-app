@@ -29,6 +29,18 @@ jobs:
           flutter-version: '3.47.7'
           cache: true
 
+      # 2026-12-22: 107 Android jobs in two weeks were red because Maven Central refused a download (429). The saved cache
+      # lacked the same files in every run, and GitHub never updates a saved cache, so each run asked Maven for them again
+      # (or had no cache at all). The key now changes with Flutter and the plugins too. Only downloads are kept (small).
+      - name: Cache what Gradle downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-apk-${{ runner.os }}-3.47.7-${{ hashFiles('pubspec.lock', 'android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-apk-${{ runner.os }}-3.47.7-
+
       - run: flutter pub get
 
       - name: Strict analysis

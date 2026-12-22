@@ -296,13 +296,19 @@ void main() {
     expect(scrubSentryText('a' * 9000), '[truncated]');
     final cut = scrubSentryText('${'w ' * 4094}anna@example.se');
     expect(cut.endsWith('[truncated]') && !cut.contains('anna'), isTrue);
-    final slashes = Stopwatch()..start();
-    scrubSentryText('${'/' * 65536}?q=Anna');
-    expect(slashes.elapsedMilliseconds, lessThan(50));
+    // The best of three tries: a busy test machine can slow one down (238 ms
+    // once in CI, about 110 normally), a slow scrub is slow every time.
+    int best(String text) => [
+      for (var i = 0; i < 3; i++)
+        () {
+          final watch = Stopwatch()..start();
+          scrubSentryText(text);
+          return watch.elapsedMilliseconds;
+        }(),
+    ].reduce((a, b) => a < b ? a : b);
+    expect(best('${'/' * 65536}?q=Anna'), lessThan(50));
     for (final s in ['a' * 8192, '0-' * 4096, 'a: ' * 2730, 'aaa.' * 2048]) {
-      final watch = Stopwatch()..start();
-      scrubSentryText(s);
-      expect(watch.elapsedMilliseconds, lessThan(200));
+      expect(best(s), lessThan(200));
     }
   });
 
