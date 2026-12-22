@@ -125,6 +125,16 @@ class DriverTrackingController {
   /// so the rider is not told their driver cancelled.
   bool reassignedByAdmin = false;
 
+  /// The trip on screen lost its driver on a plain `searching` (the feed did
+  /// not see the match, so it could not call it a driver cancel). Waiting
+  /// goes back to the search. Only a whole server projection counts: the
+  /// demo feed says `searching` each time it is opened.
+  bool backToSearch = false;
+
+  /// The last event was told as a driver cancel, so the rider may read that
+  /// their driver cancelled.
+  bool droppedByDriver = false;
+
   /// v0.18.7 (Q4): the server's road-route ETA as the last event carried
   /// it (every 30 s on the stream, on every projection). Null until the
   /// server has computed one, and while the driver waits at the pickup.
@@ -497,10 +507,18 @@ class DriverTrackingController {
                   id: event.tripId,
                   version: eventVersion,
                   updatedAt: event.serverTime ?? event.occurredAt,
-                );
+                ) ||
+                _dropAlreadyInSession(event);
             final statusChanged = accepted && event.status != status;
             _takeServerFacts(event);
             if (accepted) {
+              backToSearch =
+                  persistRideSnapshot &&
+                  event.payload[wholeProjectionKey] == true &&
+                  status.isMatched &&
+                  _backInSearch(event.status) &&
+                  !_heldBooking(event);
+              droppedByDriver = event.toldAsDriverCancel;
               status = event.status;
               lastSignal = event.signal;
               signalMessage = event.message;
@@ -678,6 +696,32 @@ class DriverTrackingController {
       this.onChange?.call();
     });
   }
+
+  /// Whether [event], refused as a repeat, is the driver drop the shared
+  /// session already took (the search screen heard it while it was closing)
+  /// and this screen still shows the driver. Only the session's own version
+  /// counts, so an old replayed event never takes a real driver away.
+  bool _dropAlreadyInSession(RideRealtimeEvent event) {
+    bool dropped(RideStatus s) =>
+        _backInSearch(s) || s == RideStatus.cancelledByDriver;
+    final session = _ride ?? AppScope.instance.ride;
+    return status.isMatched &&
+        dropped(event.status) &&
+        dropped(session.status) &&
+        event.tripId.trim() == session.rideId?.trim() &&
+        event.version != null &&
+        event.version == session.authoritativeVersion &&
+        !_heldBooking(event);
+  }
+
+  /// The wire's `searching` (a `requested` trip has no search yet).
+  static bool _backInSearch(RideStatus s) =>
+      s.isSearching && s != RideStatus.bookingRequested;
+
+  /// A booked ride whose driver was not yet on the way.
+  bool _heldBooking(RideRealtimeEvent event) =>
+      (booked || event.bookedPickupAt != null) &&
+      status == RideStatus.driverAssigned;
 
   /// Whether a rejected [event] is still current enough for its clock
   /// stamps to apply: not older than the last accepted version, and not a

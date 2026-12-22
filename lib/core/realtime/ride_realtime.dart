@@ -16,6 +16,10 @@ enum RideRealtimeSignal { driverArrived, riderOnTheWay }
 const String reassignedByKey = 'reassignedBy';
 const String reassignedByAdmin = 'admin';
 
+/// True when the server's own event was `driver_cancelled`. A drop worked
+/// out from a normal read does not know who gave the ride back.
+const String driverCancelSaidKey = 'driverCancelSaid';
+
 /// Payload keys of the projection's `acceptedAt` (Q12) and
 /// `waiting.arrivedAt` (Q42), as wire timestamps.
 const String acceptedAtKey = 'acceptedAt';
@@ -167,6 +171,15 @@ class RideRealtimeEvent {
 
   /// Q13: an admin moved the trip back to searching (not a driver cancel).
   bool get isAdminReassign => payload[reassignedByKey] == reassignedByAdmin;
+
+  /// Whether the rider may read that their driver cancelled. From the server
+  /// only when its own event said so; the demo and the on-device reservation
+  /// feed (no whole projection) speak for themselves.
+  bool get toldAsDriverCancel =>
+      !isAdminReassign &&
+      kind == RealtimeKind.driverCancelled &&
+      (payload[wholeProjectionKey] != true ||
+          payload[driverCancelSaidKey] == true);
 
   /// N9: the trip's `fare` as the projection carried it with this event
   /// (the server's final fare once the trip ends). Null when absent.
