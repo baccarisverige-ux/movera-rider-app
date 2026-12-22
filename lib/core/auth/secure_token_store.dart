@@ -14,13 +14,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Web: localStorage (see [webSessionTokenStore]) so a reload or a closed
 /// tab keeps the session (G1-D1); not equivalent to Keychain/Keystore.
 /// Tests and Linux CI: memory only.
-class SecureTokenStore implements TokenStore, TokenReadability {
+class SecureTokenStore implements TokenStore, TokenReadability, SignOutCount {
   SecureTokenStore({TokenStore? override, SignedOutMark? signedOut})
     : _override = override,
       _signedOut = signedOut ?? const PrefsSignedOutMark();
 
   final TokenStore? _override;
   final SignedOutMark _signedOut;
+
+  /// G12: sign-outs in this app run (memory only: a refresh in flight lives
+  /// in the same run).
+  @override
+  int get signOuts => _signOuts;
+  int _signOuts = 0;
 
   /// Reads that failed with the Keychain's "locked" code while the app was
   /// in front, in a row (Fable on #799: the phone is unlocked then; a
@@ -246,6 +252,8 @@ class SecureTokenStore implements TokenStore, TokenReadability {
 
   @override
   Future<void> clear() async {
+    // G12: counted first, so a refresh answering during the wipe is dropped.
+    _signOuts++;
     _unsaved = null;
     _unreadable = false;
     _lockedInFront = 0;
