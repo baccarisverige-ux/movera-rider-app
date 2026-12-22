@@ -771,7 +771,7 @@ class _RoutePickerPageState extends State<RoutePickerPage> {
   }
 
   Future<void> _finish() async {
-    if (_finishing || _destination.text.trim().isEmpty) return;
+    if (!mounted || _finishing || _destination.text.trim().isEmpty) return;
     FocusScope.of(context).unfocus();
     setState(() => _finishing = true);
     final filled = [

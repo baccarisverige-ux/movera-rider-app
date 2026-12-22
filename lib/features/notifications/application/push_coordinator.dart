@@ -5,6 +5,7 @@ import 'package:movera_rider/core/notifications/push_payload.dart';
 import 'package:movera_rider/core/notifications/push_service.dart';
 import 'package:movera_rider/features/auth/application/user_data_wipe.dart';
 import 'package:movera_rider/features/notifications/application/notifications_controller.dart';
+import 'package:movera_rider/features/safety/application/ride_check_controller.dart';
 import 'package:movera_rider/features/support/application/support_updates.dart';
 
 typedef RidePushOpener = Future<bool> Function(String rideId);
@@ -92,10 +93,17 @@ class PushCoordinator {
     // Job 19, N6: an open support page reads its ticket again.
     final ticketId = payload.routedTicketId;
     if (ticketId != null) SupportUpdates.ticketAnswered(ticketId);
+    _keepRideCheck(payload);
     AppLog.info(
       'push.foreground',
       extra: {'type': payload.type, 'rideId': payload.routedRideId ?? ''},
     );
+  }
+
+  /// Plan job 19: a blocked rider's phone cannot read the trip, so the
+  /// blocked screen opens the card from the push itself.
+  void _keepRideCheck(PushPayload payload) {
+    if (payload.rideCheck != null) RideCheckController.pushed.value = payload;
   }
 
   Future<void> _handleOpened(PushPayload payload) async {
@@ -111,6 +119,7 @@ class PushCoordinator {
       return;
     }
     if (!payload.isIncomingCall) _notifications.ingest(payload, read: true);
+    _keepRideCheck(payload);
 
     final openFaceId = _openFaceId;
     if (openFaceId != null &&

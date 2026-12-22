@@ -110,6 +110,7 @@ import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/shared/widgets/parkable_map.dart';
 import 'package:movera_rider/shared/widgets/realtime_connection_banner.dart';
 import 'package:movera_rider/shared/widgets/ride_stage_map.dart';
+import 'package:movera_rider/shared/widgets/safety_notice.dart';
 import 'package:movera_rider/shared/styles/route_style.dart';
 import 'package:movera_rider/features/safety/presentation/share_trip_sheet.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
@@ -121,6 +122,7 @@ import 'package:movera_rider/features/safety/domain/ride_check_trigger.dart';
 import 'package:movera_rider/features/profile/domain/rider_outstanding.dart';
 import 'package:movera_rider/features/wallet/domain/rider_debt.dart';
 
+part 'waiting_for_driver_alerts.dart';
 part 'waiting_for_driver_camera.dart';
 part 'waiting_for_driver_cancel.dart';
 part 'waiting_for_driver_changes.dart';
@@ -188,6 +190,12 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   StreamSubscription<({String rideId, bool stale})>? _outboxSub;
   RideStatus? _pendingStageStatus;
   String _sheetSignature = '';
+
+  /// Waiting messages still to show, and the one on the screen.
+  final List<String> _alertQueue = [];
+  _WaitingAlertUp? _alertUp;
+  Timer? _alertTimer;
+  late final AppLifecycleListener _alertResume;
 
   // The live route: starts from the widget, changes when the rider edits it.
   late String _pickupAddress = widget.pickupAddress;
@@ -279,6 +287,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   @override
   void initState() {
     super.initState();
+    _alertResume = AppLifecycleListener(onResume: _pumpWaitingAlerts);
     _initialPosition = CameraPosition(target: widget.pickupPosition, zoom: 14);
     _sheetController.addListener(_syncSheetOverlay);
     moveraNavigationEpoch.addListener(_onNavigationChanged);
@@ -415,6 +424,9 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   @override
   void dispose() {
     unawaited(_outboxSub?.cancel());
+    _alertTimer?.cancel();
+    _alertResume.dispose();
+    _dropWaitingAlert();
     moveraNavigationEpoch.removeListener(_onNavigationChanged);
     RiderModeration.current.removeListener(_onBlockChanged);
     _sheetController.removeListener(_syncSheetOverlay);
@@ -670,9 +682,11 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                 final offset = _sheetOffset(media);
                 final mid = _minSheet(media);
                 final fade = (1 - (offset - mid) / 32).clamp(0.0, 1.0);
+                final bottom = _recenterBottom(media, offset);
+                if (bottom == null) return const SizedBox.shrink();
                 return Positioned(
                   right: 12,
-                  bottom: offset + 16,
+                  bottom: bottom,
                   child: IgnorePointer(
                     ignoring: fade < 0.5,
                     child: Opacity(opacity: fade, child: child),

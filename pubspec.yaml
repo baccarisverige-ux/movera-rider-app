@@ -76,6 +76,15 @@ dependencies:
   audioplayers: ^6.8.1
   flutter_stripe: 11.5.0
 
+# Job 15 (owner 2026-12-22): stripe_ios 11.5.0 as published, with two files
+# changed so that Stripe's iPhone card form asks for no postal code (it stays
+# for US, GB and CA). tool/tests/test_stripe_ios_copy.py fails when
+# flutter_stripe moves or anything else in the copy differs: then take the
+# new stripe_ios and make the change again, or drop the copy.
+dependency_overrides:
+  stripe_ios:
+    path: packages/stripe_ios
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

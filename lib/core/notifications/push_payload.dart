@@ -1,3 +1,5 @@
+import 'package:movera_rider/core/contracts/on_trip.dart';
+
 enum PushDestination { ride, support, refund, wallet, notifications }
 
 class PushPayload {
@@ -9,6 +11,7 @@ class PushPayload {
     this.body,
     this.messageId,
     this.sentAt,
+    this.rideCheck,
   });
 
   final String type;
@@ -18,6 +21,9 @@ class PushPayload {
   final String? body;
   final String? messageId;
   final DateTime? sentAt;
+
+  /// The question a Ride check push carries (`onTrip.rideCheck.push`).
+  final TripRideCheck? rideCheck;
 
   factory PushPayload.fromMap(
     Map<String, dynamic> data, {
@@ -59,6 +65,7 @@ class PushPayload {
           _clean(messageId) ??
           readString('messageId', 'message_id'),
       sentAt: sentAt,
+      rideCheck: type == _rideCheckKind ? TripRideCheck.fromWire(data) : null,
     );
   }
 
@@ -71,10 +78,11 @@ class PushPayload {
   /// whose incoming-call sheet shows while the call still rings.
   static const Set<String> _tripPushKinds = {
     'trip_update',
-    'ride_check',
+    _rideCheckKind,
     callRingingKind,
   };
 
+  static const String _rideCheckKind = 'ride_check';
   static const String callRingingKind = 'call_ringing';
   static const String _callSegment = 'call';
 

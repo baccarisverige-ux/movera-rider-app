@@ -3,12 +3,13 @@ import 'package:movera_rider/features/payments/application/add_card_controller.d
 import 'package:movera_rider/features/payments/domain/saved_card.dart';
 import 'package:movera_rider/features/payments/presentation/add_card/add_card_widgets.dart';
 import 'package:movera_rider/features/payments/presentation/add_card/card_input_slot.dart';
+import 'package:movera_rider/features/payments/presentation/add_card/never_cut_column.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// Payment screens D-3 (owner option C, picture D1-final-add-card-v2): the
 /// full-screen Add card page. Card information (Stripe's own field), the
-/// 0 kr line, the consent text the server stores (Fable Q1), the black Add
+/// 0 kr box, the consent text the server stores (Fable Q1), the black Add
 /// card button with the lock, the PCI line and the Stripe badge. No scan
 /// card, no Link button, no "Save my info" box.
 ///
@@ -108,51 +109,58 @@ class _CardSetupPageState extends State<CardSetupPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          AddPageHeader(
-                            title: l10n.addCard,
-                            backKey: 'add-card-back',
+                          NeverCutColumn(
+                            gap: gapUnderCardInput(keyboard),
+                            // Keyboard open: the button is pinned under the
+                            // visible part.
+                            fold: keyboard ? box.maxHeight : null,
+                            first: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                AddPageHeader(
+                                  title: l10n.addCard,
+                                  backKey: 'add-card-back',
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    20,
+                                    28,
+                                    20,
+                                    10,
+                                  ),
+                                  child: Text(
+                                    l10n.cardInformation,
+                                    style: paymentText(16, color: addGrey),
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 20,
+                                  ),
+                                  child: KeyedSubtree(
+                                    key: const ValueKey('add-card-field'),
+                                    child: widget.cardInput(
+                                      context,
+                                      (complete) =>
+                                          _c.cardChanged(complete: complete),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            second: const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 20),
+                              child: NoMoneyTakenBox(
+                                key: ValueKey('add-card-zero'),
+                              ),
+                            ),
                           ),
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Text(
-                                  l10n.cardInformation,
-                                  style: paymentText(16, color: addGrey),
-                                ),
-                                const SizedBox(height: 10),
-                                KeyedSubtree(
-                                  key: const ValueKey('add-card-field'),
-                                  child: widget.cardInput(
-                                    context,
-                                    (complete) =>
-                                        _c.cardChanged(complete: complete),
-                                  ),
-                                ),
-                                const SizedBox(height: 14),
-                                Row(
-                                  key: const ValueKey('add-card-zero'),
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Padding(
-                                      padding: EdgeInsets.only(top: 1),
-                                      child: Icon(
-                                        Icons.check_rounded,
-                                        size: 20,
-                                        color: addGreen,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        l10n.cardCheckNoMoney,
-                                        style: paymentText(15),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
+                                SizedBox(height: keyboard ? 8 : 16),
                                 Text(
                                   // Shown = stored: the server's own text (Q1).
                                   _c.consentText ?? l10n.cardConsentFallback,

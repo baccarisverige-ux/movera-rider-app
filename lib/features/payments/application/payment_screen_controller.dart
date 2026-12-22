@@ -83,6 +83,7 @@ class PaymentScreenController extends ChangeNotifier {
     required Future<void> Function(bool business) saveBusiness,
     this.businessAllowed = true,
     this.initialMethods,
+    this.listZoneId,
     this.ride,
     this.cardAddable,
     this.vouchersAvailable,
@@ -112,6 +113,10 @@ class PaymentScreenController extends ChangeNotifier {
   /// Set by the sheet opened from a ride: rows = what the ride can select,
   /// the ride's method shown selected, a plain close answers nothing.
   final RideMethods Function()? ride;
+
+  /// Plan job 6: the zone [rows] was built with, sent with a saved default
+  /// so the server checks the same zone. Null = not known.
+  final String? Function()? listZoneId;
 
   /// D-3: whether "+ Add payment method" is shown (the zone takes card now,
   /// not the web). Null = never; the ride sheet asks [ride] instead.
@@ -433,7 +438,11 @@ class PaymentScreenController extends ChangeNotifier {
     _saveFailed = false;
     notifyListeners();
     try {
-      await _defaults.setDefault(savingFor, row.value);
+      await _defaults.setDefault(
+        savingFor,
+        row.value,
+        zoneId: listZoneId?.call(),
+      );
       if (savingFor != profile) return;
       _savedFor = savingFor;
     } catch (error) {

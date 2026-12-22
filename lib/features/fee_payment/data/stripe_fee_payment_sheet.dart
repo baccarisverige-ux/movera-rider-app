@@ -1,5 +1,6 @@
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:movera_rider/features/fee_payment/application/fee_card_payer.dart';
+import 'package:movera_rider/features/payments/data/stripe_settings.dart';
 
 /// The real flutter_stripe PaymentSheet (test or live: the server sends the
 /// publishable key of its mode, pk_test_ or pk_live_; FeeCardPayer refuses any
@@ -18,13 +19,15 @@ class StripeFeePaymentSheet implements FeePaymentSheet {
     required String countryCode,
     required bool googlePay,
   }) async {
-    Stripe.publishableKey = publishableKey;
-    Stripe.merchantIdentifier = merchantIdentifier;
-    await Stripe.instance.applySettings();
+    await applyStripeSettings(
+      publishableKey,
+      merchantIdentifier: merchantIdentifier,
+    );
     await Stripe.instance.initPaymentSheet(
       paymentSheetParameters: SetupPaymentSheetParameters(
         paymentIntentClientSecret: clientSecret,
         merchantDisplayName: 'Movera',
+        returnURL: stripeReturnUrl,
         applePay: PaymentSheetApplePay(merchantCountryCode: countryCode),
         googlePay: googlePay
             ? PaymentSheetGooglePay(

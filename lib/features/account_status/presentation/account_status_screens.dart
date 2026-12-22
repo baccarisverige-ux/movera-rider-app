@@ -8,7 +8,10 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/features/account_status/application/blocked_ride_watch.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
+import 'package:movera_rider/features/account_status/presentation/blocked_ride_check.dart';
 import 'package:movera_rider/features/auth/presentation/sign_out_flow.dart';
+import 'package:movera_rider/features/content/presentation/content_gate.dart';
+import 'package:movera_rider/features/safety/application/emergency_call_service.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/features/support/presentation/support_contact_lines.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -45,10 +48,18 @@ class AccountStatusScreen extends StatelessWidget {
               constraints: BoxConstraints(minHeight: box.maxHeight),
               child: IntrinsicHeight(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      // Same button and place as on "Update the app".
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: SosButton(
+                          onTap:
+                              EmergencyCallService.shared.callEmergencyNumber,
+                        ),
+                      ),
                       const Spacer(),
                       Icon(
                         paused ? Icons.pause_circle_outline : Icons.block,
@@ -365,6 +376,7 @@ class _ModerationGateState extends State<ModerationGate> {
                   ),
                 ),
               ),
+              const Positioned.fill(child: BlockedRideCheck()),
             ],
           );
         }

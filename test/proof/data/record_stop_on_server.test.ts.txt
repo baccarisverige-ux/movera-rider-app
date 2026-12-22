@@ -1,0 +1,215 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { tripEventsAfter } from "../../src/db/tripLog.js";
+import { eventEnvelope } from "../../src/realtime/events.js";
+import type { FastifyInstance } from "fastify";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { TEST_PHONES } from "../../src/auth/testPhones.js";
+import { CONTRACTS_DIR } from "../../src/contract/contract.js";
+import { dispatchHandlers } from "../../src/dispatch/runtime.js";
+import { seedDriver } from "../../src/drivers/service.js";
+import { TimerWorker } from "../../src/jobs/timers.js";
+import { rideHandlers } from "../../src/trips/ride.js";
+import { etaHandler, TRIP_ETA } from "../../src/trips/eta.js";
+import { freshDatabase, type TestDatabase } from "../support/db.js";
+import { call, fixedRouter, NORRMALM, SODERMALM, signIn, testWorld } from "../support/world.js";
+
+/**
+ * Job C9b (contract v0.18.108 §93, contract.json#autoArrive.stops, #stopWaits; owner 2026-11-02 "At the pickup AND at
+ * stops", Rules decisions/driver-g7.md:84; plan Rules handover/build-plans-2026-11-13/C9b-plan.md): at a middle stop the
+ * server marks the NEXT stop arrived after 2 slow confirming fixes within the trip's autoArriveMeters, the stop wait stands
+ * still while the driver is farther than leaveMeters and goes on at a new arrival (fixes, or the back tap within
+ * leaveMeters, else 409 not_at_stop); the first stop tap of a driver app on contract ≥ 0.18.108 needs a fresh position
+ * within 300 m. Money exact in SEK (5,00 kr/min) and TND (0.250 DT/min, 3 decimals, half-up) = fixtures/auto_arrive.json#stops.
+ */
+
+let database: TestDatabase;
+let app: FastifyInstance;
+let worker: TimerWorker;
+const clock = { now: new Date("2026-11-20T10:00:00Z") };
+const sample = (name: string) => JSON.parse(readFileSync(`${CONTRACTS_DIR}/fixtures/config/${name}.json`, "utf8"));
+const inTunis = (doc: unknown) => JSON.parse(JSON.stringify(doc).replace(/"SEK"/g, '"TND"').replace(/"Z001"/g, '"TN-TC"').replace(/"SE"/g, '"TN"').replace(/Europe\/Stockholm/g, "Africa/Tunis"));
+const FIXTURE = JSON.parse(readFileSync(new URL("../fixtures/contract-0.18.108/auto_arrive.json", import.meta.url), "utf8"));
+const fixtureCase = (id: string) => FIXTURE.stops.find((c: { id: string }) => c.id === id);
+const SPOT_A = { lat: 59.3335, lng: 18.0655 };
+const STOP_A = { address: "Fridhemsplan", lat: 59.3326, lng: 18.03 };
+const STOP_B = { address: "Odenplan", lat: 59.343, lng: 18.05 };
+const TUNIS = { address: "Avenue Habib Bourguiba", lat: 36.8, lng: 10.18 };
+const TUNIS_STOP = { address: "Bab Saadoun", lat: 36.81, lng: 10.16 };
+const TUNIS_DROP = { address: "La Marsa", lat: 36.878, lng: 10.325 };
+/** North of a place by `meters`, never a hair beyond (the server's haversine: R = 6371.0088 km, 1° = 111 195.08 m). */
+const north = (at: { lat: number; lng: number }, meters: number) => ({ lat: at.lat + meters / 111_195.1, lng: at.lng });
+
+type Doc = Record<string, unknown>;
+const driverA = { id: "", headers: {} as Record<string, string> };
+let rider: Record<string, string>;
+
+async function publish(doc: "rider_app_config" | "driver_app_config" | "pricing" | "dispatch", zoneId: string, document: Doc) {
+  const current = await database.db.selectFrom("config_live").select("version").where("doc", "=", doc).where("zone_id", "=", zoneId).executeTakeFirst();
+  const version = (current?.version ?? 0) + 1;
+  await database.db.deleteFrom("config_live").where("doc", "=", doc).where("zone_id", "=", zoneId).execute();
+  await database.db.insertInto("config_live").values({ doc, zone_id: zoneId, version, document: JSON.stringify({ ...document, version }), published_at: clock.now, published_by: null }).execute();
+  await database.db.insertInto("config_history").values({ doc, zone_id: zoneId, version, document: JSON.stringify({ ...document, version }), published_at: clock.now, published_by: null, approved_by: null, note: null }).onConflict((c) => c.doNothing()).execute();
+}
+function driverDoc(waiting: Doc = {}, extra: Doc = {}, tunis = false): Doc {
+  const doc = tunis ? inTunis(sample("driver_app_config")) : sample("driver_app_config");
+  Object.assign(doc.waiting as Doc, waiting);
+  for (const [k, v] of Object.entries(extra)) doc[k] = { ...(doc[k] as Doc), ...(v as Doc) };
+  return doc;
+}
+function pricingDoc(stopWaitPerMinor: number, tunis = false): Doc {
+  const doc = tunis ? inTunis(sample("pricing_document")) : sample("pricing_document");
+  (doc.categories.economy as Doc).stopWaitPerMin = { amountMinor: stopWaitPerMinor, currency: tunis ? "TND" : "SEK" };
+  return doc;
+}
+
+beforeAll(async () => {
+  database = await freshDatabase();
+  app = await testWorld(database.db, database.url, clock);
+  await publish("dispatch", "Z001", sample("dispatch_document"));
+  await publish("rider_app_config", "Z001", sample("rider_app_config"));
+  await publish("rider_app_config", "TN-TC", inTunis(sample("rider_app_config")));
+  await database.db.updateTable("zones").set({ open: true }).where("zone_id", "=", "TN-TC").execute();
+  worker = new TimerWorker(database.db, { handlers: { ...dispatchHandlers, ...rideHandlers, [TRIP_ETA]: etaHandler(fixedRouter) }, logger: { warn: () => undefined, error: (d, m) => console.error(m, d) }, clock: () => clock.now });
+  const made = await database.db.transaction().execute((trx) =>
+    seedDriver(trx, { phone: TEST_PHONES[1]!, firstName: "Driver A", make: "Volvo", model: "V60", year: 2021, color: "Black", plate: "AC09B", categoryIds: ["economy"], zoneIds: ["Z001"] }, clock.now),
+  );
+  driverA.id = made.driverId;
+});
+afterAll(async () => {
+  await app.close();
+  await database.drop();
+});
+
+/** The driver's phone sends one fix now (accuracy 5 m unless said; speedMps only when given). */
+async function fixAt(at: { lat: number; lng: number }, accuracy = 5, speedMps?: number) {
+  const res = await call(app, "POST", "/driver/location", driverA.headers, { fixes: [{ ...at, accuracy, measuredAt: clock.now.toISOString(), ...(speedMps === undefined ? {} : { speedMps }) }] });
+  expect(res.statusCode, res.body).toBe(200);
+}
+/** The clock moves to `seconds` after `from`, the fix is sent at that moment, then the job worker runs. */
+async function fixAfter(from: string, seconds: number, at: { lat: number; lng: number }, accuracy = 5, speedMps?: number) {
+  clock.now = new Date(Date.parse(from) + seconds * 1000);
+  await fixAt(at, accuracy, speedMps);
+  await worker.runDue();
+}
+/** A confirming pair (contract.json#autoArrive.confirm): two fixes 5 s apart at the same place; the moment is the first. */
+async function pairAfter(from: string, seconds: number, at: { lat: number; lng: number }) {
+  await fixAfter(from, seconds, at);
+  await fixAfter(from, seconds + 5, at);
+}
+
+beforeEach(async () => {
+  clock.now = new Date(clock.now.getTime() + 3600_000);
+  await database.db.updateTable("trips").set({ status: "cancelled_by_admin" }).where("status", "not in", ["completed", "cancelled_by_admin", "cancelled_by_rider", "cancelled_by_driver", "no_show", "expired"]).execute();
+  await database.db.deleteFrom("timers").execute();
+  await database.db.deleteFrom("offers").execute();
+  await database.db.updateTable("rider_fees").set({ status: "waived" }).where("status", "=", "owed").execute();
+  await database.db.updateTable("riders").set({ outstanding_minor: 0, outstanding_currency: null, outstanding_source_trip_id: null, wallet_minor: 0 }).execute();
+  await database.db.deleteFrom("rider_wallets").execute();
+  await publish("driver_app_config", "Z001", driverDoc());
+  await publish("driver_app_config", "TN-TC", driverDoc({}, {}, true));
+  await publish("pricing", "Z001", pricingDoc(500));
+  await publish("pricing", "TN-TC", pricingDoc(250, true));
+  rider = (await signIn(app, TEST_PHONES[0]!, "rider")).headers;
+  driverA.headers = (await signIn(app, TEST_PHONES[1]!, "driver")).headers;
+  await database.db.updateTable("drivers").set({ online_status: "online", last_free_at: clock.now }).where("driver_id", "=", driverA.id).execute();
+  clock.now = new Date(clock.now.getTime() + 1000);
+  await fixAt(SPOT_A);
+});
+
+const NEW_APP = { "x-contract-version": "0.18.108" };
+const step = (tripId: string, path: string, version: number, body: Doc = {}) => call(app, "POST", `/trips/${tripId}/${path}`, { ...driverA.headers, ...NEW_APP }, { expectedVersion: version, ...body });
+const stopTap = (tripId: string, i: number, verb: "arrive" | "leave", version: number, body: Doc = {}, headers: Record<string, string> = NEW_APP) =>
+  call(app, "POST", `/driver/trips/${tripId}/stops/${i}/${verb}`, { ...driverA.headers, ...headers }, { expectedVersion: version, ...body });
+const driverView = async (tripId: string) => (await call(app, "GET", `/trips/${tripId}`, driverA.headers)).json();
+const riderView = async (tripId: string) => (await call(app, "GET", `/trips/${tripId}`, rider)).json();
+const here = (at: { lat: number; lng: number }) => ({ ...at, accuracy: 5, measuredAt: clock.now.toISOString() });
+const geofenceTimers = async (tripId: string) => (await database.db.selectFrom("timers").select("kind").where("kind", "=", "pickup_geofence").where("ref_id", "=", tripId).execute()).length;
+
+/** Booked in Stockholm with `stops`, accepted by driver A, auto-arrived at the pickup, boarded, started: in_trip. */
+async function inTrip(stops: Doc[] = [STOP_A]): Promise<{ tripId: string; version: number }> {
+  const quote = (await call(app, "POST", "/quotes", rider, { pickup: NORRMALM, dropoff: SODERMALM, stops, categoryIds: ["economy"] })).json().quotes[0];
+  const res = await call(app, "POST", "/trips", rider, { quoteId: quote.quoteId, categoryId: "economy", pickup: NORRMALM, dropoff: SODERMALM, stops, kind: "live", paymentMethod: "cash" });
+  expect(res.statusCode, res.body).toBe(201);
+  await worker.runDue();
+  const [offer] = (await call(app, "GET", "/driver/offers", driverA.headers)).json().items;
+  const acc = await call(app, "POST", `/offers/${offer.offerId}/accept`, driverA.headers, { expectedVersion: offer.version });
+  expect(acc.statusCode, acc.body).toBe(200);
+  return toInTrip(res.json().tripId as string, acc.json().version as number, NORRMALM);
+}
+async function toInTrip(tripId: string, version: number, pickup: { lat: number; lng: number }) {
+  let v = version;
+  for (const path of ["head-to-pickup", "arrive", "board", "start"]) {
+    clock.now = new Date(clock.now.getTime() + 1000);
+    if (path === "arrive") await fixAt(north(pickup, 20));
+    const r = await step(tripId, path, v, path === "arrive" ? { location: here(north(pickup, 20)) } : {});
+    expect(r.statusCode, `${path}: ${r.body}`).toBe(200);
+    v = r.json().version;
+  }
+  await worker.runDue();
+  return { tripId, version: (await driverView(tripId)).version as number };
+}
+/** A Tunis trip (TND) with one stop, given to driver A (the Tunis dispatch is not under test), in_trip. */
+async function inTripTunis(stops: Doc[] = [TUNIS_STOP]): Promise<{ tripId: string; version: number }> {
+  const quote = (await call(app, "POST", "/quotes", rider, { pickup: TUNIS, dropoff: TUNIS_DROP, stops, categoryIds: ["economy"] })).json().quotes?.[0];
+  expect(quote, "a TND quote").toBeDefined();
+  const res = await call(app, "POST", "/trips", rider, { quoteId: quote.quoteId, categoryId: "economy", pickup: TUNIS, dropoff: TUNIS_DROP, stops, kind: "live", paymentMethod: "cash" });
+  expect(res.statusCode, res.body).toBe(201);
+  const tripId = res.json().tripId as string;
+  await database.db.updateTable("offers").set({ status: "withdrawn" }).where("trip_id", "=", tripId).execute();
+  await database.db.updateTable("trips").set({ status: "accepted", driver_id: driverA.id, accepted_at: clock.now, version: res.json().version + 1 }).where("trip_id", "=", tripId).execute();
+  await database.db.updateTable("drivers").set({ online_status: "on_trip" }).where("driver_id", "=", driverA.id).execute();
+  return toInTrip(tripId, res.json().version + 1, TUNIS);
+}
+/** The driver's phone reaches 40 m from stop `i`: the server marks it arrived (no tap). */
+async function autoAtStop(tripId: string, i: number, stop: { lat: number; lng: number }) {
+  await pairAfter(clock.now.toISOString(), 30, north(stop, 40));
+  const trip = await driverView(tripId);
+  expect(trip.stops[i].arrivedAt, `stop ${i} arrived`).toBeDefined();
+  type Visited = Doc & { arrivedAt: string; leftAt?: string };
+  return trip as Doc & { version: number; stops: [Visited, ...Visited[]] };
+}
+/** The test clock runs past the tokens' life on long waits: both sign in again. */
+async function signInAgain() {
+  rider = (await signIn(app, TEST_PHONES[0]!, "rider")).headers;
+  driverA.headers = (await signIn(app, TEST_PHONES[1]!, "driver")).headers;
+}
+/** Finish at the drop-off: the complete preview's stop_waiting line and the finished trip's. */
+async function complete(tripId: string, dropoff: { lat: number; lng: number }) {
+  clock.now = new Date(clock.now.getTime() + 60_000);
+  await signInAgain();
+  await fixAt(dropoff);
+  await worker.runDue();
+  const version = (await driverView(tripId)).version;
+  const preview = (await call(app, "GET", `/driver/trips/${tripId}/complete-preview`, driverA.headers)).json();
+  const done = await step(tripId, "complete", version, { previewId: preview.previewId, cashCollected: preview.cashDue });
+  expect(done.statusCode, done.body).toBe(200);
+  const line = (fare: { fareLines?: Array<{ code: string; amount: unknown }> }) => fare.fareLines?.find((l) => l.code === "stop_waiting")?.amount;
+  return { preview: line(preview), done: line(done.json()), trip: done.json() };
+}
+
+
+/** Seconds from the ride's start: at the stop from 10 s, 400 m away from 60 s, back from 160 s, a position every 10 s. */
+describe("record a middle stop", () => {
+  it("stop", async () => {
+    const { tripId } = await inTrip();
+    const before = await riderView(tripId);
+    const t0 = clock.now.getTime();
+    const at = (s: number) => new Date(t0 + s * 1000);
+    const legs: Array<[number, number]> = [[0, 20], [60, 400], [160, 20]];
+    const reads: Array<{ s: number; body: unknown }> = [{ s: 0, body: before }];
+    for (let s = 1; s <= 240; s += 1) {
+      clock.now = at(s);
+      if (s % 10 === 0) {
+        const leg = legs.filter(([from]) => from <= s).at(-1)!;
+        const res = await call(app, "POST", "/driver/location", driverA.headers, { fixes: [{ ...north(STOP_A, leg[1] + (s % 7)), accuracy: 5, measuredAt: at(s - 1).toISOString() }] });
+        expect(res.statusCode, res.body).toBe(200);
+      }
+      await worker.runDue();
+      if (s % 10 === 4) reads.push({ s, body: await riderView(tripId) });
+    }
+    const rows = await tripEventsAfter(database.db, tripId, Number(before.sequence), 500);
+    const events = rows.map((r) => ({ s: (r.occurred_at.getTime() - t0) / 1000, body: eventEnvelope(r, "rider", r.occurred_at) }));
+    writeFileSync(`${process.env["REC"]}/stop.json`, JSON.stringify({ t0: at(0).toISOString(), before, reads, events }));
+    for (const e of events) console.log(e.s, e.body["sequence"], e.body["kind"], "v" + e.body["version"], JSON.stringify((e.body["projection"] as Doc | undefined)?.["stops"] ?? e.body["eta"] ?? null).slice(0, 330));
+  }, 240_000);
+});

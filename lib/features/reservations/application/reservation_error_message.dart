@@ -1,3 +1,4 @@
+import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/rider_error_kind.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_errors.dart';
 import 'package:movera_rider/features/wallet/domain/rider_debt.dart';
@@ -37,6 +38,12 @@ String reservationErrorMessage(Object error, ReservationAction action) {
   // J10 (contract v0.18.84 `debtModel.maxRiderDebt`): a booked ride paid
   // in the car while the rider owes at or above the max; nothing booked.
   if (RiderDebtRefusal.messageOf(error) case final text?) return text;
+  // A paused or blocked account cannot book: the words of a ride now.
+  if (action == ReservationAction.book &&
+      error is ApiError &&
+      error.detail == 'account_suspended') {
+    return L10n.current.accountSuspended;
+  }
   final kind = riderErrorKind(error);
   final l = L10n.current;
   return switch (action) {

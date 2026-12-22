@@ -235,6 +235,8 @@ void main() {
     // (E merged with S #831 48d9a5b7: both sides, counts and hashes recomputed.)
     // 2026-12-21 (#842 pay-size): walletGiftHint and usedFirstYourMethod take
     // the owner-approved wallet text (ending full stops); en/fr/sv recomputed.
+    // 2026-12-22 (job 15): cardCheckNoMoney is the box title, its second
+    // sentence is + cardCheckOnlyCard (payment_screen).
     // Plan job 19: + supportTopicClosed (en with its @ note, fr, sv),
     // + supportTopicClosedNoChooser.
     // Contract 0.18.231: + supportRatingTitle, supportRatingThanks,
@@ -243,16 +245,16 @@ void main() {
     // supportCommentHint as in the approved picture.
     const before = {
       'en': (
-        '09df558120ef57ef9fc06f6f24150135409957971ce8ff7e2aaf921532ce8a12',
-        3085,
+        '36a5e74cd0e532131a6276ddbcff4274b275bf5f73e36e8294b31f685c601e5b',
+        3087,
       ),
       'fr': (
-        '6d27e97f985bdd4ed6f61ab29e55e1ec4eae8b0e780b9677f4da683cc01200ac',
-        2202,
+        'e8c6bf4c61795ff132f936de142fb26429d0a51c2fb384315deb9ea1f39156df',
+        2203,
       ),
       'sv': (
-        'b8844f423d024b57ee880e109b67ca8cdcd5944842294bbd35380c4859251351',
-        2202,
+        'e35aebaa90f5c87bd29f51d8cee97e2f56a40534bce1c406353c69640631dea5',
+        2203,
       ),
     };
     for (final lang in _langs) {
