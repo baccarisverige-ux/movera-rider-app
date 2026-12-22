@@ -237,18 +237,19 @@ void main() {
     // the owner-approved wallet text (ending full stops); en/fr/sv recomputed.
     // Plan job 10 (promo_info area): + 4 texts (en 3077 -> 3085 with their
     // @ notes, fr and sv 2195 -> 2199).
+    // 2026-12-22 (job 2, B11): + scUpgradePickupLineMethod (searching_cancel).
     const before = {
       'en': (
-        '3dd9015d8a6506ce0a568e16e3f590cd1ca5f4845d4eecd14443f6cd34e5ad36',
-        3085,
+        '722cf7494f9d886652cd4a3964839c7b2fcbc30b2eb3fde809a1f41a0275d5d3',
+        3087,
       ),
       'fr': (
-        '47086aad5cce753b4ee4dd19c3ed8d60ee62effdefa106fab5a957503c0a6aec',
-        2199,
+        '011b0b1904721fb991458cff414fcdf22539e4a71d62946dea85beaea5cdaf25',
+        2200,
       ),
       'sv': (
-        '5e61a21700bd819494a7f583f5f66b0c8de3a033f87c54fb016da85305b5d45e',
-        2199,
+        'c84c950e85c18f06d966c916215481690f8007b8389a4d7ae723a11f0fb7ff66',
+        2200,
       ),
     };
     for (final lang in _langs) {
