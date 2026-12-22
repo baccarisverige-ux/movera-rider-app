@@ -371,11 +371,28 @@ class DriverTrackingController {
   /// v0.18.7: the server facts an event carries whatever the ordering
   /// verdict on its status: the ETA (no version change on the tick), the
   /// terms, the waiting cost, the cancellation and the pickup.
+  /// How the ride is paid, on every projection that is not older than what
+  /// this phone knows (an old answer never brings the old method back).
+  void Function(Map<Object?, Object?> payment)? onPayment;
+
+  void _takePayment(RideRealtimeEvent event, RideSession session) {
+    final payment = event.ridePayment;
+    if (payment == null) return;
+    final known = session.projectionVersionOf(event.tripId);
+    final version = event.version;
+    if (known != null && version != null && version < known) return;
+    onPayment?.call(payment);
+  }
+
   void _takeServerFacts(RideRealtimeEvent event) {
     terms = event.terms ?? terms;
     // A whole projection says whether a preview applies.
     if (event.payload[wholeProjectionKey] == true) {
       cancelPreview = event.cancelPreview?.onDevice(ServerClock.toDevice);
+      // Fix job 5 (owner Q3 + Q5): a trip taken next by a driver on a trip.
+      // L-NOSHOW-65: read before the driver arrives too, not only after.
+      chainQueued = event.chainQueued;
+      chainFreeCancelAt = _onDevice(event.chainFreeCancelAt);
       // v0.18.108 (job C9b): a whole projection says whether the open stop
       // is away; only on board.
       stopAway = event.stopAway && _onBoard.contains(event.status);
@@ -453,9 +470,6 @@ class DriverTrackingController {
       server == null ? null : ServerClock.toDevice(server);
 
   void _takeWaitingDeadlines(RideRealtimeEvent event) {
-    // Fix job 5 (owner Q3 + Q5): a trip taken next by a driver on a trip.
-    chainQueued = event.chainQueued;
-    chainFreeCancelAt = _onDevice(event.chainFreeCancelAt);
     waitingFreeUntil = _onDevice(event.waitingFreeUntil);
     waitingNoShowAt = _onDevice(event.waitingNoShowAt);
     // v0.18.93 (contract.json#autoArrive): null again when the clock goes on.
@@ -550,6 +564,7 @@ class DriverTrackingController {
                 _dropAlreadyInSession(event);
             final statusChanged = accepted && event.status != status;
             _takeServerFacts(event);
+            _takePayment(event, _ride ?? AppScope.instance.ride);
             if (accepted) {
               backToSearch =
                   persistRideSnapshot &&

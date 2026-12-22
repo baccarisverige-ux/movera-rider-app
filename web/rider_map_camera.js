@@ -130,6 +130,9 @@
     // touchend as a stationary two-finger tap.
     let cancelledTouchSequence = false;
     let touchOnControl = false;
+    // L-WEB-ADJUST-TAP (rider web page, 2026-12-22): a finger that starts on
+    // a pin the rider can tap ("Adjust", their own dot).
+    let touchOnPin = false;
     let pointerOrigin = null;
     let pointerReleased = false;
     const nativeCameraControl = target => {
@@ -140,6 +143,13 @@
       const name = (button.getAttribute?.('aria-label') ||
           button.getAttribute?.('title') || '').toLowerCase();
       return /zoom|förstora|förminska/.test(name);
+    };
+    // google_maps_flutter_web's clickable markers are buttons to the page;
+    // so are the cross of a pin's own bubble and Google's "Terms" link.
+    const tappablePin = target => {
+      const pin = target?.closest?.(
+        '[role="button"], button, a[href], gmp-advanced-marker');
+      return !!pin && (!container.contains || container.contains(pin));
     };
     state.setGesturesEnabled = enabled => {
       state.gesturesEnabled = !!enabled;
@@ -354,7 +364,12 @@
         return;
       }
       if (touchOnControl) return;
-      event.preventDefault(); event.stopImmediatePropagation();
+      // One finger on a pin: Google still never sees the touch (a drag moves
+      // the map from here), but the browser is let to make its click.
+      touchOnPin = !previous && event.touches.length === 1 &&
+          tappablePin(event.target);
+      if (!touchOnPin) event.preventDefault();
+      event.stopImmediatePropagation();
       state.stopWheel?.();
       if (!previous) {
         startedAt = performance.now(); maxTouches = 0;
@@ -368,7 +383,10 @@
     }, {capture: true, passive: false});
     container.addEventListener('touchmove', event => {
       if (!state.gesturesEnabled || touchOnControl || cancelledTouchSequence) return;
-      event.preventDefault(); event.stopImmediatePropagation();
+      // A finger that only trembles on a pin still makes the pin's click.
+      const trembles = touchOnPin && event.touches.length === 1 && travel < 6;
+      if (!trembles) event.preventDefault();
+      event.stopImmediatePropagation();
       const next = {...touchPose(event.touches), count: event.touches.length};
       if (next.count > 1) lastTwoFingerPoint = {x: next.x, y: next.y};
       if (!previous || previous.count !== next.count) { previous = next; return; }
@@ -419,6 +437,7 @@
         previous = null; touchReleased = false; multiTouchMoved = false;
         lastTwoFingerPoint = null; maxTouches = 0; travel = 0;
         lastTap = -Infinity; lastTapPoint = null; touchOnControl = false;
+        touchOnPin = false;
         return;
       }
       if (cancelledTouchSequence) {
@@ -430,7 +449,18 @@
         return;
       }
       if (!state.gesturesEnabled) { previous = null; return; }
-      event.preventDefault(); event.stopImmediatePropagation();
+      // The tap on a pin is the pin's: no zoom, and the browser's click goes
+      // to it. A drag or a second finger was the map's: no click.
+      const pinTap = touchOnPin && maxTouches === 1 && travel < 8 &&
+          performance.now() - startedAt < 500;
+      if (!event.touches.length) touchOnPin = false;
+      if (!pinTap) event.preventDefault();
+      event.stopImmediatePropagation();
+      if (pinTap) {
+        previous = null; touchReleased = false; multiTouchMoved = false;
+        lastTwoFingerPoint = null; lastTap = -Infinity; lastTapPoint = null;
+        return;
+      }
       if (event.touches.length) {
         // A two-finger tap ends one finger at a time: keep its midpoint.
         if (previous?.count > 1) lastTwoFingerPoint = {x: previous.x, y: previous.y};

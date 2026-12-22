@@ -58,6 +58,10 @@ const String moveraCreditKey = 'moveraCredit';
 const String tripCashToCollectKey = 'tripCashToCollect';
 const String waitingArrivedAtKey = 'waitingArrivedAt';
 
+/// How the ride is paid now (`TripProjection.paymentMethod`,
+/// `paymentMethodId`, `appPaymentMethod`): another phone may change it.
+const String ridePaymentKey = 'ridePayment';
+
 /// rider-r4-13: the projection's `waiting.freeUntil` (when the waiting fee
 /// starts) and `waiting.noShowAt` (when the driver may report a no-show).
 const String waitingFreeUntilKey = 'waitingFreeUntil';
@@ -217,6 +221,13 @@ class RideRealtimeEvent {
   /// (the server's pay-in-car amount while the trip runs). Null when the
   /// projection does not carry it.
   Money? get tripCashToCollect => Money.fromWire(payload[tripCashToCollectKey]);
+
+  /// The projection's payment fields with this event ([ridePaymentKey]);
+  /// null when it carries none.
+  Map<Object?, Object?>? get ridePayment {
+    final raw = payload[ridePaymentKey];
+    return raw is Map ? raw : null;
+  }
 
   /// When the driver accepted, as the server stamped it (Q12); null when
   /// the projection does not say.

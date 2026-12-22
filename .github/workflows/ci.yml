@@ -375,16 +375,19 @@ jobs:
           java-version: '17'
       # 2026-12-22: 107 Android jobs in two weeks were red because Maven Central refused a download (429). The saved cache
       # lacked the same files in every run, and GitHub never updates a saved cache, so each run asked Maven for them again
-      # (or had no cache at all). The key now changes with Flutter and the plugins too. Only downloads are kept (small).
-      - name: Cache what Gradle downloads
+      # (or had no cache at all). The key now changes with Flutter and the plugins too. Only downloads are kept (about 2 GB).
+      - name: Fetch the saved Gradle downloads
+        id: gradle
         if: steps.has.outputs.tests == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: |
             ~/.gradle/caches/modules-2
             ~/.gradle/wrapper
           key: gradle-unit-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ hashFiles('pubspec.lock', 'android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: gradle-unit-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-
+          restore-keys: |
+            gradle-unit-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-
+            gradle-unit-${{ runner.os }}-
       - if: steps.has.outputs.tests == 'true'
         uses: subosito/flutter-action@v2
         with:
@@ -404,12 +407,45 @@ jobs:
       - name: testDebugUnitTest
         if: steps.has.outputs.tests == 'true'
         working-directory: android
+        shell: bash
+        env:
+          SAVED: ${{ steps.gradle.outputs.cache-hit }}
         run: |
-          ./gradlew --no-daemon :app:testDebugUnitTest
+          log="$RUNNER_TEMP/android-unit.log"
+          unit() { ./gradlew --no-daemon "$@" :app:testDebugUnitTest 2>&1 | tee "$log"; }
+          results() { { find ../build/app/test-results/testDebugUnitTest app/build/test-results/testDebugUnitTest -name 'TEST-*.xml' 2>/dev/null || true; } | wc -l; }
+          # With the exact saved copy the first try asks nobody: the Stripe package wants version "21.6.+", so Gradle asks Maven
+          # for a newer one every 24 hours even when every file is saved, and a refused question (429) made the run red.
+          code=0
+          if [ "$SAVED" = 'true' ]; then unit --offline || code=$?; else unit || code=$?; fi
+          if [ "$SAVED" = 'true' ] && [ "$code" -ne 0 ] && [ "$(results)" -eq 0 ]; then
+            echo "::notice::The saved downloads were not enough. Now with the network."
+            code=0; unit || code=$?
+          fi
+          # One more try only when a download was refused or broken (429, a 5xx, no connection) and no test ran. A failed test
+          # is red at once, and so is every other fault. What was fetched is kept.
+          if [ "$code" -ne 0 ] && [ "$(results)" -eq 0 ] \
+            && grep -Eq "Could not (GET|HEAD) '|Received status code (429|5[0-9][0-9]) from server|Server returned HTTP response code: (429|5[0-9][0-9]) |Downloading from https://services\.gradle\.org.* failed" "$log"; then
+            echo "::warning::A download was refused or broken and no test ran. One more try in 2 minutes."
+            sleep 120
+            code=0; unit || code=$?
+          fi
+          [ "$code" -eq 0 ] || exit "$code"
           # The folder exists, so a pass with no result file means nothing ran.
-          n=$(find ../build/app/test-results/testDebugUnitTest app/build/test-results/testDebugUnitTest -name 'TEST-*.xml' 2>/dev/null | wc -l)
+          n=$(results)
           echo "result files: $n"
           [ "$n" -gt 0 ] || { echo "::error::android/app/src/test exists but no test result file was produced"; exit 1; }
+      # Only main saves, and only when the tests passed (then nothing is missing): GitHub lets a branch read main's copy, but
+      # main can never read a branch's copy, and GitHub never updates a saved one. When every branch saved its own (2 GB
+      # each), the space for the whole repository ran out and main's copy was thrown away (2026-12-22).
+      - name: Save what Gradle downloaded (main only)
+        if: github.ref == 'refs/heads/main' && steps.has.outputs.tests == 'true' && steps.gradle.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

@@ -991,6 +991,15 @@ class ApiRideRealtime implements RideRealtime {
             moveraCreditKey: ride['moveraCredit'],
           if (ride['cashToCollect'] is Map)
             tripCashToCollectKey: ride['cashToCollect'],
+          if (ride['paymentMethod'] is String)
+            ridePaymentKey: {
+              for (final key in const [
+                'paymentMethod',
+                'paymentMethodId',
+                'appPaymentMethod',
+              ])
+                if (ride[key] is String) key: ride[key],
+            },
           // Contract v0.4.0: when the driver accepted (Q12) and when the
           // waiting clock started (Q42), as the server stamped them.
           if (ride['acceptedAt'] is String) acceptedAtKey: ride['acceptedAt'],

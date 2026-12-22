@@ -369,10 +369,12 @@ extension _WaitingStages on _WaitingForDriverState {
     // a clock compare, never the app's own fee maths.
     final preview = _tracking.cancelPreview;
     if (preview != null && preview.feeNow.currency == widget.currency) {
-      final note = cancelPreviewNote(
-        preview,
-        WaitingForDriver.cancelFeeClock(),
-      );
+      final now = WaitingForDriver.cancelFeeClock();
+      // L-NOSHOW-65: a chained ride is free from the server's own
+      // `chain.freeCancelAt`. The preview has no step for that moment, so
+      // an earlier one still names a fee the server no longer charges.
+      if (_tracking.chainCancelFree(now)) return L10n.current.noFeeToCancel;
+      final note = cancelPreviewNote(preview, now);
       if (note.charged) _cancelFeeChargedNow = true;
       return note.text;
     }

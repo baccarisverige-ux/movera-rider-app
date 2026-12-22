@@ -445,12 +445,20 @@ class _CalmPulseState extends State<_CalmPulse>
     with SingleTickerProviderStateMixin {
   late final AnimationController _pulse = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 800),
+    duration: const Duration(milliseconds: 1600),
   );
-  late final Animation<double> _scale = Tween<double>(
-    begin: 1.0,
-    end: widget.to,
-  ).animate(CurvedAnimation(parent: _pulse, curve: Curves.easeInOut));
+
+  /// One turn of [_pulse] = up and down again, so its value alone says both
+  /// where in the pulse the icon is and which way it moves.
+  late final Animation<double> _scale = _pulse
+      .drive(
+        TweenSequence<double>([
+          TweenSequenceItem(tween: Tween(begin: 0, end: 1), weight: 1),
+          TweenSequenceItem(tween: Tween(begin: 1, end: 0), weight: 1),
+        ]),
+      )
+      .drive(CurveTween(curve: Curves.easeInOut))
+      .drive(Tween<double>(begin: 1, end: widget.to));
 
   @override
   void didChangeDependencies() {
@@ -464,9 +472,8 @@ class _CalmPulseState extends State<_CalmPulse>
       // frame's time, the same for all of one frame (the clock moves on
       // while the frame is built), not from when this widget appeared.
       final frame = SchedulerBinding.instance.currentSystemFrameTimeStamp;
-      final ms = frame.inMilliseconds % 1600;
-      _pulse.value = ms < 800 ? ms / 800 : (1600 - ms) / 800;
-      _pulse.repeat(reverse: true);
+      _pulse.value = (frame.inMilliseconds % 1600) / 1600;
+      _pulse.repeat();
     }
   }
 

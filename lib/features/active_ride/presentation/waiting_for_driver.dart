@@ -298,6 +298,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     moveraNavigationEpoch.addListener(_onNavigationChanged);
     setWebOverlayOpen(false);
     _tracking.driver = widget.driver;
+    _tracking.onPayment = _payment.observeLive;
     SafetyController.shared.load();
     final realtime = _realtime;
     if (realtime is MockRideRealtime) {
@@ -444,6 +445,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     _messages?.dispose();
     _sheetController.dispose();
     _tracking.dispose();
+    _tracking.onPayment = null;
     _payment.dispose();
     final rideId = _rideId?.trim();
     if (rideId != null && rideId.isNotEmpty) {
@@ -627,8 +629,14 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                     // Owner 2026-11-23: no top-left ✕ on screens 2 and 3;
                     // cancelling / ending is the last red row of the ⋯ menu
                     // (always reachable, tested in every state).
-                    const Spacer(),
-                    SafetyKitMapButton(rideId: _rideId),
+                    // As on the searching screen (UI-10): the button gets
+                    // the row and never pushes past the screen edge.
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: SafetyKitMapButton(rideId: _rideId),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -800,10 +808,13 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                                       start: 0.15,
                                       child: KeyedSubtree(
                                         key: _headerKey,
-                                        child: _fixedPickupHeader(
-                                          driver,
-                                          headline,
-                                          subtitle,
+                                        child: _roomForPanel(
+                                          media,
+                                          _fixedPickupHeader(
+                                            driver,
+                                            headline,
+                                            subtitle,
+                                          ),
                                         ),
                                       ),
                                     ),

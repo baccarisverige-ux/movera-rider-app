@@ -92,6 +92,34 @@ extension _FindingDriversSheetStops on _FindingDriversState {
     ];
   }
 
+  /// The raise row was opened: when its buttons would stand below the
+  /// screen's end (or on the home bar), the sheet goes to the first stop
+  /// where they are seen. [rowEnd]: where the closed row ends.
+  void _roomForRaise(double rowEnd) {
+    final media = MediaQuery.maybeOf(context);
+    final offset = _sheetController.hasClient
+        ? _sheetController.metrics?.offset
+        : null;
+    if (media == null || offset == null) return;
+    final missing =
+        rowEnd +
+        RaiseBidRow.openHeight +
+        8 -
+        (media.size.height - media.padding.bottom);
+    if (missing <= 0) return;
+    final stops = _searchSnaps(media);
+    final stop = stops.firstWhere(
+      (s) => s >= offset + missing,
+      orElse: () => stops.last,
+    );
+    if (stop <= offset) return;
+    _sheetController.animateTo(
+      SheetOffset.absolute(stop),
+      duration: MoveraDurations.large,
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   /// rider-u110: the sheet never rises over the top bar (Cancel and Safety
   /// Kit sit at padding.top + 8, 48 px tall) or past the screen top; on a
   /// short viewport the panel body scrolls instead.
