@@ -527,6 +527,10 @@ void main() {
         // Later once more, and booked.
         when(tomorrow());
         await settle(tester, 10);
+        // The first tap prices the list for the new time (the screen's own
+        // time choice does that at once), the second one books.
+        await tester.tap(find.text(L10n.current.ctaSchedule('Movera')));
+        await settle(tester, 80);
         await tester.tap(find.text(L10n.current.ctaSchedule('Movera')));
         await settle(tester, 30);
         expect(find.text(L10n.current.confirmAndSchedule), findsOneWidget);
