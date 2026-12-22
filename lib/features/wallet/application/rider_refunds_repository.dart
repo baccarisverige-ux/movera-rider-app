@@ -14,6 +14,14 @@ import 'package:movera_rider/features/wallet/domain/rider_refund.dart';
 /// * `POST /rider/refunds/{refundId}/destination` with an Idempotency-Key →
 ///   `RiderRefund`. Errors: 404 refund_not_found, 409 destination_chosen,
 ///   400 method_not_available / bank_details_invalid.
+/// What one read of GET /rider/refunds gives the Wallet (see
+/// [RiderRefundsRepository.walletRows]).
+typedef RefundRows = ({
+  List<RiderRefund> waiting,
+  List<RiderRefund> toCard,
+  List<RiderRefund> refunded,
+});
+
 class RiderRefundsRepository {
   RiderRefundsRepository({ApiClient? api})
     : _api = api ?? AppScope.instance.api;
@@ -39,14 +47,7 @@ class RiderRefundsRepository {
   /// Wallet shows as information, from one read of GET /rider/refunds.
   /// `refunded`: the card refunds the app may tell as "refunded" (job 13);
   /// the cap counts only these, so others never push one out.
-  Future<
-    ({
-      List<RiderRefund> waiting,
-      List<RiderRefund> toCard,
-      List<RiderRefund> refunded,
-    })
-  >
-  walletRows() async {
+  Future<RefundRows> walletRows() async {
     final all = await list();
     final now = ServerClock.now();
     return (

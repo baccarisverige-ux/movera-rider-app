@@ -165,6 +165,9 @@ void main() {
           tester,
           const WalletScreen(flags: FeatureFlags.release),
         );
+        // Job C9: a first opening is quiet until its parts answer, at most
+        // 2 s; then Pay in car (Rule D) shows though the settings never do.
+        await tester.pump(const Duration(seconds: 2));
         expect(find.text('Pay in car'), findsOneWidget);
         expect(find.text('Apple Pay'), findsNothing);
         expect(find.text('Card'), findsNothing);
@@ -238,6 +241,8 @@ void main() {
 
       AppScope.instance.riderConfig = _NeverAnswers();
       await pumpPhone(tester, const WalletScreen());
+      // Job C9: the quiet first opening lasts at most 2 s.
+      await tester.pump(const Duration(seconds: 2));
       expect(find.text('Pay in car'), findsOneWidget);
       expect(find.text('Apple Pay'), findsOneWidget);
       expect(find.text('Visa •••• 4242'), findsOneWidget);

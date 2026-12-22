@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/features/home/presentation/home.dart';
+import 'package:movera_rider/features/payments/application/payment_screen_wiring.dart';
 import 'package:movera_rider/features/promotions/presentation/promo_tab.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
 import 'package:movera_rider/shared/widgets/slot_motion.dart';
@@ -20,5 +21,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   // The promotion tab opens by itself once per promotion and app run: each
   // test starts as a fresh run.
   setUp(PromoTab.autoOpened.clear);
+  // Job C9: so is the Payments tab's memory of this app run.
+  setUp(forgetAppPaymentScreenMemory);
   await testMain();
 }
