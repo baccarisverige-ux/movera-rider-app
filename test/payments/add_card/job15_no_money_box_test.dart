@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -58,6 +59,7 @@ void main() {
     ),
   ]) {
     testWidgets('golden: $lang, the box with its two lines', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       await show(tester, lang, pixels: 2);
       final box = find.byKey(const ValueKey('add-card-zero'));
       for (final text in [title, line]) {
@@ -70,6 +72,7 @@ void main() {
         find.byType(CardSetupPage),
         matchesGoldenFile('../goldens/job15_box_$lang.png'),
       );
+      debugDefaultTargetPlatformOverride = null;
     });
 
     testWidgets('$lang: 320 wide, text ×1.3: no overflow', (tester) async {

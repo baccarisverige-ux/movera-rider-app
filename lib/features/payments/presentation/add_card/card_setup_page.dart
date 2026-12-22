@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/features/payments/application/add_card_controller.dart';
 import 'package:movera_rider/features/payments/domain/saved_card.dart';
@@ -110,7 +111,7 @@ class _CardSetupPageState extends State<CardSetupPage> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           NeverCutColumn(
-                            gap: keyboard ? 8 : 20,
+                            gap: _gapUnderField(keyboard),
                             // Keyboard open: the button is pinned under the
                             // visible part.
                             fold: keyboard ? box.maxHeight : null,
@@ -225,6 +226,13 @@ class _CardSetupPageState extends State<CardSetupPage> {
       ),
     );
   }
+
+  /// 20 under the card's rows; closer with the keyboard open. On iPhone most
+  /// of it is Stripe's own line for an error text.
+  static double _gapUnderField(bool keyboard) =>
+      defaultTargetPlatform == TargetPlatform.iOS
+      ? 20 - cardInputErrorLine
+      : (keyboard ? 8 : 20);
 
   Widget _button(BuildContext context) {
     final l10n = context.l10n;

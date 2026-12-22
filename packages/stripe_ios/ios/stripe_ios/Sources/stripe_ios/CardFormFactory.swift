@@ -63,6 +63,12 @@ class CardFormPlatformView : NSObject, FlutterPlatformView  {
         channel.setMethodCallHandler(handle)
        
         cardForm.onFormComplete = onFormComplete
+        // Movera (job 15): the height the form needs, on our own channel.
+        let heightChannel = FlutterMethodChannel(name: "movera/card_form_height",
+                                                 binaryMessenger: messenger)
+        cardForm.onFormHeight = { height in
+            heightChannel.invokeMethod("height", arguments: Double(height))
+        }
         updateProps(args)
     }
     

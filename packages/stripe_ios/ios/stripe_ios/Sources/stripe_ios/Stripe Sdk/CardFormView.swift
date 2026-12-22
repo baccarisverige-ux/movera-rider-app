@@ -6,7 +6,7 @@ import Stripe
 import stripe_objc
 #endif
 
-class CardFormView: UIView, STPCardFormViewDelegate {
+class CardFormView: UIView, STPCardFormViewDelegate, STPCardFormViewInternalDelegate {
     public var cardForm: STPCardFormView?
     
     public var cardParams: STPPaymentMethodCardParams? = nil
@@ -122,6 +122,37 @@ class CardFormView: UIView, STPCardFormViewDelegate {
     
     override func layoutSubviews() {
         cardForm?.frame = self.bounds
+        reportHeight()
+    }
+    
+    // Movera (job 15): the height Stripe's form needs now, told to the app
+    // when it changes (the postal code row comes and goes with the country,
+    // the rows grow with the iPhone's text size). Never the card's contents.
+    var onFormHeight: ((CGFloat) -> Void)?
+    private var reportedHeight: CGFloat = 0
+    
+    private func reportHeight() {
+        guard let onFormHeight = onFormHeight, let cardForm = cardForm, bounds.width > 0 else {
+            return
+        }
+        let needed = ceil(cardForm.systemLayoutSizeFitting(
+            CGSize(width: bounds.width, height: UIView.layoutFittingCompressedSize.height),
+            withHorizontalFittingPriority: .required,
+            verticalFittingPriority: .fittingSizeLevel
+        ).height)
+        guard needed >= 100, needed <= 600, needed != reportedHeight else { return }
+        reportedHeight = needed
+        onFormHeight(needed)
+    }
+    
+    // Called before the postal code row has come or gone: measured after it.
+    func cardFormView(_ form: STPCardFormView, didUpdateSelectedCountry countryCode: String?) {
+        DispatchQueue.main.async { [weak self] in self?.reportHeight() }
+    }
+    
+    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        setNeedsLayout()
     }
     
     required init?(coder: NSCoder) {
