@@ -23,6 +23,7 @@ import 'package:movera_rider/features/trips/domain/trip.dart';
 import 'package:movera_rider/features/auth/application/user_data_wipe.dart';
 import 'package:movera_rider/features/booking/application/booking_attempt.dart';
 import 'package:movera_rider/features/booking/application/ride_profile_wire.dart';
+import 'package:movera_rider/features/booking/domain/later_ride_methods.dart';
 import 'package:movera_rider/features/booking/domain/trip_payment_fields.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
 import 'package:movera_rider/features/payments/domain/app_payment_methods.dart';
@@ -201,6 +202,10 @@ class ApiReservationRepository
   @override
   Future<Reservation> createReservation(ReservationDraft draft) async {
     final brand = _brandOf(draft);
+    // Whatever way a draft came here: only what a later ride offers.
+    if (!LaterRideMethods.offers(brand)) {
+      throw UnknownPaymentMethodException(brand);
+    }
     // v0.18.227 BUSINESS-ALL-METHODS: the Business switch at booking time.
     final rideProfile = await RideProfileWire.now();
     final intent = _bookingIntent(draft, brand, rideProfile);

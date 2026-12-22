@@ -3,8 +3,9 @@ import 'package:movera_rider/features/payments/domain/app_payment_methods.dart';
 import 'package:movera_rider/features/payments/domain/card_hold.dart';
 import 'package:movera_rider/features/payments/domain/wallet_agreement.dart';
 
-/// A payment method this app cannot name to the server. The booking stops;
-/// it is never sent as another method.
+/// A payment method this app cannot name to the server, or one a ride booked
+/// for later does not offer. The booking stops; it is never sent as another
+/// method.
 class UnknownPaymentMethodException implements Exception {
   const UnknownPaymentMethodException(this.brand);
 
@@ -33,8 +34,7 @@ String contractPaymentMethodOf(String? brand) {
 /// payment method, the wallet agreement and the hold the rider saw.
 ///
 /// - [cardCheck]: the bank-checked PaymentIntent of a repeat (402).
-/// - [methodId]: the pm_ of the Apple Pay / Google Pay sheet (or of an app
-///   method).
+/// - [methodId]: the pm_ of the Apple Pay / Google Pay sheet.
 Map<String, dynamic> tripPaymentFields({
   required String? brand,
   String? cardCheck,
@@ -47,7 +47,8 @@ Map<String, dynamic> tripPaymentFields({
   final id = switch (method) {
     'cash' => null,
     'card' => b.startsWith('card:') ? cardCheck ?? b.substring(5) : null,
-    _ => cardCheck ?? methodId,
+    // Apple Pay / Google Pay; Klarna, Revolut Pay and Link carry none.
+    _ => walletWireOf(b) != null ? cardCheck ?? methodId : null,
   };
   return {
     'paymentMethod': method,

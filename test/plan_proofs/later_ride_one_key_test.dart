@@ -12,6 +12,7 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/auth/token_store.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
+import 'package:movera_rider/features/booking/domain/trip_payment_fields.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
 import 'package:movera_rider/features/reservations/application/reservation_error_message.dart';
 import 'package:movera_rider/features/reservations/data/api_reservation_repository.dart';
@@ -288,6 +289,7 @@ ReservationDraft _draft({
   double price = 204,
   String to = 'B',
   String? quote,
+  String? brand,
 }) => ReservationDraft(
   scheduledPickupAt: DateTime.utc(2026, 11, 5, hour),
   pickup: const ReservationPlace(label: 'A', lat: 59.3326, lng: 18.0649),
@@ -298,6 +300,7 @@ ReservationDraft _draft({
   price: price,
   agreedQuoteId: quote,
   paymentMethod: 'Cash',
+  paymentBrand: brand,
 );
 
 Future<void> _settle(WidgetTester tester, [int steps = 40]) async {
@@ -751,6 +754,21 @@ void main() {
       expect((await app.create(_draft())).reservationId, 'trp_1');
       expect(server.booked, hasLength(1));
     });
+  });
+
+  test('a draft with a method a later ride does not offer is refused before '
+      'anything is sent; the kept request stays', () async {
+    final server = _Server()
+      ..loseAnswers = 1
+      ..dropRepeats = 1;
+    final app = _app(server);
+    await _fails(() => app.create(_draft()));
+    server.sent.clear();
+    final error = await _fails(() => app.create(_draft(brand: 'klarna')));
+    expect(error, isA<UnknownPaymentMethodException>());
+    expect(server.sent, isEmpty);
+    expect((await app.create(_draft())).reservationId, 'trp_1');
+    expect(server.booked, hasLength(1));
   });
 
   test('after 23 hours nothing is resent', () async {
