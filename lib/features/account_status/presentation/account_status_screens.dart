@@ -4,6 +4,7 @@ import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/auth/presentation/sign_out_flow.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
+import 'package:movera_rider/features/support/presentation/support_contact_lines.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// v0.18.43 §64 (fix job 10, owner G16 Q16-1, `contract.json#blockedPairs.
@@ -95,6 +96,7 @@ class AccountStatusScreen extends StatelessWidget {
                 onPressed: onContactSupport,
                 child: Text(l10n.accountStatusContactSupport),
               ),
+              const SupportContactLines(),
               const SizedBox(height: 12),
               OutlinedButton(
                 key: const ValueKey('account-status-sign-out'),
