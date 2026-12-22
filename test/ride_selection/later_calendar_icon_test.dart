@@ -1,0 +1,170 @@
+// Plan job 12 (owner 2026-12-22, job-12-approved-five-places.png): the new
+// "book later" calendar in its five places, with its size and place.
+import 'dart:async';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/app/screen_scale.dart';
+import 'package:movera_rider/features/home/presentation/widgets/places_popup.dart';
+import 'package:movera_rider/features/home/presentation/widgets/where_to_card.dart';
+import 'package:movera_rider/features/scheduled_rides/presentation/select_date_time.dart';
+import 'package:movera_rider/shared/widgets/later_calendar_icon.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'choose_ride_v38_harness.dart';
+import 'real_fonts.dart';
+
+final _icon = find.byType(LaterCalendarIcon);
+
+/// Saves [area] of the screen for the owner when PROMO_SHOTS is set.
+Future<void> _shot(WidgetTester t, String name, Rect area) async {
+  final dir = Platform.environment['PROMO_SHOTS'];
+  if (dir == null) return;
+  await t.runAsync(() async {
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  });
+  await t.pump();
+  await t.runAsync(() async {
+    final layer =
+        (v38Shot.currentContext!.findRenderObject()! as RenderRepaintBoundary)
+                // ignore: invalid_use_of_protected_member
+                .layer!
+            as OffsetLayer;
+    final image = await layer.toImage(area, pixelRatio: 3);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('$dir/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
+  });
+}
+
+Future<void> _pump(WidgetTester t, Widget home) async {
+  t.view.physicalSize = const Size(402, 874);
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.reset);
+  await t.pumpWidget(
+    RepaintBoundary(
+      key: v38Shot,
+      child: MoveraScreenUtilInit(
+        builder: (_, _) =>
+            MaterialApp(debugShowCheckedModeBanner: false, home: home),
+      ),
+    ),
+  );
+  await v38Frames(t, 5);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    await loadRealFonts();
+  });
+  setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+
+  testWidgets('1 and 3: the ride screen button (22) and "Book for later" '
+      '(20, its text beside it where it was)', (t) async {
+    await pumpV38(t);
+    final button = t.getRect(
+      find.byKey(const ValueKey('select-ride-book-later')),
+    );
+    expect(
+      t.getRect(_icon),
+      Rect.fromCenter(center: button.center, width: 22, height: 22),
+    );
+    await _shot(t, 'icon-1-ride-screen', const Rect.fromLTRB(0, 690, 402, 874));
+    await t.tap(find.byKey(const ValueKey('select-ride-book-later')));
+    await v38Frames(t, 8);
+    final inSheet = _icon.last;
+    expect(t.widget<LaterCalendarIcon>(inSheet).size, 20);
+    final bolt = t.getRect(find.byIcon(Icons.bolt_rounded).last);
+    expect(t.getRect(inSheet).left, bolt.left);
+    expect(t.getRect(inSheet).width, bolt.width, reason: 'texts stay in line');
+    await _shot(
+      t,
+      'icon-3-now-or-later',
+      const Rect.fromLTRB(0, 580, 402, 874),
+    );
+    await v38Close(t);
+  });
+
+  testWidgets('2: Home "Later": 14.5, 6 from the word, on its line, the '
+      'same space left and right', (t) async {
+    await _pump(
+      t,
+      Scaffold(
+        body: Padding(
+          padding: const EdgeInsets.all(16),
+          child: WhereToCard(
+            destinationAddress: null,
+            onDestinationTap: () {},
+            onOpenSchedule: () {},
+          ),
+        ),
+      ),
+    );
+    final icon = t.getRect(_icon);
+    final word = t.getRect(find.text('Later'));
+    expect(icon.size, const Size(14.5, 14.5));
+    expect(word.left - icon.right, closeTo(6, 0.01));
+    expect(icon.center.dy, closeTo(word.center.dy, 0.5));
+    final pill = t.getRect(
+      find.ancestor(of: _icon, matching: find.byType(Container)).first,
+    );
+    expect(icon.left - pill.left, closeTo(pill.right - word.right, 0.01));
+    await _shot(t, 'icon-2-home', const Rect.fromLTRB(0, 0, 402, 110));
+  });
+
+  testWidgets('4: the date row (20)', (t) async {
+    await _pump(
+      t,
+      ScheduleDateTimeSelector(
+        body: const SizedBox.shrink(),
+        onConfirm: () {},
+        now: () => DateTime(2026, 12, 22, 8),
+      ),
+    );
+    final icon = t.getRect(_icon);
+    final clock = t.getRect(find.byIcon(Icons.schedule_rounded).first);
+    expect(icon.size, const Size(20, 20));
+    expect(icon.left, clock.left);
+    await _shot(
+      t,
+      'icon-4-date',
+      Rect.fromLTRB(0, icon.top - 40, 402, clock.bottom + 40),
+    );
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('5: "Later" in the places pop-up (14.5)', (t) async {
+    await _pump(
+      t,
+      Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => unawaited(
+              PlacesPopup.open(context, places: const [], recent: const []),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('open'));
+    await v38Frames(t, 10);
+    expect(t.widget<LaterCalendarIcon>(_icon).size, 14.5);
+    final icon = t.getRect(_icon);
+    expect(
+      icon.center.dy,
+      closeTo(t.getRect(find.text('Later')).center.dy, 0.5),
+    );
+    await _shot(
+      t,
+      'icon-5-pop-up',
+      Rect.fromLTRB(0, icon.top - 40, 402, icon.bottom + 40),
+    );
+  });
+}

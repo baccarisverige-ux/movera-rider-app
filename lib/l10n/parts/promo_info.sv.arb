@@ -1,0 +1,6 @@
+{
+  "promoInfoRidesLeft": "{total, plural, =1{{left} av 1 resa kvar} other{{left} av {total} resor kvar}}",
+  "promoInfoValidUntil": "Giltig till {date}",
+  "promoInfoUpTo": "Upp till {amount} rabatt per resa",
+  "promoInfoPrices": "Priser med kampanjen"
+}

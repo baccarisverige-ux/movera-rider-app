@@ -270,9 +270,10 @@ void main() {
     await gesture.up();
     await settle(tester);
     // Full: the chosen ride's description and its badge line are in (the
-    // 20 pt pill and 6 above it).
+    // 20 pt pill and 5 above it: plan B14, one point went to the
+    // description, which was cut).
     expect(badgeHeight(), RideBadge.height);
-    expect(badgeRoom(), closeTo(RideBadge.height + 6, 0.5));
+    expect(badgeRoom(), closeTo(RideBadge.height + 5, 0.5));
     expect(chosenNoteHeight(), greaterThan(10));
 
     final down = await dragSheet(tester, step: const Offset(0, 40), steps: 14);

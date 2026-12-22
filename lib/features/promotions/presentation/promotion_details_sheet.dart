@@ -2,10 +2,10 @@ import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
-import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
 import 'package:movera_rider/features/ride_selection/application/ride_catalog_controller.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
+import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
@@ -16,13 +16,23 @@ typedef PromotionPrice = ({double original, double discounted});
 
 /// One ride category as the details sheet lists it.
 class PromotionCategory {
-  const PromotionCategory({required this.id, required this.name});
+  const PromotionCategory({
+    required this.id,
+    required this.name,
+    this.imageKey,
+    this.glyph,
+  });
 
   final String id;
   final String name;
+
+  /// The catalog's picture keys, for the same car as on the ride row.
+  final String? imageKey;
+  final String? glyph;
 }
 
 /// Rides left, validity, per-category prices and rules of the promotion.
+/// Look: owner 2026-12-22, job-10-approved-info-page.png (plan job 10).
 ///
 /// Opened from the promo ticket on the categories screen with the current
 /// quotes, so every category shows its price with the promotion; opened
@@ -39,12 +49,11 @@ class PromotionDetailsSheet extends StatelessWidget {
     this.cap,
   });
 
-  static const Color _ink = Color(0xFF1D252C);
-  static const Color _muted = Color(0xFF5C656C);
-  static const Color _line = Color(0xFFE7EBEE);
-  static const Color _accent = Color(0xFF2D5878);
-  static const Color _accentSoft = Color(0xFFEAF2F8);
-  static const Color _cta = Color(0xFF11181D);
+  static const Color _ink = Color(0xFF000000);
+  static const Color _muted = Color(0xFF6D6D6D);
+  static const Color _green = Color(0xFF347F54);
+  static const Color _greenSoft = Color(0xFFE4EFE8);
+  static const Color _line = Color(0xFFE0E0E2);
   static const Color _warn = Color(0xFFB4452B);
 
   final RiderPromotion promotion;
@@ -82,7 +91,12 @@ class PromotionDetailsSheet extends StatelessWidget {
         categories ??
         [
           for (final ride in (catalog ?? AppScope.instance.catalog).current)
-            PromotionCategory(id: ride.id, name: ride.name),
+            PromotionCategory(
+              id: ride.id,
+              name: ride.name,
+              imageKey: ride.image,
+              glyph: ride.glyph,
+            ),
         ];
     // Without a trip, the zone the rider is in decides the money.
     final code = currency ?? (await currentRiderZone()).currency;
@@ -97,6 +111,7 @@ class PromotionDetailsSheet extends StatelessWidget {
     if (!context.mounted) return;
     return MoveraSheet.show<void>(
       context: context,
+      barrierColor: const Color(0x66000000),
       builder: (_) => PromotionDetailsSheet(
         promotion: promotion,
         categories: list,
@@ -124,25 +139,54 @@ class PromotionDetailsSheet extends StatelessWidget {
     return L10n.current.validUntilDays(_date(ends), days);
   }
 
+  /// The most one ride gets: the promotion's own limit, which the server
+  /// counts with, when the answer says its currency; else the zone's ([cap],
+  /// Q10). Null: no limit known, none is shown.
+  Money? get _limit {
+    final own = promotion.maxDiscountMinor;
+    if (own != null && own > 0 && promotion.currency == currency) {
+      return Money(own, currency);
+    }
+    return cap != null && cap!.currency == currency ? cap : null;
+  }
+
+  /// The date line of the approved picture; "Ends today", "Expired ..." and
+  /// "No end date" as before.
+  static String _validLine(RiderPromotion promotion, DateTime now) {
+    final ends = promotion.endsAt?.toLocal();
+    final today = DateTime(now.year, now.month, now.day);
+    if (ends == null ||
+        !now.isBefore(ends) ||
+        DateTime(ends.year, ends.month, ends.day) == today) {
+      return validityText(promotion, now);
+    }
+    return L10n.current.promoInfoValidUntil(_date(ends));
+  }
+
   String _kr(double major) =>
       formatMoney(Money.fromLegacyMajor(major, currency));
 
-  TextStyle _t(double size, {FontWeight w = FontWeight.w500, Color c = _ink}) =>
+  TextStyle _t(double size, {FontWeight w = FontWeight.w400, Color c = _ink}) =>
       moveraFont(fontSize: size, fontWeight: w, color: c);
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.current;
     final clock = now ?? DateTime.now();
     final ends = promotion.endsAt;
     final expired = ends != null && !clock.isBefore(ends);
     final usedUp = promotion.ridesLeft <= 0;
-    final over = expired || usedUp;
     final left = promotion.ridesLeft.clamp(0, promotion.ridesTotal);
     final used = (promotion.ridesTotal - left).clamp(0, 999);
     final inset = MediaQuery.paddingOf(context).bottom;
-    final max = cap != null && cap!.currency == currency ? cap : null;
+    final limit = _limit;
+    // The title is the promotion's own; one that does not say the percent
+    // gets it on the line below, as before.
+    final titleSaysPercent = promotion.title.contains(
+      RegExp('(^|\\D)${promotion.percentOff}\\s?%'),
+    );
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + inset),
+      padding: EdgeInsets.fromLTRB(20, 8, 20, 16 + inset),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -150,126 +194,117 @@ class PromotionDetailsSheet extends StatelessWidget {
           children: [
             Center(
               child: Container(
-                width: 38,
-                height: 4,
+                width: 36,
+                height: 5,
                 decoration: BoxDecoration(
-                  color: _line,
-                  borderRadius: BorderRadius.circular(8),
+                  color: const Color(0xFFD6D6D8),
+                  borderRadius: BorderRadius.circular(3),
                 ),
               ),
             ),
-            const SizedBox(height: 14),
-            Center(
-              child: Image.asset(
-                AppAssets.promoCard,
-                height: 70,
-                excludeFromSemantics: true,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(promotion.title, style: _t(20, w: FontWeight.w700)),
-            const SizedBox(height: 12),
+            const SizedBox(height: 20),
             Row(
               children: [
-                Expanded(
-                  child: Text(
-                    L10n.current.promoOffLeftOf(
-                      '${promotion.percentOff}',
-                      '$left',
-                      '${promotion.ridesTotal}',
-                    ),
-                    style: _t(13, c: _muted),
-                  ),
-                ),
+                const Icon(Icons.local_offer_rounded, size: 24, color: _green),
                 const SizedBox(width: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: over ? const Color(0xFFF6F5F1) : _accentSoft,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Text(
-                    expired
-                        ? L10n.current.expired
-                        : usedUp
-                        ? L10n.current.allUsed
-                        : L10n.current.nLeft('$left'),
-                    style: _t(
-                      12,
-                      w: FontWeight.w600,
-                      c: over ? _muted : _accent,
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      promotion.title,
+                      style: _t(23, w: FontWeight.w700),
                     ),
                   ),
                 ),
               ],
             ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    titleSaysPercent
+                        ? l10n.promoInfoRidesLeft('$left', promotion.ridesTotal)
+                        : l10n.promoOffLeftOf(
+                            '${promotion.percentOff}',
+                            '$left',
+                            '${promotion.ridesTotal}',
+                          ),
+                    style: _t(14.5, c: _muted),
+                  ),
+                ),
+                if (expired || usedUp) ...[
+                  const SizedBox(width: 10),
+                  Text(
+                    expired ? l10n.expired : l10n.allUsed,
+                    style: _t(14.5, w: FontWeight.w500, c: _muted),
+                  ),
+                ],
+              ],
+            ),
             const SizedBox(height: 8),
             ClipRRect(
-              borderRadius: BorderRadius.circular(99),
+              borderRadius: BorderRadius.circular(3),
               child: LinearProgressIndicator(
                 value: promotion.ridesTotal == 0
                     ? 0
                     : used / promotion.ridesTotal,
                 minHeight: 6,
-                backgroundColor: _accentSoft,
-                color: _accent,
+                borderRadius: BorderRadius.circular(3),
+                backgroundColor: _greenSoft,
+                color: _green,
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 20),
             _meta(
               Icons.schedule_rounded,
-              validityText(promotion, clock),
-              color: expired ? _warn : _muted,
+              _validLine(promotion, clock),
+              color: expired ? _warn : _ink,
             ),
-            if (max != null) ...[
-              const SizedBox(height: 6),
-              _meta(
-                Icons.sell_outlined,
-                L10n.current.maxOffPerRide(formatMoney(max)),
-              ),
+            if (limit != null) ...[
+              const SizedBox(height: 14),
+              _meta(null, l10n.promoInfoUpTo(formatMoney(limit))),
             ],
-            const SizedBox(height: 18),
-            Text(
-              L10n.current.pricesWithPromo,
-              style: _t(15, w: FontWeight.w600),
+            const SizedBox(height: 24),
+            // One physical pixel.
+            Container(
+              key: const ValueKey('promotion-details-line'),
+              height: 1 / MediaQuery.devicePixelRatioOf(context),
+              color: _line,
             ),
-            const SizedBox(height: 6),
-            for (final category in categories) _categoryRow(category),
+            const SizedBox(height: 20),
+            Text(l10n.promoInfoPrices, style: _t(16.5, w: FontWeight.w500)),
+            const SizedBox(height: 4),
+            for (final category in categories) _categoryRow(context, category),
             if (prices.isEmpty) ...[
               const SizedBox(height: 8),
-              Text(
-                L10n.current.pricesAfterDestination,
-                style: _t(12.5, c: _muted),
-              ),
+              Text(l10n.pricesAfterDestination, style: _t(13, c: _muted)),
             ],
             if (promotion.rules.isNotEmpty) ...[
               const SizedBox(height: 14),
               for (final rule in promotion.rules)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
-                  child: Text('• $rule', style: _t(12.5, c: _muted)),
+                  child: Text('• $rule', style: _t(13, c: _muted)),
                 ),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             SizedBox(
               width: double.infinity,
-              height: 52,
               child: FilledButton(
                 key: const ValueKey('promotion-details-close'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: _cta,
+                  backgroundColor: _ink,
                   foregroundColor: Colors.white,
+                  minimumSize: const Size(0, 54),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                 ),
                 onPressed: () => Navigator.of(context).pop(),
                 child: Text(
-                  L10n.current.gotIt,
-                  style: _t(15, w: FontWeight.w600, c: Colors.white),
+                  l10n.gotIt,
+                  style: _t(17, w: FontWeight.w500, c: Colors.white),
                 ),
               ),
             ),
@@ -279,19 +314,21 @@ class PromotionDetailsSheet extends StatelessWidget {
     );
   }
 
-  Widget _meta(IconData icon, String text, {Color color = _muted}) {
-    return Row(
-      children: [
-        Icon(icon, size: 16, color: color),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(text, style: _t(13, c: color)),
-        ),
-      ],
-    );
-  }
+  /// A line with its thin icon ([icon] null: the percent sign in a ring).
+  Widget _meta(IconData? icon, String text, {Color color = _ink}) => Row(
+    children: [
+      if (icon == null)
+        CustomPaint(size: const Size(19, 19), painter: _PercentRing(color))
+      else
+        Icon(icon, size: 19, color: color),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Text(text, style: _t(15, c: color)),
+      ),
+    ],
+  );
 
-  Widget _categoryRow(PromotionCategory category) {
+  Widget _categoryRow(BuildContext context, PromotionCategory category) {
     final included = promotion.appliesTo(category.id);
     final price = prices[category.id];
     final Widget trailing;
@@ -299,18 +336,18 @@ class PromotionDetailsSheet extends StatelessWidget {
       trailing = Text(
         included ? L10n.current.included : L10n.current.notIncluded,
         style: _t(
-          13,
-          w: included ? FontWeight.w600 : FontWeight.w500,
-          c: included ? _accent : _muted,
+          14,
+          w: included ? FontWeight.w500 : FontWeight.w400,
+          c: included ? _green : _muted,
         ),
       );
     } else if (!included || price.discounted >= price.original) {
       trailing = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(_kr(price.original), style: _t(14, w: FontWeight.w600)),
-          const SizedBox(width: 8),
-          Text(L10n.current.notIncluded, style: _t(12, c: _muted)),
+          Text(_kr(price.original), style: _t(16, w: FontWeight.w500)),
+          const SizedBox(width: 10),
+          Text(L10n.current.notIncluded, style: _t(13, c: _muted)),
         ],
       );
     } else {
@@ -326,33 +363,86 @@ class PromotionDetailsSheet extends StatelessWidget {
               Text(
                 _kr(price.original),
                 style: _t(
-                  13,
+                  14,
                   c: _muted,
                 ).copyWith(decoration: TextDecoration.lineThrough),
               ),
-              const SizedBox(width: 8),
-              Text(_kr(price.discounted), style: _t(15, w: FontWeight.w700)),
+              const SizedBox(width: 10),
+              Text(_kr(price.discounted), style: _t(16, w: FontWeight.w700)),
             ],
           ),
         ),
       );
     }
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: _line)),
-      ),
+    final name = Text(
+      rideNameFor(category.name),
+      style: _t(15.5, w: FontWeight.w500, c: included ? _ink : _muted),
+    );
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 50),
       child: Row(
         children: [
-          Expanded(
-            child: Text(
-              rideNameFor(category.name),
-              style: _t(14, c: included ? _ink : _muted),
+          // The ride rows' own picture, its car 52 pt wide.
+          SizedBox(
+            width: RidePicture.width * 52 / 59,
+            height: RidePicture.height * 52 / 59,
+            child: FittedBox(
+              child: RidePicture(
+                rideId: category.id,
+                imageKey: category.imageKey,
+                glyph: category.glyph,
+              ),
             ),
           ),
-          trailing,
+          const SizedBox(width: 9),
+          // Large text: the price goes under the name, so no word is broken.
+          if (MediaQuery.textScalerOf(context).scale(1) >= 1.6)
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  name,
+                  FittedBox(fit: BoxFit.scaleDown, child: trailing),
+                  const SizedBox(height: 10),
+                ],
+              ),
+            )
+          else ...[
+            Expanded(child: name),
+            const SizedBox(width: 8),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.sizeOf(context).width * 0.5,
+              ),
+              child: FittedBox(fit: BoxFit.scaleDown, child: trailing),
+            ),
+          ],
         ],
       ),
     );
   }
+}
+
+/// The approved picture's percent sign in a thin ring (20 x 20 drawing).
+class _PercentRing extends CustomPainter {
+  const _PercentRing(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.round;
+    canvas
+      ..scale(size.width / 20)
+      ..drawCircle(const Offset(10, 10), 7.8, line)
+      ..drawLine(const Offset(7.2, 12.8), const Offset(12.8, 7.2), line)
+      ..drawCircle(const Offset(7.6, 7.6), 0.9, line)
+      ..drawCircle(const Offset(12.4, 12.4), 0.9, line);
+  }
+
+  @override
+  bool shouldRepaint(_PercentRing old) => old.color != color;
 }
