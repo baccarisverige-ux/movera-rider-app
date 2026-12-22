@@ -123,7 +123,7 @@ class TripReceiptRepository {
       // Plan job 3: the card pays the fare less Movera's promotion.
       total: formatMoney(
         charged ??
-            (TripDiscount.byCard(ride.paymentMethod)
+            (TripDiscount.byCard(ride.paymentMethodId)
                 ? TripDiscount.less(ride.fare, ride.moveraDiscountMinor)
                 : ride.fare),
       ),

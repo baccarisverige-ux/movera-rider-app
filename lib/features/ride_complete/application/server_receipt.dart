@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/core/api/api_client.dart';
@@ -47,11 +48,9 @@ class ServerReceipt {
   /// ([paidByCard]).
   final Money? moveraCredit;
 
-  static const _cardMethods = {'card', 'apple_pay', 'google_pay'};
-
   /// Plan job 3 (owner 2026-12-22, a promotion on a card ride): the card
   /// pays the total, less the wallet part, less [moveraCredit].
-  bool get paidByCard => _cardMethods.contains(paymentMethod);
+  bool get paidByCard => TripDiscount.byCard(paymentMethod);
 
   /// What the ride costs the rider: on a card ride [total] less
   /// [moveraCredit]; else [total], as before.
@@ -146,7 +145,7 @@ class ServerReceipt {
   /// nothing to check; the line counts, at most what the wallet left (the
   /// server's own rule, cardPays: never below 0).
   static Money? _moveraCredit(Map<String, dynamic> json) {
-    final byCard = _cardMethods.contains(json['paymentMethod']);
+    final byCard = TripDiscount.cardTrip(json);
     if (!byCard && json['paymentMethod'] != 'cash') return null;
     final total = Money.fromWire(json['total']);
     final cash = Money.fromWire(json['cashPaid']);
