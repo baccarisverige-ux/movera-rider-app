@@ -10,6 +10,8 @@ import 'package:movera_rider/features/ride_selection/presentation/ride_labels.da
 import 'package:movera_rider/features/safety/presentation/ride_safety_kit.dart';
 import 'package:movera_rider/features/wallet/domain/wallet_split.dart';
 import 'package:movera_rider/shared/design_system/tokens.dart';
+import 'package:movera_rider/features/active_ride/application/long_ride_controller.dart';
+import 'package:movera_rider/features/active_ride/presentation/long_ride_accepted_line.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -38,7 +40,11 @@ class RiderInTripPanel extends StatelessWidget {
     this.stopPaused = false,
     this.moveraCredit,
     this.payInCar,
+    this.longRide,
   });
+
+  /// Plan job 21: the longer-ride question of this trip, once asked.
+  final LongRideController? longRide;
 
   /// Lane B job 1 (contract 0.18.209 `TripProjection.moveraCredit`, fixed
   /// when the trip starts; only when `money.moveraCredit.enabled` was ON in
@@ -231,6 +237,8 @@ class RiderInTripPanel extends StatelessWidget {
               color: MoveraTokens.muted,
             ),
           ),
+          if (longRide case final asked?)
+            LongRideAcceptedLine(controller: asked),
           if (_payInCarLine case final line?) ...[
             const SizedBox(height: 6),
             Text(

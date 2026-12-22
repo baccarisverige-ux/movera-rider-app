@@ -98,7 +98,8 @@ class ServerReceipt {
       if (line is! Map || line['code'] != 'delay') continue;
       final amount = Money.fromWire(line['amount']);
       if (amount == null || amount.currency != total.currency) return null;
-      return amount.amountMinor > 0 ? amount : null;
+      final part = amount.amountMinor;
+      return part > 0 && part <= total.amountMinor ? amount : null;
     }
     return null;
   }

@@ -62,7 +62,12 @@ class LongRideController extends ChangeNotifier {
     final known = _question;
     if (next == null) return;
     if (known != null && known.askId == next.askId) {
-      if (known.state == next.state || !known.isOpen && next.isOpen) return;
+      if (!known.isOpen && next.isOpen) return;
+      // A route change after an Accept moves the highest price.
+      final moved =
+          known.state == TripLongRide.accepted &&
+          known.maxPrice != next.maxPrice;
+      if (known.state == next.state && !moved) return;
     }
     _question = next;
     _changed();
