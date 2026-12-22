@@ -79,7 +79,7 @@
   "supportAgentLine": "{name} · Support Movera",
   "supportReplyHint": "Écrire un message",
   "supportReplySend": "Envoyer",
-  "supportTicketClosedNote": "Ce ticket est résolu. Ouvrez un nouveau ticket si vous avez encore besoin d'aide.",
+  "supportTicketClosedNote": "Cette conversation est terminée. Pour écrire à nouveau, allez dans Support.",
   "supportTopicClosed": "Ce sujet est fermé. Veuillez en choisir un autre. Votre message est toujours là.",
   "supportTopicClosedNoChooser": "Ce sujet est fermé. Votre message est conservé. Ouvrez Assistance et choisissez un autre sujet.",
   "supportReplyFailed": "Le message n'a pas été envoyé. Réessayez.",

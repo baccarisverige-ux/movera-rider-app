@@ -11,18 +11,29 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
 
   Future<void> _prepareSearchMarks() async {
     final label = L10n.current.fdAdjustPill;
-    final icons = await Future.wait<BitmapDescriptor>([
-      SearchingRiderMarker.createIcon(known: true),
-      for (var i = 0; i < 4; i++)
-        SearchingRiderMarker.createIcon(known: false, pulse: i / 4),
-      AdjustPillMarker.createIcon(label),
-    ]);
+    final adjust = await AdjustPillMarker.createIcon(label);
+    // The pins at rest first, so they are on the map at once; the pictures
+    // of the movement follow.
+    final still = {
+      for (final known in const [true, false])
+        known: await SearchingRiderMarker.pins(known: known, steps: 1),
+    };
     if (!mounted) return;
-    _riderKnownIcon = icons[0];
-    for (var i = 0; i < 4; i++) {
-      _riderOffIcons[i] = icons[1 + i];
+    _riderPins = still;
+    _adjustIcon = adjust;
+    _loadMapBits();
+    setState(() {});
+    if (_reduceMotion) return;
+    final pins = <bool, List<BitmapDescriptor>>{};
+    final waves = <bool, List<BitmapDescriptor>>{};
+    for (final known in const [true, false]) {
+      pins[known] = await SearchingRiderMarker.pins(known: known);
+      waves[known] = await SearchingRiderMarker.waves(known: known);
     }
-    _adjustIcon = icons[5];
+    if (!mounted) return;
+    _riderPins = pins;
+    _riderWaves = waves;
+    _syncPulse();
     _loadMapBits();
     setState(() {});
   }
@@ -40,59 +51,83 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     setState(() {});
   }
 
-  /// The grey marker pulses gently (never with reduce motion).
+  /// Job 16: the ring blinks and the wave goes out, blue and grey (never
+  /// with reduce motion: then the pin stands still, without a wave).
   void _syncPulse() {
-    final pulse = _riderFix == null && !_reduceMotion;
-    if (!pulse) {
+    if (_reduceMotion || _riderWaves.isEmpty) {
       _pulseTimer?.cancel();
       _pulseTimer = null;
       _pulseStep = 0;
       return;
     }
-    _pulseTimer ??= Timer.periodic(const Duration(milliseconds: 400), (_) {
-      if (!mounted) return;
-      _pulseStep = (_pulseStep + 1) % 4;
-      _loadMapBits();
-      // job-rider-sheet-drag: the pulse repaints the map only, never the
-      // whole screen (it ran every 400 ms, also mid-drag).
+    _pulseTimer ??= Timer.periodic(SearchingRiderMarker.tick, (_) {
+      // Nobody sees it, or the finger is on the sheet: the map rests.
+      final app = WidgetsBinding.instance.lifecycleState;
+      final away = app != null && app != AppLifecycleState.resumed;
+      if (!mounted || away || _mapParked || _sheetMoving) return;
+      _pulseStep++;
+      // Only the rider's own marks change, never the whole map or screen.
+      _markers = {
+        for (final marker in _markers)
+          if (!_riderMarkIds.contains(marker.markerId)) marker,
+        ..._riderMarkers(),
+      };
       _mapBits.value++;
     });
   }
 
-  /// The rider's marker: blue at the fix; grey (with "!") beside the
-  /// pickup when there is no location.
-  Marker? _riderMarker() {
+  static final _riderMarkIds = {
+    const MarkerId('rider-known'),
+    const MarkerId('rider-unknown'),
+    const MarkerId('rider-wave'),
+  };
+
+  /// The rider's pin and the wave under it: blue at the fix; grey beside
+  /// the pickup when the location is not shared.
+  Set<Marker> _riderMarkers() {
     final fix = _riderFix;
-    if (fix != null) {
-      final icon = _riderKnownIcon;
-      if (icon == null) return null;
-      return Marker(
-        markerId: const MarkerId('rider-known'),
-        position: LatLng(fix.latitude, fix.longitude),
-        icon: icon,
-        anchor: SearchingRiderMarker.anchor,
+    final known = fix != null;
+    final pins = _riderPins[known];
+    final waves = _riderWaves[known];
+    if (pins == null) return const {};
+    final last = known ? null : LocationRepository.sessionFix;
+    final position = fix != null
+        ? LatLng(fix.latitude, fix.longitude)
+        : last != null
+        ? LatLng(last.latitude, last.longitude)
+        : _pickupPosition;
+    // No position at all: drawn just below left of the pickup pin.
+    final anchor = known || last != null
+        ? SearchingRiderMarker.anchor
+        : const Offset(1, 0);
+    final onTap = known ? null : () => unawaited(_openShareLocation());
+    return {
+      if (waves != null && _pulseTimer != null)
+        Marker(
+          markerId: const MarkerId('rider-wave'),
+          position: position,
+          icon: waves[_pulseStep % waves.length],
+          anchor: anchor,
+          zIndexInt: 0,
+          consumeTapEvents: !known,
+          onTap: onTap,
+        ),
+      Marker(
+        markerId: MarkerId(known ? 'rider-known' : 'rider-unknown'),
+        position: position,
+        icon: pins[_pulseStep % pins.length],
+        anchor: anchor,
         zIndexInt: 1,
-        infoWindow: InfoWindow(title: L10n.current.fdYourLocation),
-      );
-    }
-    final icon = _riderOffIcons[_pulseStep] ?? _riderOffIcons[0];
-    if (icon == null) return null;
-    final last = LocationRepository.sessionFix;
-    return Marker(
-      markerId: const MarkerId('rider-unknown'),
-      position: last != null
-          ? LatLng(last.latitude, last.longitude)
-          : _pickupPosition,
-      icon: icon,
-      // No position at all: drawn just below left of the pickup pin.
-      anchor: last != null ? SearchingRiderMarker.anchor : const Offset(1, 0),
-      zIndexInt: 1,
-      consumeTapEvents: true,
-      onTap: () => unawaited(_openShareLocation()),
-    );
+        consumeTapEvents: !known,
+        onTap: onTap,
+        infoWindow: known
+            ? InfoWindow(title: L10n.current.fdYourLocation)
+            : InfoWindow.noText,
+      ),
+    };
   }
 
-  /// The "Justera" pill beside the locked pickup pin.
+  /// The "Adjust location" pill beside the locked pickup pin.
   Marker? _adjustMarker() {
     final icon = _adjustIcon;
     if (icon == null ||
@@ -501,6 +536,15 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     });
   }
 
+  /// The zone's cards of this ride (see [_payInCarCard]).
+  List<SearchingCardSettings> _shownCards(SearchingSheetSettings sheet) =>
+      rideCards(
+        sheet,
+        withPayCard: _payInCarCard,
+        method: _payName.name,
+        l10n: context.l10n,
+      );
+
   /// The Smart Stack card buttons (contract.json#searchingSheet.stack):
   /// safety -> Safety Kit, payment -> pay in the car info, places -> Saved
   /// places, game -> Movera Race inside the card. The round quick actions row is gone
@@ -516,7 +560,9 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
           ),
         );
       case 'payment':
-        unawaited(showPayInCarInfo(context));
+        unawaited(
+          _payName.name == null ? showPayInCarInfo(context) : _openDetails(),
+        );
       case 'places':
         unawaited(
           _coverWith(
@@ -530,10 +576,9 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
         _race.openGame(
           frontIsGame: moveraRaceFrontIsGame(
             _raceCardStackKey,
-            SearchingSheetSettings.current
-                .shownFor(payInCar: _payment.paidInCar)
-                .map((c) => c.id)
-                .toList(),
+            _shownCards(
+              SearchingSheetSettings.current,
+            ).map((c) => c.id).toList(),
           ),
         );
     }

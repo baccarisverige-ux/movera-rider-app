@@ -1233,6 +1233,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'resPlanReturnBody': l.resPlanReturnBody,
   'resThingsToKnow': l.resThingsToKnow,
   'resPausedCancel': l.resPausedCancel,
+  'resBlockedCancel': l.resBlockedCancel,
   'resViewTerms': l.resViewTerms,
   'resYourDriverName': l.resYourDriverName('<name>'),
   'resPlateLabel': l.resPlateLabel('<plate>'),
@@ -2035,6 +2036,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'dmReplyOneTap': l.dmReplyOneTap,
   'arrivedTitle': l.arrivedTitle,
   'arrivedSubtitle': l.arrivedSubtitle('<name>'),
+  'payCardInApp': l.payCardInApp,
   'swTripStatusDraft': l.swTripStatusDraft,
   'swTripStatusQuoted': l.swTripStatusQuoted,
   'swTripStatusRequested': l.swTripStatusRequested,
@@ -5050,6 +5052,8 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get resPausedCancel => '';
   @override
+  String get resBlockedCancel => '';
+  @override
   String get resViewTerms => '';
   @override
   String resYourDriverName(String name) => '';
@@ -6653,6 +6657,8 @@ class _Exhaustive implements AppLocalizations {
   String get arrivedTitle => '';
   @override
   String arrivedSubtitle(String name) => '';
+  @override
+  String get payCardInApp => '';
   @override
   String get swTripStatusDraft => '';
   @override

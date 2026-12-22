@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:movera_rider/app/theme/app_font.dart';
@@ -10,116 +11,161 @@ import 'package:movera_rider/shared/widgets/movera_map_markers.dart'
 
 /// Owner-approved colours of the searching screen (2026-11-23).
 abstract final class SearchingMarkColors {
-  /// The rider's dot when the location is known.
-  static const Color known = AppColor.blue;
+  /// The rider's pin when the rider shares the location (Movera blue).
+  static const Color known = Color(0xFF2F4FE0);
 
-  /// The rider's dot when there is no location (no permission / no fix).
-  static const Color unknown = Color(0xFF8D9299);
+  /// The rider's pin when the location is not shared (no permission / no
+  /// fix).
+  static const Color unknown = Color(0xFFC3C7CE);
 
-  /// The "!" badge and the locked pin.
+  /// The wave around the grey pin: a darker grey, so it is seen on the map.
+  static const Color unknownWave = Color(0xFF8C939E);
+
+  /// The locked pin.
   static const Color badge = AppColor.navy;
 
   /// The black pill buttons of the share sheet and the pickup edit card.
   static const Color pill = Color(0xFF111614);
 }
 
-/// Owner 2026-11-23: the rider's own marker on the searching map — a white
-/// walking man in a 32 px dot with a white ring. Blue with a soft halo when
-/// the location is known; grey without halo, a small navy "!" badge and a
-/// gentle pulse (a thin ring, [pulse] 0..1) when it is not.
+/// Job 16 (owner 2026-12-22, pictures job-16-pin-wave): the rider's own pin
+/// on the searching map, round and flat, 38 pt with its white ring: a white
+/// person on blue while the rider shares the location, on grey while not.
+/// The ring blinks very lightly and a small, very light wave in the same
+/// colour goes out to 56 pt. Two markers: the wave under the pin.
 abstract final class SearchingRiderMarker {
-  static const double dot = 32;
-  static const double ring = 3;
-  static const double halo = 30;
+  /// The pin with its ring, and the disc inside.
+  static const double pin = 38;
+  static const double _disc = 34.4;
 
-  /// The bitmap's side in logical points (the halo fits).
-  static const double side = halo * 2 + 4;
+  /// The widest the wave gets.
+  static const double waveMax = 56;
 
-  /// Anchored at the dot's centre.
+  /// The side of both bitmaps in logical points.
+  static const double side = 64;
+
+  /// Anchored at the pin's centre.
   static const Offset anchor = Offset(0.5, 0.5);
 
-  static final Map<(bool, int), BitmapDescriptor> _cache = {};
+  /// One step of the movement. The ring blinks in 1.8 s; a wave lasts 2.4 s
+  /// and a new one starts every 1.2 s, so 12 pictures are the whole wave.
+  static const Duration tick = Duration(milliseconds: 100);
+  static const int ringSteps = 18;
+  static const int waveSteps = 12;
 
-  /// The marker for [known] (blue) or not (grey, badge); [pulse] is the
-  /// pulse step of the grey marker (0 = no ring).
-  static Future<BitmapDescriptor> createIcon({
+  /// How strong the ring is at [step]: from 1 down to 0.72 and back.
+  static double ringAt(int step) =>
+      0.86 + 0.14 * math.cos(2 * math.pi * (step % ringSteps) / ringSteps);
+
+  static final Map<(bool, int), BitmapDescriptor> _pins = {};
+  static final Map<(bool, int), BitmapDescriptor> _waves = {};
+
+  /// The pictures of the blue ([known]) or grey pin, by ring step. The way
+  /// back up is the way down again, so only half of them are drawn.
+  static Future<List<BitmapDescriptor>> pins({
     required bool known,
-    double pulse = 0,
-  }) {
-    final step = known ? 0 : (pulse.clamp(0.0, 1.0) * 4).round();
-    final key = (known, step);
-    final done = _cache[key];
-    if (done != null) return Future.value(done);
-    return _bitmap(Size.square(side), (canvas) {
-      paint(canvas, known: known, pulse: step / 4);
-    }).then((icon) => _cache[key] = icon);
-  }
+    int steps = ringSteps,
+  }) async => [
+    for (var i = 0; i < steps; i++)
+      await _once(_pins, (
+        known,
+        i <= ringSteps ~/ 2 ? i : ringSteps - i,
+      ), (canvas, step) => paintPin(canvas, known: known, ring: ringAt(step))),
+  ];
 
-  static void paint(Canvas canvas, {required bool known, double pulse = 0}) {
-    const c = Offset(side / 2, side / 2);
-    if (known) {
-      canvas.drawCircle(
-        c,
-        halo,
-        Paint()..color = SearchingMarkColors.known.withValues(alpha: 0.16),
-      );
-    } else if (pulse > 0) {
-      canvas.drawCircle(
-        c,
-        dot / 2 + ring + (halo - dot / 2 - ring) * pulse,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5
-          ..color = SearchingMarkColors.unknown.withValues(
-            alpha: 0.55 * (1 - pulse) + 0.1,
-          ),
-      );
-    }
+  /// The pictures of the wave, by step.
+  static Future<List<BitmapDescriptor>> waves({required bool known}) async => [
+    for (var i = 0; i < waveSteps; i++)
+      await _once(
+        _waves,
+        (known, i),
+        (canvas, step) =>
+            paintWave(canvas, known: known, at: step / waveSteps / 2),
+      ),
+  ];
+
+  static Future<BitmapDescriptor> _once(
+    Map<(bool, int), BitmapDescriptor> cache,
+    (bool, int) key,
+    void Function(Canvas canvas, int step) draw,
+  ) async => cache[key] ??= await _bitmap(
+    const Size.square(side),
+    (canvas) => draw(canvas, key.$2),
+  );
+
+  static const Offset _centre = Offset(side / 2, side / 2);
+
+  static void paintPin(Canvas canvas, {required bool known, double ring = 1}) {
     canvas
       ..drawCircle(
-        c.translate(0, 1),
-        dot / 2 + ring,
+        _centre.translate(0, 1),
+        20,
         Paint()
-          ..color = const Color(0x331B2733)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
+          ..color = const Color(0x461E283C)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.7),
       )
-      ..drawCircle(c, dot / 2 + ring, Paint()..color = Colors.white)
       ..drawCircle(
-        c,
-        dot / 2,
+        _centre,
+        pin / 2,
+        Paint()..color = Colors.white.withValues(alpha: ring),
+      )
+      ..drawCircle(
+        _centre,
+        _disc / 2,
         Paint()
           ..color = known
               ? SearchingMarkColors.known
               : SearchingMarkColors.unknown,
       );
-    _glyph(canvas, Icons.directions_walk_rounded, c, 20, Colors.white);
-    if (!known) {
-      const b = Offset(side / 2 + 13, side / 2 - 13);
-      canvas
-        ..drawCircle(b, 8, Paint()..color = Colors.white)
-        ..drawCircle(b, 6.5, Paint()..color = SearchingMarkColors.badge);
-      final text = TextPainter(
-        text: TextSpan(
-          text: '!',
-          style: moveraFont(
-            color: Colors.white,
-            fontSize: 10,
-            fontWeight: FontWeight.w700,
+    final white = Paint()..color = Colors.white;
+    canvas
+      ..drawCircle(_centre.translate(0, -4), 3.7, white)
+      ..drawRRect(
+        RRect.fromRectAndCorners(
+          Rect.fromLTRB(
+            _centre.dx - 6.8,
+            _centre.dy + 1,
+            _centre.dx + 6.8,
+            _centre.dy + 7.5,
           ),
+          topLeft: const Radius.circular(6.5),
+          topRight: const Radius.circular(6.5),
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      text.paint(canvas, b - Offset(text.width / 2, text.height / 2));
+        white,
+      );
+  }
+
+  /// The wave at [at] (0..1): two rings, half a wave apart, each getting
+  /// wider and fainter.
+  static void paintWave(Canvas canvas, {required bool known, double at = 0}) {
+    final color = known
+        ? SearchingMarkColors.known
+        : SearchingMarkColors.unknownWave;
+    for (final t in [at % 1, (at + 0.5) % 1]) {
+      final left = 1 - t;
+      canvas.drawCircle(
+        _centre,
+        18 + (waveMax / 2 - 18) * (1 - math.pow(left, 1.6)),
+        Paint()..color = color.withValues(alpha: 0.37 * math.pow(left, 1.3)),
+      );
     }
   }
 }
 
-/// Owner 2026-11-23: the small white "Justera" pill with a lock beside the
-/// locked pickup pin. The bitmap starts [gap] points right of the pin, so
-/// it is anchored at its left edge, half height.
+/// Job 16 (owner 2026-12-22, picture job-16-adjust-location number 1): the
+/// white "Adjust location" pill beside the locked pickup pin, with a blue
+/// location sign. The bitmap starts [gap] points right of the pin, so it is
+/// anchored at its left edge, half height.
 abstract final class AdjustPillMarker {
-  static const double gap = 22;
-  static const double height = 30;
+  static const double gap = 24;
+  static const double height = 28;
+
+  /// Free room above and below, for the shadow and the finger.
+  static const double _room = 4;
+
+  /// The pill's left edge to the text, and the text to its right edge.
+  static const double _textAt = 24;
+  static const double _end = 10;
 
   static final Map<String, BitmapDescriptor> _cache = {};
 
@@ -128,79 +174,71 @@ abstract final class AdjustPillMarker {
   static Future<BitmapDescriptor> createIcon(String label) {
     final done = _cache[label];
     if (done != null) return Future.value(done);
-    return _create(label).then((icon) => _cache[label] = icon);
+    return _bitmap(
+      sizeFor(label),
+      (canvas) => paint(canvas, label),
+    ).then((icon) => _cache[label] = icon);
   }
 
   static TextPainter _label(String label) => TextPainter(
     text: TextSpan(
       text: label,
       style: moveraFont(
-        color: AppColor.navy,
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
+        color: const Color(0xFF111111),
+        fontSize: 11.5,
+        fontWeight: FontWeight.w500,
       ),
     ),
     textDirection: TextDirection.ltr,
   )..layout();
 
   /// The bitmap's size for [label], in logical points.
-  static Size sizeFor(String label) =>
-      Size(gap + 10 + 15 + 6 + _label(label).width + 12 + 4, height + 6);
+  static Size sizeFor(String label) => Size(
+    gap + _textAt + _label(label).width + _end + _room,
+    height + 2 * _room,
+  );
 
   /// Paints the pill for [label] (origin top left of [sizeFor]).
   static void paint(Canvas canvas, String label) {
     final text = _label(label);
-    final pillW = 10 + 15 + 6 + text.width + 12;
     final pill = RRect.fromRectAndRadius(
-      Rect.fromLTWH(gap, 3, pillW, height),
+      Rect.fromLTWH(gap, _room, _textAt + text.width + _end, height),
       const Radius.circular(height / 2),
     );
     canvas
       ..drawRRect(
         pill.shift(const Offset(0, 1)),
         Paint()
-          ..color = const Color(0x2E1B2733)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
+          ..color = const Color(0x32141E2D)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.7),
       )
-      ..drawRRect(pill, Paint()..color = Colors.white)
-      ..drawRRect(
-        pill,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1
-          ..color = const Color(0xFFE7EBEE),
-      );
-    _glyph(
-      canvas,
-      Icons.lock_outline_rounded,
-      const Offset(gap + 10 + 7.5, 3 + height / 2),
-      15,
-      AppColor.navy,
-    );
+      ..drawRRect(pill, Paint()..color = Colors.white);
+    _sign(canvas, const Offset(gap + 14, _room + height / 2), 14);
     text.paint(
       canvas,
-      Offset(gap + 10 + 15 + 6, 3 + (height - text.height) / 2),
+      Offset(gap + _textAt, _room + (height - text.height) / 2),
     );
   }
 
-  static Future<BitmapDescriptor> _create(String label) =>
-      _bitmap(sizeFor(label), (canvas) => paint(canvas, label));
-}
-
-void _glyph(Canvas canvas, IconData icon, Offset centre, double size, Color c) {
-  final painter = TextPainter(
-    text: TextSpan(
-      text: String.fromCharCode(icon.codePoint),
-      style: TextStyle(
-        fontFamily: icon.fontFamily,
-        package: icon.fontPackage,
-        fontSize: size,
-        color: c,
-      ),
-    ),
-    textDirection: TextDirection.ltr,
-  )..layout();
-  painter.paint(canvas, centre - Offset(painter.width / 2, painter.height / 2));
+  /// The blue location sign, drawn on a 24 x 24 grid.
+  static void _sign(Canvas canvas, Offset centre, double size) {
+    final blue = Paint()..color = SearchingMarkColors.known;
+    canvas
+      ..save()
+      ..translate(centre.dx - size / 2, centre.dy - size / 2)
+      ..scale(size / 24)
+      ..drawCircle(const Offset(12, 9), 7.5, blue)
+      ..drawPath(
+        Path()
+          ..moveTo(5.6, 13)
+          ..lineTo(18.4, 13)
+          ..lineTo(12, 22.5)
+          ..close(),
+        blue,
+      )
+      ..drawCircle(const Offset(12, 9), 2.8, Paint()..color = Colors.white)
+      ..restore();
+  }
 }
 
 Future<BitmapDescriptor> _bitmap(Size size, void Function(Canvas) draw) async {

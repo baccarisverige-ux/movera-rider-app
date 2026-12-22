@@ -3473,6 +3473,10 @@
   "resPlanReturnBody": "Choose category, then confirm a new reservation",
   "resThingsToKnow": "Things to know",
   "resPausedCancel": "Your account is paused. To cancel this booked ride, write to support.",
+  "resBlockedCancel": "Your account is blocked. To cancel this booked ride, write to support.",
+  "@resBlockedCancel": {
+    "description": "Row L-SUPPORT-RIDER-SMALL (leading session 2026-12-22): resPausedCancel for a banned account."
+  },
   "resViewTerms": "View scheduled ride terms",
   "resYourDriverName": "Your driver {name}",
   "@resYourDriverName": {
@@ -5278,9 +5282,9 @@
       }
     }
   },
-  "fdAdjustPill": "Adjust",
+  "fdAdjustPill": "Adjust location",
   "@fdAdjustPill": {
-    "description": "Small pill next to the locked pickup pin on the searching map; opens the pickup edit mode (owner 2026-11-23)."
+    "description": "Small pill next to the locked pickup pin on the searching map; opens the pickup edit mode (owner 2026-11-23; words 2026-12-22, job 16)."
   },
   "fdAdjustSubtitle": "Move the map to move the pin",
   "@fdAdjustSubtitle": {
@@ -5405,6 +5409,10 @@
         "type": "String"
       }
     }
+  },
+  "payCardInApp": "You pay in the app. Nothing to pay in the car.",
+  "@payCardInApp": {
+    "description": "Owner 2026-12-22: text of the payment picture card on a ride whose method changed from paying in the car to one paid in the app; its title is the method."
   },
   "swTripStatusDraft": "Draft",
   "@swTripStatusDraft": {"description": "Contract status word statusWords.families.tripStatus.draft (tool/gen_status_words.py)."},
@@ -5611,7 +5619,7 @@
   "@supportAgentLine": {"placeholders": {"name": {"type": "String"}}},
   "supportReplyHint": "Write a message",
   "supportReplySend": "Send",
-  "supportTicketClosedNote": "This conversation is solved. Open a new ticket if you need more help.",
+  "supportTicketClosedNote": "This conversation is closed. To write again, go to Support.",
   "supportTopicClosed": "This topic is closed. Please choose another one. Your message is still here.",
   "supportTopicClosedNoChooser": "This topic is closed. Your message is kept. Open Support and choose another topic.",
   "@supportTopicClosed": {"description": "Job 19 (owner approved 2026-12-22): the picked support topic is switched off (400 topic_off)."},

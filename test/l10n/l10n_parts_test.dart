@@ -252,18 +252,26 @@ void main() {
     // supportTicketLimit, supportMessageLimit,
     // supportStatusSolved, - supportCommentSend;
     // supportCommentHint as in the approved picture.
+    // 2026-12-22 (job 16): fdAdjustPill = "Adjust location" (searching_screen).
+    // 2026-12-22 (owner: the same selected payment method): + payCardInApp
+    // (searching_sheet area): en 3119 -> 3121, fr and sv 2221 -> 2222.
+    // Row L-SUPPORT-RIDER-SMALL (session G, G4): + resBlockedCancel
+    // (reservations area), supportTicketClosedNote new words: en 3121 ->
+    // 3123, fr and sv 2222 -> 2223.
+    // Rider train 7 (E8): fr resPausedCancel keeps main's "programmée" next
+    // to resBlockedCancel; fr hash recomputed, counts unchanged.
     const before = {
       'en': (
-        '85c76f96dc9795b143c1112f9306433c975b06cb81e442e6dbb9b407ea041531',
-        3119,
+        '107ad63811380527936527eaf505b9b655ff80f8b862fa409a1aa670f1095135',
+        3123,
       ),
       'fr': (
-        'f2c46a13e951587bb6b7322c29150aa75e9008e121b1ac5489e1710fd800fda8',
-        2221,
+        '8b11df85397d5506cbf5e689fafbf4425ef66f61db4526680d00668f74234396',
+        2223,
       ),
       'sv': (
-        '6e37481ee47448b77f235acd0876f8e7c9a1033cdf7e999a7ed28945509e9897',
-        2221,
+        '576101aa49500f4f857a966ff4f48e13cff8a72de079ef8f41d3f437a2076e33',
+        2223,
       ),
     };
     for (final lang in _langs) {

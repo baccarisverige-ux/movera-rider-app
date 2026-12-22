@@ -104,6 +104,10 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
   }
 
   late String? _choice = widget.initialChoice;
+
+  /// Row L-SUPPORT-RIDER-SMALL: topics the server said are closed while
+  /// this page is open; no longer offered ("Please choose another one").
+  final Set<String> _closedTopics = {};
   bool _sending = false;
   bool _sent = false;
   String? _error;
@@ -160,6 +164,10 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
       if (!mounted) return;
       setState(() {
         _sending = false;
+        if (SupportDraft.isTopicClosed(error)) {
+          _closedTopics.add(choice);
+          _choice = null;
+        }
         _error = error is RideDisputeNotServed
             ? l10n.reportNotOnServer
             : SupportDraft.isTopicClosed(error)
@@ -310,7 +318,9 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
       final on = failed ? const <String>[] : snapshot.data ?? supportTopics;
       final codes = [
         for (final code in RideHelpScreen.choiceCodes)
-          if (code == 'other' || on.contains(code)) code,
+          if ((code == 'other' || on.contains(code)) &&
+              !_closedTopics.contains(code))
+            code,
       ];
       return Wrap(
         spacing: 8,

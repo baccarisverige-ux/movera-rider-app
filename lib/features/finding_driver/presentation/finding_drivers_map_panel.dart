@@ -72,7 +72,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
 
   void _loadMapBits() {
     final routePoints = _roadRoutePoints;
-    final rider = _riderMarker();
+    final rider = _riderMarkers();
     final adjust = _adjustMarker();
     _markers = {
       // Owner 2026-11-23: the pickup pin is locked; in the edit mode the
@@ -97,7 +97,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
       ),
       for (final car in _searchFleet.poses())
         _nearbyMarker(car.key, car.at, car.pose),
-      ?rider,
+      ...rider,
       ?adjust,
     };
     // A14: the road through every stop, straight through them until then.
@@ -447,7 +447,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
               stackKey: _raceCardStackKey,
               stack: SearchingCardStack(
                 key: const ValueKey('finding-card-stack'),
-                cards: sheet.shownFor(payInCar: _payment.paidInCar),
+                cards: _shownCards(sheet),
                 lang: lang,
                 autoAdvanceSeconds: sheet.autoAdvanceSeconds,
                 swipeBlocked: _race.capturing,
