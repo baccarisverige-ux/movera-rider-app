@@ -19,8 +19,10 @@ import 'package:movera_rider/features/driver_arriving/application/driver_trackin
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
+import 'package:movera_rider/features/finding_driver/presentation/searching/searching_card_stack.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
+import 'package:movera_rider/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../zone_config/zone_config_fakes.dart';
@@ -175,6 +177,43 @@ void main() {
       isEmpty,
     );
   });
+
+  // Whether the ride is paid in the car is the METHOD, never the name on
+  // screen: a name the app does not know (another wording, an older one) in
+  // each language, and a card whose name speaks of paying in the car.
+  for (final lang in ['en', 'sv', 'fr']) {
+    testWidgets('$lang: the "Pay in the car" card follows the method, not '
+        'the name', (tester) async {
+      L10n.use(lang);
+      addTearDown(() => L10n.use('en'));
+      Future<bool> shown(String brand, String name) async {
+        AppScope.instance.ride.bookedPaymentMethodId = brand;
+        await tester.pumpWidget(const SizedBox());
+        await show(
+          tester,
+          WaitingForDriver(
+            pickupAddress: 'Sveavägen 1',
+            destinationAddress: 'Hornsgatan 2',
+            pickupPosition: const LatLng(59.34, 18.05),
+            destinationPosition: const LatLng(59.31, 18.04),
+            rideType: 'Movera',
+            price: 259,
+            paymentMethod: name,
+            driver: driver,
+            rideId: rideId,
+            realtime: _Feed(),
+          ),
+        );
+        return tester
+            .widget<SearchingCardStack>(find.byType(SearchingCardStack).first)
+            .cards
+            .any((card) => card.id == 'payment');
+      }
+
+      expect(await shown('cash', L10n.current.payInCarCashOrCard), isTrue);
+      expect(await shown('card:pm_visa', 'Visa, not Pay in car'), isFalse);
+    });
+  }
 
   /// One projection on the live feed.
   RideRealtimeEvent news(String method, int version, RideStatus status) =>
