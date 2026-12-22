@@ -79,6 +79,7 @@ extension _WaitingDetails on _WaitingForDriverState {
           : null,
       // W2 switch: the Payment row until the ride ends.
       paymentListenable: _payment.labels,
+      paymentOpening: _payOpening,
       onChangePayment: _rideOver || RiderModeration.noRideChanges
           ? null
           : (sheet) => unawaited(_changePayment(sheet)),
@@ -341,12 +342,12 @@ extension _WaitingDetails on _WaitingForDriverState {
 
   /// W2 switch: the switch (page, controller, wallet sheet) loads on first
   /// use; the wallet sheet asks for the price less the balance part.
-  Future<void> _changePayment(BuildContext sheet) async {
-    if (!await loadPaySwitch(sheet, pay_switch.loadLibrary) || !sheet.mounted) {
-      return;
-    }
-    await pay_switch.changeRidePayment(
+  Future<void> _changePayment(BuildContext sheet) => _payOpening.run(
+    sheet,
+    load: pay_switch.loadLibrary,
+    open: (opened) => pay_switch.changeRidePayment(
       sheet,
+      onOpen: opened,
       tripId: _rideId,
       method: _payment,
       price: Money.fromLegacyMajor(_price, widget.currency),
@@ -354,6 +355,6 @@ extension _WaitingDetails on _WaitingForDriverState {
       pickupLat: _pickupPosition.latitude,
       pickupLng: _pickupPosition.longitude,
       ended: () => !mounted || _rideOver,
-    );
-  }
+    ),
+  );
 }

@@ -18,7 +18,13 @@ class WhereToCard extends StatelessWidget {
   });
 
   static const Color _premiumInk = Color(0xFF1D252C);
-  static const Color _premiumLine = Color(0xFFE7EBEE);
+
+  /// The grey behind the selected tab, as the iPhone draws it on white.
+  static const Color fill = Color(0xFFEBEBEB);
+  static const Color outline = Color(0xFFD9D9D9);
+
+  /// More than half of any height: always fully round ends.
+  static const double _round = 999;
 
   /// Owner 2026-12-10 (option 3): "Where to?" and its icon in pure black.
   static const Color _whereToInk = Color(0xFF000000);
@@ -29,28 +35,21 @@ class WhereToCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Owner 2026-12-10 ("Where to?" bar, option 3): a very light grey fill,
-    // a 1 pt outline and a thin white line inside it, painted over the bar
-    // so the layout stays exactly as before.
+    // Owner 2026-12-22 (decision 97): the flat grey of the selected Home
+    // button in the tab bar, round ends and a very light grey outline. The
+    // outline is painted over the bar so the layout stays exactly as before.
     return CustomPaint(
       foregroundPainter: const _WhereToEdge(),
       child: Container(
         height: ResSize.h * 58,
         width: double.infinity,
-        padding: EdgeInsets.fromLTRB(ResSize.w * 4, 0, ResSize.w * 7, 0),
+        padding: EdgeInsets.fromLTRB(ResSize.w * 4, 0, ResSize.w * 12, 0),
         decoration: BoxDecoration(
-          color: const Color(0xFFF2F2F4),
-          borderRadius: BorderRadius.circular(20),
+          color: fill,
+          borderRadius: BorderRadius.circular(_round),
           // Was a 0.8 #E8EDEF border: kept as layout only (transparent), the
           // outline is painted by [_WhereToEdge].
           border: Border.all(color: Colors.transparent, width: 0.8),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF173B4D).withValues(alpha: 0.035),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
         ),
         child: Row(
           // UI-3: stretch both tap targets to the card's full height.
@@ -62,7 +61,7 @@ class WhereToCard extends StatelessWidget {
                 child: InkWell(
                   key: const ValueKey('home-where-to'),
                   onTap: onDestinationTap,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(_round),
                   child: Semantics(
                     button: true,
                     excludeSemantics: true,
@@ -108,7 +107,7 @@ class WhereToCard extends StatelessWidget {
               child: InkWell(
                 key: const ValueKey('home-schedule-later'),
                 onTap: onOpenSchedule,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(_round),
                 child: Semantics(
                   button: true,
                   excludeSemantics: true,
@@ -126,15 +125,12 @@ class WhereToCard extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: AppColor.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: _premiumLine, width: 0.8),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.045),
-                              blurRadius: 10,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
+                          borderRadius: BorderRadius.circular(_round),
+                          // Layout only, no line on the grey.
+                          border: Border.all(
+                            color: Colors.transparent,
+                            width: 0.8,
+                          ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -162,29 +158,21 @@ class WhereToCard extends StatelessWidget {
   }
 }
 
-/// The bar's 1 pt #CFCFD5 outline and the 2 pt white line just inside it.
+/// The bar's 1 pt outline.
 class _WhereToEdge extends CustomPainter {
   const _WhereToEdge();
 
   @override
   void paint(Canvas canvas, Size size) {
-    final box = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      const Radius.circular(20),
-    );
     canvas.drawRRect(
-      box.deflate(1.5 + 0.5),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..color = Colors.white,
-    );
-    canvas.drawRRect(
-      box.deflate(0.5),
+      RRect.fromRectAndRadius(
+        Offset.zero & size,
+        Radius.circular(size.shortestSide / 2),
+      ).deflate(0.5),
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..color = const Color(0xFFCFCFD5),
+        ..color = WhereToCard.outline,
     );
   }
 

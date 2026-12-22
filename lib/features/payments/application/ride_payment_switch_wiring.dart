@@ -19,11 +19,18 @@ Future<RideMethods> appBookedRideMethods(
   String current, {
   double? pickupLat,
   double? pickupLng,
-}) async {
+}) => startAppBookedRideMethods(pickupLat: pickupLat, pickupLng: pickupLng)(
+  current,
+);
+
+/// [appBookedRideMethods] with its reads started now ([startBookedRideMethods]).
+Future<RideMethods> Function(String current) startAppBookedRideMethods({
+  double? pickupLat,
+  double? pickupLng,
+}) {
   final scope = AppScope.instance;
   final config = scope.riderConfig.forPickup(pickupLat, pickupLng);
-  return bookedRideMethods(
-    current: current,
+  return startBookedRideMethods(
     offer: (method) async => methodOfferIn(await config, method),
     cards: () async {
       await scope.savedCards.load();

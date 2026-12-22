@@ -260,18 +260,26 @@ void main() {
     // 3123, fr and sv 2222 -> 2223.
     // Rider train 7 (E8, D17): fr resPausedCancel keeps main's "programmée"
     // next to resBlockedCancel, with G11's new words; fr hash recomputed.
+    // 2026-12-22 (job 13, B8): + cardRefundRowTitle, cardRefundRowDays,
+    // cardRefundRowRest (payments). Merged onto the support head (C8):
+    // en 3119 -> 3125, fr and sv 2221 -> 2224, hashes recomputed.
+    // Decision 98 (owner 2026-12-22): fr whereTo is "Où allez-vous ?", one
+    // line on a small phone; fr hash recomputed, counts unchanged.
+    // Rider train 8 (D, 2026-12-22): train 7 and main 79424e46 (#897) both
+    // add words: en 3125 + 6 = 3131, fr and sv 2224 + 3 = 2227; hashes
+    // recomputed on the merged files.
     const before = {
       'en': (
-        'd51c2c8c91036a07ab26db4fe849270e65da26e2c5c44d08a1df09095ce44beb',
-        3125,
+        '835b65233095a2a0047ce671b911e7f5b8f2420e2dff63fe42c9d66b901ef72d',
+        3131,
       ),
       'fr': (
-        '3bfe40a4cd97addf202eda2b3abd975898497edd75319b53852f9cfa009e8f1b',
-        2224,
+        '69669ffb471341673053af77c8165df2a9c2873e217f341df5c165d9584eedcf',
+        2227,
       ),
       'sv': (
-        'b0dc6462ca609c853e74c4b8e1137aaae3cfa4535c94de4de7c29eaff576e09e',
-        2224,
+        '6b6af35444c18efea739eeb33dc068a6ff02fe756b4579554537b2e76ba5b3f0',
+        2227,
       ),
     };
     for (final lang in _langs) {

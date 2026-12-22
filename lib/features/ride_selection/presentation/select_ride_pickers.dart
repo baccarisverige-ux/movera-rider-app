@@ -114,9 +114,19 @@ extension _SelectRidePickers on _SelectRideState {
     if (id == null || !_reservations.serverBacked) return false;
     final booked = _reservations.byId(id);
     if (booked == null) return false;
-    if (!await loadPaySwitch(context, pay_switch.loadLibrary) || !mounted) {
-      return true;
-    }
+    await _payOpening.run(
+      context,
+      load: pay_switch.loadLibrary,
+      open: (opened) => _openBookedPayment(id, booked, opened),
+    );
+    return true;
+  }
+
+  Future<void> _openBookedPayment(
+    String id,
+    Reservation booked,
+    VoidCallback opened,
+  ) async {
     final method = RidePaymentMethod(
       label: booked.paymentMethod,
       id: booked.paymentBrand,
@@ -125,6 +135,7 @@ extension _SelectRidePickers on _SelectRideState {
       final before = method.value;
       await pay_switch.changeRidePayment(
         context,
+        onOpen: opened,
         tripId: id,
         method: method,
         price: Money.fromLegacyMajor(booked.payPrice, booked.currency),
@@ -133,7 +144,7 @@ extension _SelectRidePickers on _SelectRideState {
         offers: LaterRideMethods.offers,
       );
       if (method.value != before) await _reservations.refresh(now: true);
-      if (!mounted) return true;
+      if (!mounted) return;
       setState(() {
         _selection.bookedPayment = method.value;
         _selection.selectPaymentNamed(method.value);
@@ -141,7 +152,6 @@ extension _SelectRidePickers on _SelectRideState {
     } finally {
       method.dispose();
     }
-    return true;
   }
 
   Future<void> _showPaymentPicker() async {

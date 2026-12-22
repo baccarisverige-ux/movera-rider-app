@@ -290,6 +290,7 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
   /// refuses now goes at once.
   void _onBlockChanged() {
     if (!mounted) return;
+    _syncRaise();
     if (RiderModeration.noRideChanges) {
       _closeUpgradePopup();
       if (_editingPickup) _endPickupEdit();

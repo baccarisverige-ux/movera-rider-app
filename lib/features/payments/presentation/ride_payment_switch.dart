@@ -93,7 +93,9 @@ abstract final class RidePaymentSwitch {
 /// [walletAmountMinor]: the part the Movera balance pays; the wallet sheet
 /// shows the rest. [pickupLat] / [pickupLng]: the trip's pickup (its zone
 /// decides the methods). When the first read fails and the method is not a
-/// known brand, Pay in car is locked (never offered blind).
+/// known brand, Pay in car is locked (never offered blind). The reads that
+/// do not need the ride (zone, wallet, cards, debt) run beside its read.
+/// [onOpen]: called when the page opens.
 Future<void> changeRidePayment(
   BuildContext context, {
   required String? tripId,
@@ -110,19 +112,18 @@ Future<void> changeRidePayment(
   Future<Money?> Function(String currency)? cardDebt,
   // A ride booked for later offers fewer methods; its own always stays.
   bool Function(String brand)? offers,
+  VoidCallback? onOpen,
 }) async {
   final id = tripId?.trim() ?? '';
   if (id.isEmpty || (ended?.call() ?? false)) return;
   final read = reread ?? () => appRereadRidePayment(id, method);
   final debt = _cardDebt(cardDebt ?? appRideCardDebt, price?.currency);
+  final list =
+      loadMethods ??
+      startAppBookedRideMethods(pickupLat: pickupLat, pickupLng: pickupLng);
   final readOk = await read();
-  final listed =
-      await (loadMethods ??
-          (current) => appBookedRideMethods(
-            current,
-            pickupLat: pickupLat,
-            pickupLng: pickupLng,
-          ))(method.value);
+  // The server's method is known now: the list starts from it.
+  final listed = await list(method.value);
   final owed = await debt;
   final methods = offers == null
       ? listed
@@ -132,8 +133,10 @@ Future<void> changeRidePayment(
               if (brand == listed.current || offers(brand)) brand,
           ],
           current: listed.current,
+          cardsRead: listed.cardsRead,
         );
   if (!context.mounted || (ended?.call() ?? false)) return;
+  onOpen?.call();
   var fromServer = false;
   final brand = await RidePaymentSwitch.open(
     context,

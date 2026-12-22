@@ -4,10 +4,12 @@ import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
 import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/features/payments/presentation/payment_screen/card_refund_row.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_screen_page.dart';
 import 'package:movera_rider/features/wallet/application/rider_refunds_repository.dart';
 import 'package:movera_rider/features/wallet/application/wallet_controller.dart';
+import 'package:movera_rider/features/wallet/domain/rider_refund.dart';
 import 'package:movera_rider/features/wallet/presentation/refund_choice_page.dart';
 import 'package:movera_rider/features/wallet/presentation/wallet_tab_header.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -68,6 +70,7 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
   late final PaymentScreenController _controller =
       widget.controller ??
       appPaymentScreenController(flags: widget.flags, shownBalance: _balance);
+  List<RiderRefund> _cardRefunds = const [];
   late final Widget _receipts = widget.receipts ?? appReceiptsSection();
 
   Future<Money?> _balance() async {
@@ -108,6 +111,16 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
         key: const ValueKey('wallet-payments-tab'),
         controller: _controller,
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 30),
+        // Job 13 (owner 2026-12-22): a card refund is a row under Movera
+        // credit, once Stripe has sent it.
+        refunds: [
+          for (final refund in _cardRefunds)
+            CardRefundRow(
+              key: ValueKey('refund-card-${refund.refundId}'),
+              amount: refund.cardAmount,
+              loweredDebt: refund.loweredDebt,
+            ),
+        ],
         // Wave 2 (e, picture e-payments-tab): the heading on top.
         top: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -122,6 +135,8 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
               repository: widget.refunds,
               refreshToken: widget.refreshToken,
               onChanged: _controller.load,
+              onCardRefunds: (refunds) =>
+                  setState(() => _cardRefunds = refunds),
             ),
           ],
         ),

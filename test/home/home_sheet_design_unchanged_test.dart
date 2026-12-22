@@ -159,11 +159,13 @@ const mainRects = <String, Map<String, Map<String, List<double>>>>{
 /// Plan job 12 (owner 2026-12-22, the new "Later" calendar): the icon and
 /// its gap are 14.5 + 6 pt; main's were 18 + 4 design points of the screen's
 /// width. The "Where to?" field takes that difference; nothing else moves.
+/// Decision 97 (owner 2026-12-22, round ends): "Later" stands 5 design points
+/// further in, so the field ends that much earlier.
 Rect _withNewLaterIcon(String part, Rect main, double width) => part == 'where'
     ? Rect.fromLTRB(
         main.left,
         main.top,
-        main.right + 22 * width / 375 - 20.5,
+        main.right + (22 - 5) * width / 375 - 20.5,
         main.bottom,
       )
     : main;
