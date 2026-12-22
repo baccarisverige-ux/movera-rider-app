@@ -5,9 +5,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
 import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
 import 'package:movera_rider/features/ride_complete/presentation/server_receipt_lines.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/widgets/deferred_screen.dart';
 
 import 'trip_details_test.dart' as page;
 
@@ -188,5 +191,216 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(money(t), ['Total|589,00 kr', 'Movera Wallet|60,00 kr']);
+  });
+
+  // L-RECEIPT-PAID-BY-CARD (Fable 1, 2026-12-22; contract 0.18.247): cardPaid
+  // is what was really taken from the card, cardOpen what is still to be paid.
+  group('what the card really paid', () {
+    Future<List<String>> summary(WidgetTester t, Json json) async {
+      await t.pumpWidget(const SizedBox());
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ServerReceiptLines(
+              rideId: 'trip_arlanda',
+              showTotal: true,
+              loader: (_) async => ServerReceipt.tryParse(json),
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      return money(t);
+    }
+
+    const total = 'Total|589,00 kr';
+    const wallet = 'Movera Wallet|60,00 kr';
+    final promotion = [
+      {'code': 'distance', 'amount': sek(58900)},
+      {'code': 'discount', 'amount': sek(-1970), 'paidBy': 'movera'},
+    ];
+    for (final (name, more, rows, visa) in [
+      ('all by card: as today', {'cardPaid': 58900}, <String>[], true),
+      (
+        'credit and card',
+        {'walletPaid': 6000, 'cardPart': 52900, 'cardPaid': 52900},
+        [wallet, 'Card|529,00 kr'],
+        true,
+      ),
+      (
+        'refused, nothing paid yet',
+        {'cardPart': 58900, 'cardPaid': 0, 'cardOpen': 58900},
+        ['Not paid yet|589,00 kr'],
+        false,
+      ),
+      (
+        'credit, the card refused',
+        {
+          'walletPaid': 6000,
+          'cardPart': 52900,
+          'cardPaid': 0,
+          'cardOpen': 52900,
+        },
+        [wallet, 'Not paid yet|529,00 kr'],
+        false,
+      ),
+      (
+        'a part paid, a part open',
+        {'cardPart': 58900, 'cardPaid': 40000, 'cardOpen': 18900},
+        ['Card|400,00 kr', 'Not paid yet|189,00 kr'],
+        true,
+      ),
+      (
+        'a part written off: the difference is not named',
+        {'cardPart': 58900, 'cardPaid': 40000},
+        ['Card|400,00 kr'],
+        true,
+      ),
+      (
+        'credit paid all',
+        {'walletPaid': 58900, 'cardPart': 0, 'cardPaid': 0},
+        ['Movera Wallet|589,00 kr'],
+        false,
+      ),
+      ('never charged', {'cardPaid': 0}, <String>[], false),
+    ]) {
+      testWidgets(name, (t) async {
+        final json = receipt({
+          for (final MapEntry(:key, :value) in more.entries) key: sek(value),
+        });
+        final label = find.textContaining('Visa', findRichText: true);
+        expect(await details(t, json), [total, ...rows]);
+        expect(label, visa ? findsOneWidget : findsNothing);
+        expect((await opened(t, json)).skip(1), [total, ...rows]);
+        expect(label, visa ? findsOneWidget : findsNothing);
+        expect(find.text(''), findsNothing);
+        expect(await summary(t, json), [total, ...rows]);
+      });
+    }
+
+    testWidgets('with a promotion', (t) async {
+      final json = receipt({
+        'fareLines': promotion,
+        'cardPart': sek(56930),
+        'cardPaid': sek(0),
+        'cardOpen': sek(56930),
+      });
+      expect(await details(t, json), [
+        'Ride|589,00 kr',
+        'Movera promotion|−19,70 kr',
+        'Total|569,30 kr',
+        'Not paid yet|569,30 kr',
+      ]);
+      final open = await summary(t, json);
+      expect(open.last, 'Not paid yet|569,30 kr');
+      expect(open.where((row) => row.startsWith('Card|')), isEmpty);
+      json
+        ..remove('cardOpen')
+        ..['cardPaid'] = sek(56930);
+      expect((await details(t, json)).last, 'Total|569,30 kr');
+      expect((await summary(t, json)).last, 'Card|569,30 kr');
+    });
+
+    testWidgets('a cancellation fee the card did not pay', (t) async {
+      Future<List<String>> fee(Json more) async {
+        await page.pumpPage(
+          t,
+          page.testRide(
+            status: ReservationStatus.cancelled,
+            fee: const Money(5000, 'SEK'),
+          ),
+          page.FakeSource(
+            tripJson: {
+              'tripId': 'trip_arlanda',
+              'status': 'cancelled_by_rider',
+              'ratingStatus': 'not_requested',
+              'pickedUp': false,
+            },
+            receipt: receipt({'total': sek(5000), 'pickedUp': false, ...more}),
+          ),
+        );
+        return money(t);
+      }
+
+      const row = 'Cancellation fee|50,00 kr';
+      final visa = find.textContaining('Visa', findRichText: true);
+      expect(await fee({'cardPaid': sek(5000)}), [row]);
+      expect(visa, findsOneWidget);
+      expect(await fee({'cardPaid': sek(0), 'cardOpen': sek(5000)}), [
+        row,
+        'Not paid yet|50,00 kr',
+      ]);
+      expect(visa, findsNothing);
+    });
+
+    testWidgets('a wrong amount, Klarna and cash: as without the fields', (
+      t,
+    ) async {
+      for (final Json more in [
+        {
+          'cardPaid': {'amountMinor': 0, 'currency': 'EUR'},
+          'cardOpen': {'amountMinor': 58900, 'currency': 'EUR'},
+        },
+        {'cardPaid': sek(-1), 'cardOpen': sek(58900)},
+        {'cardOpen': sek(58900)},
+        {'cardPaid': sek(58900), 'cardOpen': sek(0)},
+        {'cardPaid': 0, 'cardOpen': 58900},
+        {
+          'cardPaid': sek(0),
+          'cardOpen': sek(58900),
+          'appPaymentMethod': 'klarna',
+        },
+        {'cardPaid': sek(0), 'cardOpen': sek(58900), 'paymentMethod': 'cash'},
+      ]) {
+        expect(await details(t, receipt(more)), [total], reason: '$more');
+        expect(
+          find.textContaining('Visa', findRichText: true),
+          findsOneWidget,
+          reason: '$more',
+        );
+      }
+    });
+
+    for (final (language, words) in [
+      ('sv', 'Inte betalt än'),
+      ('fr', 'Pas encore payé'),
+    ]) {
+      testWidgets('$language: $words', (t) async {
+        L10n.use(language);
+        final json = receipt({'cardPaid': sek(0), 'cardOpen': sek(58900)});
+        expect((await details(t, json)).last, '$words|589,00 kr');
+        expect((await opened(t, json)).last, '$words|589,00 kr');
+        expect((await summary(t, json)).last, '$words|589,00 kr');
+      });
+    }
+
+    testWidgets('Not paid yet opens Wallet and is read again after it', (
+      t,
+    ) async {
+      final json = receipt({'cardPaid': sek(0), 'cardOpen': sek(58900)});
+      final row = find.text('Not paid yet');
+      for (final open in [details, opened, summary]) {
+        json
+          ..['cardPaid'] = sek(0)
+          ..['cardOpen'] = sek(58900);
+        await open(t, json);
+        await t.ensureVisible(row);
+        final area = find.ancestor(of: row, matching: find.byType(InkWell));
+        expect(t.getSize(area.first).height, greaterThanOrEqualTo(44));
+        await t.tap(row);
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 600));
+        expect(find.byType(DeferredScreen), findsOneWidget);
+        json
+          ..remove('cardOpen')
+          ..['cardPaid'] = sek(58900);
+        t.state<NavigatorState>(find.byType(Navigator).first).pop();
+        await t.pump();
+        await t.pump(const Duration(seconds: 1));
+        await t.pump(const Duration(seconds: 1));
+        expect(find.byType(DeferredScreen), findsNothing);
+        expect(row, findsNothing);
+      }
+    });
   });
 }

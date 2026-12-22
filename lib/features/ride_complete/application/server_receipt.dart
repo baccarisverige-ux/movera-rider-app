@@ -20,7 +20,9 @@ class ServerReceipt {
     this.paymentMethod,
     this.walletPaid,
     this.moveraCredit,
+    this.cardPart,
     this.cardPaid,
+    this.cardOpen,
     this.receiptNumber,
     this.longerRide,
   });
@@ -60,10 +62,36 @@ class ServerReceipt {
     _ => total,
   };
 
-  /// What the card paid: the server's `cardPart`, only when it, the wallet
-  /// part and [moveraCredit] add up to [total]. Null otherwise and on a
-  /// ride not paid by card.
+  /// What the card has to pay: the server's `cardPart`, only when it, the
+  /// wallet part and [moveraCredit] add up to [total]. Null otherwise and on
+  /// a ride not paid by card.
+  final Money? cardPart;
+
+  /// L-RECEIPT-PAID-BY-CARD (Fable 1, 2026-12-22; contract 0.18.247): what
+  /// was really taken from the card until now, also when 0. Null on an older
+  /// server and on a ride not paid by card.
   final Money? cardPaid;
+
+  /// What is still to be paid by card, null when nothing is and when the
+  /// server does not send [cardPaid] with it. It and
+  /// [cardPaid] can be less than [cardPart] (a part forgiven or paid with
+  /// credit): the app never works out or shows that difference.
+  final Money? cardOpen;
+
+  /// The server says that the card paid nothing: no card is named.
+  bool get cardPaidNothing => cardPaid?.amountMinor == 0;
+
+  /// The amount beside the card's name: [cardPaid], or [cardPart] from a
+  /// server that does not send it. Null when the card paid nothing.
+  Money? get cardAmount => cardPaidNothing ? null : cardPaid ?? cardPart;
+
+  /// [cardAmount] as a row under the total: only when the total alone does
+  /// not say it (a wallet part, or a part that was not taken).
+  Money? get cardRow {
+    final alone =
+        walletPart == null && (cardPaid == null || cardPaid == riderTotal);
+    return alone ? null : cardAmount;
+  }
 
   /// What the rider paid the driver in the car: [cashPaid], only on a
   /// pay-in-car ride and only when it, the wallet part and [moveraCredit]
@@ -140,6 +168,7 @@ class ServerReceipt {
     final method = json['paymentMethod'];
     final refunded = Money.fromWire(json['refunded']);
     final credit = _moveraCredit(json);
+    final taken = _cardMoney(json, 'cardPaid');
     return ServerReceipt(
       endedEarly: json['endedEarly'] == true,
       endedBy: by is String ? by : null,
@@ -151,13 +180,28 @@ class ServerReceipt {
       paymentMethod: method is String ? method : null,
       walletPaid: Money.fromWire(json['walletPaid']),
       moveraCredit: credit,
-      cardPaid: _cardPaid(json, credit),
+      cardPart: _cardPart(json, credit),
+      cardPaid: taken,
+      cardOpen: switch (_cardMoney(json, 'cardOpen')) {
+        final open? when open.isPositive && taken != null => open,
+        _ => null,
+      },
       receiptNumber: receiptNumberOf(json['receiptNumber']),
       longerRide: _longerRide(json),
     );
   }
 
-  static Money? _cardPaid(Map<String, dynamic> json, Money? credit) {
+  /// The card ride's amount [key], in the ride's currency and not below 0.
+  static Money? _cardMoney(Map<String, dynamic> json, String key) {
+    final amount = Money.fromWire(json[key]);
+    if (amount == null || !TripDiscount.cardTrip(json)) return null;
+    return amount.currency == Money.fromWire(json['total'])?.currency &&
+            amount.amountMinor >= 0
+        ? amount
+        : null;
+  }
+
+  static Money? _cardPart(Map<String, dynamic> json, Money? credit) {
     final total = Money.fromWire(json['total']);
     final card = Money.fromWire(json['cardPart']);
     final wallet = Money.fromWire(json['walletPaid']);

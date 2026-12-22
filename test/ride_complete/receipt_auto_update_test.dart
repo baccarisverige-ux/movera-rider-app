@@ -85,6 +85,55 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('not paid yet: read again after the payment and after Wallet', (
+    tester,
+  ) async {
+    Map<String, dynamic> tnd(int minor) => {
+      'amountMinor': minor,
+      'currency': 'TND',
+    };
+    final card = {
+      ...receipt,
+      'paymentMethod': 'card',
+      'cardPaid': tnd(0),
+      'cardOpen': tnd(12350),
+    };
+    final row = find.byKey(const ValueKey('receipt-not-paid'));
+    for (final byEvent in [true, false]) {
+      var reads = 0;
+      var paid = false;
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pump(tester, (_) async {
+        reads++;
+        return ServerReceipt.tryParse(
+          paid ? ({...card, 'cardPaid': tnd(12350)}..remove('cardOpen')) : card,
+        );
+      });
+      await tester.pump();
+      expect(row, findsOneWidget);
+      paid = true;
+      if (byEvent) {
+        RidePaymentEvents.notify('trp_cash');
+      } else {
+        await tester.tap(row);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tester.pump();
+      await tester.pump();
+      expect(row, findsNothing, reason: 'event: $byEvent');
+      expect(reads, 2);
+      // Paid: a later event reads nothing.
+      RidePaymentEvents.notify('trp_cash');
+      await tester.pump();
+      expect(reads, 2);
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('the retry is bounded', (tester) async {
     var reads = 0;
     await pump(tester, (_) async {

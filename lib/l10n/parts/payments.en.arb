@@ -272,6 +272,10 @@
   "@receiptTip": {
     "description": "Rider G8 (contract 0.18.10 finish)"
   },
+  "receiptNotPaidYet": "Not paid yet",
+  "@receiptNotPaidYet": {
+    "description": "Contract 0.18.247 Receipt.cardOpen: the part of a card ride that is still to be paid; a tap opens Wallet"
+  },
   "receiptRefunded": "Refunded",
   "@receiptRefunded": {
     "description": "Rider G8 (contract 0.18.10 finish)"

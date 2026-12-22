@@ -9,6 +9,7 @@ import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
 import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
+import 'package:movera_rider/features/ride_complete/presentation/not_paid_yet_row.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -68,32 +69,36 @@ class TripMoneyLine extends StatelessWidget {
   }
 }
 
-/// Under the total: the wallet part, what the card or the car paid (when the
-/// server's parts add up) and the money given back.
-List<Widget> tripPaidRows(AppLocalizations l10n, ServerReceipt? receipt) {
+/// Under the total: the wallet part, what the card or the car paid, what is
+/// not paid yet (it opens Wallet, then [reload]) and the money given back.
+List<Widget> tripPaidRows(
+  BuildContext context,
+  ServerReceipt? receipt, {
+  required VoidCallback reload,
+}) {
+  final l10n = context.l10n;
   final wallet = receipt?.walletPart;
-  final card = receipt?.cardPaid;
-  final car = receipt?.carPaid;
+  final car = wallet == null ? null : receipt?.carPaid;
   return [
-    if (wallet != null) ...[
+    if (wallet != null)
       TripMoneyLine(
         key: const ValueKey('trip-wallet-paid'),
         label: l10n.moveraWallet,
         value: TripText.money(wallet),
       ),
-      if (card != null)
-        TripMoneyLine(
-          key: const ValueKey('trip-card-paid'),
-          label: cardMethodLabel(receipt?.paymentMethod),
-          value: TripText.money(card),
-        ),
-      if (car != null)
-        TripMoneyLine(
-          key: const ValueKey('trip-car-paid'),
-          label: l10n.receiptPaidToDriver,
-          value: TripText.money(car),
-        ),
-    ],
+    if (receipt?.cardRow case final card?)
+      TripMoneyLine(
+        key: const ValueKey('trip-card-paid'),
+        label: cardMethodLabel(receipt?.paymentMethod),
+        value: TripText.money(card),
+      ),
+    if (car != null)
+      TripMoneyLine(
+        key: const ValueKey('trip-car-paid'),
+        label: l10n.receiptPaidToDriver,
+        value: TripText.money(car),
+      ),
+    ?tripNotPaidRow(context, receipt, reload: reload),
     if (receipt?.refunded case final back?)
       TripMoneyLine(
         key: const ValueKey('trip-refunded'),
@@ -102,6 +107,24 @@ List<Widget> tripPaidRows(AppLocalizations l10n, ServerReceipt? receipt) {
       ),
   ];
 }
+
+/// What is still to be paid by card, null when nothing is.
+Widget? tripNotPaidRow(
+  BuildContext context,
+  ServerReceipt? receipt, {
+  required VoidCallback reload,
+}) => switch (receipt?.cardOpen) {
+  final open? => NotPaidYetRow(
+    onReturn: reload,
+    child: TripMoneyLine(
+      key: const ValueKey('trip-not-paid'),
+      label: context.l10n.receiptNotPaidYet,
+      value: TripText.money(open),
+      strong: true,
+    ),
+  ),
+  _ => null,
+};
 
 /// Above the total: an old unpaid fee paid with this ride.
 Widget? tripOldFeeRow(AppLocalizations l10n, ServerReceipt? receipt) =>
@@ -119,7 +142,9 @@ abstract final class TripText {
   /// "Visa •••• 4242" from the receipt's card; else the ride's own label.
   /// W2 (owner Q2): a wallet trip (`apple_pay` / `google_pay`) reads
   /// "Apple Pay · Visa •••• 4242" with the card's digits, else "Apple Pay".
+  /// Empty when the server says that the card paid nothing.
   static String payment(TripReceipt? receipt, Reservation ride) {
+    if (receipt?.base.cardPaidNothing == true) return '';
     final wallet = switch (receipt?.base.paymentMethod) {
       'apple_pay' => 'Apple Pay',
       'google_pay' => 'Google Pay',

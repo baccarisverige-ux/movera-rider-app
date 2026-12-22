@@ -123,7 +123,7 @@ void main() {
         final receipt = ServerReceipt.tryParse(receiptOf(answer))!;
         expect(receipt.moveraCredit, Money(credit, 'SEK'));
         expect(receipt.riderTotal, Money(pays, 'SEK'));
-        expect(receipt.cardPaid, Money(answer['taken'] as int, 'SEK'));
+        expect(receipt.cardPart, Money(answer['taken'] as int, 'SEK'));
       });
     }
 
@@ -132,7 +132,7 @@ void main() {
       json['fareLines'] = (paidCard['receipt'] as Json)['fareLines'];
       final receipt = ServerReceipt.tryParse(json)!;
       expect(receipt.moveraCredit, const Money(700, 'SEK'));
-      expect(receipt.cardPaid, const Money(0, 'SEK'));
+      expect(receipt.cardPart, const Money(0, 'SEK'));
     });
 
     for (final MapEntry(key: name, value: answer) in notAgreed.entries) {

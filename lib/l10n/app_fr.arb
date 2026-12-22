@@ -1130,6 +1130,7 @@
   "receiptRiderEnded": "Vous avez terminé la course plus tôt.",
   "receiptDebtIncluded": "Anciens frais impayés",
   "receiptTip": "Pourboire",
+  "receiptNotPaidYet": "Pas encore payé",
   "receiptRefunded": "Remboursé",
   "priceIncludesUnpaidFee": "Dont {amount} de frais impayés d’une course précédente",
   "priceUnpaidFeeShort": "+{amount} frais impayés",

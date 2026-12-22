@@ -91,7 +91,9 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
   }
 
   void _onPaymentEvent(String tripId) {
-    if (_server != null || tripId != rideId?.trim()) return;
+    // Read again while there is no receipt, or a part is not paid yet.
+    final settled = _server != null && _server?.cardOpen == null;
+    if (settled || tripId != rideId?.trim()) return;
     _retry?.cancel();
     _loadReceipt();
   }
@@ -208,6 +210,7 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
                       key: ValueKey(_server),
                       rideId: rideId!,
                       loader: (_) async => _server,
+                      reload: _loadReceipt,
                       showEndedEarly: !trip.endedEarly,
                     ),
                   // RC5: a Ride check on this trip, with its answers.
