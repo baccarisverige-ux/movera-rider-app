@@ -61,8 +61,9 @@ class _Server implements ProfilePaymentDefaultsRepository {
   @override
   Future<ProfilePaymentDefaults> save(
     RideProfileKind profile,
-    PaymentDefault value,
-  ) async {
+    PaymentDefault value, {
+    String? zoneId,
+  }) async {
     puts.add('${profile.name} ${value.method} ${value.paymentMethodId}');
     final e = saveError;
     if (e != null) throw e;
