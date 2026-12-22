@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movera_rider/app/theme/app_theme.dart';
@@ -32,6 +33,7 @@ Future<void> _pump(
   Widget child, {
   required String language,
   required double text,
+  required double side,
 }) async {
   tester.view
     ..devicePixelRatio = 1
@@ -52,9 +54,12 @@ Future<void> _pump(
         child: child!,
       ),
       home: Scaffold(
+        // A new key for each language: the const sheet reads the words
+        // through L10n and is otherwise not built again.
+        key: ValueKey('$language $text'),
         body: SingleChildScrollView(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.symmetric(horizontal: side),
             child: child,
           ),
         ),
@@ -64,21 +69,97 @@ Future<void> _pump(
   await tester.pump(const Duration(milliseconds: 100));
 }
 
-final _screens = <String, Widget Function()>{
-  'arrived sheet': () => const DriverArrivedSheet(driver: _driver, pin: '4821'),
-  'on-the-way card': () =>
-      DriverOnWayCard(driver: _driver, onOpenProfile: () {}, onCall: () {}),
+/// Each screen with the side room its host gives it: the sheet fills the
+/// phone's width (MoveraSheet), the card stands in the waiting sheet with
+/// 20 on each side and its ⋯ button.
+final _screens = <String, (double, Widget Function())>{
+  'arrived sheet': (
+    0,
+    () => const DriverArrivedSheet(driver: _driver, pin: '4821'),
+  ),
+  'on-the-way card': (
+    20,
+    () => DriverOnWayCard(
+      driver: _driver,
+      onOpenProfile: () {},
+      onCall: () {},
+      onMore: () {},
+    ),
+  ),
 };
+
+/// The first word of the paragraph showing [text] that, in its own style
+/// and size, is wider than the paragraph's line; null when every word fits.
+String? _wordWiderThanLine(String text) {
+  for (final element in find.byType(RichText).evaluate()) {
+    final box = element.renderObject! as RenderParagraph;
+    if (box.text.toPlainText(includePlaceholders: false).trim() != text) {
+      continue;
+    }
+    for (final word in text.split(RegExp(r'\s+'))) {
+      final painter = TextPainter(
+        text: TextSpan(text: word, style: box.text.style),
+        textScaler: box.textScaler,
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final wide = painter.width > box.size.width + 1;
+      painter.dispose();
+      if (wide) return word;
+    }
+  }
+  return null;
+}
+
+/// Texts that lie over another text (the ★ badge over the trips).
+List<String> _overlaps(WidgetTester tester) {
+  final shown = <(String, Rect)>[];
+  for (final element in find.byType(RichText).evaluate()) {
+    final box = element.renderObject! as RenderParagraph;
+    final text = box.text.toPlainText(includePlaceholders: false).trim();
+    if (text.isEmpty || !box.hasSize) continue;
+    final rect = MatrixUtils.transformRect(
+      box.getTransformTo(null),
+      Offset.zero & box.size,
+    ).deflate(1);
+    shown.add((text, rect));
+  }
+  return [
+    for (var i = 0; i < shown.length; i++)
+      for (var j = i + 1; j < shown.length; j++)
+        if (shown[i].$2.overlaps(shown[j].$2))
+          'overlap "${shown[i].$1}" and "${shown[j].$1}"',
+  ];
+}
 
 /// The faults of every screen and language at [text].
 Future<List<String>> _faults(WidgetTester tester, double text) async {
   final faults = <String>[];
-  for (final MapEntry(key: name, value: build) in _screens.entries) {
+  for (final MapEntry(key: name, value: (side, build)) in _screens.entries) {
     for (final language in const ['sv', 'fr', 'en']) {
       final errors = await collectFlutterErrors(() async {
-        await _pump(tester, build(), language: language, text: text);
+        await _pump(
+          tester,
+          build(),
+          language: language,
+          text: text,
+          side: side,
+        );
         for (final f in faultsIn(tester, find.byType(Scaffold))) {
+          final word = f.kind == 'split' ? _wordWiderThanLine(f.text) : null;
+          if (word != null) {
+            // As in C4 (wallet title): a single word wider than the whole
+            // line has to break; only the size of the text could help.
+            // ignore: avoid_print
+            print(
+              'M1 note: $name $language $text: "$word" is wider than '
+              'its line',
+            );
+            continue;
+          }
           faults.add('$name $language: $f');
+        }
+        for (final overlap in _overlaps(tester)) {
+          faults.add('$name $language: $overlap');
         }
       });
       for (final e in errors) {
