@@ -18,6 +18,93 @@ WORKFLOWS = ROOT / ".github/workflows"
 REFUSED = "> Could not GET 'https://repo.maven.apache.org/x.pom'. Received status code 429 from server: Too Many Requests"
 
 
+SIGNING = r"secrets\.(MOVERA_RELEASE|MOVERA_UPLOAD|STORE_ANDROID)_"
+
+# A made-up signed build: its key has a name the old guard did not know, and it uses the copy and the saved downloads.
+MADE_UP_SIGNED = """name: Play upload
+on: workflow_dispatch
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: gradle-unit-${{ runner.os }}-x
+      - run: mkdir -p ~/.gradle/init.d && cp android/ci/maven_mirror.init.gradle ~/.gradle/init.d/
+      - run: echo "${{ secrets.PLAY_SIGNING_KEY }}" | base64 -d > android/app/key.jks
+      - run: bash tool/download_retry.sh flutter build appbundle --release
+"""
+
+# A made-up workflow that only copies the Maven copy into place, with no build in the same job.
+MADE_UP_COPY_ONLY = """name: Tidy up
+on: workflow_dispatch
+jobs:
+  tidy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: mkdir -p ~/.gradle/init.d && cp android/ci/maven_mirror.init.gradle ~/.gradle/init.d/
+"""
+
+
+
+def cache_problems(workflows):
+    """Every Android build goes through tool/download_retry.sh; a signed one never touches the saved Gradle downloads.
+    Returns (problems, number of build lines)."""
+    problems, builds = [], 0
+    for path in sorted(workflows.glob("*.yml")):
+        text = path.read_text()
+        here = 0
+        for line in text.splitlines():
+            if re.match(r"\s*#", line) or "--config-only" in line or "unit()" in line:
+                continue
+            if re.search(r"flutter build (apk|appbundle)|\./gradlew ", line):
+                here += 1
+                if not re.search(r"download_retry\.sh\"? ", line):
+                    problems.append(f"{path.name}: {line.strip()}")
+        if here and re.search(SIGNING, text):
+            # Any job on main can write the saved copy: what the real key signs is always fetched fresh.
+            if ".gradle/" in text:
+                problems.append(f"{path.name}: a signed build reads the saved Gradle downloads")
+        elif here:
+            if "actions/cache/restore@" not in text:
+                problems.append(f"{path.name}: no actions/cache/restore")
+            if re.search(r"key: gradle-(?!unit-)", text):
+                problems.append(f"{path.name}: a Gradle key that is not gradle-unit-")
+            for step in text.split("\n      - "):
+                if ".gradle/" in step and re.search(r"uses: actions/cache@", step):
+                    problems.append(f"{path.name}: saves on every branch")
+            # The key names the Flutter version of the same workflow.
+            for version in re.findall(r"gradle-unit-\$\{\{ runner\.os \}\}-(\d[\d.]*)-", text):
+                if f"flutter-version: '{version}'" not in text:
+                    problems.append(f"{path.name}: Gradle key names Flutter {version}, the workflow another")
+        builds += here
+    return problems, builds
+
+
+def mirror_problems(workflows):
+    """Every job without the real keys asks the copy of Maven Central first; a signed one never.
+    Returns (problems, number of jobs that ask the copy)."""
+    copy = "cp android/ci/maven_mirror.init.gradle ~/.gradle/init.d/"
+    problems, jobs = [], 0
+    for path in sorted(workflows.glob("*.yml")):
+        for job in re.split(r"\n  (?=[\w-]+:\n)", path.read_text()):
+            builds = [m.start() for m in re.finditer(r"flutter build (?:apk|appbundle)|\./gradlew ", job)]
+            if not builds:
+                continue
+            if re.search(SIGNING, job):
+                if "maven_mirror" in job:
+                    problems.append(f"{path.name}: a signed build asks the copy of Maven Central")
+                continue
+            jobs += 1
+            if copy not in job:
+                problems.append(f"{path.name}: does not ask the copy of Maven Central first")
+            elif job.index(copy) > builds[0]:
+                problems.append(f"{path.name}: copied after the build")
+    return problems, jobs
+
+
 class DownloadRetry(unittest.TestCase):
     def run_script(self, *tries):
         """[tries]: per call (exit code, output). Returns the exit code, the calls, the pauses and the output."""
@@ -60,46 +147,36 @@ class DownloadRetry(unittest.TestCase):
         self.assertEqual((code, len(calls), pauses), (7, 1, []))
 
     def test_every_android_build_uses_it(self):
-        builds = 0
-        for path in sorted(WORKFLOWS.glob("*.yml")):
-            text = path.read_text()
-            here = 0
-            for line in text.splitlines():
-                if re.match(r"\s*#", line) or "--config-only" in line or "unit()" in line:
-                    continue
-                if re.search(r"flutter build (apk|appbundle)|\./gradlew ", line):
-                    here += 1
-                    self.assertRegex(line, r"download_retry\.sh\"? ", f"{path.name}: {line.strip()}")
-            if here and re.search(r"secrets\.(MOVERA_RELEASE|MOVERA_UPLOAD|STORE_ANDROID)_", text):
-                # Any job on main can write the saved copy: what the real key signs is always fetched fresh.
-                self.assertNotIn(".gradle/", text, path.name)
-            elif here:
-                self.assertIn("actions/cache/restore@", text, path.name)
-                self.assertNotRegex(text, r"key: gradle-(?!unit-)", path.name)
-                for step in text.split("\n      - "):
-                    if ".gradle/" in step:
-                        self.assertNotRegex(step, r"uses: actions/cache@", f"{path.name}: saves on every branch")
-                # The key names the Flutter version of the same workflow.
-                for version in re.findall(r"gradle-unit-\$\{\{ runner\.os \}\}-(\d[\d.]*)-", text):
-                    self.assertIn(f"flutter-version: '{version}'", text, path.name)
-            builds += here
+        problems, builds = cache_problems(WORKFLOWS)
+        self.assertEqual(problems, [])
         self.assertGreater(builds, 0)
 
     def test_every_job_without_the_real_keys_asks_the_copy_of_maven_central_first(self):
-        copy = "cp android/ci/maven_mirror.init.gradle ~/.gradle/init.d/"
-        jobs = 0
-        for path in sorted(WORKFLOWS.glob("*.yml")):
-            for job in re.split(r"\n  (?=[\w-]+:\n)", path.read_text()):
-                builds = [m.start() for m in re.finditer(r"flutter build (?:apk|appbundle)|\./gradlew ", job)]
-                if not builds:
-                    continue
-                if re.search(r"secrets\.(MOVERA_RELEASE|MOVERA_UPLOAD|STORE_ANDROID)_", job):
-                    self.assertNotIn("maven_mirror", job, path.name)
-                    continue
-                jobs += 1
-                self.assertIn(copy, job, path.name)
-                self.assertLess(job.index(copy), builds[0], f"{path.name}: copied after the build")
+        problems, jobs = mirror_problems(WORKFLOWS)
+        self.assertEqual(problems, [])
         self.assertGreaterEqual(jobs, 4)
+
+    def made_up(self, name, text):
+        """A folder with every real workflow plus one made-up one; the problems of both guards."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        folder = pathlib.Path(tmp.name)
+        for path in WORKFLOWS.glob("*.yml"):
+            (folder / path.name).write_text(path.read_text())
+        (folder / name).write_text(text)
+        return [p for p in cache_problems(folder)[0] + mirror_problems(folder)[0] if p.startswith(name)]
+
+    def test_a_signed_build_with_new_secret_names_may_not_use_the_maven_copy(self):
+        """L-MIRROR-GUARD-NAMES: the guard knew a signed build only by its secret names. A key with a new name
+        (made up here) must still never reach the copy of Maven Central or the saved Gradle downloads."""
+        self.assertNotEqual(self.made_up("play-store-upload.yml", MADE_UP_SIGNED), [])
+
+    def test_a_workflow_off_the_list_may_not_use_the_maven_copy_even_without_a_build(self):
+        self.assertNotEqual(self.made_up("tidy-up.yml", MADE_UP_COPY_ONLY), [])
+
+    def test_the_list_names_only_workflows_that_use_the_maven_copy(self):
+        for name in MAVEN_COPY_ALLOWED:
+            self.assertIn("maven_mirror", (WORKFLOWS / name).read_text(), name)
 
     def test_maven_central_is_never_asked_for_a_list_of_versions_with_a_plus(self):
         script = (ROOT / "android/ci/maven_mirror.init.gradle").read_text()
