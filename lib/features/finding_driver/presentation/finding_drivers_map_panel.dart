@@ -395,7 +395,8 @@ extension _FindingDriversMapPanel on _FindingDriversState {
           const SizedBox(height: 14),
           // "Höj ditt bud": one small closed row while the raise step is
           // active (as before); "Snabbare upphämtning" is popup only.
-          if (_match.showPriceBump || _match.showRaiseEntry) ...[
+          if (!RiderModeration.noRideChanges &&
+              (_match.showPriceBump || _match.showRaiseEntry)) ...[
             RaiseBidRow(
               priceText: price,
               steps: _raiseSteps(_match.currency),
@@ -411,8 +412,9 @@ extension _FindingDriversMapPanel on _FindingDriversState {
             category: rideNameFor(widget.rideType),
             meetAt: l10n.meetAt(_shortPlace(_pickupAddress)),
             payLine: l10n.searchPayInCarLine(price),
-            onAddStop: () =>
-                unawaited(_changeRoute(null, RouteChangeEntry.newStop)),
+            onAddStop: RiderModeration.noRideChanges
+                ? null
+                : () => unawaited(_changeRoute(null, RouteChangeEntry.newStop)),
             onMenu: _openDetails,
           ),
           if (_match.searchStep case final step?) ...[

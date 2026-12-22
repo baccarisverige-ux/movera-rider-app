@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/ride_sheet_card_stack.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
 import 'package:movera_rider/features/active_ride/presentation/trip_pin_card.dart';
@@ -653,7 +654,8 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                 child: PointerInterceptor(
                   child: RouteChangePendingCard(
                     change: change,
-                    withdrawing: _routeWithdrawing,
+                    withdrawing:
+                        _routeWithdrawing || RiderModeration.noRideChanges,
                     onWithdraw: () => _withdrawRouteChange(change),
                   ),
                 ),
