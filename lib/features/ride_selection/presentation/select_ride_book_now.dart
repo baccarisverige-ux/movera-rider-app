@@ -496,7 +496,8 @@ extension _SelectRideBookNow on _SelectRideState {
           // banned rider gets the level screen.
           final level = RiderModeration.fromRider(error.projection);
           if (level.blocksRiding) RiderModeration.current.value = level;
-          ScaffoldMessenger.of(context).showSnackBar(
+          SafetyNotice.show(
+            ScaffoldMessenger.of(context),
             SnackBar(
               key: const ValueKey('booking-account-suspended'),
               content: Text(context.l10n.accountSuspended),

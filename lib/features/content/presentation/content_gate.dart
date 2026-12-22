@@ -160,8 +160,8 @@ class ContentGate extends StatelessWidget {
   }
 }
 
-class _SosButton extends StatelessWidget {
-  const _SosButton({required this.onTap});
+class SosButton extends StatelessWidget {
+  const SosButton({super.key, required this.onTap});
 
   final VoidCallback onTap;
 
@@ -259,7 +259,7 @@ class UpdateRequiredScreen extends StatelessWidget {
             children: [
               Align(
                 alignment: Alignment.centerRight,
-                child: _SosButton(onTap: onCallSos),
+                child: SosButton(onTap: onCallSos),
               ),
               const Spacer(),
               Container(
@@ -355,7 +355,7 @@ class _TermsAcceptScreenState extends State<TermsAcceptScreen> {
                       style: _text(13, weight: FontWeight.w600, c: _muted),
                     ),
                   ),
-                  _SosButton(onTap: widget.onCallSos),
+                  SosButton(onTap: widget.onCallSos),
                 ],
               ),
               const SizedBox(height: 8),
@@ -455,7 +455,7 @@ class _LegalAcceptScreenState extends State<LegalAcceptScreen> {
                       style: _text(13, weight: FontWeight.w600, c: _muted),
                     ),
                   ),
-                  _SosButton(onTap: widget.onCallSos),
+                  SosButton(onTap: widget.onCallSos),
                 ],
               ),
               const SizedBox(height: 8),

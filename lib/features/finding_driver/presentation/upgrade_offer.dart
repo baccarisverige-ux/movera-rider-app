@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/searching_card_stack.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_look.dart';
@@ -460,8 +461,10 @@ class _CalmPulseState extends State<_CalmPulse>
       _pulse.value = 0;
     } else if (!_pulse.isAnimating) {
       // In step with every other pulse on screen: the phase comes from the
-      // clock, not from when this widget appeared.
-      final ms = DateTime.now().millisecondsSinceEpoch % 1600;
+      // frame's time, the same for all of one frame (the clock moves on
+      // while the frame is built), not from when this widget appeared.
+      final frame = SchedulerBinding.instance.currentSystemFrameTimeStamp;
+      final ms = frame.inMilliseconds % 1600;
       _pulse.value = ms < 800 ? ms / 800 : (1600 - ms) / 800;
       _pulse.repeat(reverse: true);
     }

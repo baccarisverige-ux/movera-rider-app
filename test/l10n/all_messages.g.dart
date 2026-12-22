@@ -988,6 +988,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'poweredByStripe': l.poweredByStripe,
   'cardInformation': l.cardInformation,
   'cardCheckNoMoney': l.cardCheckNoMoney,
+  'cardCheckOnlyCard': l.cardCheckOnlyCard,
   'cardStoredByStripe': l.cardStoredByStripe,
   'cardConsentFallback': l.cardConsentFallback,
   'cardAttemptsBlocked': l.cardAttemptsBlocked,
@@ -1156,6 +1157,10 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'priceUpdatedClose': l.priceUpdatedClose,
   'payInCarCashOrCard': l.payInCarCashOrCard,
   'walletSheetLabel': l.walletSheetLabel,
+  'promoInfoRidesLeft': l.promoInfoRidesLeft('<left>', 37),
+  'promoInfoValidUntil': l.promoInfoValidUntil('<date>'),
+  'promoInfoUpTo': l.promoInfoUpTo('<amount>'),
+  'promoInfoPrices': l.promoInfoPrices,
   'ridePriceNowWas': l.ridePriceNowWas('<price>', '<oldPrice>'),
   'promotionOfferEnded': l.promotionOfferEnded,
   'scheduleForLater': l.scheduleForLater,
@@ -2210,6 +2215,7 @@ Map<String, String> allMessagesWithOne(AppLocalizations l) => {
   'retrySeconds': l.retrySeconds(1),
   'retryMinutes': l.retryMinutes(1),
   'promoTabRidesLeft': l.promoTabRidesLeft(1),
+  'promoInfoRidesLeft': l.promoInfoRidesLeft('<left>', 1),
   'resSeatsPayment': l.resSeatsPayment(1, '<payment>'),
   'resErrTooSoon': l.resErrTooSoon(1),
   'resErrTooFar': l.resErrTooFar(1),
@@ -2390,6 +2396,9 @@ const messagePlaceholders = <String, List<String>>{
   'riderDebtAboveMax': ['amount'],
   'walletYouOwe': ['amount'],
   'bookCategoryForPrice': ['category', 'price'],
+  'promoInfoRidesLeft': ['left'],
+  'promoInfoValidUntil': ['date'],
+  'promoInfoUpTo': ['amount'],
   'ridePriceNowWas': ['price', 'oldPrice'],
   'bookForPrice': ['price'],
   'resCancelledFee': ['amount'],
@@ -2536,6 +2545,7 @@ const messageCounts = <String, List<String>>{
   'retrySeconds': ['count'],
   'retryMinutes': ['count'],
   'promoTabRidesLeft': ['count'],
+  'promoInfoRidesLeft': ['total'],
   'resSeatsPayment': ['count'],
   'resErrTooSoon': ['minutes'],
   'resErrTooFar': ['days'],
@@ -4527,6 +4537,8 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get cardCheckNoMoney => '';
   @override
+  String get cardCheckOnlyCard => '';
+  @override
   String get cardStoredByStripe => '';
   @override
   String get cardConsentFallback => '';
@@ -4862,6 +4874,14 @@ class _Exhaustive implements AppLocalizations {
   String get payInCarCashOrCard => '';
   @override
   String get walletSheetLabel => '';
+  @override
+  String promoInfoRidesLeft(String left, int total) => '';
+  @override
+  String promoInfoValidUntil(String date) => '';
+  @override
+  String promoInfoUpTo(String amount) => '';
+  @override
+  String get promoInfoPrices => '';
   @override
   String ridePriceNowWas(String price, String oldPrice) => '';
   @override

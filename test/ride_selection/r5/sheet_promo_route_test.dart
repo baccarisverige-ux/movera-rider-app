@@ -117,56 +117,8 @@ void main() {
     await v38Close(tester);
   });
 
-  testWidgets('promo band: 32 pt above the sheet, 16 pt SemiBold, no '
-      'letter spacing, a 12 pt check of 1.8 pt, the sheet\'s 20 pt corners '
-      'over it', (tester) async {
-    await pumpV38(
-      tester,
-      promotion: true,
-      quotes: V38DemoQuotes(discountMinor: 2590),
-    );
-    final band = tester.getRect(
-      find.byKey(const ValueKey('select-ride-promo-band')),
-    );
-    final sheetTop = tester
-        .getRect(find.byKey(const ValueKey('select-ride-sheet-handle')))
-        .top;
-    expect(sheetTop - band.top, closeTo(32, 0.5));
-    // The sheet overlaps the band by its corner radius.
-    expect(band.bottom - sheetTop, closeTo(20, 0.5));
-    final text = tester.widget<Text>(
-      find.byKey(const ValueKey('select-ride-promo-band-text')),
-    );
-    expect(text.style!.fontSize, 16);
-    expect(text.style!.fontWeight, FontWeight.w600);
-    expect(text.style!.letterSpacing ?? 0, 0);
-    final check = find.byKey(const ValueKey('select-ride-promo-check'));
-    expect(tester.getSize(check), const Size(12, 12));
-    final painter = tester.widget<CustomPaint>(check).painter!;
-    expect((painter as dynamic).stroke, 1.8);
-    // Still black.
-    final box = tester.widget<DecoratedBox>(
-      find.byKey(const ValueKey('select-ride-promo-band')),
-    );
-    final colors =
-        ((box.decoration as BoxDecoration).gradient! as LinearGradient).colors;
-    for (final c in colors) {
-      expect(c.computeLuminance(), lessThan(0.05));
-    }
-    final material = tester.widget<Material>(
-      find
-          .ancestor(
-            of: find.byKey(const ValueKey('select-ride-list')),
-            matching: find.byType(Material),
-          )
-          .first,
-    );
-    expect(
-      material.borderRadius,
-      const BorderRadius.vertical(top: Radius.circular(20)),
-    );
-    await v38Close(tester);
-  });
+  // The promo band (black, R-5) was replaced by the promotion row (owner
+  // 2026-12-22): test/ride_selection/promo_row/promo_row_test.dart.
 
   test('route end colour chooseRideEnd on Choose your ride only', () {
     expect(RiderRouteStyle.chooseRideAt(0), RiderRouteStyle.pickup);

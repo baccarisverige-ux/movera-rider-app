@@ -13,11 +13,15 @@ Widget standInCardInput(BuildContext context, ValueChanged<bool> onComplete) {
   const border = BorderSide(color: Color(0xFFD1D1D6));
   TextStyle hint() =>
       GoogleFonts.roboto(fontSize: 17, color: const Color(0xFF8E8E93));
+  final iPhone = defaultTargetPlatform == TargetPlatform.iOS;
   return GestureDetector(
     key: standInComplete,
     onTap: () => onComplete(true),
     child: Container(
-      height: cardInputHeight(defaultTargetPlatform),
+      // iPhone (job 15): three rows of 40 with their lines (Stripe's own
+      // snapshot, 124) and the line kept for an error text under them.
+      height: iPhone ? 124 : cardInputHeight(defaultTargetPlatform),
+      margin: EdgeInsets.only(bottom: iPhone ? cardInputErrorLine : 0),
       decoration: BoxDecoration(
         border: Border.fromBorderSide(border),
         borderRadius: BorderRadius.circular(14),
@@ -55,6 +59,27 @@ Widget standInCardInput(BuildContext context, ValueChanged<bool> onComplete) {
               ],
             ),
           ),
+          if (iPhone)
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: const BoxDecoration(border: Border(top: border)),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Sweden',
+                        style: hint().copyWith(color: const Color(0xFF111111)),
+                      ),
+                    ),
+                    const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: Color(0xFF8E8E93),
+                    ),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     ),

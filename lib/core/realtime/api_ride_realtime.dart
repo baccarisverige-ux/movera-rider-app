@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:movera_rider/core/realtime/leg_route_hub.dart';
 import 'package:movera_rider/core/realtime/live_location_frames.dart';
 import 'package:movera_rider/core/maps/quoted_route.dart';
@@ -880,6 +882,7 @@ class ApiRideRealtime implements RideRealtime {
         : null;
     final heading = ride['headingCheck'];
     final headingFree = heading is Map ? heading['freeCancel'] : null;
+    final waiting = _waitingContent(ride);
     if (poll.version == version &&
         // v0.5.1: a search step fires without a version change.
         poll.lastSearchStepId == stepId &&
@@ -892,7 +895,9 @@ class ApiRideRealtime implements RideRealtime {
         // fix time with the same coordinates is news, not a repeat.
         poll.lastLocationAt == location.at &&
         // v0.18.7: the ETA tick changes `eta.at` without a version change.
-        poll.lastEtaAt == etaAt) {
+        poll.lastEtaAt == etaAt &&
+        // The wait paused, went on or sent an alert: no new version either.
+        poll.lastWaiting == waiting) {
       connection.markConnected();
       return;
     }
@@ -909,6 +914,7 @@ class ApiRideRealtime implements RideRealtime {
     poll.lastEtaAt = etaAt;
     poll.lastSearchStepId = stepId;
     poll.lastHeadingFree = headingFree;
+    poll.lastWaiting = waiting;
     _shown[poll.id] = (
       status: status,
       // A matched projection without a driver keeps the one shown.
@@ -1016,6 +1022,8 @@ class ApiRideRealtime implements RideRealtime {
           // v0.5.1: the admin's search step (its message and keep_waiting).
           if (ride['searchStep'] is Map) searchStepKey: ride['searchStep'],
           if (dropped) 'kind': 'driver_cancelled',
+          if (explicitKind == RealtimeKind.driverCancelled)
+            driverCancelSaidKey: true,
           if (byAdmin) reassignedByKey: reassignedByAdmin,
         },
       ),
@@ -1049,6 +1057,18 @@ class ApiRideRealtime implements RideRealtime {
     }
     return false;
   }
+
+  /// The parts of `waiting` the server changes without a new trip version: a
+  /// change in one of them is news. The open stop's `away` counts too
+  /// ([_openStopAway]). The other parts are left out on purpose: each is
+  /// named, with the reason, in test/active_ride/waiting_news_test.dart.
+  @visibleForTesting
+  static const waitingCompared = ['away', 'freeUntil', 'noShowAt', 'alerts'];
+
+  static String _waitingContent(Map<String, dynamic> ride) => jsonEncode([
+    for (final field in waitingCompared) _waitingField(ride, field),
+    _openStopAway(ride),
+  ]);
 
   static Object? _waitingField(Map<String, dynamic> ride, String field) {
     final waiting = ride['waiting'];
@@ -1325,6 +1345,9 @@ class _RidePoll {
 
   /// `headingCheck.freeCancel` last passed on (no version change either).
   Object? lastHeadingFree;
+
+  /// The wait's own news last passed on (no version change either).
+  String? lastWaiting;
 }
 
 /// The trip stream went silent past its heartbeat.

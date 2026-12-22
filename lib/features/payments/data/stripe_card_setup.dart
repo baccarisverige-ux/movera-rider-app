@@ -1,4 +1,5 @@
 import 'package:flutter_stripe/flutter_stripe.dart';
+import 'package:movera_rider/features/payments/data/stripe_settings.dart';
 
 /// The result of Stripe's card check (SetupIntent, 0 kr) on the Add card
 /// page. No texts here: the page maps it to its own words.
@@ -46,10 +47,8 @@ typedef CardSetupConfirm =
 /// never by Movera code). Stripe runs the bank check (3-D Secure) itself.
 ///
 /// The key is set the same way as the fee sheet (StripeFeePaymentSheet):
-/// `Stripe.publishableKey` + `applySettings()`; only a `pk_test_` / `pk_live_`
+/// [applyStripeSettings]; only a `pk_test_` / `pk_live_`
 /// key from the server; the merchant identifier is never changed here.
-/// Integration: one shared Stripe-key helper with P3's card_action_confirmer
-/// at the rebase.
 Future<CardSetupResult> stripeConfirmCardSetup(
   String clientSecret,
   String? publishableKey,
@@ -60,8 +59,7 @@ Future<CardSetupResult> stripeConfirmCardSetup(
           !publishableKey.startsWith('pk_live_')) {
         return const CardSetupCouldNotStart();
       }
-      Stripe.publishableKey = publishableKey;
-      await Stripe.instance.applySettings();
+      await applyStripeSettings(publishableKey);
     } else if (Stripe.publishableKey.isEmpty) {
       return const CardSetupCouldNotStart();
     }
