@@ -1312,7 +1312,12 @@ class _SetPickupPageState extends State<SetPickupPage>
                 children: [
                   Flexible(
                     child: SingleChildScrollView(
-                      physics: const NeverScrollableScrollPhysics(),
+                      // Large text (job C2, session A 15:05): from text 1.6
+                      // what does not fit above Confirm scrolls, never cut
+                      // away. Below, it does not scroll, as before.
+                      physics: media.textScaler.scale(1) >= _largeTextFromA
+                          ? const ClampingScrollPhysics()
+                          : const NeverScrollableScrollPhysics(),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,

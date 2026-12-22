@@ -33,6 +33,11 @@ const double _aIconGap = 14;
 /// D-6 (picture Bs): the rows' vertical padding, more compact than before.
 const double _aRowPad = 11;
 
+/// Large text (job C2): from this text scale the ride's name, the pickup
+/// address and the sheet's scrolling change (as the app's other large-text
+/// layouts, 1.6); the stored pictures below it stay as they are.
+const double _largeTextFromA = 1.6;
+
 /// D-6: the profile chip reads the profile again when the rider comes back
 /// from the payment page (one notifier per sheet).
 final Expando<ValueNotifier<int>> _aProfileReloads = Expando('profileReload');
@@ -80,6 +85,16 @@ extension _SetPickupSheetA on _SetPickupPageState {
   Widget _rideRowA() {
     final ride = widget.ride;
     final id = ride.rideId ?? ride.name.trim().toLowerCase();
+    // Large text (job C2, session A 15:05): from text 1.6 (the app's large
+    // text) the name and the seats wrap, so the name is never squeezed
+    // away. Below, one line as before.
+    final large = MediaQuery.textScalerOf(context).scale(1) >= _largeTextFromA;
+    final seats = Text(
+      context.l10n.rideSeatsSpoken(ride.seats),
+      key: const ValueKey('set-pickup-seats'),
+      maxLines: 1,
+      style: _a(14.5, color: _aGrey),
+    );
     final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
@@ -94,26 +109,31 @@ extension _SetPickupSheetA on _SetPickupPageState {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        rideNameFor(ride.name),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _a(17, strong: true),
+                if (large)
+                  Wrap(
+                    spacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(rideNameFor(ride.name), style: _a(17, strong: true)),
+                      seats,
+                    ],
+                  )
+                else
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          rideNameFor(ride.name),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _a(17, strong: true),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    // D-6 (picture Bs): "4 seats" in grey text.
-                    Text(
-                      context.l10n.rideSeatsSpoken(ride.seats),
-                      key: const ValueKey('set-pickup-seats'),
-                      maxLines: 1,
-                      style: _a(14.5, color: _aGrey),
-                    ),
-                  ],
-                ),
+                      const SizedBox(width: 10),
+                      // D-6 (picture Bs): "4 seats" in grey text.
+                      seats,
+                    ],
+                  ),
               ],
             ),
           ),
@@ -192,44 +212,66 @@ extension _SetPickupSheetA on _SetPickupPageState {
         : _atCurrentLocation
         ? context.l10n.yourCurrentLocation
         : context.l10n.dragMapToAdjust;
+    // Large text (job C2, session A 15:05): from text 1.6 the address
+    // wraps instead of ending in "…". Below, one line as before.
+    final large = MediaQuery.textScalerOf(context).scale(1) >= _largeTextFromA;
+    final line = _reveal(
+      0.0,
+      0.5,
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.only(top: 2),
+        child: Text(
+          subtitle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: _a(13, color: _aGrey),
+        ),
+      ),
+    );
+    // D-6 (picture Bs): "Change" in ink, underlined. Large text: under the
+    // address, so the address has the row's whole width.
+    final change = Text(
+      context.l10n.change,
+      key: const ValueKey('set-pickup-change'),
+      style: _a(
+        14.5,
+        strong: true,
+      ).copyWith(decoration: TextDecoration.underline, decorationColor: _aInk),
+    );
+    final title = AnimatedSwitcher(
+      duration: const Duration(milliseconds: 220),
+      child: Text(
+        // B3 (finder 2026-11-07): "Pickup location" in the app language.
+        L10n.place(_address),
+        key: ValueKey(_address),
+        maxLines: large ? null : 1,
+        overflow: large ? null : TextOverflow.ellipsis,
+        style: _a(15.5),
+      ),
+    );
+    if (large) {
+      // Large text: the dot above, then the address with the row's whole
+      // width (a long word stays whole), its line and "Change".
+      return InkWell(
+        key: const ValueKey('set-pickup-address-row'),
+        onTap: _searchAddress,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: _aRowPad),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [_pickupDotA(), title, line, change],
+          ),
+        ),
+      );
+    }
     return _rowA(
       key: const ValueKey('set-pickup-address-row'),
       onTap: _searchAddress,
       leading: _pickupDotA(),
-      title: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 220),
-        child: Text(
-          // B3 (finder 2026-11-07): "Pickup location" in the app language.
-          L10n.place(_address),
-          key: ValueKey(_address),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: _a(15.5),
-        ),
-      ),
-      subtitle: _reveal(
-        0.0,
-        0.5,
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.only(top: 2),
-          child: Text(
-            subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: _a(13, color: _aGrey),
-          ),
-        ),
-      ),
-      // D-6 (picture Bs): "Change" in ink, underlined.
-      trailing: Text(
-        context.l10n.change,
-        key: const ValueKey('set-pickup-change'),
-        style: _a(14.5, strong: true).copyWith(
-          decoration: TextDecoration.underline,
-          decorationColor: _aInk,
-        ),
-      ),
+      title: title,
+      subtitle: line,
+      trailing: change,
     );
   }
 

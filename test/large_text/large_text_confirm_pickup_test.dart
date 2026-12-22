@@ -175,6 +175,53 @@ void main() {
     expect(faults, isEmpty, reason: faults.join('\n'));
   }
 
+  // At 1.0 a long address ends in "…" by design (nothing changes there).
+  for (final text in textScales.where((t) => t > 1)) {
+    testWidgets('2-confirm-pickup: ride name and pickup address reachable '
+        'at text $text', (t) async {
+      final faults = <String>[];
+      try {
+        for (final language in const ['en', 'sv', 'fr']) {
+          for (final phone in phones) {
+            debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+            final where = '$language ${phone.$1.width.round()}';
+            final errors = await collectFlutterErrors(() async {
+              await largeTextScreens['2-confirm-pickup']!(
+                t,
+                phone,
+                text,
+                language,
+              );
+              // Session A (15:05): they may scroll, never be cut away.
+              for (final shown in const [
+                'Movera',
+                'Sergels torg 1, 111 57 Stockholm',
+              ]) {
+                final finder = find.text(shown).first;
+                final seen = await swipeUntil(
+                  t,
+                  () =>
+                      find.text(shown).evaluate().isNotEmpty &&
+                      faultsIn(t, finder).isEmpty &&
+                      controlFault(t, finder) == null,
+                );
+                if (!seen) faults.add('$where "$shown": never whole');
+              }
+            });
+            for (final e in errors) {
+              faults.add('$where: ${e.split('\n').first}');
+            }
+            await collectFlutterErrors(() => leaveScreen(t));
+            t.takeException();
+          }
+        }
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+      expect(faults, isEmpty, reason: faults.join('\n'));
+    });
+  }
+
   for (final text in textScales) {
     testWidgets('2-confirm-pickup: Confirm whole at text $text', (t) async {
       await check(
