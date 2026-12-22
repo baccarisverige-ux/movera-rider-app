@@ -100,25 +100,29 @@ class _ServerReceiptLinesState extends State<ServerReceiptLines> {
     ];
   }
 
-  /// A card ride with a wallet part and no promotion: both parts of the
-  /// total, when the server says them ([ServerReceipt.cardPaid]).
-  List<Widget> _cardAndWallet(ServerReceipt receipt) {
-    final card = receipt.cardPaid;
-    final wallet = receipt.walletPaid;
-    if (card == null || wallet == null || wallet.amountMinor <= 0) {
-      return const [];
-    }
+  /// No promotion: the wallet part, and what the card or the car paid when
+  /// the server's parts add up to the total.
+  List<Widget> _paidParts(ServerReceipt receipt) {
+    final wallet = receipt.walletPart;
+    if (wallet == null) return const [];
     return [
       _line(
         context.l10n.moveraWallet,
         formatMoney(wallet),
         key: const ValueKey('receipt-wallet-paid'),
       ),
-      _line(
-        cardMethodLabel(receipt.paymentMethod),
-        formatMoney(card),
-        key: const ValueKey('receipt-paid-by-card'),
-      ),
+      if (receipt.cardPaid case final card?)
+        _line(
+          cardMethodLabel(receipt.paymentMethod),
+          formatMoney(card),
+          key: const ValueKey('receipt-paid-by-card'),
+        ),
+      if (receipt.carPaid case final car?)
+        _line(
+          context.l10n.receiptPaidToDriver,
+          formatMoney(car),
+          key: const ValueKey('receipt-paid-to-driver'),
+        ),
     ];
   }
 
@@ -204,7 +208,7 @@ class _ServerReceiptLinesState extends State<ServerReceiptLines> {
         if (receipt.moveraCredit case final credit?)
           ..._moveraCreditLines(receipt, credit)
         else
-          ..._cardAndWallet(receipt),
+          ..._paidParts(receipt),
         if (receipt.endedEarly && widget.showEndedEarly)
           _line(
             l10n.endedEarly,

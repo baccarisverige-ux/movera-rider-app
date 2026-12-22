@@ -65,6 +65,52 @@ class ServerReceipt {
   /// ride not paid by card.
   final Money? cardPaid;
 
+  /// What the rider paid the driver in the car: [cashPaid], only on a
+  /// pay-in-car ride and only when it, the wallet part and [moveraCredit]
+  /// add up to [total].
+  Money? get carPaid {
+    final (total, cash) = (this.total, cashPaid);
+    if (paymentMethod != 'cash' || total == null || cash == null) return null;
+    final parts =
+        cash.amountMinor +
+        (walletPaid?.amountMinor ?? 0) +
+        (moveraCredit?.amountMinor ?? 0);
+    return cash.currency == total.currency && parts == total.amountMinor
+        ? cash
+        : null;
+  }
+
+  /// The wallet's part of [total], to name beside the rest: null when it
+  /// paid nothing, and on a ride paid by the wallet alone.
+  Money? get walletPart {
+    final wallet = walletPaid;
+    return wallet != null &&
+            wallet.isPositive &&
+            wallet.currency == total?.currency &&
+            paymentMethod != 'wallet'
+        ? wallet
+        : null;
+  }
+
+  /// [debtIncluded], an old unpaid fee paid with this ride: it is inside
+  /// [total]. Null when it does not fit in it.
+  Money? get oldFee {
+    final (total, fee) = (this.total, debtIncluded);
+    if (total == null || fee == null || !fee.isPositive) return null;
+    final rest = total.amountMinor - (longerRide?.amountMinor ?? 0);
+    return fee.currency == total.currency && fee.amountMinor <= rest
+        ? fee
+        : null;
+  }
+
+  /// The ride's own price in [total]: without [longerRide] and [oldFee].
+  Money? get rideOnly {
+    final total = this.total;
+    if (total == null) return null;
+    final other = (longerRide?.amountMinor ?? 0) + (oldFee?.amountMinor ?? 0);
+    return Money(total.amountMinor - other, total.currency);
+  }
+
   /// G33 (contract v0.18.78 `finish.payInCarLine`): the receipt's
   /// `cashPaid`, what the rider paid the driver in the car; after a reload
   /// the summary's pay-in-car line takes its amount from here.

@@ -1,7 +1,7 @@
 // L-CREDIT-CARD-SPLIT: a card ride with Movera credit and no promotion names
 // both parts, the wallet and the card, on every receipt screen. Only when
 // the server says the card's part (contract `cardPart`) and the parts add up
-// to the total; else the screens are as before.
+// to the total; else only the wallet part, which the receipt always has.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -107,17 +107,26 @@ void main() {
     ('Klarna', receipt(app: 'klarna')),
     ('in the car', {...receipt(), 'paymentMethod': 'cash'}),
   ]) {
-    testWidgets('$name: as before', (t) async {
+    testWidgets('$name: no card part, the wallet part alone', (t) async {
       for (final open in [details, openReceipt, summary]) {
         await open(t, json);
         for (final key in [
-          'trip-wallet-paid',
           'trip-card-paid',
-          'receipt-wallet-paid',
+          'trip-car-paid',
           'receipt-paid-by-card',
+          'receipt-paid-to-driver',
         ]) {
           expect(find.byKey(ValueKey(key)), findsNothing, reason: key);
         }
+        final wallet = (json['walletPaid'] as Json)['amountMinor'] as int;
+        expect(
+          find.byKey(
+            ValueKey(
+              open == summary ? 'receipt-wallet-paid' : 'trip-wallet-paid',
+            ),
+          ),
+          wallet > 0 ? findsOneWidget : findsNothing,
+        );
         expect(find.textContaining('217,00'), findsWidgets);
       }
     });
