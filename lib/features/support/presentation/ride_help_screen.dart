@@ -8,7 +8,6 @@ import 'package:movera_rider/features/ride_complete/domain/ride_dispute_not_serv
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
-import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
@@ -251,7 +250,7 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
                   key: const ValueKey('ride-help-send'),
                   onPressed: _sent
                       ? () => Navigator.of(context).pushReplacement(
-                          RightToLeftTransition(const SupportTicketList()),
+                          RightToLeftTransition(const SupportMessages()),
                         )
                       : (_choice == null || _sending ? null : _sendTicket),
                   style: ElevatedButton.styleFrom(
