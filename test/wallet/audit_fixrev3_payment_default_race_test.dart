@@ -239,8 +239,9 @@ class _OlderServer implements ProfilePaymentDefaultsRepository {
   @override
   Future<ProfilePaymentDefaults> save(
     RideProfileKind profile,
-    PaymentDefault value,
-  ) => Future.error(
+    PaymentDefault value, {
+    String? zoneId,
+  }) => Future.error(
     const ApiError(code: 'not_found', message: 'No route', statusCode: 404),
   );
 }
@@ -265,8 +266,9 @@ class _SlowProfileServer implements ProfilePaymentDefaultsRepository {
   @override
   Future<ProfilePaymentDefaults> save(
     RideProfileKind profile,
-    PaymentDefault v,
-  ) async {
+    PaymentDefault v, {
+    String? zoneId,
+  }) async {
     puts.add('${profile.name} ${v.method}');
     return value = ProfilePaymentDefaults(
       personal: v,
