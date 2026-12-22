@@ -14,11 +14,15 @@ import 'package:movera_rider/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../payments/payment_screen_fakes.dart';
+import '../ride_selection/real_fonts.dart';
 
 /// Plan job 13 (B8, owner 2026-12-22): a card refund is one plain row under
 /// "Movera credit", above "Add voucher code", only while it is on its way.
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  setUpAll(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    await loadRealFonts();
+  });
   setUp(() => SharedPreferences.setMockInitialValues({}));
   tearDown(() => L10n.use('en'));
 
@@ -28,13 +32,14 @@ void main() {
     String currency = 'SEK',
     String? destination = 'card',
     int daysAgo = 1,
+    String status = 'done',
     List<String>? choices,
   }) => {
     'refundId': id,
     'tripId': 'trp_1',
     'amount': {'amountMinor': minor, 'currency': currency},
     'reason': 'x',
-    'status': 'done',
+    'status': status,
     'destination': destination,
     'payoutStatus': null,
     'createdAt': DateTime.now()
@@ -68,17 +73,22 @@ void main() {
     WidgetTester tester,
     List<Map<String, Object?>> items, {
     bool voucher = true,
+    bool walletSwitch = false,
+    double pixels = 1,
   }) async {
-    tester.view.physicalSize = const Size(402, 874);
-    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(402, 874) * pixels;
+    tester.view.devicePixelRatio = pixels;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
+        debugShowCheckedModeBanner: false,
         home: Scaffold(
+          backgroundColor: Colors.white,
           body: WalletPaymentsTab(
             key: UniqueKey(),
             refunds: serving(items),
             controller: Harness(balance: const Money(0)).controller,
+            onWalletFirstChanged: walletSwitch ? (_) {} : null,
             onAddVoucher: voucher ? () async => false : null,
           ),
         ),
@@ -136,6 +146,15 @@ void main() {
     expect(find.textContaining('refunded'), findsOneWidget);
   });
 
+  testWidgets('a refund that is not done is never told as refunded', (
+    tester,
+  ) async {
+    for (final status in ['pending_approval', 'rejected']) {
+      await show(tester, [refund(status: status)]);
+      expect(find.textContaining('refunded'), findsNothing, reason: status);
+    }
+  });
+
   testWidgets('a refund that waits for a choice keeps its box on top', (
     tester,
   ) async {
@@ -157,4 +176,23 @@ void main() {
     await show(tester, [refund()], voucher: false);
     expect(find.textContaining('refunded'), findsOneWidget);
   });
+
+  // Beside job-13-approved-row.png: the picture has the balance switch, the
+  // shipped tab has none (owner answer 3, 2026-12-17).
+  for (final (name, lang, walletSwitch, items) in [
+    ('picture_en', 'en', true, [refund()]),
+    ('picture_no_refund_en', 'en', true, <Map<String, Object?>>[]),
+    ('shipped_en', 'en', false, [refund()]),
+    ('shipped_sv', 'sv', false, [refund()]),
+    ('shipped_fr', 'fr', false, [refund()]),
+  ]) {
+    testWidgets('golden: card refund row $name', (tester) async {
+      L10n.use(lang);
+      await show(tester, items, walletSwitch: walletSwitch, pixels: 2);
+      await expectLater(
+        find.byType(WalletPaymentsTab),
+        matchesGoldenFile('../payments/goldens/job13_$name.png'),
+      );
+    });
+  }
 }

@@ -72,12 +72,13 @@ class RiderRefund {
   /// without holidays. After that the money is on the card.
   static const toldFor = Duration(days: 14);
 
-  /// A card refund that may still be on its way at [now]. One without a
-  /// date is told (never hidden by a missing value).
+  /// A card refund that may still be on its way at [now]. Only a `done` one:
+  /// one that waits for approval is not "refunded" yet. One without a date
+  /// is told (never hidden by a missing value).
   bool onItsWay(DateTime now) {
     final made = createdAt;
     return toCard &&
-        status != 'rejected' &&
+        status == 'done' &&
         (made == null || now.difference(made) < toldFor);
   }
 

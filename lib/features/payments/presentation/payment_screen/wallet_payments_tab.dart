@@ -112,7 +112,6 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
         key: const ValueKey('wallet-payments-tab'),
         controller: _controller,
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 30),
-        // Wave 2 (e, picture e-payments-tab): the heading on top.
         // Job 13 (owner 2026-12-22): a card refund is a row under Movera
         // credit, only while it can still be on its way.
         refunds: [
@@ -123,6 +122,7 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
                 amount: refund.amount,
               ),
         ],
+        // Wave 2 (e, picture e-payments-tab): the heading on top.
         top: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
