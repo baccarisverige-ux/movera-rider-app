@@ -13,6 +13,7 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/realtime/api_ride_realtime.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
+import 'package:movera_rider/features/active_ride/application/active_ride_controller.dart';
 import 'package:movera_rider/features/active_ride/presentation/driver_arrived_sheet.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
@@ -77,6 +78,12 @@ class WaitingPlay {
   /// Real seconds the play itself took: the screen's clock runs on them.
   int get realSeconds => _real.elapsed.inSeconds;
   int reads = 0;
+  late final ApiClient api;
+
+  /// The ride a refused step brings (409), and a read after it; null: no
+  /// step is refused.
+  Map<String, dynamic>? refusal;
+  final List<String> refused = [];
   final lines = StreamController<List<int>>();
   late final StreamSubscription<RideRealtimeEvent> _ear;
 
@@ -111,7 +118,7 @@ class WaitingPlay {
 
   Future<void> open() async {
     L10n.use(lang);
-    final api = ApiClient(
+    api = ApiClient(
       env: const AppEnv(
         flavor: AppFlavor.staging,
         apiBaseUrl: 'https://x.invalid',
@@ -130,7 +137,9 @@ class WaitingPlay {
           );
           // The screen is open before the driver arrives: with the stream
           // the only read is that one, the rest comes as events.
-          final body = stream ? data['before'] : (read as Map)['body'];
+          final body = stream && refusal == null
+              ? data['before']
+              : refusal ?? (read as Map)['body'];
           return http.StreamedResponse(
             Stream.value(utf8.encode(_now(body))),
             200,
@@ -138,6 +147,18 @@ class WaitingPlay {
               if (phoneFast != Duration.zero)
                 'date': _httpDate(DateTime.now().toUtc().subtract(phoneFast)),
             },
+          );
+        }
+        if (refusal != null) {
+          refused.add('${request.method} $path');
+          final answer = {
+            'code': 'version_mismatch',
+            'message': 'The trip changed.',
+            'projection': refusal,
+          };
+          return http.StreamedResponse(
+            Stream.value(utf8.encode(_now(answer))),
+            409,
           );
         }
         return http.StreamedResponse(Stream.value(utf8.encode('{}')), 404);
@@ -175,6 +196,7 @@ class WaitingPlay {
           rideId: 'trip-1',
           driver: const MatchedDriver(id: 'driver-1', firstName: 'Driver A'),
           realtime: realtime,
+          controller: ActiveRideController(api: api),
           persistRideSnapshot: false,
         ),
       ),
