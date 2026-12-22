@@ -286,7 +286,7 @@ extension _SelectRideQuotes on _SelectRideState {
       price: exact(next),
       keyPrefix: 'select-ride',
       // Fable research M1: the card hold of the new price, for a card.
-      holdNote: hold == null || hold.amountMinor <= 0
+      holdNote: hold == null
           ? null
           : CardHoldNotice.textFor(context.l10n, hold),
     );

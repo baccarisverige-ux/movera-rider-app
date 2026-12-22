@@ -258,7 +258,7 @@ void main() {
         3119,
       ),
       'fr': (
-        '5c54840baf8a225b1c23fd84ef824547fbe93a047769d1cefd198dfa8419db78',
+        'b27fb4e9519193693ba2b5901e7b396c3183c0f9a2a40b62e1a9c9f2fa072901',
         2221,
       ),
       'sv': (

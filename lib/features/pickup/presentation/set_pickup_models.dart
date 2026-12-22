@@ -55,7 +55,7 @@ class SetPickupFare {
 
   /// Fable research M1 (contract.json#cardPayments.holdShown): the
   /// server's card hold for this fare's quote (`Quote.cardHold`, less what
-  /// Movera credit pays; zero: nothing is held and nothing shown); null in
+  /// Movera credit pays; zero: nothing is held); null in
   /// a zone with card payments off. Shown above Confirm only for a card,
   /// Apple Pay or Google Pay.
   final Money? cardHold;
