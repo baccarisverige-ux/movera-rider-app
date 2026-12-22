@@ -403,7 +403,7 @@ void main() {
         AppScope.instance.ride.observeProjectionVersion('trp_1', 3);
         await BookingCoordinator(
           api: api,
-        ).cancel(rideId: 'trp_1', key: 'cancel-key-0123456789');
+        ).cancel(rideId: 'trp_1', key: 'same-key-1');
         final body = jsonDecode(requests.single.body) as Map<String, dynamic>;
         expect(requests.single.url.path, '/api/v1/rides/trp_1/cancel');
         expect(body['expectedVersion'], 3);
@@ -431,11 +431,9 @@ void main() {
           api.tripPath('trp_1', PendingCancelCommand.endEarly.pathSegment),
           '/api/v1/trips/trp_1/end-early',
         );
-        await RideFeedbackRepository(api: api).submit(
-          rideId: 'trp_1',
-          rating: 5,
-          idempotencyKey: 'rating-key-0123456789',
-        );
+        await RideFeedbackRepository(
+          api: api,
+        ).submit(rideId: 'trp_1', rating: 5, idempotencyKey: 'same-key-2');
         expect(requests.single.url.path, '/api/v1/trips/trp_1/rating');
         expect(jsonDecode(requests.single.body), {'stars': 5});
         // The mock keeps its own paths.
