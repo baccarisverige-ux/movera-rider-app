@@ -1,0 +1,42 @@
+{
+  "topRatedTitle": "Only top-rated drivers",
+  "@topRatedTitle": {
+    "description": "Top-rated drivers page (job 22, not linked). Title"
+  },
+  "topRatedParkedIntro": "Every Movera driver is checked, rated and held to a high standard.",
+  "@topRatedParkedIntro": {
+    "description": "Top-rated drivers page (job 22, not linked). PARKED (2026-12-22): \"checked\" is not fully true today, not to be shown before the owner decides. Line under the title"
+  },
+  "topRatedVerifiedTitle": "Verified before the first ride",
+  "@topRatedVerifiedTitle": {
+    "description": "Top-rated drivers page (job 22, not linked). Row 1, title"
+  },
+  "topRatedParkedVerifiedBody": "ID, licence, background and car checked.",
+  "@topRatedParkedVerifiedBody": {
+    "description": "Top-rated drivers page (job 22, not linked). PARKED (owner 2026-12-22): not true today, not to be shown before the owner decides. Row 1, text"
+  },
+  "topRatedRatedTitle": "Rated after every trip",
+  "@topRatedRatedTitle": {
+    "description": "Top-rated drivers page (job 22, not linked). Row 2, title"
+  },
+  "topRatedParkedStarsBody": "Your 1-5 stars decide who drives with Movera.",
+  "@topRatedParkedStarsBody": {
+    "description": "Top-rated drivers page (job 22, not linked). PARKED (2026-12-22): not true today, not to be shown before the owner decides. Row 2, text"
+  },
+  "topRatedBestStayTitle": "Only the best stay",
+  "@topRatedBestStayTitle": {
+    "description": "Top-rated drivers page (job 22, not linked). Row 3, title"
+  },
+  "topRatedParkedBestStayBody": "Drivers below our standard are removed.",
+  "@topRatedParkedBestStayBody": {
+    "description": "Top-rated drivers page (job 22, not linked). PARKED (owner 2026-12-22): not true today, not to be shown before the owner decides. Row 3, text"
+  },
+  "topRatedSupportTitle": "We're here for you",
+  "@topRatedSupportTitle": {
+    "description": "Top-rated drivers page (job 22, not linked). Row 4, title"
+  },
+  "topRatedSupportBody": "Not happy? Tell us in the app; we follow up.",
+  "@topRatedSupportBody": {
+    "description": "Top-rated drivers page (job 22, not linked). Row 4, text. The owner decides the final wording before the page is linked"
+  }
+}
