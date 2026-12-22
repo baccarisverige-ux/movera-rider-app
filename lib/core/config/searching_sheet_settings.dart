@@ -18,6 +18,7 @@ class SearchingCardSettings {
   final bool on;
 
   /// An https link or a `data:image/...;base64,` picture; null = built-in.
+  /// Set by the app itself, never by the server: an `assets/` picture.
   final String? image;
   final Map<String, String> title;
   final Map<String, String> text;

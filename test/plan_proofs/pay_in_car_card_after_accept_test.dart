@@ -310,10 +310,12 @@ void main() {
       expect(_ids(tester), _all);
       expect(card().titleIn(lang), 'Apple Pay');
       expect(card().textIn(lang), text);
-      expect(card().image, before.image);
+      expect(card().image, isNot(before.image));
       await tester.pumpWidget(panel('cash'));
       await tester.pump();
       expect(card().titleIn(lang), before.titleIn(lang));
+      // The old photo again.
+      expect(card().image, before.image);
     });
   }
 }

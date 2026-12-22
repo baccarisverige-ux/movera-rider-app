@@ -62,6 +62,12 @@ class _RideSheetCardStackState extends State<RideSheetCardStack> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_payInCarCard) preparePayCardImage(context);
+  }
+
+  @override
   void didUpdateWidget(covariant RideSheetCardStack oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.active && !widget.active) {

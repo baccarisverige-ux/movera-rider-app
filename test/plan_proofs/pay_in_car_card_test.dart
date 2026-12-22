@@ -258,6 +258,26 @@ void main() {
     final card = tester.widget<SearchingCardStack>(cards).cards[1];
     expect(card.titleIn('en'), 'Visa •••• 4242');
     expect(card.textIn('en'), 'You pay in the app. Nothing to pay in the car.');
+    // Not the photo of a customer paying the driver.
+    final front = find.descendant(
+      of: find.ancestor(
+        of: find.text('Visa •••• 4242', skipOffstage: false),
+        matching: find.byType(Column, skipOffstage: false),
+      ),
+      matching: find.byType(Image, skipOffstage: false),
+      skipOffstage: false,
+    );
+    final picture = tester.widget<Image>(front.first).image as AssetImage;
+    expect(picture.assetName, isNot(contains('card_payment')));
+    expect(
+      SearchingCardStack.builtInImages.values,
+      isNot(contains(picture.assetName)),
+    );
+    // Ready before the change: no empty box.
+    final kept = await picture.obtainCacheStatus(
+      configuration: ImageConfiguration.empty,
+    );
+    expect(kept!.untracked, isFalse);
     expect(
       find.descendant(
         of: cards,

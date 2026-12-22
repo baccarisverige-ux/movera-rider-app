@@ -1000,6 +1000,7 @@ class _FindingDriversState extends State<FindingDrivers>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _syncPulse();
+    if (_payInCarCard) preparePayCardImage(context);
   }
 
   @override
