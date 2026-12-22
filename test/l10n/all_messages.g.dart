@@ -1672,6 +1672,13 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rcRecordingUnsupported': l.rcRecordingUnsupported,
   'rcAllowMicrophone': l.rcAllowMicrophone,
   'rcRecordingStartFailed': l.rcRecordingStartFailed,
+  'rcLineLongStop': l.rcLineLongStop,
+  'rcLineOffRoute': l.rcLineOffRoute,
+  'rcLineDroppedFar': l.rcLineDroppedFar,
+  'rcLineLonger': l.rcLineLonger,
+  'rcInfoFinishedFar': l.rcInfoFinishedFar,
+  'rcInfoLongStop': l.rcInfoLongStop,
+  'rcInfoOffRoute': l.rcInfoOffRoute,
   'rideDetailsEdit': l.rideDetailsEdit,
   'rideDetailsPrice': l.rideDetailsPrice,
   'rideDetailsFasterPickup': l.rideDetailsFasterPickup,
@@ -2146,11 +2153,18 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'supportReplyHint': l.supportReplyHint,
   'supportReplySend': l.supportReplySend,
   'supportTicketClosedNote': l.supportTicketClosedNote,
+  'supportTopicClosed': l.supportTopicClosed,
+  'supportTopicClosedNoChooser': l.supportTopicClosedNoChooser,
   'supportReplyFailed': l.supportReplyFailed,
+  'supportTicketLimit': l.supportTicketLimit,
+  'supportMessageLimit': l.supportMessageLimit,
+  'supportMessageTooLong': l.supportMessageTooLong,
   'supportNewTicket': l.supportNewTicket,
   'supportCommentHint': l.supportCommentHint,
-  'supportCommentSend': l.supportCommentSend,
+  'supportStatusSolved': l.supportStatusSolved,
+  'supportRatingTitle': l.supportRatingTitle,
   'supportCommentThanks': l.supportCommentThanks,
+  'supportRatingThanks': l.supportRatingThanks,
   'supportTopicRideDispute': l.supportTopicRideDispute,
   'supportTopicHelp': l.supportTopicHelp,
   'supportTopicLostItem': l.supportTopicLostItem,
@@ -5907,6 +5921,20 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get rcRecordingStartFailed => '';
   @override
+  String get rcLineLongStop => '';
+  @override
+  String get rcLineOffRoute => '';
+  @override
+  String get rcLineDroppedFar => '';
+  @override
+  String get rcLineLonger => '';
+  @override
+  String get rcInfoFinishedFar => '';
+  @override
+  String get rcInfoLongStop => '';
+  @override
+  String get rcInfoOffRoute => '';
+  @override
   String get rideDetailsEdit => '';
   @override
   String get rideDetailsPrice => '';
@@ -6855,15 +6883,29 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get supportTicketClosedNote => '';
   @override
+  String get supportTopicClosed => '';
+  @override
+  String get supportTopicClosedNoChooser => '';
+  @override
   String get supportReplyFailed => '';
+  @override
+  String get supportTicketLimit => '';
+  @override
+  String get supportMessageLimit => '';
+  @override
+  String get supportMessageTooLong => '';
   @override
   String get supportNewTicket => '';
   @override
   String get supportCommentHint => '';
   @override
-  String get supportCommentSend => '';
+  String get supportStatusSolved => '';
+  @override
+  String get supportRatingTitle => '';
   @override
   String get supportCommentThanks => '';
+  @override
+  String get supportRatingThanks => '';
   @override
   String get supportTopicRideDispute => '';
   @override

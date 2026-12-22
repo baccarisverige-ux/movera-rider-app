@@ -244,18 +244,26 @@ void main() {
     // Bank check of a raise / route change (ride_details area):
     // + walletNoHigherPrice (en 3078 -> 3080, fr and sv 2196 -> 2197).
     // 2026-12-22 (job 2, B11): + scUpgradePickupLineMethod (searching_cancel).
+    // Ride Check (contract 0.18.233): + rcLine* (4) and rcInfo* (3) without
+    // numbers; sv rcIsEverythingOk and rcImOk say "OK" as the contract does.
+    // Plan job 19: + supportTopicClosed (en with its @ note, fr, sv),
+    // + supportTopicClosedNoChooser.
+    // Contract 0.18.231: + supportRatingTitle, supportRatingThanks,
+    // supportTicketLimit, supportMessageLimit,
+    // supportStatusSolved, - supportCommentSend;
+    // supportCommentHint as in the approved picture.
     const before = {
       'en': (
-        'f3c04b1a0199c3a238b47541b5f185493e0cbeec349927ee82303fbf71ec0b60',
-        3092,
+        'e4d7eb968424342d1d09c465f678c87c1f6c3b4e4dab099a1e3c66af2065f9aa',
+        3114,
       ),
       'fr': (
-        '3ef94983d883a9e7b75379825715e82ba18c091959e0c44c502e3c2b25e1b354',
-        2203,
+        'c1790b0bfeb95f1067590627f79e23406e318892fba8eb7aa523f7da4910af40',
+        2217,
       ),
       'sv': (
-        'e887a6204393a77a11d88e264b39874d7a5d611038d382886c84457cb3e95bea',
-        2203,
+        '482757dd29a53805bf4519a7cbff6f8b449d4bc95c6c4181cd3c86d13e058e72',
+        2217,
       ),
     };
     for (final lang in _langs) {

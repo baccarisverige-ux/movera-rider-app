@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/auth/application/pending_rider_name.dart';
 import 'package:movera_rider/features/auth/application/user_data_wipe.dart';
 import 'package:movera_rider/features/safety/data/sos_sender.dart';
@@ -54,6 +55,7 @@ class AuthController {
       phone: challenge.phone,
       pendingName: pendingName,
     );
+    if (result.limited) await _showLevel();
     if (owed != null) await PendingRiderName.mark(owed);
     unawaited(_registerPushBestEffort());
     // The server says isNewRider once only: a new rider whose first
@@ -81,6 +83,7 @@ class AuthController {
       // Fable review 2026-12-02 (A4): the shared-phone guard, as after SMS.
       await afterProviderSignIn();
       final owed = await _enterSession(provider: provider);
+      if (result.limited) await _showLevel();
       if (owed != null) await PendingRiderName.mark(owed);
       unawaited(_registerPushBestEffort());
     }
@@ -140,6 +143,23 @@ class AuthController {
     }
   }
 
+  /// Job 19, F2: a limited sign-in opens on the paused / blocked screen, not
+  /// on a map where every call is refused. When the level cannot be read he is
+  /// paused without a date, until the next profile read says more.
+  Future<void> _showLevel() async {
+    try {
+      RiderModeration.current.value = await _auth.readModeration();
+    } catch (error) {
+      AppLog.warning(
+        'auth.limited_level_not_read',
+        extra: {'error': error.runtimeType.toString()},
+      );
+      RiderModeration.current.value = const RiderModeration(
+        level: ModerationLevel.paused,
+      );
+    }
+  }
+
   Future<bool> hasSession() => _auth.hasSession();
 
   /// v0.18.189 (contract.json#biometricSignIn): the phone's scan instead of
@@ -160,6 +180,9 @@ class AuthController {
     if (result.state == BiometricUnlockState.ok) {
       lastChallenge = null;
       final owed = await _enterSession();
+      if (result.session case OtpVerifyResult(limited: true)) {
+        await _showLevel();
+      }
       if (owed != null) await PendingRiderName.mark(owed);
       unawaited(_registerPushBestEffort());
     }

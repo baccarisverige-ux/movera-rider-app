@@ -142,6 +142,11 @@ extension _WaitingFeed on _WaitingForDriverState {
     );
   }
 
+  /// Job 19: what the server refuses a blocked rider goes at once.
+  void _onBlockChanged() {
+    if (mounted) setState(() {});
+  }
+
   void _onNavigationChanged() {
     if (!mounted) return;
     // Route observer callbacks occur while Navigator is locked. Completion,

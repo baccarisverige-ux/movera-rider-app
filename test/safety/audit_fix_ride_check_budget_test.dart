@@ -19,8 +19,11 @@ GeoPoint _along(double fraction) => GeoPoint(
   _pickup.longitude + (_destination.longitude - _pickup.longitude) * fraction,
 );
 
-RideCheckMonitor _monitor() =>
-    RideCheckMonitor(settings: const RideCheckTriggerSettings(), plan: _plan);
+RideCheckMonitor _monitor() => RideCheckMonitor(
+  // The check is off unless Movera turns it on (contract 0.18.233).
+  settings: const RideCheckTriggerSettings(longerEnabled: true),
+  plan: _plan,
+);
 
 void main() {
   test('a stale pickup ETA on the first sample does not fire on a normal '

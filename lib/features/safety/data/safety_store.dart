@@ -157,7 +157,12 @@ class SafetyStore {
 
   RidePin get pin => _cache.pin;
   List<EmergencyContact> get contacts => List.unmodifiable(_cache.contacts);
-  RideCheckPolicy get rideCheck => _cache.rideCheck;
+
+  /// movera-server keeps no rider setting for Ride check: Movera sets it per
+  /// zone. An "off" or numbers an older build left on this phone do not
+  /// count there, the rider has no switch to undo them.
+  RideCheckPolicy get rideCheck =>
+      served ? _cache.rideCheck : const RideCheckPolicy();
   List<RideCheckEvent> get rideCheckEvents => List.unmodifiable(_cache.events);
 
   Future<void> load() async {

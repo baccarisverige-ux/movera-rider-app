@@ -125,6 +125,11 @@ class ApiRideRealtime implements RideRealtime {
   /// by the poll's own last status was missed when the new poll's first
   /// read already said `searching`.
   final Map<String, ({RideStatus status, String? driverId})> _shown = {};
+
+  /// The newest position of each ride: the server's time and the time it got
+  /// on this phone. The same position read again keeps its phone time (see
+  /// [_fixOnDevice]); kept across subscriptions like [_shown].
+  final Map<String, ({DateTime server, DateTime device})> _fixes = {};
   bool _disposed = false;
 
   /// Whether this transport speaks the contract wire (`/trips/{tripId}`,
@@ -529,7 +534,9 @@ class ApiRideRealtime implements RideRealtime {
         latitude: lat,
         longitude: lng,
         etaSeconds: etaSeconds,
-        locationAt: _onDeviceClock(locationAt, serverNow: serverTime),
+        locationAt: lat == null || lng == null
+            ? _onDeviceClock(locationAt, serverNow: serverTime)
+            : _fixOnDevice(poll.id, locationAt, serverTime),
         payload: {
           if (locationAt != null)
             'serverLocationAt': WireTime.format(locationAt),
@@ -883,6 +890,7 @@ class ApiRideRealtime implements RideRealtime {
     final heading = ride['headingCheck'];
     final headingFree = heading is Map ? heading['freeCancel'] : null;
     final waiting = _waitingContent(ride);
+    final rideCheck = jsonEncode(ride['rideCheck']);
     if (poll.version == version &&
         // v0.5.1: a search step fires without a version change.
         poll.lastSearchStepId == stepId &&
@@ -897,7 +905,10 @@ class ApiRideRealtime implements RideRealtime {
         // v0.18.7: the ETA tick changes `eta.at` without a version change.
         poll.lastEtaAt == etaAt &&
         // The wait paused, went on or sent an alert: no new version either.
-        poll.lastWaiting == waiting) {
+        poll.lastWaiting == waiting &&
+        // v0.18.233: the server asks "Is everything OK?" (and stores the
+        // answers) without a new version or updatedAt.
+        poll.lastRideCheck == rideCheck) {
       connection.markConnected();
       return;
     }
@@ -915,6 +926,7 @@ class ApiRideRealtime implements RideRealtime {
     poll.lastSearchStepId = stepId;
     poll.lastHeadingFree = headingFree;
     poll.lastWaiting = waiting;
+    poll.lastRideCheck = rideCheck;
     _shown[poll.id] = (
       status: status,
       // A matched projection without a driver keeps the one shown.
@@ -946,7 +958,7 @@ class ApiRideRealtime implements RideRealtime {
             (eta is Map ? _seconds(eta['etaSeconds']) : null),
         // rider-r4-9: the contract's bare TripProjection has no
         // serverTime; its own updatedAt is the newest server stamp then.
-        locationAt: _onDeviceClock(serverLocationAt, serverNow: serverNow),
+        locationAt: _fixOnDevice(poll.id, serverLocationAt, serverNow),
         payload: {
           if (serverLocationAt != null)
             'serverLocationAt': WireTime.format(serverLocationAt),
@@ -1161,6 +1173,23 @@ class ApiRideRealtime implements RideRealtime {
     connection.markFailed();
   }
 
+  /// [_onDeviceClock] for a position of ride [rideId]. The same position read
+  /// again never gets newer: without a `serverTime` its age is measured
+  /// against an `updatedAt` that stands still, so each read made it look
+  /// fresh, and a car last seen at a red light looked like it still stood
+  /// there (contract 0.18.233, `long_stop`).
+  DateTime? _fixOnDevice(String rideId, DateTime? at, DateTime? serverNow) {
+    final device = _onDeviceClock(at, serverNow: serverNow);
+    if (at == null || device == null) return device;
+    final known = _fixes[rideId];
+    final kept =
+        known != null && known.server == at && known.device.isBefore(device)
+        ? known.device
+        : device;
+    _fixes[rideId] = (server: at, device: kept);
+    return kept;
+  }
+
   /// ARCH-13: [locationAt] is server time; staleness is judged against the
   /// device clock. With the server's own clock at answer time the age is
   /// `serverNow - locationAt`, which is moved onto the device clock so a
@@ -1357,6 +1386,9 @@ class _RidePoll {
 
   /// The wait's own news last passed on (no version change either).
   String? lastWaiting;
+
+  /// `rideCheck` last passed on, as JSON (no version change either).
+  String? lastRideCheck;
 }
 
 /// The trip stream went silent past its heartbeat.

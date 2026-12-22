@@ -12,6 +12,8 @@ import 'package:movera_rider/core/constants/appfontweight.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/features/ride_complete/application/ride_complete_controller.dart';
 import 'package:movera_rider/features/safety/presentation/ride_check_trip_entry.dart';
+import 'package:movera_rider/features/support/presentation/support_limits.dart';
+import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/widgets/custom_text_widget.dart';
@@ -239,6 +241,7 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
     final controller = this.controller ?? AppScope.instance.rideComplete;
     final detail = TextEditingController();
     var submitting = false;
+    var topicClosed = false;
     String? error;
     await MoveraSheet.show<void>(
       context: context,
@@ -263,12 +266,16 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
                 );
               }
             } catch (failure) {
+              topicClosed = SupportDraft.isTopicClosed(failure);
               if (sheetContext.mounted) {
                 setState(() {
                   submitting = false;
                   error = failure is RideDisputeNotServed
                       ? context.l10n.reportNotOnServer
-                      : context.l10n.issueSubmitFailed;
+                      : topicClosed
+                      ? context.l10n.supportTopicClosedNoChooser
+                      : supportLimitText(context.l10n, failure) ??
+                            context.l10n.issueSubmitFailed;
                 });
               }
             }
@@ -333,6 +340,8 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
         },
       ),
     );
+    // The words go along to the next topic the rider picks in Support.
+    if (topicClosed) SupportDraft.keep(detail.text);
     detail.dispose();
   }
 

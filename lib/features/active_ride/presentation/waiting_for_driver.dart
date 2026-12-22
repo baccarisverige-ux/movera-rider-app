@@ -120,7 +120,6 @@ import 'package:smooth_sheets/smooth_sheets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/core/contracts/on_trip.dart';
 import 'package:movera_rider/features/active_ride/presentation/route_change_pending_card.dart';
-import 'package:movera_rider/features/safety/domain/ride_check_trigger.dart';
 import 'package:movera_rider/features/profile/domain/rider_outstanding.dart';
 import 'package:movera_rider/features/wallet/domain/rider_debt.dart';
 
@@ -293,6 +292,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     _initialPosition = CameraPosition(target: widget.pickupPosition, zoom: 14);
     _sheetController.addListener(_syncSheetOverlay);
     moveraNavigationEpoch.addListener(_onNavigationChanged);
+    RiderModeration.current.addListener(_onBlockChanged);
     setWebOverlayOpen(false);
     _tracking.driver = widget.driver;
     _tracking.onPayment = _payment.observeLive;
@@ -430,6 +430,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     _alertResume.dispose();
     _dropWaitingAlert();
     moveraNavigationEpoch.removeListener(_onNavigationChanged);
+    RiderModeration.current.removeListener(_onBlockChanged);
     _sheetController.removeListener(_syncSheetOverlay);
     _settleTimer?.cancel();
     _settledSheet.dispose();

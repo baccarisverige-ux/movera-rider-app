@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:movera_rider/core/api/account_refusals.dart';
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/airport/application/airport_repository.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
@@ -143,6 +145,11 @@ class AppScope {
       destination = DestinationSession(),
       booking = BookingCoordinator() {
     _endChatsWhenNoRide();
+    // Job 19: any 403 account_suspended shows the blocked screen.
+    AccountRefusals.onRefused = RiderModeration.onRefused;
+    LocationRepository.mayAsk = () =>
+        !RiderModeration.current.value.blocksRiding;
+    AccountRefusals.blocked = () => RiderModeration.current.value.blocksRiding;
     api = ApiClient(
       env: environment,
       tokens: tokens,

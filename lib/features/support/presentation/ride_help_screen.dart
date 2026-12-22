@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/features/support/presentation/support_limits.dart';
 import 'package:movera_rider/features/history/presentation/expandable_ride_card.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
@@ -6,9 +7,9 @@ import 'package:movera_rider/features/reservations/presentation/reservation_form
 import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
 import 'package:movera_rider/features/ride_complete/domain/ride_dispute_not_served.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
+import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
-import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
@@ -86,8 +87,22 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
   late final TextEditingController _message = TextEditingController(
     text: RideHelpScreen.prefill(L10n.current, widget.ride),
   );
-  late final Future<List<String>> _topics =
-      (widget.topics ?? SupportTicketRepository().topics)();
+
+  /// Job 19, N3: one for the screen, so a second try keeps its key.
+  final SupportTicketRepository _tickets = SupportTicketRepository();
+  late Future<List<String>> _topics = _loadTopics();
+
+  /// Job 19: when the topics cannot be read only "Something else" is there,
+  /// so a problem picked before is let go.
+  Future<List<String>> _loadTopics() async {
+    try {
+      return await (widget.topics ?? _tickets.topics)();
+    } catch (_) {
+      if (mounted && _choice != 'other') setState(() => _choice = null);
+      rethrow;
+    }
+  }
+
   late String? _choice = widget.initialChoice;
   bool _sending = false;
   bool _sent = false;
@@ -119,7 +134,7 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
           required String category,
           required String subject,
           required String text,
-        }) => SupportTicketRepository().open(
+        }) => _tickets.open(
           tripId: tripId,
           category: category,
           subject: subject,
@@ -147,7 +162,9 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
         _sending = false;
         _error = error is RideDisputeNotServed
             ? l10n.reportNotOnServer
-            : l10n.supportSendFailed;
+            : SupportDraft.isTopicClosed(error)
+            ? l10n.supportTopicClosed
+            : supportLimitText(l10n, error) ?? l10n.supportSendFailed;
       });
     }
   }
@@ -248,7 +265,7 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
                   key: const ValueKey('ride-help-send'),
                   onPressed: _sent
                       ? () => Navigator.of(context).pushReplacement(
-                          RightToLeftTransition(const SupportTicketList()),
+                          RightToLeftTransition(const SupportMessages()),
                         )
                       : (_choice == null || _sending ? null : _sendTicket),
                   style: ElevatedButton.styleFrom(
@@ -289,7 +306,8 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
   Widget _choices(AppLocalizations l10n) => FutureBuilder<List<String>>(
     future: _topics,
     builder: (context, snapshot) {
-      final on = snapshot.data ?? supportTopics;
+      final failed = snapshot.hasError;
+      final on = failed ? const <String>[] : snapshot.data ?? supportTopics;
       final codes = [
         for (final code in RideHelpScreen.choiceCodes)
           if (code == 'other' || on.contains(code)) code,
@@ -319,6 +337,14 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
                 borderRadius: BorderRadius.circular(20),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            ),
+          if (failed)
+            TextButton(
+              key: const ValueKey('ride-help-topics-retry'),
+              onPressed: () => setState(() {
+                _topics = _loadTopics();
+              }),
+              child: Text(l10n.tryAgain),
             ),
         ],
       );

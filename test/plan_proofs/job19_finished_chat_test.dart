@@ -1,0 +1,251 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
+import 'package:movera_rider/app/screen_scale.dart';
+import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
+import 'package:movera_rider/features/support/presentation/support.dart';
+import 'package:movera_rider/features/support/presentation/support_tickets.dart';
+import 'package:movera_rider/l10n/l10n.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'job19_support_server.dart';
+
+/// Plan job 19, R-contract (contract 0.18.231): the unread mark, automatic
+/// messages, and the finished chat with stars as in the approved picture.
+void main() {
+  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  late SupportServer server;
+
+  final dot = find.byKey(const ValueKey('support-ticket-unread-tkt_1'));
+  final comment = find.byKey(const ValueKey('support-ticket-comment'));
+  final send = find.byKey(const ValueKey('support-ticket-comment-send'));
+  Finder star(int n) => find.byKey(ValueKey('support-ticket-star-$n'));
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    server = SupportServer()..install();
+    addTearDown(() => SupportTicketRepository.debugApi = null);
+  });
+
+  Future<void> pump(WidgetTester tester, Widget home) async {
+    await tester.pumpWidget(
+      MoveraScreenUtilInit(
+        builder: (_, _) => MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: home,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> thread(WidgetTester tester) => pump(
+    tester,
+    SupportTicketThread(
+      ticketId: 'tkt_1',
+      repository: SupportTicketRepository(),
+    ),
+  );
+
+  void answerWithFeedback(String text) => server.onPost = (request) async {
+    server.feedback = {'stars': 4, 'text': text, 'at': '2026-12-22T11:00:00Z'};
+    return http.Response(jsonEncode(server.ticket('tkt_1')), 201);
+  };
+
+  testWidgets('a new answer has a mark in the list until it is opened', (
+    tester,
+  ) async {
+    server
+      ..unread = true
+      ..say('tkt_1', 'Here is your answer.');
+    await pump(tester, const SupportMessages());
+    expect(dot, findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp(L10n.current.notificationUnread)),
+      findsOneWidget,
+    );
+    server.unread = false; // The server marks it read when it is opened.
+    await tester.tap(find.byKey(const ValueKey('support-ticket-tkt_1')));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(dot, findsNothing);
+  });
+
+  testWidgets('no colour of Flutter itself on the support pages', (
+    tester,
+  ) async {
+    await pump(tester, const SupportMessages());
+    final card = tester.widget<Material>(
+      find
+          .descendant(of: find.byType(Card), matching: find.byType(Material))
+          .first,
+    );
+    expect(card.color, const Color(0xFFF4F6F8));
+
+    for (var i = 0; i < 20; i++) {
+      server.say('tkt_1', 'Answer number $i');
+    }
+    await thread(tester);
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    final bar = tester.widget<Material>(
+      find
+          .descendant(of: find.byType(AppBar), matching: find.byType(Material))
+          .first,
+    );
+    expect(bar.color, Colors.white);
+    final button = tester.widget<FilledButton>(
+      find.byKey(const ValueKey('support-ticket-reply-send')),
+    );
+    expect(button.style?.backgroundColor?.resolve({}), const Color(0xFF0B2A3C));
+  });
+
+  testWidgets('no mark when support has not written', (tester) async {
+    await pump(tester, const SupportMessages());
+    expect(dot, findsNothing);
+  });
+
+  testWidgets('automatic messages are from Movera Support', (tester) async {
+    server
+      ..auto('tkt_1', 'person_wrote', 'Thank you for your message.')
+      ..auto('tkt_1', 'support_took', 'I will help you.', name: 'Kim');
+    await thread(tester);
+    expect(find.text('Movera Support'), findsOneWidget);
+    expect(find.text('Kim · Movera Support'), findsOneWidget);
+  });
+
+  group('a finished chat', () {
+    setUp(() {
+      server.status = 'resolved';
+      server.auto('tkt_1', 'finished', 'Your conversation is now finished.');
+    });
+
+    testWidgets('stars and a comment go to the server', (tester) async {
+      await thread(tester);
+      expect(find.text('How was our support?'), findsOneWidget);
+      expect(find.text('Leave a comment (optional)'), findsOneWidget);
+      // The finished message says it already.
+      expect(find.text(L10n.current.supportTicketClosedNote), findsNothing);
+      answerWithFeedback('Quick help');
+      await tester.tap(star(4));
+      await tester.enterText(comment, 'Quick help');
+      await tester.pump();
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(server.bodyOf(server.posts.single), {
+        'stars': 4,
+        'text': 'Quick help',
+      });
+      expect(find.text(L10n.current.supportCommentThanks), findsOneWidget);
+      expect(star(4), findsNothing);
+    });
+
+    testWidgets('stars alone are enough', (tester) async {
+      await thread(tester);
+      answerWithFeedback('');
+      await tester.tap(star(4));
+      await tester.pump();
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(server.bodyOf(server.posts.single), {'stars': 4});
+      expect(find.text(L10n.current.supportRatingThanks), findsOneWidget);
+    });
+
+    testWidgets('as the picture: Solved, and no New ticket', (tester) async {
+      await thread(tester);
+      expect(find.text('Solved'), findsOneWidget);
+      final again = find.byKey(const ValueKey('support-ticket-new'));
+      expect(again, findsNothing);
+      await tester.enterText(comment, 'Great');
+      await tester.pump();
+      expect(again, findsNothing);
+      await pump(tester, const SupportMessages());
+      expect(find.text('Solved'), findsOneWidget);
+    });
+
+    testWidgets('Send waits for the stars', (tester) async {
+      await thread(tester);
+      await tester.enterText(comment, 'Quick help');
+      await tester.pump();
+      await tester.tap(send, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(server.posts, isEmpty);
+    });
+
+    testWidgets('a lost answer: stars and words stay, same key', (
+      tester,
+    ) async {
+      await thread(tester);
+      server.onPost = (_) async => http.Response('{}', 500);
+      await tester.tap(star(2));
+      await tester.enterText(comment, 'Slow');
+      await tester.pump();
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.current.supportReplyFailed), findsOneWidget);
+      expect(find.text('Slow'), findsOneWidget);
+      answerWithFeedback('Slow');
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(server.keys.toSet(), hasLength(1));
+      expect(server.bodyOf(server.posts.last)['stars'], 2);
+    });
+
+    testWidgets('already given on another phone: thanks', (tester) async {
+      await thread(tester);
+      server.onPost = (_) async {
+        server.feedback = {
+          'stars': 5,
+          'text': '',
+          'at': '2026-12-22T11:00:00Z',
+        };
+        return SupportServer.refuse(409, 'conflict', 'feedback_given');
+      };
+      await tester.tap(star(4));
+      await tester.pump();
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.current.supportRatingThanks), findsOneWidget);
+      expect(find.text(L10n.current.supportReplyFailed), findsNothing);
+    });
+
+    testWidgets('support opened it again meanwhile: the rider can write', (
+      tester,
+    ) async {
+      await thread(tester);
+      server.onPost = (_) async {
+        server.status = 'open';
+        return SupportServer.refuse(
+          409,
+          'invalid_transition',
+          'ticket_not_solved',
+        );
+      };
+      await tester.tap(star(4));
+      await tester.pump();
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('support-ticket-reply')),
+        findsOneWidget,
+      );
+      expect(find.text(L10n.current.supportReplyFailed), findsNothing);
+    });
+
+    testWidgets('small phone with the keyboard up: no overflow', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+      addTearDown(tester.view.reset);
+      await thread(tester);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

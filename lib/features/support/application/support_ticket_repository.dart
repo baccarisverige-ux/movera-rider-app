@@ -1,6 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/mutation_attempt.dart';
+import 'package:movera_rider/features/support/application/support_updates.dart';
 import 'package:movera_rider/features/ride_complete/domain/ride_dispute_not_served.dart';
 
 /// One message on a support ticket (contract v0.9.0 `TicketMessage`).
@@ -11,6 +14,7 @@ class SupportTicketMessage {
     required this.at,
     this.adminName,
     this.supportName,
+    this.auto,
   });
 
   /// `rider` or `support`.
@@ -23,6 +27,9 @@ class SupportTicketMessage {
   /// name only; never an e-mail.
   final String? supportName;
 
+  /// v0.18.231: an automatic message, by its kind (`finished`, …).
+  final String? auto;
+
   bool get fromSupport => from == 'support';
 
   static SupportTicketMessage fromJson(Map<String, dynamic> json) =>
@@ -32,6 +39,7 @@ class SupportTicketMessage {
         at: DateTime.tryParse(json['at']?.toString() ?? '') ?? DateTime(0),
         adminName: json['adminName']?.toString(),
         supportName: json['supportName']?.toString(),
+        auto: json['auto']?.toString(),
       );
 }
 
@@ -46,6 +54,7 @@ class SupportTicketView {
     this.tripId,
     this.messages = const <SupportTicketMessage>[],
     this.feedback,
+    this.unread = false,
   });
 
   final String id;
@@ -58,9 +67,30 @@ class SupportTicketView {
   final String? tripId;
   final List<SupportTicketMessage> messages;
 
-  /// v0.18.15 (owner "Not rating only comment suggestions"): the rider's
-  /// optional comment after the ticket was solved.
+  /// The rider's comment after the ticket was finished; empty when only
+  /// stars were given (v0.18.231), null when nothing was given yet.
   final String? feedback;
+
+  /// v0.18.231: Movera wrote since the rider last opened the ticket.
+  final bool unread;
+
+  /// Whether the chat ends with the automatic "finished" message.
+  bool get saysFinished => messages.any((m) => m.auto == 'finished');
+
+  /// Owner 2026-11-02 "Can't write": takes no more messages.
+  bool get isClosed => status == 'closed' || status == 'resolved';
+
+  SupportTicketView withStatus(String status) => SupportTicketView(
+    id: id,
+    subject: subject,
+    category: category,
+    status: status,
+    updatedAt: updatedAt,
+    tripId: tripId,
+    messages: messages,
+    feedback: feedback,
+    unread: unread,
+  );
 
   static SupportTicketView fromJson(Map<String, dynamic> json) =>
       SupportTicketView(
@@ -72,7 +102,11 @@ class SupportTicketView {
             DateTime.tryParse(json['updatedAt']?.toString() ?? '') ??
             DateTime(0),
         tripId: json['tripId']?.toString(),
-        feedback: (json['feedback'] as Map?)?['text']?.toString(),
+        feedback: switch (json['feedback']) {
+          final Map<dynamic, dynamic> given => given['text']?.toString() ?? '',
+          _ => null,
+        },
+        unread: json['unread'] == true,
         messages: [
           for (final item in (json['messages'] as List? ?? const []))
             if (item is Map)
@@ -98,7 +132,11 @@ const supportTopics = <String>[
 /// on the ticket (`GET /support/tickets/{ticketId}`).
 class SupportTicketRepository {
   SupportTicketRepository({ApiClient? api})
-    : _api = api ?? AppScope.instance.api;
+    : _api = api ?? debugApi ?? AppScope.instance.api;
+
+  /// Tests: the server behind every screen that brings no repository.
+  @visibleForTesting
+  static ApiClient? debugApi;
 
   final ApiClient _api;
   final MutationAttempt _mutation = MutationAttempt('support-ticket');
@@ -113,6 +151,12 @@ class SupportTicketRepository {
     return line.length <= 200 ? line : line.substring(0, 200);
   }
 
+  /// Contract `TicketRequest.text`: the most the server takes.
+  static const maxText = 5000;
+
+  /// This phone's answer to a longer first message; nothing is sent.
+  static const tooLong = 'support_text_too_long';
+
   /// Opens a ticket. [category] is from `contract.json#support.categories`.
   Future<SupportTicketView> open({
     String? tripId,
@@ -123,19 +167,52 @@ class SupportTicketRepository {
     final body = text.trim();
     if (body.isEmpty) throw ArgumentError.value(text, 'text');
     if (!available) throw const RideDisputeNotServed();
+    // Counted as the server does: an emoji is one character.
+    if (body.runes.length > maxText) {
+      throw const ApiError(code: tooLong, message: 'Over 5000 characters');
+    }
     final intent = '${tripId ?? ''}|$category|$body';
-    final answer = await _api.post(
-      '/api/v1/support/tickets',
-      body: {
-        if (tripId != null && tripId.trim().isNotEmpty) 'tripId': tripId,
-        'category': category,
-        'subject': subject,
-        'text': body,
-      },
-      idempotencyKey: _mutation.keyFor(intent),
-    );
-    _mutation.succeeded(intent);
-    return SupportTicketView.fromJson(answer);
+    final ticket = await _post(intent, '/api/v1/support/tickets', {
+      if (tripId != null && tripId.trim().isNotEmpty) 'tripId': tripId,
+      'category': category,
+      'subject': subject,
+      'text': body,
+    });
+    // A list below the page shows the new ticket.
+    SupportUpdates.ticketAnswered(ticket.id);
+    return ticket;
+  }
+
+  /// The 409 answers after which the same key would never get through.
+  static const _refusedFor = {'idempotency_key_reused', 'support_ticket_limit'};
+
+  /// Job 19, N3: one key per written message. A retry after a lost answer
+  /// replays it; a request the server refused changed nothing, so the next
+  /// try is a new one. The caller keeps this repository as long as the
+  /// message is on the screen.
+  Future<SupportTicketView> _post(
+    String intent,
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    try {
+      final answer = await _api.post(
+        path,
+        body: body,
+        idempotencyKey: _mutation.keyFor(intent),
+      );
+      _mutation.succeeded(intent);
+      return SupportTicketView.fromJson(answer);
+    } on ApiError catch (error) {
+      final status = error.statusCode ?? 0;
+      if (status >= 400 &&
+          status < 500 &&
+          (status != 409 || _refusedFor.contains(error.detail)) &&
+          !error.isRetryable) {
+        _mutation.reset();
+      }
+      rethrow;
+    }
   }
 
   /// The rider's own tickets, newest change first.
@@ -155,31 +232,32 @@ class SupportTicketRepository {
     final body = text.trim();
     if (body.isEmpty) throw ArgumentError.value(text, 'text');
     final intent = 'msg|$ticketId|$body';
-    final answer = await _api.post(
+    return _post(
+      intent,
       '/api/v1/support/tickets/${Uri.encodeComponent(ticketId)}/messages',
-      body: {'text': body},
-      idempotencyKey: _mutation.keyFor(intent),
+      {'text': body},
     );
-    _mutation.succeeded(intent);
-    return SupportTicketView.fromJson(answer);
   }
 
-  /// v0.18.15: an optional comment once the ticket is solved (no stars).
-  Future<SupportTicketView> comment(String ticketId, String text) async {
+  /// v0.18.231 (owner 2026-12-22, replaces "no stars"): 1–5 stars and an
+  /// optional comment once the ticket is finished; once for both.
+  Future<SupportTicketView> rate(
+    String ticketId, {
+    required int stars,
+    String text = '',
+  }) async {
     final body = text.trim();
-    if (body.isEmpty) throw ArgumentError.value(text, 'text');
-    final intent = 'fb|$ticketId|$body';
-    final answer = await _api.post(
+    final intent = 'fb|$ticketId|$stars|$body';
+    return _post(
+      intent,
       '/api/v1/support/tickets/${Uri.encodeComponent(ticketId)}/feedback',
-      body: {'text': body},
-      idempotencyKey: _mutation.keyFor(intent),
+      {'stars': stars, if (body.isNotEmpty) 'text': body},
     );
-    _mutation.succeeded(intent);
-    return SupportTicketView.fromJson(answer);
   }
 
   /// v0.18.15: the topics that are on (contract order); all seven when the
-  /// server is older, does not answer, or this is the demo transport.
+  /// server is older (404) or this is the demo transport. Job 19: any other
+  /// failure is thrown, so a closed topic is never offered.
   Future<List<String>> topics() async {
     if (!available) return supportTopics;
     try {
@@ -189,8 +267,9 @@ class SupportTicketRepository {
           if (supportTopics.contains(item)) item.toString(),
       ];
       return on.isEmpty ? supportTopics : on;
-    } catch (_) {
-      return supportTopics;
+    } on ApiError catch (error) {
+      if (error.statusCode == 404) return supportTopics;
+      rethrow;
     }
   }
 

@@ -218,7 +218,7 @@ void main() {
       expect(find.text('Is everything OK?'), findsOneWidget);
       expect(
         find.text(
-          'Your trip ended 5.6 km from Solna centrum',
+          'The ride ended far from the destination.',
           findRichText: true,
         ),
         findsOneWidget,
@@ -316,7 +316,7 @@ void main() {
       expect(find.text('Is everything OK?'), findsOneWidget);
       expect(
         find.text(
-          'Your trip ended 5.6 km from Solna centrum',
+          'The ride ended far from the destination.',
           findRichText: true,
         ),
         findsOneWidget,
