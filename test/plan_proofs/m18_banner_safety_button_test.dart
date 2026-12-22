@@ -233,6 +233,28 @@ bool _bannerTakes(WidgetTester t, Offset at) {
   return t.hitTestOnBinding(at).path.any((e) => parts.contains(e.target));
 }
 
+/// Words of the banner's texts that the line breaks cut in two.
+List<String> _brokenWords(WidgetTester t) {
+  final broken = <String>[];
+  for (final e
+      in find
+          .descendant(of: _banner, matching: find.byType(RichText))
+          .evaluate()) {
+    final paragraph = e.renderObject! as RenderParagraph;
+    final text = paragraph.text.toPlainText();
+    for (final m in RegExp(r'\S+').allMatches(text)) {
+      final tops = {
+        for (final b in paragraph.getBoxesForSelection(
+          TextSelection(baseOffset: m.start, extentOffset: m.end),
+        ))
+          b.top.round(),
+      };
+      if (tops.length > 1) broken.add(m.group(0)!);
+    }
+  }
+  return broken;
+}
+
 Future<void> _picture(WidgetTester t, String name) async {
   final boundary =
       _shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -310,4 +332,59 @@ void main() {
       }
     }
   }
+
+  // Owner 22:10 UTC ("Shorter text there"): when the banner does not fit
+  // (320 wide, text 3.12) it shows only the short title "No connection",
+  // never breaking inside a word, and does not cover "Driver found".
+  // Bigger phones are unchanged.
+  for (final (screen, open) in [('searching', _searching), ('ride', _ride)]) {
+    testWidgets('$screen 320 x 568, 3.12: only "No connection", no word '
+        'broken${screen == 'ride' ? ', "Driver found" not covered' : ''}', (
+      t,
+    ) async {
+      _screen(t, const Size(320, 568), 20, 3.12);
+      _skipOldOverflows();
+      await open(t);
+      AppScope.instance.realtime.markDisconnected();
+      await _rest(t);
+      expect(_banner, findsOneWidget);
+      await _picture(t, 'short_${screen}_320x568_3.12');
+      expect(_brokenWords(t), isEmpty, reason: 'no word broken');
+      expect(
+        find.descendant(of: _banner, matching: find.text('No connection')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: _banner, matching: find.text('Connection lost')),
+        findsNothing,
+      );
+      if (screen == 'ride') {
+        final banner = t.getRect(_banner);
+        for (final e in find.text('Driver found').evaluate()) {
+          final r = t.getRect(find.byWidget(e.widget).first);
+          expect(banner.overlaps(r), isFalse, reason: '$banner over $r');
+        }
+      }
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 30));
+    });
+  }
+
+  testWidgets('ride 390 x 844, 3.12: unchanged, the whole banner', (t) async {
+    _screen(t, const Size(390, 844), 47, 3.12);
+    _skipOldOverflows();
+    await _ride(t);
+    AppScope.instance.realtime.markDisconnected();
+    await _rest(t);
+    expect(
+      find.descendant(of: _banner, matching: find.text('Connection lost')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: _banner, matching: find.text('No connection')),
+      findsNothing,
+    );
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 30));
+  });
 }

@@ -262,18 +262,20 @@ void main() {
     // decision 98, fr hash recomputed. ANSWERS-G 21:12: + lateSearchShort:
     // en 3129 -> 3131, fr and sv 2226 -> 2227. ANSWERS-G 21:26: sv
     // lateSearchKeep "Fortsätt" (as fr "Continuer"); sv hash recomputed.
+    // M18 short banner (owner 22:10 UTC): + rtNoConnection (ride): en
+    // 3131 -> 3133, fr and sv 2227 -> 2228.
     const before = {
       'en': (
-        '95daacfcd3c702481a55382a598a3ab6e30f4aa7302bdb835928188f4a9965c7',
-        3131,
+        '0b81a7e4f7370489e53405773c6458934d76bd16f2a3f6b5930aca570fe2f617',
+        3133,
       ),
       'fr': (
-        '249bba9266c2fd45c832fa62b44cad5f02ee214325ae3f0182df3f53411b04fd',
-        2227,
+        'b9b0fff7ec40dc25c2f678d40d855c797f3649ee2097728c6d0dc82a75188bf6',
+        2228,
       ),
       'sv': (
-        '5b3d56d903cd70c4a02b0a186b654b958e6c9237c4de1598028b8faab01d7d0f',
-        2227,
+        'cd6206e2a2971063b1f28f99c11216981726ff03df8218bf9e396110825674f8',
+        2228,
       ),
     };
     for (final lang in _langs) {

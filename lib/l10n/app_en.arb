@@ -4326,6 +4326,8 @@
   "@payRowMoveraCredit": {"description": "Payment screens D-7 (owner picture 6f): the pay row title while the Movera credit pays first."},
   "payRowCreditFirst": "{amount} used first, rest {method}",
   "@payRowCreditFirst": {"description": "Payment screens D-7 (owner picture 6f): the line under \"Movera credit\" on the pay row; {amount} is the credit used on this ride (the ride's own split), {method} the method that pays the rest.", "placeholders": {"amount": {"type": "String"}, "method": {"type": "String"}}},
+  "rtNoConnection": "No connection",
+  "@rtNoConnection": {"description": "M18, owner 22:10 UTC: the short title of the connection-lost banner when it does not fit (320 wide, large text). sv and fr are NEW words, for the words reader."},
   "rcYes": "Yes",
   "rcNo": "No",
   "rcNotSure": "Not sure",

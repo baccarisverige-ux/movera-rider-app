@@ -1563,6 +1563,7 @@
   "payRowTapToChange": "Touchez pour modifier",
   "payRowMoveraCredit": "Crédit Movera",
   "payRowCreditFirst": "{amount} utilisé d'abord, le reste {method}",
+  "rtNoConnection": "Pas de connexion",
   "rcYes": "Oui",
   "rcNo": "Non",
   "rcNotSure": "Je ne sais pas",
