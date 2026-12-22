@@ -17,6 +17,8 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../ride_selection/real_fonts.dart';
+
 /// Owner, live test 2026-10-26 (N4): "the app suggests adding more money but
 /// the rider cannot". Reproduced in Chromium (390 × 844): the raise card
 /// appears inside the search sheet at its minimum height; the step buttons
@@ -27,8 +29,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUpAll(() {
+  setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
+    // The box stands under the address card (owner 2026-12-22): seen at the
+    // low stop with real letters, not with the test font's square ones.
+    await loadRealFonts();
   });
 
   setUp(() {
@@ -183,7 +188,7 @@ void main() {
       // The closed row is under the screen's end here: pulled up once.
       await tester.dragFrom(
         Offset(size.width / 2, size.height - 60 - bar),
-        const Offset(0, -100),
+        const Offset(0, -140),
       );
       await tester.pump(const Duration(milliseconds: 700));
       kitIsFree();

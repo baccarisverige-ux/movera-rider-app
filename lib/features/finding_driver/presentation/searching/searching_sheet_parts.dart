@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -26,13 +28,14 @@ class SearchProgressLine extends StatelessWidget {
   );
 }
 
-/// "Lägg till pengar för snabbare upphämtning · price" (owner text + pencil icon 2026-12-03; contract.json#searchingSheet.raise): one small
-/// row, closed by default; a tap opens the zone's steps as chips and a black
-/// "Höj" that raises by the picked step (POST raise-price as before).
+/// "Add money for faster pickup" (owner text + pencil icon 2026-12-03, box
+/// 2026-12-22 add-money-box-en.png; contract.json#searchingSheet.raise): one
+/// white box under the address card, closed by default; a tap opens the
+/// zone's steps as chips and a black "Raise". The price stands in the
+/// address card's blue line, not here.
 class RaiseBidRow extends StatefulWidget {
   const RaiseBidRow({
     super.key,
-    required this.priceText,
     required this.steps,
     required this.stepLabel,
     required this.onRaise,
@@ -45,8 +48,6 @@ class RaiseBidRow extends StatefulWidget {
   /// The rider opened the row: the host makes room, given where the open
   /// row will end on the screen ([RaiseBidRowState.openEnd]).
   final ValueChanged<double>? onOpened;
-
-  final String priceText;
 
   /// Whole units of the trip currency (default +20/+40/+60).
   final List<int> steps;
@@ -121,8 +122,8 @@ class RaiseBidRowState extends State<RaiseBidRow> {
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE6E6E6)),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE7EBEE)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -134,40 +135,18 @@ class RaiseBidRowState extends State<RaiseBidRow> {
             child: Row(
               key: _headKey,
               children: [
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF1F3F5),
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: const Icon(Icons.border_color_rounded, size: 16),
+                const SizedBox.square(
+                  dimension: 28,
+                  child: Icon(Icons.border_color_rounded, size: 16),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: l10n.searchRaiseBid,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        TextSpan(
-                          // C5 (row L-ADD-MONEY-KR-WRAP): the amount and its
-                          // "kr" never part (non-breaking spaces).
-                          text:
-                              '  ·  ${widget.priceText.replaceAll(' ', '\u00A0')}',
-                          style: const TextStyle(
-                            color: Color(0xFF666666),
-                            fontSize: 12.5,
-                          ),
-                        ),
-                      ],
-                    ),
+                  child: _WholeWords(
+                    l10n.searchRaiseBid,
                     style: moveraFont(
                       fontSize: 14,
-                      color: const Color(0xFF111111),
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF1F2A30),
                     ),
                   ),
                 ),
@@ -190,73 +169,93 @@ class RaiseBidRowState extends State<RaiseBidRow> {
                 : Padding(
                     key: _stepsKey,
                     padding: const EdgeInsets.only(top: 10),
-                    child: Row(
-                      children: [
-                        for (final step in steps) ...[
-                          Expanded(
-                            child: _Chip(
-                              key: ValueKey('raise-bid-step-$step'),
-                              label: widget.stepLabel(step),
-                              picked: _picked == step,
-                              enabled: !widget.busy && _allowed(step),
-                              onTap: () => setState(() => _picked = step),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                        ],
-                        Expanded(
-                          child: SizedBox(
-                            height: 36,
-                            child: FilledButton(
-                              key: const ValueKey('raise-bid-confirm'),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: const Color(0xFF111111),
-                                disabledBackgroundColor: const Color(
-                                  0xFFBDBDBD,
-                                ),
-                                shape: const StadiumBorder(),
-                                padding: EdgeInsets.zero,
-                              ),
-                              onPressed: _picked == null || widget.busy
-                                  ? null
-                                  : () {
-                                      final step = _picked!;
-                                      setState(() {
-                                        _open = false;
-                                        _picked = null;
-                                      });
-                                      widget.onRaise(step);
-                                    },
-                              // Owner 2026-12-03: a long word (fr
-                              // "Augmenter") is written smaller to fit.
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                ),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    l10n.searchRaiseButton,
-                                    maxLines: 1,
-                                    style: moveraFont(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
+                    child: _buttons([
+                      for (final step in steps)
+                        _Chip(
+                          key: ValueKey('raise-bid-step-$step'),
+                          label: widget.stepLabel(step),
+                          picked: _picked == step,
+                          enabled: !widget.busy && _allowed(step),
+                          onTap: () => setState(() => _picked = step),
                         ),
-                      ],
-                    ),
+                    ], _raiseButton(l10n)),
                   ),
           ),
         ],
       ),
     );
   }
+
+  /// The steps and "Raise" on one line; two by two, or under each other,
+  /// where an amount would not stand whole (a small phone, large text).
+  Widget _buttons(List<_Chip> chips, Widget raise) => LayoutBuilder(
+    builder: (context, box) {
+      const gap = 8.0;
+      final widest = [
+        for (final chip in chips) _Chip.widthOf(context, chip.label),
+      ].fold(0.0, math.max);
+      final all = [...chips, raise];
+      final inRow = [all.length, 2, 1].firstWhere(
+        (n) => (box.maxWidth - gap * (n - 1)) / n >= widest,
+        orElse: () => 1,
+      );
+      return Column(
+        children: [
+          for (var i = 0; i < all.length; i += inRow) ...[
+            if (i > 0) const SizedBox(height: gap),
+            Row(
+              children: [
+                for (var j = i; j < i + inRow && j < all.length; j++) ...[
+                  if (j > i) const SizedBox(width: gap),
+                  Expanded(child: all[j]),
+                ],
+              ],
+            ),
+          ],
+        ],
+      );
+    },
+  );
+
+  Widget _raiseButton(AppLocalizations l10n) => SizedBox(
+    height: _Chip.heightOf(context),
+    child: FilledButton(
+      key: const ValueKey('raise-bid-confirm'),
+      style: FilledButton.styleFrom(
+        backgroundColor: const Color(0xFF111111),
+        disabledBackgroundColor: const Color(0xFFBDBDBD),
+        shape: const StadiumBorder(),
+        padding: EdgeInsets.zero,
+      ),
+      onPressed: _picked == null || widget.busy
+          ? null
+          : () {
+              final step = _picked!;
+              setState(() {
+                _open = false;
+                _picked = null;
+              });
+              widget.onRaise(step);
+            },
+      // Owner 2026-12-03: a long word (fr "Augmenter") is written smaller
+      // to fit.
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            l10n.searchRaiseButton,
+            maxLines: 1,
+            style: moveraFont(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Colors.white,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _Chip extends StatelessWidget {
@@ -273,6 +272,20 @@ class _Chip extends StatelessWidget {
   final bool enabled;
   final VoidCallback onTap;
 
+  static TextStyle _style() => moveraFont(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    color: const Color(0xFF111111),
+  );
+
+  /// 36, taller with large text.
+  static double heightOf(BuildContext context) =>
+      math.max(36, MediaQuery.textScalerOf(context).scale(13) * 1.25 + 12);
+
+  /// The width [label] needs to stand whole, with the line around it.
+  static double widthOf(BuildContext context, String label) =>
+      _lineWidth(context, label, _style()) + 6;
+
   @override
   Widget build(BuildContext context) => Opacity(
     opacity: enabled ? 1 : 0.4,
@@ -280,7 +293,7 @@ class _Chip extends StatelessWidget {
       onTap: enabled ? onTap : null,
       customBorder: const StadiumBorder(),
       child: Container(
-        height: 36,
+        height: heightOf(context),
         alignment: Alignment.center,
         decoration: ShapeDecoration(
           shape: StadiumBorder(
@@ -290,16 +303,55 @@ class _Chip extends StatelessWidget {
             ),
           ),
         ),
-        child: Text(
-          label,
-          style: moveraFont(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: const Color(0xFF111111),
-          ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(label, maxLines: 1, style: _style()),
         ),
       ),
     ),
+  );
+}
+
+double _lineWidth(BuildContext context, String text, TextStyle style) {
+  final line = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: DefaultTextStyle.of(context).style.merge(style),
+    ),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final width = line.width.ceilToDouble();
+  line.dispose();
+  return width;
+}
+
+/// A text that wraps between its words, never inside one: where the longest
+/// word is wider than the line (large text on a small phone) it is written
+/// just small enough.
+class _WholeWords extends StatelessWidget {
+  const _WholeWords(this.text, {required this.style});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final longest = [
+        for (final word in text.split(' ')) _lineWidth(context, word, style),
+      ].fold(0.0, math.max);
+      final fits = longest <= box.maxWidth;
+      return Text(
+        text,
+        style: fits
+            ? style
+            : style.copyWith(
+                fontSize: style.fontSize! * box.maxWidth / (longest + 1),
+              ),
+      );
+    },
   );
 }
 

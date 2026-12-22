@@ -79,7 +79,6 @@ void main() {
       await tester.pumpWidget(
         _app(
           RaiseBidRow(
-            priceText: '259 kr',
             steps: const [20, 40, 60],
             stepLabel: (s) => '+$s kr',
             onRaise: (s) => raised = s,

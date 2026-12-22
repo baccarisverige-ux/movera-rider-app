@@ -395,25 +395,6 @@ extension _FindingDriversMapPanel on _FindingDriversState {
             ),
           ),
           const SizedBox(height: 14),
-          // "Höj ditt bud": one small closed row while the raise step is
-          // active (as before); "Snabbare upphämtning" is popup only.
-          // Job 15 (B10): no row when no step fits under the limit.
-          if (!RiderModeration.noRideChanges &&
-              (_match.showPriceBump || _match.showRaiseEntry) &&
-              RaiseBidRow.usable(raiseSteps, maxIncrease)) ...[
-            RaiseBidRow(
-              key: _raise.row,
-              priceText: price,
-              steps: raiseSteps,
-              stepLabel: (step) =>
-                  '+${formatMoney(Money.fromLegacyMajor(step, _match.currency))}',
-              maxIncrease: maxIncrease,
-              busy: _match.editInFlight,
-              onOpened: _roomForRaise,
-              onRaise: (step) => _raiseOffer(_match.confirmPriceIncrease(step)),
-            ),
-            const SizedBox(height: 12),
-          ],
           SearchAddressCard(
             category: rideNameFor(widget.rideType),
             meetAt: l10n.meetAt(_shortPlace(_pickupAddress)),
@@ -423,7 +404,25 @@ extension _FindingDriversMapPanel on _FindingDriversState {
                 : () => unawaited(_changeRoute(null, RouteChangeEntry.newStop)),
             onMenu: _openDetails,
           ),
-          if (_match.searchStep case final step?) ...[
+          // "Add money for faster pickup" (owner 2026-12-22): one closed box
+          // under the address card while the raise step is active.
+          // Job 15 (B10): no row when no step fits under the limit.
+          if (!RiderModeration.noRideChanges &&
+              (_match.showPriceBump || _match.showRaiseEntry) &&
+              RaiseBidRow.usable(raiseSteps, maxIncrease)) ...[
+            const SizedBox(height: 16),
+            RaiseBidRow(
+              key: _raise.row,
+              steps: raiseSteps,
+              stepLabel: (step) =>
+                  '+${formatMoney(Money.fromLegacyMajor(step, _match.currency))}',
+              maxIncrease: maxIncrease,
+              busy: _match.editInFlight,
+              onOpened: _roomForRaise,
+              onRaise: (step) => _raiseOffer(_match.confirmPriceIncrease(step)),
+            ),
+          ],
+          if (_match.searchStep case final step? when step.saysNews) ...[
             const SizedBox(height: 16),
             _searchStepCard(step),
           ],

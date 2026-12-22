@@ -225,6 +225,120 @@ void main() {
     });
   }
 
+  final box = find.byKey(const ValueKey('raise-bid-row'));
+  final card = find.byKey(const ValueKey('search-address-card'));
+
+  void news(String kind) => feed.events.add(
+    RideRealtimeEvent(
+      tripId: id,
+      status: RideStatus.findingDriver,
+      sequence: 0,
+      payload: {
+        wholeProjectionKey: true,
+        searchStepKey: {
+          'id': 'w3',
+          'kind': kind,
+          'message': "The admin's words",
+        },
+      },
+    ),
+  );
+
+  group('the add money box (owner 2026-12-22, add-money-box-en.png)', () {
+    testWidgets('under the address card from the start of the search; white, '
+        'radius 20, its line; the price only in the card', (tester) async {
+      await search(tester);
+      expect(match.elapsedSeconds, lessThan(10), reason: 'setup');
+      expect(
+        tester.getTopLeft(box).dy - tester.getBottomLeft(card).dy,
+        closeTo(16, 0.5),
+      );
+      final look =
+          tester.widget<AnimatedContainer>(box).decoration! as BoxDecoration;
+      expect(look.color, Colors.white);
+      expect(look.borderRadius, BorderRadius.circular(20));
+      expect((look.border! as Border).top.color, const Color(0xFFE7EBEE));
+      final words = tester.widget<Text>(
+        find.text('Add money for faster pickup'),
+      );
+      expect(words.style!.fontSize, 14);
+      expect(words.style!.fontWeight, FontWeight.w600);
+      expect(words.style!.color, const Color(0xFF1F2A30));
+      expect(
+        find.descendant(
+          of: box,
+          matching: find.textContaining('200', findRichText: true),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: card, matching: find.textContaining('200,00')),
+        findsOneWidget,
+      );
+      // The pencil on white: nothing coloured between it and the box.
+      expect(
+        find.ancestor(
+          of: find.byIcon(Icons.border_color_rounded),
+          matching: find.descendant(of: box, matching: find.byType(Container)),
+        ),
+        findsOneWidget,
+        reason: 'only the box itself',
+      );
+    });
+
+    for (final (size, text) in [
+      (const Size(390, 844), 1.0),
+      (const Size(390, 844), 2.0),
+      (const Size(320, 568), 1.0),
+      (const Size(320, 568), 2.0),
+    ]) {
+      testWidgets('tapped where it stands: the whole open box is in sight '
+          '(${size.width} wide, text $text)', (tester) async {
+        await search(tester, size: size, text: text);
+        await tester.dragFrom(
+          Offset(size.width / 2, size.height - 60),
+          const Offset(0, -200),
+        );
+        await wait(tester, 8);
+        final toggle = find.byKey(const ValueKey('raise-bid-toggle'));
+        await tester.ensureVisible(toggle);
+        await wait(tester, 4);
+        await tester.tap(toggle);
+        await wait(tester, 16);
+        expect(confirm.hitTestable(), findsOneWidget);
+        expect(tester.getRect(box).bottom, lessThanOrEqualTo(size.height));
+        final sheet = tester.getRect(
+          find.byKey(const ValueKey('finding-sheet-card')),
+        );
+        expect(tester.getRect(toggle).top, greaterThan(sheet.top));
+      });
+    }
+
+    testWidgets('the step that only alerts the team is not shown; the other '
+        'steps are', (tester) async {
+      await search(tester);
+      final step = find.byKey(
+        const ValueKey('search-step-w3'),
+        skipOffstage: false,
+      );
+      news('alert_admin');
+      await wait(tester, 15);
+      expect(match.searchStep?.kind, 'alert_admin', reason: 'setup');
+      expect(step, findsNothing);
+      expect(find.text("The admin's words"), findsNothing);
+      for (final kind in ['keep_waiting', 'busy']) {
+        news(kind);
+        await wait(tester, 15);
+        expect(match.searchStep?.kind, kind, reason: 'setup');
+        expect(step, findsOneWidget, reason: kind);
+        expect(
+          tester.getTopLeft(step).dy,
+          greaterThan(tester.getBottomLeft(box).dy),
+        );
+      }
+    });
+  });
+
   for (final (language, words) in [
     ('en', ('Faster pickup', 'Add money')),
     ('sv', ('Snabbare upphämtning', 'Lägg till pengar')),
