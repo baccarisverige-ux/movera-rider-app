@@ -142,6 +142,52 @@ void main() {
   });
 
   testWidgets(
+    'an icon that appears later joins the pulse, also on its way down',
+    (tester) async {
+      await phone(tester);
+      Widget cards(int count) => MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              for (var i = 0; i < count; i++)
+                UpgradeSearchCard(
+                  quote: UpgradeQuote.fromJson(server())!,
+                  categoryName: 'Priority',
+                  onSwitch: () {},
+                ),
+            ],
+          ),
+        ),
+      );
+      double scale(int i) => tester
+          .widget<ScaleTransition>(
+            find.descendant(
+              of: find.byKey(const ValueKey('upgrade-bolt')).at(i),
+              matching: find.byType(ScaleTransition),
+            ),
+          )
+          .scale
+          .value;
+      // The second icon appears in every part of the 1.6 s: up and down.
+      for (var late = 100; late < 1600; late += 100) {
+        await tester.pumpWidget(cards(1));
+        await tester.pumpWidget(
+          cards(2),
+          duration: Duration(milliseconds: late),
+        );
+        final seen = <double>{};
+        for (var i = 0; i < 16; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+          expect(scale(1), closeTo(scale(0), 0.0001), reason: '$late ms late');
+          seen.add(scale(0));
+        }
+        expect(seen.length, greaterThan(4), reason: 'the icon moves');
+        await tester.pumpWidget(const SizedBox());
+      }
+    },
+  );
+
+  testWidgets(
     'taking long: the upgrade card with Valid 0:30 first, then the optional reasons',
     (tester) async {
       await phone(tester);
