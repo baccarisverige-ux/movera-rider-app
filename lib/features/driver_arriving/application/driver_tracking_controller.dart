@@ -57,9 +57,10 @@ class DriverTrackingController {
   /// server's final fare once the trip ends). Null until the wire says.
   Money? fare;
 
-  /// Plan job 3: what Movera's promotion takes off [fare], from the same
-  /// projection's fare lines. Null until the wire says.
-  int? discountMinor;
+  /// Plan job 3: what the promotion takes off [fare] on a card ride, from
+  /// the same projection ([TripDiscount.cardOffOf]). Null until the wire
+  /// says a fare.
+  int? cardOffMinor;
 
   /// G33: the projection's `finish.cashToCollect` (what the rider pays the
   /// driver in the car), and whether `finish.endedEarly` was set.
@@ -612,13 +613,13 @@ class DriverTrackingController {
                 _clearWaitingDeadlines();
               }
               fare = event.fare ?? fare;
-              if (event.fare case final newest?
-                  when event.payload[fareLinesKey] is List) {
-                discountMinor = TripDiscount.minorOf(
-                  event.payload,
-                  currency: newest.currency,
-                  fareMinor: newest.amountMinor,
-                );
+              if (event.fare != null) {
+                cardOffMinor = switch (event.payload[cardPriceKey]) {
+                  final Map<dynamic, dynamic> trip => TripDiscount.cardOffOf(
+                    trip,
+                  ),
+                  _ => 0,
+                };
               }
               // Lane B job 1 (owner D6): every whole projection says the
               // credit and the pay-in-car amount again; absent = none.

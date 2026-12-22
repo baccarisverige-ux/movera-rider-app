@@ -44,8 +44,8 @@ class ServerReceipt {
   /// `discount` fare line `paidBy: movera`, never worked out here. Null
   /// when there is none: switch `money.moveraCredit.enabled` OFF (the rider
   /// paid the full fare and the line is ignored for money), a discount the
-  /// rider pays or an older server. On a card ride the line always counts
-  /// ([paidByCard]).
+  /// rider pays or an older server. On a card ride it needs the server's
+  /// `cardPart` ([TripDiscount.cardOffOf]).
   final Money? moveraCredit;
 
   /// Plan job 3 (owner 2026-12-22, a promotion on a card ride): the card
@@ -141,17 +141,19 @@ class ServerReceipt {
   /// and the receipt stays today's. This is a check of the server's rows,
   /// not a price worked out on the phone.
   ///
-  /// A card ride: the receipt has no row for what the card paid, so there is
-  /// nothing to check; the line counts, at most what the wallet left (the
-  /// server's own rule, cardPays: never below 0).
+  /// A card ride: the same check, with the server's `cardPart` for the cash
+  /// ([TripDiscount.cardOffOf]).
   static Money? _moveraCredit(Map<String, dynamic> json) {
-    final byCard = TripDiscount.cardTrip(json);
-    if (!byCard && json['paymentMethod'] != 'cash') return null;
     final total = Money.fromWire(json['total']);
+    if (total != null && TripDiscount.cardTrip(json)) {
+      final off = TripDiscount.cardOffOf(json);
+      return off > 0 ? Money(off, total.currency) : null;
+    }
+    if (json['paymentMethod'] != 'cash') return null;
     final cash = Money.fromWire(json['cashPaid']);
     final lines = json['fareLines'];
     if (total == null || lines is! List) return null;
-    if (!byCard && cash?.currency != total.currency) return null;
+    if (cash?.currency != total.currency) return null;
     var line = 0;
     for (final fareLine in lines) {
       if (fareLine case {'code': 'discount', 'paidBy': 'movera'}) {
@@ -163,11 +165,6 @@ class ServerReceipt {
     if (line <= 0) return null;
     final wallet = Money.fromWire(json['walletPaid']);
     if (wallet != null && wallet.currency != total.currency) return null;
-    if (byCard) {
-      final left = total.amountMinor - (wallet?.amountMinor ?? 0);
-      final credit = line < left ? line : left;
-      return credit > 0 ? Money(credit, total.currency) : null;
-    }
     final rowsAgree =
         cash!.amountMinor + (wallet?.amountMinor ?? 0) + line ==
         total.amountMinor;
