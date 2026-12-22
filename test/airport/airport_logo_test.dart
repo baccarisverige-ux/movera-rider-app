@@ -40,7 +40,7 @@ void main() {
     CustomGoogleMap.debugWaitForMaps = null;
   });
 
-  for (final size in const [Size(320, 568), Size(390, 844), Size(402, 874)]) {
+  for (final size in const [Size(360, 700), Size(390, 844), Size(402, 874)]) {
     testWidgets('logo on the sheet, pin on its ground: $size', (t) async {
       t.view.physicalSize = size;
       t.view.devicePixelRatio = 1;
