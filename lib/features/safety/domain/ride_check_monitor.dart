@@ -173,14 +173,21 @@ class RideCheckMonitor {
     return detection;
   }
 
+  /// The most an old end position adds to admin's distance: 5 km.
+  static const double oldPositionMaxMeters = 5000;
+
   /// The driver finished the trip at [end]: more than admin's
   /// `finishFarFromDropoffKm` from the drop-off is a Ride check. [age] is how
   /// old that position is: the car may have driven 1 km more towards the
-  /// drop-off in each minute since (contract 0.18.233, `dropped_far`).
+  /// drop-off in each minute since (contract 0.18.233, `dropped_far`), never
+  /// more than [oldPositionMaxMeters] in all (as the server and the driver
+  /// app).
   RideCheckDetection? tripEnded(GeoPoint end, {Duration age = Duration.zero}) {
     if (!_canFire(RideCheckTrigger.droppedFar)) return null;
     final meters = _meters(end, _plan.destination);
-    final sinceThen = age.isNegative ? 0 : age.inSeconds / 60 * 1000;
+    final sinceThen = age.isNegative
+        ? 0.0
+        : math.min(age.inSeconds / 60 * 1000, oldPositionMaxMeters);
     if (!settings.finishedFarFromDropoff(meters - sinceThen)) return null;
     return _fire(
       RideCheckTrigger.droppedFar,
