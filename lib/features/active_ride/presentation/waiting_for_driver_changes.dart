@@ -268,7 +268,11 @@ extension _WaitingChanges on _WaitingForDriverState {
     final lat = eta?.latitude;
     final lng = eta?.longitude;
     if (lat != null && lng != null) {
-      _rideCheckEnding = rideCheck.tripEnded(rideId, GeoPoint(lat, lng));
+      _rideCheckEnding = rideCheck.tripEnded(
+        rideId,
+        GeoPoint(lat, lng),
+        at: eta?.locationAt,
+      );
       return;
     }
     _rideCheckEnding = rideCheck.tripEndedAt(rideId, _whereThePhoneIs);

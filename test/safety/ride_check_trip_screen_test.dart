@@ -203,11 +203,11 @@ void main() {
       const rideId = 'rc-dropped-far';
       final realtime = await pumpInTrip(tester, rideId);
 
-      // The driver finishes about 3.6 km from Solna centrum (admin's
-      // default is 3 km).
+      // The driver finishes about 5.6 km from Solna centrum (admin's
+      // default is 5 km).
       realtime.emit(
         RideStatus.tripCompleted,
-        latitude: _destination.latitude + 0.0324,
+        latitude: _destination.latitude + 0.0504,
         longitude: _destination.longitude,
       );
       await tester.pump();
@@ -218,7 +218,7 @@ void main() {
       expect(find.text('Is everything OK?'), findsOneWidget);
       expect(
         find.text(
-          'Your trip ended 3.6 km from Solna centrum',
+          'The ride ended far from the destination.',
           findRichText: true,
         ),
         findsOneWidget,
@@ -266,10 +266,10 @@ void main() {
       final realtime = await pumpInTrip(tester, rideId);
 
       // Live: the driver's "End trip early" is a cancel on board; the server
-      // reports cancelled_by_driver with the car 3.6 km from Solna centrum.
+      // reports cancelled_by_driver with the car 5.6 km from Solna centrum.
       realtime.emit(
         RideStatus.endedByDriver,
-        latitude: _destination.latitude + 0.0324,
+        latitude: _destination.latitude + 0.0504,
         longitude: _destination.longitude,
       );
       await tester.pump();
@@ -316,7 +316,7 @@ void main() {
       expect(find.text('Is everything OK?'), findsOneWidget);
       expect(
         find.text(
-          'Your trip ended 3.6 km from Solna centrum',
+          'The ride ended far from the destination.',
           findRichText: true,
         ),
         findsOneWidget,
@@ -351,7 +351,7 @@ class _PushLog extends NavigatorObserver {
   }
 }
 
-/// The rider's phone, 3.6 km from Solna centrum when the trip ends.
+/// The rider's phone, 5.6 km from Solna centrum when the trip ends.
 class _PhoneFarAway extends LocationRepository {
   int reads = 0;
 
@@ -361,7 +361,7 @@ class _PhoneFarAway extends LocationRepository {
   }) async {
     reads += 1;
     return Position(
-      latitude: _destination.latitude + 0.0324,
+      latitude: _destination.latitude + 0.0504,
       longitude: _destination.longitude,
       timestamp: DateTime.now(),
       accuracy: 5,

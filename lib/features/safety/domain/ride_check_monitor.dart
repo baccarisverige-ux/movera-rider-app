@@ -60,9 +60,19 @@ class RideCheckMonitor {
   /// A car that moved less than this is standing still.
   static const stillRadiusMeters = 25.0;
 
-  /// A stop this close to the pickup, a stop on the route or the drop-off is
-  /// a planned stop, not a long stop.
+  /// A stop this close to the pickup is a planned stop, not a long stop.
   static const plannedStopRadiusMeters = 150.0;
+
+  /// The same for a stop on the route and the drop-off (contract 0.18.233,
+  /// `detection.long_stop`: the car waits where there is room).
+  static const dropoffRadiusMeters = 300.0;
+
+  /// Faster than this on the way to the newest position: the car was driving.
+  static const movingMps = 2.0;
+
+  /// Two positions this far apart in time, both off the route, are a car
+  /// off the route; one alone can be a wrong position.
+  static const offRouteConfirm = Duration(seconds: 10);
 
   /// Faster than this between two fixes is a GPS jump, not driving.
   static const plausibleSpeedMps = 60.0;
@@ -93,6 +103,11 @@ class RideCheckMonitor {
   Duration? _previousGap;
   GeoPoint? _stillAt;
   DateTime? _stillSince;
+
+  /// The newest position came from a moving car: positions that stop now
+  /// (a tunnel) say nothing about standing still.
+  bool _lastMoving = false;
+  DateTime? _offRouteSince;
   DateTime? _tripStartedAt;
   int? _expectedSeconds;
 
@@ -107,6 +122,7 @@ class RideCheckMonitor {
     if (points.length < 2) return;
     if (_route != null && !replace) return;
     _route = List.unmodifiable(points);
+    _offRouteSince = null;
   }
 
   /// The rider changed the route: new stops and drop-off, and the time and
@@ -114,6 +130,7 @@ class RideCheckMonitor {
   void replan(RideCheckPlan plan) {
     _plan = plan;
     _route = null;
+    _offRouteSince = null;
     _tripStartedAt = null;
     _expectedSeconds = null;
   }
@@ -133,6 +150,7 @@ class RideCheckMonitor {
     _previous = sample;
     _tripStartedAt ??= sample.at;
     _budget(sample);
+    _lastMoving = previous != null && _speed(previous, sample) >= movingMps;
 
     double? speed;
     Duration? gap;
@@ -156,11 +174,14 @@ class RideCheckMonitor {
   }
 
   /// The driver finished the trip at [end]: more than admin's
-  /// `finishFarFromDropoffKm` from the drop-off is a Ride check.
-  RideCheckDetection? tripEnded(GeoPoint end) {
+  /// `finishFarFromDropoffKm` from the drop-off is a Ride check. [age] is how
+  /// old that position is: the car may have driven 1 km more towards the
+  /// drop-off in each minute since (contract 0.18.233, `dropped_far`).
+  RideCheckDetection? tripEnded(GeoPoint end, {Duration age = Duration.zero}) {
     if (!_canFire(RideCheckTrigger.droppedFar)) return null;
     final meters = _meters(end, _plan.destination);
-    if (!settings.finishedFarFromDropoff(meters)) return null;
+    final sinceThen = age.isNegative ? 0 : age.inSeconds / 60 * 1000;
+    if (!settings.finishedFarFromDropoff(meters - sinceThen)) return null;
     return _fire(
       RideCheckTrigger.droppedFar,
       RideCheckReason(
@@ -214,9 +235,9 @@ class RideCheckMonitor {
     final last = _previous;
     final anchor = _stillAt;
     final since = _stillSince;
-    if (last == null || anchor == null || since == null || last.inTraffic) {
-      return null;
-    }
+    if (last == null || anchor == null || since == null) return null;
+    if (last.inTraffic || _lastMoving) return null;
+
     if (!now.isAfter(last.at)) return null;
     return _stoppedFor(anchor, now.difference(since));
   }
@@ -224,9 +245,12 @@ class RideCheckMonitor {
   RideCheckDetection? _stoppedFor(GeoPoint anchor, Duration still) {
     if (!_canFire(RideCheckTrigger.longStop)) return null;
     if (!settings.isLongStop(still)) return null;
-    final planned = _plan.plannedStops.any(
-      (stop) => _meters(stop, anchor) <= plannedStopRadiusMeters,
-    );
+    final planned =
+        _meters(_plan.pickup, anchor) <= plannedStopRadiusMeters ||
+        [
+          ..._plan.stops,
+          _plan.destination,
+        ].any((stop) => _meters(stop, anchor) <= dropoffRadiusMeters);
     if (planned) return null;
     return _fire(
       RideCheckTrigger.longStop,
@@ -238,7 +262,12 @@ class RideCheckMonitor {
     final route = _route;
     if (route == null || !_canFire(RideCheckTrigger.offRoute)) return null;
     final off = distanceToPolyline(sample.point, route);
-    if (off <= settings.offRouteKm * 1000) return null;
+    if (off <= settings.offRouteKm * 1000) {
+      _offRouteSince = null;
+      return null;
+    }
+    final since = _offRouteSince ??= sample.at;
+    if (sample.at.difference(since) < offRouteConfirm) return null;
     return _fire(
       RideCheckTrigger.offRoute,
       RideCheckReason(distanceMeters: off),
@@ -246,7 +275,9 @@ class RideCheckMonitor {
   }
 
   RideCheckDetection? _tooLong(RideCheckSample sample) {
-    if (!_canFire(RideCheckTrigger.offRoute)) return null;
+    if (!settings.longerEnabled || hasFired(RideCheckTrigger.offRoute)) {
+      return null;
+    }
     final started = _tripStartedAt;
     final expected = _expectedSeconds ?? _straightLineSeconds();
     if (started == null || expected <= 0) return null;
@@ -290,6 +321,10 @@ class RideCheckMonitor {
     if (seconds < 0.5) return false;
     return _meters(previous.point, sample.point) / seconds > plausibleSpeedMps;
   }
+
+  double _speed(RideCheckSample from, RideCheckSample to) =>
+      _meters(from.point, to.point) /
+      (to.at.difference(from.at).inMilliseconds / 1000);
 
   bool _canFire(RideCheckTrigger trigger) =>
       settings.isOn(trigger) && !_fired.contains(trigger);

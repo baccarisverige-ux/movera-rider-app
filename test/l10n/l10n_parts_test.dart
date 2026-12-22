@@ -235,18 +235,20 @@ void main() {
     // (E merged with S #831 48d9a5b7: both sides, counts and hashes recomputed.)
     // 2026-12-21 (#842 pay-size): walletGiftHint and usedFirstYourMethod take
     // the owner-approved wallet text (ending full stops); en/fr/sv recomputed.
+    // Ride Check (contract 0.18.233): + rcLine* (4) and rcInfo* (3) without
+    // numbers; sv rcIsEverythingOk and rcImOk say "OK" as the contract does.
     const before = {
       'en': (
-        'a3ddcaf852b26139795d3cfaee739feb22669b3f61afd61c7890243002d60511',
-        3077,
+        'adb91098b11bf75ecdd953267b3454bdd8d85338122f1adbdd28f4d2fdd28c11',
+        3091,
       ),
       'fr': (
-        '059f6403207c6d08624f5a45d57653fcbd086f79b1777242e29616dcabe36d52',
-        2195,
+        '057902ba40b08583e2f9db4b8c153e17d2b489cac4c5ed373be8a1429e0ae190',
+        2202,
       ),
       'sv': (
-        'dda28186839418aaefd43be6b2c7d25eda69d9d0826b1fab5a2d5b8dc5dbcb4c',
-        2195,
+        '644ec22fc15ce7e9ad2a71074e7368e9dc7010cccf29add16c581539755fba32',
+        2202,
       ),
     };
     for (final lang in _langs) {

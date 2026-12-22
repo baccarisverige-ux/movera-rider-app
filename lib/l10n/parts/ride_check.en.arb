@@ -182,5 +182,19 @@
   "rcRecordingSaved": "Recording saved on this phone only.",
   "rcRecordingUnsupported": "Recording isn't available on this device.",
   "rcAllowMicrophone": "Allow the microphone to record.",
-  "rcRecordingStartFailed": "Couldn't start recording. Try again."
+  "rcRecordingStartFailed": "Couldn't start recording. Try again.",
+  "rcLineLongStop": "The car has stopped for a long time.",
+  "@rcLineLongStop": {"description": "Ride check card: why it asks. Contract words (onTrip.rideCheck.texts); never a number."},
+  "rcLineOffRoute": "The car has left the route.",
+  "@rcLineOffRoute": {"description": "Ride check card: why it asks. Contract words (onTrip.rideCheck.texts); never a number."},
+  "rcLineDroppedFar": "The ride ended far from the destination.",
+  "@rcLineDroppedFar": {"description": "Ride check card: why it asks. Contract words (onTrip.rideCheck.texts); never a number."},
+  "rcLineLonger": "Your trip is taking longer than expected.",
+  "@rcLineLonger": {"description": "Ride check: never a number (contract onTrip.rideCheck.textsRule)."},
+  "rcInfoFinishedFar": "Your driver finishes the trip far from your drop-off.",
+  "@rcInfoFinishedFar": {"description": "Ride check: never a number (contract onTrip.rideCheck.textsRule)."},
+  "rcInfoLongStop": "The car stops for a long time, not at a planned stop.",
+  "@rcInfoLongStop": {"description": "Ride check: never a number (contract onTrip.rideCheck.textsRule)."},
+  "rcInfoOffRoute": "The car leaves the route.",
+  "@rcInfoOffRoute": {"description": "Ride check: never a number (contract onTrip.rideCheck.textsRule)."}
 }

@@ -46,8 +46,8 @@ RideCheckTrigger? parseRideCheckTrigger(String? raw) {
   };
 }
 
-/// The admin's Ride check numbers. Defaults are the app's own values for
-/// when the server has sent none.
+/// The admin's Ride check numbers. Defaults (contract 0.18.233
+/// configDefaults.rideCheck) are for when the server has sent none.
 class RideCheckTriggerSettings {
   const RideCheckTriggerSettings({
     this.droppedFarEnabled = true,
@@ -57,14 +57,15 @@ class RideCheckTriggerSettings {
     this.offRouteEnabled = true,
     this.offRouteKm = 2,
     this.longerThanExpectedPercent = 50,
+    this.longerEnabled = false,
     this.possibleCrashEnabled = true,
   });
 
   /// Admin's "Finished far from drop-off" distance (X km) when it sends none.
-  static const double defaultFinishFarFromDropoffKm = 3;
+  static const double defaultFinishFarFromDropoffKm = 5;
 
   /// Admin's "Unexpected long stop" time (Y min) when it sends none.
-  static const int defaultLongStopMinutes = 2;
+  static const int defaultLongStopMinutes = 15;
 
   final bool droppedFarEnabled;
 
@@ -78,6 +79,10 @@ class RideCheckTriggerSettings {
   final bool offRouteEnabled;
   final double offRouteKm;
   final int longerThanExpectedPercent;
+
+  /// "The trip takes longer than expected" (`longerCheckOn`): off unless
+  /// Movera turns it on, a traffic jam would set it off.
+  final bool longerEnabled;
   final bool possibleCrashEnabled;
 
   bool isOn(RideCheckTrigger trigger) => switch (trigger) {
@@ -95,15 +100,34 @@ class RideCheckTriggerSettings {
   /// The car has stood still for [still]: is that more than admin's time?
   bool isLongStop(Duration still) => still > Duration(minutes: longStopMinutes);
 
-  /// v0.18.9 (G7): the trip zone's `rideCheck` from the rider config
-  /// (RiderAppConfig.rideCheck). Its `endFarMeters` is the per-zone
-  /// "dropped far from drop-off" distance; the retired
-  /// `finishFarFromDropoffKm` is no longer sent. A missing or bad value
-  /// keeps these settings.
+  /// v0.18.233 (contract.json#onTrip.rideCheck.settings): the trip zone's
+  /// `rideCheck` from the rider config, the same numbers and switches the
+  /// server uses. A missing number, or one outside its range, keeps these
+  /// settings; a missing switch is its default; `on: false` stops every
+  /// check. The old switch names (farOn, stopOn, …) are not read.
   RideCheckTriggerSettings withZoneRideCheck(Map<String, Object?>? zone) {
-    final endFar = zone?['endFarMeters'];
-    if (endFar is! num || !endFar.isFinite || endFar <= 0) return this;
-    return copyWith(finishFarFromDropoffKm: endFar / 1000);
+    if (zone == null) return this;
+    num number(String key, num min, num max, num fallback) {
+      final value = zone[key];
+      return value is num && value >= min && value <= max ? value : fallback;
+    }
+
+    final all = zone['on'] != false;
+    bool on(String key) => all && zone[key] != false;
+    final longer = zone['longerCheckOn'];
+    return RideCheckTriggerSettings(
+      droppedFarEnabled: droppedFarEnabled && on('farCheckOn'),
+      finishFarFromDropoffKm:
+          number('endFarMeters', 100, 20000, finishFarFromDropoffKm * 1000) /
+          1000,
+      longStopEnabled: longStopEnabled && on('stopCheckOn'),
+      longStopMinutes: number('stopMinutes', 1, 30, longStopMinutes).round(),
+      offRouteEnabled: offRouteEnabled && on('routeCheckOn'),
+      offRouteKm: number('offRouteKm', 0.5, 20, offRouteKm).toDouble(),
+      longerThanExpectedPercent: longerThanExpectedPercent,
+      longerEnabled: all && (longer is bool ? longer : longerEnabled),
+      possibleCrashEnabled: possibleCrashEnabled && on('crashCheckOn'),
+    );
   }
 
   RideCheckTriggerSettings copyWith({
@@ -114,6 +138,7 @@ class RideCheckTriggerSettings {
     bool? offRouteEnabled,
     double? offRouteKm,
     int? longerThanExpectedPercent,
+    bool? longerEnabled,
     bool? possibleCrashEnabled,
   }) {
     return RideCheckTriggerSettings(
@@ -126,6 +151,7 @@ class RideCheckTriggerSettings {
       offRouteKm: offRouteKm ?? this.offRouteKm,
       longerThanExpectedPercent:
           longerThanExpectedPercent ?? this.longerThanExpectedPercent,
+      longerEnabled: longerEnabled ?? this.longerEnabled,
       possibleCrashEnabled: possibleCrashEnabled ?? this.possibleCrashEnabled,
     );
   }
@@ -139,6 +165,7 @@ class RideCheckTriggerSettings {
       'enabled': offRouteEnabled,
       'km': offRouteKm,
       'longerPercent': longerThanExpectedPercent,
+      'longerEnabled': longerEnabled,
     },
     'possibleCrash': {'enabled': possibleCrashEnabled},
   };
@@ -191,6 +218,7 @@ class RideCheckTriggerSettings {
         route['longerPercent'],
         defaults.longerThanExpectedPercent,
       ),
+      longerEnabled: route['longerEnabled'] == true,
       possibleCrashEnabled: on(crash, defaults.possibleCrashEnabled),
     );
   }

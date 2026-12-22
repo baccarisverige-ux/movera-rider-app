@@ -146,7 +146,7 @@ void main() {
 
     // The phone loses network: no more fixes, the shared connection fails.
     AppScope.instance.realtime.markFailed();
-    now = now.add(const Duration(minutes: 3));
+    now = now.add(const Duration(minutes: 16));
     await tester.pump(const Duration(seconds: 16));
     expect(rideCheck.session, isNull, reason: 'offline is not a stop');
 
@@ -157,7 +157,7 @@ void main() {
     expect(rideCheck.session, isNull);
 
     // A real stop after that still opens Ride check.
-    now = now.add(const Duration(minutes: 3));
+    now = now.add(const Duration(minutes: 16));
     await tester.pump(const Duration(seconds: 16));
     expect(rideCheck.session?.trigger, RideCheckTrigger.longStop);
     await tester.pumpWidget(const SizedBox());

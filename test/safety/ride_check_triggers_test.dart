@@ -28,25 +28,40 @@ const _plan = RideCheckPlan(
 GeoPoint _north(GeoPoint from, double meters) =>
     GeoPoint(from.latitude + meters / 111320, from.longitude);
 
-RideCheckMonitor _monitor({
-  RideCheckTriggerSettings settings = const RideCheckTriggerSettings(),
-}) => RideCheckMonitor(settings: settings, plan: _plan);
+/// The rules are tested with a zone that saved 3 km and 2 minutes and turned
+/// "longer than expected" on (contract 0.18.233: 5 km, 15 min and off).
+const _zone = RideCheckTriggerSettings(
+  finishFarFromDropoffKm: 3,
+  longStopMinutes: 2,
+  longerEnabled: true,
+);
+const _zoneRideCheck = <String, Object?>{
+  'endFarMeters': 3000,
+  'stopMinutes': 2,
+};
+
+RideCheckMonitor _monitor({RideCheckTriggerSettings settings = _zone}) =>
+    RideCheckMonitor(settings: settings, plan: _plan);
 
 final _t0 = DateTime.utc(2026, 10, 15, 14, 0);
 
 void main() {
   group('RC1 defaults and settings', () {
-    test('the app defaults are 3 km, 2 min, 2 km / 50% and crash on', () {
-      const settings = RideCheckTriggerSettings();
-      expect(settings.finishFarFromDropoffKm, 3);
-      expect(settings.longStopMinutes, 2);
-      expect(settings.offRouteKm, 2);
-      expect(settings.longerThanExpectedPercent, 50);
-      for (final trigger in RideCheckTrigger.values) {
-        expect(settings.isOn(trigger), isTrue, reason: trigger.name);
-      }
-      expect(const RideCheckPolicy().enabled, isTrue);
-    });
+    test(
+      'the defaults are 5 km, 15 min, 2 km and crash on; 50% longer off',
+      () {
+        const settings = RideCheckTriggerSettings();
+        expect(settings.finishFarFromDropoffKm, 5);
+        expect(settings.longStopMinutes, 15);
+        expect(settings.offRouteKm, 2);
+        expect(settings.longerThanExpectedPercent, 50);
+        expect(settings.longerEnabled, isFalse);
+        for (final trigger in RideCheckTrigger.values) {
+          expect(settings.isOn(trigger), isTrue, reason: trigger.name);
+        }
+        expect(const RideCheckPolicy().enabled, isTrue);
+      },
+    );
 
     test('admin numbers and on/off are read from the policy JSON', () {
       final policy = RideCheckPolicy.fromJson({
@@ -78,8 +93,8 @@ void main() {
         'longStop': {'minutes': 'four'},
         'offRoute': {'km': 0},
       });
-      expect(t.finishFarFromDropoffKm, 3);
-      expect(t.longStopMinutes, 2);
+      expect(t.finishFarFromDropoffKm, 5);
+      expect(t.longStopMinutes, 15);
       expect(t.offRouteKm, 2);
     });
 
@@ -128,7 +143,7 @@ void main() {
 
   group('R8-6 trigger decision (admin X km / Y min)', () {
     test('finished far: over X km fires, at or under X km does not', () {
-      const t = RideCheckTriggerSettings();
+      const t = _zone;
       expect(t.finishedFarFromDropoff(3001), isTrue);
       expect(t.finishedFarFromDropoff(3000), isFalse);
       expect(t.finishedFarFromDropoff(2999), isFalse);
@@ -138,7 +153,7 @@ void main() {
     });
 
     test('long stop: over Y min fires, at or under Y min does not', () {
-      const t = RideCheckTriggerSettings();
+      const t = _zone;
       expect(t.isLongStop(const Duration(minutes: 2, seconds: 1)), isTrue);
       expect(t.isLongStop(const Duration(minutes: 2)), isFalse);
       expect(t.isLongStop(const Duration(minutes: 1, seconds: 59)), isFalse);
@@ -165,8 +180,8 @@ void main() {
       final mock = RideCheckTriggerSettings.fromJson(
         SafetyMockApi.defaultRideCheckTriggers(),
       );
-      expect(mock.finishFarFromDropoffKm, 3);
-      expect(mock.longStopMinutes, 2);
+      expect(mock.finishFarFromDropoffKm, 5);
+      expect(mock.longStopMinutes, 15);
     });
   });
 
@@ -340,8 +355,15 @@ void main() {
       );
       final far = GeoPoint(_pickup.latitude + 0.02, _pickup.longitude + 0.045);
       // 850 m in 30 s: driving (rider-r3-4: in 3 s it is a GPS jump).
+      expect(
+        monitor.addSample(
+          RideCheckSample(point: far, at: _t0.add(const Duration(seconds: 30))),
+        ),
+        isNull,
+        reason: 'one position alone never asks (contract 0.18.233)',
+      );
       final hit = monitor.addSample(
-        RideCheckSample(point: far, at: _t0.add(const Duration(seconds: 30))),
+        RideCheckSample(point: far, at: _t0.add(const Duration(seconds: 40))),
       );
       expect(hit?.trigger, RideCheckTrigger.offRoute);
       expect(hit!.reason.distanceMeters, greaterThan(2000));
@@ -740,6 +762,7 @@ void main() {
 
         RideCheckController.tripMonitoring = true;
         rideCheck.attachTrip(const RideCheckTripContext(rideId: 'r2'), _plan);
+        rideCheck.setZoneRideCheck('r2', _zoneRideCheck);
         for (var s = 0; s <= 130; s += 5) {
           rideCheck.addSample(
             'r2',
@@ -760,6 +783,7 @@ void main() {
       RideCheckController.tripMonitoring = true;
       final stopAt = _north(_pickup, 2000);
       rideCheck.attachTrip(const RideCheckTripContext(rideId: 'r5'), _plan);
+      rideCheck.setZoneRideCheck('r5', _zoneRideCheck);
       rideCheck.addSample(
         'r5',
         RideCheckSample(
@@ -772,6 +796,7 @@ void main() {
       expect(rideCheck.session, isNull);
 
       rideCheck.attachTrip(const RideCheckTripContext(rideId: 'r6'), _plan);
+      rideCheck.setZoneRideCheck('r6', _zoneRideCheck);
       rideCheck.addSample(
         'r6',
         RideCheckSample(
@@ -798,7 +823,10 @@ void main() {
           _plan,
         );
         expect(
-          await rideCheck.tripEnded('r3', _north(_destination, 2500)),
+          await (rideCheck..setZoneRideCheck('r3', _zoneRideCheck)).tripEnded(
+            'r3',
+            _north(_destination, 2500),
+          ),
           RideCheckOpenResult.noTrigger,
         );
         rideCheck.attachTrip(
@@ -809,7 +837,10 @@ void main() {
           _plan,
         );
         expect(
-          await rideCheck.tripEnded('r4', _north(_destination, 3500)),
+          await (rideCheck..setZoneRideCheck('r4', _zoneRideCheck)).tripEnded(
+            'r4',
+            _north(_destination, 3500),
+          ),
           RideCheckOpenResult.shown,
         );
         expect(rideCheck.session!.reason.destinationLabel, 'Solna centrum');
@@ -830,7 +861,7 @@ void main() {
       );
       final far = rideCheck.session!;
       expect(far.trigger, RideCheckTrigger.droppedFar);
-      expect(far.reason.distanceMeters, greaterThan(3000));
+      expect(far.reason.distanceMeters, greaterThan(5000));
       expect(far.reason.destinationLabel, 'Solna centrum');
       rideCheck.imOk();
       await rideCheck.settle();
@@ -843,7 +874,7 @@ void main() {
         RideCheckOpenResult.shown,
       );
       expect(rideCheck.session!.trigger, RideCheckTrigger.longStop);
-      expect(rideCheck.session!.reason.stoppedMinutes, 2);
+      expect(rideCheck.session!.reason.stoppedMinutes, 15);
       rideCheck.imOk();
       await rideCheck.settle();
 
