@@ -127,5 +127,7 @@
   "lateSearchHeading": "Still looking",
   "@lateSearchHeading": {"description": "Decision 96 (owner, picture 1 Text only, 2026-12-22): the searching sheet's heading when the search runs late; Cancel and Keep searching stand beside it as plain words"},
   "lateSearchKeep": "Keep searching",
-  "@lateSearchKeep": {"description": "Decision 96: the plain word beside the late-search heading that keeps the search going (black, 600)"}
+  "@lateSearchKeep": {"description": "Decision 96: the plain word beside the late-search heading that keeps the search going (black, 600)"},
+  "lateSearchShort": "No driver has accepted yet.",
+  "@lateSearchShort": {"description": "Decision 96 (ANSWERS-G 21:12): the short sentence under the late-search heading when the step sent no message (the approved picture)"}
 }

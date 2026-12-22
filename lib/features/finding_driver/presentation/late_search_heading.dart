@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -40,6 +42,9 @@ class LateSearchHeading extends StatelessWidget {
     color: const Color(0xFF111111),
   );
 
+  static TextStyle get _lineStyle =>
+      moveraFont(fontSize: 13.5, color: const Color(0xFF666666));
+
   static TextStyle _wordStyle(bool keep) => moveraFont(
     fontSize: 15,
     fontWeight: keep ? FontWeight.w600 : FontWeight.w500,
@@ -81,11 +86,16 @@ class LateSearchHeading extends StatelessWidget {
     final line = Text(
       sentence,
       key: const ValueKey('late-search-sentence'),
-      style: moveraFont(fontSize: 13.5, color: const Color(0xFF666666)),
+      style: _lineStyle,
     );
     // The words side by side, or Keep searching under Cancel; the layout
     // follows this choice (no wrap that could decide otherwise).
-    Widget words({double? textTop, bool bottom = false, bool stacked = false}) {
+    Widget words({
+      double? textTop,
+      bool bottom = false,
+      bool stacked = false,
+      bool flush = false,
+    }) {
       final cancel = _Word(
         key: const ValueKey('late-search-cancel'),
         label: l10n.cancel,
@@ -94,6 +104,7 @@ class LateSearchHeading extends StatelessWidget {
             ? null
             : textTop + (keepText.height - cancelText.height) / 2,
         bottom: bottom,
+        flush: flush,
         onTap: onCancel,
       );
       final keep = _Word(
@@ -102,6 +113,7 @@ class LateSearchHeading extends StatelessWidget {
         style: _wordStyle(true),
         textTop: textTop,
         bottom: bottom,
+        flush: flush,
         onTap: onKeep,
       );
       return stacked
@@ -151,18 +163,42 @@ class LateSearchHeading extends StatelessWidget {
             ],
           );
         }
-        // Not on one line: the words on their own line under the
-        // sentence, right side. That line is only as high as the words'
-        // text (the add money box stays whole on the first look); their
-        // 48-high touch area reaches up over the sentence's space. If even
-        // the two do not fit side by side, Keep searching goes under
+        // Not on one line. ANSWERS-G 21:12 (a): at the right end of the
+        // sentence's last line when it has room, else on their own line
+        // under the sentence, right side. That line is only as high as the
+        // words' text (the add money box stays whole on the first look);
+        // their 48-high touch area reaches up over the sentence's space. If
+        // even the two do not fit side by side, Keep searching goes under
         // Cancel.
         // 8 points kept free: the measure ahead of layout may be a little
         // short of the drawn text.
         final sideBySide = wordsWidth + 8 <= box.maxWidth + _Word.padding;
         final textHeight = keepText.height;
+        final sentencePainter = TextPainter(
+          text: TextSpan(text: sentence, style: base.style.merge(_lineStyle)),
+          textDirection: direction,
+          textScaler: scaler,
+          textHeightBehavior: base.textHeightBehavior,
+          textWidthBasis: base.textWidthBasis,
+        )..layout(maxWidth: box.maxWidth);
+        final lastLine = sentencePainter.computeLineMetrics().lastOrNull;
+        sentencePainter.dispose();
+        final onLast =
+            sideBySide &&
+            lastLine != null &&
+            lastLine.left +
+                    lastLine.width +
+                    12 +
+                    8 +
+                    wordsWidth -
+                    _Word.padding <=
+                box.maxWidth;
         final rows = sideBySide ? 1 : 2;
-        final reserved = textHeight + 6 + (rows - 1) * _touch;
+        final reserved = onLast
+            // The words' text starts at the last line's top; what it is
+            // taller than the line stands under the sentence.
+            ? math.max(0.0, textHeight - lastLine.height) + 1
+            : textHeight + 6 + (rows - 1) * _touch;
         return Stack(
           clipBehavior: Clip.none,
           children: [
@@ -181,7 +217,7 @@ class LateSearchHeading extends StatelessWidget {
             PositionedDirectional(
               bottom: 0,
               end: -_Word.padding,
-              child: words(bottom: true, stacked: !sideBySide),
+              child: words(bottom: true, stacked: !sideBySide, flush: onLast),
             ),
           ],
         );
@@ -199,6 +235,7 @@ class _Word extends StatelessWidget {
     required this.onTap,
     this.textTop,
     this.bottom = false,
+    this.flush = false,
   });
 
   static const padding = 8.0;
@@ -213,6 +250,9 @@ class _Word extends StatelessWidget {
   /// The text at the area's foot (the words' own line under the sentence;
   /// the touch area reaches up).
   final bool bottom;
+
+  /// At the foot with no gap under the text (on the sentence's last line).
+  final bool flush;
 
   @override
   Widget build(BuildContext context) {
@@ -234,7 +274,7 @@ class _Word extends StatelessWidget {
               padding,
               textTop ?? 0,
               padding,
-              bottom ? 2 : 0,
+              bottom && !flush ? 2 : 0,
             ),
             child: bottom
                 ? Align(

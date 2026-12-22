@@ -1971,6 +1971,7 @@
   "chooseOnMapBar": "Choisir sur la carte",
   "lateSearchHeading": "Toujours en recherche",
   "lateSearchKeep": "Continuer",
+  "lateSearchShort": "Aucun chauffeur n'a encore accepté.",
   "scSearchingTitle": "Recherche de votre chauffeur",
   "scSearchingSub": "Nous demandons aux chauffeurs à proximité.",
   "scSearchingEdit": "Modifier",

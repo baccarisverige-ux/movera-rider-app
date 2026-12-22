@@ -227,16 +227,30 @@ void _whole(WidgetTester t, Finder word, String text) {
   );
 }
 
-/// The words' labels stand clear of the heading and the sentence.
+/// The sentence's text lines, on screen.
+List<Rect> _lines(WidgetTester t) {
+  final paragraph = t.renderObject<RenderParagraph>(_sentence);
+  final text = paragraph.text.toPlainText();
+  final origin = paragraph.localToGlobal(Offset.zero);
+  return [
+    for (final b in paragraph.getBoxesForSelection(
+      TextSelection(baseOffset: 0, extentOffset: text.length),
+    ))
+      b.toRect().shift(origin),
+  ];
+}
+
+/// The words' labels stand clear of the heading and of the sentence's
+/// text (they may stand at the end of its last line, ANSWERS-G 21:12 (a)).
 void _clear(WidgetTester t, String heading, String cancel, String keep) {
-  final texts = [t.getRect(find.text(heading)), t.getRect(_sentence)];
+  final texts = [t.getRect(find.text(heading)), ..._lines(t)];
   for (final (word, label) in [(_cancel, cancel), (_keep, keep)]) {
     final rect = t.getRect(
       find.descendant(of: word, matching: find.text(label)),
     );
     for (final other in texts) {
       expect(
-        rect.overlaps(other),
+        rect.deflate(0.5).overlaps(other),
         isFalse,
         reason: '"$label" $rect clear of $other',
       );
@@ -313,9 +327,16 @@ void main() {
           final cancelText = label(_cancel, cancel);
           final keepText = label(_keep, keep);
           if (cancelText.top >= headingRect.bottom) {
-            final under = t.getRect(_sentence).bottom;
-            expect(cancelText.top, greaterThanOrEqualTo(under));
-            expect(keepText.top, greaterThanOrEqualTo(under));
+            // Under the heading: at the end of the sentence's last line,
+            // or on their own line under the sentence; right side.
+            final last = _lines(t).last;
+            final onLast =
+                cancelText.top < last.bottom && cancelText.left > last.right;
+            if (!onLast) {
+              final under = t.getRect(_sentence).bottom;
+              expect(cancelText.top, greaterThanOrEqualTo(under));
+              expect(keepText.top, greaterThanOrEqualTo(under));
+            }
             expect(keepText.right, closeTo(size.width - 20, 1));
           }
           semantics.dispose();
@@ -370,26 +391,24 @@ void main() {
     expect(_server.answers, ['stop']);
   });
 
-  testWidgets('late without a step: today\'s short sentence; Cancel opens the '
-      'same cancel sheet; Keep searching brings the normal heading back', (
-    t,
-  ) async {
-    await _open(t, lang: 'en', size: const Size(390, 844));
-    await _late(t);
-    expect(
-      t.widget<Text>(_sentence).data,
-      'No driver has accepted yet. Your request is still active.',
-    );
-    await t.tap(_cancel);
-    await t.pumpAndSettle(const Duration(milliseconds: 100));
-    expect(find.byType(CancelRideSheet), findsOneWidget);
-    Navigator.of(t.element(find.byType(CancelRideSheet))).pop();
-    await t.pump(const Duration(milliseconds: 500));
-    await t.tap(_keep);
-    await t.pump(const Duration(milliseconds: 300));
-    expect(_keep, findsNothing);
-    expect(find.text('Still looking for a driver'), findsOneWidget);
-  });
+  testWidgets(
+    'late without a step: the short sentence (ANSWERS-G 21:12); Cancel opens the '
+    'same cancel sheet; Keep searching brings the normal heading back',
+    (t) async {
+      await _open(t, lang: 'en', size: const Size(390, 844));
+      await _late(t);
+      expect(t.widget<Text>(_sentence).data, 'No driver has accepted yet.');
+      await t.tap(_cancel);
+      await t.pumpAndSettle(const Duration(milliseconds: 100));
+      expect(find.byType(CancelRideSheet), findsOneWidget);
+      Navigator.of(t.element(find.byType(CancelRideSheet))).pop();
+      await t.pump(const Duration(milliseconds: 500));
+      await t.tap(_keep);
+      await t.pump(const Duration(milliseconds: 300));
+      expect(_keep, findsNothing);
+      expect(find.text('Still looking for a driver'), findsOneWidget);
+    },
+  );
 
   testWidgets('the sheet does not jump when the words come: they add no '
       'height; the sheet moves no more than today (19 pt on 2fcd6d15, the '

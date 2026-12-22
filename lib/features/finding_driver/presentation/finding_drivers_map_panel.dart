@@ -394,8 +394,9 @@ extension _FindingDriversMapPanel on _FindingDriversState {
                 sentence: switch (step) {
                   _LateSearch(step: final s?) when s.message.isNotEmpty =>
                     s.message,
-                  _LateSearch(step: _?) => l10n.searchStepKeepWaitingFallback,
-                  _ => subtitle,
+                  // ANSWERS-G 21:12: no message of a step: the picture's
+                  // short sentence.
+                  _ => l10n.lateSearchShort,
                 },
                 onCancel: switch (step) {
                   _LateSearch(step: _?) =>

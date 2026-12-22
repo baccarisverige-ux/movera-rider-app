@@ -259,19 +259,20 @@ void main() {
     // line on a small phone; fr hash recomputed, counts unchanged.
     // Decision 96 (late-search words): + lateSearchHeading, lateSearchKeep
     // (search): en 3125 -> 3129, fr and sv 2224 -> 2226; merged with
-    // decision 98, fr hash recomputed.
+    // decision 98, fr hash recomputed. ANSWERS-G 21:12: + lateSearchShort:
+    // en 3129 -> 3131, fr and sv 2226 -> 2227.
     const before = {
       'en': (
-        '43de61be6a5baa7b95e74bdf14e1945bcf2eb3a69c1b5af245e1eb0d4ade9c77',
-        3129,
+        '95daacfcd3c702481a55382a598a3ab6e30f4aa7302bdb835928188f4a9965c7',
+        3131,
       ),
       'fr': (
-        'e50b1f97434144e9daa33a28b93375583341be2b1ddc4df56287d8d8c36f7c72',
-        2226,
+        '249bba9266c2fd45c832fa62b44cad5f02ee214325ae3f0182df3f53411b04fd',
+        2227,
       ),
       'sv': (
-        'd615d96cb8c122cd00f8f74fb2028d109bc670d713cb47fa8dd221ac6e000005',
-        2226,
+        'c30b78e61361383ace4f649d910166e69eb8fa923bbb9959e1990f9f5f0fc6dc',
+        2227,
       ),
     };
     for (final lang in _langs) {

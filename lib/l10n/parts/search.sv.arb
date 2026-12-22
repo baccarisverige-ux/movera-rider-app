@@ -92,5 +92,6 @@
   "dropoffTooClose": "Avlämningen är för nära upphämtningen",
   "chooseOnMapBar": "Välj på kartan",
   "lateSearchHeading": "Letar fortfarande",
-  "lateSearchKeep": "Fortsätt leta"
+  "lateSearchKeep": "Fortsätt leta",
+  "lateSearchShort": "Ingen förare har accepterat än."
 }

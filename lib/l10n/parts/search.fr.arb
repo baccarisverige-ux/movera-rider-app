@@ -92,5 +92,6 @@
   "dropoffTooClose": "Le point de dépose est trop proche du point de prise en charge",
   "chooseOnMapBar": "Choisir sur la carte",
   "lateSearchHeading": "Toujours en recherche",
-  "lateSearchKeep": "Continuer"
+  "lateSearchKeep": "Continuer",
+  "lateSearchShort": "Aucun chauffeur n'a encore accepté."
 }

@@ -1971,6 +1971,7 @@
   "chooseOnMapBar": "Välj på kartan",
   "lateSearchHeading": "Letar fortfarande",
   "lateSearchKeep": "Fortsätt leta",
+  "lateSearchShort": "Ingen förare har accepterat än.",
   "scSearchingTitle": "Letar efter din förare",
   "scSearchingSub": "Vi frågar förare i närheten.",
   "scSearchingEdit": "Ändra",
