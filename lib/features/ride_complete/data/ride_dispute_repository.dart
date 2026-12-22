@@ -19,6 +19,19 @@ class RideDisputeRepository {
     api: _api,
   );
 
+  /// Job 19, N9: the support topic (`contract.json#support.categories`) a
+  /// reason belongs to, so the right team gets it.
+  static String topicFor(String reason) => switch (reason) {
+    'charged_more_than_expected' ||
+    'charged_twice' ||
+    'wait_time_fee' ||
+    'tips_question' ||
+    'receipt_issue' => 'payment',
+    'lost_item' => 'lost_item',
+    'other' => 'other',
+    _ => 'ride_dispute',
+  };
+
   Future<void> submit({
     required String rideId,
     required String reason,
@@ -32,7 +45,7 @@ class RideDisputeRepository {
       throw ArgumentError('rideId and reason are required.');
     }
     // Contract v0.9.0 (owner, 2026-10-27): a ride dispute is a support
-    // ticket (`POST /support/tickets`, category ride_dispute); Movera's
+    // ticket (`POST /support/tickets`, category [topicFor]); Movera's
     // answer comes back on the ticket.
     if (_api.contractWire) {
       final text = (normalizedDetail == null || normalizedDetail.isEmpty)
@@ -40,7 +53,7 @@ class RideDisputeRepository {
           : normalizedDetail;
       await _tickets.open(
         tripId: id,
-        category: 'ride_dispute',
+        category: topicFor(normalizedReason),
         subject: SupportTicketRepository.subjectOf(
           text,
           fallback: normalizedReason,
