@@ -100,6 +100,28 @@ class _ServerReceiptLinesState extends State<ServerReceiptLines> {
     ];
   }
 
+  /// A card ride with a wallet part and no promotion: both parts of the
+  /// total, when the server says them ([ServerReceipt.cardPaid]).
+  List<Widget> _cardAndWallet(ServerReceipt receipt) {
+    final card = receipt.cardPaid;
+    final wallet = receipt.walletPaid;
+    if (card == null || wallet == null || wallet.amountMinor <= 0) {
+      return const [];
+    }
+    return [
+      _line(
+        context.l10n.moveraWallet,
+        formatMoney(wallet),
+        key: const ValueKey('receipt-wallet-paid'),
+      ),
+      _line(
+        cardMethodLabel(receipt.paymentMethod),
+        formatMoney(card),
+        key: const ValueKey('receipt-paid-by-card'),
+      ),
+    ];
+  }
+
   Widget _line(
     String label,
     String value, {
@@ -180,7 +202,9 @@ class _ServerReceiptLinesState extends State<ServerReceiptLines> {
             key: const ValueKey('receipt-number'),
           ),
         if (receipt.moveraCredit case final credit?)
-          ..._moveraCreditLines(receipt, credit),
+          ..._moveraCreditLines(receipt, credit)
+        else
+          ..._cardAndWallet(receipt),
         if (receipt.endedEarly && widget.showEndedEarly)
           _line(
             l10n.endedEarly,
