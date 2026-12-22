@@ -118,6 +118,16 @@ class RidePaymentMethod extends ValueNotifier<String> {
     return true;
   }
 
+  /// Live news or the normal read ([RideRealtimeEvent.ridePayment]). A
+  /// card named without its id never replaces the same method known better.
+  void observeLive(Map<Object?, Object?> payment) {
+    if (payment['paymentMethodId'] == null &&
+        payment['paymentMethod'] == PaymentDefault.fromBrand(value).method) {
+      return;
+    }
+    observeProjection(payment);
+  }
+
   /// After a stale or network answer: reads the ride again
   /// (`GET /trips/{id}`) and takes its method and version. A failed read
   /// leaves the value as it was. True when the server answered.

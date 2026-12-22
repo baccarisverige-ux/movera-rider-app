@@ -513,7 +513,10 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
         _race.openGame(
           frontIsGame: moveraRaceFrontIsGame(
             _raceCardStackKey,
-            SearchingSheetSettings.current.shown.map((c) => c.id).toList(),
+            SearchingSheetSettings.current
+                .shownFor(payInCar: isCashPayment(_payment.label))
+                .map((c) => c.id)
+                .toList(),
           ),
         );
     }

@@ -607,6 +607,7 @@ class FindingDriverController {
       if (event.payload[wholeProjectionKey] == true) {
         cancelPreview = event.cancelPreview?.onDevice(ServerClock.toDevice);
       }
+      _takePayment(event, ride);
       if (event.searchStep case final step?
           when event.status.isSearching &&
               !_answeredSteps.contains(step.id) &&
@@ -664,6 +665,19 @@ class FindingDriverController {
       advance: debugAdvance,
     );
     _reportQa();
+  }
+
+  /// How the ride is paid, on every projection that is not older than what
+  /// this phone knows (an old answer never brings the old method back).
+  void Function(Map<Object?, Object?> payment)? onPayment;
+
+  void _takePayment(RideRealtimeEvent event, RideSession session) {
+    final payment = event.ridePayment;
+    if (payment == null) return;
+    final known = session.projectionVersionOf(event.tripId);
+    final version = event.version;
+    if (known != null && version != null && version < known) return;
+    onPayment?.call(payment);
   }
 
   void debugAdvance(int seconds) {

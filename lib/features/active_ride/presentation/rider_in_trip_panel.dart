@@ -320,7 +320,10 @@ class RiderInTripPanel extends StatelessWidget {
           // Owner 2026-11-23: the games row at the bottom of the sheet.
           const SizedBox(height: 16),
           // Owner 2026-11-30 (decision 1): the same 3D card stack.
-          RideSheetCardStack(rideId: rideId),
+          RideSheetCardStack(
+            rideId: rideId,
+            payInCar: isCashPayment(paymentMethod),
+          ),
         ],
       ),
     );

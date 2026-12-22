@@ -424,6 +424,8 @@ class _FindingDriversState extends State<FindingDrivers>
     _sheetController.addListener(_syncSheetOverlay);
     moveraNavigationEpoch.addListener(_onNavigationChanged);
     setWebOverlayOpen(false);
+    _match.onPayment = _payment.observeLive;
+    _payment.addListener(_onPaymentChanged);
     _loadMapBits();
     unawaited(_prepareMapVisuals());
     unawaited(_prepareSearchMarks());
@@ -976,6 +978,10 @@ class _FindingDriversState extends State<FindingDrivers>
     paymentMethodId: _payment.isBrand ? _payment.value : null,
   );
 
+  void _onPaymentChanged() {
+    if (mounted) setState(() {});
+  }
+
   /// S4: no switch once the search is over (leaving, an ended ride).
   bool get _searchEnded => _leaving || _terminalPending != null || !mounted;
 
@@ -1014,6 +1020,7 @@ class _FindingDriversState extends State<FindingDrivers>
 
   @override
   void dispose() {
+    _match.onPayment = null;
     _payment.dispose();
     _searchFleet.dispose();
     _pulseTimer?.cancel();
