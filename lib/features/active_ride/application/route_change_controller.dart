@@ -15,9 +15,11 @@ import 'package:movera_rider/core/contracts/wire_time.dart';
 import 'package:movera_rider/core/location/geocoding_repository.dart';
 import 'package:movera_rider/core/maps/geo_distance.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/features/airport/domain/airport.dart';
 import 'package:movera_rider/features/fare/domain/fare_rules.dart';
 import 'package:movera_rider/features/payments/domain/card_hold.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
+import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -162,6 +164,10 @@ enum RouteChangeFailure {
 
   /// The rider closed the bank's check: the route stays, nothing is said.
   closed,
+
+  /// 400 airport_point_invalid: the picked terminal is not offered any more
+  /// (forgotten; the next try goes without it).
+  airportPoint,
 }
 
 class RouteChangeException implements Exception {
@@ -206,6 +212,7 @@ class RouteChangeException implements Exception {
     ),
     RouteChangeFailure.attemptsBlocked => L10n.current.cardAttemptsBlocked,
     RouteChangeFailure.closed => '',
+    RouteChangeFailure.airportPoint => L10n.current.airportChooseTerminal,
     RouteChangeFailure.pickupTooFar => L10n.current.routePickupTooFar(
       '${maxPickupMoveMeters ?? RiderAppConfig.defaultMaxPickupMoveAfterAcceptMeters}',
     ),
@@ -411,33 +418,33 @@ class RouteChangeController {
     required List<RouteStop> stops,
   }) async {
     final version = _session?.projectionVersionOf(id);
-    final response = await _send(
-      () => _api.post(
-        '/api/v1/trips/${Uri.encodeComponent(id)}/route-quote',
-        body: {
-          'expectedVersion': ?version,
-          if (pickup != null)
-            'pickup': {
-              'lat': pickup.$2.latitude,
-              'lng': pickup.$2.longitude,
-              'address': pickup.$1,
-            },
-          'dropoff': {
-            'lat': destinationAt.latitude,
-            'lng': destinationAt.longitude,
-            'address': destination,
+    // As at a booking: a picked airport terminal is named.
+    Map<String, dynamic> place(GeoPoint at, String address) =>
+        ApiQuoteRepository.contractPlace(at.latitude, at.longitude, address);
+    final from = pickup == null ? null : place(pickup.$2, pickup.$1);
+    final to = place(destinationAt, destination);
+    final via = [
+      for (final stop in stops)
+        place(GeoPoint(stop.latitude, stop.longitude), stop.address),
+    ];
+    final response = await _send(() async {
+      try {
+        return await _api.post(
+          '/api/v1/trips/${Uri.encodeComponent(id)}/route-quote',
+          body: {
+            'expectedVersion': ?version,
+            'pickup': ?from,
+            'dropoff': to,
+            'stops': via,
           },
-          'stops': [
-            for (final stop in stops)
-              {
-                'lat': stop.latitude,
-                'lng': stop.longitude,
-                'address': stop.address,
-              },
-          ],
-        },
-      ),
-    );
+        );
+      } on ApiError catch (error) {
+        if (isAirportPointGoneError(error)) {
+          AirportPlaceMemory.forgetIn([from, to, ...via]);
+        }
+        rethrow;
+      }
+    });
     final total = Money.fromWire(response['total']);
     final price = total != null && total.currency == ride.currency
         ? total
@@ -791,6 +798,7 @@ class RouteChangeController {
         );
       }
       throw RouteChangeException(switch (error.detail) {
+        'airport_point_invalid' => RouteChangeFailure.airportPoint,
         'pickup_locked' => RouteChangeFailure.pickupLocked,
         'pickup_too_far' => RouteChangeFailure.pickupTooFar,
         'ride_finished' ||

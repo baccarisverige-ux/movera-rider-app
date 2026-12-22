@@ -352,6 +352,11 @@ extension _SelectRideBookScheduled on _SelectRideState {
               if (mounted) await _paymentMethodRefused(error.detail);
               return;
             }
+            if (isAirportPointGoneError(error)) {
+              await hold?.close();
+              if (mounted) await _airportPointGone();
+              return;
+            }
             // Stale quote (2026-11-28): the quote ran out on the server
             // (409 conflict, reason quote_expired: movera-server
             // src/trips/service.ts:85). It is priced once
