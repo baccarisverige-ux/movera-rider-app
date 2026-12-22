@@ -209,14 +209,14 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
           strong: true,
         ),
         if (!byCard) ?promotion,
-        ...tripPaidRows(l10n, receipt?.base),
+        ...tripPaidRows(context, receipt?.base, reload: _model.load),
         Padding(
           padding: const EdgeInsets.only(top: 2),
           child: Text(
             [
               TripText.payment(receipt, _ride),
-              if (length != null) length,
-            ].join(' · '),
+              ?length,
+            ].where((part) => part.isNotEmpty).join(' · '),
             style: reservationText(13.5, color: kReservationMuted),
           ),
         ),
@@ -275,8 +275,12 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
             ),
             strong: true,
           ),
-        if (hasFee && !reversed)
-          Text(TripText.payment(_model.receipt, _ride), style: muted),
+        if (hasFee && !reversed) ...[
+          ?tripNotPaidRow(context, _model.receipt?.base, reload: _model.load),
+          if (TripText.payment(_model.receipt, _ride) case final by
+              when by.isNotEmpty)
+            Text(by, style: muted),
+        ],
         if (whoWord != null)
           Padding(
             padding: const EdgeInsets.only(top: 6),
