@@ -236,17 +236,18 @@ void main() {
     // 2026-12-21 (#842 pay-size): walletGiftHint and usedFirstYourMethod take
     // the owner-approved wallet text (ending full stops); en/fr/sv recomputed.
     // 2026-12-22 (job 2, B11): + scUpgradePickupLineMethod (searching_cancel).
+    // 2026-12-22 (job 16): fdAdjustPill = "Adjust location" (searching_screen).
     const before = {
       'en': (
-        '0e927c4e1f180a706215a8282fe389d897967d3cf6c9040a68c35ceef2a327c6',
+        'facd374a2d8eecd06b6088f4c22b1cc2cac246707d8e35c0c4deafdff4b68a59',
         3079,
       ),
       'fr': (
-        'e35ebb52288ae92fbf68becd83fbaf54cdaf1772c69f15bbc704d81192459fb2',
+        '56fee3eaec16076a23a340f740ca451cb77d4c1ca76e2da9fa5de3399a8bdbdc',
         2196,
       ),
       'sv': (
-        '2fd9f57b9c267f165d5b5547177149ec2bd24421bef3c4f7a49798d962b223ec',
+        '3303a29211339b4ebeafc29980c570a73cc40069418a548518f3c3d1068873b6',
         2196,
       ),
     };

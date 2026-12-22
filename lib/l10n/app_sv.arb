@@ -1986,7 +1986,7 @@
   "scCancelWithFee": "Avboka resan · {amount}",
   "scCancelScheduledTitle": "Avboka bokad resa?",
   "scCancelScheduledNote": "Gratis avbokning fram till {window} före upphämtning. Därefter är avgiften {amount}.",
-  "fdAdjustPill": "Justera",
+  "fdAdjustPill": "Justera plats",
   "fdAdjustSubtitle": "Flytta kartan för att flytta nålen",
   "fdSearchAddress": "Sök adress",
   "fdShareTitle": "Dela din plats",
