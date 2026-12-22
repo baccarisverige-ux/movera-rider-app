@@ -1,4 +1,5 @@
 import 'package:flutter_stripe/flutter_stripe.dart';
+import 'package:movera_rider/features/payments/data/stripe_settings.dart';
 
 /// Apple Pay merchant id (the same as the fee payment sheet's).
 const platformPayMerchantIdentifier = 'merchant.com.movera.rider';
@@ -16,9 +17,10 @@ bool isUsablePublishableKey(String? key) =>
 Future<bool> platformPayAvailableWithKey(String? publishableKey) async {
   if (!isUsablePublishableKey(publishableKey)) return false;
   try {
-    Stripe.publishableKey = publishableKey!.trim();
-    Stripe.merchantIdentifier = platformPayMerchantIdentifier;
-    await Stripe.instance.applySettings();
+    await applyStripeSettings(
+      publishableKey!.trim(),
+      merchantIdentifier: platformPayMerchantIdentifier,
+    );
     return await Stripe.instance.isPlatformPaySupported();
   } catch (_) {
     return false;

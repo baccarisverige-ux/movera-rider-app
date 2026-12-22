@@ -15,9 +15,15 @@ import 'package:stripe_platform_interface/src/method_channel_stripe.dart';
 ///
 /// The address is the one contract.json#appPaymentMethods.redirect reserves.
 /// confirmSetupIntent has no address of its own: the plugin builds
-/// `<urlScheme>://safepay` from the scheme set at start (StripeSdk.swift).
+/// `<urlScheme>://safepay` from the scheme set at start (stripe_ios 11.5.0,
+/// StripeSdk.swift:296, Mappers.swift:770).
 const _scheme = 'movera-rider';
 const _address = '$_scheme://stripe-redirect';
+const _pluginAddress = '$_scheme://safepay';
+
+/// Mappers.mapToReturnURL of the plugin.
+String? _pluginReturnUrl(Object? urlScheme) =>
+    urlScheme == null ? null : '$urlScheme://safepay';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -76,7 +82,7 @@ void main() {
       isA<CardSetupCancelled>(),
     );
     expect(sent, contains('confirmSetupIntent'));
-    expect(sent['initialise']!['urlScheme'], _scheme);
+    expect(_pluginReturnUrl(sent['initialise']!['urlScheme']), _pluginAddress);
   });
 
   test('Fee payment sheet: the bank check has a return address', () async {
