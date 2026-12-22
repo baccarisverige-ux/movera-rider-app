@@ -615,6 +615,13 @@ class ApiClient {
     }
     final refresh = await _tokens?.readRefresh();
     if (refresh == null || refresh.isEmpty) {
+      // RIDER-KEYCHAIN: the Keychain could not be read (iOS, locked before
+      // the first unlock): that says nothing about the session. The tokens
+      // stay, the rider stays signed in, and the call is tried again later.
+      if (tokensUnreadable(_tokens)) {
+        AppLog.warning('api.refresh_tokens_unreadable');
+        return const _Refresh.unavailable();
+      }
       return const _Refresh.rejected('no_refresh_token');
     }
     // Contract v0.18.5 `auth.tokens.refreshRetry` (G1-B6): one refresh at a
