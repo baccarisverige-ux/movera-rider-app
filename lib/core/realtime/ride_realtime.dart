@@ -310,6 +310,18 @@ class RideRealtimeEvent {
     };
   }
 
+  /// When the server sent each of [waitingAlerts] (`alerts[].at`).
+  Map<String, DateTime?> get waitingAlertTimes {
+    final raw = payload[waitingAlertsKey];
+    if (raw is! List) return const {};
+    final known = waitingAlerts;
+    return {
+      for (final alert in raw)
+        if (alert is Map && known.contains(alert['kind']))
+          alert['kind'] as String: DateTime.tryParse('${alert['at']}'),
+    };
+  }
+
   /// v0.18.7 (item 4): the projection's pickup (address and point), when
   /// the event carries it (a `pickup_moved` event always does).
   ({String address, double lat, double lng})? get pickup {

@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:movera_rider/core/realtime/leg_route_hub.dart';
 import 'package:movera_rider/core/realtime/live_location_frames.dart';
 import 'package:movera_rider/core/maps/quoted_route.dart';
@@ -880,6 +882,7 @@ class ApiRideRealtime implements RideRealtime {
         : null;
     final heading = ride['headingCheck'];
     final headingFree = heading is Map ? heading['freeCancel'] : null;
+    final waiting = _waitingContent(ride);
     if (poll.version == version &&
         // v0.5.1: a search step fires without a version change.
         poll.lastSearchStepId == stepId &&
@@ -892,7 +895,9 @@ class ApiRideRealtime implements RideRealtime {
         // fix time with the same coordinates is news, not a repeat.
         poll.lastLocationAt == location.at &&
         // v0.18.7: the ETA tick changes `eta.at` without a version change.
-        poll.lastEtaAt == etaAt) {
+        poll.lastEtaAt == etaAt &&
+        // The wait paused, went on or sent an alert: no new version either.
+        poll.lastWaiting == waiting) {
       connection.markConnected();
       return;
     }
@@ -909,6 +914,7 @@ class ApiRideRealtime implements RideRealtime {
     poll.lastEtaAt = etaAt;
     poll.lastSearchStepId = stepId;
     poll.lastHeadingFree = headingFree;
+    poll.lastWaiting = waiting;
     _shown[poll.id] = (
       status: status,
       // A matched projection without a driver keeps the one shown.
@@ -1049,6 +1055,39 @@ class ApiRideRealtime implements RideRealtime {
     }
     return false;
   }
+
+  /// The parts of `waiting` the server changes without a new trip version: a
+  /// change in one of them is news. The open stop's `away` counts too
+  /// ([_openStopAway]).
+  @visibleForTesting
+  static const waitingCompared = ['away', 'freeUntil', 'noShowAt', 'alerts'];
+
+  /// The other parts of `waiting`, left out of the comparison on purpose.
+  /// A new part of the contract must be put in one of the two lists
+  /// (test/active_ride/waiting_news_test.dart).
+  @visibleForTesting
+  static const waitingLeftOut = {
+    'chargedSecondsNow': 'grows at every read; the app counts it itself',
+    'chargedSoFar': 'grows at every read; the app counts it itself',
+    'paidMinutes': 'grows at every read',
+    'chargedSeconds': 'set at boarding, with a new version',
+    'pausedSeconds': 'changes only together with away and freeUntil',
+    'pauseCount': 'changes only together with away and freeUntil',
+    'arrivedAt': 'set at arrival, with a new version',
+    'arrivedBy': 'set at arrival, with a new version',
+    'waitFrom': 'set at arrival, with a new version',
+    'rules': 'set at arrival, with a new version',
+    'freeWaitMin': 'set at arrival, with a new version',
+    'perMin': 'set at arrival, with a new version',
+    'noShowAfterMin': 'set at arrival, with a new version',
+    'noShowFee': 'set at arrival, with a new version',
+    'noShowDriverShare': 'set at arrival, with a new version',
+  };
+
+  static String _waitingContent(Map<String, dynamic> ride) => jsonEncode([
+    for (final field in waitingCompared) _waitingField(ride, field),
+    _openStopAway(ride),
+  ]);
 
   static Object? _waitingField(Map<String, dynamic> ride, String field) {
     final waiting = ride['waiting'];
@@ -1325,6 +1364,9 @@ class _RidePoll {
 
   /// `headingCheck.freeCancel` last passed on (no version change either).
   Object? lastHeadingFree;
+
+  /// The wait's own news last passed on (no version change either).
+  String? lastWaiting;
 }
 
 /// The trip stream went silent past its heartbeat.

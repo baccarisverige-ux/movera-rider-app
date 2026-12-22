@@ -13,6 +13,7 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/realtime/api_ride_realtime.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
+import 'package:movera_rider/features/active_ride/presentation/driver_arrived_sheet.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
@@ -43,6 +44,7 @@ class WaitingPlay {
     this.bare = false,
     this.phoneFast = Duration.zero,
     this.lang = 'en',
+    this.closeArrived = true,
   }) {
     final t0 = DateTime.parse(data['t0'] as String);
     // The last second played is "now" on this phone.
@@ -64,6 +66,10 @@ class WaitingPlay {
   /// How far this phone's clock runs ahead of the server's.
   final Duration phoneFast;
   final String lang;
+
+  /// The rider closes "Your driver is here" from 30 s on (it covers the place
+  /// of the waiting messages).
+  final bool closeArrived;
   late final Duration _shift;
   int second = 0;
   int reads = 0;
@@ -100,6 +106,7 @@ class WaitingPlay {
   );
 
   Future<void> open() async {
+    L10n.use(lang);
     final api = ApiClient(
       env: const AppEnv(
         flavor: AppFlavor.staging,
@@ -148,6 +155,10 @@ class WaitingPlay {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
+        debugShowCheckedModeBanner: false,
+        locale: Locale(lang),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: WaitingForDriver(
           pickupAddress: 'Sergels torg',
           destinationAddress: 'Medborgarplatsen',
@@ -176,13 +187,28 @@ class WaitingPlay {
     await open();
     if (stream) _send(from: 0);
     while (second < until) {
-      second += 1;
-      if (stream) _send(from: second);
-      // The server's heartbeat line, every 15 s.
-      if (stream && second % 15 == 0) lines.add(utf8.encode(': heartbeat\n\n'));
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pump();
-      _look();
+      await step();
+    }
+  }
+
+  /// One second of the recording.
+  Future<void> step() async {
+    second += 1;
+    if (stream) _send(from: second);
+    // The server's heartbeat line, every 15 s.
+    if (stream && second % 15 == 0) lines.add(utf8.encode(': heartbeat\n\n'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    if (closeArrived && second >= 30) await closeArrivedSheet();
+    _look();
+  }
+
+  Future<void> closeArrivedSheet() async {
+    final sheet = find.byType(DriverArrivedSheet);
+    if (sheet.evaluate().isEmpty) return;
+    Navigator.of(tester.element(sheet)).pop();
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
     }
   }
 

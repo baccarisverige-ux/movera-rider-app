@@ -204,6 +204,30 @@ class DriverTrackingController {
     return fresh;
   }
 
+  /// The alerts the wait carries now, with the moment of each.
+  Map<String, DateTime?> _alertsNow = const {};
+
+  /// Whether the server still says [kind] of this wait (the driver may be
+  /// away for a moment, see [waitingAlertTrueFrom]).
+  bool hasWaitingAlert(String kind) =>
+      status == RideStatus.driverWaiting && _alertsNow.containsKey(kind);
+
+  /// From when the alert [kind] is true: a moment in the past = now. Null
+  /// while it is not (the ride went on, or the clock stands still because
+  /// the driver is away). A pause moves the end of the free wait, so an
+  /// alert sent just before one is true again only at the moved moment.
+  DateTime? waitingAlertTrueFrom(String kind) {
+    if (!hasWaitingAlert(kind) || waitingAwaySince != null) return null;
+    final sent = _alertsNow[kind];
+    final moment = kind == alertNoShowPossible
+        ? waitingNoShowAt
+        : waitingFreeUntil;
+    if (moment == null || sent == null || !moment.isAfter(sent)) {
+      return DateTime.fromMillisecondsSinceEpoch(0);
+    }
+    return moment;
+  }
+
   final Set<String> _alertsSeen = {};
   final List<String> _newAlerts = [];
 
@@ -415,6 +439,9 @@ class DriverTrackingController {
     waitingNoShowAt = _onDevice(event.waitingNoShowAt);
     // v0.18.93 (contract.json#autoArrive): null again when the clock goes on.
     waitingAwaySince = _onDevice(event.waitingAwaySince);
+    _alertsNow = event.waitingAlertTimes.map(
+      (kind, at) => MapEntry(kind, _onDevice(at)),
+    );
     waitingWaitFrom = waitFromOf(
       waitFrom: _onDevice(event.waitingWaitFrom),
       arrivedAt: _onDevice(event.waitingArrivedAt),
@@ -443,6 +470,7 @@ class DriverTrackingController {
     waitingAwaySince = null;
     waitingNoShowAt = null;
     waitingWaitFrom = null;
+    _alertsNow = const {};
     // A new arrival (another driver) may send its alerts again.
     _alertsSeen.clear();
     _newAlerts.clear();

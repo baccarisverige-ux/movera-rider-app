@@ -1,6 +1,7 @@
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/widgets/safety_notice.dart';
 
 /// How long the notice stays up. Long enough to read two short lines.
 const Duration driverCancelledNoticeDuration = Duration(seconds: 6);
@@ -17,17 +18,16 @@ const Duration driverCancelledNoticeDuration = Duration(seconds: 6);
 void showDriverCancelledNotice(BuildContext context, {String? driverName}) {
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger == null) return;
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: DriverCancelledNotice(driverName: driverName),
-        behavior: SnackBarBehavior.floating,
-        duration: driverCancelledNoticeDuration,
-        backgroundColor: const Color(0xFF1D252C),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ),
-    );
+  SafetyNotice.show(
+    messenger,
+    SnackBar(
+      content: DriverCancelledNotice(driverName: driverName),
+      behavior: SnackBarBehavior.floating,
+      duration: driverCancelledNoticeDuration,
+      backgroundColor: const Color(0xFF1D252C),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    ),
+  );
 }
 
 class DriverCancelledNotice extends StatelessWidget {

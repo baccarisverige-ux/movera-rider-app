@@ -108,6 +108,7 @@ import 'package:movera_rider/features/saved_places/presentation/place_save_sheet
 import 'package:movera_rider/shared/widgets/approximate_route_badge.dart';
 import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:movera_rider/features/ride_selection/presentation/card_debt_quote_line.dart';
+import 'package:movera_rider/shared/widgets/safety_notice.dart';
 
 export 'package:movera_rider/features/ride_selection/domain/booking_mode.dart';
 
