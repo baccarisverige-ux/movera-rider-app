@@ -337,9 +337,62 @@ class RideSelectionController {
   /// Whether [id]'s quote may be shown and booked with the method chosen
   /// now: a price with a discount only with the method it was asked for.
   bool quoteFitsMethod(String id) =>
+      !_heldOffers.contains(id) && _askedForMethod(id);
+
+  bool _askedForMethod(String id) =>
       !_quoteMethods.containsKey(id) ||
       (authoritativeQuotes[id]?.appliedOffMinor ?? 0) <= 0 ||
       _quoteMethods[id] == _priceMethod;
+
+  /// L-SEARCH-AGAIN-DISCOUNT: the screen opened before the rider's default
+  /// method is known. A price with a discount may be for another method
+  /// than that one, so it is not shown until then (it is still "being
+  /// priced"), at most [_defaultWait]. Other prices show at once.
+  bool _awaitingDefault = false;
+  static const _defaultWait = Duration(seconds: 4);
+  Timer? _defaultLimit;
+  final Set<String> _heldOffers = {};
+
+  /// Held prices may be shown now ([settleDefaultPayment]).
+  VoidCallback? onHeldOffersShown;
+
+  void awaitDefaultPayment() => _awaitingDefault = true;
+
+  bool _defaultRead = false;
+  bool _platformPayChecked = false;
+
+  /// The saved cards and the default were read. A default that is not
+  /// offered yet (Apple Pay, before the phone was asked) is waited for
+  /// until [setPlatformPayReady].
+  void defaultPaymentRead() {
+    _defaultRead = true;
+    if (_wanted == null || _platformPayChecked) settleDefaultPayment();
+  }
+
+  void _holdOffer(String id) {
+    if (!_awaitingDefault || authoritativeQuotes[id]!.appliedOffMinor <= 0) {
+      _heldOffers.remove(id);
+      return;
+    }
+    _heldOffers.add(id);
+    _defaultLimit ??= Timer(_defaultWait, settleDefaultPayment);
+  }
+
+  /// The method is known (the default came, or the rider chose one), or it
+  /// takes too long. A held price asked for another method was never shown:
+  /// it goes, and nothing is said about it.
+  void settleDefaultPayment() {
+    _awaitingDefault = false;
+    _defaultLimit?.cancel();
+    _defaultLimit = null;
+    if (_heldOffers.isEmpty) return;
+    for (final id in _heldOffers.toList()) {
+      if (_askedForMethod(id)) _heldOffers.remove(id);
+    }
+    if (_disposed) return;
+    if (_heldOffers.isNotEmpty) onPriceMethodChanged?.call();
+    onHeldOffersShown?.call();
+  }
 
   /// Prices with a discount dropped because the method changed, and the
   /// method each was asked for ([takeOfferLostByMethod]).
@@ -361,7 +414,9 @@ class RideSelectionController {
     _quoteGeneration += 1;
     _pinQuoteGeneration += 1;
     for (final id in other) {
-      if (!quoteFitsMethod(id)) _offersOfOtherMethod[id] = _quoteMethods[id];
+      if (!_askedForMethod(id) && !_heldOffers.contains(id)) {
+        _offersOfOtherMethod[id] = _quoteMethods[id];
+      }
       _dropPrice(id);
     }
     return true;
@@ -388,6 +443,7 @@ class RideSelectionController {
   /// [id]'s price is no longer shown or booked, as a quote that ran out:
   /// the list price is not this ride's fare.
   void _dropPrice(String id) {
+    _heldOffers.remove(id);
     offeredPrices.remove(id);
     quoteIds.remove(id);
     quoteExpiresAt.remove(id);
@@ -601,8 +657,11 @@ class RideSelectionController {
   bool platformPayReady = false;
 
   /// W3: [ready] from the phone; keeps the chosen method by brand.
-  void setPlatformPayReady(bool ready) =>
-      _keepPayment(() => platformPayReady = ready);
+  void setPlatformPayReady(bool ready) {
+    _keepPayment(() => platformPayReady = ready);
+    _platformPayChecked = true;
+    if (_defaultRead) settleDefaultPayment();
+  }
 
   List<RidePaymentItem> payments() {
     final platform = defaultTargetPlatform;
@@ -775,12 +834,13 @@ class RideSelectionController {
   /// false once the round ends, is cancelled or superseded, or on dispose.
   bool isQuoting(String id) =>
       !_disposed &&
-      _quotingGeneration == _quoteGeneration &&
-      _quotingIds.contains(id);
+      (_heldOffers.contains(id) ||
+          (_quotingGeneration == _quoteGeneration && _quotingIds.contains(id)));
 
   void dispose() {
     if (_disposed) return;
     cancelPendingQuotes();
+    _defaultLimit?.cancel();
     _disposed = true;
   }
 
@@ -939,6 +999,7 @@ class RideSelectionController {
         _failedRound = true;
       }
       _failedQuoteIds.add(rideId);
+      _heldOffers.remove(rideId);
       offeredPrices.remove(rideId);
       quoteIds.remove(rideId);
       quoteExpiresAt.remove(rideId);
@@ -1013,6 +1074,7 @@ class RideSelectionController {
     quoteIds[rideId] = quote.id;
     quoteExpiresAt[rideId] = quote.expiresAt;
     authoritativeQuotes[rideId] = quote;
+    _holdOffer(rideId);
     _quotePricedAsBooked.remove(rideId);
     _quoteMethods.remove(rideId);
     if (pickupPoint == null) {
@@ -1147,6 +1209,7 @@ class RideSelectionController {
     DateTime? now,
   }) {
     _discardExpiredQuote(id, now: now);
+    if (_heldOffers.contains(id)) return false;
     // L-a R1/R3 (owner Q5 A): on a live build a built-in list price is a
     // sample, not a price: only the server's quote or list is shown.
     if (LiveDataOnly.on &&
@@ -1176,6 +1239,7 @@ class RideSelectionController {
     selectedPayment = index;
     _wanted = null;
     _persistSelectedBrand();
+    settleDefaultPayment();
   }
 
   void selectPaymentNamed(String? name) {

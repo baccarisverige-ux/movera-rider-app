@@ -75,6 +75,7 @@ extension _SelectRideLoaders on _SelectRideState {
         extra: {'error': '$error'},
       );
     }
+    _selection.defaultPaymentRead();
     if (mounted) setState(() {});
   }
 

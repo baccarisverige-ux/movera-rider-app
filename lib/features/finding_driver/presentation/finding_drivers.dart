@@ -27,6 +27,7 @@ import 'package:movera_rider/features/active_ride/application/route_change_contr
 import 'package:movera_rider/core/app_update/ride_live_signal.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/promotions/domain/applied_discount.dart';
+import 'package:movera_rider/features/promotions/domain/offer_method.dart';
 import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
 import 'package:flutter/scheduler.dart';
