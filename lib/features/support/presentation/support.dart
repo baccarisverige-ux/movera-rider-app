@@ -229,7 +229,7 @@ class SupportHome extends StatelessWidget {
             // A1 live fix (owner "Both"): the admin topics on Help's first
             // screen, below the chips; nothing removed, no second "Other".
             const SizedBox(height: 12),
-            const SupportTopicLines(),
+            const SupportTopicLines(otherWhenFailed: true),
             const SizedBox(height: 28),
             Text(
               context.l10n.supportSomethingElse,
@@ -595,9 +595,18 @@ String supportTopicLabel(AppLocalizations l, String code) => switch (code) {
 /// v0.18.15 (owner "Both"): the admin topics that are on, below the existing
 /// lines; "other" is left out because "Something else" is already there.
 class SupportTopicLines extends StatefulWidget {
-  const SupportTopicLines({super.key, this.ride, this.load});
+  const SupportTopicLines({
+    super.key,
+    this.ride,
+    this.load,
+    this.otherWhenFailed = false,
+  });
 
   final SupportRide? ride;
+
+  /// When the topics cannot be read: "other" and Try again. False on a page
+  /// that has its own "Something else" line, where only Try again is added.
+  final bool otherWhenFailed;
   final Future<List<String>> Function()? load;
 
   @override
@@ -605,16 +614,21 @@ class SupportTopicLines extends StatefulWidget {
 }
 
 class _SupportTopicLinesState extends State<SupportTopicLines> {
-  late final Future<List<String>> _topics =
+  late Future<List<String>> _topics = _load();
+
+  Future<List<String>> _load() =>
       (widget.load ?? SupportTicketRepository().topics)();
 
   @override
   Widget build(BuildContext context) => FutureBuilder<List<String>>(
     future: _topics,
     builder: (context, snapshot) {
-      final topics = (snapshot.data ?? const <String>[])
-          .where((code) => code != 'other')
-          .toList();
+      final failed = snapshot.hasError;
+      final topics = [
+        for (final code in snapshot.data ?? const <String>[])
+          if (code != 'other') code,
+        if (failed && widget.otherWhenFailed) 'other',
+      ];
       return Column(
         key: const ValueKey('support-topic-lines'),
         children: [
@@ -628,6 +642,14 @@ class _SupportTopicLinesState extends State<SupportTopicLines> {
                   SupportChat(ride: widget.ride, topic: code),
                 ),
               ),
+            ),
+          if (failed)
+            TextButton(
+              key: const ValueKey('support-topics-retry'),
+              onPressed: () => setState(() {
+                _topics = _load();
+              }),
+              child: Text(context.l10n.tryAgain),
             ),
         ],
       );

@@ -218,7 +218,8 @@ class SupportTicketRepository {
   }
 
   /// v0.18.15: the topics that are on (contract order); all seven when the
-  /// server is older, does not answer, or this is the demo transport.
+  /// server is older (404) or this is the demo transport. Job 19: any other
+  /// failure is thrown, so a closed topic is never offered.
   Future<List<String>> topics() async {
     if (!available) return supportTopics;
     try {
@@ -228,8 +229,9 @@ class SupportTicketRepository {
           if (supportTopics.contains(item)) item.toString(),
       ];
       return on.isEmpty ? supportTopics : on;
-    } catch (_) {
-      return supportTopics;
+    } on ApiError catch (error) {
+      if (error.statusCode == 404) return supportTopics;
+      rethrow;
     }
   }
 

@@ -13,6 +13,9 @@ class SupportServer {
   /// Answers a POST; null: the normal answer.
   Future<http.Response?> Function(http.Request request)? onPost;
 
+  /// Looks at every request first; null: the normal answer.
+  http.Response? Function(http.Request request)? guard;
+
   /// Status of every ticket, and the messages each one has.
   String status = 'open';
   final Map<String, List<Map<String, Object?>>> messages = {};
@@ -66,6 +69,8 @@ class SupportServer {
 
   Future<http.Response> _answer(http.Request request) async {
     requests.add(request);
+    final stopped = guard?.call(request);
+    if (stopped != null) return stopped;
     if (request.method == 'POST') {
       return await onPost?.call(request) ??
           http.Response(jsonEncode(ticket('tkt_1')), 201);

@@ -89,8 +89,19 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
 
   /// Job 19, N3: one for the screen, so a second try keeps its key.
   final SupportTicketRepository _tickets = SupportTicketRepository();
-  late final Future<List<String>> _topics =
-      (widget.topics ?? _tickets.topics)();
+  late Future<List<String>> _topics = _loadTopics();
+
+  /// Job 19: when the topics cannot be read only "Something else" is there,
+  /// so a problem picked before is let go.
+  Future<List<String>> _loadTopics() async {
+    try {
+      return await (widget.topics ?? _tickets.topics)();
+    } catch (_) {
+      if (mounted && _choice != 'other') setState(() => _choice = null);
+      rethrow;
+    }
+  }
+
   late String? _choice = widget.initialChoice;
   bool _sending = false;
   bool _sent = false;
@@ -294,7 +305,8 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
   Widget _choices(AppLocalizations l10n) => FutureBuilder<List<String>>(
     future: _topics,
     builder: (context, snapshot) {
-      final on = snapshot.data ?? supportTopics;
+      final failed = snapshot.hasError;
+      final on = failed ? const <String>[] : snapshot.data ?? supportTopics;
       final codes = [
         for (final code in RideHelpScreen.choiceCodes)
           if (code == 'other' || on.contains(code)) code,
@@ -324,6 +336,14 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
                 borderRadius: BorderRadius.circular(20),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            ),
+          if (failed)
+            TextButton(
+              key: const ValueKey('ride-help-topics-retry'),
+              onPressed: () => setState(() {
+                _topics = _loadTopics();
+              }),
+              child: Text(l10n.tryAgain),
             ),
         ],
       );
