@@ -8,5 +8,5 @@
   "paymentSwitchLocked": "En resa som betalas med kort, Apple Pay eller Google Pay betalas alltid så.",
   "paymentSwitchLimit": "Betalsättet för en resa kan ändras högst 3 gånger.",
   "paymentSwitchBankCheck": "Din bank ber dig bekräfta betalningen.",
-  "walletNoHigherPrice": "Den här resan med {wallet} kan inte få ett högre pris. Välj först ett annat betalsätt."
+  "walletNoHigherPrice": "Den här resan med {wallet} kan inte få ett högre pris. Välj ett annat betalsätt först."
 }
