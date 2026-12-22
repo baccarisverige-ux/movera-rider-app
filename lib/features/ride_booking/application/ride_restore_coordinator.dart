@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:movera_rider/core/auth/token_store.dart';
+
 import 'package:movera_rider/features/auth/presentation/biometric/biometric_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -40,6 +42,7 @@ class RideRestoreCoordinator {
     bool Function()? authRequired,
     bool Function()? authPreview,
     Future<bool> Function()? hasSession,
+    bool Function()? sessionUnreadable,
     SearchInterruptedNotice? interruptedNotice,
     Future<PendingCancel?> Function(String rideId)? pendingCancel,
     Future<PendingCancelResult?> Function(String rideId)? flushCancel,
@@ -53,6 +56,7 @@ class RideRestoreCoordinator {
        _authRequired = authRequired ?? _defaultAuthRequired,
        _authPreview = authPreview ?? _defaultAuthPreview,
        _hasSession = hasSession ?? _defaultHasSession,
+       _sessionUnreadable = sessionUnreadable ?? _defaultSessionUnreadable,
        _interruptedNotice = interruptedNotice ?? SearchInterruptedNotice();
 
   final Future<RideSnapshot?> Function() _reader;
@@ -61,6 +65,46 @@ class RideRestoreCoordinator {
   final bool Function() _authRequired;
   final bool Function() _authPreview;
   final Future<bool> Function() _hasSession;
+  final bool Function() _sessionUnreadable;
+
+  static bool _defaultSessionUnreadable() =>
+      tokensUnreadable(AppScope.instance.tokens);
+
+  /// RIDER-KEYCHAIN: Sign in is the root only because the session could not
+  /// be read (iOS, locked before the first unlock, e.g. a push woke the
+  /// app). On the next return to the front the gate looks again and, when
+  /// the session reads, opens the app as a cold start would.
+  bool get signInWhileUnreadable => _signInWhileUnreadable && authRootShowing;
+  set signInWhileUnreadable(bool value) => _signInWhileUnreadable = value;
+
+  /// Only while Sign in is the root: a rider who signs in by hand on it
+  /// leaves Sign in, which ends it (Fable on #799, point 3).
+  bool _signInWhileUnreadable = false;
+
+  /// The no-session Sign in root, noting when it is only an unreadable
+  /// Keychain.
+  Widget _noSessionRoot() {
+    if (_sessionUnreadable()) {
+      signInWhileUnreadable = true;
+      return _signInRoot('keychain_unreadable');
+    }
+    signInWhileUnreadable = false;
+    return _signInRoot('no_session');
+  }
+
+  /// RIDER-KEYCHAIN: after a Sign in root caused by an unreadable session,
+  /// the session is read again; when it reads, the app opens as a cold start
+  /// (ride restore included). True when it re-entered.
+  Future<bool> _reenterIfSessionReadable() async {
+    if (!signInWhileUnreadable || !authRootShowing) return false;
+    if (!await _hasSession()) return false;
+    signInWhileUnreadable = false;
+    AppLog.info('auth.root', extra: {'cause': 'keychain_readable_again'});
+    final page = await root();
+    onReplaceRoot?.call(page);
+    return true;
+  }
+
   final SearchInterruptedNotice _interruptedNotice;
   final Future<PendingCancel?> Function(String rideId) _pendingCancel;
   final Future<PendingCancelResult?> Function(String rideId) _flushCancel;
@@ -334,7 +378,10 @@ class RideRestoreCoordinator {
 
   Widget _gatedHome() {
     if (!_authRequired()) return const Home();
-    return _AuthenticatedHomeGate(hasSession: _hasSession);
+    return _AuthenticatedHomeGate(
+      hasSession: _hasSession,
+      sessionUnreadable: _sessionUnreadable,
+    );
   }
 
   RestoredSurface showing = RestoredSurface.home;
@@ -599,7 +646,7 @@ class RideRestoreCoordinator {
       reportRestoreSurface(RestoredSurface.home.name);
       unawaited(RideSnapshotStore.clear());
       if (await _shouldRequireSignIn(snapshot)) {
-        return _signInRoot('no_session');
+        return _noSessionRoot();
       }
       if (await _showsAuthPreview(snapshot)) {
         return _signInRoot('cold_boot_preview');
@@ -615,7 +662,7 @@ class RideRestoreCoordinator {
       if (await _shouldRequireSignIn(snapshot)) {
         showing = RestoredSurface.home;
         reportRestoreSurface('signIn');
-        return _signInRoot('no_session');
+        return _noSessionRoot();
       }
       if (await _showsAuthPreview(snapshot)) {
         reportRestoreSurface('signInPreview');
@@ -789,6 +836,9 @@ class RideRestoreCoordinator {
       }
       return null;
     }
+    // RIDER-KEYCHAIN: Sign in shown only because the session was unreadable
+    // looks again now.
+    if (await _reenterIfSessionReadable()) return null;
     // Never draw a ride over Sign in: the rider has to sign in first, and
     // enterMoveraApp resumes the kept ride afterwards.
     if (authRootShowing) return null;
@@ -880,17 +930,50 @@ class _RideRecoveryBarrier extends StatelessWidget {
 }
 
 class _AuthenticatedHomeGate extends StatefulWidget {
-  const _AuthenticatedHomeGate({required this.hasSession});
+  const _AuthenticatedHomeGate({
+    required this.hasSession,
+    required this.sessionUnreadable,
+  });
 
   final Future<bool> Function() hasSession;
+  final bool Function() sessionUnreadable;
 
   @override
   State<_AuthenticatedHomeGate> createState() => _AuthenticatedHomeGateState();
 }
 
-/// UI-14: secure storage is read once per gate, not on every rebuild.
-class _AuthenticatedHomeGateState extends State<_AuthenticatedHomeGate> {
-  late final Future<bool> _session = widget.hasSession();
+/// UI-14: secure storage is read once per gate, not on every rebuild (and
+/// again on a return to the front only after an unreadable read).
+class _AuthenticatedHomeGateState extends State<_AuthenticatedHomeGate>
+    with WidgetsBindingObserver {
+  late Future<bool> _session = _read();
+  bool _unreadable = false;
+
+  Future<bool> _read() async {
+    final signedIn = await widget.hasSession();
+    _unreadable = !signedIn && widget.sessionUnreadable();
+    return signedIn;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// RIDER-KEYCHAIN: Sign in shown only because the session could not be
+  /// read is looked at again on the next return to the front.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !_unreadable) return;
+    setState(() => _session = _read());
+  }
 
   @override
   Widget build(BuildContext context) {

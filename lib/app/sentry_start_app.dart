@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/core/auth/token_store.dart';
 import 'package:movera_rider/core/constants/app_version.dart';
+import 'package:movera_rider/core/observability/sentry_identity_keeper.dart';
 import 'package:movera_rider/core/observability/sentry_extras.dart';
 import 'package:movera_rider/core/observability/sentry_start.dart';
 import 'package:movera_rider/core/observability/trace_log.dart';
@@ -19,8 +21,10 @@ Future<void> startRiderSentry() async {
   final sink = AppScope.instance.observabilitySink;
   if (sink == null) return;
   if (sentryDsn.isEmpty) return;
-  Future<String?> userId() async =>
-      tokenSubject(await sink.accessToken?.call());
+  final userId = SentryIdentityKeeper(
+    readId: () async => tokenSubject(await sink.accessToken?.call()),
+    unreadable: () => tokensUnreadable(AppScope.instance.tokens),
+  );
   // v0.18.201 (contract.json#sentryTest): one test event per new testId and,
   // only while the switch says netErrors, rate-limited handled network errors
   // (fixed text + one route-template breadcrumb; no ids, query or bodies).
@@ -56,7 +60,7 @@ Future<void> startRiderSentry() async {
           dsn: sentryDsn,
           release: 'movera-rider@$appVersion',
           role: 'rider',
-          userId: userId,
+          userId: userId.call,
         ),
       );
       await applySentryIdentity(await userId(), 'rider');
