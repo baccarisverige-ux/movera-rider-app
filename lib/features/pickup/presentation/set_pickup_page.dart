@@ -1,6 +1,5 @@
 import 'dart:async';
 
-
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
