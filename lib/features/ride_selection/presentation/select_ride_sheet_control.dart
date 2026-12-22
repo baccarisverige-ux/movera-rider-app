@@ -113,17 +113,36 @@ extension _SelectRideSheetControl on _SelectRideState {
     setState(() => _mapReady = true);
   }
 
-  double _maxSheet(MediaQueryData media) =>
-      math.max(selectRideMaxSheetHeight(media), _minSheet(media) + 120);
+  double _maxSheet(MediaQueryData media) {
+    final full = math.max(
+      selectRideMaxSheetHeight(media),
+      _minSheet(media) + 120,
+    );
+    if (_promoBandPercent == null) return full;
+    // Plan job 10: the promotion row above the sheet stays on the screen,
+    // just under the clock (also on a short screen with large text).
+    return math.min(
+      full,
+      media.size.height -
+          media.padding.top -
+          selectRideFullTopGap -
+          _SelectRideState._promoFullDrop,
+    );
+  }
 
   /// Middle stop: about three short rows.
   double _midSheet(MediaQueryData media) => math.min(
+    // Plan job 10: with the promotion's lower full stop the middle stays
+    // between the two on a short screen with large text.
     // Exact-v2 mockup: two more rows with their descriptions (+205: the
     // sheet's top at 312 on 402 x 874).
     // final-set-v2.png: MIDDLE is 227 above LOW (sheet top 310 on 402 x
     // 874).
     _minSheet(media) + _v38RowPitch * 2 + 25,
-    _maxSheet(media) - 60,
+    math.max(
+      _maxSheet(media) - (_promoBandPercent == null ? 60 : 40),
+      (_minSheet(media) + _maxSheet(media)) / 2,
+    ),
   );
 
   double _midValue(MediaQueryData media) {
@@ -648,7 +667,11 @@ extension _SelectRideSheetControl on _SelectRideState {
       final reveal = mid <= 0 ? 1.0 : (_sheetSlide.value / mid).clamp(0.0, 1.0);
       final payLine = media.size.height - _footerHeight(media);
       // Fully shown: above the pay row (at LOW, on the pay card).
-      final floor = payLine + _v38FooterTopGap * (1 - reveal) + 0.5;
+      // Plan job 10: with the promotion row the same LOW stop has 8 pt more
+      // room (no grab line); the card sits that much over the pay row, as
+      // on the approved picture.
+      final spare = _SelectRideState._handleHeight - _handleRow;
+      final floor = payLine + (_v38FooterTopGap - spare) * (1 - reveal) + 0.5;
       final listBox = viewport.findRenderObject();
       final listTop = listBox is RenderBox && listBox.attached
           ? listBox.localToGlobal(Offset.zero).dy - 0.5

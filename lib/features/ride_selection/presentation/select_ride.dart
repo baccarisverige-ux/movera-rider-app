@@ -752,6 +752,14 @@ class _SelectRideState extends State<SelectRide>
   /// Fable D: how much of the promo band shows above the sheet.
   static const double _promoBandShown = 28;
 
+  /// Owner 2026-12-22 (approved picture, plan job 10): the promotion row on
+  /// top of the white sheet, how much lower the full stop is with it (the
+  /// row sits just under the clock), and the row above the first card with
+  /// no grab line ([_handleHeight] less 8).
+  static const double _promoRowHeight = 40;
+  static const double _promoFullDrop = 34;
+  static const double _promoHandleHeight = 5;
+
   /// Mirrors the sheet's position onto [_sheetSlide] (0 = low stop, 1 = full),
   /// which the list, the filters, the map framing and the web overlay follow.
   void _syncSheetSlide() {
