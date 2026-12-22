@@ -135,10 +135,28 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
 
   bool get _editBeyond => _editMeters > _maxPickupMeters;
 
+  /// The room at the bottom for the edit card; the pin stands in the middle
+  /// of the map above it.
+  static const double _editCardRoom = 300;
+
+  /// The pin's tip on the screen. The map box is the whole screen
+  /// (it runs on under the card), so its own middle is lower.
+  double _editPinY(double height) => (height - _editCardRoom) / 2;
+
+  double get _editPinAboveCentre {
+    final height = MediaQuery.sizeOf(context).height;
+    return height / 2 - _editPinY(height);
+  }
+
+  /// The camera that puts [point] under the pin's tip.
+  LatLng _editCameraFor(LatLng point, double zoom) =>
+      setPickupCameraFor(point, zoom, _editPinAboveCentre);
+
   void _startPickupEdit() {
     if (_leaving || _editingPickup || _match.matchCount > 0) return;
     _editingPickup = true;
     _editTarget = _pickupPosition;
+    _editZoom = 16;
     _editAddress = _shortPlace(_pickupAddress);
     _editQuote = null;
     _editSeq++;
@@ -146,14 +164,20 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     setState(() {});
     unawaited(
       _mapController?.animateCamera(
-        CameraUpdate.newLatLngZoom(_pickupPosition, 16),
+        CameraUpdate.newLatLngZoom(_editCameraFor(_pickupPosition, 16), 16),
       ),
     );
   }
 
   void _onEditCameraMove(CameraPosition position) {
     if (!_editingPickup) return;
-    _editTarget = position.target;
+    _editZoom = position.zoom;
+    // The ground under the pin, not the middle of the map.
+    _editTarget = setPickupPointAbove(
+      position.target,
+      position.zoom,
+      _editPinAboveCentre,
+    );
     _editQuote = null;
   }
 
@@ -222,7 +246,9 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     if (!mounted || picked == null) return;
     _editTarget = LatLng(picked.point.latitude, picked.point.longitude);
     _editAddress = picked.address;
-    await _mapController?.animateCamera(CameraUpdate.newLatLng(_editTarget));
+    await _mapController?.animateCamera(
+      CameraUpdate.newLatLng(_editCameraFor(_editTarget, _editZoom)),
+    );
     if (mounted) unawaited(_onEditCameraIdle());
   }
 
@@ -231,7 +257,11 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     final target = fix != null
         ? LatLng(fix.latitude, fix.longitude)
         : _pickupPosition;
-    unawaited(_mapController?.animateCamera(CameraUpdate.newLatLng(target)));
+    unawaited(
+      _mapController?.animateCamera(
+        CameraUpdate.newLatLng(_editCameraFor(target, _editZoom)),
+      ),
+    );
   }
 
   /// The free zone: a circle of `maxPickupMoveMeters` round the booked
@@ -289,22 +319,18 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
 
   /// The edit mode's layers over the map: the centred pin, ✕, the
   /// my-location button and the compact card.
-  List<Widget> _editLayers(MediaQueryData media, double mapBottom) {
+  List<Widget> _editLayers(MediaQueryData media) {
     final quote = _editBeyond ? _editQuote : null;
     return [
       Positioned(
-        top: 0,
+        top: _editPinY(media.size.height) - PickupEditPin.tipOffset,
         left: 0,
         right: 0,
-        bottom: mapBottom,
         child: Center(
-          child: Transform.translate(
-            offset: const Offset(0, -60),
-            child: PickupEditPin(
-              label: _editAddress,
-              beyond: _editBeyond,
-              extra: _editExtra,
-            ),
+          child: PickupEditPin(
+            label: _editAddress,
+            beyond: _editBeyond,
+            extra: _editExtra,
           ),
         ),
       ),
