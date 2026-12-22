@@ -171,6 +171,12 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
     ).label(l10n);
     return TripCard(
       children: [
+        if (receipt?.base.longerRide case final longer?)
+          TripMoneyLine(
+            key: const ValueKey('receipt-longer-ride'),
+            label: l10n.longRideLine,
+            value: TripText.money(longer),
+          ),
         TripMoneyLine(
           key: const ValueKey('trip-total'),
           label: l10n.total,
@@ -179,12 +185,6 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
               : ReservationFormat.price(_ride),
           strong: true,
         ),
-        if (receipt?.base.longerRide case final longer?)
-          TripMoneyLine(
-            key: const ValueKey('receipt-longer-ride'),
-            label: l10n.longRideLine,
-            value: TripText.money(longer),
-          ),
         if (credit != null)
           TripMoneyLine(
             label: l10n.receiptMoveraPromotion,
