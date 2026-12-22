@@ -1012,8 +1012,12 @@ class ApiRideRealtime implements RideRealtime {
           // one when it ended early) travels with the status, so the
           // summary and the receipt show what the rider pays.
           if (ride['fare'] is Map) fareKey: ride['fare'],
-          // Plan job 3: Movera's promotion on the fare, one of its lines.
-          if (ride['fareLines'] is List) fareLinesKey: ride['fareLines'],
+          // Plan job 3: what the card pays of that fare.
+          if (ride['cardPart'] is Map)
+            cardPriceKey: {
+              for (final field in cardPriceFields)
+                if (ride[field] case final Object value) field: value,
+            },
           // G33 (v0.18.78 `finish.payInCarLine`): what the rider pays the
           // driver in the car, and whether the trip ended early.
           if (ride['finish'] case {'cashToCollect': final Map cash})

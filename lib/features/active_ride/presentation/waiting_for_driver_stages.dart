@@ -305,7 +305,7 @@ extension _WaitingStages on _WaitingForDriverState {
     await _ride.markCompleted(
       status,
       charged: _tracking.fare,
-      moveraDiscountMinor: _onBoardDiscount,
+      cardOffMinor: _tracking.cardOffMinor,
       cashToCollect: _tracking.cashToCollect,
       finishedEarly: _tracking.finishedEarly,
     );

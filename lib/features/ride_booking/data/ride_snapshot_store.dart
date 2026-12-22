@@ -52,6 +52,7 @@ class RideSnapshot {
     this.routePolyline,
     this.quoteId,
     this.moveraDiscountMinor = 0,
+    this.cardOffMinor = 0,
     this.cardHold,
   }) : createdAt = createdAt ?? savedAt;
 
@@ -158,6 +159,11 @@ class RideSnapshot {
   /// [payPrice] before boarding. 0: none (as before).
   final int moveraDiscountMinor;
 
+  /// Plan job 3: what the promotion takes off a card ride's [price] from
+  /// boarding on, checked against the server's `cardPart`
+  /// (`TripDiscount.cardOffOf`). 0 = nothing, the price is as before.
+  final int cardOffMinor;
+
   /// Fable research M1 (contract.json#cardPayments.holdShown):
   /// `TripProjection.cardHold.amount`, what is held on the rider's card
   /// now; null when nothing is (cash, or card payments off).
@@ -226,6 +232,7 @@ class RideSnapshot {
     String? routePolyline,
     String? quoteId,
     int? moveraDiscountMinor,
+    int? cardOffMinor,
     Money? cardHold,
   }) {
     // v0.18.169: the line belongs to these places; another route drops it.
@@ -268,6 +275,10 @@ class RideSnapshot {
       routePolyline: routePolyline ?? (sameRoute ? this.routePolyline : null),
       quoteId: quoteId ?? this.quoteId,
       moveraDiscountMinor: moveraDiscountMinor ?? this.moveraDiscountMinor,
+      // It belongs to one price and one method: a new one needs a new check.
+      cardOffMinor:
+          cardOffMinor ??
+          (price == null && paymentMethodId == null ? this.cardOffMinor : 0),
       cardHold: cardHold ?? this.cardHold,
     );
   }
@@ -318,6 +329,7 @@ class RideSnapshot {
     if (routePolyline != null) 'routePolyline': routePolyline,
     if (quoteId != null) 'quoteId': quoteId,
     if (moveraDiscountMinor > 0) 'moveraDiscountMinor': moveraDiscountMinor,
+    if (cardOffMinor > 0) 'cardOffMinor': cardOffMinor,
     if (cardHold != null) 'cardHold': {'amount': cardHold!.toJson()},
   };
 
@@ -413,6 +425,7 @@ class RideSnapshot {
       routePolyline: _nonEmpty(json['routePolyline']),
       quoteId: _nonEmpty(json['quoteId']),
       moveraDiscountMinor: _positiveMinor(json['moveraDiscountMinor']) ?? 0,
+      cardOffMinor: _positiveMinor(json['cardOffMinor']) ?? 0,
       cardHold: CardHold.fromWire(json['cardHold']),
     );
   }
