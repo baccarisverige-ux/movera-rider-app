@@ -7,6 +7,7 @@ import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platf
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
+import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -18,10 +19,10 @@ import 'large_text_screens.dart';
 
 /// Large text, job C4 (2026-12-22): on the Wallet the two tabs ("Wallet",
 /// "Payments") and every button seen while swiping through the Wallet tab
-/// are whole, and every amount ("0,00 kr") stays on one line, at text 2.0
-/// and 3.12, on 320x568, 375x667 and 390x844, in English, Swedish and
-/// French. At 1.0 nothing changes (on 320 at 1.0 "0,00 kr" breaks before
-/// "kr" today; that is left as it is and named in REPORT-C).
+/// are whole at text 2.0 and 3.12, the title "Wallet & Payments" is whole
+/// at 2.0 (two lines allowed), and every amount ("0,00 kr") stays on one
+/// line at 2.0 and 3.12; at 1.0 the tabs and buttons are whole. On 320x568,
+/// 375x667 and 390x844, in English, Swedish and French.
 Finder _key(String value) => find.byWidgetPredicate(
   (w) => w.key is ValueKey && (w.key! as ValueKey).value == value,
 );
@@ -73,7 +74,7 @@ void main() {
   });
   tearDown(() => CustomGoogleMap.debugWaitForMaps = true);
 
-  for (final text in textScales.where((t) => t > 1)) {
+  for (final text in textScales) {
     testWidgets('8-wallet: tabs and buttons whole, amounts on one line at '
         'text $text', (tester) async {
       final faults = <String>{};
@@ -89,6 +90,15 @@ void main() {
                 text,
                 language,
               );
+              // Session A (18:55): from 1.6 the title may take two lines,
+              // never cut. Checked at 2.0; at 3.12 single words are wider
+              // than the line (REPORT-C, C4, rule 7).
+              if (text == 2.0) {
+                final title = find.text(L10n.current.walletAndPayments);
+                for (final f in faultsIn(tester, title)) {
+                  faults.add('$where title: $f');
+                }
+              }
               for (final tab in const ['wallet-tab-0', 'wallet-tab-1']) {
                 final fault = controlFault(tester, _key(tab));
                 if (fault != null) faults.add('$where $tab: $fault');
@@ -98,8 +108,12 @@ void main() {
               }
               final size = phone.$1;
               for (var step = 0; step < 14; step++) {
-                for (final f in _amountFaults(tester)) {
-                  faults.add('$where $f');
+                // At 1.0 the amount stays as before (REPORT-C, C4: the
+                // 1.0 change needs existing tests changed; asked).
+                if (text > 1) {
+                  for (final f in _amountFaults(tester)) {
+                    faults.add('$where $f');
+                  }
                 }
                 for (var i = 0; i < _buttons.evaluate().length; i++) {
                   for (final f in faultsIn(tester, _buttons.at(i))) {

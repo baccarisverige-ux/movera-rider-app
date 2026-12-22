@@ -202,7 +202,9 @@ class _WalletAndPaymentsScreenState extends State<WalletAndPaymentsScreen> {
                     child: Text(
                       context.l10n.walletAndPayments,
                       textAlign: TextAlign.center,
-                      maxLines: 1,
+                      // Session A (18:55): from 1.6 the title may take two
+                      // lines.
+                      maxLines: stacked ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 16,
