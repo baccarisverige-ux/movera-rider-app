@@ -3,6 +3,7 @@ import 'package:movera_rider/features/payments/application/add_card_controller.d
 import 'package:movera_rider/features/payments/domain/saved_card.dart';
 import 'package:movera_rider/features/payments/presentation/add_card/add_card_widgets.dart';
 import 'package:movera_rider/features/payments/presentation/add_card/card_input_slot.dart';
+import 'package:movera_rider/features/payments/presentation/add_card/never_cut_column.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -108,34 +109,57 @@ class _CardSetupPageState extends State<CardSetupPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          AddPageHeader(
-                            title: l10n.addCard,
-                            backKey: 'add-card-back',
+                          NeverCutColumn(
+                            gap: keyboard ? 8 : 20,
+                            // Keyboard open: the button is pinned under the
+                            // visible part.
+                            fold: keyboard ? box.maxHeight : null,
+                            first: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                AddPageHeader(
+                                  title: l10n.addCard,
+                                  backKey: 'add-card-back',
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    20,
+                                    28,
+                                    20,
+                                    10,
+                                  ),
+                                  child: Text(
+                                    l10n.cardInformation,
+                                    style: paymentText(16, color: addGrey),
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 20,
+                                  ),
+                                  child: KeyedSubtree(
+                                    key: const ValueKey('add-card-field'),
+                                    child: widget.cardInput(
+                                      context,
+                                      (complete) =>
+                                          _c.cardChanged(complete: complete),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            second: const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 20),
+                              child: NoMoneyTakenBox(
+                                key: ValueKey('add-card-zero'),
+                              ),
+                            ),
                           ),
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Text(
-                                  l10n.cardInformation,
-                                  style: paymentText(16, color: addGrey),
-                                ),
-                                const SizedBox(height: 10),
-                                KeyedSubtree(
-                                  key: const ValueKey('add-card-field'),
-                                  child: widget.cardInput(
-                                    context,
-                                    (complete) =>
-                                        _c.cardChanged(complete: complete),
-                                  ),
-                                ),
-                                // Keyboard open: closer together, so the
-                                // button never cuts a line in half (FIX 2).
-                                SizedBox(height: keyboard ? 8 : 20),
-                                const NoMoneyTakenBox(
-                                  key: ValueKey('add-card-zero'),
-                                ),
                                 SizedBox(height: keyboard ? 8 : 16),
                                 Text(
                                   // Shown = stored: the server's own text (Q1).
