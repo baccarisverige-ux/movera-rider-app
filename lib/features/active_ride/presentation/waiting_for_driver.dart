@@ -27,6 +27,7 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
+import 'package:movera_rider/features/payments/application/ride_payment_opening.dart';
 import 'package:movera_rider/features/payments/presentation/ride_payment_switch.dart'
     deferred as pay_switch;
 import 'package:movera_rider/features/active_ride/presentation/route_change_flow.dart';
@@ -275,6 +276,8 @@ class _WaitingForDriverState extends State<WaitingForDriver>
       )..addListener(() {
         if (mounted) setState(() {});
       });
+
+  final RidePaymentOpening _payOpening = RidePaymentOpening();
 
   /// The trip chat on the live wire: read once, then kept current by the
   /// trip stream's `message` events (v0.18.56 §78 `chat.stream`) so the

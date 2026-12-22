@@ -16,7 +16,6 @@ Widget _app(String lang) => MaterialApp(
     body: Padding(
       padding: const EdgeInsets.all(16),
       child: RaiseBidRow(
-        priceText: '259 kr',
         steps: const [20, 40, 60],
         stepLabel: (s) => '+$s kr',
         onRaise: (_) {},

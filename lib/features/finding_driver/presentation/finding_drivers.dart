@@ -87,6 +87,7 @@ export 'package:movera_rider/core/widgets/price_updated_dialog.dart'
 import 'package:movera_rider/features/finding_driver/presentation/still_looking_card.dart';
 import 'package:movera_rider/features/active_ride/presentation/ride_terminal_state_sheet.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
+import 'package:movera_rider/features/payments/application/ride_payment_opening.dart';
 import 'package:movera_rider/features/payments/presentation/ride_payment_switch.dart'
     deferred as pay_switch;
 import 'package:movera_rider/features/active_ride/application/route_change_controller.dart'
@@ -295,6 +296,7 @@ class _FindingDriversState extends State<FindingDrivers>
 
   /// Tells an open "Cancel ride?" sheet that a driver accepted (RIDE-15).
   final ValueNotifier<bool> _driverMatched = ValueNotifier<bool>(false);
+  final _RaiseLink _raise = _RaiseLink();
 
   /// v0.18.186: the optional reason picked on the cancel sheet.
   final ValueNotifier<String?> _cancelReason = ValueNotifier<String?>(null);
@@ -517,6 +519,7 @@ class _FindingDriversState extends State<FindingDrivers>
           : null,
       onTick: (_) {
         if (!mounted) return;
+        _syncRaise();
         _nearbyOnTick();
         // job-rider-sheet-drag: the tick no longer rebuilds the whole screen
         // (one hitch per second while dragging); the panel body listens to
@@ -556,16 +559,19 @@ class _FindingDriversState extends State<FindingDrivers>
         if (!mounted || _leaving) return;
         _matchedPending = true;
         _driverMatched.value = true;
+        _syncRaise();
         _drainDeferredNavigation();
       },
       onTerminal: (status) {
         if (!mounted || _leaving) return;
         _terminalPending = status;
+        _syncRaise();
         _drainDeferredNavigation();
       },
       onCompleted: (status) {
         if (!mounted || _leaving) return;
         _completedPending = status;
+        _syncRaise();
         _drainDeferredNavigation();
       },
       onCancelRefused: () {
@@ -948,6 +954,7 @@ class _FindingDriversState extends State<FindingDrivers>
     if (_pickupEditOpen || _leaving) return;
     final searching = _match.matchCount == 0;
     final fixed = RiderModeration.noRideChanges;
+    _syncRaise();
     await MoveraSheet.show<void>(
       context: context,
       builder: (sheet) => RideDetailsSheet(
@@ -980,6 +987,9 @@ class _FindingDriversState extends State<FindingDrivers>
             ? null
             : () => _changeRoute(sheet, RouteChangeEntry.newStop),
         paymentListenable: _payment.labels,
+        paymentOpening: _payOpening,
+        onFasterPickup: () => _openRaise(sheet),
+        fasterPickupOn: _raise.usable,
         onChangePayment: _searchEnded || fixed
             ? null
             : () => _changePayment(sheet),
@@ -1001,13 +1011,15 @@ class _FindingDriversState extends State<FindingDrivers>
   /// S4: no switch once the search is over (leaving, an ended ride).
   bool get _searchEnded => _leaving || _terminalPending != null || !mounted;
 
+  final RidePaymentOpening _payOpening = RidePaymentOpening();
+
   // The switch (page, controller, wallet sheet) loads on first use.
-  Future<void> _changePayment(BuildContext sheet) async {
-    if (!await loadPaySwitch(sheet, pay_switch.loadLibrary) || !sheet.mounted) {
-      return;
-    }
-    await pay_switch.changeRidePayment(
+  Future<void> _changePayment(BuildContext sheet) => _payOpening.run(
+    sheet,
+    load: pay_switch.loadLibrary,
+    open: (opened) => pay_switch.changeRidePayment(
       sheet,
+      onOpen: opened,
       tripId: _match.ownedRideId ?? AppScope.instance.ride.rideId,
       method: _payment,
       // What the rider pays now (as the sheet's Price row).
@@ -1025,8 +1037,8 @@ class _FindingDriversState extends State<FindingDrivers>
       pickupLat: _pickupPosition.latitude,
       pickupLng: _pickupPosition.longitude,
       ended: () => _searchEnded,
-    );
-  }
+    ),
+  );
 
   @override
   void didChangeDependencies() {
@@ -1102,7 +1114,7 @@ class _FindingDriversState extends State<FindingDrivers>
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    const mapReserve = 300.0;
+    final mapReserve = 300.0 + _raise.lift;
     return PopScope(
       canPop: _leaving && !_rebooking,
       onPopInvokedWithResult: (didPop, _) {

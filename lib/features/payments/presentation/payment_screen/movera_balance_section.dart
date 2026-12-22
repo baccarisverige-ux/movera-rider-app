@@ -29,7 +29,12 @@ class MoveraBalanceSection extends StatelessWidget {
     this.openDebtRows = const [],
     this.paidDebtRows = const [],
     this.walletTab = false,
+    this.refunds = const [],
   });
+
+  /// Job 13 (owner 2026-12-22): the card refund rows, under the credit line
+  /// and above "Add voucher code" (not on the Wallet tab).
+  final List<Widget> refunds;
 
   /// Wave 2 (e): false on the Wallet tab (its "MOVERA BALANCE" label is
   /// outside the card).
@@ -137,6 +142,13 @@ class MoveraBalanceSection extends StatelessWidget {
             ],
           ),
         ),
+        for (final refund in refunds) ...[
+          const Padding(
+            padding: EdgeInsets.only(left: 46),
+            child: Divider(height: 1, thickness: 1, color: _line),
+          ),
+          refund,
+        ],
         if (onAddVoucher != null) ...[
           const Padding(
             padding: EdgeInsets.only(left: 46),

@@ -46,6 +46,7 @@ class RideMethods {
     this.comingSoon = const [],
     this.current,
     this.cardAddable = false,
+    this.cardsRead = false,
   });
 
   final List<String> selectable;
@@ -56,6 +57,10 @@ class RideMethods {
   /// and not on the web).
   final bool cardAddable;
 
+  /// The saved cards were read for this very list: the first rows are built
+  /// from that read, not from a second one.
+  final bool cardsRead;
+
   /// The same methods with [brand] as the ride's method now.
   RideMethods withCurrent(String brand) => RideMethods(
     selectable: selectable.contains(brand)
@@ -64,6 +69,7 @@ class RideMethods {
     comingSoon: comingSoon,
     current: brand,
     cardAddable: cardAddable,
+    cardsRead: cardsRead,
   );
 }
 
@@ -306,8 +312,23 @@ class PaymentScreenController extends ChangeNotifier {
     ];
   }
 
+  /// Whether the ride's rows were built before (later builds read again).
+  bool _rideRowsBuilt = false;
+
+  /// The cards just read for [methods] are enough for its rows. A card of
+  /// the ride that is not among them (a failed read, a card added on another
+  /// phone) is asked for once more, as before.
+  bool _cardsJustRead(RideMethods methods) =>
+      methods.cardsRead &&
+      !_rideRowsBuilt &&
+      methods.selectable.every(
+        (brand) =>
+            !brand.startsWith('card:') || _cards.byMethodBrand(brand) != null,
+      );
+
   Future<List<PaymentRow>> _rideRows(RideMethods methods) async {
-    await _loadCards();
+    if (!_cardsJustRead(methods)) await _loadCards();
+    _rideRowsBuilt = true;
     PaymentRow? rowOf(String brand, {required bool comingSoon}) {
       final value = PaymentDefault.fromBrand(brand);
       switch (value.method) {

@@ -24,6 +24,7 @@ import 'package:movera_rider/features/booking/domain/later_ride_methods.dart';
 import 'package:movera_rider/features/payments/domain/card_hold.dart';
 import 'package:movera_rider/features/payments/presentation/card_hold_notice.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
+import 'package:movera_rider/features/payments/application/ride_payment_opening.dart';
 import 'package:movera_rider/features/payments/presentation/ride_payment_switch.dart'
     deferred as pay_switch;
 import 'package:movera_rider/features/promotions/domain/applied_discount.dart';
@@ -696,6 +697,11 @@ class _SelectRideState extends State<SelectRide>
   bool _nearbySyncScheduled = false;
 
   /// Ticks the map (only the map) to redraw the nearby cars.
+  /// A booked ride's Payment page: one tap = one page.
+  late final RidePaymentOpening _payOpening = RidePaymentOpening()
+    ..addListener(() {
+      if (mounted) setState(() {});
+    });
   final ValueNotifier<int> _carTick = ValueNotifier<int>(0);
 
   void _syncSheetOverlay() {

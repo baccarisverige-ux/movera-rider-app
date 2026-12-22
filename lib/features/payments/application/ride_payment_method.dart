@@ -170,8 +170,24 @@ Future<RideMethods> bookedRideMethods({
   Future<bool> Function(String method)? walletReady,
   TargetPlatform platform = TargetPlatform.android,
   bool web = kIsWeb,
-}) async {
-  final brands = <String>[];
+}) => startBookedRideMethods(
+  offer: offer,
+  cards: cards,
+  walletReady: walletReady,
+  platform: platform,
+  web: web,
+)(current);
+
+/// [bookedRideMethods] with its reads started now, at the same time (the
+/// cards do not wait for the phone's wallet); the ride's current method is
+/// told later, when the ride itself has been read.
+Future<RideMethods> Function(String current) startBookedRideMethods({
+  required Future<MethodOffer> Function(String method) offer,
+  required Future<List<SavedCard>> Function() cards,
+  Future<bool> Function(String method)? walletReady,
+  TargetPlatform platform = TargetPlatform.android,
+  bool web = kIsWeb,
+}) {
   Future<bool> on(String method) async {
     try {
       return await offer(method) == MethodOffer.available;
@@ -189,20 +205,33 @@ Future<RideMethods> bookedRideMethods({
     }
   }
 
-  if (await on('cash')) brands.add('cash');
-  if (platform == TargetPlatform.iOS && await wallet('apple_pay')) {
-    brands.add('apple');
+  var cardsRead = false;
+  Future<List<String>> cardBrands() async {
+    if (!await on('card')) return const [];
+    final saved = await cards();
+    cardsRead = true;
+    return [for (final card in saved) 'card:${card.id}'];
   }
-  if (platform == TargetPlatform.android && await wallet('google_pay')) {
-    brands.add('google_pay');
-  }
-  if (await on('card')) {
-    for (final card in await cards()) {
-      brands.add('card:${card.id}');
-    }
-  }
-  if (!brands.contains(current)) brands.insert(0, current);
-  return RideMethods(selectable: brands, current: current);
+
+  final reads = Future.wait([
+    on('cash').then((yes) => [if (yes) 'cash']),
+    if (platform == TargetPlatform.iOS)
+      wallet('apple_pay').then((yes) => [if (yes) 'apple']),
+    if (platform == TargetPlatform.android)
+      wallet('google_pay').then((yes) => [if (yes) 'google_pay']),
+    cardBrands(),
+  ]);
+  // A failure is thrown to the one who asks for the list, not before.
+  reads.ignore();
+  return (current) async {
+    final brands = [for (final part in await reads) ...part];
+    if (!brands.contains(current)) brands.insert(0, current);
+    return RideMethods(
+      selectable: brands,
+      current: current,
+      cardsRead: cardsRead,
+    );
+  };
 }
 
 /// M1: the ride's new method goes to the ride session (what "Search again"

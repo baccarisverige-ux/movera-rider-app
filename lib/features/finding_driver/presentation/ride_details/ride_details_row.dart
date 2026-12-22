@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/features/payments/presentation/payment_opening_ring.dart';
 
 import 'ride_details_style.dart';
 
@@ -11,6 +12,7 @@ class RideDetailsRow extends StatelessWidget {
     required this.value,
     this.onTap,
     this.leading,
+    this.opening = false,
   });
 
   final String label;
@@ -19,6 +21,9 @@ class RideDetailsRow extends StatelessWidget {
 
   /// An icon before the label (the kept "Move pickup" row).
   final Widget? leading;
+
+  /// What the row opens is on its way: a small ring in the place of "›".
+  final bool opening;
 
   @override
   Widget build(BuildContext context) {
@@ -48,11 +53,17 @@ class RideDetailsRow extends StatelessWidget {
             ),
           if (onTap != null) ...[
             const SizedBox(width: 8),
-            const Icon(
-              Icons.chevron_right_rounded,
-              size: 20,
-              color: RideDetailsStyle.ink,
-            ),
+            if (opening)
+              const PaymentOpeningRing(
+                key: ValueKey('ride-details-row-opening'),
+                size: 20,
+              )
+            else
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: RideDetailsStyle.ink,
+              ),
           ],
         ],
       ),

@@ -252,18 +252,23 @@ void main() {
     // supportTicketLimit, supportMessageLimit,
     // supportStatusSolved, - supportCommentSend;
     // supportCommentHint as in the approved picture.
+    // 2026-12-22 (job 13, B8): + cardRefundRowTitle, cardRefundRowDays,
+    // cardRefundRowRest (payments). Merged onto the support head (C8):
+    // en 3119 -> 3125, fr and sv 2221 -> 2224, hashes recomputed.
+    // Decision 98 (owner 2026-12-22): fr whereTo is "Où allez-vous ?", one
+    // line on a small phone; fr hash recomputed, counts unchanged.
     const before = {
       'en': (
-        '85c76f96dc9795b143c1112f9306433c975b06cb81e442e6dbb9b407ea041531',
-        3119,
+        '08f818418a2edac043586cd07f56c02baf833333fe8d3bc9485a4bd54fa4e8ae',
+        3125,
       ),
       'fr': (
-        'f2c46a13e951587bb6b7322c29150aa75e9008e121b1ac5489e1710fd800fda8',
-        2221,
+        '936d5dd00b3712341457990969f22efca0e30c67fbaef9597e5c09021f8a0e12',
+        2224,
       ),
       'sv': (
-        '6e37481ee47448b77f235acd0876f8e7c9a1033cdf7e999a7ed28945509e9897',
-        2221,
+        'dd64aa5ae4acd567fc9485ffe884f52ea3c68deef5ef4c4dcbc655112a3b6c53',
+        2224,
       ),
     };
     for (final lang in _langs) {
