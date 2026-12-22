@@ -280,18 +280,21 @@ void main() {
     // hashes recomputed on the merged files (train 10).
     // + g7RouteNotMadeAfterYes (493a1447, train 11): en 3139 -> 3141, fr
     // and sv 2231 -> 2232; hashes recomputed on the merged files.
+    // Plan job 21 (contract 0.18.244 longRide): + longRide* (20). Receipt
+    // train on #903: en 3141 -> 3181, fr and sv 2232 -> 2252; hashes
+    // recomputed on the merged files.
     const before = {
       'en': (
-        'b5a65545efed9f075f1fe7c0be55b7f17249f1e78cc7bd6f25d450ea3765c04e',
-        3141,
+        '8e1958c8b61b056aa16cfcc93dc77dc7911c99a74d987e3dadfabd26c2d345a3',
+        3181,
       ),
       'fr': (
-        'b657a3ad9d91df6ec587e3f65a2ccba2ed07009faa5900deceb501d71816a10b',
-        2232,
+        '98123506d22557c4f22851e433404d9164fa23ebf884b45bc053233482f1a52b',
+        2252,
       ),
       'sv': (
-        '554f952f88376d735ce902dc47986db043fa1af2aebedf784852df1e55e27f77',
-        2232,
+        'dc4922418712756a0569f23ec64172b1dadcfaaaecd9bfbcd0fb170a6d5b314b',
+        2252,
       ),
     };
     for (final lang in _langs) {
