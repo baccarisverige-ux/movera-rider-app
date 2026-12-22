@@ -60,15 +60,16 @@ class _Server {
   final Map<String, int> _totals = {};
   int _n = 0;
 
-  /// Quotes asked by the reservation repository at booking time (they
-  /// carry the payment method), as opposed to list / pin quotes.
   /// v0.18.174: the first POST /trips answers 409 price_changed_ask with
   /// this fresh total (the server booked a higher quote than the agreed).
   int? askFirstTrip;
   final List<Map<String, dynamic>> askedTripBodies = [];
 
+  /// Quotes asked by the reservation repository at booking time (they ask
+  /// for the one category), as opposed to list / pin quotes (every category
+  /// of the zone; since the promotions they name the method too).
   int get bookingQuotes =>
-      quoteBodies.where((b) => b.containsKey('paymentMethod')).length;
+      quoteBodies.where((b) => b.containsKey('categoryIds')).length;
 
   http.Client get client => MockClient((request) async {
     final path = request.url.path;
