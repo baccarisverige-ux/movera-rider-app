@@ -24,8 +24,18 @@ const String acceptedAtKey = 'acceptedAt';
 /// N9: the projection's `fare` (Money) on a realtime event.
 const String fareKey = 'fare';
 
-/// The projection's `fareLines` (`TripDiscount` reads them by this name).
-const String fareLinesKey = 'fareLines';
+/// Plan job 3: the projection's own fields that say what the card pays
+/// (`TripDiscount.cardOffOf` reads them), only when it has a `cardPart`.
+const String cardPriceKey = 'cardPrice';
+const Set<String> cardPriceFields = {
+  'fare',
+  'fareLines',
+  'cardPart',
+  'walletPaid',
+  'walletApplied',
+  'paymentMethod',
+  'appPaymentMethod',
+};
 
 /// G33 (contract v0.18.78 `finish.payInCarLine`): the projection's
 /// `finish.cashToCollect` (Money, what the rider pays the driver in the car)

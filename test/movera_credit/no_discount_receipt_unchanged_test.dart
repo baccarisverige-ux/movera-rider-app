@@ -11,7 +11,7 @@ import 'receipt_discount_line_test.dart' as receipt;
 /// with `money.moveraCredit.enabled` OFF (the server's country switch, which
 /// fixes the credit on the trip) the receipt is exactly today's: the rider
 /// paid the full fare in the car, no Movera lines. Same for a discount the
-/// rider pays (no `paidBy`), a card trip without one, an older server (no fareLines).
+/// rider pays (no `paidBy`), a card trip, an older server (no fareLines).
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -26,9 +26,7 @@ void main() {
       cash: 13500,
       paidBy: null,
     ),
-    // With a Movera line a card ride shows it (owner 2026-12-22, plan job 3):
-    // test/promotions/card_promotion_shown_test.dart.
-    'card trip': receipt.receiptBody(method: 'card', cash: 0, discount: 0),
+    'card trip': receipt.receiptBody(method: 'card', cash: 0),
     'no discount': receipt.receiptBody(discount: 0, cash: 15000),
     'older server (no fareLines)': {...receipt.receiptBody(cash: 15000)}
       ..remove('fareLines'),

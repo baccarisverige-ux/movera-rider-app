@@ -33,9 +33,7 @@ abstract final class TripDiscount {
 
   /// [method] is a card method: the ride's method id (`card:<id>`, `apple`,
   /// `google_pay`) or the wire value (`card`, `apple_pay`, `google_pay`),
-  /// never a shown name. Only then the phone takes the discount off after
-  /// boarding (server rule cardPays: the fare, less the wallet part, less
-  /// this discount); any other ride is as before.
+  /// never a shown name.
   static bool byCard(String? method) {
     final id = method?.trim() ?? '';
     return id.startsWith('card:') || _cardMethods.contains(id);
@@ -59,15 +57,39 @@ abstract final class TripDiscount {
         !(app is String && isAppMethod(app));
   }
 
+  /// Plan job 3 (contract `cardPart`, on the trip and on the receipt): what
+  /// the promotion takes off a card ride's total, in minor units. Only when
+  /// the server's own numbers agree: cardPart + the wallet part + the
+  /// discount line (at most what the wallet leaves) = the total. Else 0, and
+  /// the screens are as without a promotion: an older server without the
+  /// field, a line dropped at boarding, any number that does not fit.
+  static int cardOffOf(Map<dynamic, dynamic> trip) {
+    final total = Money.fromWire(trip['total'] ?? trip['fare']);
+    final card = Money.fromWire(trip['cardPart']);
+    if (total == null || card == null || !cardTrip(trip)) return 0;
+    if (card.currency != total.currency || card.amountMinor < 0) return 0;
+    var wallet = 0;
+    if (trip['walletPaid'] ?? trip['walletApplied'] case final Object raw) {
+      final paid = Money.fromWire(raw);
+      if (paid == null || paid.currency != total.currency) return 0;
+      wallet = paid.amountMinor;
+    }
+    final left = total.amountMinor - wallet;
+    final line = minorOf(
+      trip,
+      currency: total.currency,
+      fareMinor: total.amountMinor,
+    );
+    final off = line < left ? line : left;
+    if (wallet < 0 || off <= 0) return 0;
+    return card.amountMinor + wallet + off == total.amountMinor ? off : 0;
+  }
+
   /// What the rider pays for the finished [trip]: its `fare`, on a card ride
-  /// less the Movera discount. The fare itself in the car.
+  /// less [cardOffOf].
   static Money? chargedOf(Map<dynamic, dynamic> trip) {
     final fare = Money.fromWire(trip['fare']);
-    if (fare == null || !cardTrip(trip)) return fare;
-    return less(
-      fare,
-      minorOf(trip, currency: fare.currency, fareMinor: fare.amountMinor),
-    );
+    return fare == null ? null : less(fare, cardOffOf(trip));
   }
 
   /// [fare] less [discountMinor], never below 0.

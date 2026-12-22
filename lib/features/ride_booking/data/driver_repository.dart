@@ -122,10 +122,7 @@ class TripReceiptRepository {
       destination: ride.destinationAddress,
       // Plan job 3: the card pays the fare less Movera's promotion.
       total: formatMoney(
-        charged ??
-            (TripDiscount.byCard(ride.paymentMethodId)
-                ? TripDiscount.less(ride.fare, ride.moveraDiscountMinor)
-                : ride.fare),
+        charged ?? TripDiscount.less(ride.fare, ride.cardOffMinor),
       ),
       method: ride.paymentMethod,
       // The local completion snapshot only knows the booked/quoted amount,

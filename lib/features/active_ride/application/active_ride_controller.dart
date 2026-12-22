@@ -627,7 +627,7 @@ class ActiveRideController {
     Money? charged,
     Money? cashToCollect,
     bool finishedEarly = false,
-    int? moveraDiscountMinor,
+    int? cardOffMinor,
   }) async {
     if (!status.isCompletedSurface) {
       throw ArgumentError.value(
@@ -659,13 +659,12 @@ class ActiveRideController {
       // rider-25: a repeat (a resync on the summary) keeps the first time.
       completedAt: snapshot.completedAt ?? now,
       price: settled?.major ?? snapshot.price,
-      moveraDiscountMinor: moveraDiscountMinor,
+      cardOffMinor: settled == null ? snapshot.cardOffMinor : cardOffMinor,
     );
     // Plan job 3: the card pays the fare less Movera's promotion.
-    final pays =
-        settled != null && TripDiscount.byCard(completed.paymentMethodId)
-        ? TripDiscount.less(settled, completed.moveraDiscountMinor)
-        : settled;
+    final pays = settled == null
+        ? null
+        : TripDiscount.less(settled, completed.cardOffMinor);
     // G33: only an amount in the trip's currency is this trip's; a repeat
     // without one (a resync on the summary) keeps the first.
     final kept = id != null && LastCompletedRide.forRide(id) != null;

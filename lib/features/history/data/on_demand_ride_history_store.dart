@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/core/contracts/category_ids.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/storage/preferences_store.dart';
@@ -227,10 +226,9 @@ abstract final class OnDemandRideHistoryStore {
           : snapshot.rideType,
       categoryImage: _categoryImage(snapshot.rideType),
       price: snapshot.price,
-      moveraDiscountMinor: snapshot.moveraDiscountMinor,
       currency: snapshot.currency,
       paymentMethod: snapshot.paymentMethod,
-      paidByCard: TripDiscount.byCard(snapshot.paymentMethodId),
+      cardOffMinor: snapshot.cardOffMinor,
       status: reservationStatus,
       driver: _driver(snapshot),
       note: snapshot.notes.selected.isEmpty

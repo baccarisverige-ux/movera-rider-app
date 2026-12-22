@@ -452,7 +452,7 @@ class ApiReservationRepository
       currency: fare?.currency ?? draft?.currency ?? Money.defaultCurrency,
       paymentMethod:
           draft?.paymentMethod ?? (trip['paymentMethod'] as String? ?? 'cash'),
-      paidByCard: TripDiscount.cardTrip(trip),
+      cardOffMinor: TripDiscount.cardOffOf(trip),
       status: statusOf(trip['status']),
       // v0.18.152 (bookLater.liveFixes.driverShown): a list driver holds
       // the ride; no driver details until he drives to the pickup.
