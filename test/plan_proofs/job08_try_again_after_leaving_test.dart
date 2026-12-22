@@ -86,10 +86,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byType(RoutePickerPage), findsNothing);
     final again = find.text('Try again');
-    if (again.evaluate().isNotEmpty) {
-      await tester.tap(again);
-      await tester.pump(const Duration(milliseconds: 100));
-    }
+    expect(again, findsOneWidget, reason: 'set-up: the bar outlives the page');
+    await tester.tap(again);
+    await tester.pump(const Duration(milliseconds: 100));
     expect(tester.takeException(), isNull);
     expect(calls(), 1, reason: 'a page that is gone asks for nothing');
   });
