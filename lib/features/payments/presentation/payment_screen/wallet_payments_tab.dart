@@ -89,6 +89,10 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
   static const _quietAtMost = Duration(seconds: 2);
   late bool _open = _memory == null || _memory.screen != null;
   late bool _refundsRead = _memory?.refunds != null;
+
+  /// C9 privacy: the sign-in the refunds read began under (set in
+  /// [initState]); its answer is not remembered after a sign-out.
+  int? _signIn;
   Timer? _quietTimer;
 
   Future<Money?> _balance() async {
@@ -104,6 +108,7 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
   @override
   void initState() {
     super.initState();
+    _signIn = _memory?.signIn;
     final known = _memory?.refunds;
     if (known != null) _cardRefunds = known.refunded;
     if (!_open) {
@@ -124,7 +129,10 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
   }
 
   void _refundsAnswered(RefundRows? rows) {
-    if (rows != null) _memory?.refunds = rows;
+    final memory = _memory;
+    if (rows != null && memory != null && memory.signIn == _signIn) {
+      memory.refunds = rows;
+    }
     _refundsRead = true;
     if (!_open) _maybeOpen();
   }

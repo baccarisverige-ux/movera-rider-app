@@ -241,8 +241,9 @@ class PaymentScreenController extends ChangeNotifier {
   Future<void> load() async {
     _restore();
     final edits = _edits;
+    final signIn = memory?.signIn;
     final business = _readBusiness().then((business) {
-      if (edits == _edits) _business = business;
+      if (edits == _edits && _sameSignIn(signIn)) _business = business;
     });
     await _reload(before: business);
   }
@@ -278,6 +279,9 @@ class PaymentScreenController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Still the sign-in [signIn] was noted under (always, without memory).
+  bool _sameSignIn(int? signIn) => memory?.signIn == signIn;
+
   void _remember() {
     final memory = this.memory;
     if (memory == null || !_loaded) return;
@@ -297,7 +301,10 @@ class PaymentScreenController extends ChangeNotifier {
   Future<void> _reload({Future<void>? before}) async {
     final load = ++_loads;
     final edits = _edits;
-    bool current() => load == _loads;
+    // C9 privacy: an answer of an older sign-in is dropped, here and in
+    // the memory (L's NO).
+    final signIn = memory?.signIn;
+    bool current() => load == _loads && _sameSignIn(signIn);
     void show() {
       _remember();
       notifyListeners();

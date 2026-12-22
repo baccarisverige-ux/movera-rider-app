@@ -53,7 +53,16 @@ class PaymentScreenMemory {
 
   bool get isEmpty => screen == null && refunds == null;
 
+  /// C9 privacy (L's NO, session A 21:43): raised by every [forget] (a
+  /// sign-out, another rider's sign-in). A read notes it when it begins;
+  /// its answer is shown and remembered only while it is unchanged, so an
+  /// answer still on its way at a sign-out is dropped, also when the same
+  /// rider signs in again.
+  int get signIn => _signIn;
+  int _signIn = 0;
+
   void forget() {
+    _signIn++;
     screen = null;
     refunds = null;
   }

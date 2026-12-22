@@ -62,6 +62,8 @@ void main() {
           '50,00 kr at ${frame.at.inMilliseconds} ms',
     ];
     expect(leaks, isEmpty, reason: 'first frame: $first');
+    // Rider 2's own answers and the quiet timer end before the test does.
+    await t.pump(const Duration(seconds: 3));
   }
 
   // A sign-out, and another rider's sign-in (enterSessionAs runs the same
