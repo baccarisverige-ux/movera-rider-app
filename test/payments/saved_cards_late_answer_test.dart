@@ -50,6 +50,21 @@ void main() {
     expect(cards.list().map((c) => c.id), ['pm_rider2']);
   });
 
+  test('two readers at once, no sign-out: each gets the cards (L)', () async {
+    final store = _HeldStore();
+    final cards = SavedCardsController(store: store);
+    final first = cards.load(); // e.g. the ride's default pay
+    final second = cards.load(); // e.g. the ride's payment list
+    store.answer(0, const [riderOneCard]);
+    await first;
+    expect(cards.list().map((c) => c.id), ['pm_rider1']);
+    expect(cards.isLoaded, isTrue);
+    store.answer(1, const [riderOneCard]);
+    await second;
+    expect(cards.list().map((c) => c.id), ['pm_rider1']);
+    expect(cards.isLoaded, isTrue);
+  });
+
   test('a failed removal after the sign-out does not bring the cards '
       'back', () async {
     final store = _HeldStore(failWrite: true);
