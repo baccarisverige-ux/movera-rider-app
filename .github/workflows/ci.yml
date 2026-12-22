@@ -202,10 +202,11 @@ jobs:
         run: cd contracts && sha256sum --quiet -c CHECKSUMS
 
   # 2026-12-22: the suite took 34 to 49 minutes in one job, and a slow runner cut it at 50 while every test was green.
-  # It now runs in 4 parts at the same time (tool/test_parts.py deals the files out by measured time), and the job
-  # "test" below puts the parts together under the old name.
+  # It now runs in 6 parts at the same time (tool/test_parts.py deals the files out by measured time), and the job
+  # "test" below puts the parts together under the old name. 6 parts, not 4 (L-CI-DOUBLE-RUNS choice 1): the slowest of 4
+  # decided the wait (median 14 min until green over 13 runs).
   test-parts:
-    name: Unit and widget tests, part ${{ matrix.part }} of 4
+    name: Unit and widget tests, part ${{ matrix.part }} of 6
     needs: [changes]
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
@@ -214,7 +215,7 @@ jobs:
       # A red part does not stop the others, so one run shows every failing test.
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
