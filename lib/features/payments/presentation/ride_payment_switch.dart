@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
 import 'package:movera_rider/core/contracts/money.dart';
@@ -42,6 +43,7 @@ abstract final class RidePaymentSwitch {
     Future<void> Function()? onStale,
     bool? cashLocked,
     Money? cardDebt,
+    RidePaymentMethod? live,
   }) {
     final sheet =
         controller ??
@@ -57,6 +59,8 @@ abstract final class RidePaymentSwitch {
         current: current,
         cashLocked: cashLocked ?? _isCardRide(current),
         cardDebt: cardDebt,
+        live: live,
+        locksCash: _isCardRide,
         onConfirm: (brand) async {
           try {
             final projection = await send.switchTo(
@@ -135,7 +139,8 @@ Future<void> changeRidePayment(
     context,
     tripId: id,
     current: method.value,
-    methods: () => methods,
+    methods: () => methods.withCurrent(method.value),
+    live: method,
     price: price == null ? null : walletRest(price, walletAmountMinor),
     cashLocked: !readOk && !method.isBrand ? true : null,
     controller: controller?.call(methods),
@@ -200,7 +205,11 @@ PaymentSwitchConfirm ridePaymentConfirm({
   required Future<void> Function(String brand) onConfirm,
   bool cashLocked = false,
   Money? cardDebt,
+  ValueListenable<String>? live,
+  bool Function(String brand)? locksCash,
 }) => PaymentSwitchConfirm(
+  live: live,
+  locksCash: locksCash,
   current: current,
   cashLocked: cashLocked,
   debtLine: (brand) => switch (cardDebtForMethod(brand, cardDebt)) {
