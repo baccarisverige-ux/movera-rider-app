@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -150,6 +152,27 @@ void main() {
     }
     expect(server.keys.toSet(), hasLength(2));
   });
+
+  for (final (name, first, keys) in <(String, http.Response? Function(), int)>[
+    ('a server fault keeps the key', () => http.Response('{}', 500), 1),
+    ('no answer in time keeps the key', () => throw TimeoutException('x'), 1),
+    (
+      'a key used for something else is dropped, or it never goes out',
+      () => SupportServer.refuse(409, 'conflict', 'idempotency_key_reused'),
+      2,
+    ),
+  ]) {
+    test(name, () async {
+      server.onPost = (_) async => server.posts.length == 1 ? first() : null;
+      final repository = SupportTicketRepository();
+      Future<void> open() =>
+          repository.open(category: 'help', subject: 'Hi', text: 'Hi');
+      await expectLater(open(), throwsA(anything));
+      await open();
+      expect(server.posts, hasLength(2));
+      expect(server.keys.toSet(), hasLength(keys));
+    });
+  }
 
   test('after a refusal the next try is a new request', () async {
     server.onPost = (_) async => server.posts.length == 1

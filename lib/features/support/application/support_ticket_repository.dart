@@ -173,7 +173,7 @@ class SupportTicketRepository {
       final status = error.statusCode ?? 0;
       if (status >= 400 &&
           status < 500 &&
-          status != 409 &&
+          (status != 409 || error.detail == 'idempotency_key_reused') &&
           !error.isRetryable) {
         _mutation.reset();
       }
