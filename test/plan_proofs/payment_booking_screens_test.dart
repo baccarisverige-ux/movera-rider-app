@@ -44,7 +44,8 @@ class _Server {
   final List<Map<String, dynamic>> quoteBodies = [];
   final List<Map<String, dynamic>> tripBodies = [];
   final Map<String, int> _totals = {};
-  int _n = 0;
+  // One count for the file: a booked quote's id is never used again.
+  static int _n = 0;
 
   final List<Map<String, dynamic>> rescheduleBodies = [];
 
@@ -346,9 +347,8 @@ void main() {
     ('google_pay', 'google_pay', 'pm_sheet', TargetPlatform.android),
   ];
 
-  // Ride now, on the real screens: every method, with Movera credit used
-  // first (100.00 EUR covers a part: the fare is 79.30, so 20.00 is given)
-  // and not used.
+  // On the real screens: every method, now and for later, with Movera credit
+  // used first and not.
   for (final (brand, method, id, platform) in methods) {
     for (final credit in [false, true]) {
       testWidgets('now, $brand, Movera credit first: $credit', (tester) async {
