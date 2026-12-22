@@ -568,10 +568,12 @@ extension _WaitingStages on _WaitingForDriverState {
   /// The pickup can move until the driver is there; the destination and the
   /// stops can change until the trip ends.
   bool get _pickupEditable =>
+      !RiderModeration.noRideChanges &&
       !_isInTrip &&
       _tracking.status != RideStatus.driverWaiting &&
       !_tracking.status.isTerminal;
   bool get _routeEditable =>
+      !RiderModeration.noRideChanges &&
       widget.routeChangeSupported &&
       // v0.18.9: before boarding only when the zone allows it.
       (_isInTrip || _changeBeforePickup || !_serverPickupMove) &&

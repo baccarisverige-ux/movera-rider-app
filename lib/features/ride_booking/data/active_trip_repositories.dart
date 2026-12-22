@@ -17,8 +17,11 @@ class DeviceOnlyActiveTripRepository implements ActiveTripRepository {
 /// `GET /api/v1/rider/trips/active`: the rider's live trip (contract v0.5).
 class ApiActiveTripRepository
     implements ActiveTripRepository, ServerBackedRepository {
-  ApiActiveTripRepository({required ApiClient api, this.categoryLabel})
-    : _api = api;
+  ApiActiveTripRepository({
+    required ApiClient api,
+    this.categoryLabel,
+    this.onTrip,
+  }) : _api = api;
 
   static const path = '/api/v1/rider/trips/active';
 
@@ -26,6 +29,9 @@ class ApiActiveTripRepository
 
   /// The catalog's category names; null is the built-in catalog.
   final CategoryLabel? categoryLabel;
+
+  /// Hears the trip as the server sent it.
+  final void Function(Map<dynamic, dynamic> trip)? onTrip;
 
   @override
   Future<RideSnapshot?> fetchActive() async {
@@ -35,6 +41,7 @@ class ApiActiveTripRepository
     final trip =
         json['trip'] ?? json['ride'] ?? (json['tripId'] != null ? json : null);
     if (trip is! Map) return null;
+    onTrip?.call(trip);
     final snapshot = RideProjection.toSnapshot(
       Map<String, dynamic>.from(trip),
       categoryLabel: categoryLabel,
