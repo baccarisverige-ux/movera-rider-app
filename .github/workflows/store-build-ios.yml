@@ -1,0 +1,271 @@
+name: Store build iPhone (no upload)
+
+# Makes the iPhone app (.ipa) for the store and keeps it as a run artifact. It UPLOADS NOTHING to
+# TestFlight or the App Store and nothing to Sentry; sending a file to a store is a separate step with the owner's own yes. Started by hand only, from main only.
+# Production name: lib/main_production.dart with MOVERA_FLAVOR=production (the TestFlight build says "staging").
+# tool/store_build_guard.py stops the build on: a made-up or test server, an empty support e-mail, a demo or unknown
+# switch.
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: 'Build number. For Apple it must be higher than the newest TestFlight build of this version'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  APP_BUNDLE_ID: com.movera.rider
+  APP_NAME: Movera
+  APP_SKU: movera-rider
+
+jobs:
+  ipa:
+    name: Signed iPhone app, kept here only
+    # App Store Connect accepts only builds made with the iOS 26 SDK or later (Xcode 26+).
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - name: Only from main
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::A store build is made from main only."; exit 1; }
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # Every build value goes through one checked file; the values are never printed. The support e-mail is the
+      # repository variable MOVERA_SUPPORT_EMAIL, set by the owner; while it is empty this step fails.
+      - name: Check SENTRY_DSN (contract.json#sentryTest.dsnCheck; never printed)
+        env:
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+        run: sh tool/check_sentry_dsn.sh release
+
+      - name: Check the server, support e-mail and switches, and write the build values
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+          PROD_API: ${{ vars.MOVERA_PROD_API_URL }}
+          LIVE_API: ${{ vars.MOVERA_LIVE_API_URL }}
+          MOVERA_SUPPORT_EMAIL: ${{ vars.MOVERA_SUPPORT_EMAIL }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          MOVERA_GOOGLE_MAP_ID: ${{ vars.RIDER_MAP_ID || '9fdc5d9e56d4a0916c77a424' }}
+          GOOGLE_CLIENT_ID_WEB: ${{ vars.GOOGLE_CLIENT_ID_WEB }}
+          GOOGLE_CLIENT_ID_IOS: ${{ vars.GOOGLE_CLIENT_ID_IOS }}
+          GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID }}
+          APPLE_SERVICE_ID: ${{ vars.APPLE_SERVICE_ID }}
+          APPLE_REDIRECT_URI: ${{ vars.APPLE_REDIRECT_URI }}
+        run: python3 tool/store_build_guard.py defines "$RUNNER_TEMP/store-defines.json"
+
+      - name: Select Xcode 26 or later (App Store upload rule)
+        run: |
+          set -euo pipefail
+          x="$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1 || true)"
+          [ -n "$x" ] || { echo "::error::No Xcode 26+ on this runner; App Store Connect refuses older SDKs."; ls -d /Applications/Xcode*; exit 1; }
+          sudo xcode-select -s "$x/Contents/Developer"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: App Store Connect key (never printed)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+            [ -n "${!v:-}" ] || { echo "::error::Repository secret $v is missing."; exit 1; }
+          done
+          id="$(printf '%s' "$ASC_KEY_ID" | tr -d '[:space:]')"
+          issuer="$(printf '%s' "$ASC_ISSUER_ID" | tr -d '[:space:]')"
+          echo "::add-mask::$id"; echo "::add-mask::$issuer"
+          dir="$HOME/.appstoreconnect/private_keys"; mkdir -p "$dir"; chmod 700 "$dir"
+          key="$dir/AuthKey_$id.p8"
+          if grep -q 'BEGIN PRIVATE KEY' <<<"$ASC_KEY_P8"; then
+            printf '%s\n' "$ASC_KEY_P8" > "$key"
+          else
+            printf '%s' "$ASC_KEY_P8" | base64 --decode > "$key"
+          fi
+          chmod 600 "$key"
+          grep -q 'BEGIN PRIVATE KEY' "$key" || { echo "::error::ASC_KEY_P8 is not a .p8 private key (raw or base64)."; exit 1; }
+          { echo "ASC_KEY_ID=$id"; echo "ASC_ISSUER_ID=$issuer"; echo "ASC_KEY_PATH=$key"; } >> "$GITHUB_ENV"
+
+      - name: Set up fastlane
+        run: |
+          set -euo pipefail
+          command -v fastlane >/dev/null || gem install fastlane --no-document
+          fastlane --version | tail -1
+
+      # The same step as the TestFlight workflow. It uploads no app; it reads the app id at Apple (and registers it,
+      # or a missing capability, when it is not there; both exist today) and gives the team id for signing.
+      - name: Bundle id and team
+        id: bundle
+        working-directory: ios
+        run: fastlane ios ensure_bundle_id
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.7'
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Build the app (not signed yet)
+        env:
+          MAPS_KEY: ${{ secrets.IOS_MAPS_API_KEY }}
+          GOOGLE_CLIENT_ID_IOS: ${{ vars.GOOGLE_CLIENT_ID_IOS }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          set -euo pipefail
+          MAPS_KEY="$(printf '%s' "${MAPS_KEY:-}" | tr -d '[:space:]')"
+          [ -n "$MAPS_KEY" ] || { echo "::error::Repository secret IOS_MAPS_API_KEY is missing (blank map)."; exit 1; }
+          echo "::add-mask::$MAPS_KEY"
+          printf 'GOOGLE_MAPS_API_KEY = %s\n' "$MAPS_KEY" > ios/Flutter/Secrets.xcconfig
+          export GOOGLE_MAPS_API_KEY="$MAPS_KEY" MOVERA_REQUIRE_MAPS_KEY=true
+          # Only this CI copy: every Release build reads the (untracked) secrets file.
+          grep -q 'Secrets.xcconfig' ios/Flutter/Release.xcconfig || echo '#include? "Secrets.xcconfig"' >> ios/Flutter/Release.xcconfig
+          # Google sign-in needs the reversed iOS client id as a URL scheme.
+          client="$(printf '%s' "${GOOGLE_CLIENT_ID_IOS:-}" | tr -d '[:space:][:cntrl:]')"
+          reversed=''
+          if [ -n "$client" ]; then
+            reversed="com.googleusercontent.apps.${client%.apps.googleusercontent.com}"
+            printf 'GOOGLE_REVERSED_CLIENT_ID = %s\n' "$reversed" > ios/Flutter/GoogleSignIn.xcconfig
+          else
+            echo "::warning::GOOGLE_CLIENT_ID_IOS is empty: Google sign-in stays 'coming soon' in this build."
+          fi
+          name="$(sed -n 's/^version: *//p' pubspec.yaml)"; name="${name%%+*}"
+          number="$(printf '%s' "$BUILD_NUMBER" | tr -d '[:space:]')"
+          flutter build ipa --release --no-codesign -t lib/main_production.dart \
+            --build-name="$name" --build-number="$number" \
+            --dart-define-from-file="$RUNNER_TEMP/store-defines.json"
+          rm -f ios/Flutter/Secrets.xcconfig
+          app=build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
+          show() { /usr/libexec/PlistBuddy -c "Print :$1" "$app/Info.plist"; }
+          [ "$(show CFBundleIdentifier)" = "$APP_BUNDLE_ID" ] || { echo "::error::Wrong app id."; exit 1; }
+          [ "$(show CFBundleShortVersionString)" = "$name" ] && [ "$(show CFBundleVersion)" = "$number" ] || { echo "::error::Wrong version or build number."; exit 1; }
+          [ "$(show CFBundleDisplayName)" = "$APP_NAME" ] || { echo "::error::Wrong app name on the phone."; exit 1; }
+          [ "$(show ITSAppUsesNonExemptEncryption)" = false ] || { echo "::error::ITSAppUsesNonExemptEncryption must be false."; exit 1; }
+          [ "$(show UIDeviceFamily:0)" = 1 ] || { echo "::error::Not an iPhone app."; exit 1; }
+          if show UIDeviceFamily:1 >/dev/null 2>&1; then echo "::error::The app is not iPhone only."; exit 1; fi
+          if [ -n "$reversed" ]; then
+            url_types="$(show CFBundleURLTypes 2>/dev/null || true)"
+            grep -qF "$reversed" <<<"$url_types" || { echo "::error::Info.plist has no URL scheme for Google sign-in."; exit 1; }
+          fi
+          python3 tool/store_build_guard.py code "$app/Frameworks/App.framework/App" "$RUNNER_TEMP/store-defines.json"
+
+      - name: Every permission the code references has a purpose string (ITMS-90683)
+        run: |
+          set -euo pipefail
+          app=build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
+          bins_file="$RUNNER_TEMP/purpose-bins.txt"
+          { find "$app" -type f -perm -u+x ! -name '*.sh'; find "$app/Frameworks" -type f -path '*.framework/*' ! -name '*.plist' 2>/dev/null || true; } | sort -u > "$bins_file"
+          missing=0
+          uses() { # uses <symbol>: 0 when any bundled binary contains it (no pipe, so no SIGPIPE under pipefail)
+            local b
+            while IFS= read -r b; do
+              if [ -f "$b" ] && grep -aqF "$1" "$b"; then return 0; fi
+            done < "$bins_file"
+            return 1
+          }
+          check() { # check <symbol> <Info.plist key>
+            if uses "$1"; then
+              if /usr/libexec/PlistBuddy -c "Print :$2" "$app/Info.plist" >/dev/null 2>&1; then echo "ok   $2 ($1)"; else echo "::error::Code references $1 but Info.plist has no $2."; missing=1; fi
+            fi
+          }
+          check requestAlwaysAuthorization NSLocationAlwaysAndWhenInUseUsageDescription
+          check requestAlwaysAuthorization NSLocationAlwaysUsageDescription
+          check requestWhenInUseAuthorization NSLocationWhenInUseUsageDescription
+          check AVCaptureDevice NSCameraUsageDescription
+          check requestRecordPermission NSMicrophoneUsageDescription
+          check PHPhotoLibrary NSPhotoLibraryUsageDescription
+          check MPMediaLibrary NSAppleMusicUsageDescription
+          check CBCentralManager NSBluetoothAlwaysUsageDescription
+          check CNContactStore NSContactsUsageDescription
+          check CMMotionActivityManager NSMotionUsageDescription
+          check EKEventStore NSCalendarsUsageDescription
+          check SFSpeechRecognizer NSSpeechRecognitionUsageDescription
+          check LAContext NSFaceIDUsageDescription
+          exit "$missing"
+
+      - name: Keyboard stays the iOS 26 glass keyboard (no UIDesignRequiresCompatibility)
+        run: |
+          set -euo pipefail
+          # Owner 2026-12-04: the compatibility key turned the keyboard into the old flat grey one with a tall strip.
+          xcodebuild -version
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "iphoneos SDK: $sdk"
+          if [ "${sdk%%.*}" -lt 26 ]; then
+            echo "::error::iphoneos SDK $sdk is older than 26 (no iOS 26 glass keyboard)."; exit 1
+          fi
+          plist=build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app/Info.plist
+          if grep -q UIDesignRequiresCompatibility <<<"$(plutil -p "$plist")"; then
+            echo "::error::Built Info.plist contains UIDesignRequiresCompatibility (old flat keyboard)."; exit 1
+          fi
+
+      - name: Sign for the App Store (export to a file, no upload)
+        env:
+          TEAM_ID: ${{ steps.bundle.outputs.team_id }}
+        run: |
+          set -euo pipefail
+          # destination "export" writes the file here; "upload" would send it to Apple.
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          # As in the TestFlight workflow: sign the archive ad hoc with the entitlements first, so the export keeps push.
+          app=build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
+          ent="$RUNNER_TEMP/Runner.entitlements"
+          cp ios/Runner/Runner.entitlements "$ent"
+          /usr/libexec/PlistBuddy -c 'Set :aps-environment production' "$ent"
+          find "$app/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -exec codesign --force --sign - --timestamp=none {} \;
+          codesign --force --sign - --timestamp=none --entitlements "$ent" "$app"
+          xcodebuild -exportArchive \
+            -archivePath build/ios/archive/Runner.xcarchive \
+            -exportPath build/ios/ipa \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          ipa="$(find build/ios/ipa -name '*.ipa' | head -1)"
+          [ -n "$ipa" ] || { echo "::error::No signed app was made."; exit 1; }
+          unzip -q -o "$ipa" -d "$RUNNER_TEMP/ipa"
+          signed="$RUNNER_TEMP/ipa/Payload/Runner.app"
+          codesign --verify --deep --strict "$signed"
+          who="$(codesign -dvv "$signed" 2>&1)"
+          grep -q '^Authority=Apple Distribution' <<<"$who" || { echo "::error::Not signed with an Apple Distribution certificate (test signing)."; exit 1; }
+          ents="$(codesign -d --entitlements - --xml "$signed" 2>/dev/null)"
+          [ "$(plutil -extract aps-environment raw -o - - <<<"$ents" 2>/dev/null || true)" = production ] || { echo "::error::Push is not set to production."; exit 1; }
+          [ "$(plutil -extract get-task-allow raw -o - - <<<"$ents" 2>/dev/null || true)" != true ] || { echo "::error::The app is debuggable."; exit 1; }
+          grep -q 'com.apple.developer.applesignin' <<<"$ents" || { echo "::error::The signed app has no Sign in with Apple."; exit 1; }
+          grep -q 'merchant.com.movera.rider' <<<"$ents" || { echo "::error::The signed app has no Apple Pay merchant."; exit 1; }
+
+      - name: Remove the key and the build values
+        if: always()
+        run: rm -rf "$HOME/.appstoreconnect/private_keys" "$RUNNER_TEMP/ipa" "$RUNNER_TEMP/store-defines.json" ios/Flutter/Secrets.xcconfig
+
+      # The dSYMs make crash reports readable; they go to Sentry only when the build is really sent to the store.
+      - name: Keep the app here (5 days; not a store upload)
+        uses: actions/upload-artifact@v4
+        with:
+          name: rider-store-iphone-${{ inputs.build_number }}
+          path: |
+            build/ios/ipa/*.ipa
+            build/ios/archive/Runner.xcarchive/dSYMs
+          retention-days: 5
+          if-no-files-found: error
