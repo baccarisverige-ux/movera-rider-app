@@ -147,6 +147,8 @@ class AppScope {
     _endChatsWhenNoRide();
     // Job 19: any 403 account_suspended shows the blocked screen.
     AccountRefusals.onRefused = RiderModeration.onRefused;
+    LocationRepository.mayAsk = () =>
+        !RiderModeration.current.value.blocksRiding;
     AccountRefusals.blocked = () => RiderModeration.current.value.blocksRiding;
     api = ApiClient(
       env: environment,

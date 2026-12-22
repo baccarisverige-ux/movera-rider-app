@@ -1,6 +1,10 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:movera_rider/core/auth/limited_session.dart';
+import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/features/account_status/application/blocked_ride_watch.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
@@ -199,6 +203,45 @@ class ModerationWarningBanner extends StatelessWidget {
   }
 }
 
+/// Android back while the paused / blocked screen shows. Stands above the app:
+/// the app's own Navigator would else take it and go back behind the screen.
+class ModerationBack extends StatefulWidget {
+  const ModerationBack({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<ModerationBack> createState() => _ModerationBackState();
+}
+
+class _ModerationBackState extends State<ModerationBack>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    // Before the app's own observer, so this one is asked first.
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Future<bool> didPopRoute() async {
+    final pages = ModerationGate.pages;
+    if (pages == null) return false;
+    if (await pages.maybePop()) return true;
+    if (!kIsWeb) await SystemNavigator.pop();
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 /// Puts the level over the whole app: paused / banned cover every screen;
 /// a warning shows the banner on top until closed.
 class ModerationGate extends StatefulWidget {
@@ -207,6 +250,10 @@ class ModerationGate extends StatefulWidget {
   /// The pages above the paused / blocked screen; null when it is not shown.
   static NavigatorState? get pages => _pages.currentState;
   static final _pages = GlobalKey<NavigatorState>();
+
+  /// Tests: the read of the level while the screen shows.
+  @visibleForTesting
+  static Future<void> Function()? debugReadLevel;
 
   final Widget child;
 
@@ -230,8 +277,9 @@ class _LevelPage extends StatelessWidget {
       moderation: moderation,
       onContactSupport: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
-          // Job 19, F2 (owner "Yes, he can do that"): he may write too.
-          builder: (_) => SupportMessages(canWrite: LimitedSession.enabled),
+          // Job 19, F2 (owner "Yes, he can do that"): he may write too, on
+          // the topics the server answers.
+          builder: (_) => const SupportMessages(canWrite: true),
         ),
       ),
       onSignOut: _signOut,
@@ -247,18 +295,48 @@ class _ModerationGateState extends State<ModerationGate> {
   void initState() {
     super.initState();
     RiderModeration.current.addListener(_watchRide);
+    _ride.addListener(_cover);
     _watchRide();
   }
 
   @override
   void dispose() {
     RiderModeration.current.removeListener(_watchRide);
+    _ride.removeListener(_cover);
+    _levelTimer?.cancel();
     _ride.dispose();
     super.dispose();
   }
 
-  void _watchRide() =>
-      RiderModeration.current.value.blocksRiding ? _ride.start() : _ride.stop();
+  void _watchRide() {
+    RiderModeration.current.value.blocksRiding ? _ride.start() : _ride.stop();
+    _cover();
+  }
+
+  /// Reads the level while the screen shows, so an ended block opens the app.
+  Timer? _levelTimer;
+
+  bool get _covers =>
+      RiderModeration.current.value.blocksRiding && _ride.value == RideGoing.no;
+
+  void _cover() {
+    if (_covers == (_levelTimer != null)) return;
+    if (_covers) {
+      _levelTimer = Timer.periodic(const Duration(seconds: 60), (_) {
+        final app = WidgetsBinding.instance.lifecycleState;
+        if (app != null && app != AppLifecycleState.resumed) return;
+        unawaited(
+          (ModerationGate.debugReadLevel ??
+              AppScope.instance.profile.hydrate)(),
+        );
+      });
+    } else {
+      _levelTimer?.cancel();
+      _levelTimer = null;
+      // The screen's own pages told Android who takes back; the app does now.
+      unawaited(SystemNavigator.setFrameworkHandlesBack(true));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -268,7 +346,7 @@ class _ModerationGateState extends State<ModerationGate> {
         final moderation = RiderModeration.current.value;
         if (moderation.blocksRiding) {
           // Job 19, safety: never over a ride that is going (or may be).
-          if (_ride.value != RideGoing.no) return child!;
+          if (!_covers) return child!;
           // Support opens on top of the level screen (its own route).
           return Stack(
             children: [

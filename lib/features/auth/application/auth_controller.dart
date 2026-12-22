@@ -144,8 +144,8 @@ class AuthController {
   }
 
   /// Job 19, F2: a limited sign-in opens on the paused / blocked screen, not
-  /// on a map where every call is refused. A failed read is made up for by
-  /// the profile read that follows every sign-in.
+  /// on a map where every call is refused. When the level cannot be read he is
+  /// paused without a date, until the next profile read says more.
   Future<void> _showLevel() async {
     try {
       RiderModeration.current.value = await _auth.readModeration();
@@ -153,6 +153,9 @@ class AuthController {
       AppLog.warning(
         'auth.limited_level_not_read',
         extra: {'error': error.runtimeType.toString()},
+      );
+      RiderModeration.current.value = const RiderModeration(
+        level: ModerationLevel.paused,
       );
     }
   }

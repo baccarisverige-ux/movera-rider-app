@@ -76,6 +76,35 @@ void main() {
     expect(dot, findsNothing);
   });
 
+  testWidgets('no colour of Flutter itself on the support pages', (
+    tester,
+  ) async {
+    await pump(tester, const SupportMessages());
+    final card = tester.widget<Material>(
+      find
+          .descendant(of: find.byType(Card), matching: find.byType(Material))
+          .first,
+    );
+    expect(card.color, const Color(0xFFF4F6F8));
+
+    for (var i = 0; i < 20; i++) {
+      server.say('tkt_1', 'Answer number $i');
+    }
+    await thread(tester);
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    final bar = tester.widget<Material>(
+      find
+          .descendant(of: find.byType(AppBar), matching: find.byType(Material))
+          .first,
+    );
+    expect(bar.color, Colors.white);
+    final button = tester.widget<FilledButton>(
+      find.byKey(const ValueKey('support-ticket-reply-send')),
+    );
+    expect(button.style?.backgroundColor?.resolve({}), const Color(0xFF0B2A3C));
+  });
+
   testWidgets('no mark when support has not written', (tester) async {
     await pump(tester, const SupportMessages());
     expect(dot, findsNothing);

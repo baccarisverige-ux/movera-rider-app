@@ -9,6 +9,7 @@ import 'package:movera_rider/core/contracts/status_words.g.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/application/support_updates.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
+import 'package:movera_rider/features/support/presentation/support_limits.dart';
 import 'package:movera_rider/features/support/presentation/support_rating.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -142,6 +143,7 @@ class _SupportTicketListState extends State<SupportTicketList>
         for (final ticket in tickets)
           Card(
             elevation: 0,
+            color: const Color(0xFFF4F6F8),
             child: ListTile(
               key: ValueKey('support-ticket-${ticket.id}'),
               title: Text(
@@ -186,6 +188,8 @@ String supportSenderLine(AppLocalizations l, SupportTicketMessage message) {
       : l.supportAgentLine(name);
 }
 
+const _dark = Color(0xFF0B2A3C);
+
 /// One ticket as a chat (owner QO-1): Movera's answers and the rider's
 /// messages, and a box to write again while the ticket is not closed.
 class SupportTicketThread extends StatefulWidget {
@@ -212,7 +216,9 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
 
   final _reply = TextEditingController();
   bool _sending = false;
-  bool _failed = false;
+
+  /// Why the last try failed; null: it did not.
+  String? _failed;
 
   @override
   void dispose() {
@@ -225,7 +231,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
     if (text.isEmpty || _sending) return;
     setState(() {
       _sending = true;
-      _failed = false;
+      _failed = null;
     });
     try {
       final next = await widget.repository.write(widget.ticketId, text);
@@ -241,7 +247,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
       if (!mounted) return;
       setState(() {
         _sending = false;
-        _failed = true;
+        _failed = _why(null);
       });
     }
   }
@@ -258,13 +264,17 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
     if (!mounted) return;
     setState(() {
       _sending = false;
-      _failed = status == null;
+      _failed = status == null ? _why(error) : null;
       final shown = _shown;
       if (status != null && shown != null && !shown.isClosed) {
         _show(shown.withStatus(status));
       }
     });
   }
+
+  String _why(Object? error) =>
+      (error == null ? null : supportLimitText(L10n.current, error)) ??
+      L10n.current.supportReplyFailed;
 
   /// 0: not chosen yet.
   int _stars = 0;
@@ -274,9 +284,9 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
     if (_stars == 0 || _sending) return;
     setState(() {
       _sending = true;
-      _failed = false;
+      _failed = null;
     });
-    var failed = false;
+    String? failed;
     try {
       final next = await widget.repository.rate(
         widget.ticketId,
@@ -289,11 +299,12 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
     } on ApiError catch (error) {
       failed = switch (error.detail) {
         // Given before, or support opened the chat again: show it as it is.
-        'feedback_given' || 'ticket_not_solved' => !await _readNow(),
-        _ => true,
+        'feedback_given' ||
+        'ticket_not_solved' => await _readNow() ? null : _why(null),
+        _ => _why(error),
       };
     } catch (_) {
-      failed = true;
+      failed = _why(null);
     }
     if (!mounted) return;
     setState(() {
@@ -307,12 +318,15 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
     final l = context.l10n;
     return Scaffold(
       appBar: AppBar(
+        // The approved picture is white; Flutter tints a scrolled bar.
+        backgroundColor: Colors.white,
+        scrolledUnderElevation: 0,
         title: Text(
           l.supportMessages,
           style: moveraFont(
             fontSize: 20,
             fontWeight: FontWeight.w600,
-            color: const Color(0xFF0B2A3C),
+            color: _dark,
           ),
         ),
       ),
@@ -337,10 +351,14 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
                       style: moveraFont(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
+                        color: _dark,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(supportTicketStatus(l, ticket.status)),
+                    Text(
+                      supportTicketStatus(l, ticket.status),
+                      style: moveraFont(fontSize: 14, color: _dark),
+                    ),
                     const SizedBox(height: 16),
                     for (final message in ticket.messages)
                       Align(
@@ -355,7 +373,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
                           decoration: BoxDecoration(
                             color: message.fromSupport
                                 ? const Color(0xFFEFF5F9)
-                                : const Color(0xFF0B2A3C),
+                                : _dark,
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: Column(
@@ -367,6 +385,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
                                   style: moveraFont(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
+                                    color: _dark,
                                   ),
                                 ),
                               Text(
@@ -374,7 +393,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
                                 style: moveraFont(
                                   fontSize: 14,
                                   color: message.fromSupport
-                                      ? const Color(0xFF0B2A3C)
+                                      ? _dark
                                       : Colors.white,
                                 ),
                               ),
@@ -424,9 +443,9 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
                               sending: _sending,
                               onSend: _rate,
                             ),
-                          if (_failed)
+                          if (_failed != null)
                             Text(
-                              l.supportReplyFailed,
+                              _failed!,
                               style: const TextStyle(color: Colors.red),
                             ),
                           const SizedBox(height: 8),
@@ -454,9 +473,9 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (_failed)
+                        if (_failed != null)
                           Text(
-                            l.supportReplyFailed,
+                            _failed!,
                             style: const TextStyle(color: Colors.red),
                           ),
                         Row(
@@ -482,6 +501,10 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
                             const SizedBox(width: 8),
                             FilledButton(
                               key: const ValueKey('support-ticket-reply-send'),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: _dark,
+                                foregroundColor: Colors.white,
+                              ),
                               onPressed: _sending ? null : _send,
                               child: Text(l.supportReplySend),
                             ),

@@ -1,8 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:movera_rider/core/api/api_error.dart';
+import 'package:http/http.dart' as http;
 import 'package:movera_rider/core/auth/biometric/biometric_sign_in.dart';
-import 'package:movera_rider/core/auth/limited_session.dart';
 import 'package:movera_rider/core/auth/token_store.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/auth/application/auth_controller.dart';
@@ -16,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../auth/biometric_sign_in_v0_18_189_test.dart'
     show FakeDevice, FakePrefs, FakeVault, World;
 import 'job19_blocked_server.dart';
+import 'job19_support_server.dart';
 
 class _Provider implements ProviderTokenSource {
   @override
@@ -24,9 +26,8 @@ class _Provider implements ProviderTokenSource {
 }
 
 /// Plan job 19, F2 step 2: a blocked rider signs in to write to support.
-/// Against the stand-in server; on in every build since contract 0.18.231.
+/// Against the stand-in server.
 void main() {
-  final connected = LimitedSession.enabled;
   TestWidgetsFlutterBinding.ensureInitialized();
   late BlockedServer server;
   late MemoryTokenStore tokens;
@@ -34,7 +35,6 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    LimitedSession.enabled = true;
     server = BlockedServer();
     tokens = MemoryTokenStore();
     auth = AuthController(
@@ -42,7 +42,6 @@ void main() {
       providerTokens: _Provider(),
     );
     addTearDown(() {
-      LimitedSession.enabled = true;
       RiderModeration.current.value = RiderModeration.none;
     });
   });
@@ -97,24 +96,40 @@ void main() {
     );
   }
 
-  test('switched off by the build: nothing is asked, refused as now', () async {
-    LimitedSession.enabled = false;
-    await expectLater(
-      sms(),
-      throwsA(
-        isA<ApiError>().having((e) => e.detail, 'detail', 'account_suspended'),
-      ),
-    );
-    await expectLater(auth.signIn(provider: 'apple'), throwsA(isA<ApiError>()));
-    for (final request in server.posts) {
-      expect(server.bodyOf(request).containsKey('limitedSession'), isFalse);
-    }
-    expect(await tokens.readAccess(), isNull);
+  test('the phone scan with a server that does not know the field', () async {
+    var asked = 0;
+    final open = server.guard!;
+    server.guard = (request) {
+      if (!request.url.path.endsWith('/auth/biometric/refresh')) {
+        return open(request);
+      }
+      asked++;
+      if (server.bodyOf(request).containsKey('limitedSession')) {
+        return SupportServer.refuse(400, 'invalid_request', 'invalid_body');
+      }
+      return http.Response(
+        jsonEncode({
+          'accessToken': 'access-old',
+          'refreshToken': 'refresh-old',
+          'expiresInSeconds': 900,
+          'biometricToken': 'bio-2',
+        }),
+        200,
+      );
+    };
+    await scan();
+    expect(asked, 2);
+    expect(await tokens.readAccess(), 'access-old');
     expect(RiderModeration.current.value, RiderModeration.none);
   });
 
-  test('connected: on without any build switch', () {
-    expect(connected, isTrue);
+  test('the level cannot be read after a limited sign-in: blocked', () async {
+    final open = server.guard!;
+    server.guard = (request) => request.url.path.endsWith('/rider/profile')
+        ? http.Response('{}', 500)
+        : open(request);
+    await sms();
+    expect(RiderModeration.current.value.blocksRiding, isTrue);
   });
 
   testWidgets('no Face ID offer after a limited sign-in', (tester) async {

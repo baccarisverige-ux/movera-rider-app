@@ -7,7 +7,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/screen_scale.dart';
-import 'package:movera_rider/core/auth/limited_session.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/account_status/presentation/account_status_screens.dart';
 import 'package:movera_rider/features/notifications/application/notification_navigation.dart';
@@ -34,13 +33,11 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     RideRestoreCoordinator.instance.authRootShowing = false;
-    LimitedSession.enabled = true;
     server = BlockedServer()..install();
     RiderModeration.current.value = RiderModeration.fromJson(
       BlockedServer.moderation,
     );
     addTearDown(() {
-      LimitedSession.enabled = true;
       SupportTicketRepository.debugApi = null;
       SupportDraft.clear();
       RiderModeration.current.value = RiderModeration.none;
@@ -235,17 +232,5 @@ void main() {
       );
       expect(find.text('Why?'), findsOneWidget);
     });
-  });
-
-  testWidgets('switched off by the build: the page is as before', (
-    tester,
-  ) async {
-    LimitedSession.enabled = false;
-    await pump(tester);
-    await tester.tap(contact);
-    await tester.pumpAndSettle();
-    expect(find.text(L10n.current.supportMessagesTitle), findsOneWidget);
-    expect(topic('account'), findsNothing);
-    expect(topic('other'), findsNothing);
   });
 }

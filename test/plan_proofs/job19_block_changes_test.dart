@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/lifecycle/app_lifecycle.dart';
 import 'package:movera_rider/core/api/api_error.dart';
@@ -9,11 +12,13 @@ import 'package:movera_rider/features/account_status/application/blocked_ride_wa
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/active_ride/application/live_location_share.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
+import 'package:movera_rider/features/ride_booking/data/active_trip_repositories.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'job19_blocked_server.dart';
+import 'job19_support_server.dart';
 
 /// Plan job 19, R-contract: what changes while the rider is blocked. The
 /// server refuses a ride's calls once that ride has ended, and answers as
@@ -81,6 +86,51 @@ void main() {
       watch.dispose();
     });
   });
+
+  // Contract 0.18.235: a blocked rider's read answers the ride that is going,
+  // or 204; also with only a booked ride whose driver is not on the way.
+  for (final (answer, going) in [
+    (http.Response('', 204), RideGoing.no),
+    (
+      http.Response(
+        jsonEncode({
+          'tripId': 't1',
+          'kind': 'live',
+          'status': 'in_trip',
+          'version': 3,
+          'pickup': {'lat': 59.3293, 'lng': 18.0686, 'address': 'A'},
+          'dropoff': {'lat': 59.3326, 'lng': 18.0649, 'address': 'B'},
+          'categoryId': 'movera',
+          'fare': {'amountMinor': 25900, 'currency': 'SEK'},
+          'createdAt': '2026-12-22T10:00:00Z',
+          'updatedAt': '2026-12-22T10:00:00Z',
+        }),
+        200,
+      ),
+      RideGoing.yes,
+    ),
+  ]) {
+    test('blocked, the active ride read answers ${answer.statusCode}', () {
+      fakeAsync((async) {
+        final reads = <String>[];
+        final server = SupportServer()
+          ..guard = (request) {
+            reads.add(request.url.path);
+            return answer;
+          };
+        RiderModeration.onRefused(refusal);
+        BlockedRideWatch.debugRead = ApiActiveTripRepository(
+          api: server.api,
+        ).fetchActive;
+        final watch = BlockedRideWatch(ride: RideSession(), open: () async {})
+          ..start();
+        async.elapse(const Duration(seconds: 2));
+        expect(watch.value, going);
+        expect(reads, ['/api/v1/rider/trips/active']);
+        watch.dispose();
+      });
+    });
+  }
 
   test('sharing the position stops when the server refuses it', () {
     fakeAsync((async) {

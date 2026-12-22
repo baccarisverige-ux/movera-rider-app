@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/features/support/presentation/support_limits.dart';
 import 'package:movera_rider/features/history/presentation/expandable_ride_card.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
@@ -163,7 +164,7 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
             ? l10n.reportNotOnServer
             : SupportDraft.isTopicClosed(error)
             ? l10n.supportTopicClosed
-            : l10n.supportSendFailed;
+            : supportLimitText(l10n, error) ?? l10n.supportSendFailed;
       });
     }
   }

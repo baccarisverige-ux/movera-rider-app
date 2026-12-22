@@ -1,3 +1,5 @@
+import 'package:movera_rider/features/support/presentation/support_limits.dart';
+import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
@@ -635,6 +637,11 @@ class _SupportTopicLinesState extends State<SupportTopicLines> {
   Widget build(BuildContext context) => FutureBuilder<List<String>>(
     future: _topics,
     builder: (context, snapshot) {
+      final error = snapshot.error;
+      // Job 19: the server does not let this rider write.
+      if (error is ApiError && error.detail == 'account_suspended') {
+        return const SizedBox.shrink(key: ValueKey('support-topic-lines'));
+      }
       final failed = snapshot.hasError;
       final topics = [
         for (final code in snapshot.data ?? const <String>[])
@@ -781,7 +788,8 @@ class _SupportChatState extends State<SupportChat> {
     }
     return error is RideDisputeNotServed
         ? context.l10n.reportNotOnServer
-        : context.l10n.supportSendFailed;
+        : supportLimitText(context.l10n, error) ??
+              context.l10n.supportSendFailed;
   }
 
   void _onDetailChanged() {
