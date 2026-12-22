@@ -2,9 +2,11 @@ name: Store build iPhone (no upload)
 
 # Makes the iPhone app (.ipa) for the store and keeps it as a run artifact. It UPLOADS NOTHING to
 # TestFlight or the App Store and nothing to Sentry; sending a file to a store is a separate step with the owner's own yes. Started by hand only, from main only.
+# The signing secrets (STORE_...) live only in the GitHub Environment "store-build" (main only; the owner approves
+# each run), never as repository secrets, so no other branch or workflow can read them.
 # Production name: lib/main_production.dart with MOVERA_FLAVOR=production (the TestFlight build says "staging").
 # tool/store_build_guard.py stops the build on: a made-up or test server, an empty support e-mail, a demo or unknown
-# switch.
+# switch, an app id or capability missing at Apple, or another certificate, team or profile than the saved ones.
 on:
   workflow_dispatch:
     inputs:
@@ -23,7 +25,7 @@ concurrency:
 env:
   APP_BUNDLE_ID: com.movera.rider
   APP_NAME: Movera
-  APP_SKU: movera-rider
+  APPLE_TEAM_ID: R6QRW3M99N
 
 jobs:
   ipa:
@@ -31,10 +33,28 @@ jobs:
     # App Store Connect accepts only builds made with the iOS 26 SDK or later (Xcode 26+).
     runs-on: macos-26
     timeout-minutes: 75
+    environment: store-build
     steps:
       - name: Only from main
         run: |
           [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::A store build is made from main only."; exit 1; }
+
+      # These names exist only in the environment, so one that is missing or not filled stops here.
+      - name: The environment store-build is filled
+        env:
+          STORE_IOS_CERT_P12_BASE64: ${{ secrets.STORE_IOS_CERT_P12_BASE64 }}
+          STORE_IOS_CERT_PASSWORD: ${{ secrets.STORE_IOS_CERT_PASSWORD }}
+          STORE_IOS_PROFILE_BASE64: ${{ secrets.STORE_IOS_PROFILE_BASE64 }}
+          STORE_ASC_KEY_ID: ${{ secrets.STORE_ASC_KEY_ID }}
+          STORE_ASC_ISSUER_ID: ${{ secrets.STORE_ASC_ISSUER_ID }}
+          STORE_ASC_KEY_P8: ${{ secrets.STORE_ASC_KEY_P8 }}
+          STORE_IOS_CERT_SHA1: ${{ vars.STORE_IOS_CERT_SHA1 }}
+        run: |
+          missing=''
+          for n in STORE_IOS_CERT_P12_BASE64 STORE_IOS_CERT_PASSWORD STORE_IOS_PROFILE_BASE64 STORE_ASC_KEY_ID STORE_ASC_ISSUER_ID STORE_ASC_KEY_P8 STORE_IOS_CERT_SHA1; do
+            [ -n "${!n:-}" ] || missing="$missing $n"
+          done
+          [ -z "$missing" ] || { echo "::error::The GitHub Environment store-build has no value for:$missing. The owner saves them there."; exit 1; }
 
       - uses: actions/checkout@v4
         with:
@@ -71,29 +91,15 @@ jobs:
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
 
-      - name: App Store Connect key (never printed)
+      # Before the long build: the certificate and the profile are for this app and team, for the App Store, not
+      # expired, and hold everything Runner.entitlements asks for. Nothing is created or renewed at Apple.
+      - name: Check the signing certificate and profile (never printed)
         env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: |
-          set -euo pipefail
-          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
-            [ -n "${!v:-}" ] || { echo "::error::Repository secret $v is missing."; exit 1; }
-          done
-          id="$(printf '%s' "$ASC_KEY_ID" | tr -d '[:space:]')"
-          issuer="$(printf '%s' "$ASC_ISSUER_ID" | tr -d '[:space:]')"
-          echo "::add-mask::$id"; echo "::add-mask::$issuer"
-          dir="$HOME/.appstoreconnect/private_keys"; mkdir -p "$dir"; chmod 700 "$dir"
-          key="$dir/AuthKey_$id.p8"
-          if grep -q 'BEGIN PRIVATE KEY' <<<"$ASC_KEY_P8"; then
-            printf '%s\n' "$ASC_KEY_P8" > "$key"
-          else
-            printf '%s' "$ASC_KEY_P8" | base64 --decode > "$key"
-          fi
-          chmod 600 "$key"
-          grep -q 'BEGIN PRIVATE KEY' "$key" || { echo "::error::ASC_KEY_P8 is not a .p8 private key (raw or base64)."; exit 1; }
-          { echo "ASC_KEY_ID=$id"; echo "ASC_ISSUER_ID=$issuer"; echo "ASC_KEY_PATH=$key"; } >> "$GITHUB_ENV"
+          CERT_P12_BASE64: ${{ secrets.STORE_IOS_CERT_P12_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.STORE_IOS_CERT_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.STORE_IOS_PROFILE_BASE64 }}
+          CERT_SHA1: ${{ vars.STORE_IOS_CERT_SHA1 }}
+        run: python3 tool/store_build_guard.py apple
 
       - name: Set up fastlane
         run: |
@@ -101,14 +107,32 @@ jobs:
           command -v fastlane >/dev/null || gem install fastlane --no-document
           fastlane --version | tail -1
 
-      # The same step as the TestFlight workflow. It uploads no app; it reads the app id at Apple (and registers it,
-      # or a missing capability, when it is not there; both exist today) and gives the team id for signing.
-      - name: Bundle id and team
+      # Only looks: a missing app id or capability stops the build. The key file is gone again after this step.
+      - name: App id, capabilities and team at Apple (looks only)
         id: bundle
-        working-directory: ios
-        run: fastlane ios ensure_bundle_id
+        env:
+          KEY_ID: ${{ secrets.STORE_ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.STORE_ASC_ISSUER_ID }}
+          KEY_P8: ${{ secrets.STORE_ASC_KEY_P8 }}
+          APP_CAPABILITIES: APPLE_ID_AUTH PUSH_NOTIFICATIONS APPLE_PAY
+        run: |
+          set -euo pipefail
+          ASC_KEY_ID="$(printf '%s' "$KEY_ID" | tr -d '[:space:]')"
+          ASC_ISSUER_ID="$(printf '%s' "$ISSUER_ID" | tr -d '[:space:]')"
+          echo "::add-mask::$ASC_KEY_ID"; echo "::add-mask::$ASC_ISSUER_ID"
+          dir="$(mktemp -d)"; trap 'rm -rf "$dir"' EXIT
+          ASC_KEY_PATH="$dir/key.p8"
+          if grep -q 'BEGIN PRIVATE KEY' <<<"$KEY_P8"; then
+            printf '%s\n' "$KEY_P8" > "$ASC_KEY_PATH"
+          else
+            printf '%s' "$KEY_P8" | tr -d '[:space:]' | base64 --decode > "$ASC_KEY_PATH" || true
+          fi
+          grep -q 'BEGIN PRIVATE KEY' "$ASC_KEY_PATH" || { echo "::error::STORE_ASC_KEY_P8 is not a .p8 private key (raw or base64)."; exit 1; }
+          export ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_PATH
+          cd ios
+          fastlane ios check_bundle_id
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
           flutter-version: '3.47.7'
@@ -209,55 +233,75 @@ jobs:
             echo "::error::Built Info.plist contains UIDesignRequiresCompatibility (old flat keyboard)."; exit 1
           fi
 
+      # Manual signing with the saved certificate and profile, and no login at Apple: nothing can be created or renewed.
       - name: Sign for the App Store (export to a file, no upload)
         env:
           TEAM_ID: ${{ steps.bundle.outputs.team_id }}
+          CERT_P12_BASE64: ${{ secrets.STORE_IOS_CERT_P12_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.STORE_IOS_CERT_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.STORE_IOS_PROFILE_BASE64 }}
+          CERT_SHA1: ${{ vars.STORE_IOS_CERT_SHA1 }}
         run: |
           set -euo pipefail
-          # destination "export" writes the file here; "upload" would send it to Apple.
-          cat > "$RUNNER_TEMP/export.plist" <<PLIST
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict>
-            <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>export</string>
-            <key>signingStyle</key><string>automatic</string>
-            <key>teamID</key><string>$TEAM_ID</string>
-            <key>uploadSymbols</key><true/>
-            <key>manageAppVersionAndBuildNumber</key><false/>
-          </dict></plist>
-          PLIST
+          sign="$RUNNER_TEMP/store-sign"; install -m 700 -d "$sign"
+          IMPORT_PASSWORD="$(uuidgen)"; export IMPORT_PASSWORD
+          # Checks again and writes import.p12, profile.mobileprovision, export.plist and facts (team, uuid, sha1).
+          python3 tool/store_build_guard.py apple "$sign"
+          unset CERT_P12_BASE64 CERT_PASSWORD PROFILE_BASE64
+          team="$(sed -n 's/^team=//p' "$sign/facts")"
+          uuid="$(sed -n 's/^uuid=//p' "$sign/facts")"
+          sha1="$(sed -n 's/^sha1=//p' "$sign/facts")"
+          [ "$team" = "$TEAM_ID" ] || { echo "::error::The team at Apple is not the team of the saved certificate."; exit 1; }
+          # A keychain of its own, only for this step.
+          keychain="$sign/store.keychain-db"
+          security create-keychain -p "$IMPORT_PASSWORD" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$IMPORT_PASSWORD" "$keychain"
+          security import "$sign/import.p12" -k "$keychain" -f pkcs12 -P "$IMPORT_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security >/dev/null
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$IMPORT_PASSWORD" "$keychain" >/dev/null
+          rm -f "$sign/import.p12"
+          security list-keychains -d user -s "$keychain" "$HOME/Library/Keychains/login.keychain-db"
+          ids="$(security find-identity -v -p codesigning "$keychain")"
+          grep -q "$sha1" <<<"$ids" || { echo "::error::The Mac does not accept the certificate (not trusted, or its private key is missing)."; exit 1; }
+          for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$d"; cp "$sign/profile.mobileprovision" "$d/$uuid.mobileprovision"
+          done
           # As in the TestFlight workflow: sign the archive ad hoc with the entitlements first, so the export keeps push.
           app=build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
-          ent="$RUNNER_TEMP/Runner.entitlements"
+          ent="$sign/Runner.entitlements"
           cp ios/Runner/Runner.entitlements "$ent"
           /usr/libexec/PlistBuddy -c 'Set :aps-environment production' "$ent"
           find "$app/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -exec codesign --force --sign - --timestamp=none {} \;
           codesign --force --sign - --timestamp=none --entitlements "$ent" "$app"
+          # export.plist: destination "export" writes the file here; "upload" would send it to Apple.
           xcodebuild -exportArchive \
             -archivePath build/ios/archive/Runner.xcarchive \
             -exportPath build/ios/ipa \
-            -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+            -exportOptionsPlist "$sign/export.plist"
           ipa="$(find build/ios/ipa -name '*.ipa' | head -1)"
           [ -n "$ipa" ] || { echo "::error::No signed app was made."; exit 1; }
           unzip -q -o "$ipa" -d "$RUNNER_TEMP/ipa"
           signed="$RUNNER_TEMP/ipa/Payload/Runner.app"
           codesign --verify --deep --strict "$signed"
+          # The exact certificate, team and profile, not only the words "Apple Distribution".
           who="$(codesign -dvv "$signed" 2>&1)"
           grep -q '^Authority=Apple Distribution' <<<"$who" || { echo "::error::Not signed with an Apple Distribution certificate (test signing)."; exit 1; }
-          ents="$(codesign -d --entitlements - --xml "$signed" 2>/dev/null)"
-          [ "$(plutil -extract aps-environment raw -o - - <<<"$ents" 2>/dev/null || true)" = production ] || { echo "::error::Push is not set to production."; exit 1; }
-          [ "$(plutil -extract get-task-allow raw -o - - <<<"$ents" 2>/dev/null || true)" != true ] || { echo "::error::The app is debuggable."; exit 1; }
-          grep -q 'com.apple.developer.applesignin' <<<"$ents" || { echo "::error::The signed app has no Sign in with Apple."; exit 1; }
-          grep -q 'merchant.com.movera.rider' <<<"$ents" || { echo "::error::The signed app has no Apple Pay merchant."; exit 1; }
+          grep -qx "TeamIdentifier=$team" <<<"$who" || { echo "::error::Signed for another team."; exit 1; }
+          (cd "$sign" && codesign -d --extract-certificates "$signed" 2>/dev/null)
+          got="$(shasum -a 1 "$sign/codesign0" | cut -d ' ' -f 1 | tr '[:lower:]' '[:upper:]')"
+          [ "$got" = "$sha1" ] || { echo "::error::Signed with another certificate than the saved one."; exit 1; }
+          security cms -D -i "$signed/embedded.mobileprovision" -o "$sign/used.plist"
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$sign/used.plist")" = "$uuid" ] || { echo "::error::Signed with another profile than the saved one."; exit 1; }
+          codesign -d --entitlements - --xml "$signed" 2>/dev/null > "$sign/signed-entitlements.plist"
+          python3 tool/store_build_guard.py entitlements "$sign/signed-entitlements.plist"
 
-      - name: Remove the key and the build values
+      - name: Remove the certificate, the profile and the build values
         if: always()
-        run: rm -rf "$HOME/.appstoreconnect/private_keys" "$RUNNER_TEMP/ipa" "$RUNNER_TEMP/store-defines.json" ios/Flutter/Secrets.xcconfig
+        run: |
+          security delete-keychain "$RUNNER_TEMP/store-sign/store.keychain-db" 2>/dev/null || true
+          security list-keychains -d user -s "$HOME/Library/Keychains/login.keychain-db" || true
+          rm -rf "$RUNNER_TEMP/store-sign" "$RUNNER_TEMP/ipa" "$RUNNER_TEMP/store-defines.json" ios/Flutter/Secrets.xcconfig \
+            "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 
       # The dSYMs make crash reports readable; they go to Sentry only when the build is really sent to the store.
       - name: Keep the app here (5 days; not a store upload)

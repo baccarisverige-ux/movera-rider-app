@@ -1,9 +1,13 @@
 """The store build workflows upload nothing and refuse a wrong build
 (tool/store_build_guard.py, .github/workflows/store-build-*.yml)."""
+import base64
 import contextlib
+import datetime
+import hashlib
 import importlib.util
 import io
 import os
+import plistlib
 import re
 import shutil
 import subprocess
@@ -200,6 +204,116 @@ class SigningKey(Quiet):
         self.refused('not signed', guard.check_aab, path, build(), self.sha1)
 
 
+class TargetVersion(Quiet):
+    def test_the_target_is_read_before_the_long_build(self):
+        gradle = (ROOT / 'android/app/build.gradle.kts').read_text(encoding='utf-8')
+        with tempfile.TemporaryDirectory() as sdk:
+            self.refused('Google Play asks 36', guard.check_target, gradle, sdk)  # no Flutter there
+            source = Path(sdk, 'packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt')
+            source.parent.mkdir(parents=True)
+            for number, good in ((36, True), (35, False)):
+                source.write_text(f'/** targetSdkVersion should be the latest. */\nval targetSdkVersion: Int = {number}\n')
+                if good:
+                    self.assertEqual(guard.check_target(gradle, sdk), '36')
+                else:
+                    self.refused('"35"', guard.check_target, gradle, sdk)
+        self.refused('"35"', guard.check_target, 'targetSdk = 35\n', '')
+        self.refused('not found', guard.check_target, 'x', '')
+
+
+@unittest.skipUnless(shutil.which('openssl'), 'openssl is not installed')
+class AppleSigning(Quiet):
+    """A made-up certificate and profile with the real names; nothing here is from Apple."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.mkdtemp()
+        cls.addClassCleanup(shutil.rmtree, cls.dir)
+        cls.p12, cls.der = cls.certificate('good')
+        cls.p12_other, cls.der_other = cls.certificate('other')
+
+    @classmethod
+    def ssl(cls, *args, data=None):
+        return subprocess.run(['openssl', *args], input=data, check=True, capture_output=True, cwd=cls.dir).stdout
+
+    @classmethod
+    def certificate(cls, name, cn='Apple Distribution: X Y (R6QRW3M99N)', ou=guard.TEAM, days='30', *more):
+        cls.ssl('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', name + '.key', '-out', name + '.pem',
+                '-days', days, '-subj', f'/CN={cn}/OU={ou}/O=X Y/C=US')
+        cls.ssl('pkcs12', '-export', '-inkey', name + '.key', '-in', name + '.pem', '-out', name + '.p12',
+                '-passout', 'pass:cert-pw', *more)
+        return Path(cls.dir, name + '.p12').read_bytes(), cls.ssl('x509', '-in', name + '.pem', '-outform', 'DER')
+
+    def profile(self, der=None, rights=(), **change):
+        wanted = plistlib.loads((ROOT / 'ios/Runner/Runner.entitlements').read_bytes())
+        rights = {**wanted, 'aps-environment': 'production', 'get-task-allow': False,
+                  'application-identifier': f'{guard.TEAM}.{guard.PACKAGE}', **dict(rights)}
+        body = {'TeamIdentifier': [guard.TEAM], 'UUID': '01234567-89ab-cdef-0123-456789abcdef',
+                'ExpirationDate': datetime.datetime(2099, 1, 1), 'DeveloperCertificates': [der or self.der],
+                'Entitlements': {k: v for k, v in rights.items() if v is not None}, **change}
+        Path(self.dir, 'p.plist').write_bytes(plistlib.dumps(body))
+        return self.ssl('smime', '-sign', '-nodetach', '-binary', '-outform', 'DER', '-signer', 'good.pem',
+                        '-inkey', 'good.key', '-in', 'p.plist')
+
+    def check(self, out=None, p12=None, profile=None, **change):
+        env = {'CERT_P12_BASE64': base64.encodebytes(p12 or self.p12).decode(), 'CERT_PASSWORD': 'cert-pw\n',
+               'PROFILE_BASE64': base64.b64encode(profile or self.profile()).decode(), 'IMPORT_PASSWORD': 'import-pw',
+               'CERT_SHA1': hashlib.sha1(self.der).hexdigest(), **change}
+        here = os.getcwd()
+        os.chdir(ROOT)
+        try:
+            with mock.patch.dict(os.environ, env):
+                return guard.check_apple(out)
+        finally:
+            os.chdir(here)
+
+    def test_the_right_files_give_a_manual_export_without_apple(self):
+        with tempfile.TemporaryDirectory() as out:
+            sha1, uuid = self.check(out)
+            export = plistlib.loads(Path(out, 'export.plist').read_bytes())
+            self.assertEqual(export['signingStyle'], 'manual')
+            self.assertEqual(export['destination'], 'export')
+            self.assertEqual(export['signingCertificate'], sha1)
+            self.assertEqual(export['provisioningProfiles'], {guard.PACKAGE: uuid})
+            self.assertEqual(export['teamID'], guard.TEAM)
+            again = self.ssl('pkcs12', '-in', os.path.join(out, 'import.p12'), '-passin', 'pass:import-pw', '-nodes')
+            self.assertIn(b'PRIVATE KEY', again)
+            self.assertIn(b'BEGIN CERTIFICATE', again)
+            self.assertEqual(sorted(os.listdir(out)), ['export.plist', 'facts', 'import.p12', 'profile.mobileprovision'])
+        self.assertNotIn('cert-pw', self.out.getvalue())
+
+    def test_a_wrong_certificate_is_refused(self):
+        self.refused('does not open', self.check, CERT_PASSWORD='wrong')
+        self.refused('PASSWORD is empty', self.check, CERT_PASSWORD='')
+        self.refused('CERT_P12_BASE64 is empty', self.check, CERT_P12_BASE64='abc')
+        self.refused('not the one named', self.check, CERT_SHA1='')
+        self.refused('not the one named', self.check, p12=self.p12_other)
+        for text, *args in (('not an "Apple Distribution"', 'Apple Development: X Y (R6QRW3M99N)'),
+                            ('not of the Apple team', 'Apple Distribution: X Y (AAAAAAAAAA)', 'AAAAAAAAAA'),
+                            ('has expired', 'Apple Distribution: X Y (R6QRW3M99N)', guard.TEAM, '1')):
+            p12, der = self.certificate('bad', *args)
+            self.refused(text, self.check, p12=p12, CERT_SHA1=hashlib.sha1(der).hexdigest())
+        p12, _ = self.certificate('nokey', 'Apple Distribution: X Y (R6QRW3M99N)', guard.TEAM, '30', '-nokeys')
+        self.refused('no private key', self.check, p12=p12)
+
+    def test_a_wrong_profile_is_refused(self):
+        for text, profile in (
+                ('another certificate', self.profile(der=self.der_other)),
+                ('not of the Apple team', self.profile(TeamIdentifier=['AAAAAAAAAA'])),
+                ('not for the App Store', self.profile(ProvisionedDevices=['x'])),
+                ('not for the App Store', self.profile(ProvisionsAllDevices=True)),
+                ('has expired', self.profile(ExpirationDate=datetime.datetime(2020, 1, 1))),
+                ('another app or team', self.profile(rights={'application-identifier': f'{guard.TEAM}.other'})),
+                ('for testing', self.profile(rights={'get-task-allow': True})),
+                ('aps-environment', self.profile(rights={'aps-environment': 'development'})),
+                ('not an Apple profile', b'x' * 200)):
+            with self.subTest(text):
+                self.refused(text, self.check, profile=profile)
+        # Every right the app asks for, so one added later is checked by itself.
+        for name in plistlib.loads((ROOT / 'ios/Runner/Runner.entitlements').read_bytes()):
+            self.refused(name, self.check, profile=self.profile(rights={name: None}))
+
+
 class Workflows(unittest.TestCase):
     def test_by_hand_only_smallest_rights_and_no_upload(self):
         known = set()
@@ -214,19 +328,51 @@ class Workflows(unittest.TestCase):
                 self.assertEqual(code.count('permissions:'), 1)
                 self.assertIn('[ "$GITHUB_REF" = refs/heads/main ] ||', code)
                 self.assertLess(code.index('GITHUB_REF'), code.index('secrets.'))
+                # Signing secrets: only in the GitHub Environment, under names that exist nowhere else.
+                self.assertEqual(code.count('runs-on:'), 1)
+                self.assertIn('\n    environment: store-build\n    steps:\n', code)
+                self.assertLess(code.index('for n in STORE_'), code.index('actions/checkout'))
+                store = set(re.findall(r'(?:secrets|vars)\.(STORE_\w+)', code))
+                self.assertEqual(set(re.search(r'for n in (STORE_.*); do', code).group(1).split()), store)
+                open_names = {'SENTRY_DSN', 'IOS_MAPS_API_KEY', 'ANDROID_MAPS_API_KEY', 'MAPS_API_KEY'}
+                self.assertEqual(set(re.findall(r'secrets\.(\w+)', code)) - store - open_names, set())
+                for f in (ROOT / '.github/workflows').glob('*.yml'):
+                    if not f.name.startswith('store-build-'):
+                        self.assertNotRegex(f.read_text(encoding='utf-8'), r'(secrets|vars)\.STORE_', f.name)
+                # Nothing is made or renewed at Apple.
+                for word in ('allowProvisioningUpdates', 'authenticationKey', 'ensure_bundle_id', 'match', 'cert ', 'sigh'):
+                    self.assertNotIn(word, code)
+                if 'android' in name:
+                    self.assertLess(code.index('store_build_guard.py target'), code.index('flutter build'))
+                    self.assertLess(code.index('store_build_guard.py key'), code.index('flutter build'))
+                else:
+                    self.assertLess(code.index('store_build_guard.py apple\n'), code.index('flutter build'))
+                    self.assertLess(code.index('check_bundle_id'), code.index('flutter build'))
                 for word in ('fastlane ios upload', 'upload_to', 'altool', 'notarytool', 'sentry-cli', 'androidpublisher',
                              '<string>upload</string>', 'supply', 'curl', 'main_staging', 'MOVERA_FLAVOR=staging'):
                     self.assertNotIn(word, code)
-                self.assertTrue(set(re.findall(r'uses: (\S+)', code)) <= known, 'only actions this repository uses')
-                self.assertEqual(set(re.findall(r'fastlane ios (\w+)', code)), {'ensure_bundle_id'} if 'ios' in name else set())
+                uses = re.findall(r'uses: ([^@\s]+)@(\S+)', code)
+                self.assertTrue({a for a, _ in uses} <= {k.split('@')[0] for k in known}, 'only actions this repository uses')
+                for action, version in uses:
+                    if not action.startswith('actions/'):
+                        self.assertRegex(version, r'^[0-9a-f]{40}$', 'pinned to one commit')
+                self.assertEqual(set(re.findall(r'fastlane ios (\w+)', code)), {'check_bundle_id'} if 'ios' in name else set())
                 self.assertIn('MOVERA_SUPPORT_EMAIL: ${{ vars.MOVERA_SUPPORT_EMAIL }}', code)
                 self.assertIn('retention-days: 5', code)
-                self.assertNotIn('--dart-define=', code)  # every value passes the guard's one checked file
+                # Every value passes the guard's one checked file; the one switch is for a test, not for the app.
+                self.assertEqual(set(re.findall(r'--dart-define=(\S+)', code)) - {'STORE_BUILD_CHECK=true'}, set())
+                self.assertNotIn('--dart-define=', code[code.index('flutter build'):])
                 self.assertLess(code.index('store_build_guard.py defines'), code.index('flutter build'))
                 # Secrets and inputs reach a script only through env, never pasted into the shell text.
                 for line in code.splitlines():
                     if re.search(r'\$\{\{ (secrets|inputs)\.', line):
                         self.assertRegex(line, r'^ +(?:[A-Z_0-9]+|name): ')
+
+    def test_the_apple_look_up_only_looks(self):
+        lanes = (ROOT / 'ios/fastlane/Fastfile').read_text(encoding='utf-8')
+        lane = re.search(r'  lane :check_bundle_id do\n(.*?)\n  end\n', lanes, re.S).group(1)
+        for word in ('.create', 'create_', '.update', 'update_', '.delete', '.post', '.patch', 'produce', 'sigh', 'match'):
+            self.assertNotIn(word, lane)
 
 
 if __name__ == '__main__':

@@ -2,6 +2,8 @@ name: Store build Android (no upload)
 
 # Makes the Android App Bundle (.aab) for the store and keeps it as a run artifact. It UPLOADS NOTHING to
 # Google Play and nothing to Sentry; sending a file to a store is a separate step with the owner's own yes. Started by hand only, from main only.
+# The signing secrets (STORE_...) live only in the GitHub Environment "store-build" (main only; the owner approves
+# each run), never as repository secrets, so no other branch or workflow can read them.
 # Production name: lib/main_production.dart with MOVERA_FLAVOR=production (the TestFlight build says "staging").
 # tool/store_build_guard.py stops the build on: a made-up or test server, an empty support e-mail, a demo or unknown
 # switch, a debug, test or unknown signing key, or a target Android version under 36.
@@ -25,10 +27,25 @@ jobs:
     name: Signed App Bundle, kept here only
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    environment: store-build
     steps:
       - name: Only from main
         run: |
           [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::A store build is made from main only."; exit 1; }
+
+      # These names exist only in the environment, so one that is missing or not filled stops here.
+      - name: The environment store-build is filled
+        env:
+          STORE_ANDROID_KEYSTORE_BASE64: ${{ secrets.STORE_ANDROID_KEYSTORE_BASE64 }}
+          STORE_ANDROID_STORE_PASSWORD: ${{ secrets.STORE_ANDROID_STORE_PASSWORD }}
+          STORE_ANDROID_KEY_ALIAS: ${{ secrets.STORE_ANDROID_KEY_ALIAS }}
+          STORE_ANDROID_KEY_PASSWORD: ${{ secrets.STORE_ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=''
+          for n in STORE_ANDROID_KEYSTORE_BASE64 STORE_ANDROID_STORE_PASSWORD STORE_ANDROID_KEY_ALIAS STORE_ANDROID_KEY_PASSWORD; do
+            [ -n "${!n:-}" ] || missing="$missing $n"
+          done
+          [ -z "$missing" ] || { echo "::error::The GitHub Environment store-build has no value for:$missing. The owner saves them there."; exit 1; }
 
       - uses: actions/checkout@v4
         with:
@@ -65,19 +82,19 @@ jobs:
       # A line break pasted at the end of a secret is dropped.
       - name: Check the real upload key (never printed)
         env:
-          KEYSTORE_BASE64: ${{ secrets.MOVERA_RELEASE_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.MOVERA_RELEASE_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.MOVERA_RELEASE_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.MOVERA_RELEASE_KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.STORE_ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.STORE_ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.STORE_ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           for n in STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do export "$n=$(printf '%s' "${!n}" | tr -d '\r\n')"; done
           install -m 700 -d "$RUNNER_TEMP/store-key"
           (umask 077; printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/store-key/upload.jks") \
-            || { echo "::error::The secret MOVERA_RELEASE_KEYSTORE_BASE64 is not base64."; exit 1; }
+            || { echo "::error::The secret STORE_ANDROID_KEYSTORE_BASE64 is not base64."; exit 1; }
           python3 tool/store_build_guard.py key "$RUNNER_TEMP/store-key/upload.jks"
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
           flutter-version: '3.47.7'
@@ -86,12 +103,15 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get --enforce-lockfile
 
+      - name: Check the target Android version before the long build
+        run: python3 tool/store_build_guard.py target android/app/build.gradle.kts "$(dirname "$(dirname "$(command -v flutter)")")"
+
       - name: Build the App Bundle
         env:
           MOVERA_RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/store-key/upload.jks
-          MOVERA_RELEASE_STORE_PASSWORD: ${{ secrets.MOVERA_RELEASE_STORE_PASSWORD }}
-          MOVERA_RELEASE_KEY_ALIAS: ${{ secrets.MOVERA_RELEASE_KEY_ALIAS }}
-          MOVERA_RELEASE_KEY_PASSWORD: ${{ secrets.MOVERA_RELEASE_KEY_PASSWORD }}
+          MOVERA_RELEASE_STORE_PASSWORD: ${{ secrets.STORE_ANDROID_STORE_PASSWORD }}
+          MOVERA_RELEASE_KEY_ALIAS: ${{ secrets.STORE_ANDROID_KEY_ALIAS }}
+          MOVERA_RELEASE_KEY_PASSWORD: ${{ secrets.STORE_ANDROID_KEY_PASSWORD }}
           # The Android key only, never a web key (Google restricts those to websites).
           MAPS_API_KEY: ${{ secrets.ANDROID_MAPS_API_KEY || secrets.MAPS_API_KEY }}
           BUILD_NUMBER: ${{ inputs.build_number }}
