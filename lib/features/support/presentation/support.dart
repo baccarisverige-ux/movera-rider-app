@@ -694,14 +694,16 @@ class _SupportChatState extends State<SupportChat> {
   String? _sentText;
   String? _error;
 
+  /// Job 19, N3: one for the screen, so a second try keeps its key.
+  final SupportTicketRepository _tickets = SupportTicketRepository();
+
   String? get _tripId => SupportChat.tripIdOf(widget.ride);
 
   SupportHelpSender? get _helpSender {
     final custom = widget.sendHelp;
     if (custom != null) return custom;
-    final tickets = SupportTicketRepository();
-    if (!tickets.available) return null;
-    return ({required String text}) => tickets.open(
+    if (!_tickets.available) return null;
+    return ({required String text}) => _tickets.open(
       category: 'help',
       subject: SupportTicketRepository.subjectOf(
         text,
@@ -800,7 +802,6 @@ class _SupportChatState extends State<SupportChat> {
   Future<void> _submitTopic(String topic) async {
     final detail = _detail.text.trim();
     if (detail.isEmpty || _sending || _sent) return;
-    final tickets = SupportTicketRepository();
     setState(() {
       _sending = true;
       _error = null;
@@ -808,7 +809,7 @@ class _SupportChatState extends State<SupportChat> {
     try {
       await (widget.sendTopic ??
           ({String? tripId, required String category, required String text}) =>
-              tickets.open(
+              _tickets.open(
                 tripId: tripId,
                 category: category,
                 subject: SupportTicketRepository.subjectOf(

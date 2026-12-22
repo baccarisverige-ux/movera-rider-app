@@ -14,6 +14,11 @@ class RideDisputeRepository {
   final ApiClient _api;
   final MutationAttempt _mutation = MutationAttempt('ride-dispute');
 
+  /// Job 19, N3: kept, so a second try of the same message keeps its key.
+  late final SupportTicketRepository _tickets = SupportTicketRepository(
+    api: _api,
+  );
+
   Future<void> submit({
     required String rideId,
     required String reason,
@@ -33,7 +38,7 @@ class RideDisputeRepository {
       final text = (normalizedDetail == null || normalizedDetail.isEmpty)
           ? normalizedReason
           : normalizedDetail;
-      await SupportTicketRepository(api: _api).open(
+      await _tickets.open(
         tripId: id,
         category: 'ride_dispute',
         subject: SupportTicketRepository.subjectOf(

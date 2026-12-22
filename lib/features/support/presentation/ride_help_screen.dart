@@ -86,8 +86,11 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
   late final TextEditingController _message = TextEditingController(
     text: RideHelpScreen.prefill(L10n.current, widget.ride),
   );
+
+  /// Job 19, N3: one for the screen, so a second try keeps its key.
+  final SupportTicketRepository _tickets = SupportTicketRepository();
   late final Future<List<String>> _topics =
-      (widget.topics ?? SupportTicketRepository().topics)();
+      (widget.topics ?? _tickets.topics)();
   late String? _choice = widget.initialChoice;
   bool _sending = false;
   bool _sent = false;
@@ -119,7 +122,7 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
           required String category,
           required String subject,
           required String text,
-        }) => SupportTicketRepository().open(
+        }) => _tickets.open(
           tripId: tripId,
           category: category,
           subject: subject,

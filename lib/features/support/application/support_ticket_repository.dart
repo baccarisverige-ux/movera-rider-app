@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/mutation_attempt.dart';
 import 'package:movera_rider/features/ride_complete/domain/ride_dispute_not_served.dart';
 
@@ -129,18 +130,41 @@ class SupportTicketRepository {
     if (body.isEmpty) throw ArgumentError.value(text, 'text');
     if (!available) throw const RideDisputeNotServed();
     final intent = '${tripId ?? ''}|$category|$body';
-    final answer = await _api.post(
-      '/api/v1/support/tickets',
-      body: {
-        if (tripId != null && tripId.trim().isNotEmpty) 'tripId': tripId,
-        'category': category,
-        'subject': subject,
-        'text': body,
-      },
-      idempotencyKey: _mutation.keyFor(intent),
-    );
-    _mutation.succeeded(intent);
-    return SupportTicketView.fromJson(answer);
+    return _post(intent, '/api/v1/support/tickets', {
+      if (tripId != null && tripId.trim().isNotEmpty) 'tripId': tripId,
+      'category': category,
+      'subject': subject,
+      'text': body,
+    });
+  }
+
+  /// Job 19, N3: one key per written message. A retry after a lost answer
+  /// replays it; a request the server refused changed nothing, so the next
+  /// try is a new one. The caller keeps this repository as long as the
+  /// message is on the screen.
+  Future<SupportTicketView> _post(
+    String intent,
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    try {
+      final answer = await _api.post(
+        path,
+        body: body,
+        idempotencyKey: _mutation.keyFor(intent),
+      );
+      _mutation.succeeded(intent);
+      return SupportTicketView.fromJson(answer);
+    } on ApiError catch (error) {
+      final status = error.statusCode ?? 0;
+      if (status >= 400 &&
+          status < 500 &&
+          status != 409 &&
+          !error.isRetryable) {
+        _mutation.reset();
+      }
+      rethrow;
+    }
   }
 
   /// The rider's own tickets, newest change first.
@@ -160,13 +184,11 @@ class SupportTicketRepository {
     final body = text.trim();
     if (body.isEmpty) throw ArgumentError.value(text, 'text');
     final intent = 'msg|$ticketId|$body';
-    final answer = await _api.post(
+    return _post(
+      intent,
       '/api/v1/support/tickets/${Uri.encodeComponent(ticketId)}/messages',
-      body: {'text': body},
-      idempotencyKey: _mutation.keyFor(intent),
+      {'text': body},
     );
-    _mutation.succeeded(intent);
-    return SupportTicketView.fromJson(answer);
   }
 
   /// v0.18.15: an optional comment once the ticket is solved (no stars).
@@ -174,13 +196,11 @@ class SupportTicketRepository {
     final body = text.trim();
     if (body.isEmpty) throw ArgumentError.value(text, 'text');
     final intent = 'fb|$ticketId|$body';
-    final answer = await _api.post(
+    return _post(
+      intent,
       '/api/v1/support/tickets/${Uri.encodeComponent(ticketId)}/feedback',
-      body: {'text': body},
-      idempotencyKey: _mutation.keyFor(intent),
+      {'text': body},
     );
-    _mutation.succeeded(intent);
-    return SupportTicketView.fromJson(answer);
   }
 
   /// v0.18.15: the topics that are on (contract order); all seven when the
