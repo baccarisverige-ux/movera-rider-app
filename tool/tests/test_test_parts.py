@@ -55,7 +55,7 @@ class Split(unittest.TestCase):
 
 
 class Join(unittest.TestCase):
-    files = [f'test/{c}_test.dart' for c in 'abcd']
+    files = [f'test/{c}_test.dart' for c in 'abcdefgh'[:tp.PARTS]]  # one file per part
 
     def check(self, **change):
         reports = {n: report([f]) for n, f in enumerate(self.files, 1)}
