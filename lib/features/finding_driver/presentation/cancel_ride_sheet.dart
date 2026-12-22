@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/finding_driver/domain/cancellation_reason.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_look.dart';
 import 'package:movera_rider/features/finding_driver/presentation/cancel_reason_sheet.dart';
@@ -257,7 +258,10 @@ class _CancelRideSheetState extends State<CancelRideSheet> {
           ? l10n.scCancelSearchingSub
           : l10n.cancelBodySearching;
     }
-    final reasons = searching && !upgradeFirst
+    // L-CANCEL-REASON-BLOCKED: while searching the reason goes after the
+    // cancel, and then the server refuses a blocked rider: not asked.
+    final asksReason = searching && !RiderModeration.noRideChanges;
+    final reasons = asksReason && !upgradeFirst
         ? [
             for (final r in CancellationReason.forPhase(
               CancelPhase.searching,

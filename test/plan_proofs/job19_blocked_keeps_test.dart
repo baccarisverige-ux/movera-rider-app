@@ -20,7 +20,7 @@ void main() {
     'Share trip, again': share_again.main,
     "the driver's photo and profile": driver.main,
     'live location': location.main,
-    'the cancel reason': cancel.main,
+    'cancel, with the reason once a driver is found': cancel.main,
     'quick answers and translation': chat.main,
   };
   for (final part in kept.entries) {
