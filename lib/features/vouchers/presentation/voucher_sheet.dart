@@ -1,6 +1,7 @@
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:movera_rider/features/auth/application/auth_error_message.dart';
 import 'package:movera_rider/features/vouchers/application/voucher_controller.dart';
 import 'package:movera_rider/features/vouchers/application/voucher_wiring.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -100,9 +101,18 @@ class _VoucherSheetState extends State<VoucherSheet> {
     'voucher_invalid' => l10n.voucherInvalid,
     'voucher_expired' => l10n.voucherExpired,
     'voucher_used' => l10n.voucherUsed,
+    'too_many' => _tooMany(l10n),
     'network' => l10n.voucherNetwork,
     _ => null,
   };
+
+  /// L-VOUCHER-WRONG-CODES: the server stopped the tries for a while.
+  String _tooMany(AppLocalizations l10n) {
+    final wait = _c.retryAfter;
+    if (wait == null || wait <= Duration.zero) return l10n.errTooManyWait;
+    if (wait > const Duration(hours: 1)) return l10n.workEmailTooManyWrong;
+    return l10n.errTooManyIn(authWaitText(wait));
+  }
 
   @override
   Widget build(BuildContext context) {

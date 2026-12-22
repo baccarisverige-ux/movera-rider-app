@@ -160,7 +160,7 @@ void main() {
         retryAfter: const Duration(minutes: 15),
       ),
       false,
-      'Too many tries. Try again in 15 minutes.',
+      'Too many tries. Try again in 15 min.',
     ),
     (
       'too many wrong codes, stopped for a day',
