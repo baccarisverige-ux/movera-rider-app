@@ -15,14 +15,14 @@ class _WaitingRideMap extends StatefulWidget {
     this.onTripRoute,
     this.rideId,
     this.cameraHeld,
-    required this.sheet,
-    required this.coveredBelow,
+    this.sheet = kAlwaysDismissedAnimation,
+    this.coveredBelow,
   });
 
   /// Plan job 18: the sheet over the map, and how high it stands now: the
   /// Google logo stands on it.
   final Listenable sheet;
-  final double Function() coveredBelow;
+  final double Function()? coveredBelow;
 
   /// Owner 2026-12-04 (trip camera audit): true while a finger holds the
   /// sheet or the sheet is still gliding to a stop. A driver fix then does
@@ -883,7 +883,7 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
     return LogoOverSheet(
       height: MediaQuery.sizeOf(context).height,
       sheet: widget.sheet,
-      covered: () => widget.coveredBelow(),
+      covered: () => widget.coveredBelow?.call() ?? 0,
       builder: (context, padding) => CustomGoogleMap(
         key: sharedKey ?? const ValueKey('waiting-map'),
         padding: padding,
