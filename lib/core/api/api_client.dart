@@ -613,14 +613,15 @@ class ApiClient {
   /// Anything that says nothing about the token itself (no network, timeout,
   /// 5xx, 429, an unreadable 200) keeps the tokens for a later retry.
   Future<_Refresh> _performRefresh(String failedAccess) async {
+    // G12 / G15: a sign-out from here on drops the answer. Noted first,
+    // before the token reads: a sign-out while one of them waits is missed
+    // otherwise (the old refresh token, read before the wipe, is sent).
+    final signOutsBefore = signOutsOf(_tokens);
     final current = await _tokens?.readAccess();
     if (current != null && current != failedAccess) {
       return _Refresh.refreshed(current);
     }
     final refresh = await _tokens?.readRefresh();
-    // G12: a sign-out after this point drops the answer (read before the
-    // refresh token is sent).
-    final signOutsBefore = signOutsOf(_tokens);
     if (refresh == null || refresh.isEmpty) {
       // RIDER-KEYCHAIN: the Keychain could not be read (iOS, locked before
       // the first unlock): that says nothing about the session. The tokens
