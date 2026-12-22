@@ -977,6 +977,7 @@
   "longRideBankSaidNo": "Votre banque n'a pas accepté le montant plus élevé. Votre prix reste {agreed}.",
   "longRideClosed": "Cette question est fermée. Votre prix reste {agreed}.",
   "longRideAccepted": "Vous avez accepté un prix jusqu'à {max}. Le prix final s'affiche à la fin.",
+  "longRideLine": "Trajet plus long",
   "receiptFareInclVat": "Prix TTC",
   "receiptMoveraPromotion": "Promotion Movera",
   "receiptPaidToDriver": "Payé au chauffeur",

@@ -281,18 +281,20 @@ void main() {
     // Plan job 21 (contract 0.18.244 longRide): + longRide* (20). Receipt
     // train on #902: en 3139 -> 3179, fr and sv 2231 -> 2251; hashes
     // recomputed on the merged files.
+    // Job 21 (long_ride area): + longRideLine (en with its @ note):
+    // en 3179 -> 3181, fr and sv 2251 -> 2252 (receipt train).
     const before = {
       'en': (
-        'acdd39ed3900091750d8d4598f16bbb602d7972cc4db464a77060a2333048905',
-        3179,
+        'c356727315523d891d7e02859ece2bf52ca945c3faf1938c019f08ba5eb50226',
+        3181,
       ),
       'fr': (
-        '979f53aedf7aaff2ddcbe311c9d891f84605b648344b49088025bd08c6d6304c',
-        2251,
+        '897a16700fa8b8e98ac0d23d1d45f2bf68c910b269069f0f295bb283ef224111',
+        2252,
       ),
       'sv': (
-        '77335943de07ca2f1393a48d0e4d84176017d403800a217f1a60173aa4888675',
-        2251,
+        '3e09f86d260ccaaca06115ea18475755e927d829b115aa7417905d58bbf8fd06',
+        2252,
       ),
     };
     for (final lang in _langs) {

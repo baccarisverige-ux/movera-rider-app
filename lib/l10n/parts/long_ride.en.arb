@@ -108,5 +108,9 @@
         "type": "String"
       }
     }
+  },
+  "longRideLine": "Longer ride",
+  "@longRideLine": {
+    "description": "Job 21 (contract longRide.texts.line): the receipt line for the part above the agreed price of a longer ride"
   }
 }
