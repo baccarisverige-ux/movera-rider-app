@@ -238,17 +238,18 @@ void main() {
     // Plan job 10 (promo_info area): + 4 texts (en 3077 -> 3085 with their
     // @ notes, fr and sv 2195 -> 2199).
     // 2026-12-22 (job 2, B11): + scUpgradePickupLineMethod (searching_cancel).
+    // 2026-12-22 (job 16): fdAdjustPill = "Adjust location" (searching_screen).
     const before = {
       'en': (
-        '722cf7494f9d886652cd4a3964839c7b2fcbc30b2eb3fde809a1f41a0275d5d3',
+        'e2a4722d7017d1c1b5d13b930eba29de10041d559ea3c977b4c26c941d9d098e',
         3087,
       ),
       'fr': (
-        '011b0b1904721fb991458cff414fcdf22539e4a71d62946dea85beaea5cdaf25',
+        '051ace77ae056595149c3fbc0ac2ce209fb27deec1aee2161b32f06b941d84a9',
         2200,
       ),
       'sv': (
-        'c84c950e85c18f06d966c916215481690f8007b8389a4d7ae723a11f0fb7ff66',
+        '55461563af8e6cec3f8b238e616ee6f55e53311bfa4bf59f98e2ccadb38bcb71',
         2200,
       ),
     };
