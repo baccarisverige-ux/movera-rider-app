@@ -282,6 +282,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     _initialPosition = CameraPosition(target: widget.pickupPosition, zoom: 14);
     _sheetController.addListener(_syncSheetOverlay);
     moveraNavigationEpoch.addListener(_onNavigationChanged);
+    RiderModeration.current.addListener(_onBlockChanged);
     setWebOverlayOpen(false);
     _tracking.driver = widget.driver;
     SafetyController.shared.load();
@@ -415,6 +416,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   void dispose() {
     unawaited(_outboxSub?.cancel());
     moveraNavigationEpoch.removeListener(_onNavigationChanged);
+    RiderModeration.current.removeListener(_onBlockChanged);
     _sheetController.removeListener(_syncSheetOverlay);
     _settleTimer?.cancel();
     _settledSheet.dispose();

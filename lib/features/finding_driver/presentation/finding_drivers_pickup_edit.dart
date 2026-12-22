@@ -95,7 +95,12 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
   /// The "Justera" pill beside the locked pickup pin.
   Marker? _adjustMarker() {
     final icon = _adjustIcon;
-    if (icon == null || _editingPickup || _match.matchCount > 0) return null;
+    if (icon == null ||
+        _editingPickup ||
+        RiderModeration.noRideChanges ||
+        _match.matchCount > 0) {
+      return null;
+    }
     return Marker(
       markerId: const MarkerId('pickup-adjust'),
       position: _pickupPosition,
@@ -244,6 +249,18 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     final quote = await _pickupEditor.quote(ride, _editAddress, point);
     if (!mounted || seq != _editSeq) return;
     setState(() => _editQuote = quote);
+  }
+
+  /// Job 19: the block came or ended during the search. What the server
+  /// refuses now goes at once.
+  void _onBlockChanged() {
+    if (!mounted) return;
+    if (RiderModeration.noRideChanges) {
+      _closeUpgradePopup();
+      if (_editingPickup) _endPickupEdit();
+    }
+    _loadMapBits();
+    setState(() {});
   }
 
   void _endPickupEdit() {

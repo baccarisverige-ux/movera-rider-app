@@ -21,6 +21,9 @@ import 'package:movera_rider/features/ride_booking/data/active_trip_repositories
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
+import 'package:movera_rider/features/ride_complete/presentation/add_tip.dart';
+import 'package:movera_rider/features/ride_complete/presentation/give_review.dart';
+import 'package:movera_rider/features/ride_complete/presentation/ride_completed.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Plan job 19, safety: a blocked rider keeps a ride that is going on the
@@ -212,6 +215,22 @@ void main() {
     });
   }
 
+  testWidgets('the driver has arrived, blocked: "On my way" stays', (
+    tester,
+  ) async {
+    await _keepRide(RideStatus.driverWaiting);
+    await _start(tester);
+    await _readProfile(blocked: true);
+    await _wait(tester, 20);
+    final onMyWay = find.byKey(const ValueKey('driver-arrived-on-way'));
+    expect(onMyWay.hitTestable(), findsOneWidget);
+    await tester.tap(onMyWay);
+    await _wait(tester);
+    expect(onMyWay, findsNothing);
+    expect(_rideCanBeTouched(tester), isTrue);
+    await _close(tester);
+  });
+
   testWidgets('blocked before the app started: the kept ride opens', (
     tester,
   ) async {
@@ -234,6 +253,12 @@ void main() {
     AppScope.instance.ride.restoreFromBackend(RideStatus.paymentFinalized);
     await _wait(tester);
     expect(_blockedScreen, findsOneWidget);
+    // No rating and no tip step can be reached.
+    await _wait(tester, 30);
+    expect(_blockedScreen.hitTestable(), findsOneWidget);
+    expect(find.byType(RideCompleted).hitTestable(), findsNothing);
+    expect(find.byType(RideCompletedGiveReview).hitTestable(), findsNothing);
+    expect(find.byType(RideCompletedAddTip).hitTestable(), findsNothing);
     await _close(tester);
   });
 

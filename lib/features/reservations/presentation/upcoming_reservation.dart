@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/guest_booking/presentation/guest_name_line.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
@@ -51,6 +52,7 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
     super.initState();
     _reservations = widget.controller ?? AppScope.instance.reservations;
     _reservations.addListener(_refresh);
+    RiderModeration.current.addListener(_refresh);
     moveraNavigationEpoch.addListener(_onNavigationChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handoffIfLive());
   }
@@ -60,6 +62,7 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
     _freeEndsTimer?.cancel();
     moveraNavigationEpoch.removeListener(_onNavigationChanged);
     _reservations.removeListener(_refresh);
+    RiderModeration.current.removeListener(_refresh);
     super.dispose();
   }
 
@@ -429,7 +432,10 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                 ],
                 // RC5: a Ride check on this trip, with its answers.
                 RideCheckTripEntry(rideId: ride.reservationId, topSpacing: 14),
-                if (ride.status.canEdit && !noDriverFound) ...[
+                // Job 19: no change and no new ride for a blocked rider.
+                if (ride.status.canEdit &&
+                    !noDriverFound &&
+                    !RiderModeration.noRideChanges) ...[
                   const SizedBox(height: 22),
                   ReservationEditButton(
                     onTap: _actionBusy ? null : () => _editReservation(ride),
