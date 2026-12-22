@@ -154,6 +154,21 @@ void main() {
       expect(told, findsOneWidget);
     });
 
+    testWidgets('a part lowered the debt first: the title tells what went to '
+        'the card, not the whole refund', (t) async {
+      await payments(t, [
+        refund(
+          cardRefund: {
+            'state': 'sent',
+            'sentAt': ago(1),
+            'amount': {'amountMinor': 5000, 'currency': 'SEK'},
+          },
+        ),
+      ]);
+      expect(find.textContaining('50,00'), findsOneWidget);
+      expect(find.textContaining('80,00'), findsNothing);
+    });
+
     testWidgets('three newer ones that are not sent do not push out a sent '
         'one', (t) async {
       await payments(t, [
