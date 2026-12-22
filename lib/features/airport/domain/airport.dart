@@ -276,5 +276,23 @@ class AirportPlaceMemory {
   /// The point id of a place sent at exactly a picked point, else null.
   static String? pointIdAt(double lat, double lng) => _byPoint[_key(lat, lng)];
 
+  /// Counts the points the server did not take any more: an airport read
+  /// before the last of them is read again (AirportRepository).
+  static int refusals = 0;
+
+  /// The server refused the terminal of [places] (`Place` maps, 400
+  /// airport_point_invalid): their picked points are forgotten, so the next
+  /// request goes without them, and the terminals are read again.
+  static void forgetIn(Iterable<Object?> places) {
+    refusals += 1;
+    for (final place in places) {
+      if (place is! Map || place['airportPointId'] == null) continue;
+      final lat = place['lat'], lng = place['lng'];
+      if (lat is num && lng is num) {
+        _byPoint.remove(_key(lat.toDouble(), lng.toDouble()));
+      }
+    }
+  }
+
   static void clear() => _byPoint.clear();
 }

@@ -2,6 +2,10 @@ part of 'select_ride.dart';
 
 extension _SelectRideBookScheduled on _SelectRideState {
   Future<void> _bookScheduled() async {
+    // Set pickup of a card booking: it stays, its button spinning, until the
+    // card is held (as a ride now). Every message shows after it closed.
+    SetPickupHold? hold;
+    final booking = widget.booking ?? BookingController();
     try {
       final pickupConfirmedBefore = _pickupConfirmed;
       if (_selection.scheduledFor == null) {
@@ -54,7 +58,11 @@ extension _SelectRideBookScheduled on _SelectRideState {
             ride,
             confirmLabel: context.l10n.confirmAndSchedule,
             scheduledPickup: _selection.scheduledFor,
+            holdOnConfirm: true,
           );
+          hold = spot?.hold;
+          final chosen = _selection.selectedPaymentItem()?.brand ?? 'cash';
+          if (!CardHold.paysByCard(chosen)) await hold?.close();
           if (!mounted) return;
           if (spot == null) {
             // rider-u188: as Book now, the pin's price belongs to a point
@@ -76,6 +84,8 @@ extension _SelectRideBookScheduled on _SelectRideState {
           }
         }
         if (_returnTimeNeedsPicker) {
+          await hold?.close();
+          if (!mounted) return;
           // The prefill went stale while the rider confirmed the pickup spot.
           final when = await ScheduleDateTimeSelector.choose(
             context,
@@ -98,13 +108,25 @@ extension _SelectRideBookScheduled on _SelectRideState {
         // from another point is priced again.
         final bookable = await _quoteAfterPickup(booked);
         if (!mounted) return;
-        if (bookable == null) {
+        final payment = _selection.selectedPaymentItem();
+        if (bookable == null || payment == null) {
+          await hold?.close();
+          if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.l10n.priceUnavailableRefreshing)),
+            SnackBar(
+              content: Text(
+                payment == null
+                    ? context.l10n.noPaymentMethod
+                    : context.l10n.priceUnavailableRefreshing,
+              ),
+            ),
           );
           unawaited(_loadQuotes());
           return;
         }
+        // Fable research M1: the card hold the rider saw (then in the popup
+        // they said yes to); the server never holds more.
+        var holdShown = spot?.cardHoldShown;
         final shown = spot?.fareTotalKr;
         // v0.18.174: only a rise is asked; a drop books the lower price.
         var priceAccepted =
@@ -114,8 +136,16 @@ extension _SelectRideBookScheduled on _SelectRideState {
               _selection.moneyOf(shown),
               Money(bookable.quote.payMinor, bookable.quote.currency),
             );
+        if (priceAccepted) {
+          holdShown = CardHold.shownFor(payment.brand, bookable.quote.cardHold);
+        }
         if (priceAccepted &&
-            !await _acceptNewPrice(shown, _quotePay(bookable.quote), booked)) {
+            !await _acceptNewPrice(
+              shown,
+              _quotePay(bookable.quote),
+              booked,
+              hold: holdShown,
+            )) {
           if (!mounted) return;
           // ignore: invalid_use_of_protected_member
           setState(() {});
@@ -128,7 +158,7 @@ extension _SelectRideBookScheduled on _SelectRideState {
         final stops = await _routeStops();
         if (!mounted) return;
         Reservation? created;
-        void failed(Object error, StackTrace stack) {
+        Future<void> failed(Object error, StackTrace stack) async {
           final action = widget.editingReservationId == null
               ? ReservationAction.book
               : ReservationAction.edit;
@@ -142,6 +172,7 @@ extension _SelectRideBookScheduled on _SelectRideState {
             final level = RiderModeration.fromRider(error.projection);
             if (level.blocksRiding) RiderModeration.current.value = level;
           }
+          await hold?.close();
           if (mounted) {
             MoveraToast.show(context, reservationErrorMessage(error, action));
           }
@@ -162,17 +193,27 @@ extension _SelectRideBookScheduled on _SelectRideState {
           repriced = true;
           if (!mounted) return false;
           if (fresh == null) {
-            failed(error, stack);
+            await failed(error, stack);
             // The price that could not be booked does not stay.
             unawaited(_loadQuotes());
             return false;
           }
           // v0.18.174: only a rise is asked; a drop books the lower price.
-          if (priceChangeNeedsAsk(
-                _selection.moneyOf(agreed),
-                _selection.moneyOf(_quotePay(fresh.quote)),
-              ) &&
-              !await _acceptNewPrice(agreed, _quotePay(fresh.quote), booked)) {
+          final asks = priceChangeNeedsAsk(
+            _selection.moneyOf(agreed),
+            _selection.moneyOf(_quotePay(fresh.quote)),
+          );
+          final newHold = CardHold.shownFor(
+            payment.brand,
+            fresh.quote.cardHold,
+          );
+          if (asks &&
+              !await _acceptNewPrice(
+                agreed,
+                _quotePay(fresh.quote),
+                booked,
+                hold: newHold,
+              )) {
             if (!mounted) return false;
             // ignore: invalid_use_of_protected_member
             setState(() {});
@@ -183,12 +224,47 @@ extension _SelectRideBookScheduled on _SelectRideState {
           if (_walletCannotPay(fresh.price)) return false;
           if (_quotePay(fresh.quote) > agreed) priceAccepted = true;
           agreed = _quotePay(fresh.quote);
+          if (asks) holdShown = newHold;
           return true;
+        }
+
+        // The card, as a ride now: one bank check per booking, one wallet
+        // sheet per price.
+        final cardRefusal = CardBookingRefusal();
+        final wallet = walletWireOf(payment.brand);
+        String? cardCheck;
+        ({String id, Money amount})? sheet;
+        final editing = widget.editingReservationId != null;
+
+        /// The declined sheet over Set pickup; "Change payment method" opens
+        /// the payment choice. Without Set pickup only the choice.
+        Future<void> declined() async {
+          final choice = hold?.isOpen == true
+              ? await hold!.showDeclined(payment.name)
+              : DeclinedChoice.changeMethod;
+          await hold?.close();
+          if (mounted && choice == DeclinedChoice.changeMethod) {
+            await _showPaymentPicker();
+          }
         }
 
         while (true) {
           if (!mounted) return;
           try {
+            final amount = _selection.moneyOf(agreed);
+            if (wallet != null && !editing && sheet?.amount != amount) {
+              final answer = await booking.walletSheet(
+                amount: amount,
+                label: context.l10n.walletSheetLabel,
+              );
+              if (!mounted) return;
+              final pm = answer.paymentMethodId;
+              if (pm == null) {
+                if (!answer.cancelled) await declined();
+                return;
+              }
+              sheet = (id: pm, amount: amount);
+            }
             created = await ScheduledRideCheckout.run(
               context,
               reservations: _reservations,
@@ -223,9 +299,64 @@ extension _SelectRideBookScheduled on _SelectRideState {
               // rider-r4-35: the quote ran out on Review changes.
               requote: (reviewed) => _requoteReviewed(booked, reviewed),
               priceAccepted: priceAccepted,
+              cardCheck: cardCheck,
+              walletMethodId: sheet?.id,
+              cardHoldShown: holdShown,
+              onBooked: () async => hold?.close(),
             );
             break;
           } on ApiError catch (error, stack) {
+            // A bank check is used once.
+            cardCheck = null;
+            if (!editing && CardHold.paysByCard(payment.brand)) {
+              final step = await cardRefusal.handle(
+                error,
+                booking.cardActionConfirmer,
+              );
+              if (!mounted) return;
+              switch (step) {
+                case CardBookingRetry(:final paymentIntentId):
+                  cardCheck = paymentIntentId;
+                  continue;
+                case CardBookingDeclined():
+                  await declined();
+                  return;
+                case CardBookingCancelled():
+                  return;
+                case CardBookingBlocked():
+                  await hold?.close();
+                  if (!mounted) return;
+                  final cash = _selection.payments().any(
+                    (p) => p.brand == 'cash',
+                  );
+                  if (await CardAttemptsBlockedDialog.show(
+                        context,
+                        offerPayInCar: cash,
+                      ) &&
+                      mounted) {
+                    // ignore: invalid_use_of_protected_member
+                    setState(() => _selection.selectPaymentByBrand('cash'));
+                  }
+                  return;
+                case null:
+                  break;
+              }
+              if (isCardHoldChanged(error)) {
+                await hold?.close();
+                if (mounted) _cardHoldChanged();
+                return;
+              }
+            }
+            if (!editing && PaymentRefusal.opensPaymentChoice(error.detail)) {
+              await hold?.close();
+              if (mounted) await _paymentMethodRefused(error.detail);
+              return;
+            }
+            if (isAirportTerminalGone(error)) {
+              await hold?.close();
+              if (mounted) await _airportPointGone();
+              return;
+            }
             // Stale quote (2026-11-28): the quote ran out on the server
             // (409 conflict, reason quote_expired: movera-server
             // src/trips/service.ts:85). It is priced once
@@ -238,6 +369,7 @@ extension _SelectRideBookScheduled on _SelectRideState {
             // PROMOTIONS wire (0.18.213): the quote's discount can no
             // longer be given; nothing was booked, new prices are shown.
             if (isDiscountNotAvailable(error)) {
+              await hold?.close();
               if (mounted) _offerEnded();
               return;
             }
@@ -245,7 +377,7 @@ extension _SelectRideBookScheduled on _SelectRideState {
             // higher price than the one agreed: the v8 popup shows the
             // server's price; a yes sends it again with priceAccepted.
             if (!isPriceChangedAsk(error) || priceAccepted || !mounted) {
-              failed(error, stack);
+              await failed(error, stack);
               return;
             }
             // PROMOTIONS price: the server's fresh amount is a full total;
@@ -272,8 +404,20 @@ extension _SelectRideBookScheduled on _SelectRideState {
             priceAccepted = true;
           } on ScheduledQuoteRequiredException catch (error, stack) {
             if (!await reprice(error, stack)) return;
+          } on EarlierRideBookedException catch (earlier) {
+            // The last try had no answer but was booked: the rider sees that
+            // ride (it can be changed there), not a second one.
+            await hold?.close();
+            if (!mounted) return;
+            MoveraToast.show(context, context.l10n.resEarlierBooked);
+            await UpcomingReservationPage.openFromHome(
+              context,
+              reservationId: earlier.ride.reservationId,
+              controller: _reservations,
+            );
+            return;
           } catch (error, stack) {
-            failed(error, stack);
+            await failed(error, stack);
             return;
           }
         }
@@ -286,6 +430,7 @@ extension _SelectRideBookScheduled on _SelectRideState {
         Navigator.pop(context, created);
       });
     } finally {
+      await hold?.close();
       _releaseBookingLock();
     }
   }

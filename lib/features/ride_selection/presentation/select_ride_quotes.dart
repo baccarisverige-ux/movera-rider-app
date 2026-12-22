@@ -287,7 +287,7 @@ extension _SelectRideQuotes on _SelectRideState {
       // Fable research M1: the card hold of the new price, for a card.
       holdNote: hold == null
           ? null
-          : context.l10n.cardHoldShown(formatMoney(hold)),
+          : CardHoldNotice.textFor(context.l10n, hold),
     );
   }
 

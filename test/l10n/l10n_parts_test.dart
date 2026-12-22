@@ -237,18 +237,24 @@ void main() {
     // the owner-approved wallet text (ending full stops); en/fr/sv recomputed.
     // 2026-12-22 (job 15): cardCheckNoMoney is the box title, its second
     // sentence is + cardCheckOnlyCard (payment_screen).
+    // The unpaid card ride (card_debt_pay area): + tryNeedsYou, tryStopped,
+    // and from contract 0.18.245 maxTries and holdShownCredit.
+    // Later ride, one key (reservations area): + resEarlierBooked
+    // (en 3077 -> 3078, fr and sv 2195 -> 2196).
+    // Bank check of a raise / route change (ride_details area):
+    // + walletNoHigherPrice (en 3078 -> 3080, fr and sv 2196 -> 2197).
     const before = {
       'en': (
-        'e67d8e1e0b6c39e07410b99094ca73e5b4c89ba30cc32017cfd81cf67579e123',
-        3079,
+        '62e3b48fbe635d2d89a5172085b8c827176ce06c72f8d05d6726dcc372e4159e',
+        3090,
       ),
       'fr': (
-        'a7c2698c010f03c82fa9fe526cbe7497d99e46e602dd6deb282687cac8433420',
-        2196,
+        'a6a14098c4347de25c60552e8765f5cca619dde8a20cf602fa5ff23338ac43d1',
+        2202,
       ),
       'sv': (
-        '1d482d2737067e03bec3cd5f82aec0aed2f78fa69b6f4a190f91f28f900995c5',
-        2196,
+        'd51e205a21134a6da14911cf33920b0c8674af61b4249b764bb5c2a199d5a1b8',
+        2202,
       ),
     };
     for (final lang in _langs) {

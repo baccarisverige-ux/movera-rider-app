@@ -132,7 +132,7 @@ class _ScheduleRideState extends State<ScheduleRide> {
         timezone: zone,
       );
       _session.captureRideType(editing.categoryId);
-      _session.capturePayment(editing.paymentMethod);
+      _session.capturePayment(editing.paymentBrand ?? editing.paymentMethod);
       if (editing.hasPreferences) _session.captureNote(editing.note!.trim());
       // rider-r4-28: the booked stops, so a changed ride keeps them.
       for (final stop in editing.stops.take(3)) {
@@ -198,7 +198,8 @@ class _ScheduleRideState extends State<ScheduleRide> {
             session: _session,
             editingReservationId: widget.editing?.reservationId,
             initialRideId: widget.editing?.categoryId,
-            initialPaymentMethod: widget.editing?.paymentMethod,
+            initialPaymentMethod:
+                widget.editing?.paymentBrand ?? widget.editing?.paymentMethod,
             // Job 7 idea 2: "+" on the categories screen comes back to this
             // route with a new empty stop, focused; the time stays.
             onAddStop: _stopsSupported && _stopControllers.length < 3

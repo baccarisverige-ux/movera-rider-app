@@ -82,6 +82,19 @@ class LiveFeedDegradedBanner extends StatelessWidget {
   }
 }
 
+/// How a "Search again" after a no-show or a driver's end went on.
+enum _SearchAgain {
+  /// The new search is open.
+  started,
+
+  /// No payment was made (the sheet or the bank's check closed, the card
+  /// refused): the rider stays on the ended ride and decides again.
+  stay,
+
+  /// It did not happen: Home.
+  home,
+}
+
 /// What "Search again" books: the ended trip's route, category, payment and
 /// the price the rider saw.
 class _SearchAgainTrip {

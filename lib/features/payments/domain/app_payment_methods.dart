@@ -4,8 +4,8 @@ import 'package:movera_rider/core/config/rider_app_config.dart';
 
 /// Contract v0.18.229 `appPaymentMethods` (P2 step K5a): Klarna, Revolut Pay
 /// and Link, paid in the app. Each is behind its country switch and the
-/// server's readiness; the server serves them only to a rider app that claims
-/// 0.18.229 (K5b), so today nothing here reaches a screen. This file is the
+/// server's readiness, and behind this app's own lock ([appMethodsOpen]) until
+/// K5b, so today nothing here reaches a screen. This file is the
 /// ONE source the Payment screens and the ride list read them from.
 export 'package:movera_rider/core/config/app_payment_method_ids.dart';
 
@@ -50,7 +50,7 @@ List<AppMethodRow> appMethodsServed(
   RiderAppConfig? config, {
   required bool business,
 }) {
-  if (config == null) return const [];
+  if (config == null || !appMethodsOpen) return const [];
   return [
     for (final id in kAppMethods)
       if (config.appPaymentMethods.contains(id) &&

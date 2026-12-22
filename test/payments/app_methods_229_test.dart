@@ -4,8 +4,10 @@
 // fields of their own (never into the lists today's screens read), knows
 // which are served and when Klarna is hidden for Business, and names them on
 // a ride (the server sends paymentMethod "card" + appPaymentMethod) and on a
-// receipt (the real id). It does NOT claim 0.18.229 yet (K5b), so no server
-// serves them to it; nothing on screen changes.
+// receipt (the real id). Nothing on screen changes.
+// 2026-12-22 (Fable 1): the app claims 0.18.245, so a server could list them;
+// the app's own lock (kAppMethodsOpen) keeps them out until K5b. The groups
+// below open the lock to prove what K5b will use; group (e) proves the lock.
 //
 // Fails before (c74d8e0): no app_payment_methods.dart, no
 // RiderAppConfig.appPaymentMethods, Klarna read as "klarna", the card trip
@@ -76,6 +78,9 @@ Map<String, Object?> _ride(Map<String, Object?> extra) => {
 };
 
 void main() {
+  setUp(() => debugAppMethodsOpen = true);
+  tearDown(() => debugAppMethodsOpen = null);
+
   group('(a) the data source', () {
     test('the three, their names, isAppMethod', () {
       expect(kAppMethods, ['klarna', 'revolut_pay', 'link']);
@@ -226,5 +231,76 @@ void main() {
         expect(saved?.paymentMethodId, 'card:pm_1');
       },
     );
+  });
+
+  group('(e) the lock until K5b', () {
+    RiderAppConfig serving() => RiderAppConfig.fromJson(
+      _doc(
+        methods: const ['cash', 'card', 'klarna', 'revolut_pay', 'link'],
+        options: [
+          {'method': 'cash', 'status': 'available'},
+          {'method': 'card', 'status': 'available', 'maxAheadDays': 7},
+          {'method': 'klarna', 'status': 'available'},
+          {'method': 'revolut_pay', 'status': 'available', 'maxAheadDays': 5},
+          {'method': 'link', 'status': 'available'},
+        ],
+      ),
+    )!;
+
+    setUp(() => debugAppMethodsOpen = null);
+
+    test('it is closed in this app', () {
+      expect(kAppMethodsOpen, isFalse);
+      expect(appMethodsOpen, isFalse);
+    });
+
+    test('a server that serves all three: the config holds none of them, and '
+        'the other methods are untouched', () {
+      final config = serving();
+      expect(config.appPaymentMethods, isEmpty);
+      expect(config.appPaymentOptions, isEmpty);
+      expect(config.paymentMaxAheadDays, {'card': 7});
+      expect(config.paymentMethods, ['cash', 'card']);
+      expect(config.paymentOptions, {'cash': 'available', 'card': 'available'});
+    });
+
+    test('none is offered, for a private or a Business ride, also from a '
+        'config that was read while the lock was open', () {
+      debugAppMethodsOpen = true;
+      final read = serving();
+      expect(appMethodsServed(read, business: false), hasLength(3));
+      debugAppMethodsOpen = null;
+      for (final config in [read, serving()]) {
+        expect(appMethodsServed(config, business: false), isEmpty);
+        expect(appMethodsServed(config, business: true), isEmpty);
+        for (final id in kAppMethods) {
+          expect(
+            methodOfferIn(config, id),
+            methodOfferIn(RiderAppConfig.fromJson(_doc(options: _today)), id),
+            reason: id,
+          );
+          expect(config.paymentStatus(id), isNull, reason: id);
+        }
+      }
+    });
+
+    test('no row on the payment screen and no default of the three', () async {
+      final config = serving();
+      final h = Harness(
+        platform: TargetPlatform.iOS,
+        offer: {
+          for (final m in [...ZoneDefaults.paymentMethods, ...kAppMethods])
+            if (config.paymentStatus(m) case final status?) m: status,
+        },
+      );
+      await h.controller.load();
+      final brands = [
+        for (final PaymentRow r in h.controller.rows) r.value.brand,
+      ];
+      for (final id in kAppMethods) {
+        expect(brands, isNot(contains(id)));
+        expect(brands, isNot(contains(appMethodName(id))));
+      }
+    });
   });
 }

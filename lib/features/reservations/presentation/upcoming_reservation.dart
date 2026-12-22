@@ -21,6 +21,7 @@ import 'package:movera_rider/features/reservations/presentation/ride_scheduled.d
 import 'package:movera_rider/features/reservations/presentation/scheduled_ride_terms.dart';
 import 'package:movera_rider/features/scheduled_rides/presentation/schedule_ride.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
+import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_notes.dart';
@@ -35,6 +36,23 @@ class UpcomingReservationPage extends StatefulWidget {
 
   final String reservationId;
   final ReservationController? controller;
+
+  /// Opens the ride's page over Home; the booking pages close.
+  static Future<void> openFromHome(
+    BuildContext context, {
+    required String reservationId,
+    ReservationController? controller,
+  }) => Navigator.pushAndRemoveUntil(
+    context,
+    RightToLeftTransition(
+      UpcomingReservationPage(
+        reservationId: reservationId,
+        controller: controller,
+      ),
+      settings: const RouteSettings(name: AppRoutes.reservationUpcoming),
+    ),
+    AppRoutes.isHomeRoute,
+  );
 
   @override
   State<UpcomingReservationPage> createState() =>

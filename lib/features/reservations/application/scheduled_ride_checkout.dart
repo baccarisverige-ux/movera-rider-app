@@ -60,6 +60,7 @@ class ScheduledRideCheckout {
           selection.authoritativeQuotes[ride.id]?.appliedOffMinor ?? 0,
       currency: selection.currency,
       paymentMethod: payment.name,
+      paymentBrand: payment.brand,
       note: note,
       parentReservationId: parentReservationId,
       timeZone: zone,
@@ -85,6 +86,13 @@ class ScheduledRideCheckout {
     Future<double?> Function(double reviewedPrice)? requote,
     // v0.18.174: the rider already said yes to a higher price.
     bool priceAccepted = false,
+    // The bank-checked PaymentIntent of the repeat, the wallet sheet's
+    // payment method and the hold the rider saw (as a ride now).
+    String? cardCheck,
+    String? walletMethodId,
+    Money? cardHoldShown,
+    // Before the "You're booked" box: closes Set pickup when it stayed.
+    Future<void> Function()? onBooked,
   }) async {
     if (selection.entersFindingDriver || !selection.createsReservation) {
       throw StateError('scheduled checkout cannot enter Finding Driver');
@@ -162,7 +170,11 @@ class ScheduledRideCheckout {
       timeZone: timeZone,
       stops: stops,
       priceAccepted: priceAccepted,
+      cardCheck: cardCheck,
+      walletMethodId: walletMethodId,
+      cardHoldShown: cardHoldShown,
     );
+    await onBooked?.call();
     if (context.mounted) {
       await showReservationBookedPopup(context);
     }

@@ -335,6 +335,9 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'cardDebtUnpaidAmount': l.cardDebtUnpaidAmount('<amount>'),
   'cardDebtTryTomorrow': l.cardDebtTryTomorrow,
   'cardDebtPaidShort': l.cardDebtPaidShort,
+  'cardDebtTryNeedsYou': l.cardDebtTryNeedsYou('<amount>', '<date>'),
+  'cardDebtTryStopped': l.cardDebtTryStopped('<amount>', '<date>', '<last4>'),
+  'cardDebtMaxTries': l.cardDebtMaxTries,
   'driveGameFilbyteHint': l.driveGameFilbyteHint,
   'driveGameStart': l.driveGameStart,
   'driveGameWin': l.driveGameWin,
@@ -1156,6 +1159,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'bookCategoryForPrice': l.bookCategoryForPrice('<category>', '<price>'),
   'priceUpdatedClose': l.priceUpdatedClose,
   'payInCarCashOrCard': l.payInCarCashOrCard,
+  'cardHoldCredit': l.cardHoldCredit,
   'walletSheetLabel': l.walletSheetLabel,
   'ridePriceNowWas': l.ridePriceNowWas('<price>', '<oldPrice>'),
   'promotionOfferEnded': l.promotionOfferEnded,
@@ -1200,6 +1204,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'resErrCancelServer': l.resErrCancelServer,
   'resErrCancelRefused': l.resErrCancelRefused,
   'resErrCancelUnknown': l.resErrCancelUnknown,
+  'resEarlierBooked': l.resEarlierBooked,
   'resErrBookOffline': l.resErrBookOffline,
   'resErrBookRate': l.resErrBookRate('<retry>'),
   'resErrBookServer': l.resErrBookServer,
@@ -1676,6 +1681,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'paymentSwitchLocked': l.paymentSwitchLocked,
   'paymentSwitchLimit': l.paymentSwitchLimit,
   'paymentSwitchBankCheck': l.paymentSwitchBankCheck,
+  'walletNoHigherPrice': l.walletNoHigherPrice('<wallet>'),
   'shareTrip': l.shareTrip,
   'safetyKit': l.safetyKit,
   'safetyKitRecording': l.safetyKitRecording,
@@ -2289,6 +2295,8 @@ const messagePlaceholders = <String, List<String>>{
   'cardDebtEntryPaid': ['date'],
   'cardDebtPaid': ['amount', 'date'],
   'cardDebtUnpaidAmount': ['amount'],
+  'cardDebtTryNeedsYou': ['amount', 'date'],
+  'cardDebtTryStopped': ['amount', 'date', 'last4'],
   'driveGameBest': ['score'],
   'driveGameCoins': ['coins'],
   'dpTripsSince': ['trips', 'year'],
@@ -2479,6 +2487,7 @@ const messagePlaceholders = <String, List<String>>{
   'rcDemoDroppedFarScenario': ['km', 'place'],
   'rcDemoLongStopScenario': ['minutes'],
   'rcEntrySemantics': ['time', 'trigger', 'answers'],
+  'walletNoHigherPrice': ['wallet'],
   'safetyContactsCount': [],
   'contactDeleteQ': ['name'],
   'contactPrimaryFailed': ['name'],
@@ -3221,6 +3230,12 @@ class _Exhaustive implements AppLocalizations {
   String get cardDebtTryTomorrow => '';
   @override
   String get cardDebtPaidShort => '';
+  @override
+  String cardDebtTryNeedsYou(String amount, String date) => '';
+  @override
+  String cardDebtTryStopped(String amount, String date, String last4) => '';
+  @override
+  String get cardDebtMaxTries => '';
   @override
   String get driveGameFilbyteHint => '';
   @override
@@ -4864,6 +4879,8 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get payInCarCashOrCard => '';
   @override
+  String get cardHoldCredit => '';
+  @override
   String get walletSheetLabel => '';
   @override
   String ridePriceNowWas(String price, String oldPrice) => '';
@@ -4951,6 +4968,8 @@ class _Exhaustive implements AppLocalizations {
   String get resErrCancelRefused => '';
   @override
   String get resErrCancelUnknown => '';
+  @override
+  String get resEarlierBooked => '';
   @override
   String get resErrBookOffline => '';
   @override
@@ -5903,6 +5922,8 @@ class _Exhaustive implements AppLocalizations {
   String get paymentSwitchLimit => '';
   @override
   String get paymentSwitchBankCheck => '';
+  @override
+  String walletNoHigherPrice(String wallet) => '';
   @override
   String get shareTrip => '';
   @override

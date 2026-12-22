@@ -11,6 +11,7 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/core/location/geocoding_repository.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/features/booking/domain/later_ride_methods.dart';
 import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
 import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
@@ -527,6 +528,9 @@ void main() {
     // generic Card row without one.
     await tester.runAsync(AppScope.instance.savedCards.load);
     final c = reservations();
+    // A ride booked with a card while later rides offered one.
+    LaterRideMethods.debugAllOn = true;
+    addTearDown(() => LaterRideMethods.debugAllOn = false);
     final create = scheduledSelection();
     create.selectPaymentNamed('Visa •••• 4242');
     final first = await ScheduledRideBooking.confirm(
@@ -537,6 +541,7 @@ void main() {
     );
     expect(first.paymentMethod, 'Visa •••• 4242');
     expect(first.reservationId, 'rsv_1');
+    LaterRideMethods.debugAllOn = false;
 
     // rider-u238: SelectRide itself must hydrate the saved method when it
     // edits the reservation; the test no longer does it.
