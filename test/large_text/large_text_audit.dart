@@ -178,9 +178,10 @@ String? controlFault(WidgetTester tester, Finder finder) {
       return false;
     }
 
-    if (!hit.path.any(inside))
+    if (!hit.path.any(inside)) {
       return 'covered at ${(x * 100).round()} % across, '
           '${(y * 100).round()} % down';
+    }
   }
   return null;
 }
