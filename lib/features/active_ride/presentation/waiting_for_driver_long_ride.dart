@@ -6,6 +6,8 @@ extension _WaitingLongRide on _WaitingForDriverState {
   void _onLongRide(String rideId) {
     final question = _tracking.longRide;
     if (_longRide == null && question == null) return;
+    // The first word of it: the sheet below gets the controller to follow.
+    if (_longRide == null && mounted) setState(() {});
     (_longRide ??= LongRidePrompt(
       controller: LongRideController(
         api: _ride.api,

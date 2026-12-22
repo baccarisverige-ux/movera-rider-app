@@ -54,8 +54,11 @@ class TripReceiptScreen extends StatelessWidget {
     final name = model.source.riderFirstName().trim();
     final total = base?.total;
     final credit = base?.moveraCredit;
-    final longer = base?.longerRide;
     final paid = total != null && credit != null ? total - credit : total;
+    // Job 21: left out when it is more than the total shown (Fable 2).
+    final part = base?.longerRide;
+    final fits = (part?.amountMinor ?? 0) <= (paid?.amountMinor ?? 0);
+    final longer = fits ? part : null;
     final length = RideRouteSummary(
       seconds: receipt?.durationSeconds,
     ).label(l10n);
