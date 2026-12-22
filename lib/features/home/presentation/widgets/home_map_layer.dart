@@ -29,11 +29,23 @@ class HomeMapLayer extends StatefulWidget {
     this.onMapResumed,
     this.cars,
     this.birthCamera,
+    this.sheet,
+    this.paddingNow,
+    this.framePadding,
   });
 
   final HomeLocationController location;
   final ValueNotifier<bool> parked;
   final EdgeInsets padding;
+
+  /// Plan job 18: Home's sheet and the padding for where it is now. The map
+  /// takes the new padding in the frame the sheet moves (only this layer
+  /// rebuilds, only when the padding changed). Null: [padding] alone.
+  final Listenable? sheet;
+  final EdgeInsets Function()? paddingNow;
+
+  /// See [CustomGoogleMap.framePadding].
+  final EdgeInsets? framePadding;
   final CameraPosition initialPosition;
   final String mapStyle;
   final void Function(CameraPosition) onCameraMove;
@@ -99,6 +111,15 @@ class HomeMapLayerState extends State<HomeMapLayer> {
     widget.location.addListener(_onChange);
     widget.parked.addListener(_onParkedChange);
     widget.cars?.addListener(_onChange);
+    widget.sheet?.addListener(_onSheet);
+  }
+
+  /// The padding for this frame.
+  EdgeInsets get _paddingNow => widget.paddingNow?.call() ?? widget.padding;
+
+  void _onSheet() {
+    if (widget.paddingNow == null || widget.parked.value) return;
+    if (_paddingNow != _padding) _onChange();
   }
 
   Set<Marker>? _carMarkers;
@@ -143,6 +164,10 @@ class HomeMapLayerState extends State<HomeMapLayer> {
     if (oldWidget.parked != widget.parked) {
       oldWidget.parked.removeListener(_onParkedChange);
       widget.parked.addListener(_onParkedChange);
+    }
+    if (oldWidget.sheet != widget.sheet) {
+      oldWidget.sheet?.removeListener(_onSheet);
+      widget.sheet?.addListener(_onSheet);
     }
     if (oldWidget.cars != widget.cars) {
       oldWidget.cars?.removeListener(_onChange);
@@ -232,6 +257,7 @@ class HomeMapLayerState extends State<HomeMapLayer> {
     widget.location.removeListener(_onChange);
     widget.parked.removeListener(_onParkedChange);
     widget.cars?.removeListener(_onChange);
+    widget.sheet?.removeListener(_onSheet);
     super.dispose();
   }
 
@@ -257,13 +283,14 @@ class HomeMapLayerState extends State<HomeMapLayer> {
       _parked = true;
       return parked;
     }
+    final padding = _paddingNow;
     if (_cached != null &&
         _parked == false &&
         identical(_markers, widget.location.markers) &&
         identical(_carMarkers, widget.cars?.value) &&
         identical(_circles, widget.location.locationCircles) &&
         identical(_polygons, widget.location.locationDirection) &&
-        _padding == widget.padding) {
+        _padding == padding) {
       return _cached!;
     }
     // A new map (none yet, or the parked placeholder before): born on the
@@ -277,14 +304,15 @@ class HomeMapLayerState extends State<HomeMapLayer> {
     _carMarkers = widget.cars?.value;
     _circles = widget.location.locationCircles;
     _polygons = widget.location.locationDirection;
-    _padding = widget.padding;
+    _padding = padding;
     _cached = CustomGoogleMap(
       key: const ValueKey('home-map'),
       initialPosition: _bornWith,
       markers: _allMarkers(),
       circles: widget.location.locationCircles,
       polygons: widget.location.locationDirection,
-      padding: widget.padding,
+      padding: padding,
+      framePadding: widget.framePadding,
       myLocationEnabled: false,
       myLocationButtonEnabled: false,
       zoomControlsEnabled: false,
