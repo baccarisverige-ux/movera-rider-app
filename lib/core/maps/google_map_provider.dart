@@ -163,12 +163,14 @@ class GoogleMapProvider implements MapProvider {
   }
 
   /// Plan job 11: the camera at [pose] at once, for a map that goes with a
-  /// sheet. A finger on the map wins.
+  /// sheet. A finger on the map wins, and so does a map the rider moved: a
+  /// place that still waited for its turn never pulls it back.
   Future<void> placePose(CameraPosition pose) async {
     debugOnPlacePose?.call(pose);
     final map = controller;
-    if (map == null || mapViewOf(map).touching) return;
-    mapViewOf(map).movedByHandAt = null;
+    if (map == null) return;
+    final view = mapViewOf(map);
+    if (view.touching || view.movedByHandAt != null) return;
     await placeCameraAt(map, pose);
   }
 

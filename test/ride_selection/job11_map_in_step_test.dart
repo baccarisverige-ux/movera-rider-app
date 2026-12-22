@@ -24,6 +24,9 @@ const _step = Duration(microseconds: 16667);
 class _Maps extends FakeMapsPlatform {
   final List<CameraPosition> sent = [];
 
+  /// A slow map: it answers only when this is done.
+  Completer<void>? answer;
+
   CameraPosition? _pose(CameraUpdate update) {
     final json = update.toJson();
     if (json is! List || json.first != 'newCameraPosition') return null;
@@ -34,6 +37,7 @@ class _Maps extends FakeMapsPlatform {
   Future<void> moveCamera(CameraUpdate update, {required int mapId}) async {
     final pose = _pose(update);
     if (pose != null) sent.add(pose);
+    await answer?.future;
   }
 
   @override
@@ -248,6 +252,42 @@ void main() {
       await t.pump(const Duration(seconds: 30));
       debugDefaultTargetPlatformOverride = null;
     }
+  });
+
+  testWidgets('a place that waited for a slow map never pulls the map back '
+      'after the rider moved it', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await pumpV38(t);
+    await v38Frames(t, 120);
+    final view = mapViewOf(AppScope.instance.maps.controller!);
+    maps.sent.clear();
+    final slow = maps.answer = Completer<void>();
+    final g = await t.startGesture(Offset(200, _top(t) + 12));
+    for (var i = 0; i < 12; i++) {
+      await g.moveBy(const Offset(0, 8), timeStamp: _step * (i + 1));
+      await t.pump(_step);
+    }
+    expect(maps.sent, hasLength(1), reason: 'the others wait for the map');
+    // A second finger moves the map and lifts.
+    final hand = await t.startGesture(const Offset(200, 220), pointer: 977);
+    for (var i = 0; i < 6; i++) {
+      await hand.moveBy(const Offset(8, 8), timeStamp: _step * (13 + i));
+      await t.pump(_step);
+    }
+    await hand.up(timeStamp: _step * 20);
+    expect(view.touching, isFalse);
+    expect(view.movedByHandAt, isNotNull);
+    maps.answer = null;
+    slow.complete();
+    for (var i = 0; i < 10; i++) {
+      await t.pump(_step);
+    }
+    expect(maps.sent, hasLength(1), reason: 'the map is the rider\'s');
+    expect(view.movedByHandAt, isNotNull);
+    await g.up(timeStamp: _step * 32);
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pump(const Duration(seconds: 30));
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('a sheet that moves under a flight: softly onto its way, no '
