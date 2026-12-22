@@ -371,8 +371,12 @@ class SafetyController extends ChangeNotifier {
     } on SafetyException catch (err) {
       error = err.message;
       rethrow;
-    } catch (_) {
-      error = L10n.current.safetyContactSaveFailed;
+    } catch (err) {
+      // LIVE-21: how many is the admin's number per country; the server
+      // refuses past it.
+      error = err is ApiError && err.reason == 'too_many_contacts'
+          ? L10n.current.contactLimit
+          : L10n.current.safetyContactSaveFailed;
       rethrow;
     } finally {
       notifyListeners();

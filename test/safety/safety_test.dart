@@ -2,6 +2,8 @@ import 'dart:ui' show SemanticsAction;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/features/safety/application/share_trip_actions.dart';
 import 'package:movera_rider/features/safety/presentation/share_trip_sheet.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -256,16 +258,18 @@ void main() {
     expect(ctl.contacts.single.isPrimary, isTrue);
   });
 
-  test('max 5 contacts', () async {
+  test('LIVE-21: the server decides how many contacts', () async {
     final ctl = buildController();
     await ctl.load();
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < 10; i++) {
       await ctl.addContact(name: 'C$i', phone: '070100000$i');
     }
-    expect(
-      () => ctl.addContact(name: 'Extra', phone: '0709999999'),
-      throwsA(isA<SafetyException>()),
+    await expectLater(
+      ctl.addContact(name: 'Extra', phone: '0709999999'),
+      throwsA(isA<ApiError>()),
     );
+    expect(ctl.error, L10n.current.contactLimit);
+    expect(ctl.contacts, hasLength(10));
   });
 
   test('SwedishPhone E.164', () {

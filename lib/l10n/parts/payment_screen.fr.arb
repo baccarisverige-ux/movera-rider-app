@@ -1,7 +1,7 @@
 {
   "payingAs": "Vous payez en",
   "moveraBalance": "Solde Movera",
-  "moveraCreditAmount": "Crédit Movera : {amount}",
+  "moveraCreditAmount": "Crédit Movera : {amount}",
   "usedFirstRestPaidWith": "Utilisé en premier, le reste est payé avec {method}",
   "savedDefaultPersonal": "Enregistré par défaut pour vos trajets personnels",
   "savedDefaultBusiness": "Enregistré par défaut pour vos trajets professionnels",
@@ -13,7 +13,7 @@
   "creditOrDebitCard": "Carte de crédit ou de débit",
   "cardBrandsShort": "Visa, Mastercard, Amex",
   "internationalCard": "Carte internationale",
-  "internationalCardDetail": "Carte internationale : Visa, Mastercard, Amex, autres",
+  "internationalCardDetail": "Carte internationale : Visa, Mastercard, Amex, autres",
   "addPmTermsBefore": "En ajoutant un moyen de paiement, vous acceptez les ",
   "termsOfUse": "Conditions d'utilisation",
   "addPmTermsAnd": " et la ",

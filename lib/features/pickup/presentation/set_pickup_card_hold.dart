@@ -19,7 +19,7 @@ extension _SetPickupCardHold on _SetPickupPageState {
     final hold = _cardHoldShown;
     // Not while the price is being updated or could not be: the hold of a
     // price the rider does not see is never shown.
-    if (hold == null || _requoting || _requoteFailed) {
+    if (hold == null || hold.amountMinor <= 0 || _requoting || _requoteFailed) {
       return const [];
     }
     return [

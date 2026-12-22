@@ -740,7 +740,6 @@
   "recordingSavedLocal": "Recording saved on this device. Automatic upload is unavailable.",
   "recordingFailed": "Recording could not be saved. Check microphone access and try again.",
   "recordAudio": "Record audio",
-  "contactsMax": "Maximum 5 contacts",
   "contactsIntro": "Add people you trust so they can be reached quickly when you need help.",
   "contactsEmptyTitle": "No emergency contacts yet",
   "contactsEmptyBody": "Add someone you trust so they can be reached quickly.",

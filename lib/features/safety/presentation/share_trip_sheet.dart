@@ -12,6 +12,9 @@ import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 
+/// Contract `shareTrip.limits.maxActivePerTrip`.
+const kMaxShareLinksPerTrip = 3;
+
 /// Movera colours (no blue): ink #12201C, green #2FBF5B.
 const Color _ink = Color(0xFF12201C);
 const Color _green = Color(0xFF2FBF5B);
@@ -95,7 +98,11 @@ class _ShareTripSheetState extends State<ShareTripSheet> {
       if (mounted &&
           error.reason != 'share_trip_off' &&
           error.statusCode != 410) {
-        setState(() => _note = l10n.tripSharingFailed);
+        setState(
+          () => _note = error.reason == 'too_many_shares'
+              ? l10n.shareTripTooMany(kMaxShareLinksPerTrip)
+              : l10n.tripSharingFailed,
+        );
       }
     } catch (_) {
       if (mounted) setState(() => _note = l10n.tripSharingFailed);

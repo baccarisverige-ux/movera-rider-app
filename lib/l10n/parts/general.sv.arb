@@ -327,7 +327,6 @@
   "recordingSavedLocal": "Inspelningen har sparats på den här enheten. Automatisk uppladdning är inte tillgänglig.",
   "recordingFailed": "Inspelningen kunde inte sparas. Kontrollera mikrofonåtkomsten och försök igen.",
   "recordAudio": "Spela in ljud",
-  "contactsMax": "Högst 5 kontakter",
   "contactsIntro": "Lägg till personer du litar på så att de snabbt kan nås när du behöver hjälp.",
   "contactsEmptyTitle": "Inga nödkontakter än",
   "contactsEmptyBody": "Lägg till någon du litar på så att hen snabbt kan nås.",

@@ -249,13 +249,50 @@ void main() {
         find.textContaining('Switch to Priority'),
         blocked ? findsNothing : findsOneWidget,
       );
-      // The cancel reasons stay.
+      // L-CANCEL-REASON-BLOCKED: the reason is sent after the cancel, when
+      // the ride is over: the server refuses it, so it is not asked.
       expect(
         find.byWidgetPredicate(
           (w) => '${w.key}'.contains('cancel-reason-'),
           skipOffstage: false,
         ),
-        findsWidgets,
+        blocked ? findsNothing : findsWidgets,
+      );
+      expect(find.byKey(const ValueKey('cancel-ride-confirm')), findsOneWidget);
+    });
+  }
+
+  for (final blocked in [false, true]) {
+    testWidgets('a reason picked before the block, blocked: $blocked', (
+      tester,
+    ) async {
+      await search(tester);
+      await wait(tester, 270);
+      await tester.tap(find.byIcon(Icons.close_rounded).first);
+      await wait(tester);
+      final confirm = find.byKey(const ValueKey('cancel-ride-confirm'));
+      final reason = find.byWidgetPredicate(
+        (w) => '${w.key}'.contains('cancel-reason-'),
+      );
+      if (reason.evaluate().isEmpty) {
+        await tester.tap(confirm);
+        await wait(tester);
+      }
+      await tester.tap(reason.first);
+      await wait(tester, 2);
+      if (blocked) await block(tester);
+      await tester.ensureVisible(confirm);
+      await tester.tap(confirm);
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(server.paths.where((p) => p.endsWith('/cancel')), hasLength(1));
+      expect(
+        server.paths.where((p) => p.endsWith('/cancel-reason')),
+        blocked ? isEmpty : hasLength(1),
       );
     });
   }

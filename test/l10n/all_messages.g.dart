@@ -750,7 +750,6 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'recordingSavedLocal': l.recordingSavedLocal,
   'recordingFailed': l.recordingFailed,
   'recordAudio': l.recordAudio,
-  'contactsMax': l.contactsMax,
   'contactsIntro': l.contactsIntro,
   'contactsEmptyTitle': l.contactsEmptyTitle,
   'contactsEmptyBody': l.contactsEmptyBody,
@@ -1233,6 +1232,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'resPlanReturn': l.resPlanReturn,
   'resPlanReturnBody': l.resPlanReturnBody,
   'resThingsToKnow': l.resThingsToKnow,
+  'resPausedCancel': l.resPausedCancel,
   'resViewTerms': l.resViewTerms,
   'resYourDriverName': l.resYourDriverName('<name>'),
   'resPlateLabel': l.resPlateLabel('<plate>'),
@@ -1382,6 +1382,8 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'driverIsHere': l.driverIsHere,
   'driverWaitingAtPickup': l.driverWaitingAtPickup,
   'driverCancelledBody': l.driverCancelledBody,
+  'newDriverSearchTitle': l.newDriverSearchTitle,
+  'newDriverSearchBody': l.newDriverSearchBody,
   'onTripUpper': l.onTripUpper,
   'tripSafety': l.tripSafety,
   'routeUpdatedDriverTold': l.routeUpdatedDriverTold,
@@ -1803,6 +1805,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'shareTripSend': l.shareTripSend,
   'shareTripWith': l.shareTripWith,
   'shareTripStop': l.shareTripStop,
+  'shareTripTooMany': l.shareTripTooMany(37),
   'shareTripStopped': l.shareTripStopped,
   'shareTripStopFailed': l.shareTripStopFailed,
   'shareTripEndsAtDropoff': l.shareTripEndsAtDropoff,
@@ -1876,6 +1879,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'spFavoritesHeader': l.spFavoritesHeader,
   'spOtherPlacesHeader': l.spOtherPlacesHeader,
   'spSavePlace': l.spSavePlace,
+  'savedPlacesLimit': l.savedPlacesLimit,
   'whereTo': l.whereTo,
   'currentLocation': l.currentLocation,
   'homeSearchInterrupted': l.homeSearchInterrupted,
@@ -2249,6 +2253,7 @@ Map<String, String> allMessagesWithOne(AppLocalizations l) => {
   'topBarDropoffArriveIn': l.topBarDropoffArriveIn(1),
   'rideRowArrivalAndMinutes': l.rideRowArrivalAndMinutes('<arrival>', 1),
   'safetyContactsCount': l.safetyContactsCount(1),
+  'shareTripTooMany': l.shareTripTooMany(1),
   'homeRideCount': l.homeRideCount(1),
 };
 
@@ -2508,6 +2513,7 @@ const messagePlaceholders = <String, List<String>>{
   'contactPrimaryFailed': ['name'],
   'contactCodeSentTo': ['email'],
   'shareTripMessage': ['url'],
+  'shareTripTooMany': [],
   'spReplaceQ': ['label'],
   'spReplaceBody': ['label', 'location'],
   'spReplaceConfirm': ['label'],
@@ -2579,6 +2585,7 @@ const messageCounts = <String, List<String>>{
   'topBarDropoffArriveIn': ['minutes'],
   'rideRowArrivalAndMinutes': ['minutes'],
   'safetyContactsCount': ['count'],
+  'shareTripTooMany': ['max'],
   'homeRideCount': ['count'],
 };
 
@@ -4077,8 +4084,6 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get recordAudio => '';
   @override
-  String get contactsMax => '';
-  @override
   String get contactsIntro => '';
   @override
   String get contactsEmptyTitle => '';
@@ -5043,6 +5048,8 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get resThingsToKnow => '';
   @override
+  String get resPausedCancel => '';
+  @override
   String get resViewTerms => '';
   @override
   String resYourDriverName(String name) => '';
@@ -5340,6 +5347,10 @@ class _Exhaustive implements AppLocalizations {
   String get driverWaitingAtPickup => '';
   @override
   String get driverCancelledBody => '';
+  @override
+  String get newDriverSearchTitle => '';
+  @override
+  String get newDriverSearchBody => '';
   @override
   String get onTripUpper => '';
   @override
@@ -6183,6 +6194,8 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get shareTripStop => '';
   @override
+  String shareTripTooMany(int max) => '';
+  @override
   String get shareTripStopped => '';
   @override
   String get shareTripStopFailed => '';
@@ -6328,6 +6341,8 @@ class _Exhaustive implements AppLocalizations {
   String get spOtherPlacesHeader => '';
   @override
   String get spSavePlace => '';
+  @override
+  String get savedPlacesLimit => '';
   @override
   String get whereTo => '';
   @override

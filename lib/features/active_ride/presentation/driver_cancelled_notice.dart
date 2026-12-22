@@ -15,13 +15,21 @@ const Duration driverCancelledNoticeDuration = Duration(seconds: 6);
 ///
 /// Shown on the app-wide messenger, so it stays up while the app moves back
 /// to the search screen (or to the reservation) underneath it.
-void showDriverCancelledNotice(BuildContext context, {String? driverName}) {
+void showDriverCancelledNotice(BuildContext context, {String? driverName}) =>
+    _show(context, DriverCancelledNotice(driverName: driverName));
+
+/// L-CANCELLED-BY-WHO: the ride is searching again and nobody named who made
+/// the change, so the driver is not blamed: the push's own neutral words.
+void showNewDriverSearchNotice(BuildContext context) =>
+    _show(context, const NewDriverSearchNotice());
+
+void _show(BuildContext context, Widget content) {
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger == null) return;
   SafetyNotice.show(
     messenger,
     SnackBar(
-      content: DriverCancelledNotice(driverName: driverName),
+      content: content,
       behavior: SnackBarBehavior.floating,
       duration: driverCancelledNoticeDuration,
       backgroundColor: const Color(0xFF1D252C),
@@ -40,6 +48,26 @@ class DriverCancelledNotice extends StatelessWidget {
       : L10n.current.nameCancelled(driverName!);
 
   static String get body => L10n.current.driverCancelledBody;
+
+  @override
+  Widget build(BuildContext context) => _NoticeLines(title: title, body: body);
+}
+
+class NewDriverSearchNotice extends StatelessWidget {
+  const NewDriverSearchNotice({super.key});
+
+  @override
+  Widget build(BuildContext context) => _NoticeLines(
+    title: L10n.current.newDriverSearchTitle,
+    body: L10n.current.newDriverSearchBody,
+  );
+}
+
+class _NoticeLines extends StatelessWidget {
+  const _NoticeLines({required this.title, required this.body});
+
+  final String title;
+  final String body;
 
   @override
   Widget build(BuildContext context) {

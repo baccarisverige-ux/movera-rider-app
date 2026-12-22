@@ -185,7 +185,9 @@ class _RideSafetyKitSheetState extends State<RideSafetyKitSheet> {
     _ctl.addListener(_onChange);
     // A Ride check now opens as its own card on the trip screen
     // (RideCheckLayer), so the kit no longer lists pending checks.
-    _ctl.load();
+    // After this build: load() tells its listeners at once, and the trip
+    // screen under the kit is one of them.
+    scheduleMicrotask(_ctl.load);
   }
 
   @override

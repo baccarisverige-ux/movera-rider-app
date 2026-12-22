@@ -254,16 +254,16 @@ void main() {
     // supportCommentHint as in the approved picture.
     const before = {
       'en': (
-        'e4d7eb968424342d1d09c465f678c87c1f6c3b4e4dab099a1e3c66af2065f9aa',
-        3114,
+        '85c76f96dc9795b143c1112f9306433c975b06cb81e442e6dbb9b407ea041531',
+        3119,
       ),
       'fr': (
-        'c1790b0bfeb95f1067590627f79e23406e318892fba8eb7aa523f7da4910af40',
-        2217,
+        '5c54840baf8a225b1c23fd84ef824547fbe93a047769d1cefd198dfa8419db78',
+        2221,
       ),
       'sv': (
-        '482757dd29a53805bf4519a7cbff6f8b449d4bc95c6c4181cd3c86d13e058e72',
-        2217,
+        '6e37481ee47448b77f235acd0876f8e7c9a1033cdf7e999a7ed28945509e9897',
+        2221,
       ),
     };
     for (final lang in _langs) {

@@ -1,8 +1,8 @@
 {
   "cardDebtWalletRow": "Course du {date}",
   "cardDebtPayNow": "Payer maintenant",
-  "cardDebtQuoteLine": "Impayé d'une course précédente : {amount}. Il est prélevé avec cette course.",
-  "cardDebtEntryPaid": "Payé avec le crédit Movera : course du {date}",
+  "cardDebtQuoteLine": "Impayé d'une course précédente : {amount}. Il est prélevé avec cette course.",
+  "cardDebtEntryPaid": "Payé avec le crédit Movera : course du {date}",
   "cardDebtPaid": "Merci. {amount} pour votre course du {date} est payé. Votre reçu est dans votre Activité.",
   "cardDebtNotFound": "Ce paiement est introuvable.",
   "cardDebtNotOpen": "Ce montant est déjà payé.",
