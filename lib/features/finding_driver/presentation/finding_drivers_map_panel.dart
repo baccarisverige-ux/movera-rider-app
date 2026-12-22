@@ -402,6 +402,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
               (_match.showPriceBump || _match.showRaiseEntry) &&
               RaiseBidRow.usable(raiseSteps, maxIncrease)) ...[
             RaiseBidRow(
+              key: _raise.row,
               priceText: price,
               steps: raiseSteps,
               stepLabel: (step) =>

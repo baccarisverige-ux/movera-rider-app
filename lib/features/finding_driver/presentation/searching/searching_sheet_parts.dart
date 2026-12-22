@@ -42,10 +42,9 @@ class RaiseBidRow extends StatefulWidget {
     this.onOpened,
   });
 
-  /// The rider opened the row, which now grows by [openHeight]: the host
-  /// makes room, given where the closed row ends on the screen.
+  /// The rider opened the row: the host makes room, given where the open
+  /// row will end on the screen ([RaiseBidRowState.openEnd]).
   final ValueChanged<double>? onOpened;
-  static const double openHeight = 46;
 
   final String priceText;
 
@@ -71,19 +70,42 @@ class RaiseBidRow extends StatefulWidget {
       shownSteps(steps).any((step) => allowed(step, maxIncrease));
 
   @override
-  State<RaiseBidRow> createState() => _RaiseBidRowState();
+  State<RaiseBidRow> createState() => RaiseBidRowState();
 }
 
-class _RaiseBidRowState extends State<RaiseBidRow> {
+class RaiseBidRowState extends State<RaiseBidRow> {
   late bool _open = widget.initiallyOpen;
   int? _picked;
+  final GlobalKey _headKey = GlobalKey();
+  final GlobalKey _stepsKey = GlobalKey();
+
+  /// Where the open row ends on the screen (grown out or not); null while
+  /// it is closed.
+  double? get openEnd {
+    final head = _headKey.currentContext?.findRenderObject();
+    final steps = _stepsKey.currentContext?.findRenderObject();
+    if (!_open || head is! RenderBox || steps is! RenderBox) return null;
+    if (!head.hasSize || !steps.hasSize) return null;
+    // From the head down: the steps themselves still move while the row
+    // grows. Then the row's own padding and line.
+    final under = head.localToGlobal(Offset(0, head.size.height)).dy;
+    return under + steps.size.height + 9;
+  }
+
+  /// Opens the row (Ride details, "Add money"); open already: room is made
+  /// for it again.
+  void open() {
+    _open = false;
+    _toggle();
+  }
 
   void _toggle() {
     setState(() => _open = !_open);
-    final box = context.findRenderObject();
-    if (_open && box is RenderBox && box.hasSize) {
-      widget.onOpened?.call(box.localToGlobal(Offset(0, box.size.height)).dy);
-    }
+    if (!_open) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (openEnd case final end?) widget.onOpened?.call(end);
+    });
   }
 
   bool _allowed(int step) => RaiseBidRow.allowed(step, widget.maxIncrease);
@@ -110,6 +132,7 @@ class _RaiseBidRowState extends State<RaiseBidRow> {
             borderRadius: BorderRadius.circular(12),
             onTap: _toggle,
             child: Row(
+              key: _headKey,
               children: [
                 Container(
                   width: 28,
@@ -165,6 +188,7 @@ class _RaiseBidRowState extends State<RaiseBidRow> {
             child: !_open
                 ? const SizedBox(width: double.infinity)
                 : Padding(
+                    key: _stepsKey,
                     padding: const EdgeInsets.only(top: 10),
                     child: Row(
                       children: [

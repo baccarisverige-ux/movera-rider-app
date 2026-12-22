@@ -39,6 +39,7 @@ class RideDetailsSheet extends StatelessWidget {
     this.rideId,
     this.onChangePayment,
     this.onFasterPickup,
+    this.fasterPickupOn,
     this.paymentListenable,
     this.paymentOpening,
   });
@@ -49,6 +50,10 @@ class RideDetailsSheet extends StatelessWidget {
 
   /// c4: the "Faster pickup · Add money ›" row (null hides it).
   final VoidCallback? onFasterPickup;
+
+  /// Whether that row stands there now, while the sheet is open (a raise
+  /// ends when a driver is found); null = as long as [onFasterPickup].
+  final ValueListenable<bool>? fasterPickupOn;
 
   /// The ride's current method while the sheet is open (after a switch);
   /// null = [paymentMethod].
@@ -221,11 +226,16 @@ class RideDetailsSheet extends StatelessWidget {
               ),
               _payment(context),
               if (onFasterPickup != null)
-                RideDetailsRow(
-                  key: const ValueKey('ride-details-faster-pickup'),
-                  label: l10n.rideDetailsFasterPickup,
-                  value: l10n.rideDetailsAddMoney,
-                  onTap: onFasterPickup,
+                ListenableBuilder(
+                  listenable: Listenable.merge([fasterPickupOn]),
+                  builder: (_, _) => fasterPickupOn?.value ?? true
+                      ? RideDetailsRow(
+                          key: const ValueKey('ride-details-faster-pickup'),
+                          label: l10n.rideDetailsFasterPickup,
+                          value: l10n.rideDetailsAddMoney,
+                          onTap: onFasterPickup,
+                        )
+                      : const SizedBox.shrink(),
                 ),
               const Divider(height: 1, color: RideDetailsStyle.hairline),
               if (!notes.isEmpty) ...[

@@ -92,29 +92,57 @@ extension _FindingDriversSheetStops on _FindingDriversState {
     ];
   }
 
+  /// The rider can raise the offer now (N4, job 15, job 19): not blocked,
+  /// the search runs, and at least one step fits under the limit.
+  bool get _raiseUsable =>
+      !RiderModeration.noRideChanges &&
+      _match.canOpenRaise &&
+      RaiseBidRow.usable(
+        _raiseSteps(_match.currency),
+        _match.maxOfferPrice - _match.currentPrice,
+      );
+
+  /// Ride details follows it while it is open.
+  void _syncRaise() => _raise.usable.value = _raiseUsable;
+
+  /// Ride details, "Add money": the raise row on this sheet, opened.
+  void _openRaise(BuildContext details) {
+    if (!_raiseUsable) return;
+    Navigator.pop(details);
+    _raise.row.currentState?.open();
+  }
+
   /// The raise row was opened: when its buttons would stand below the
   /// screen's end (or on the home bar), the sheet goes to the first stop
-  /// where they are seen. [rowEnd]: where the closed row ends.
-  void _roomForRaise(double rowEnd) {
+  /// where they are seen. [rowEnd]: where the open row ends. At the top stop
+  /// (large text, a small phone) what still misses is scrolled.
+  Future<void> _roomForRaise(double rowEnd) async {
     final media = MediaQuery.maybeOf(context);
     final offset = _sheetController.hasClient
         ? _sheetController.metrics?.offset
         : null;
     if (media == null || offset == null) return;
-    final missing =
-        rowEnd +
-        RaiseBidRow.openHeight +
-        8 -
-        (media.size.height - media.padding.bottom);
+    final end = media.size.height - media.padding.bottom - 8;
+    final missing = rowEnd - end;
     if (missing <= 0) return;
     final stops = _searchSnaps(media);
     final stop = stops.firstWhere(
       (s) => s >= offset + missing,
       orElse: () => stops.last,
     );
-    if (stop <= offset) return;
-    _sheetController.animateTo(
-      SheetOffset.absolute(stop),
+    if (stop > offset) {
+      await _sheetController.animateTo(
+        SheetOffset.absolute(stop),
+        duration: MoveraDurations.large,
+        curve: Curves.easeOutCubic,
+      );
+    }
+    final row = _raise.row.currentState;
+    final hidden = (row?.openEnd ?? end) - end;
+    if (!mounted || row == null || hidden <= 0) return;
+    final body = Scrollable.of(row.context).position;
+    await body.animateTo(
+      math.min(body.pixels + hidden, body.maxScrollExtent),
       duration: MoveraDurations.large,
       curve: Curves.easeOutCubic,
     );
@@ -162,4 +190,10 @@ abstract final class SearchSheetStops {
   static const double low = 0.340;
   static const double mid = 0.602;
   static const double high = 0.868;
+}
+
+/// The raise row of the search sheet, as Ride details needs it.
+class _RaiseLink {
+  final ValueNotifier<bool> usable = ValueNotifier<bool>(false);
+  final GlobalKey<RaiseBidRowState> row = GlobalKey<RaiseBidRowState>();
 }

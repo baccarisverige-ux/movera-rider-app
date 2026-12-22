@@ -296,6 +296,7 @@ class _FindingDriversState extends State<FindingDrivers>
 
   /// Tells an open "Cancel ride?" sheet that a driver accepted (RIDE-15).
   final ValueNotifier<bool> _driverMatched = ValueNotifier<bool>(false);
+  final _RaiseLink _raise = _RaiseLink();
 
   /// v0.18.186: the optional reason picked on the cancel sheet.
   final ValueNotifier<String?> _cancelReason = ValueNotifier<String?>(null);
@@ -518,6 +519,7 @@ class _FindingDriversState extends State<FindingDrivers>
           : null,
       onTick: (_) {
         if (!mounted) return;
+        _syncRaise();
         _nearbyOnTick();
         // job-rider-sheet-drag: the tick no longer rebuilds the whole screen
         // (one hitch per second while dragging); the panel body listens to
@@ -557,16 +559,19 @@ class _FindingDriversState extends State<FindingDrivers>
         if (!mounted || _leaving) return;
         _matchedPending = true;
         _driverMatched.value = true;
+        _syncRaise();
         _drainDeferredNavigation();
       },
       onTerminal: (status) {
         if (!mounted || _leaving) return;
         _terminalPending = status;
+        _syncRaise();
         _drainDeferredNavigation();
       },
       onCompleted: (status) {
         if (!mounted || _leaving) return;
         _completedPending = status;
+        _syncRaise();
         _drainDeferredNavigation();
       },
       onCancelRefused: () {
@@ -949,6 +954,7 @@ class _FindingDriversState extends State<FindingDrivers>
     if (_pickupEditOpen || _leaving) return;
     final searching = _match.matchCount == 0;
     final fixed = RiderModeration.noRideChanges;
+    _syncRaise();
     await MoveraSheet.show<void>(
       context: context,
       builder: (sheet) => RideDetailsSheet(
@@ -982,6 +988,8 @@ class _FindingDriversState extends State<FindingDrivers>
             : () => _changeRoute(sheet, RouteChangeEntry.newStop),
         paymentListenable: _payment.labels,
         paymentOpening: _payOpening,
+        onFasterPickup: () => _openRaise(sheet),
+        fasterPickupOn: _raise.usable,
         onChangePayment: _searchEnded || fixed
             ? null
             : () => _changePayment(sheet),
