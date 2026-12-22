@@ -235,19 +235,20 @@ void main() {
     // (E merged with S #831 48d9a5b7: both sides, counts and hashes recomputed.)
     // 2026-12-21 (#842 pay-size): walletGiftHint and usedFirstYourMethod take
     // the owner-approved wallet text (ending full stops); en/fr/sv recomputed.
-    // Plan job 19: + supportTopicClosed (en with its @ note, fr, sv).
+    // Plan job 19: + supportTopicClosed (en with its @ note, fr, sv),
+    // + supportTopicClosedNoChooser.
     const before = {
       'en': (
-        'f09d0f24a7f1c2a4cc82a7413bf51ddafd77a7a7b247c61cbd7709ec446eac2f',
-        3079,
+        '18180be7d75151b7f7dece05911213253ac72e2d431dccbd7dc6439374832615',
+        3080,
       ),
       'fr': (
-        'd98f8f95924e0f269bfbeb3c227094c3bcc27327bb3f61b2b6897bb2efabf02c',
-        2196,
+        'f0b29744fa1ccda5ec0e73d3161bb5389cfcb886280b0e2a456060c9c2c9be04',
+        2197,
       ),
       'sv': (
-        '7f8b1dd1827758fed036a1c4476cea55d9a413217ade4fc3791a3d09e8afd4f3',
-        2196,
+        '48fe8ea7597063147da709a8da6aa6789a9e61a7665505937357ff5dcd4c48a4',
+        2197,
       ),
     };
     for (final lang in _langs) {

@@ -2139,6 +2139,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'supportReplySend': l.supportReplySend,
   'supportTicketClosedNote': l.supportTicketClosedNote,
   'supportTopicClosed': l.supportTopicClosed,
+  'supportTopicClosedNoChooser': l.supportTopicClosedNoChooser,
   'supportReplyFailed': l.supportReplyFailed,
   'supportNewTicket': l.supportNewTicket,
   'supportCommentHint': l.supportCommentHint,
@@ -6829,6 +6830,8 @@ class _Exhaustive implements AppLocalizations {
   String get supportTicketClosedNote => '';
   @override
   String get supportTopicClosed => '';
+  @override
+  String get supportTopicClosedNoChooser => '';
   @override
   String get supportReplyFailed => '';
   @override

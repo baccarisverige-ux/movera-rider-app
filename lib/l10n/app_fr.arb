@@ -2133,6 +2133,7 @@
   "supportReplySend": "Envoyer",
   "supportTicketClosedNote": "Ce ticket est résolu. Ouvrez un nouveau ticket si vous avez encore besoin d'aide.",
   "supportTopicClosed": "Ce sujet est fermé. Veuillez en choisir un autre. Votre message est toujours là.",
+  "supportTopicClosedNoChooser": "Ce sujet est fermé. Votre message est conservé. Ouvrez Assistance et choisissez un autre sujet.",
   "supportReplyFailed": "Le message n'a pas été envoyé. Réessayez.",
   "supportNewTicket": "Nouveau ticket",
   "supportCommentHint": "Un commentaire ou une idée pour nous ? (facultatif)",
