@@ -80,9 +80,9 @@ class AccountStatusScreen extends StatelessWidget {
                         const SizedBox(height: 8),
                         Text(
                           l10n.accountPausedUntil(
-                            DateFormat.yMMMd(locale)
-                                .add_Hm()
-                                .format(until.toLocal()),
+                            DateFormat.yMMMd(
+                              locale,
+                            ).add_Hm().format(until.toLocal()),
                           ),
                           key: const ValueKey('account-status-until'),
                           textAlign: TextAlign.center,

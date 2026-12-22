@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:movera_rider/core/app_update/min_app_version.dart';
 import 'package:movera_rider/app/config/env.dart';
+import 'package:movera_rider/core/api/account_refusals.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/client_os_version.dart';
 import 'package:movera_rider/core/constants/app_version.dart' as build;
@@ -224,6 +225,30 @@ class ApiClient {
   /// [ApiError.code] of a call held back because no rider is signed in.
   static const noSessionCode = 'no_session';
 
+  final AccountRefusals _refusals = AccountRefusals();
+
+  /// The rider is back in the app: a read refused for a block is sent again.
+  void askAgain() => _refusals.clear();
+
+  /// Job 19: a 403 `account_suspended` on a call of the rider who is still
+  /// signed in shows the blocked screen. A sign-in keeps its own text.
+  Future<ApiError> _noteRefusal(
+    String method,
+    String path,
+    ApiError error,
+    String? access,
+  ) async {
+    if (error.statusCode != 403 ||
+        error.detail != 'account_suspended' ||
+        _signInPaths.contains(path)) {
+      return error;
+    }
+    // Signed out (or somebody else) meanwhile: not about this rider.
+    if (_tokens != null && await _tokens.readAccess() != access) return error;
+    _refusals.refused(path, error, hold: method == 'GET');
+    return error;
+  }
+
   Future<Map<String, dynamic>> get(String path) => _send('GET', path);
 
   /// A Server-Sent Events GET (contract §4, e.g. `/rider/config/stream`):
@@ -235,7 +260,8 @@ class ApiClient {
   }) async {
     final requestId = newRequestId();
     final access = await _tokens?.readAccess();
-    final held = _withoutSession(path, access, requestId);
+    final held =
+        _withoutSession(path, access, requestId) ?? _refusals.heldFor(path);
     if (held != null) throw held;
     final request = http.Request('GET', Uri.parse('${_env.apiBaseUrl}$path'))
       ..headers.addAll({
@@ -248,6 +274,15 @@ class ApiClient {
         if (lastEventId != null) 'Last-Event-ID': lastEventId,
       });
     final response = await _client.send(request).timeout(_timeout);
+    if (response.statusCode == 403) {
+      final refused = await http.Response.fromStream(response);
+      throw await _noteRefusal(
+        'GET',
+        path,
+        _errorFromResponse(refused, requestId),
+        access,
+      );
+    }
     if (response.statusCode >= 400) {
       await response.stream.drain<void>();
       // R3 (`realtime.connectedRule`): a refused stream keeps the server's
@@ -320,8 +355,10 @@ class ApiClient {
     final requestId = newRequestId();
     final uri = Uri.parse('${_env.apiBaseUrl}$path');
     final access = await _tokens?.readAccess();
-    final held = _withoutSession(path, access, requestId);
+    final held =
+        _withoutSession(path, access, requestId) ?? _refusals.heldFor(path);
     if (held != null) throw held;
+    var used = access;
     Map<String, String> headers(String? token) => {
       'X-Request-Id': requestId,
       'X-Api-Version': apiVersion,
@@ -334,12 +371,18 @@ class ApiClient {
       final refresh = await _refreshAccess(access!);
       final replacement = refresh.access;
       if (replacement != null) {
+        used = replacement;
         response = await _getWithRetry(uri, headers(replacement));
       }
     }
     if (response.statusCode == 404) return null;
     if (response.statusCode >= 400) {
-      throw _errorFromResponse(response, requestId);
+      throw await _noteRefusal(
+        'GET',
+        path,
+        _errorFromResponse(response, requestId),
+        used,
+      );
     }
     return response.bodyBytes;
   }
@@ -364,8 +407,11 @@ class ApiClient {
     final uri = Uri.parse('${_env.apiBaseUrl}${_preview.withDraft(path)}');
     try {
       final access = accessToken ?? await _tokens?.readAccess();
-      final held = _withoutSession(path, access, requestId);
+      final held =
+          _withoutSession(path, access, requestId) ??
+          (method == 'GET' ? _refusals.heldFor(path) : null);
       if (held != null) throw held;
+      var used = access;
       final headers = <String, String>{
         'Accept': 'application/json',
         'Content-Type': 'application/json',
@@ -415,6 +461,7 @@ class ApiClient {
           );
         }
         if (replacement != null) {
+          used = replacement;
           response = await _request(method, uri, {
             ...headers,
             'Authorization': 'Bearer $replacement',
@@ -448,7 +495,12 @@ class ApiClient {
         if (response.statusCode == 426) {
           MinAppVersion.markServerSaid(_bodyMap(response.body));
         }
-        throw _errorFromResponse(response, requestId);
+        throw await _noteRefusal(
+          method,
+          path,
+          _errorFromResponse(response, requestId),
+          used,
+        );
       }
       if (response.body.isEmpty) return {'requestId': requestId};
       final decoded = jsonDecode(response.body);

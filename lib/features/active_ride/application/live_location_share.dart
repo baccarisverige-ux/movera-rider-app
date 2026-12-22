@@ -78,7 +78,9 @@ class LiveLocationSender {
     } on ApiError catch (error) {
       final stop = switch (error.detail) {
         'live_location_off' => LiveShareStop.zoneOff,
-        'live_location_not_active' => LiveShareStop.rideOver,
+        // Job 19: a blocked rider; the ride's own calls are closed.
+        'live_location_not_active' ||
+        'account_suspended' => LiveShareStop.rideOver,
         _ => null,
       };
       if (stop != null) {
