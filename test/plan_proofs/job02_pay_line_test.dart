@@ -294,5 +294,27 @@ void main() {
       ),
       findsOneWidget,
     );
+    // The plus is drawn, not a letter: one upright and one flat line.
+    final plus = find.descendant(
+      of: chip,
+      matching: find.byType(CustomPaint, skipOffstage: false),
+      skipOffstage: false,
+    );
+    expect(tester.getSize(plus), const Size.square(9));
+    const ink = Color(0xFF111111);
+    expect(
+      tester.renderObject(plus),
+      paints
+        ..line(
+          p1: const Offset(4.5, 0.9),
+          p2: const Offset(4.5, 8.1),
+          color: ink,
+        )
+        ..line(
+          p1: const Offset(0.9, 4.5),
+          p2: const Offset(8.1, 4.5),
+          color: ink,
+        ),
+    );
   });
 }
