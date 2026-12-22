@@ -1,6 +1,6 @@
 // Plan job 10: with no promotion the Choose a ride screen is pixel for
 // pixel what it was, but for the footer's new top edge (owner 2026-12-22,
-// job-22-approved-white-line.png), the new calendar in its grey button (job
+// approved with job 10), the new calendar in its grey button (job
 // 12) and the last 1 pt of the chosen ride's description (B14: its letters
 // were cut there). before/*.png were made with the code
 // BEFORE the promotion row (commit c2be713); never make them again.

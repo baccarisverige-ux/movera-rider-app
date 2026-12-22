@@ -1,5 +1,5 @@
 // PROMOTIONS a4: RiderPromotion (existing model, extended) reads the look
-// colours (defaults black / #2563EB), the Home designs and the terms
+// colours (defaults black / green #347F54), the Home designs and the terms
 // (min fare, "one offer per ride") of `GET /promotions/mine`.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/core/api/api_client.dart';
@@ -57,7 +57,7 @@ void main() {
     })!;
     expect(p.textColour, RiderPromotion.defaultTextColour);
     expect(p.priceTagColour, RiderPromotion.defaultPriceTagColour);
-    expect(RiderPromotion.defaultPriceTagColour, 0xFF2563EB);
+    expect(RiderPromotion.defaultPriceTagColour, 0xFF347F54);
     expect(RiderPromotion.defaultTextColour, 0xFF000000);
   });
 
