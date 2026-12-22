@@ -253,8 +253,7 @@ String? cardDebtReasonText(CardDebt debt, AppLocalizations l10n) {
   final amount = formatMoney(debt.amount);
   final date = cardDebtDate(debt);
   return switch (debt.stopReason) {
-    null || 'max_tries' =>
-      debt.status == CardDebtStatus.open ? l10n.cardDebtTryTomorrow : null,
+    null || 'max_tries' => debt.triedDaily ? l10n.cardDebtTryTomorrow : null,
     'authentication_required' ||
     'authentication_not_handled' => l10n.cardDebtTryNeedsYou(amount, date),
     _ => switch (debt.paymentMethodLast4) {

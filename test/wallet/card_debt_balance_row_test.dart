@@ -210,6 +210,28 @@ void main() {
     expect(pay, findsOneWidget);
   });
 
+  test('tomorrow only while the server really tries again', () {
+    CardDebt debt(String status, int tries, int max, [String? stop]) =>
+        CardDebt.fromWire({
+          'tripId': 'trp_1',
+          'amount': {'amountMinor': 17900, 'currency': 'SEK'},
+          'status': status,
+          'createdAt': '2026-12-10T08:00:00Z',
+          'nextRetryAt': null,
+          'tries': tries,
+          'maxTries': max,
+          'stopReason': stop,
+        })!;
+    final tomorrow = L10n.current.cardDebtTryTomorrow;
+    String? words(CardDebt d) => cardDebtReasonText(d, L10n.current);
+    expect(words(debt('open', 0, 8)), tomorrow);
+    expect(words(debt('open', 7, 8)), tomorrow);
+    expect(words(debt('open', 8, 8)), isNull);
+    expect(words(debt('open', 5, 3)), isNull, reason: 'admin lowered it');
+    expect(words(debt('next_payment', 8, 8, 'max_tries')), isNull);
+    expect(words(debt('next_payment', 1, 8)), isNull);
+  });
+
   testWidgets('no default card, one saved: Pay now takes it', (tester) async {
     await pump(
       tester,
