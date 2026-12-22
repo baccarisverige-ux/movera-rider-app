@@ -169,6 +169,9 @@ class SecureTokenStore implements TokenStore, TokenReadability, SignOutCount {
     String Function(({String access, String refresh}) pair) pick,
     String failedEvent,
   ) async {
+    // G13: signed out: a pair still waiting in memory is never handed out
+    // (the check below deletes it from the Keychain too).
+    if (_unsaved != null && await _signedOut.isSet()) _unsaved = null;
     final waiting = _unsaved;
     if (waiting != null && !await _flushUnsaved()) {
       // Still refused: the unsaved pair is the session, never the old one.
@@ -216,6 +219,8 @@ class SecureTokenStore implements TokenStore, TokenReadability, SignOutCount {
       );
     }
     _unsaved = null;
+    // G13: a sign-out while the Keychain holds this save wins over it.
+    final signOutsBefore = _signOuts;
     await _signedOut.set(false);
     try {
       await _active.save(access: access, refresh: refresh);
@@ -227,7 +232,9 @@ class SecureTokenStore implements TokenStore, TokenReadability, SignOutCount {
       );
       // Kept until the Keychain takes it (next read or resume), and used
       // instead of the Keychain's old pair until then.
-      _unsaved = (access: access, refresh: refresh);
+      if (_signOuts == signOutsBefore) {
+        _unsaved = (access: access, refresh: refresh);
+      }
     }
   }
 
