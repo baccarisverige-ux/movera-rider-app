@@ -39,6 +39,7 @@ import 'package:movera_rider/core/maps/map_camera_controller.dart'
     show recenterZoom;
 import 'package:movera_rider/core/maps/map_camera_motion.dart' show mapViewOf;
 import 'package:movera_rider/core/maps/map_lifecycle.dart';
+import 'package:movera_rider/core/maps/sheet_map_rule.dart';
 import 'package:movera_rider/core/performance/route_transition_metrics.dart';
 import 'package:movera_rider/core/debug/web_qa_hooks.dart';
 import 'package:movera_rider/core/web/web_overlay.dart';
@@ -151,6 +152,10 @@ class Home extends StatefulWidget {
   /// (the lower edge of the visible map) at every stop, never mid-map. Off:
   /// the padding as before (Rule 21).
   static bool logoAboveSheet = true;
+
+  /// Plan job 18: the logo moves with the sheet in every frame. Off (and on
+  /// the web): it moves after a settle, as before (Rule 21).
+  static bool logoFollowsSheet = !kIsWeb;
 
   /// Tests only: sees (and may replace) each down-stop content measure.
   @visibleForTesting
@@ -1122,6 +1127,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                           location: _locationCtl,
                                           parked: _mapParked,
                                           padding: _homeMapPadding(mapHeight),
+                                          sheet: _homeSheetController,
+                                          paddingNow: _livePadding(mapHeight),
+                                          framePadding: _framePadding,
                                           initialPosition: _startCamera!,
                                           birthCamera: () {
                                             final camera = _mapBirthCamera;
