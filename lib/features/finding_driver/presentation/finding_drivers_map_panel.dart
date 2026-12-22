@@ -444,7 +444,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
               stackKey: _raceCardStackKey,
               stack: SearchingCardStack(
                 key: const ValueKey('finding-card-stack'),
-                cards: sheet.shown,
+                cards: _shownCards(sheet),
                 lang: lang,
                 autoAdvanceSeconds: sheet.autoAdvanceSeconds,
                 swipeBlocked: _race.capturing,

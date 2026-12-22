@@ -391,6 +391,12 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
     });
   }
 
+  /// The zone's cards of this ride (see [_payInCarCard]).
+  List<SearchingCardSettings> _shownCards(SearchingSheetSettings sheet) => [
+    for (final card in sheet.shown)
+      if (_payInCarCard || card.id != 'payment') card,
+  ];
+
   /// The Smart Stack card buttons (contract.json#searchingSheet.stack):
   /// safety -> Safety Kit, payment -> pay in the car info, places -> Saved
   /// places, game -> Movera Race inside the card. The round quick actions row is gone
@@ -420,7 +426,9 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
         _race.openGame(
           frontIsGame: moveraRaceFrontIsGame(
             _raceCardStackKey,
-            SearchingSheetSettings.current.shown.map((c) => c.id).toList(),
+            _shownCards(
+              SearchingSheetSettings.current,
+            ).map((c) => c.id).toList(),
           ),
         );
     }

@@ -267,6 +267,11 @@ class _FindingDriversState extends State<FindingDrivers>
   /// Plan job 2: the method's name on the payment line.
   late final SearchPaymentName _payName = SearchPaymentName(_payment);
 
+  /// Decided once, when the search starts: the "Pay in the car" card shows
+  /// only on a ride paid in the car. A later change of method leaves the
+  /// cards as they are, so nothing jumps.
+  late final bool _payInCarCard;
+
   /// rider-u106: "Try again" is creating the new booking. The screen must
   /// not be left meanwhile, or the new live search has no owner.
   bool _rebooking = false;
@@ -405,6 +410,7 @@ class _FindingDriversState extends State<FindingDrivers>
   @override
   void initState() {
     super.initState();
+    _payInCarCard = _payment.value == 'cash';
     _pickupAddress = widget.pickupAddress;
     _pickupPosition = widget.pickupPosition;
     _destinationAddress = widget.destinationAddress;
