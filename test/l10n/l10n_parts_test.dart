@@ -235,18 +235,20 @@ void main() {
     // (E merged with S #831 48d9a5b7: both sides, counts and hashes recomputed.)
     // 2026-12-21 (#842 pay-size): walletGiftHint and usedFirstYourMethod take
     // the owner-approved wallet text (ending full stops); en/fr/sv recomputed.
+    // Job 22 (top_rated area, page not linked yet): + 10 texts (en 3077 ->
+    // 3097 with their @ notes, fr and sv 2195 -> 2205).
     const before = {
       'en': (
-        'a3ddcaf852b26139795d3cfaee739feb22669b3f61afd61c7890243002d60511',
-        3077,
+        'd81e2c5cad0b0eeb9448e4e16ccfffb6fb785f1c884c86d4b015b4ed62d09dc5',
+        3097,
       ),
       'fr': (
-        '059f6403207c6d08624f5a45d57653fcbd086f79b1777242e29616dcabe36d52',
-        2195,
+        '68bc2b988498776e75f39a7409b1219447f0d58e4ea6250bbbe976fc3374b6ca',
+        2205,
       ),
       'sv': (
-        'dda28186839418aaefd43be6b2c7d25eda69d9d0826b1fab5a2d5b8dc5dbcb4c',
-        2195,
+        '9a5db1699a828c5d02e0e14f961bae15e3664f78c9c58678751a53d3d09be2e1',
+        2205,
       ),
     };
     for (final lang in _langs) {
