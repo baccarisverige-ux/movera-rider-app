@@ -2,7 +2,9 @@
 // pixel what it was, but for the footer's new top edge (owner 2026-12-22,
 // approved with job 10), the new calendar in its grey button (job
 // 12) and the last 1 pt of the chosen ride's description (B14: its letters
-// were cut there). before/*.png were made with the code
+// were cut there). Plan job 11: the map box goes up a little with the sheet
+// near full, so the stand-in text the test shows in place of the map is left
+// out, at its old place and its new one. before/*.png were made with the code
 // BEFORE the promotion row (commit c2be713); never make them again.
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -76,7 +78,13 @@ void main() {
         // most 48 pt over the footer's top.
         final edge = t.getRect(find.byKey(kFooterTop)).top.floorToDouble();
         final note = find.byKey(const ValueKey('select-ride-note-economy'));
+        final map = t.getRect(find.byKey(const ValueKey('select-ride-map')));
+        final standIn = t.getRect(
+          find.textContaining('not yet supported by the maps plugin'),
+        );
         final skip = <Rect>[
+          standIn.inflate(1),
+          standIn.shift(-map.topLeft).inflate(1),
           if (stop != 'low') Rect.fromLTRB(0, edge - 48, size.width, edge + 2),
           t
               .getRect(
