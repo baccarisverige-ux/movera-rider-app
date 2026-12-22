@@ -23,6 +23,10 @@ class PayingAsCard extends StatelessWidget {
   static const Color _ink = Color(0xFF111111);
   static const Color _grey = Color(0xFF6E6E73);
 
+  /// Large text (job C3): from this text scale "Switch" sits under
+  /// "Paying as" (as the app's other large-text layouts, 1.6).
+  static const _stackedFrom = 1.6;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -30,6 +34,53 @@ class PayingAsCard extends StatelessWidget {
     const ink = _ink;
     final current = business ? l10n.profileBusiness : l10n.profilePersonal;
     final other = business ? l10n.profilePersonal : l10n.profileBusiness;
+    // Large text (job C3): from text 1.6 (the app's large text) "Switch"
+    // goes under "Paying as" and the profile's name may wrap, so nothing
+    // overflows. Below, one row as before.
+    final stacked = MediaQuery.textScalerOf(context).scale(1) >= _stackedFrom;
+    final icon = Icon(
+      business ? Icons.business_center_rounded : Icons.person_rounded,
+      size: 19,
+      color: ink,
+    );
+    const gap = SizedBox(width: 11.5);
+    final texts = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.payingAs, style: paymentText(11.5, color: _grey)),
+        Text(
+          current,
+          maxLines: stacked ? null : 1,
+          overflow: stacked ? null : TextOverflow.ellipsis,
+          style: paymentText(15, weight: FontWeight.w600, color: ink),
+        ),
+      ],
+    );
+    final switchButton = Semantics(
+      button: true,
+      child: InkWell(
+        key: const ValueKey('paying-as-switch'),
+        onTap: onSwitch,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                l10n.scUpgradeSwitch,
+                style: paymentText(
+                  13,
+                  weight: FontWeight.w600,
+                  color: ink,
+                ).copyWith(decoration: TextDecoration.underline),
+              ),
+              Text(other, style: paymentText(10.5, color: _grey)),
+            ],
+          ),
+        ),
+      ),
+    );
     return Semantics(
       container: true,
       child: Container(
@@ -40,56 +91,30 @@ class PayingAsCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
         ),
         constraints: const BoxConstraints(minHeight: 54),
-        child: Row(
-          children: [
-            Icon(
-              business ? Icons.business_center_rounded : Icons.person_rounded,
-              size: 19,
-              color: ink,
-            ),
-            const SizedBox(width: 11.5),
-            Expanded(
-              child: Column(
+        child: stacked
+            ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(l10n.payingAs, style: paymentText(11.5, color: _grey)),
-                  Text(
-                    current,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: paymentText(15, weight: FontWeight.w600, color: ink),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Semantics(
-              button: true,
-              child: InkWell(
-                key: const ValueKey('paying-as-switch'),
-                onTap: onSwitch,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 44),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                  const SizedBox(height: 8),
+                  Row(
                     children: [
-                      Text(
-                        l10n.scUpgradeSwitch,
-                        style: paymentText(
-                          13,
-                          weight: FontWeight.w600,
-                          color: ink,
-                        ).copyWith(decoration: TextDecoration.underline),
-                      ),
-                      Text(other, style: paymentText(10.5, color: _grey)),
+                      icon,
+                      gap,
+                      Expanded(child: texts),
                     ],
                   ),
-                ),
+                  Align(alignment: Alignment.centerRight, child: switchButton),
+                ],
+              )
+            : Row(
+                children: [
+                  icon,
+                  gap,
+                  Expanded(child: texts),
+                  const SizedBox(width: 8),
+                  switchButton,
+                ],
               ),
-            ),
-          ],
-        ),
       ),
     );
   }
