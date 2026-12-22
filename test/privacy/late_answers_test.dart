@@ -256,6 +256,120 @@ void main() {
     });
   });
 
+  group('saved places, sync at a sign-out (H, L-PLACES-PUSH-GAP)', () {
+    Map<String, Object?> place(String id, String address) => {
+      'placeId': id,
+      'label': address,
+      'kind': 'other',
+      'type': 'mall',
+      'place': {'address': address},
+      'createdAt': '2026-11-04T12:00:00Z',
+      'updatedAt': '2026-11-04T12:00:00Z',
+    };
+
+    setUp(
+      () => SharedPreferences.setMockInitialValues({
+        ServerSavedPlaces.uploadedKey: '1',
+      }),
+    );
+
+    test('H: a sign-out during the phone read before the save', () async {
+      final server = _HeldServer(
+        answerAtOnce: {
+          '/healthz': {},
+          '/api/v1/rider/places': {
+            'items': [
+              {
+                'placeId': 'plc_home',
+                'label': 'Home',
+                'kind': 'home',
+                'place': {'address': 'Rider 1 street 1'},
+                'createdAt': '2026-11-04T12:00:00Z',
+                'updatedAt': '2026-11-04T12:00:00Z',
+              },
+            ],
+          },
+        },
+      );
+      final store = _GatedStore();
+      final sync = ServerSavedPlaces(api: server.api(), store: store);
+      store.gate = Completer<void>();
+      final pull = sync.sync();
+      await store.waiting;
+      sync.reset(); // the sign-out, while the phone is read
+      store.gate!.complete();
+      store.gate = null;
+      await pull;
+      expect((await HomeAddressRepository().load()).home, isNull);
+    });
+
+    test('a push under way stops at the sign-out', () async {
+      final sent = <String>[];
+      final held = <Completer<http.Response>>[];
+      final api = ApiClient(
+        env: const AppEnv(
+          flavor: AppFlavor.staging,
+          apiBaseUrl: 'https://x.invalid',
+        ),
+        client: MockClient((request) {
+          final line = '${request.method} ${request.url.path}';
+          if (request.method == 'GET') {
+            return Future.value(
+              _HeldServer._json(
+                request.url.path == '/healthz'
+                    ? {}
+                    : {
+                        'items': [
+                          place('plc_a', 'Rider 1 place A'),
+                          place('plc_b', 'Rider 1 place B'),
+                        ],
+                      },
+              ),
+            );
+          }
+          sent.add(line);
+          if (held.isNotEmpty) {
+            // Only the first request is held; any later one answers at once.
+            return Future.value(
+              _HeldServer._json(place('plc_new', 'Rider 1 new place')),
+            );
+          }
+          final answer = Completer<http.Response>();
+          held.add(answer);
+          return answer.future;
+        }),
+      );
+      final store = HomeAddressRepository();
+      final sync = ServerSavedPlaces(api: api, store: store);
+      await sync.sync();
+      // Rider 1 removes both places and adds one: two DELETEs, one POST.
+      await store.save(
+        HomeAddressSnapshot(
+          places: [
+            {
+              'id': 'place_new',
+              'title': 'Rider 1 new',
+              'type': 'mall',
+              'address': 'Rider 1 new place',
+            },
+          ],
+        ),
+      );
+      while (held.isEmpty) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      sync.reset(); // the sign-out, while the first DELETE is out
+      await store.save(HomeAddressSnapshot()); // the wipe empties the phone
+      held.first.complete(_HeldServer._json({}));
+      for (var i = 0; i < 20; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      await sync.idle;
+      expect(sent, ['DELETE /api/v1/rider/places/plc_a']);
+      expect((await store.load()).places, isEmpty);
+    });
+  });
+
   group('saved places, in memory', () {
     test('a phone read that lands after the sign-out is dropped', () async {
       SharedPreferences.setMockInitialValues({
@@ -345,6 +459,25 @@ class _HeldStore extends HomeAddressRepository {
     final gate = Completer<void>();
     _gates.add(gate);
     await gate.future;
+    return super.load();
+  }
+}
+
+/// The phone's saved places; a load waits while [gate] is set.
+class _GatedStore extends HomeAddressRepository {
+  Completer<void>? gate;
+  final _waiting = Completer<void>();
+
+  /// Completes when a load waits at the gate.
+  Future<void> get waiting => _waiting.future;
+
+  @override
+  Future<HomeAddressSnapshot> load() async {
+    final gate = this.gate;
+    if (gate != null) {
+      if (!_waiting.isCompleted) _waiting.complete();
+      await gate.future;
+    }
     return super.load();
   }
 }
