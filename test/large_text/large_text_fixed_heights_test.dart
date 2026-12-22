@@ -9,6 +9,7 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/movera_balance_section.dart';
+import 'package:movera_rider/features/ride_selection/presentation/ride_badge.dart';
 import 'package:movera_rider/features/wallet/application/card_debt_pay_now.dart';
 import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 import 'package:movera_rider/features/wallet/presentation/card_debt_balance_row.dart';
@@ -189,6 +190,74 @@ void main() {
           }
         }
       }
+      expect(faults, isEmpty, reason: faults.join('\n'));
+    });
+  }
+
+  // The ride badge (session A 18:45): the chosen ride's word is whole
+  // inside its pill at 2.0 and 3.12; the pill may grow, never "…"; made
+  // smaller only when it is wider than the card. The card's inside on 320
+  // is about 254 pt. Up to 1.5 the badge is as before (held at 1.3).
+  for (final text in const [1.0, 1.3, 1.6, 2.0, 3.12]) {
+    testWidgets('ride badge word whole at 320, text $text', (tester) async {
+      const room = 254.0;
+      final faults = <String>[];
+      for (final language in const ['en', 'sv', 'fr']) {
+        L10n.use(language);
+        final words = [
+          L10n.current.rideSortFastest,
+          L10n.current.rideSortRecommended,
+          L10n.current.rideSortRecommended.toUpperCase(),
+        ];
+        for (final word in words) {
+          final where = '$language "$word"';
+          final errors = await collectFlutterErrors(() async {
+            await _pump(
+              tester,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 33),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: RideBadge(
+                    word: word,
+                    colour: const Color(0xFFEDEDED),
+                    always: true,
+                    variant: RideBadgeVariant.line,
+                  ),
+                ),
+              ),
+              language: language,
+              text: text,
+            );
+            final shown = find.text(word);
+            final paragraph = tester.renderObject<RenderParagraph>(shown);
+            final grown = paragraph.textScaler.scale(1);
+            if (text < 1.6) {
+              // As before: held at 1.3.
+              if (grown != (text < 1.3 ? text : 1.3)) {
+                faults.add('$where: changed below 1.6 ($grown)');
+              }
+              return;
+            }
+            if (paragraph.didExceedMaxLines) faults.add('$where: ends in "…"');
+            for (final f in faultsIn(tester, shown)) {
+              faults.add('$where: $f');
+            }
+            if (grown < text) faults.add('$where: held at $grown');
+            final drawn = tester.getRect(shown).width;
+            final natural = paragraph.size.width;
+            // Smaller than its own size only when it would be wider than
+            // the card's inside.
+            if (drawn < natural - 0.5 && natural < room - 20) {
+              faults.add('$where: made smaller without need');
+            }
+          });
+          for (final e in errors) {
+            faults.add('$where: ${e.split('\n').first}');
+          }
+        }
+      }
+      L10n.use('en');
       expect(faults, isEmpty, reason: faults.join('\n'));
     });
   }
