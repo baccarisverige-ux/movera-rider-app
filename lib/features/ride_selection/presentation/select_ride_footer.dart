@@ -34,7 +34,7 @@ extension _SelectRideFooter on _SelectRideState {
           decoration: BoxDecoration(
             border: Border(
               top: BorderSide(
-                // Owner 2026-12-22 (job-22-approved-white-line.png): one
+                // Owner 2026-12-22 (plan job 10, approved footer edge): one
                 // physical pixel and a very light shadow (was 1 pt, blur
                 // 20). Still none at LOW, where the card sits on the row.
                 color: const Color(0xFFDEDEE0).withValues(alpha: line),
