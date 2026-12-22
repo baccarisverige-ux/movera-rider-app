@@ -64,7 +64,9 @@ class NotificationsRepository {
       index,
       AppNotification(
         // Job 19, N2: a support answer keeps its kind, so its row opens
-        // the ticket, as the server's own row does; a refund too.
+        // the ticket, as the server's own row does; a refund too: a tap
+        // opens the choice, also before the server's own row replaces this
+        // one (job 13).
         kind: payload.isRideEvent
             ? 'ride'
             : payload.type == PushPayload.supportReplyKind ||

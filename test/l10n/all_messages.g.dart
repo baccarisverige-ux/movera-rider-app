@@ -1127,6 +1127,9 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'refundWaitingTitle': l.refundWaitingTitle,
   'refundWaitingBody': l.refundWaitingBody('<amount>'),
   'refundToCard': l.refundToCard,
+  'cardRefundRowTitle': l.cardRefundRowTitle('<amount>'),
+  'cardRefundRowDays': l.cardRefundRowDays,
+  'cardRefundRowRest': l.cardRefundRowRest,
   'cardHoldShown': l.cardHoldShown('<amount>'),
   'cardHoldChanged': l.cardHoldChanged,
   'refundChoiceTitle': l.refundChoiceTitle,
@@ -2412,6 +2415,7 @@ const messagePlaceholders = <String, List<String>>{
   'priceIncludesUnpaidFee': ['amount'],
   'priceUnpaidFeeShort': ['amount'],
   'refundWaitingBody': ['amount'],
+  'cardRefundRowTitle': ['amount'],
   'cardHoldShown': ['amount'],
   'refundSentToWallet': ['amount'],
   'refundPayoutPending': ['amount'],
@@ -4837,6 +4841,12 @@ class _Exhaustive implements AppLocalizations {
   String refundWaitingBody(String amount) => '';
   @override
   String get refundToCard => '';
+  @override
+  String cardRefundRowTitle(String amount) => '';
+  @override
+  String get cardRefundRowDays => '';
+  @override
+  String get cardRefundRowRest => '';
   @override
   String cardHoldShown(String amount) => '';
   @override
