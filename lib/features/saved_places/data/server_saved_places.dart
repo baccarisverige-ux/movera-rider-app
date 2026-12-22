@@ -127,13 +127,21 @@ class ServerSavedPlaces {
     final places = ServerPlace.listFrom(answer);
     _known = {for (final p in places) p.placeId: p};
     final local = await _store.load();
+    // H: a sign-out during that phone read stores nothing either.
+    if (signIn != _signIn) return;
     await _store.save(snapshotFor(places, recent: local.recent));
   }
 
+  /// L-PLACES-PUSH-GAP: a push notes the sign-in it began under; after a
+  /// sign-out it sends nothing more of the signed-out rider's changes and
+  /// stores nothing on the phone.
   Future<void> _push() async {
+    final signIn = _signIn;
+    bool signedOut() => signIn != _signIn;
     final known = _known;
     if (known == null) return;
     final local = await _store.load();
+    if (signedOut()) return;
     final plan = planChanges(
       known.values.toList(),
       local,
@@ -141,10 +149,12 @@ class ServerSavedPlaces {
     );
     if (plan.isEmpty) return;
     for (final id in plan.deletes) {
+      if (signedOut()) return;
       await _api.delete('$_path/${Uri.encodeComponent(id)}');
       known.remove(id);
     }
     for (final change in plan.updates) {
+      if (signedOut()) return;
       final saved = ServerPlace.from(
         await _api.put(
           '$_path/${Uri.encodeComponent(change.placeId)}',
@@ -156,6 +166,7 @@ class ServerSavedPlaces {
     var newIds = false;
     var refused = false;
     for (final create in plan.creates) {
+      if (signedOut()) return;
       final Map<String, dynamic> answer;
       try {
         answer = await _api.post(_path, body: create.body);
@@ -173,6 +184,7 @@ class ServerSavedPlaces {
     // A new custom place takes the server's id on the phone too, so the
     // next change of it is a PUT, not a second place. A refused place goes
     // from the phone too: it was not saved, and would be asked for again.
+    if (signedOut()) return;
     if (newIds || refused) {
       await _store.save(
         snapshotFor(known.values.toList(), recent: local.recent),
