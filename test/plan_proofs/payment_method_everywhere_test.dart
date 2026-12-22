@@ -11,7 +11,6 @@ import 'package:movera_rider/features/payments/presentation/payment_labels.dart'
 import 'package:movera_rider/features/reservations/data/api_reservation_repository.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_projection.dart';
-import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// Owner 2026-12-22: "it must show the same selected payment method". Every
@@ -134,6 +133,7 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('route-change-confirm')));
