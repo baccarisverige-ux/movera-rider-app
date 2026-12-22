@@ -168,6 +168,7 @@ jobs:
           number="$(printf '%s' "$BUILD_NUMBER" | tr -d '[:space:]')"
           flutter build ipa --release --no-codesign -t lib/main_production.dart \
             --build-name="$name" --build-number="$number" \
+            --dart-define=MOVERA_APP_VERSION="$(sh tool/app_version.sh "$number")" \
             --dart-define-from-file="$RUNNER_TEMP/store-defines.json"
           rm -f ios/Flutter/Secrets.xcconfig
           app=build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app

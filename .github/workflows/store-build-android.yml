@@ -124,6 +124,7 @@ jobs:
           name="$(sed -n 's/^version: *//p' pubspec.yaml)"
           flutter build appbundle --release -t lib/main_production.dart \
             --build-name="${name%%+*}" --build-number="$(printf '%s' "$BUILD_NUMBER" | tr -d '[:space:]')" \
+            --dart-define=MOVERA_APP_VERSION="$(sh tool/app_version.sh "$(printf '%s' "$BUILD_NUMBER" | tr -d '[:space:]')")" \
             --dart-define-from-file="$RUNNER_TEMP/store-defines.json"
 
       - name: Check the finished bundle (key, server, target Android version, app id, version)

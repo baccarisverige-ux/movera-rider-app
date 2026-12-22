@@ -360,8 +360,9 @@ class Workflows(unittest.TestCase):
                 self.assertIn('MOVERA_SUPPORT_EMAIL: ${{ vars.MOVERA_SUPPORT_EMAIL }}', code)
                 self.assertIn('retention-days: 5', code)
                 # Every value passes the guard's one checked file; the one switch is for a test, not for the app.
-                self.assertEqual(set(re.findall(r'--dart-define=(\S+)', code)) - {'STORE_BUILD_CHECK=true'}, set())
-                self.assertNotIn('--dart-define=', code[code.index('flutter build'):])
+                self.assertEqual(set(re.findall(r'--dart-define=(\S+)', code)) - {'STORE_BUILD_CHECK=true', 'MOVERA_APP_VERSION="$(sh'}, set())
+                # The rider's own rule names the version on the command too: the same value as in the file.
+                self.assertEqual(set(re.findall(r'--dart-define=(\w+)', code[code.index('flutter build'):])) - {'MOVERA_APP_VERSION'}, set())
                 self.assertLess(code.index('store_build_guard.py defines'), code.index('flutter build'))
                 # Secrets and inputs reach a script only through env, never pasted into the shell text.
                 for line in code.splitlines():
