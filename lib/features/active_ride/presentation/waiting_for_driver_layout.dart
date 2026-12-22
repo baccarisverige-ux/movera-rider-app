@@ -113,12 +113,7 @@ extension _WaitingLayout on _WaitingForDriverState {
   /// than 8 points under the Safety Kit button (its taps are safety's). Null
   /// when there is no room between the two: it is not shown then.
   double? _recenterBottom(MediaQueryData media, double sheet) {
-    // The Safety Kit button: 48 points, taller only with very large text.
-    final safety = math.max(48.0, media.textScaler.scale(13) * 1.5 + 16);
-    final highest =
-        media.size.height -
-        (media.padding.top + 8 + safety + 8) -
-        MoveraIconButton.minTap;
+    final highest = _sheetCeiling(media) - MoveraIconButton.minTap;
     final bottom = math.min(sheet + 16, highest);
     return bottom < sheet + 4 ? null : bottom;
   }

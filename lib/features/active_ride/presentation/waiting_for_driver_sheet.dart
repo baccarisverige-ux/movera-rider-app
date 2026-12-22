@@ -87,6 +87,17 @@ extension _WaitingSheet on _WaitingForDriverState {
     );
   }
 
+  /// With very large text the header alone would fill the sheet: it then
+  /// takes half of it at most and scrolls, so the panel under it (the
+  /// driver, Safety Kit, cancel) can be reached.
+  Widget _roomForPanel(MediaQueryData media, Widget header) {
+    if (media.textScaler.scale(10) <= 15) return header;
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: _minSheet(media) / 2),
+      child: SingleChildScrollView(primary: false, child: header),
+    );
+  }
+
   Widget _fixedPickupHeader(
     MatchedDriver? driver,
     String headline,
