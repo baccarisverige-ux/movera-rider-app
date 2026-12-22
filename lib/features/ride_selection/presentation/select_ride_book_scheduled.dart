@@ -394,6 +394,17 @@ extension _SelectRideBookScheduled on _SelectRideState {
             priceAccepted = true;
           } on ScheduledQuoteRequiredException catch (error, stack) {
             if (!await reprice(error, stack)) return;
+          } on EarlierRideBookedException catch (earlier) {
+            // The last try had no answer but was booked: the rider sees that
+            // ride (it can be changed there), not a second one.
+            await hold?.close();
+            if (!mounted) return;
+            await UpcomingReservationPage.openFromHome(
+              context,
+              reservationId: earlier.ride.reservationId,
+              controller: _reservations,
+            );
+            return;
           } catch (error, stack) {
             await failed(error, stack);
             return;
