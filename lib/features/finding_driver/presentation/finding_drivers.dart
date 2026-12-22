@@ -15,8 +15,10 @@ import 'package:movera_rider/features/finding_driver/presentation/searching_serv
 import 'package:movera_rider/features/finding_driver/presentation/searching_map_marks.dart';
 import 'package:movera_rider/features/finding_driver/presentation/share_location_sheet.dart';
 import 'package:movera_rider/features/finding_driver/presentation/pickup_edit_card.dart';
+import 'package:movera_rider/features/pickup/application/pickup_address.dart';
 import 'package:movera_rider/features/saved_places/presentation/saved_places.dart';
 import 'package:movera_rider/core/location/location_repository.dart';
+import 'package:movera_rider/core/maps/point_under_pin.dart';
 import 'package:movera_rider/core/maps/geo_distance.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
@@ -401,6 +403,18 @@ class _FindingDriversState extends State<FindingDrivers>
   BitmapDescriptor? _adjustIcon;
   bool _editingPickup = false;
   LatLng _editTarget = const LatLng(0, 0);
+
+  /// The map's zoom while the pickup is changed (the ground under the pin
+  /// depends on it).
+  double _editZoom = 16;
+
+  /// The map moved and the address of where it rests is not there yet:
+  /// Confirm waits, so point and address are always of the same place.
+  bool _editSettling = false;
+
+  /// Where [_editAddress] was read, and the height the pin was placed for.
+  LatLng _editAddressAt = const LatLng(0, 0);
+  double? _editHeight;
   String _editAddress = '';
   RouteChangeQuote? _editQuote;
   bool _editBusy = false;
@@ -1152,7 +1166,7 @@ class _FindingDriversState extends State<FindingDrivers>
                 bottom: mapReserve + 24,
                 child: const ApproximateRouteBadge(),
               ),
-            if (_editingPickup) ..._editLayers(media, mapReserve),
+            if (_editingPickup) ..._editLayers(media),
             if (!_editingPickup)
               Positioned(
                 top: media.padding.top + 8,
