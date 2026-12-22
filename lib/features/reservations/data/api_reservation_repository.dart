@@ -20,6 +20,7 @@ import 'package:movera_rider/features/reservations/domain/reservation_repository
 import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
 import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/features/trips/domain/trip.dart';
+import 'package:movera_rider/features/auth/application/user_data_wipe.dart';
 import 'package:movera_rider/features/booking/application/booking_attempt.dart';
 import 'package:movera_rider/features/booking/application/ride_profile_wire.dart';
 import 'package:movera_rider/features/booking/domain/trip_payment_fields.dart';
@@ -203,7 +204,8 @@ class ApiReservationRepository
     // v0.18.227 BUSINESS-ALL-METHODS: the Business switch at booking time.
     final rideProfile = await RideProfileWire.now();
     final intent = _bookingIntent(draft, brand, rideProfile);
-    final earlier = _fresh(_booking);
+    final account = await _account();
+    final earlier = _fresh(_booking, account);
     if (earlier == null) _booking = null;
     if (earlier != null) {
       final same = earlier.attempt.intentKey == intent;
@@ -226,6 +228,7 @@ class ApiReservationRepository
     );
     final sent = _Sent(
       attempt: BookingAttempt(intentKey: intent, startedAt: _now()),
+      account: account,
       path: tripsPath,
       draft: draft,
       body: {
@@ -266,8 +269,15 @@ class ApiReservationRepository
   /// its key for 24 hours; after that it could be booked a second time.
   static const resendWindow = Duration(hours: 23);
 
-  _Sent? _fresh(_Sent? sent) =>
+  /// Who is signed in now (the token's `sub`); null when it cannot be told.
+  Future<String?> _account() async =>
+      UserDataWipe.riderIdFor(accessToken: await _api.readAccessToken());
+
+  /// [sent] when it may be sent again: it is [account]'s own and the server
+  /// still knows its key.
+  _Sent? _fresh(_Sent? sent, String? account) =>
       sent != null &&
+          sent.account == account &&
           sent.attempt.matches(
             sent.attempt.intentKey,
             now: _now(),
@@ -296,7 +306,8 @@ class ApiReservationRepository
     for (final p in places) [p.label, p.lat, p.lng],
   ];
 
-  /// Sends [sent]; when no answer comes, the same once more. Kept until the
+  /// Sends [sent]; when no answer comes, the same once more, unless another
+  /// account signed in meanwhile (then it is dropped). Kept until the
   /// server answers clearly: a refusal forgets it here, a success once its
   /// ride is read ([_forget]).
   Future<Map<String, dynamic>> _send(_Sent sent) async {
@@ -310,6 +321,10 @@ class ApiReservationRepository
         return await post();
       } catch (error) {
         if (!_noAnswer(error)) rethrow;
+        if (await _account() != sent.account) {
+          _forget(sent);
+          rethrow;
+        }
         return await post();
       }
     } on ApiError catch (error) {
@@ -343,7 +358,8 @@ class ApiReservationRepository
   /// Asks the server about the unanswered booking by sending it again. The
   /// ride it booked, or null when there is none to show: refused and the
   /// draft is another one now ([same] false), or the ride is over already
-  /// (the rider found it and cancelled it). No answer: thrown, still kept.
+  /// (the rider found it and cancelled it, or it is gone: 404). No answer,
+  /// or the ride may not be read: thrown, still kept.
   Future<Reservation?> _settle(_Sent sent, {required bool same}) async {
     final Map<String, dynamic> trip;
     try {
@@ -354,13 +370,16 @@ class ApiReservationRepository
     }
     // A repeat gets the first answer, however old; the ride is read as it
     // is now.
-    var now = trip;
+    final id = trip['tripId'] as String;
+    final Map<String, dynamic> now;
     try {
-      now = await _api.get(
-        '$tripsPath/${Uri.encodeComponent(trip['tripId'] as String)}',
-      );
+      now = await _api.get('$tripsPath/${Uri.encodeComponent(id)}');
     } on ApiError catch (error) {
-      if (!_refused(error)) rethrow;
+      if (error.statusCode != 404) rethrow;
+      _byId.remove(id);
+      _versions.remove(id);
+      _forget(sent);
+      return null;
     }
     final ride = _booked(sent, now);
     return ride.status.isUpcoming ? ride : null;
@@ -379,7 +398,8 @@ class ApiReservationRepository
     ReservationPatch patch,
   ) async {
     final intent = _changeIntent(patch);
-    final earlier = _fresh(_changes[reservationId]);
+    final account = await _account();
+    final earlier = _fresh(_changes[reservationId], account);
     // The same change again: the first request, with its first version. A
     // change of its own replaces it (the trip's version guards the order).
     if (earlier != null && earlier.attempt.intentKey == intent) {
@@ -413,6 +433,7 @@ class ApiReservationRepository
         reservationId,
         _Sent(
           attempt: BookingAttempt(intentKey: intent, startedAt: _now()),
+          account: account,
           path: '$tripsPath/${Uri.encodeComponent(reservationId)}/reschedule',
           body: {
             'quoteId': quoted['quoteId'],
@@ -457,6 +478,7 @@ class ApiReservationRepository
           intentKey: sent.attempt.intentKey,
           startedAt: _now(),
         ),
+        account: sent.account,
         path: sent.path,
         body: {...sent.body, 'expectedVersion': fresh.toInt()},
       );
@@ -700,12 +722,16 @@ class ApiReservationRepository
 class _Sent {
   const _Sent({
     required this.attempt,
+    required this.account,
     required this.path,
     required this.body,
     this.draft,
   });
 
   final BookingAttempt attempt;
+
+  /// Whose request it is; it never goes out under another account.
+  final String? account;
   final String path;
   final Map<String, dynamic> body;
 

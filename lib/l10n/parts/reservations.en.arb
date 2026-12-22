@@ -112,6 +112,7 @@
   "resErrCancelServer": "Movera is having trouble right now, so your ride is still booked. Try cancelling again in a moment.",
   "resErrCancelRefused": "This ride can't be cancelled right now.",
   "resErrCancelUnknown": "Couldn't cancel. Your ride is still booked — try again.",
+  "resEarlierBooked": "Your earlier booking went through. Change it here if you need to.",
   "resErrBookOffline": "No connection, so your booking wasn't confirmed. Check Upcoming rides before trying again.",
   "resErrBookRate": "Too many tries, so your booking wasn't confirmed. {retry}.",
   "@resErrBookRate": {

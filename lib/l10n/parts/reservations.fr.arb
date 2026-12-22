@@ -40,6 +40,7 @@
   "resErrCancelServer": "Movera rencontre un problème : votre trajet est toujours réservé. Réessayez d'annuler dans un instant.",
   "resErrCancelRefused": "Ce trajet ne peut pas être annulé pour le moment.",
   "resErrCancelUnknown": "Échec de l'annulation. Votre trajet est toujours réservé — réessayez.",
+  "resEarlierBooked": "Votre réservation précédente a bien été enregistrée. Modifiez-la ici si besoin.",
   "resErrBookOffline": "Pas de connexion : votre réservation n'a pas été confirmée. Vérifiez vos trajets à venir avant de réessayer.",
   "resErrBookRate": "Trop de tentatives : votre réservation n'a pas été confirmée. {retry}.",
   "resErrBookServer": "Movera rencontre un problème et n'a pas pu confirmer votre réservation. Vérifiez vos trajets à venir avant de réessayer.",
