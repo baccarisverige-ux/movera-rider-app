@@ -2720,6 +2720,10 @@
       }
     }
   },
+  "longRideLine": "Longer ride",
+  "@longRideLine": {
+    "description": "Job 21 (contract longRide.texts.line): the receipt line for the part above the agreed price of a longer ride"
+  },
   "receiptFareInclVat": "Fare incl. VAT",
   "@receiptFareInclVat": {
     "description": "Lane B job 1 (contract 0.18.209 contract.json#moveraCredit.texts.receiptFare, tax labels 2026-12-11): the receipt's first row when Movera paid a part of the trip, the full fare incl. VAT (Receipt.total); the receipt is in the driver's name"

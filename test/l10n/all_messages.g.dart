@@ -981,6 +981,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'longRideBankSaidNo': l.longRideBankSaidNo('<agreed>'),
   'longRideClosed': l.longRideClosed('<agreed>'),
   'longRideAccepted': l.longRideAccepted('<max>'),
+  'longRideLine': l.longRideLine,
   'receiptFareInclVat': l.receiptFareInclVat,
   'receiptMoveraPromotion': l.receiptMoveraPromotion,
   'receiptPaidToDriver': l.receiptPaidToDriver,
@@ -4545,6 +4546,8 @@ class _Exhaustive implements AppLocalizations {
   String longRideClosed(String agreed) => '';
   @override
   String longRideAccepted(String max) => '';
+  @override
+  String get longRideLine => '';
   @override
   String get receiptFareInclVat => '';
   @override

@@ -20,7 +20,13 @@ class ServerReceipt {
     this.walletPaid,
     this.moveraCredit,
     this.receiptNumber,
+    this.longerRide,
   });
+
+  /// Job 21 (contract `longRide.price.line`): the receipt's `delay` fare
+  /// line, the part above the agreed price of a longer ride the rider
+  /// accepted. It is in [total]. Null when there is none.
+  final Money? longerRide;
 
   /// Contract v0.18.209 `moveraCredit.receiptNumber` (owner 2026-12-11):
   /// the running receipt number of the paid end (`SE-2027-000123`), as
@@ -80,7 +86,21 @@ class ServerReceipt {
       walletPaid: Money.fromWire(json['walletPaid']),
       moveraCredit: _moveraCredit(json),
       receiptNumber: receiptNumberOf(json['receiptNumber']),
+      longerRide: _longerRide(json),
     );
+  }
+
+  static Money? _longerRide(Map<String, dynamic> json) {
+    final total = Money.fromWire(json['total']);
+    final lines = json['fareLines'];
+    if (total == null || lines is! List) return null;
+    for (final line in lines) {
+      if (line is! Map || line['code'] != 'delay') continue;
+      final amount = Money.fromWire(line['amount']);
+      if (amount == null || amount.currency != total.currency) return null;
+      return amount.amountMinor > 0 ? amount : null;
+    }
+    return null;
   }
 
   /// Contract v0.18.209 `moveraCredit.receiptNumber.pattern`.

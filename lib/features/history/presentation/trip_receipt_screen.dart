@@ -54,6 +54,7 @@ class TripReceiptScreen extends StatelessWidget {
     final name = model.source.riderFirstName().trim();
     final total = base?.total;
     final credit = base?.moveraCredit;
+    final longer = base?.longerRide;
     final paid = total != null && credit != null ? total - credit : total;
     final length = RideRouteSummary(
       seconds: receipt?.durationSeconds,
@@ -100,7 +101,14 @@ class TripReceiptScreen extends StatelessWidget {
             if (total != null)
               TripMoneyLine(
                 label: picked ? l10n.tripReceiptRide : l10n.tripCancellationFee,
-                value: TripText.money(total),
+                // Job 21: the ride and the longer ride add up to the total.
+                value: TripText.money(longer == null ? total : total - longer),
+              ),
+            if (longer != null)
+              TripMoneyLine(
+                key: const ValueKey('receipt-longer-ride'),
+                label: l10n.longRideLine,
+                value: TripText.money(longer),
               ),
             if (credit != null)
               TripMoneyLine(
