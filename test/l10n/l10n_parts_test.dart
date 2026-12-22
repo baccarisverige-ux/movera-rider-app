@@ -237,18 +237,20 @@ void main() {
     // the owner-approved wallet text (ending full stops); en/fr/sv recomputed.
     // 2026-12-22 (job 15): cardCheckNoMoney is the box title, its second
     // sentence is + cardCheckOnlyCard (payment_screen).
+    // Plan job 10 (promo_info area): + 4 texts (en 3077 -> 3085 with their
+    // @ notes, fr and sv 2195 -> 2199).
     const before = {
       'en': (
-        'e67d8e1e0b6c39e07410b99094ca73e5b4c89ba30cc32017cfd81cf67579e123',
-        3079,
+        'ec5ac87939e85a5e48fc13ac42912686c19018d7597d4e249fac70720784ea26',
+        3087,
       ),
       'fr': (
-        'a7c2698c010f03c82fa9fe526cbe7497d99e46e602dd6deb282687cac8433420',
-        2196,
+        '85b5a704bf428f757fbb4f1ed7c60263d3ac83f68a23a7a1af7de40d769eb148',
+        2200,
       ),
       'sv': (
-        '1d482d2737067e03bec3cd5f82aec0aed2f78fa69b6f4a190f91f28f900995c5',
-        2196,
+        '4f0d60f80d89268555acb99eb9e84903ccc7f22c4ccc37a086f657396247180b',
+        2200,
       ),
     };
     for (final lang in _langs) {
