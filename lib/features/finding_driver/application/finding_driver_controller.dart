@@ -33,6 +33,8 @@ import 'package:movera_rider/core/realtime/mock_ride_realtime.dart';
 import 'package:movera_rider/core/realtime/realtime_connection.dart';
 import 'package:movera_rider/core/realtime/realtime_gate.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
+import 'package:movera_rider/features/payments/application/card_checked_send.dart';
+import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/finding_driver/data/finding_driver_repository.dart';
 import 'package:movera_rider/features/finding_driver/data/pending_cancel_store.dart';
 import 'package:movera_rider/features/finding_driver/domain/nearby_vehicle.dart';
@@ -104,7 +106,9 @@ class FindingDriverController {
     this.searchTimeout = const Duration(minutes: 3),
     this.serverCheckEvery = const Duration(seconds: 15),
     DateTime Function()? now,
+    CardActionConfirmer? confirmer,
   }) : _now = now ?? DateTime.now,
+       _confirmer = confirmer,
        priceBumpAfter =
            priceBumpAfter ??
            (AppScope.instance.environment.allowsMockTransport
@@ -117,6 +121,9 @@ class FindingDriverController {
        _historyArchiveWriter = historyArchiveWriter;
 
   static FindingDriverController? active;
+
+  /// The bank's check of a raise (the app's own when null).
+  final CardActionConfirmer? _confirmer;
 
   final FindingDriverRepository _store;
   final RideRealtime _realtime;

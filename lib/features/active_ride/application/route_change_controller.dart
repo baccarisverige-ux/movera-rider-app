@@ -6,6 +6,8 @@ import 'package:movera_rider/core/api/idempotency.dart';
 import 'package:movera_rider/core/api/rider_error_kind.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/features/payments/application/card_checked_send.dart';
+import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/promotions/data/trip_discount_refresh.dart';
 import 'package:movera_rider/core/contracts/on_trip.dart';
 import 'package:movera_rider/core/contracts/wire_time.dart';
@@ -143,6 +145,18 @@ enum RouteChangeFailure {
   /// 5xx such as `pricing_invalid`, or a reason this app does not know);
   /// not a network problem.
   refused,
+
+  /// The extra card hold was declined, or the bank's check failed.
+  declined,
+
+  /// The bank wants a check and it could not start here.
+  bankCheck,
+
+  /// 429 card_attempts_blocked.
+  attemptsBlocked,
+
+  /// The rider closed the bank's check: the route stays, nothing is said.
+  closed,
 }
 
 class RouteChangeException implements Exception {
@@ -159,6 +173,7 @@ class RouteChangeException implements Exception {
   /// The zone's limit behind [RouteChangeFailure.pickupTooFar] (Q40).
   final int? maxPickupMoveMeters;
 
+  /// The rider's words; empty for [RouteChangeFailure.closed].
   String get message => switch (failure) {
     RouteChangeFailure.pickupLocked => L10n.current.routePickupLocked,
     RouteChangeFailure.rideFinished => L10n.current.routeNoLongerChangeable,
@@ -175,6 +190,10 @@ class RouteChangeException implements Exception {
     RouteChangeFailure.beforePickupOff => L10n.current.g7RouteBeforePickupOff,
     RouteChangeFailure.visitedStop => L10n.current.routeVisitedStopLocked,
     RouteChangeFailure.refused => L10n.current.routeChangeRefused,
+    RouteChangeFailure.declined => L10n.current.paymentSwitchDeclined,
+    RouteChangeFailure.bankCheck => L10n.current.paymentSwitchBankCheck,
+    RouteChangeFailure.attemptsBlocked => L10n.current.cardAttemptsBlocked,
+    RouteChangeFailure.closed => '',
     RouteChangeFailure.pickupTooFar => L10n.current.routePickupTooFar(
       '${maxPickupMoveMeters ?? RiderAppConfig.defaultMaxPickupMoveAfterAcceptMeters}',
     ),
@@ -190,7 +209,9 @@ class RouteChangeController {
     RideSession? session,
     bool zoneAllows = false,
     int? maxStops,
+    CardActionConfirmer? confirmer,
   }) : _api = api,
+       _confirmer = confirmer,
        _geocoding = geocoding,
        _session = session,
        _zoneAllows = zoneAllows,
@@ -205,6 +226,9 @@ class RouteChangeController {
   final int? _maxStops;
 
   final ApiClient _api;
+
+  /// The bank's check (the app's own when null).
+  final CardActionConfirmer? _confirmer;
   final GeocodingRepository _geocoding;
 
   /// R-O2: where the trip's projection version comes from (and goes to).
@@ -431,6 +455,24 @@ class RouteChangeController {
     );
   }
 
+  /// A repeat after the bank's check whose answer was lost: the next try of
+  /// the same quote is that same request (same body, same key). In memory
+  /// only: nothing is kept over a restart.
+  ({String quoteId, String intentId, int? version})? _kept;
+
+  /// [call], once more when its answer was lost.
+  static Future<T> _onceMoreIfLost<T>(Future<T> Function() call) async {
+    try {
+      return await call();
+    } catch (error) {
+      if (error is ApiError &&
+          (!error.isRetryable || error.detail == 'card_attempts_blocked')) {
+        rethrow;
+      }
+      return call();
+    }
+  }
+
   /// v0.18.9 `PATCH /trips/{id} { expectedVersion, routeQuoteId }`: the
   /// driver is asked; the route changes only once they accept (or at once
   /// when the zone lets no driver refuse). Returns the projection's
@@ -444,14 +486,60 @@ class RouteChangeController {
     if (id == null || quoteId == null) {
       throw const RouteChangeException(RouteChangeFailure.network);
     }
-    final version = _session?.projectionVersionOf(id) ?? quote.expectedVersion;
-    final response = await _send(
-      () => _api.patch(
-        '/api/v1/trips/${Uri.encodeComponent(id)}',
-        body: {'expectedVersion': ?version, 'routeQuoteId': quoteId},
-        idempotencyKey: stableIdempotencyKey('route-change', quoteId),
-      ),
+    final kept = _kept?.quoteId == quoteId ? _kept : null;
+    final version = kept == null
+        ? _session?.projectionVersionOf(id) ?? quote.expectedVersion
+        : kept.version;
+    Future<Map<String, dynamic>> patch([String? checked]) => _api.patch(
+      '/api/v1/trips/${Uri.encodeComponent(id)}',
+      body: {
+        'expectedVersion': ?version,
+        'routeQuoteId': quoteId,
+        // contract.json#cardPayments.routeChangeHold: the checked hold.
+        'paymentIntentId': ?checked,
+      },
+      // Another body is another request, with its own key.
+      idempotencyKey: checked == null
+          ? stableIdempotencyKey('route-change', quoteId)
+          : stableIdempotencyKey('route-change-checked', '$quoteId:$checked'),
     );
+    Future<Map<String, dynamic>> repeat(String checked) async {
+      _kept = (quoteId: quoteId, intentId: checked, version: version);
+      try {
+        final answer = await _onceMoreIfLost(() => patch(checked));
+        _kept = null;
+        return answer;
+      } on ApiError catch (error) {
+        // Answered: the checked hold is refused or not wanted any more.
+        if (!error.isRetryable) _kept = null;
+        rethrow;
+      }
+    }
+
+    // A dearer ride paid by card needs an extra hold: the bank's check
+    // opens once, then the change goes again.
+    final sent = await _send(
+      () => CardCheckedSend(_confirmer ?? StripeCardActionConfirmer(api: _api))
+          .send(
+            kept == null ? patch : () => repeat(kept.intentId),
+            repeat: repeat,
+          ),
+    );
+    final response = switch (sent) {
+      CardSendDone(:final value) => value,
+      CardSendRefused() => throw const RouteChangeException(
+        RouteChangeFailure.declined,
+      ),
+      CardSendClosed() => throw const RouteChangeException(
+        RouteChangeFailure.closed,
+      ),
+      CardSendCouldNotStart() => throw const RouteChangeException(
+        RouteChangeFailure.bankCheck,
+      ),
+      CardSendBlocked() => throw const RouteChangeException(
+        RouteChangeFailure.attemptsBlocked,
+      ),
+    };
     _session?.observeProjection(response);
     return TripRouteChange.fromWire(response['routeChange']);
   }
@@ -661,9 +749,7 @@ class RouteChangeController {
     return found.point;
   }
 
-  Future<Map<String, dynamic>> _send(
-    Future<Map<String, dynamic>> Function() call,
-  ) async {
+  Future<T> _send<T>(Future<T> Function() call) async {
     try {
       return await call();
     } on ApiError catch (error) {

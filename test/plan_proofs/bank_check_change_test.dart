@@ -12,6 +12,7 @@ import 'package:movera_rider/core/realtime/mock_ride_realtime.dart';
 import 'package:movera_rider/features/active_ride/application/route_change_controller.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/data/finding_driver_repository.dart';
+import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
@@ -36,7 +37,7 @@ http.Response _json(Object body, [int status = 200]) => http.Response(
 );
 
 /// What the stand-in answers to one raise / route change.
-enum _Answer { ok, bank, declined, accepted, lost }
+enum _Answer { ok, bank, declined, accepted, acceptedNewVersion, blocked, lost }
 
 class _Server {
   _Server(this.answers);
@@ -99,10 +100,30 @@ class _Server {
           'message': 'm',
           'projection': {'tripId': 'trp_1', 'status': 'accepted', 'version': 6},
         }, 409),
+        // The driver came first: the trip's version moved on (service.ts
+        // raisePrice checks the version before the status).
+        _Answer.acceptedNewVersion => _json({
+          'code': 'version_mismatch',
+          'message': 'm',
+          'projection': {'tripId': 'trp_1', 'status': 'accepted', 'version': 6},
+        }, 409),
+        _Answer.blocked => _json({
+          'code': 'rate_limited',
+          'message': 'm',
+          'reason': 'card_attempts_blocked',
+        }, 429),
         _Answer.lost => throw http.ClientException('connection lost'),
       };
     }),
   );
+}
+
+class _Confirmer implements CardActionConfirmer {
+  _Confirmer(this.result);
+  final CardActionResult result;
+
+  @override
+  Future<CardActionResult> confirm(String paymentIntentId) async => result;
 }
 
 class _Geo implements GeocodingRepository {
@@ -151,14 +172,16 @@ void main() {
   });
 
   group('raised offer', () {
-    FindingDriverController open(_Server server) {
-      final realtime = MockRideRealtime(assignAfter: const Duration(days: 1));
+    late MockRideRealtime realtime;
+    FindingDriverController open(_Server server, {CardActionConfirmer? check}) {
+      realtime = MockRideRealtime(assignAfter: const Duration(days: 1));
       final controller = FindingDriverController(
         realtime: realtime,
         ride: _session(),
         store: FindingDriverRepository(),
         api: server.api,
         delayedAfter: Duration.zero,
+        confirmer: check,
       );
       controller.start(snapshot: _ride(), onTick: (_) {}, onMatched: () {});
       addTearDown(realtime.dispose);
@@ -258,23 +281,87 @@ void main() {
       expect(again.currentPrice, _fare / 100);
     });
 
-    test('control: the check cannot start: the words of today', () async {
-      final server = _Server([_Answer.bank])..startable = false;
+    test(
+      'a driver accepted and the trip moved on: not sent a third time',
+      () async {
+        final server = _Server([_Answer.bank, _Answer.acceptedNewVersion]);
+        final controller = open(server);
+        addTearDown(controller.dispose);
+        expect(await controller.confirmPriceIncrease(20), isFalse);
+        expect(server.sent, hasLength(2));
+        expect(controller.editFeedback, L10n.current.editOfferTooLate);
+      },
+    );
+
+    test('the app hears of the driver while the bank asks: the raise is not '
+        'sent again', () async {
+      final server = _Server([_Answer.bank])..checking = Completer<void>();
+      final controller = open(server);
+      addTearDown(controller.dispose);
+      final raise = controller.confirmPriceIncrease(20);
+      await _until(() => server.checks.isNotEmpty);
+      realtime.emit(RideStatus.driverAssigned);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      server.checking!.complete();
+      expect(await raise, isFalse);
+      expect(server.sent, hasLength(1));
+      expect(controller.editFeedback, L10n.current.editOfferTooLate);
+    });
+
+    for (final (name, check, words) in [
+      ('she closed it', const CardActionCancelledByRider(), () => ''),
+      (
+        'the check failed',
+        const CardActionFailed(),
+        () => L10n.current.paymentSwitchDeclined,
+      ),
+    ]) {
+      test('$name: sent once, the old offer stands', () async {
+        final server = _Server([_Answer.bank]);
+        final controller = open(server, check: _Confirmer(check));
+        addTearDown(controller.dispose);
+        expect(await controller.confirmPriceIncrease(20), isFalse);
+        expect(server.sent, hasLength(1));
+        expect(controller.editFeedback, words());
+        expect(controller.currentPrice, _fare / 100);
+        // The next tap is a new request.
+        server.answers.add(_Answer.ok);
+        expect(await controller.confirmPriceIncrease(20), isTrue);
+        expect(server.sent[1].$2, isNot(server.sent[0].$2));
+      });
+    }
+
+    test('too many card attempts: said so', () async {
+      final server = _Server([_Answer.blocked]);
       final controller = open(server);
       addTearDown(controller.dispose);
       expect(await controller.confirmPriceIncrease(20), isFalse);
       expect(server.sent, hasLength(1));
-      expect(controller.editFeedback, L10n.current.editOfferFailed);
+      expect(controller.editFeedback, L10n.current.cardAttemptsBlocked);
     });
+
+    test(
+      'the check cannot start: the rider reads that the bank asks',
+      () async {
+        final server = _Server([_Answer.bank])..startable = false;
+        final controller = open(server);
+        addTearDown(controller.dispose);
+        expect(await controller.confirmPriceIncrease(20), isFalse);
+        expect(server.sent, hasLength(1));
+        expect(controller.editFeedback, L10n.current.paymentSwitchBankCheck);
+      },
+    );
   });
 
   group('dearer route change', () {
-    RouteChangeController open(_Server server) => RouteChangeController(
-      api: server.api,
-      geocoding: _Geo(),
-      session: _session(),
-      zoneAllows: true,
-    );
+    RouteChangeController open(_Server server, {CardActionConfirmer? check}) =>
+        RouteChangeController(
+          confirmer: check,
+          api: server.api,
+          geocoding: _Geo(),
+          session: _session(),
+          zoneAllows: true,
+        );
 
     Future<Object?> propose(RouteChangeController controller) async {
       try {
@@ -338,10 +425,64 @@ void main() {
       expect(server.checks, hasLength(1));
     });
 
-    test('control: the check cannot start: the words of today', () async {
-      final server = _Server([_Answer.bank])..startable = false;
-      expect(await propose(open(server)), L10n.current.routeChangeRefused);
-      expect(server.sent, hasLength(1));
+    test('both answers of the repeat are lost: the next tap is that same '
+        'repeat', () async {
+      final server = _Server([
+        _Answer.bank,
+        _Answer.lost,
+        _Answer.lost,
+        _Answer.ok,
+      ]);
+      final controller = open(server);
+      expect(await propose(controller), L10n.current.routeUpdateFailed);
+      expect(await propose(controller), isNull);
+      expect(server.sent, hasLength(4));
+      expect({for (final s in server.sent.skip(1)) s.$2}, hasLength(1));
+      expect(server.checks, hasLength(1));
     });
+
+    test('after a restart nothing is kept: a plain first request', () async {
+      final server = _Server([
+        _Answer.bank,
+        _Answer.lost,
+        _Answer.lost,
+        _Answer.ok,
+      ]);
+      await propose(open(server));
+      await propose(open(server));
+      expect(server.sent.last.$1, server.sent.first.$1);
+    });
+
+    for (final (name, check, words) in [
+      ('she closed it', const CardActionCancelledByRider(), () => ''),
+      (
+        'the check failed',
+        const CardActionFailed(),
+        () => L10n.current.paymentSwitchDeclined,
+      ),
+    ]) {
+      test('$name: sent once, the route stays', () async {
+        final server = _Server([_Answer.bank]);
+        expect(await propose(open(server, check: _Confirmer(check))), words());
+        expect(server.sent, hasLength(1));
+      });
+    }
+
+    test('too many card attempts: said so', () async {
+      final server = _Server([_Answer.blocked]);
+      expect(await propose(open(server)), L10n.current.cardAttemptsBlocked);
+    });
+
+    test(
+      'the check cannot start: the rider reads that the bank asks',
+      () async {
+        final server = _Server([_Answer.bank])..startable = false;
+        expect(
+          await propose(open(server)),
+          L10n.current.paymentSwitchBankCheck,
+        );
+        expect(server.sent, hasLength(1));
+      },
+    );
   });
 }
