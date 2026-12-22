@@ -335,6 +335,8 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'cardDebtUnpaidAmount': l.cardDebtUnpaidAmount('<amount>'),
   'cardDebtTryTomorrow': l.cardDebtTryTomorrow,
   'cardDebtPaidShort': l.cardDebtPaidShort,
+  'cardDebtTryNeedsYou': l.cardDebtTryNeedsYou('<amount>', '<date>'),
+  'cardDebtTryStopped': l.cardDebtTryStopped('<amount>', '<date>', '<last4>'),
   'driveGameFilbyteHint': l.driveGameFilbyteHint,
   'driveGameStart': l.driveGameStart,
   'driveGameWin': l.driveGameWin,
@@ -2288,6 +2290,8 @@ const messagePlaceholders = <String, List<String>>{
   'cardDebtEntryPaid': ['date'],
   'cardDebtPaid': ['amount', 'date'],
   'cardDebtUnpaidAmount': ['amount'],
+  'cardDebtTryNeedsYou': ['amount', 'date'],
+  'cardDebtTryStopped': ['amount', 'date', 'last4'],
   'driveGameBest': ['score'],
   'driveGameCoins': ['coins'],
   'dpTripsSince': ['trips', 'year'],
@@ -3220,6 +3224,10 @@ class _Exhaustive implements AppLocalizations {
   String get cardDebtTryTomorrow => '';
   @override
   String get cardDebtPaidShort => '';
+  @override
+  String cardDebtTryNeedsYou(String amount, String date) => '';
+  @override
+  String cardDebtTryStopped(String amount, String date, String last4) => '';
   @override
   String get driveGameFilbyteHint => '';
   @override

@@ -329,6 +329,8 @@
   "cardDebtUnpaidAmount": "Obetalt: {amount}",
   "cardDebtTryTomorrow": "En kortbetalning misslyckades. Vi försöker igen i morgon.",
   "cardDebtPaidShort": "Betalt. Kvitto skickat.",
+  "cardDebtTryNeedsYou": "Din bank ber dig bekräfta betalningen av {amount} för din resa {date}. Öppna din plånbok och tryck på Betala nu.",
+  "cardDebtTryStopped": "Ditt kort •••• {last4} kan inte användas för {amount} från din resa {date}. Betala nu i din plånbok med ett annat sätt.",
   "driveGameFilbyteHint": "Svep vänster/höger · undvik bilar · ta mynt",
   "driveGameStart": "Starta",
   "driveGameWin": "Bra kört!",

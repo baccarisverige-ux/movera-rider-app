@@ -245,6 +245,26 @@ String cardDebtRefusalText(CardDebtPayRefusal why, AppLocalizations l10n) =>
 String cardDebtPaidText(CardDebt debt, AppLocalizations l10n) =>
     l10n.cardDebtPaid(formatMoney(debt.amount), cardDebtDate(debt));
 
+/// The reason line of a payable [debt], from what the server does with it
+/// (contract `debtWallet.dailyRetry` / `hardStop`): "tomorrow" only while
+/// the daily tries run; the bank wants the rider; the card cannot be used.
+/// Null: no words (the tries are used up).
+String? cardDebtReasonText(CardDebt debt, AppLocalizations l10n) {
+  final amount = formatMoney(debt.amount);
+  final date = cardDebtDate(debt);
+  return switch (debt.stopReason) {
+    null || 'max_tries' =>
+      debt.status == CardDebtStatus.open ? l10n.cardDebtTryTomorrow : null,
+    'authentication_required' ||
+    'authentication_not_handled' => l10n.cardDebtTryNeedsYou(amount, date),
+    _ => switch (debt.paymentMethodLast4) {
+      final last4? => l10n.cardDebtTryStopped(amount, date, last4),
+      // Apple Pay / Google Pay, or a removed card: no card number to name.
+      null => l10n.cardDebtCardStopped,
+    },
+  };
+}
+
 /// The ride's date in the app's language ("Ride on {date}").
 String cardDebtDate(CardDebt debt) =>
     L10n.formatDate(debt.createdAt.toLocal(), 'yMMMd');
