@@ -10,6 +10,7 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/wallet_payments_tab.dart';
 import 'package:movera_rider/features/wallet/application/rider_refunds_repository.dart';
+import 'package:movera_rider/features/wallet/presentation/refund_choice_page.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -153,6 +154,30 @@ void main() {
       await show(tester, [refund(status: status)]);
       expect(find.textContaining('refunded'), findsNothing, reason: status);
     }
+  });
+
+  // OPEN, the owner decides (found 2026-12-22): the old box also showed a card
+  // refund that waits for approval; the tab now shows nothing for it. This
+  // test records today's behaviour, it does not say that it is right.
+  testWidgets('a card refund that waits for approval: the old box showed it, '
+      'the tab shows nothing', (tester) async {
+    final items = [refund(status: 'pending_approval')];
+    final amount = find.textContaining('3,00');
+    final old = find.byKey(const ValueKey('refund-card-rfd_1'));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: RefundsWaitingCard(repository: serving(items))),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(old, findsOneWidget);
+    expect(amount, findsOneWidget);
+
+    await show(tester, items);
+    expect(reads, 1);
+    expect(old, findsNothing);
+    expect(amount, findsNothing);
   });
 
   testWidgets('a refund that waits for a choice keeps its box on top', (
