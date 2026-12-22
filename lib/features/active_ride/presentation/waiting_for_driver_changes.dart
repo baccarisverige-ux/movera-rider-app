@@ -43,9 +43,26 @@ extension _WaitingChanges on _WaitingForDriverState {
   /// is the fare itself, as before: the pay-in-car amount there is Movera
   /// credit batch 1's line (`TripProjection.moveraCredit`), never worked
   /// out twice. Without a discount it is [_farePrice] in every phase.
-  double get _price => _isInTrip
-      ? _farePrice
-      : TripDiscount.payMajor(_farePrice, _discountMinor, widget.currency);
+  ///
+  /// Plan job 3: a card ride has no pay-in-car line, so there the discount
+  /// stays off to the end: the card pays that.
+  double get _price {
+    if (!_isInTrip) {
+      return TripDiscount.payMajor(_farePrice, _discountMinor, widget.currency);
+    }
+    if (!TripDiscount.byCard(_payment.label)) return _farePrice;
+    return TripDiscount.payMajor(_farePrice, _onBoardDiscount, widget.currency);
+  }
+
+  /// The discount as the server's newest trip has it (boarding can take it
+  /// away or give it back); the booked one until it says. The wallet goes
+  /// first: at most what it leaves of the fare.
+  int get _onBoardDiscount {
+    final fare = Money.fromLegacyMajor(_farePrice, widget.currency);
+    final left = fare.amountMinor - widget.walletAmountMinor;
+    final off = _tracking.discountMinor ?? _discountMinor;
+    return math.max(0, math.min(off, left));
+  }
 
   /// v0.18.7 (item 4): the pickup moves on the server (`PATCH
   /// /trips/{tripId}`) on the contract wire, where the demo's route

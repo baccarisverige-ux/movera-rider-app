@@ -8,6 +8,7 @@ import 'package:movera_rider/features/payments/presentation/payment_labels.dart'
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
+import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
@@ -65,6 +66,29 @@ class TripMoneyLine extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Plan job 3: a card ride with a promotion and a wallet part. Under the
+/// total: what the wallet paid and what the card paid.
+List<Widget> tripCardSplit(AppLocalizations l10n, ServerReceipt? receipt) {
+  final wallet = receipt?.walletPaid;
+  final card = receipt?.cardPaid;
+  if (receipt?.moveraCredit == null || card == null || wallet == null) {
+    return const [];
+  }
+  if (wallet.amountMinor <= 0) return const [];
+  return [
+    TripMoneyLine(
+      key: const ValueKey('trip-wallet-paid'),
+      label: l10n.moveraWallet,
+      value: TripText.money(wallet),
+    ),
+    TripMoneyLine(
+      key: const ValueKey('trip-card-paid'),
+      label: cardMethodLabel(receipt?.paymentMethod),
+      value: TripText.money(card),
+    ),
+  ];
 }
 
 /// Small helpers shared by the details page and the receipt.

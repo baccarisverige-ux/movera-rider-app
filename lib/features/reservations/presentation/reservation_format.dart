@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/core/contracts/cancel_fee.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/contracts/status_words.g.dart';
@@ -18,11 +19,13 @@ abstract final class ReservationFormat {
     // PROMOTIONS price (0.18.213): before boarding, the fare less the
     // booked trip's Movera discount. From boarding on and in History the
     // price is as before (the pay-in-car line and the receipt are Movera
-    // credit batch 1's).
+    // credit batch 1's), but a card ride: the card pays the lower price.
     final beforeBoarding =
         ride.status.isUpcoming && ride.status != ReservationStatus.inProgress;
     return formatMajor(
-      beforeBoarding ? ride.payPrice : ride.price,
+      beforeBoarding || TripDiscount.byCard(ride.paymentMethod)
+          ? ride.payPrice
+          : ride.price,
       ride.currency,
     );
   }

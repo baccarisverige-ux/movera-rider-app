@@ -166,31 +166,47 @@ class _TripDetailsPageState extends State<TripDetailsPage> {
     if (_cancelledBeforePickup) return _cancelled(context);
     final total = receipt?.base.total;
     final credit = receipt?.base.moveraCredit;
+    final longer = receipt?.base.longerRide;
+    final paid = receipt?.base.riderTotal;
+    final byCard = credit != null && receipt?.base.paidByCard == true;
+    final promotion = credit == null
+        ? null
+        : TripMoneyLine(
+            key: const ValueKey('trip-promotion'),
+            label: l10n.receiptMoveraPromotion,
+            value: TripText.minus(credit),
+            color: const Color(0xFF1E7B4F),
+          );
     final length = RideRouteSummary(
       seconds: receipt?.durationSeconds,
     ).label(l10n);
     return TripCard(
       children: [
-        if (receipt?.base.longerRide case final longer?)
+        // Plan job 3: a promotion on a card ride. The total is what the
+        // rider pays, so the ride and the promotion stand above it.
+        if (byCard && total != null)
+          TripMoneyLine(
+            key: const ValueKey('trip-ride'),
+            label: l10n.tripReceiptRide,
+            value: TripText.money(longer == null ? total : total - longer),
+          ),
+        if (longer != null)
           TripMoneyLine(
             key: const ValueKey('receipt-longer-ride'),
             label: l10n.longRideLine,
             value: TripText.money(longer),
           ),
+        if (byCard) promotion!,
         TripMoneyLine(
           key: const ValueKey('trip-total'),
           label: l10n.total,
-          value: total != null
-              ? TripText.money(total)
+          value: paid != null
+              ? TripText.money(paid)
               : ReservationFormat.price(_ride),
           strong: true,
         ),
-        if (credit != null)
-          TripMoneyLine(
-            label: l10n.receiptMoveraPromotion,
-            value: TripText.minus(credit),
-            color: const Color(0xFF1E7B4F),
-          ),
+        if (!byCard) ?promotion,
+        ...tripCardSplit(l10n, receipt?.base),
         Padding(
           padding: const EdgeInsets.only(top: 2),
           child: Text(

@@ -86,7 +86,9 @@ extension _WaitingLive on _WaitingForDriverState {
         '|${_tracking.connectionDegraded}|$arriveBy'
         // The wait paused or went on: the clock's line is drawn again.
         '|${_tracking.waitingAwaySince}|${_tracking.waitingFreeUntil}'
-        '|${_tracking.stopAway}';
+        '|${_tracking.stopAway}'
+        // On board: a new fare or promotion is shown at once.
+        '|${DriverEta.isInTrip(status) ? _price : ''}';
   }
 
   /// rider-u23: the feed went straight from the dropped driver to the next

@@ -593,7 +593,7 @@ class _RideCompletedState extends State<RideCompleted>
                             onServerReceipt: (receipt) {
                               if (!mounted) return;
                               setState(() {
-                                _serverTotal = receipt.total;
+                                _serverTotal = receipt.riderTotal;
                                 _serverReceipt = receipt;
                               });
                             },

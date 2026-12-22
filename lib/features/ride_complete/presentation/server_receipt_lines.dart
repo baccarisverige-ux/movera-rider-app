@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -54,8 +55,10 @@ class _ServerReceiptLinesState extends State<ServerReceiptLines> {
   List<Widget> _moveraCreditLines(ServerReceipt receipt, Money credit) {
     final l10n = context.l10n;
     final total = receipt.total;
-    final cash = receipt.cashPaid;
-    if (total == null || cash == null) return const [];
+    // Plan job 3: on a card ride the last row is what the card paid.
+    final card = receipt.cardPaid;
+    final paid = card ?? receipt.cashPaid;
+    if (total == null || paid == null) return const [];
     final wallet = receipt.walletPaid;
     const green = Color(0xFF1E7F4F);
     return [
@@ -77,9 +80,13 @@ class _ServerReceiptLinesState extends State<ServerReceiptLines> {
           key: const ValueKey('receipt-wallet-paid'),
         ),
       _line(
-        l10n.receiptPaidToDriver,
-        formatMoney(cash),
-        key: const ValueKey('receipt-paid-to-driver'),
+        card == null
+            ? l10n.receiptPaidToDriver
+            : cardMethodLabel(receipt.paymentMethod),
+        formatMoney(paid),
+        key: ValueKey(
+          card == null ? 'receipt-paid-to-driver' : 'receipt-paid-by-card',
+        ),
         strong: true,
       ),
       Padding(
@@ -156,7 +163,7 @@ class _ServerReceiptLinesState extends State<ServerReceiptLines> {
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
           ),
           ?longerRide,
-          if (receipt.total case final total?)
+          if (receipt.riderTotal case final total?)
             _line(
               l10n.total,
               formatMoney(total),

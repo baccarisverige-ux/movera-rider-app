@@ -43,8 +43,31 @@ class ServerReceipt {
   /// `discount` fare line `paidBy: movera`, never worked out here. Null
   /// when there is none: switch `money.moveraCredit.enabled` OFF (the rider
   /// paid the full fare and the line is ignored for money), a discount the
-  /// rider pays, a card trip or an older server.
+  /// rider pays or an older server. On a card ride the line always counts
+  /// ([paidByCard]).
   final Money? moveraCredit;
+
+  static const _cardMethods = {'card', 'apple_pay', 'google_pay'};
+
+  /// Plan job 3 (owner 2026-12-22, a promotion on a card ride): the card
+  /// pays the total, less the wallet part, less [moveraCredit].
+  bool get paidByCard => _cardMethods.contains(paymentMethod);
+
+  /// What the ride costs the rider: on a card ride [total] less
+  /// [moveraCredit]; else [total], as before.
+  Money? get riderTotal => switch ((total, moveraCredit)) {
+    (final total?, final credit?) when paidByCard => total - credit,
+    _ => total,
+  };
+
+  /// What the card paid: [riderTotal] less the wallet part. Null when the
+  /// ride was not paid by card.
+  Money? get cardPaid {
+    final pays = riderTotal;
+    if (pays == null || !paidByCard) return null;
+    final wallet = walletPaid;
+    return wallet == null ? pays : pays - wallet;
+  }
 
   /// G33 (contract v0.18.78 `finish.payInCarLine`): the receipt's
   /// `cashPaid`, what the rider paid the driver in the car; after a reload
@@ -118,13 +141,18 @@ class ServerReceipt {
   /// ignored for money (the rider paid the full fare), so they do not agree
   /// and the receipt stays today's. This is a check of the server's rows,
   /// not a price worked out on the phone.
+  ///
+  /// A card ride: the receipt has no row for what the card paid, so there is
+  /// nothing to check; the line counts, at most what the wallet left (the
+  /// server's own rule, cardPays: never below 0).
   static Money? _moveraCredit(Map<String, dynamic> json) {
-    if (json['paymentMethod'] != 'cash') return null;
+    final byCard = _cardMethods.contains(json['paymentMethod']);
+    if (!byCard && json['paymentMethod'] != 'cash') return null;
     final total = Money.fromWire(json['total']);
     final cash = Money.fromWire(json['cashPaid']);
     final lines = json['fareLines'];
-    if (total == null || cash == null || lines is! List) return null;
-    if (cash.currency != total.currency) return null;
+    if (total == null || lines is! List) return null;
+    if (!byCard && cash?.currency != total.currency) return null;
     var line = 0;
     for (final fareLine in lines) {
       if (fareLine case {'code': 'discount', 'paidBy': 'movera'}) {
@@ -136,8 +164,13 @@ class ServerReceipt {
     if (line <= 0) return null;
     final wallet = Money.fromWire(json['walletPaid']);
     if (wallet != null && wallet.currency != total.currency) return null;
+    if (byCard) {
+      final left = total.amountMinor - (wallet?.amountMinor ?? 0);
+      final credit = line < left ? line : left;
+      return credit > 0 ? Money(credit, total.currency) : null;
+    }
     final rowsAgree =
-        cash.amountMinor + (wallet?.amountMinor ?? 0) + line ==
+        cash!.amountMinor + (wallet?.amountMinor ?? 0) + line ==
         total.amountMinor;
     return rowsAgree ? Money(line, total.currency) : null;
   }
