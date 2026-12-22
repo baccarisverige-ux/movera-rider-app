@@ -1220,6 +1220,7 @@
   "resPlanReturn": "Programmer une course retour",
   "resPlanReturnBody": "Choisissez la catégorie, puis confirmez une nouvelle réservation",
   "resThingsToKnow": "Bon à savoir",
+  "resPausedCancel": "Votre compte est suspendu. Pour annuler cette course réservée, écrivez à l'assistance.",
   "resViewTerms": "Consulter les conditions des courses programmées",
   "resYourDriverName": "Votre chauffeur {name}",
   "resPlateLabel": "plaque {plate}",

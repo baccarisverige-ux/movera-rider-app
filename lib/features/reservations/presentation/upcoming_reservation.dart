@@ -13,6 +13,7 @@ import 'package:movera_rider/features/reservations/application/reservation_error
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_status.dart';
 import 'package:movera_rider/features/reservations/domain/scheduled_ride_rules.dart';
+import 'package:movera_rider/features/reservations/presentation/paused_booking_note.dart';
 import 'package:movera_rider/features/reservations/presentation/plan_return_ride.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_edit_sheets.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
@@ -433,66 +434,66 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                 // RC5: a Ride check on this trip, with its answers.
                 RideCheckTripEntry(rideId: ride.reservationId, topSpacing: 14),
                 // Job 19: no change and no new ride for a blocked rider.
-                if (ride.status.canEdit &&
-                    !noDriverFound &&
-                    !RiderModeration.noRideChanges) ...[
-                  const SizedBox(height: 22),
-                  ReservationEditButton(
-                    onTap: _actionBusy ? null : () => _editReservation(ride),
-                  ),
-                  const SizedBox(height: 22),
-                  Text(
-                    context.l10n.resNeedAnother,
-                    style: reservationText(18, weight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 10),
-                  Material(
-                    color: kReservationSoft,
-                    borderRadius: BorderRadius.circular(18),
-                    child: InkWell(
-                      onTap: _actionBusy ? null : () => _planReturn(ride),
+                if (ride.status.canEdit && !noDriverFound) ...[
+                  if (!RiderModeration.noRideChanges) ...[
+                    const SizedBox(height: 22),
+                    ReservationEditButton(
+                      onTap: _actionBusy ? null : () => _editReservation(ride),
+                    ),
+                    const SizedBox(height: 22),
+                    Text(
+                      context.l10n.resNeedAnother,
+                      style: reservationText(18, weight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 10),
+                    Material(
+                      color: kReservationSoft,
                       borderRadius: BorderRadius.circular(18),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
-                        child: Row(
-                          children: [
-                            Image.asset(
-                              AppAssets.calender,
-                              width: 44,
-                              height: 44,
-                              fit: BoxFit.contain,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    context.l10n.resPlanReturn,
-                                    style: reservationText(
-                                      15,
-                                      weight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  Text(
-                                    context.l10n.resPlanReturnBody,
-                                    style: reservationText(
-                                      12.5,
-                                      color: kReservationMuted,
-                                    ),
-                                  ),
-                                ],
+                      child: InkWell(
+                        onTap: _actionBusy ? null : () => _planReturn(ride),
+                        borderRadius: BorderRadius.circular(18),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+                          child: Row(
+                            children: [
+                              Image.asset(
+                                AppAssets.calender,
+                                width: 44,
+                                height: 44,
+                                fit: BoxFit.contain,
                               ),
-                            ),
-                            const Icon(
-                              Icons.chevron_right_rounded,
-                              color: kReservationMuted,
-                            ),
-                          ],
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      context.l10n.resPlanReturn,
+                                      style: reservationText(
+                                        15,
+                                        weight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    Text(
+                                      context.l10n.resPlanReturnBody,
+                                      style: reservationText(
+                                        12.5,
+                                        color: kReservationMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Icon(
+                                Icons.chevron_right_rounded,
+                                color: kReservationMuted,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                   const SizedBox(height: 22),
                   Text(
                     context.l10n.resThingsToKnow,
@@ -523,29 +524,32 @@ class _UpcomingReservationPageState extends State<UpcomingReservationPage> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 54,
-                    child: TextButton(
-                      key: const ValueKey('reservation-cancel'),
-                      onPressed: _actionBusy ? null : () => _cancel(ride),
-                      style: TextButton.styleFrom(
-                        backgroundColor: const Color(0xFFF4F5F6),
-                        foregroundColor: const Color(0xFFB42318),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                  if (bookedCancelRefused(ride.status))
+                    const PausedBookingNote()
+                  else
+                    SizedBox(
+                      width: double.infinity,
+                      height: 54,
+                      child: TextButton(
+                        key: const ValueKey('reservation-cancel'),
+                        onPressed: _actionBusy ? null : () => _cancel(ride),
+                        style: TextButton.styleFrom(
+                          backgroundColor: const Color(0xFFF4F5F6),
+                          foregroundColor: const Color(0xFFB42318),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
                         ),
-                      ),
-                      child: Text(
-                        context.l10n.cancelReservation,
-                        style: reservationText(
-                          15,
-                          weight: FontWeight.w600,
-                          color: const Color(0xFFB42318),
+                        child: Text(
+                          context.l10n.cancelReservation,
+                          style: reservationText(
+                            15,
+                            weight: FontWeight.w600,
+                            color: const Color(0xFFB42318),
+                          ),
                         ),
                       ),
                     ),
-                  ),
                 ],
               ],
             ),

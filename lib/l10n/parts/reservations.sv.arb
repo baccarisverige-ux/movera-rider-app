@@ -68,6 +68,7 @@
   "resPlanReturn": "Planera en returresa",
   "resPlanReturnBody": "Välj kategori och bekräfta sedan en ny bokning",
   "resThingsToKnow": "Bra att veta",
+  "resPausedCancel": "Ditt konto är pausat. Skriv till supporten för att avboka den här bokade resan.",
   "resViewTerms": "Visa villkor för förbokade resor",
   "resYourDriverName": "Din förare {name}",
   "resPlateLabel": "registreringsnummer {plate}",

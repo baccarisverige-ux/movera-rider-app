@@ -3436,6 +3436,7 @@
   "resPlanReturn": "Plan a return ride",
   "resPlanReturnBody": "Choose category, then confirm a new reservation",
   "resThingsToKnow": "Things to know",
+  "resPausedCancel": "Your account is paused. To cancel this booked ride, write to support.",
   "resViewTerms": "View scheduled ride terms",
   "resYourDriverName": "Your driver {name}",
   "@resYourDriverName": {
