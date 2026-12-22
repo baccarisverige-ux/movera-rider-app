@@ -237,18 +237,20 @@ void main() {
     // the owner-approved wallet text (ending full stops); en/fr/sv recomputed.
     // Later ride, one key (reservations area): + resEarlierBooked
     // (en 3077 -> 3078, fr and sv 2195 -> 2196).
+    // Bank check of a raise / route change (ride_details area):
+    // + walletNoHigherPrice (en 3078 -> 3080, fr and sv 2196 -> 2197).
     const before = {
       'en': (
-        '59f68e5b85fbdb6d9fc5faa183e40abd016cabca14c5c35b6f6ced40182ac342',
-        3078,
+        'e1d59d44560b2f8138c0587cd426f35e416d5cd382237f311ffc7526f5ea8f16',
+        3080,
       ),
       'fr': (
-        '718f724f879736caaa3f4dfcb03db6c5d02695c16618317ef270421ba2b7c77e',
-        2196,
+        '17c49bf2e24c6c32ecf46ae5cf552a80cf9e92d8ca7e21888c628814bbaf9f0d',
+        2197,
       ),
       'sv': (
-        'c7640d814e4a7ee53814275b8910962fc4293990e5f3d3862f219b8241ed69f3',
-        2196,
+        '934c9ddef170301bd57ab7bc6ccb07000579818220c863c2df4d578497ed2aa7',
+        2197,
       ),
     };
     for (final lang in _langs) {

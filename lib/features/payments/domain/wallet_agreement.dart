@@ -32,6 +32,13 @@ String? walletWireOf(String brand) => switch (brand) {
   _ => null,
 };
 
+/// "Google Pay" for a ride paid with it, else "Apple Pay": the name in 402
+/// `wallet_no_higher_price`, which only a wallet ride gets.
+String walletNameOf(String? paidWith) =>
+    (paidWith ?? '').toLowerCase().startsWith('google')
+    ? 'Google Pay'
+    : 'Apple Pay';
+
 /// D-4b (contract.json#cardPayments.walletAgreement.rule): POST /trips
 /// refused the agreement sent (400 wallet_agreement_required / 409
 /// wallet_agreement_outdated); nothing was booked or held.

@@ -1676,6 +1676,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'paymentSwitchLocked': l.paymentSwitchLocked,
   'paymentSwitchLimit': l.paymentSwitchLimit,
   'paymentSwitchBankCheck': l.paymentSwitchBankCheck,
+  'walletNoHigherPrice': l.walletNoHigherPrice('<wallet>'),
   'shareTrip': l.shareTrip,
   'safetyKit': l.safetyKit,
   'safetyKitRecording': l.safetyKitRecording,
@@ -2479,6 +2480,7 @@ const messagePlaceholders = <String, List<String>>{
   'rcDemoDroppedFarScenario': ['km', 'place'],
   'rcDemoLongStopScenario': ['minutes'],
   'rcEntrySemantics': ['time', 'trigger', 'answers'],
+  'walletNoHigherPrice': ['wallet'],
   'safetyContactsCount': [],
   'contactDeleteQ': ['name'],
   'contactPrimaryFailed': ['name'],
@@ -5903,6 +5905,8 @@ class _Exhaustive implements AppLocalizations {
   String get paymentSwitchLimit => '';
   @override
   String get paymentSwitchBankCheck => '';
+  @override
+  String walletNoHigherPrice(String wallet) => '';
   @override
   String get shareTrip => '';
   @override

@@ -216,6 +216,14 @@ extension _FindingDriverRaise on FindingDriverController {
         _priceMutation.reset();
         return _raiseStopped(L10n.current.editOfferTooLate);
       }
+      if (error is ApiError && error.detail == 'wallet_no_higher_price') {
+        _priceMutation.reset();
+        return _raiseStopped(
+          L10n.current.walletNoHigherPrice(
+            walletNameOf(snapshot.paymentMethodId ?? snapshot.paymentMethod),
+          ),
+        );
+      }
       if (FindingDriverController._raiseTooHigh(error)) {
         // v0.18.6 (G4-E4): the server's limit is lower than this screen
         // knew (the admin lowered it). Nothing changed; the zone's config

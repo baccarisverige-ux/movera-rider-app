@@ -37,7 +37,16 @@ http.Response _json(Object body, [int status = 200]) => http.Response(
 );
 
 /// What the stand-in answers to one raise / route change.
-enum _Answer { ok, bank, declined, accepted, acceptedNewVersion, blocked, lost }
+enum _Answer {
+  ok,
+  bank,
+  declined,
+  accepted,
+  acceptedNewVersion,
+  blocked,
+  noHigherPrice,
+  lost,
+}
 
 class _Server {
   _Server(this.answers);
@@ -112,6 +121,11 @@ class _Server {
           'message': 'm',
           'reason': 'card_attempts_blocked',
         }, 429),
+        _Answer.noHigherPrice => _json({
+          'code': 'conflict',
+          'message': 'm',
+          'reason': 'wallet_no_higher_price',
+        }, 402),
         _Answer.lost => throw http.ClientException('connection lost'),
       };
     }),
@@ -134,7 +148,7 @@ class _Geo implements GeocodingRepository {
   Future<String?> reverse(GeoPoint point) async => null;
 }
 
-RideSnapshot _ride() => RideSnapshot(
+RideSnapshot _ride([String brand = 'card:pm_visa']) => RideSnapshot(
   status: RideStatus.findingDriver,
   savedAt: DateTime.now(),
   pickupAddress: 'Sergels torg 1',
@@ -147,7 +161,7 @@ RideSnapshot _ride() => RideSnapshot(
   categoryId: 'economy',
   price: _fare / 100,
   paymentMethod: 'Visa •••• 4242',
-  paymentMethodId: 'card:pm_visa',
+  paymentMethodId: brand,
   rideId: 'trp_1',
 );
 
@@ -173,7 +187,11 @@ void main() {
 
   group('raised offer', () {
     late MockRideRealtime realtime;
-    FindingDriverController open(_Server server, {CardActionConfirmer? check}) {
+    FindingDriverController open(
+      _Server server, {
+      CardActionConfirmer? check,
+      String brand = 'card:pm_visa',
+    }) {
       realtime = MockRideRealtime(assignAfter: const Duration(days: 1));
       final controller = FindingDriverController(
         realtime: realtime,
@@ -183,7 +201,11 @@ void main() {
         delayedAfter: Duration.zero,
         confirmer: check,
       );
-      controller.start(snapshot: _ride(), onTick: (_) {}, onMatched: () {});
+      controller.start(
+        snapshot: _ride(brand),
+        onTick: (_) {},
+        onMatched: () {},
+      );
       addTearDown(realtime.dispose);
       return controller;
     }
@@ -331,6 +353,21 @@ void main() {
       });
     }
 
+    for (final (brand, name) in [
+      ('apple', 'Apple Pay'),
+      ('google_pay', 'Google Pay'),
+    ]) {
+      test('$name without an agreement: no higher price, said with its '
+          'name', () async {
+        final server = _Server([_Answer.noHigherPrice]);
+        final controller = open(server, brand: brand);
+        addTearDown(controller.dispose);
+        expect(await controller.confirmPriceIncrease(20), isFalse);
+        expect(server.sent, hasLength(1));
+        expect(controller.editFeedback, L10n.current.walletNoHigherPrice(name));
+      });
+    }
+
     test('too many card attempts: said so', () async {
       final server = _Server([_Answer.blocked]);
       final controller = open(server);
@@ -363,10 +400,13 @@ void main() {
           zoneAllows: true,
         );
 
-    Future<Object?> propose(RouteChangeController controller) async {
+    Future<Object?> propose(
+      RouteChangeController controller, [
+      String brand = 'card:pm_visa',
+    ]) async {
       try {
         await controller.propose(
-          ride: _ride(),
+          ride: _ride(brand),
           quote: const RouteChangeQuote(
             pickupAddress: 'Sergels torg 1',
             pickupPoint: GeoPoint(59.3293, 18.0686),
@@ -464,6 +504,21 @@ void main() {
       test('$name: sent once, the route stays', () async {
         final server = _Server([_Answer.bank]);
         expect(await propose(open(server, check: _Confirmer(check))), words());
+        expect(server.sent, hasLength(1));
+      });
+    }
+
+    for (final (brand, name) in [
+      ('apple', 'Apple Pay'),
+      ('google_pay', 'Google Pay'),
+    ]) {
+      test('$name without an agreement: no higher price, said with its '
+          'name', () async {
+        final server = _Server([_Answer.noHigherPrice]);
+        expect(
+          await propose(open(server), brand),
+          L10n.current.walletNoHigherPrice(name),
+        );
         expect(server.sent, hasLength(1));
       });
     }

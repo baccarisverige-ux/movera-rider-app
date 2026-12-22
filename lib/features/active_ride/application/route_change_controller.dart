@@ -8,6 +8,7 @@ import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/application/card_checked_send.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
+import 'package:movera_rider/features/payments/domain/wallet_agreement.dart';
 import 'package:movera_rider/features/promotions/data/trip_discount_refresh.dart';
 import 'package:movera_rider/core/contracts/on_trip.dart';
 import 'package:movera_rider/core/contracts/wire_time.dart';
@@ -152,6 +153,10 @@ enum RouteChangeFailure {
   /// The bank wants a check and it could not start here.
   bankCheck,
 
+  /// 402 wallet_no_higher_price: an Apple Pay / Google Pay ride without a
+  /// saved agreement.
+  walletNoHigherPrice,
+
   /// 429 card_attempts_blocked.
   attemptsBlocked,
 
@@ -164,8 +169,12 @@ class RouteChangeException implements Exception {
     this.failure, {
     this.maxPickupMoveMeters,
     this.maxStops,
+    this.walletName,
   });
   final RouteChangeFailure failure;
+
+  /// "Apple Pay" / "Google Pay" for [RouteChangeFailure.walletNoHigherPrice].
+  final String? walletName;
 
   /// The zone's limit behind [RouteChangeFailure.tooManyStops].
   final int? maxStops;
@@ -192,6 +201,9 @@ class RouteChangeException implements Exception {
     RouteChangeFailure.refused => L10n.current.routeChangeRefused,
     RouteChangeFailure.declined => L10n.current.paymentSwitchDeclined,
     RouteChangeFailure.bankCheck => L10n.current.paymentSwitchBankCheck,
+    RouteChangeFailure.walletNoHigherPrice => L10n.current.walletNoHigherPrice(
+      walletName ?? 'Apple Pay',
+    ),
     RouteChangeFailure.attemptsBlocked => L10n.current.cardAttemptsBlocked,
     RouteChangeFailure.closed => '',
     RouteChangeFailure.pickupTooFar => L10n.current.routePickupTooFar(
@@ -524,6 +536,7 @@ class RouteChangeController {
             kept == null ? patch : () => repeat(kept.intentId),
             repeat: repeat,
           ),
+      paidWith: ride.paymentMethodId ?? ride.paymentMethod,
     );
     final response = switch (sent) {
       CardSendDone(:final value) => value,
@@ -749,13 +762,20 @@ class RouteChangeController {
     return found.point;
   }
 
-  Future<T> _send<T>(Future<T> Function() call) async {
+  /// [paidWith]: the ride's method, for a refusal that names it.
+  Future<T> _send<T>(Future<T> Function() call, {String? paidWith}) async {
     try {
       return await call();
     } on ApiError catch (error) {
       _session?.observeProjection(error.projection);
       if (error.isVersionMismatch) {
         throw const RouteChangeException(RouteChangeFailure.stale);
+      }
+      if (error.detail == 'wallet_no_higher_price') {
+        throw RouteChangeException(
+          RouteChangeFailure.walletNoHigherPrice,
+          walletName: walletNameOf(paidWith),
+        );
       }
       // R-O4: the lower-case reason beside the contract code, else the
       // contract code itself.
