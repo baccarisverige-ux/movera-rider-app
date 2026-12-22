@@ -671,6 +671,7 @@ class ReservationController extends ChangeNotifier {
         price: price ?? origin.price,
         currency: origin.currency,
         paymentMethod: paymentMethod ?? origin.paymentMethod,
+        paymentBrand: paymentMethod == null ? origin.paymentBrand : null,
         note: note ?? origin.note,
         parentReservationId: origin.reservationId,
       ),

@@ -97,6 +97,8 @@ Future<void> changeRidePayment(
   PaymentScreenController Function(RideMethods methods)? controller,
   PaymentSwitchController? switcher,
   Future<bool> Function()? reread,
+  // False: Apple Pay / Google Pay is not offered (a ride booked for later).
+  bool wallets = true,
 }) async {
   final id = tripId?.trim() ?? '';
   if (id.isEmpty || (ended?.call() ?? false)) return;
@@ -108,6 +110,7 @@ Future<void> changeRidePayment(
             current,
             pickupLat: pickupLat,
             pickupLng: pickupLng,
+            wallets: wallets,
           ))(method.value);
   if (!context.mounted || (ended?.call() ?? false)) return;
   var fromServer = false;

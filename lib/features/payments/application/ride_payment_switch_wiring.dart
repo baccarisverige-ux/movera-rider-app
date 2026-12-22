@@ -18,6 +18,7 @@ Future<RideMethods> appBookedRideMethods(
   String current, {
   double? pickupLat,
   double? pickupLng,
+  bool wallets = true,
 }) async {
   final scope = AppScope.instance;
   final config = scope.riderConfig.forPickup(pickupLat, pickupLng);
@@ -29,6 +30,7 @@ Future<RideMethods> appBookedRideMethods(
       return scope.savedCards.usable();
     },
     walletReady: (method) async {
+      if (!wallets) return false;
       final zoneId = (await config).zoneId;
       final key = (await ApiWalletAgreementRepository(
         api: scope.api,

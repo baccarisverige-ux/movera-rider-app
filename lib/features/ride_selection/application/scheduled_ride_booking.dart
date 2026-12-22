@@ -1,3 +1,4 @@
+import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
 import 'package:movera_rider/features/guest_booking/application/guest_rider_draft.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
@@ -60,6 +61,9 @@ class ScheduledRideBooking {
     String? timeZone,
     List<ReservationPlace> stops = const <ReservationPlace>[],
     bool priceAccepted = false,
+    String? cardCheck,
+    String? walletMethodId,
+    Money? cardHoldShown,
   }) {
     if (selection.entersFindingDriver || !selection.createsReservation) {
       throw StateError('scheduled booking cannot enter Finding Driver');
@@ -114,7 +118,10 @@ class ScheduledRideBooking {
           price: nextPrice,
           moveraDiscountMinor: discountMinor,
           currency: selection.currency,
-          paymentMethod: payment.name,
+          // On a server build the method changes at once through the
+          // payment switch, never with the other changes (they have no
+          // method on the server).
+          paymentMethod: reservations.serverBacked ? null : payment.name,
           note: note,
           timeZone: zone,
           // rider-r4-28: the stops [quoted] priced.
@@ -138,6 +145,10 @@ class ScheduledRideBooking {
         moveraDiscountMinor: discountMinor,
         currency: selection.currency,
         paymentMethod: payment.name,
+        paymentBrand: payment.brand,
+        cardCheck: cardCheck,
+        walletMethodId: walletMethodId,
+        cardHoldShown: cardHoldShown,
         note: note,
         parentReservationId: parentReservationId,
         timeZone: zone,

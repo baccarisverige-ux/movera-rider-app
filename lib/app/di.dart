@@ -257,6 +257,7 @@ class AppScope {
             on: ApiReservationRepository(
               api: api,
               categoryLabel: (id) => catalog.labelOf(id) ?? id,
+              cardName: (brand) => savedCards.byMethodBrand(brand)?.displayName,
             ),
             off: DisabledReservationRepository(),
             isOn: () => flags.scheduledRides || flags.bookingLater,

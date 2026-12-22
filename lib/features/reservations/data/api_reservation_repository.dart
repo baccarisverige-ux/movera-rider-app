@@ -18,6 +18,10 @@ import 'package:movera_rider/features/reservations/domain/reservation_status.dar
 import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/features/trips/domain/trip.dart';
 import 'package:movera_rider/features/booking/application/ride_profile_wire.dart';
+import 'package:movera_rider/features/booking/domain/trip_payment_fields.dart';
+import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
+import 'package:movera_rider/features/payments/domain/app_payment_methods.dart';
+import 'package:movera_rider/l10n/l10n.dart';
 
 /// Contract v0.18.17 Book later (`contract.json#bookLater.rider`, owner
 /// 2026-11-03): the rider's booked rides are the server's trips of kind
@@ -33,6 +37,7 @@ class ApiReservationRepository
     required ApiClient api,
     ReservationPolicy? policy,
     this.categoryLabel,
+    this.cardName,
   }) : _api = api,
        _policy = policy;
 
@@ -42,6 +47,10 @@ class ApiReservationRepository
 
   final ApiClient _api;
   final ReservationPolicy? _policy;
+
+  /// The saved card's own name ("Visa •••• 4242") of a `card:<id>` brand;
+  /// null = not one of the rider's saved cards.
+  final String? Function(String brand)? cardName;
 
   /// The catalog's category names; null shows the category id.
   final String Function(String categoryId)? categoryLabel;
@@ -91,7 +100,7 @@ class ApiReservationRepository
     required List<ReservationPlace> stops,
     required double shown,
     required String currency,
-    required String paymentMethod,
+    required String paymentBrand,
     int shownDiscountMinor = 0,
   }) async {
     final body = scheduledQuoteBody(
@@ -100,7 +109,7 @@ class ApiReservationRepository
       pickup: pickup,
       destination: destination,
       stops: stops,
-      paymentMethod: paymentMethod,
+      paymentBrand: paymentBrand,
     );
     final answer = await _refusals(() => _api.post(quotesPath, body: body));
     final quotes = answer['quotes'];
@@ -149,7 +158,7 @@ class ApiReservationRepository
     required ReservationPlace pickup,
     required ReservationPlace destination,
     required List<ReservationPlace> stops,
-    required String paymentMethod,
+    required String paymentBrand,
   }) {
     Map<String, dynamic> place(ReservationPlace p) {
       final lat = p.lat;
@@ -167,20 +176,21 @@ class ApiReservationRepository
       'categoryIds': [CategoryIds.canonical(categoryId)],
       'kind': 'scheduled',
       'scheduledAt': WireTime.format(at.toUtc()),
-      'paymentMethod': wirePayment(paymentMethod),
+      'paymentMethod': contractPaymentMethodOf(paymentBrand),
     };
   }
 
-  /// The app's payment names as contract `PaymentMethod`s.
-  static String wirePayment(String method) {
-    final m = method.toLowerCase();
-    if (m.contains('apple')) return 'apple_pay';
-    if (m.startsWith('card') || m.contains('card')) return 'card';
-    return 'cash';
-  }
+  /// The method [draft] books with. A draft without one can only be Pay in
+  /// car; anything else stops the booking (never another method silently).
+  static String _brandOf(ReservationDraft draft) =>
+      draft.paymentBrand ??
+      (L10n.isCashLabel(draft.paymentMethod)
+          ? 'cash'
+          : throw UnknownPaymentMethodException(draft.paymentMethod));
 
   @override
   Future<Reservation> createReservation(ReservationDraft draft) async {
+    final brand = _brandOf(draft);
     final quoted = await _quote(
       categoryId: draft.categoryId,
       at: draft.scheduledPickupAt,
@@ -190,7 +200,7 @@ class ApiReservationRepository
       shown: draft.price,
       shownDiscountMinor: draft.moveraDiscountMinor,
       currency: draft.currency,
-      paymentMethod: draft.paymentMethod,
+      paymentBrand: brand,
     );
     // v0.18.227 BUSINESS-ALL-METHODS: the Business switch at booking time.
     final rideProfile = await RideProfileWire.now();
@@ -205,9 +215,15 @@ class ApiReservationRepository
           'stops': quoted['stops'],
           'kind': 'scheduled',
           'scheduledAt': quoted['scheduledAt'],
-          'paymentMethod': quoted['paymentMethod'],
+          // The same fields as a ride now (tripPaymentFields).
+          ...tripPaymentFields(
+            brand: brand,
+            cardCheck: draft.cardCheck,
+            methodId: draft.walletMethodId,
+            cardHoldShown: draft.cardHoldShown,
+          ),
           // Fix job 5 (v0.18.33, owner Q6): the per-ride wallet switch.
-          'walletFirst': draft.walletFirst,
+          'walletFirst': draft.walletFirst || brand == 'wallet',
           if (draft.note != null && draft.note!.trim().isNotEmpty)
             'notes': draft.note!.trim(),
           ...priceChangeAskBody(draft.agreedQuoteId, draft.priceAccepted),
@@ -239,7 +255,9 @@ class ApiReservationRepository
           ? current.moveraDiscountMinor
           : patch.moveraDiscountMinor ?? 0,
       currency: patch.currency ?? current.currency,
-      paymentMethod: patch.paymentMethod ?? current.paymentMethod,
+      // A change of the booking keeps the ride's own method (the server's
+      // reschedule has none); another method goes through the switch.
+      paymentBrand: current.paymentBrand ?? 'cash',
     );
     final trip = await _refusals(
       () => _withVersion(
@@ -368,6 +386,7 @@ class ApiReservationRepository
       trip,
       draft: draft,
       categoryLabel: categoryLabel,
+      cardName: cardName,
     );
     _byId[reservation.reservationId] = reservation;
     final version = trip['version'];
@@ -394,6 +413,7 @@ class ApiReservationRepository
     Map<String, dynamic> trip, {
     ReservationDraft? draft,
     String Function(String categoryId)? categoryLabel,
+    String? Function(String brand)? cardName,
   }) {
     ReservationPlace place(Object? raw, ReservationPlace? fallback) {
       if (raw is Map) {
@@ -409,6 +429,7 @@ class ApiReservationRepository
     }
 
     final id = trip['tripId'] as String;
+    final brand = RidePaymentMethod.brandOf(trip) ?? 'cash';
     final fare = Money.fromWire(trip['fare']);
     final category =
         (trip['categoryId'] as String?) ?? draft?.categoryId ?? 'economy';
@@ -450,8 +471,13 @@ class ApiReservationRepository
               fareMinor: fare.amountMinor,
             ),
       currency: fare?.currency ?? draft?.currency ?? Money.defaultCurrency,
-      paymentMethod:
-          draft?.paymentMethod ?? (trip['paymentMethod'] as String? ?? 'cash'),
+      // The SERVER's method, never the draft's: the draft only names it.
+      paymentMethod: draft != null && draft.paymentBrand == brand
+          ? draft.paymentMethod
+          : cardName?.call(brand) ??
+                appMethodName(brand) ??
+                RidePaymentMethod.labelOf(brand),
+      paymentBrand: brand,
       status: statusOf(trip['status']),
       // v0.18.152 (bookLater.liveFixes.driverShown): a list driver holds
       // the ride; no driver details until he drives to the pickup.

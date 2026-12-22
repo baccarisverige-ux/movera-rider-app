@@ -21,6 +21,9 @@ import 'package:movera_rider/features/wallet/application/ride_profile_choice.dar
 import 'package:movera_rider/features/wallet/domain/rider_debt.dart';
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
 import 'package:movera_rider/features/payments/domain/card_hold.dart';
+import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
+import 'package:movera_rider/features/payments/presentation/ride_payment_switch.dart'
+    deferred as pay_switch;
 import 'package:movera_rider/features/promotions/domain/applied_discount.dart';
 import 'package:movera_rider/features/promotions/presentation/promotion_details_sheet.dart';
 import 'package:flutter/gestures.dart';
@@ -206,7 +209,7 @@ class SelectRide extends StatefulWidget {
       lockBookingMode: true,
       initialScheduledFor: origin.pickupWallTime.add(const Duration(hours: 3)),
       initialRideId: origin.categoryId,
-      initialPaymentMethod: origin.paymentMethod,
+      initialPaymentMethod: origin.paymentBrand ?? origin.paymentMethod,
       parentReservationId: origin.reservationId,
       note: origin.note,
       reservations: reservations,
@@ -503,9 +506,7 @@ class _SelectRideState extends State<SelectRide>
     unawaited(_selection.refreshCatalog());
     final paymentName =
         widget.initialPaymentMethod ??
-        (widget.editingReservationId == null
-            ? null
-            : _reservations.byId(widget.editingReservationId!)?.paymentMethod);
+        (widget.editingReservationId == null ? null : _bookedPayment);
     _selection.selectPaymentNamed(paymentName);
     unawaited(_loadSavedCards(paymentName));
     if (widget.initialScheduledFor != null) {
@@ -518,6 +519,13 @@ class _SelectRideState extends State<SelectRide>
     unawaited(_loadRoutePins());
     unawaited(_loadWalletBalance());
     unawaited(_loadZoneConfig());
+  }
+
+  /// The method of the booked ride being changed.
+  String? get _bookedPayment {
+    final id = widget.editingReservationId;
+    final booked = id == null ? null : _reservations.byId(id);
+    return booked?.paymentBrand ?? booked?.paymentMethod;
   }
 
   /// Owner 2026-11-10: the kept zone list is read again before "not here".
