@@ -377,6 +377,7 @@ class Reservation {
     this.refundedToWallet,
     this.endedEarly = false,
     this.chargedFare,
+    this.paidByCard = false,
     this.paymentFailed = false,
     this.timeZone,
     this.stops = const <ReservationPlace>[],
@@ -465,6 +466,10 @@ class Reservation {
   /// `paymentStatus: failed`). History lists it as completed and says so.
   final bool paymentFailed;
 
+  /// The ride's method is a card method (card, Apple Pay, Google Pay), told
+  /// by its id, never by the shown [paymentMethod].
+  final bool paidByCard;
+
   /// rider-63: the pickup zone's IANA time zone. [scheduledPickupAt] and
   /// [estimatedDropoffAt] are instants; screens show them as this zone's
   /// wall-clock time. Null: an older ride booked in device-local time.
@@ -544,6 +549,7 @@ class Reservation {
     bool? endedEarly,
     Money? chargedFare,
     bool? paymentFailed,
+    bool? paidByCard,
     String? timeZone,
     List<ReservationPlace>? stops,
     bool? assignedByServer,
@@ -581,6 +587,7 @@ class Reservation {
       endedEarly: endedEarly ?? this.endedEarly,
       chargedFare: chargedFare ?? this.chargedFare,
       paymentFailed: paymentFailed ?? this.paymentFailed,
+      paidByCard: paidByCard ?? this.paidByCard,
       timeZone: timeZone ?? this.timeZone,
       stops: stops ?? this.stops,
       assignedByServer: assignedByServer ?? this.assignedByServer,
@@ -629,6 +636,7 @@ class Reservation {
     if (endedEarly) 'endedEarly': true,
     if (chargedFare != null) 'chargedFare': chargedFare!.toJson(),
     if (paymentFailed) 'paymentFailed': true,
+    if (paidByCard) 'paidByCard': true,
     if (timeZone != null) 'timeZone': timeZone,
     if (stops.isNotEmpty) 'stops': [for (final stop in stops) stop.toJson()],
     if (assignedByServer) 'driverAssigned': true,
@@ -715,6 +723,7 @@ class Reservation {
         endedEarly: map['endedEarly'] == true,
         chargedFare: Money.fromWire(map['chargedFare']),
         paymentFailed: map['paymentFailed'] == true,
+        paidByCard: map['paidByCard'] == true,
         timeZone: map['timeZone'] as String?,
         assignedByServer: map['driverAssigned'] == true,
         endPlace: _endPlace(map['endPlace']),

@@ -13,6 +13,8 @@ import 'package:movera_rider/features/ride_booking/data/driver_repository.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
 import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
+import 'package:movera_rider/features/reservations/data/api_reservation_repository.dart';
+import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_format.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_projection.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
@@ -250,32 +252,86 @@ void main() {
     });
   });
 
+  /// Not a card, by its method: the shown name is no help ("Movera-plånbok",
+  /// "Portefeuille Movera" and "Swish" are not "Cash" or "Wallet").
+  const notCards = [
+    ('sv', 'Movera-plånbok', 'wallet'),
+    ('fr', 'Portefeuille Movera', 'wallet'),
+    ('sv', 'Swish', 'swish'),
+    ('en', 'Klarna', 'klarna'),
+    ('en', 'PayPal', 'paypal'),
+    ('sv', 'Företagskonto', 'business'),
+    ('sv', 'Betala i bilen', 'cash'),
+  ];
+
+  /// The trip as the server sends it for [id]: Klarna comes as "card".
+  Json tripBy(String label, String id) => {
+    ...cardAnswer['trip'] as Json,
+    'paymentMethodLabel': label,
+    'paymentMethod': id == 'klarna' ? 'card' : id,
+    if (id == 'klarna') 'appPaymentMethod': id,
+  };
+
   group('the Activity list', () {
-    String price(Json trip) => ReservationFormat.price(
-      OnDemandRideHistoryStore.recordFor(
+    String price(Json trip) {
+      final record = OnDemandRideHistoryStore.recordFor(
         RideProjection.toSnapshot(trip)!,
         terminalStatus: RideStatus.tripCompleted,
-      )!,
-    ).replaceAll('\u00A0', ' ');
+      )!;
+      // Kept on the phone and read again: the same.
+      return ReservationFormat.price(
+        Reservation.tryParse(record.toJson())!,
+      ).replaceAll('\u00A0', ' ');
+    }
 
     test('a card ride: what the card pays', () {
       expect(price(cardAnswer['trip'] as Json), '197,30 kr');
+      for (final id in ['apple_pay', 'google_pay']) {
+        expect(price(tripBy('Kort', id)), '197,30 kr', reason: id);
+      }
     });
-    test('in the car: as before', () {
-      expect(
-        price({...cardAnswer['trip'] as Json, 'paymentMethod': 'cash'}),
-        '217,00 kr',
-      );
-    });
+    for (final (language, label, id) in notCards) {
+      test('$label is not a card: as before', () {
+        L10n.use(language);
+        expect(price(tripBy(label, id)), '217,00 kr');
+      });
+    }
+  });
+
+  test('a ride booked ahead, finished: by its method too', () {
+    String price(Json trip) => ReservationFormat.price(
+      ApiReservationRepository.reservationOfTrip({
+        ...trip,
+        'scheduledPickupAt': '2026-12-22T09:00:00.000Z',
+      }),
+    ).replaceAll('\u00A0', ' ');
+    expect(price(cardAnswer['trip'] as Json), '197,30 kr');
+    for (final (_, label, id) in notCards) {
+      expect(price(tripBy(label, id)), '217,00 kr', reason: label);
+    }
   });
 
   test('an early end: "You pay" is what the card pays', () {
-    final trip = cardAnswer['trip'] as Json;
-    expect(TripDiscount.chargedOf(trip), const Money(19730, 'SEK'));
     expect(
-      TripDiscount.chargedOf({...trip, 'paymentMethod': 'cash'}),
-      const Money(21700, 'SEK'),
+      TripDiscount.chargedOf(cardAnswer['trip'] as Json),
+      const Money(19730, 'SEK'),
     );
+    for (final (_, label, id) in notCards) {
+      expect(
+        TripDiscount.chargedOf(tripBy(label, id)),
+        const Money(21700, 'SEK'),
+        reason: label,
+      );
+    }
+  });
+
+  test('a Klarna receipt ("card" + appPaymentMethod): as before', () {
+    final receipt = ServerReceipt.tryParse({
+      ...receiptOf(cardAnswer),
+      'appPaymentMethod': 'klarna',
+    })!;
+    expect(receipt.moveraCredit, isNull);
+    expect(receipt.riderTotal, const Money(21700, 'SEK'));
   });
 
   group('on board', () {
@@ -308,6 +364,29 @@ void main() {
       await t.pump(const Duration(seconds: 10));
     });
 
+    for (final (language, label, id) in notCards) {
+      testWidgets('$label is not a card: the fare, as before', (t) async {
+        final server = ride.TripServer()..ask = null;
+        final feed = ride.TripFeed();
+        await ride.pumpRide(
+          t,
+          server,
+          feed,
+          language: language,
+          paymentLabel: label,
+          paymentId: id,
+        );
+        final trip = cardAnswer['onBoard'] as Json;
+        feed.send(
+          more: {fareKey: trip['fare'], fareLinesKey: trip['fareLines']},
+        );
+        await ride.settle(t);
+        expect(line(t), contains('217,00 kr'));
+        await t.pumpWidget(const SizedBox());
+        await t.pump(const Duration(seconds: 10));
+      });
+    }
+
     for (final (name, answer, wallet, said) in [
       (
         'credit',
@@ -338,13 +417,19 @@ void main() {
     }
   });
 
-  for (final (method, pays) in [('Apple Pay', 19730), ('Cash', 21700)]) {
+  for (final (method, id, pays) in [
+    ('Apple Pay', 'apple', 19730),
+    ('Kort', 'card:pm_1', 19730),
+    for (final (_, label, id) in notCards) (label, id, 21700),
+  ]) {
     test('Ride completed before the receipt is read, $method', () async {
       final trip = cardAnswer['trip'] as Json;
       await RideSnapshotStore.save(
-        RideProjection.toSnapshot(
-          trip,
-        )!.copyWith(status: RideStatus.tripInProgress, paymentMethod: method),
+        RideProjection.toSnapshot(trip)!.copyWith(
+          status: RideStatus.tripInProgress,
+          paymentMethod: method,
+          paymentMethodId: id,
+        ),
       );
       AppScope.instance.ride.restoreFromBackend(
         RideStatus.tripInProgress,

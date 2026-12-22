@@ -1,5 +1,5 @@
 import 'package:movera_rider/core/contracts/money.dart';
-import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/features/payments/domain/app_payment_methods.dart';
 
 /// PROMOTIONS price (contract 0.18.213): once a trip exists, the discount is
 /// the trip's own: its `fareLines` carry `{ code: "discount", amount: {
@@ -31,24 +31,39 @@ abstract final class TripDiscount {
     return off > fareMinor ? fareMinor : off;
   }
 
-  /// The ride is paid by card (card, Apple Pay, Google Pay): not in the car
-  /// and not from the wallet. Only then the phone takes the discount off
-  /// after boarding (server rule cardPays: the fare, less the wallet part,
-  /// less this discount); in the car the server's own amounts say it.
-  static bool byCard(String paymentMethod) {
-    final method = paymentMethod.trim().toLowerCase();
-    return method.isNotEmpty &&
-        !method.contains('wallet') &&
-        !method.contains('pay in car') &&
-        !L10n.isCashLabel(method);
+  /// [method] is a card method: the ride's method id (`card:<id>`, `apple`,
+  /// `google_pay`) or the wire value (`card`, `apple_pay`, `google_pay`),
+  /// never a shown name. Only then the phone takes the discount off after
+  /// boarding (server rule cardPays: the fare, less the wallet part, less
+  /// this discount); any other ride is as before.
+  static bool byCard(String? method) {
+    final id = method?.trim() ?? '';
+    return id.startsWith('card:') || _cardMethods.contains(id);
+  }
+
+  static const _cardMethods = {
+    'card',
+    'apple',
+    'apple_pay',
+    'google',
+    'google_pay',
+  };
+
+  /// [byCard] of a server [trip] or receipt. Klarna, Revolut Pay and Link
+  /// come as `card` plus `appPaymentMethod`: not a card.
+  static bool cardTrip(Map<dynamic, dynamic> trip) {
+    final method = trip['paymentMethod'];
+    final app = trip['appPaymentMethod'];
+    return method is String &&
+        byCard(method) &&
+        !(app is String && isAppMethod(app));
   }
 
   /// What the rider pays for the finished [trip]: its `fare`, on a card ride
   /// less the Movera discount. The fare itself in the car.
   static Money? chargedOf(Map<dynamic, dynamic> trip) {
     final fare = Money.fromWire(trip['fare']);
-    final method = trip['paymentMethod'];
-    if (fare == null || method is! String || !byCard(method)) return fare;
+    if (fare == null || !cardTrip(trip)) return fare;
     return less(
       fare,
       minorOf(trip, currency: fare.currency, fareMinor: fare.amountMinor),

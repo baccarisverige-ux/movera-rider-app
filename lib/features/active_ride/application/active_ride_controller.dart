@@ -662,7 +662,8 @@ class ActiveRideController {
       moveraDiscountMinor: moveraDiscountMinor,
     );
     // Plan job 3: the card pays the fare less Movera's promotion.
-    final pays = settled != null && TripDiscount.byCard(completed.paymentMethod)
+    final pays =
+        settled != null && TripDiscount.byCard(completed.paymentMethodId)
         ? TripDiscount.less(settled, completed.moveraDiscountMinor)
         : settled;
     // G33: only an amount in the trip's currency is this trip's; a repeat

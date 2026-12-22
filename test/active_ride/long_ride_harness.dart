@@ -147,6 +147,8 @@ Future<GlobalKey<NavigatorState>> pumpRide(
   TripFeed feed, {
   String language = 'en',
   int wallet = 0,
+  String paymentLabel = 'Apple Pay',
+  String paymentId = 'apple',
 }) async {
   L10n.use(language);
   addTearDown(() => L10n.use('en'));
@@ -162,7 +164,8 @@ Future<GlobalKey<NavigatorState>> pumpRide(
       destinationLng: 18.06,
       rideType: 'Movera',
       price: 300,
-      paymentMethod: 'Apple Pay',
+      paymentMethod: paymentLabel,
+      paymentMethodId: paymentId,
       rideId: tripId,
     ),
   );
@@ -185,7 +188,9 @@ Future<GlobalKey<NavigatorState>> pumpRide(
       ),
     ),
   );
-  openRide(nav, server, feed, wallet: wallet);
+  AppScope.instance.ride.bookedPaymentMethodId = paymentId;
+  addTearDown(() => AppScope.instance.ride.bookedPaymentMethodId = null);
+  openRide(nav, server, feed, wallet: wallet, paymentLabel: paymentLabel);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
   feed.send();
@@ -198,6 +203,7 @@ void openRide(
   TripServer server,
   TripFeed feed, {
   int wallet = 0,
+  String paymentLabel = 'Apple Pay',
 }) => nav.currentState!.push(
   MaterialPageRoute<void>(
     builder: (_) => WaitingForDriver(
@@ -207,7 +213,7 @@ void openRide(
       destinationPosition: const LatLng(59.34, 18.06),
       rideType: 'Movera',
       price: 300,
-      paymentMethod: 'Apple Pay',
+      paymentMethod: paymentLabel,
       walletAmountMinor: wallet,
       rideId: tripId,
       realtime: feed,

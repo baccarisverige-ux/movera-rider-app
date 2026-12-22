@@ -50,7 +50,7 @@ extension _WaitingChanges on _WaitingForDriverState {
     if (!_isInTrip) {
       return TripDiscount.payMajor(_farePrice, _discountMinor, widget.currency);
     }
-    if (!TripDiscount.byCard(_payment.label)) return _farePrice;
+    if (!TripDiscount.byCard(_payment.value)) return _farePrice;
     return TripDiscount.payMajor(_farePrice, _onBoardDiscount, widget.currency);
   }
 

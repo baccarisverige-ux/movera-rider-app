@@ -728,6 +728,7 @@ class ApiReservationRepository
                 appMethodName(brand) ??
                 RidePaymentMethod.labelOf(brand),
       paymentBrand: brand,
+      paidByCard: TripDiscount.cardTrip(trip),
       status: statusOf(trip['status']),
       // v0.18.152 (bookLater.liveFixes.driverShown): a list driver holds
       // the ride; no driver details until he drives to the pickup.
