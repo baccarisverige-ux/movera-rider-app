@@ -30,22 +30,12 @@ extension _SelectRideMapLayer on _SelectRideState {
                     parked: _mapParked,
                     placeholder: const SelectRideRouteCanvas(),
                     onResumed: _onKeptMapResumed,
-                    child: AnimatedBuilder(
-                      // Plan job 11: and with the sheet, for the logo.
-                      animation: Listenable.merge([_carTick, _r5.mapPlace]),
-                      builder: (context, _) => CustomGoogleMap(
-                        padding: _mapLogoPadding(MediaQuery.of(context)),
-                        // The framing sums use the whole box in every frame.
-                        framePadding: EdgeInsets.zero,
-                        key: const ValueKey('select-ride-map'),
-                        // Owner, live test 2026-10-26 (N6): the booking and trip maps stay
-                        // flat; the route is read from above, never along a tilted horizon.
-                        tiltWithZoom: false,
-                        initialPosition: CameraPosition(
-                          target: _pickupPosition,
-                          zoom: 13.2,
-                        ),
-                        markers: {
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: _carTick,
+                      builder: (context, _, _) {
+                        // The pins and the line are made on a car tick, never by a slide:
+                        // the cars do not redraw under the finger.
+                        final markers = {
                           // Owner round 2: the free cars around, under
                           // the route's pins.
                           ..._nearbyCarMarkers(),
@@ -71,8 +61,8 @@ extension _SelectRideMapLayer on _SelectRideState {
                             ),
                           // UI-08: the stops are on the map while booking.
                           ...routeStopMarkers(_locatedStops),
-                        },
-                        polylines: styledRoute(
+                        };
+                        final lines = styledRoute(
                           _roadRoutePoints != null
                               ? resolvedRoutePolyline(
                                   id: 'route',
@@ -89,62 +79,81 @@ extension _SelectRideMapLayer on _SelectRideState {
                           // CHOOSE-RIDE-REDESIGN R-5: the line ends in this
                           // screen's own colour.
                           colorAt: RiderRouteStyle.chooseRideAt,
-                        ),
-                        myLocationEnabled: false,
-                        myLocationButtonEnabled: false,
-                        zoomControlsEnabled: false,
-                        mapToolbarEnabled: false,
-                        compassEnabled: false,
-                        buildingsEnabled: false,
-                        indoorViewEnabled: false,
-                        tiltGesturesEnabled: false,
-                        rotateGesturesEnabled: false,
-                        onMapCreated: (controller) {
-                          final nextMapReadyWatch = _nextMapReadyWatch;
-                          if (nextMapReadyWatch != null) {
-                            nextMapReadyWatch.stop();
-                            RouteTransitionMetrics.nextMapReady(
-                              nextMapReadyWatch.elapsed,
-                            );
-                            _nextMapReadyWatch = null;
-                          }
-                          _mapController = controller;
-                          AppScope.instance.maps.attach(
-                            controller,
-                            owner: MapOwners.selectRide,
-                          );
-                          AppScope.instance.map.drawRoute(
-                            'select',
-                            GeoPoint(
-                              _pickupPosition.latitude,
-                              _pickupPosition.longitude,
+                        );
+                        return AnimatedBuilder(
+                          // Plan job 11: only the logo's padding follows the sheet.
+                          animation: _r5.mapPlace,
+                          builder: (context, _) => CustomGoogleMap(
+                            padding: _mapLogoPadding(MediaQuery.of(context)),
+                            // The framing sums use the whole box in every frame.
+                            framePadding: EdgeInsets.zero,
+                            key: const ValueKey('select-ride-map'),
+                            // Owner, live test 2026-10-26 (N6): the booking and trip maps stay
+                            // flat; the route is read from above, never along a tilted horizon.
+                            tiltWithZoom: false,
+                            initialPosition: CameraPosition(
+                              target: _pickupPosition,
+                              zoom: 13.2,
                             ),
-                            GeoPoint(
-                              widget.destinationPosition.latitude,
-                              widget.destinationPosition.longitude,
-                            ),
-                          );
-                          AppScope.instance.map.upsertMarker(
-                            'pickup',
-                            GeoPoint(
-                              _pickupPosition.latitude,
-                              _pickupPosition.longitude,
-                            ),
-                          );
-                          AppScope.instance.map.upsertMarker(
-                            'destination',
-                            GeoPoint(
-                              widget.destinationPosition.latitude,
-                              widget.destinationPosition.longitude,
-                            ),
-                          );
-                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                            if (mounted) {
-                              unawaited(_fitRoute(force: true));
-                            }
-                          });
-                        },
-                      ),
+                            markers: markers,
+                            polylines: lines,
+                            myLocationEnabled: false,
+                            myLocationButtonEnabled: false,
+                            zoomControlsEnabled: false,
+                            mapToolbarEnabled: false,
+                            compassEnabled: false,
+                            buildingsEnabled: false,
+                            indoorViewEnabled: false,
+                            tiltGesturesEnabled: false,
+                            rotateGesturesEnabled: false,
+                            onMapCreated: (controller) {
+                              final nextMapReadyWatch = _nextMapReadyWatch;
+                              if (nextMapReadyWatch != null) {
+                                nextMapReadyWatch.stop();
+                                RouteTransitionMetrics.nextMapReady(
+                                  nextMapReadyWatch.elapsed,
+                                );
+                                _nextMapReadyWatch = null;
+                              }
+                              _mapController = controller;
+                              AppScope.instance.maps.attach(
+                                controller,
+                                owner: MapOwners.selectRide,
+                              );
+                              AppScope.instance.map.drawRoute(
+                                'select',
+                                GeoPoint(
+                                  _pickupPosition.latitude,
+                                  _pickupPosition.longitude,
+                                ),
+                                GeoPoint(
+                                  widget.destinationPosition.latitude,
+                                  widget.destinationPosition.longitude,
+                                ),
+                              );
+                              AppScope.instance.map.upsertMarker(
+                                'pickup',
+                                GeoPoint(
+                                  _pickupPosition.latitude,
+                                  _pickupPosition.longitude,
+                                ),
+                              );
+                              AppScope.instance.map.upsertMarker(
+                                'destination',
+                                GeoPoint(
+                                  widget.destinationPosition.latitude,
+                                  widget.destinationPosition.longitude,
+                                ),
+                              );
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                if (mounted) {
+                                  unawaited(_fitRoute(force: true));
+                                }
+                              });
+                            },
+                          ),
+                        );
+                      },
                     ),
                   )
                 : const SelectRideRouteCanvas(),

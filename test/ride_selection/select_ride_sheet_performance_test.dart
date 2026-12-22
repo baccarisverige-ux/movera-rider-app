@@ -12,6 +12,7 @@ import 'package:movera_rider/features/ride_selection/domain/nearby_car.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_badge.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_picture.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
+import 'package:movera_rider/features/ride_selection/presentation/select_ride_geometry.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/features/ride_selection/application/live_eta_poller.dart';
 import 'package:movera_rider/features/ride_selection/domain/live_pickup_eta.dart';
@@ -183,6 +184,12 @@ void main() {
     return gesture;
   }
 
+  /// Plan job 11: in a slide only the logo's padding follows the sheet; the
+  /// pins, the cars and the route line stay the very same objects (nothing
+  /// is drawn again for them).
+  bool sameMap(CustomGoogleMap a, CustomGoogleMap b) =>
+      identical(a.markers, b.markers) && identical(a.polylines, b.polylines);
+
   testWidgets(
     'a drag tick rebuilds neither the map nor the rows, only what moves',
     (tester) async {
@@ -200,7 +207,7 @@ void main() {
       // grow in), and back down past the middle (the list fades out).
       var gesture = await dragSheet(tester, step: const Offset(0, -20));
       expect(sheetTop(tester), lessThan(topBefore - 100));
-      expect(identical(tester.widget<CustomGoogleMap>(map), mapBefore), isTrue);
+      expect(sameMap(tester.widget<CustomGoogleMap>(map), mapBefore), isTrue);
       expect(identical(tester.widget<ListView>(list), listBefore), isTrue);
       expect(
         identical(
@@ -216,7 +223,7 @@ void main() {
       // needed to pass below the middle stop.
       gesture = await dragSheet(tester, step: const Offset(0, 30), steps: 16);
       expect(sheetTop(tester), greaterThan(topBefore + 60));
-      expect(identical(tester.widget<CustomGoogleMap>(map), mapBefore), isTrue);
+      expect(sameMap(tester.widget<CustomGoogleMap>(map), mapBefore), isTrue);
       expect(identical(tester.widget<ListView>(list), listBefore), isTrue);
       await gesture.up();
       await settle(tester);
@@ -293,33 +300,38 @@ void main() {
     );
   });
 
-  testWidgets('no camera update while the finger moves; one when it settles', (
-    tester,
-  ) async {
-    final fits = <GeoPoint>[];
-    AppScope.instance.maps.debugOnFitBounds = (_, a, __) => fits.add(a);
-    AppScope.instance.maps.debugOnCameraCommand = (_, target) =>
-        fits.add(target);
-    addTearDown(() {
-      AppScope.instance.maps
-        ..debugOnFitBounds = null
-        ..debugOnCameraCommand = null;
-    });
-    await pumpSelectRide(tester);
-    fits.clear();
+  // Plan job 11: with the map in step (phones) no flight is asked at all;
+  // the web keeps this way.
+  testWidgets(
+    'no camera update while the finger moves; one when it settles (web)',
+    (tester) async {
+      selectRideMapFollowsSheet = false;
+      addTearDown(() => selectRideMapFollowsSheet = true);
+      final fits = <GeoPoint>[];
+      AppScope.instance.maps.debugOnFitBounds = (_, a, __) => fits.add(a);
+      AppScope.instance.maps.debugOnCameraCommand = (_, target) =>
+          fits.add(target);
+      addTearDown(() {
+        AppScope.instance.maps
+          ..debugOnFitBounds = null
+          ..debugOnCameraCommand = null;
+      });
+      await pumpSelectRide(tester);
+      fits.clear();
 
-    // RIDER-CHOOSE-RIDE-V38: down to LOW (FULL keeps MIDDLE's framing and
-    // with the v38 stops this drag up now ends on FULL: no camera command).
-    final gesture = await dragSheet(
-      tester,
-      step: const Offset(0, 14),
-      steps: 14,
-    );
-    expect(fits, isEmpty, reason: 'the camera stays put under the finger');
-    await gesture.up();
-    await settle(tester);
-    expect(fits.length, 1, reason: 'one fit for the stop it settles on');
-  });
+      // RIDER-CHOOSE-RIDE-V38: down to LOW (FULL keeps MIDDLE's framing and
+      // with the v38 stops this drag up now ends on FULL: no camera command).
+      final gesture = await dragSheet(
+        tester,
+        step: const Offset(0, 14),
+        steps: 14,
+      );
+      expect(fits, isEmpty, reason: 'the camera stays put under the finger');
+      await gesture.up();
+      await settle(tester);
+      expect(fits.length, 1, reason: 'one fit for the stop it settles on');
+    },
+  );
 
   testWidgets('the gliding cars do not redraw the map under the finger', (
     tester,
@@ -339,7 +351,7 @@ void main() {
     );
     expect(cars.answers, greaterThanOrEqualTo(2));
     expect(
-      identical(tester.widget<CustomGoogleMap>(map), mapBefore),
+      sameMap(tester.widget<CustomGoogleMap>(map), mapBefore),
       isTrue,
       reason: 'no glide tick reaches the map while the sheet is dragged',
     );
@@ -353,7 +365,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(
-      identical(tester.widget<CustomGoogleMap>(map), mapBefore),
+      sameMap(tester.widget<CustomGoogleMap>(map), mapBefore),
       isFalse,
       reason: 'the cars catch up once the finger lets go',
     );
@@ -376,7 +388,7 @@ void main() {
     }
     expect(cars.answers, greaterThanOrEqualTo(2));
     expect(
-      identical(tester.widget<CustomGoogleMap>(map), mapBefore),
+      sameMap(tester.widget<CustomGoogleMap>(map), mapBefore),
       isTrue,
       reason: 'no car tick while the finger only rests on the sheet',
     );
@@ -385,7 +397,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(
-      identical(tester.widget<CustomGoogleMap>(map), mapBefore),
+      sameMap(tester.widget<CustomGoogleMap>(map), mapBefore),
       isFalse,
       reason: 'the cars catch up once the finger lets go',
     );
@@ -438,7 +450,7 @@ void main() {
       final topBefore = sheetTop(tester);
       final gesture = await dragSheet(tester, step: const Offset(0, -20));
       expect(sheetTop(tester), lessThan(topBefore - 100));
-      expect(identical(tester.widget<CustomGoogleMap>(map), mapBefore), isTrue);
+      expect(sameMap(tester.widget<CustomGoogleMap>(map), mapBefore), isTrue);
       expect(identical(tester.widget<ListView>(list), listBefore), isTrue);
       expect(
         identical(
