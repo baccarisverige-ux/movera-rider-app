@@ -301,11 +301,18 @@ void main() {
 
     testWidgets('back with free time left again: the message comes at the '
         'moved end, not before', (t) async {
+      // The phone's clock is the real one here, and the play itself takes
+      // real time: seconds more on a busy machine (L-UNSTABLE-TESTS, E9; it
+      // was red under load because the moved end had already passed). So
+      // the moved end is set from the real time the play really took, 5 s
+      // ahead, and the test sleeps until that end has passed.
+      final real = Stopwatch()..start();
       final p = WaitingPlay(t, 'same_moment', stream: true, until: 429);
       await p.run();
+      final endAfter = real.elapsed + const Duration(seconds: 5);
       final end = DateTime.parse(
         (recordedWaits['same_moment'] as Map)['t0'] as String,
-      ).add(const Duration(seconds: 431)).toIso8601String();
+      ).add(const Duration(seconds: 429)).add(endAfter).toIso8601String();
       final back = {
         ...waitingAt('same_moment', 424),
         'freeUntil': end,
@@ -315,11 +322,18 @@ void main() {
       await p.wait(1);
       final before = paid.evaluate().length;
       final line = waitingClock().single;
-      // The phone's clock is the real one here.
-      sleep(const Duration(milliseconds: 2300));
-      await p.wait(3);
+      final lookedAt = real.elapsed;
+      final left = endAfter - real.elapsed + const Duration(milliseconds: 300);
+      if (left > Duration.zero) sleep(left);
+      // The screen's own timer counts the same 5 s on the test's clock.
+      await p.wait(5);
       final after = paid.evaluate().length;
       await p.close();
+      expect(
+        lookedAt < endAfter,
+        isTrue,
+        reason: 'the first look must come before the moved end',
+      );
       expect(line, startsWith('Free waiting 0:0'));
       expect((before, after), (0, 1));
     });
