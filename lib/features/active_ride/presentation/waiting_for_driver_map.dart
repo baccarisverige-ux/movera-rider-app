@@ -15,7 +15,14 @@ class _WaitingRideMap extends StatefulWidget {
     this.onTripRoute,
     this.rideId,
     this.cameraHeld,
+    required this.sheet,
+    required this.coveredBelow,
   });
+
+  /// Plan job 18: the sheet over the map, and how high it stands now: the
+  /// Google logo stands on it.
+  final Listenable sheet;
+  final double Function() coveredBelow;
 
   /// Owner 2026-12-04 (trip camera audit): true while a finger holds the
   /// sheet or the sheet is still gliding to a stop. A driver fix then does
@@ -516,12 +523,15 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
     _lastFitKey = key;
     final target = _inTrip ? widget.destinationPosition : widget.pickupPosition;
     final media = MediaQuery.maybeOf(context);
+    // Over a high sheet the map box stands up by [lift]: the same place on
+    // the screen.
+    final lift = LogoOverSheet.lift(framed, media?.size.height ?? 800);
     final fit = waitingSheetFit(
       driver: GeoPoint(driver.latitude, driver.longitude),
       target: GeoPoint(target.latitude, target.longitude),
       viewport: media?.size ?? const Size(390, 800),
-      topInset: media?.padding.top ?? 0,
-      sheet: framed,
+      topInset: (media?.padding.top ?? 0) + lift,
+      sheet: framed - lift,
       middle: widget.cameraMiddleSheet,
     );
     unawaited(
@@ -870,28 +880,35 @@ class _WaitingRideMapState extends State<_WaitingRideMap>
   }
 
   Widget _buildOwnMap(Set<Marker> markers, Key? sharedKey) {
-    return CustomGoogleMap(
-      key: sharedKey ?? const ValueKey('waiting-map'),
-      // Owner, live test 2026-10-26 (N6): the booking and trip maps stay
-      // flat; the route is read from above, never along a tilted horizon.
-      tiltWithZoom: false,
-      initialPosition: widget.initialPosition,
-      markers: markers,
-      polylines: _polylines,
-      myLocationEnabled: false,
-      myLocationButtonEnabled: false,
-      zoomControlsEnabled: false,
-      mapToolbarEnabled: false,
-      compassEnabled: false,
-      buildingsEnabled: false,
-      indoorViewEnabled: false,
-      tiltGesturesEnabled: false,
-      rotateGesturesEnabled: false,
-      mapType: MapType.normal,
-      onMapCreated: (controller) {
-        _mapSeat.noteCreated(controller);
-        _takeMap(controller);
-      },
+    return LogoOverSheet(
+      height: MediaQuery.sizeOf(context).height,
+      sheet: widget.sheet,
+      covered: () => widget.coveredBelow(),
+      builder: (context, padding) => CustomGoogleMap(
+        key: sharedKey ?? const ValueKey('waiting-map'),
+        padding: padding,
+        framePadding: EdgeInsets.zero,
+        // Owner, live test 2026-10-26 (N6): the booking and trip maps stay
+        // flat; the route is read from above, never along a tilted horizon.
+        tiltWithZoom: false,
+        initialPosition: widget.initialPosition,
+        markers: markers,
+        polylines: _polylines,
+        myLocationEnabled: false,
+        myLocationButtonEnabled: false,
+        zoomControlsEnabled: false,
+        mapToolbarEnabled: false,
+        compassEnabled: false,
+        buildingsEnabled: false,
+        indoorViewEnabled: false,
+        tiltGesturesEnabled: false,
+        rotateGesturesEnabled: false,
+        mapType: MapType.normal,
+        onMapCreated: (controller) {
+          _mapSeat.noteCreated(controller);
+          _takeMap(controller);
+        },
+      ),
     );
   }
 

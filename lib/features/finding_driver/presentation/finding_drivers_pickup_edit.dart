@@ -364,20 +364,23 @@ extension _FindingDriversSearchExtras on _FindingDriversState {
                   label: context.l10n.recenterMap,
                 ),
               ),
-              PickupEditCard(
-                address: _editAddress,
-                busy: _editBusy,
-                oldPrice: quote?.oldPriceKr,
-                newPrice: quote?.newPriceKr,
-                currency: quote?.currency ?? _match.currency,
-                // Fable research M1: the extra card hold, never for cash.
-                cardHold: isCashPayment(_payment.value)
-                    ? null
-                    : quote?.cardHold,
-                onSearch: () => unawaited(_searchPickup()),
-                onConfirm: _editBeyond && quote == null
-                    ? null
-                    : () => unawaited(_confirmPickupEdit()),
+              CoverHeight(
+                height: _cardHeight,
+                child: PickupEditCard(
+                  address: _editAddress,
+                  busy: _editBusy,
+                  oldPrice: quote?.oldPriceKr,
+                  newPrice: quote?.newPriceKr,
+                  currency: quote?.currency ?? _match.currency,
+                  // Fable research M1: the extra card hold, never for cash.
+                  cardHold: isCashPayment(_payment.value)
+                      ? null
+                      : quote?.cardHold,
+                  onSearch: () => unawaited(_searchPickup()),
+                  onConfirm: _editBeyond && quote == null
+                      ? null
+                      : () => unawaited(_confirmPickupEdit()),
+                ),
               ),
             ],
           ),
