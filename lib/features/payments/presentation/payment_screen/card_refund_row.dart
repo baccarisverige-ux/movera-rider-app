@@ -46,11 +46,7 @@ class CardRefundRow extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       l10n.cardRefundRowDays,
-                      style: paymentText(
-                        12,
-                        weight: FontWeight.w500,
-                        color: const Color(0xFF6E6E73),
-                      ),
+                      style: paymentText(12, color: const Color(0xFF6E6E73)),
                     ),
                   ],
                 ),
