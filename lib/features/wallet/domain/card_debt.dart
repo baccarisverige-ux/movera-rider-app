@@ -156,6 +156,8 @@ Money? cardDebtForMethod(String? brand, Money? debt) {
       brand == 'card' ||
       brand.startsWith('card:') ||
       brand == 'apple' ||
-      brand == 'google';
+      brand == 'apple_pay' ||
+      brand == 'google' ||
+      brand == 'google_pay';
   return byCard ? debt : null;
 }

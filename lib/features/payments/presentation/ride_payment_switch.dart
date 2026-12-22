@@ -1,11 +1,14 @@
 import 'package:flutter/widgets.dart';
 import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
 import 'package:movera_rider/features/payments/application/payment_switch_controller.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_switch_wiring.dart';
 import 'package:movera_rider/features/payments/presentation/confirm_change_button.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_screen_page.dart';
+import 'package:movera_rider/features/ride_selection/presentation/card_debt_quote_line.dart';
+import 'package:movera_rider/features/wallet/domain/card_debt.dart';
 
 /// W2 switch Layer 2 (mock-up (a) v5, plan section 7): the host of a BOOKED
 /// ride's Payment row (searching, driver on the way, in trip). Opens
@@ -37,6 +40,7 @@ abstract final class RidePaymentSwitch {
     ValueChanged<Map<String, dynamic>>? onProjection,
     Future<void> Function()? onStale,
     bool? cashLocked,
+    Money? cardDebt,
   }) {
     final sheet =
         controller ??
@@ -51,6 +55,7 @@ abstract final class RidePaymentSwitch {
       confirm: ridePaymentConfirm(
         current: current,
         cashLocked: cashLocked ?? _isCardRide(current),
+        cardDebt: cardDebt,
         onConfirm: (brand) async {
           try {
             final projection = await send.switchTo(
@@ -97,10 +102,12 @@ Future<void> changeRidePayment(
   PaymentScreenController Function(RideMethods methods)? controller,
   PaymentSwitchController? switcher,
   Future<bool> Function()? reread,
+  Future<Money?> Function(String currency)? cardDebt,
 }) async {
   final id = tripId?.trim() ?? '';
   if (id.isEmpty || (ended?.call() ?? false)) return;
   final read = reread ?? () => appRereadRidePayment(id, method);
+  final debt = _cardDebt(cardDebt ?? appRideCardDebt, price?.currency);
   final readOk = await read();
   final methods =
       await (loadMethods ??
@@ -109,6 +116,7 @@ Future<void> changeRidePayment(
             pickupLat: pickupLat,
             pickupLng: pickupLng,
           ))(method.value);
+  final owed = await debt;
   if (!context.mounted || (ended?.call() ?? false)) return;
   var fromServer = false;
   final brand = await RidePaymentSwitch.open(
@@ -123,9 +131,29 @@ Future<void> changeRidePayment(
     onProjection: (projection) =>
         fromServer = method.observeProjection(projection),
     onStale: read,
+    cardDebt: owed,
   );
   // The projection's method wins; an answer without one: the chosen brand.
   if (brand != null && !fromServer) method.value = brand;
+}
+
+/// The unpaid card rides in the ride's [currency]; null when there are none
+/// or they cannot be read (the change itself never waits on an error).
+Future<Money?> _cardDebt(
+  Future<Money?> Function(String currency) read,
+  String? currency,
+) async {
+  if (currency == null) return null;
+  try {
+    final debt = await read(currency);
+    return debt == null || debt.amountMinor <= 0 ? null : debt;
+  } catch (error) {
+    AppLog.warning(
+      'ride_payment_switch.card_debt_read_failed',
+      extra: {'error': '$error'},
+    );
+    return null;
+  }
 }
 
 /// The confirm mode of [PaymentScreenPage] with the animated button and the
@@ -134,9 +162,18 @@ PaymentSwitchConfirm ridePaymentConfirm({
   required String current,
   required Future<void> Function(String brand) onConfirm,
   bool cashLocked = false,
+  Money? cardDebt,
 }) => PaymentSwitchConfirm(
   current: current,
   cashLocked: cashLocked,
+  debtLine: (brand) => switch (cardDebtForMethod(brand, cardDebt)) {
+    final debt? => Padding(
+      key: const ValueKey('payment-switch-card-debt'),
+      padding: const EdgeInsets.only(bottom: 10),
+      child: CardDebtQuoteLine(rideId: 'payment-switch', debt: debt),
+    ),
+    null => null,
+  },
   onConfirm: onConfirm,
   errorText: (error, l10n) => error is PaymentSwitchException
       ? (error.failure == PaymentSwitchFailure.cancelled
