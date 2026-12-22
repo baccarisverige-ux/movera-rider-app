@@ -3,6 +3,7 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/auth/application/auth_controller.dart';
 import 'package:movera_rider/features/auth/presentation/widgets/auth_style.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
+import 'package:movera_rider/features/support/presentation/support_contact_lines.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// Owner 2026-10-29, decision 2 (the driver app's start screen, done the
@@ -59,7 +60,8 @@ class _StartErrorState extends State<StartError> {
     return Scaffold(
       backgroundColor: Colors.white,
       body: Center(
-        child: Padding(
+        // Job 19, F2: scrolls only when it does not fit.
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(32),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -100,6 +102,7 @@ class _StartErrorState extends State<StartError> {
                 style: outline,
                 child: Text(context.l10n.startContactSupport),
               ),
+              const SupportContactLines(),
             ],
           ),
         ),

@@ -245,18 +245,24 @@ void main() {
     // + walletNoHigherPrice (en 3078 -> 3080, fr and sv 2196 -> 2197).
     // Ride Check (contract 0.18.233): + rcLine* (4) and rcInfo* (3) without
     // numbers; sv rcIsEverythingOk and rcImOk say "OK" as the contract does.
+    // Plan job 19: + supportTopicClosed (en with its @ note, fr, sv),
+    // + supportTopicClosedNoChooser.
+    // Contract 0.18.231: + supportRatingTitle, supportRatingThanks,
+    // supportTicketLimit, supportMessageLimit,
+    // supportStatusSolved, - supportCommentSend;
+    // supportCommentHint as in the approved picture.
     const before = {
       'en': (
-        '11dfba4be54518068468a4e5285fe416712a7de8f8c0077d3d78f7a771cf38ed',
-        3104,
+        '4da101ab6afc6ffe458b1147c2311a7befec8a2ae52e111c57a5a377f7ed75cd',
+        3112,
       ),
       'fr': (
-        'f4cac31e4694b4fda1682014a671b7aed6162727d81faaa488baac99e58077dc',
-        2209,
+        '81c1f157a94fb13da5cb608b87ed4fe7977aad749abc157c3064eca8e4fab65a',
+        2216,
       ),
       'sv': (
-        'c69144610669ed9068f2e0673ea7fc719b554a44125e92d1f1d656e15fcd9995',
-        2209,
+        '4d186b0f84081e5291148410cd3b4c480f0a2d943d7f108d3039bfcf9a12f67b',
+        2216,
       ),
     };
     for (final lang in _langs) {

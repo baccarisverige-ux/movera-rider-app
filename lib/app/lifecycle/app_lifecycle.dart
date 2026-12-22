@@ -7,6 +7,7 @@ import 'package:movera_rider/core/config/rider_zones_controller.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/web/rider_map_bridge.dart';
 import 'package:movera_rider/core/web/web_gpu.dart';
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/features/ride_booking/application/rider_trip_watch.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
@@ -15,11 +16,14 @@ class AppLifecycleObserver with WidgetsBindingObserver {
   AppLifecycleObserver({
     RiderZonesController? zones,
     ApiRiderConfigRepository? config,
+    Future<void> Function()? readLevel,
   }) : _zonesSeam = zones,
-       _configSeam = config;
+       _configSeam = config,
+       _levelSeam = readLevel;
 
   final RiderZonesController? _zonesSeam;
   final ApiRiderConfigRepository? _configSeam;
+  final Future<void> Function()? _levelSeam;
 
   void attach() => WidgetsBinding.instance.addObserver(this);
 
@@ -52,6 +56,11 @@ class AppLifecycleObserver with WidgetsBindingObserver {
             extra: {'ride': snapshot?.status.name ?? 'none'},
           );
         });
+        AppScope.instance.api.askAgain();
+        // Job 19: a block that has ended opens the app, no new sign-in.
+        if (RiderModeration.current.value.blocksRiding) {
+          unawaited((_levelSeam ?? AppScope.instance.profile.hydrate)());
+        }
         RideRestoreCoordinator.instance.resumeIfNeeded();
         // v0.18.32 P21 (bookedRideSeen.pollFallback): Home polls again.
         if (AppScope.instance.api.contractWire) RiderTripWatch.instance.start();

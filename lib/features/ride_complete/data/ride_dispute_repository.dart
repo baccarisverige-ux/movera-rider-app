@@ -2,6 +2,7 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/mutation_attempt.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
+import 'package:movera_rider/l10n/l10n.dart';
 
 export 'package:movera_rider/features/ride_complete/domain/ride_dispute_not_served.dart';
 
@@ -13,6 +14,24 @@ class RideDisputeRepository {
 
   final ApiClient _api;
   final MutationAttempt _mutation = MutationAttempt('ride-dispute');
+
+  /// Job 19, N3: kept, so a second try of the same message keeps its key.
+  late final SupportTicketRepository _tickets = SupportTicketRepository(
+    api: _api,
+  );
+
+  /// Job 19, N9: the support topic (`contract.json#support.categories`) a
+  /// reason belongs to, so the right team gets it.
+  static String topicFor(String reason) => switch (reason) {
+    'charged_more_than_expected' ||
+    'charged_twice' ||
+    'wait_time_fee' ||
+    'tips_question' ||
+    'receipt_issue' => 'payment',
+    'lost_item' => 'lost_item',
+    'other' => 'other',
+    _ => 'ride_dispute',
+  };
 
   Future<void> submit({
     required String rideId,
@@ -27,19 +46,19 @@ class RideDisputeRepository {
       throw ArgumentError('rideId and reason are required.');
     }
     // Contract v0.9.0 (owner, 2026-10-27): a ride dispute is a support
-    // ticket (`POST /support/tickets`, category ride_dispute); Movera's
+    // ticket (`POST /support/tickets`, category [topicFor]); Movera's
     // answer comes back on the ticket.
     if (_api.contractWire) {
+      // Job 19, N10: only the receipt report can be empty; it then sends its
+      // own title, never the code word.
+      final title = L10n.current.reportReceiptIssue;
       final text = (normalizedDetail == null || normalizedDetail.isEmpty)
-          ? normalizedReason
+          ? title
           : normalizedDetail;
-      await SupportTicketRepository(api: _api).open(
+      await _tickets.open(
         tripId: id,
-        category: 'ride_dispute',
-        subject: SupportTicketRepository.subjectOf(
-          text,
-          fallback: normalizedReason,
-        ),
+        category: topicFor(normalizedReason),
+        subject: SupportTicketRepository.subjectOf(text, fallback: title),
         text: text,
       );
       return;

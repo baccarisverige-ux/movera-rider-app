@@ -1,9 +1,16 @@
+import 'dart:async';
+
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
+import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
+import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/contracts/status_words.g.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
+import 'package:movera_rider/features/support/application/support_updates.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
+import 'package:movera_rider/features/support/presentation/support_limits.dart';
+import 'package:movera_rider/features/support/presentation/support_rating.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
 /// Contract v0.9.0 (owner, 2026-10-27): the rider's support tickets and
@@ -18,69 +25,159 @@ class SupportTicketList extends StatefulWidget {
 }
 
 /// v0.10.4: the contract word for the ticket status (statusWords
-/// ticketStatus); an unknown code reads as open.
+/// ticketStatus); an unknown code reads as open. Job 19: `resolved` reads
+/// "Solved", as in the approved picture.
 String supportTicketStatus(AppLocalizations l, String status) =>
-    statusWord(l, 'ticketStatus', status) ?? l.swTicketStatusOpen;
+    status == 'resolved'
+    ? l.supportStatusSolved
+    : statusWord(l, 'ticketStatus', status) ?? l.swTicketStatusOpen;
 
-class _SupportTicketListState extends State<SupportTicketList> {
+/// Job 19, N6: reads the server when the page opens, when Movera answers (a
+/// push) and when the rider comes back to the app. What is shown stays until
+/// the new answer is here, and stays when a read fails.
+mixin _SupportRead<W extends StatefulWidget, T> on State<W> {
+  T? _shown;
+  bool _failedToLoad = false;
+  int _reads = 0;
+  StreamSubscription<String>? _answers;
+  late final AppLifecycleListener _lifecycle;
+
+  Future<T> _fetch();
+
+  /// Whether an answer on [ticketId] changes this page.
+  bool _concerns(String ticketId) => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: () => unawaited(_read()));
+    _answers = SupportUpdates.answered.listen((ticketId) {
+      if (_concerns(ticketId)) unawaited(_read());
+    });
+    unawaited(_read());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    unawaited(_answers?.cancel());
+    super.dispose();
+  }
+
+  Future<void> _read() => _readNow();
+
+  /// Whether the server answered.
+  Future<bool> _readNow() async {
+    final read = ++_reads;
+    try {
+      final next = await _fetch();
+      if (mounted && read == _reads) setState(() => _show(next));
+      return true;
+    } catch (_) {
+      if (mounted && read == _reads && _shown == null) {
+        setState(() => _failedToLoad = true);
+      }
+      return false;
+    }
+  }
+
+  /// Shows [next]; a read that started earlier no longer counts.
+  void _show(T next) {
+    _reads++;
+    _shown = next;
+    _failedToLoad = false;
+  }
+}
+
+class _SupportTicketListState extends State<SupportTicketList>
+    with _SupportRead<SupportTicketList, List<SupportTicketView>> {
   late final SupportTicketRepository _repo =
       widget.repository ?? SupportTicketRepository();
-  late Future<List<SupportTicketView>> _tickets = _repo.mine();
 
-  void _reload() => setState(() => _tickets = _repo.mine());
+  @override
+  Future<List<SupportTicketView>> _fetch() => _repo.mine();
+
+  void _retry() {
+    setState(() => _failedToLoad = false);
+    unawaited(_read());
+  }
+
+  /// The ticket may have changed on its own page: read again on return.
+  Future<void> _open(SupportTicketView ticket) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        // Named as a push names it, so a push for this ticket finds it open.
+        settings: RouteSettings(
+          name: AppRoutes.supportTicket,
+          arguments: ticket.id,
+        ),
+        builder: (_) =>
+            SupportTicketThread(ticketId: ticket.id, repository: _repo),
+      ),
+    );
+    if (mounted) unawaited(_read());
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return FutureBuilder<List<SupportTicketView>>(
-      future: _tickets,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snapshot.hasError) {
-          return Column(
-            key: const ValueKey('support-tickets-error'),
-            children: [
-              Text(l.supportTicketsFailed),
-              TextButton(onPressed: _reload, child: Text(l.retry)),
-            ],
-          );
-        }
-        final tickets = snapshot.data ?? const <SupportTicketView>[];
-        if (tickets.isEmpty) {
-          return Text(
-            l.supportTicketsEmpty,
-            key: const ValueKey('support-tickets-empty'),
-          );
-        }
-        return Column(
-          key: const ValueKey('support-tickets'),
-          children: [
-            for (final ticket in tickets)
-              Card(
-                elevation: 0,
-                child: ListTile(
-                  key: ValueKey('support-ticket-${ticket.id}'),
-                  title: Text(
-                    ticket.subject,
-                    style: moveraFont(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(supportTicketStatus(l, ticket.status)),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => SupportTicketThread(
-                        ticketId: ticket.id,
-                        repository: _repo,
+    final tickets = _shown;
+    if (tickets == null) {
+      if (!_failedToLoad) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      return Column(
+        key: const ValueKey('support-tickets-error'),
+        children: [
+          Text(l.supportTicketsFailed),
+          TextButton(onPressed: _retry, child: Text(l.retry)),
+        ],
+      );
+    }
+    if (tickets.isEmpty) {
+      return Text(
+        l.supportTicketsEmpty,
+        key: const ValueKey('support-tickets-empty'),
+      );
+    }
+    return Column(
+      key: const ValueKey('support-tickets'),
+      children: [
+        for (final ticket in tickets)
+          Card(
+            elevation: 0,
+            color: const Color(0xFFF4F6F8),
+            child: ListTile(
+              key: ValueKey('support-ticket-${ticket.id}'),
+              title: Text(
+                ticket.subject,
+                style: moveraFont(fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text(supportTicketStatus(l, ticket.status)),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (ticket.unread)
+                    Semantics(
+                      label: l.notificationUnread,
+                      child: Container(
+                        key: ValueKey('support-ticket-unread-${ticket.id}'),
+                        width: 10,
+                        height: 10,
+                        margin: const EdgeInsets.only(right: 4),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFE5484D),
+                          shape: BoxShape.circle,
+                        ),
                       ),
                     ),
-                  ),
-                ),
+                  const Icon(Icons.chevron_right_rounded),
+                ],
               ),
-          ],
-        );
-      },
+              onTap: () => unawaited(_open(ticket)),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -93,6 +190,8 @@ String supportSenderLine(AppLocalizations l, SupportTicketMessage message) {
       ? l.supportMovera
       : l.supportAgentLine(name);
 }
+
+const _dark = Color(0xFF0B2A3C);
 
 /// One ticket as a chat (owner QO-1): Movera's answers and the rider's
 /// messages, and a box to write again while the ticket is not closed.
@@ -110,13 +209,19 @@ class SupportTicketThread extends StatefulWidget {
   State<SupportTicketThread> createState() => _SupportTicketThreadState();
 }
 
-class _SupportTicketThreadState extends State<SupportTicketThread> {
-  late Future<SupportTicketView> _ticket = widget.repository.one(
-    widget.ticketId,
-  );
+class _SupportTicketThreadState extends State<SupportTicketThread>
+    with _SupportRead<SupportTicketThread, SupportTicketView> {
+  @override
+  Future<SupportTicketView> _fetch() => widget.repository.one(widget.ticketId);
+
+  @override
+  bool _concerns(String ticketId) => ticketId == widget.ticketId;
+
   final _reply = TextEditingController();
   bool _sending = false;
-  bool _failed = false;
+
+  /// Why the last try failed; null: it did not.
+  String? _failed;
 
   @override
   void dispose() {
@@ -129,65 +234,129 @@ class _SupportTicketThreadState extends State<SupportTicketThread> {
     if (text.isEmpty || _sending) return;
     setState(() {
       _sending = true;
-      _failed = false;
+      _failed = null;
     });
     try {
       final next = await widget.repository.write(widget.ticketId, text);
-      _reply.clear();
       if (!mounted) return;
+      _reply.clear();
       setState(() {
-        _ticket = Future.value(next);
+        _show(next);
         _sending = false;
       });
+    } on ApiError catch (error) {
+      await _refused(error);
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _sending = false;
-        _failed = true;
+        _failed = _why(null);
       });
     }
   }
 
-  /// Owner "Not rating only comment suggestions": no stars, an optional
-  /// comment once the ticket is solved.
-  Future<void> _comment() async {
-    final text = _reply.text.trim();
-    if (text.isEmpty || _sending) return;
+  /// Job 19, N8: Movera closed the ticket while the rider wrote. The page
+  /// shows the closed text; the words stay and go along to a new ticket.
+  Future<void> _refused(ApiError error) async {
+    final status = switch (error.detail) {
+      'ticket_closed' => 'closed',
+      'ticket_solved' => 'resolved',
+      _ => null,
+    };
+    if (status != null) await _read();
+    if (!mounted) return;
+    setState(() {
+      _sending = false;
+      _failed = status == null ? _why(error) : null;
+      final shown = _shown;
+      if (status != null && shown != null && !shown.isClosed) {
+        _show(shown.withStatus(status));
+      }
+    });
+  }
+
+  String _why(Object? error) =>
+      (error == null ? null : supportLimitText(L10n.current, error)) ??
+      L10n.current.supportReplyFailed;
+
+  /// Movera closed the ticket while the rider wrote: their words can go to
+  /// a new ticket.
+  bool _closedWhileWriting = false;
+
+  @override
+  void _show(SupportTicketView next) {
+    if (!next.isClosed) {
+      _closedWhileWriting = false;
+    } else if (_shown?.isClosed == false && _reply.text.trim().isNotEmpty) {
+      _closedWhileWriting = true;
+    }
+    super._show(next);
+  }
+
+  /// 0: not chosen yet.
+  int _stars = 0;
+
+  /// v0.18.231: stars and an optional comment, once.
+  Future<void> _rate() async {
+    if (_stars == 0 || _sending) return;
     setState(() {
       _sending = true;
-      _failed = false;
+      _failed = null;
     });
+    String? failed;
     try {
-      final next = await widget.repository.comment(widget.ticketId, text);
+      final next = await widget.repository.rate(
+        widget.ticketId,
+        stars: _stars,
+        text: _reply.text,
+      );
+      if (!mounted) return;
       _reply.clear();
-      if (!mounted) return;
-      setState(() {
-        _ticket = Future.value(next);
-        _sending = false;
-      });
+      _closedWhileWriting = false;
+      _show(next);
+    } on ApiError catch (error) {
+      failed = switch (error.detail) {
+        // Given before, or support opened the chat again: show it as it is.
+        'feedback_given' ||
+        'ticket_not_solved' => await _readNow() ? null : _why(null),
+        _ => _why(error),
+      };
     } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _sending = false;
-        _failed = true;
-      });
+      failed = _why(null);
     }
+    if (!mounted) return;
+    setState(() {
+      _sending = false;
+      _failed = failed;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l.supportMessagesTitle)),
-      body: FutureBuilder<SupportTicketView>(
-        future: _ticket,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final ticket = snapshot.data;
-          if (snapshot.hasError || ticket == null) {
-            return Center(child: Text(l.supportTicketsFailed));
+      appBar: AppBar(
+        // The approved picture is white; Flutter tints a scrolled bar.
+        backgroundColor: Colors.white,
+        scrolledUnderElevation: 0,
+        title: Text(
+          l.supportMessages,
+          style: moveraFont(
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+            color: _dark,
+          ),
+        ),
+      ),
+      body: LayoutBuilder(
+        builder: (context, page) {
+          final ticket = _shown;
+          if (ticket == null) {
+            return Center(
+              child: _failedToLoad
+                  ? Text(l.supportTicketsFailed)
+                  : const CircularProgressIndicator(),
+            );
           }
           return Column(
             children: [
@@ -200,10 +369,14 @@ class _SupportTicketThreadState extends State<SupportTicketThread> {
                       style: moveraFont(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
+                        color: _dark,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(supportTicketStatus(l, ticket.status)),
+                    Text(
+                      supportTicketStatus(l, ticket.status),
+                      style: moveraFont(fontSize: 14, color: _dark),
+                    ),
                     const SizedBox(height: 16),
                     for (final message in ticket.messages)
                       Align(
@@ -218,7 +391,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread> {
                           decoration: BoxDecoration(
                             color: message.fromSupport
                                 ? const Color(0xFFEFF5F9)
-                                : const Color(0xFF0B2A3C),
+                                : _dark,
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: Column(
@@ -230,6 +403,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread> {
                                   style: moveraFont(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
+                                    color: _dark,
                                   ),
                                 ),
                               Text(
@@ -237,7 +411,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread> {
                                 style: moveraFont(
                                   fontSize: 14,
                                   color: message.fromSupport
-                                      ? const Color(0xFF0B2A3C)
+                                      ? _dark
                                       : Colors.white,
                                 ),
                               ),
@@ -250,58 +424,65 @@ class _SupportTicketThreadState extends State<SupportTicketThread> {
               ),
               // Owner 2026-11-02 "Can't write": solved and closed tickets take
               // no more messages; the rider opens a new one.
-              if (ticket.status == 'closed' || ticket.status == 'resolved')
-                Padding(
+              if (ticket.isClosed)
+                Container(
                   key: const ValueKey('support-ticket-closed'),
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(l.supportTicketClosedNote),
-                      const SizedBox(height: 8),
-                      if (ticket.feedback != null)
-                        Text(
-                          l.supportCommentThanks,
-                          key: const ValueKey('support-ticket-comment-done'),
-                        )
-                      else ...[
-                        TextField(
-                          keyboardAppearance: MoveraKeyboard.appearance,
-                          autocorrect: MoveraKeyboard.autocorrect,
-                          enableSuggestions: MoveraKeyboard.enableSuggestions,
-                          textInputAction: MoveraKeyboard.action,
-                          key: const ValueKey('support-ticket-comment'),
-                          controller: _reply,
-                          maxLength: 2000,
-                          minLines: 1,
-                          maxLines: 4,
-                          decoration: InputDecoration(
-                            hintText: l.supportCommentHint,
-                            counterText: '',
-                          ),
-                        ),
-                        TextButton(
-                          key: const ValueKey('support-ticket-comment-send'),
-                          onPressed: _sending ? null : _comment,
-                          child: Text(l.supportCommentSend),
-                        ),
-                      ],
-                      if (_failed)
-                        Text(
-                          l.supportReplyFailed,
-                          style: const TextStyle(color: Colors.red),
-                        ),
-                      const SizedBox(height: 8),
-                      FilledButton(
-                        key: const ValueKey('support-ticket-new'),
-                        onPressed: () => Navigator.of(context).pushReplacement(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const SupportChat(),
-                          ),
-                        ),
-                        child: Text(l.supportNewTicket),
+                  // Smaller than the page: with the keyboard up it scrolls.
+                  constraints: BoxConstraints(maxHeight: page.maxHeight),
+                  decoration: const BoxDecoration(
+                    border: Border(top: BorderSide(color: Color(0xFFE5E9EC))),
+                  ),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: SafeArea(
+                      top: false,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (!ticket.saysFinished) ...[
+                            Text(l.supportTicketClosedNote),
+                            const SizedBox(height: 8),
+                          ],
+                          if (ticket.feedback case final given?)
+                            Text(
+                              given.isEmpty
+                                  ? l.supportRatingThanks
+                                  : l.supportCommentThanks,
+                              key: const ValueKey(
+                                'support-ticket-comment-done',
+                              ),
+                            )
+                          else
+                            SupportRating(
+                              stars: _stars,
+                              onStars: (stars) =>
+                                  setState(() => _stars = stars),
+                              comment: _reply,
+                              sending: _sending,
+                              onSend: _rate,
+                            ),
+                          if (_failed != null)
+                            Text(
+                              _failed!,
+                              style: const TextStyle(color: Colors.red),
+                            ),
+                          if (_closedWhileWriting) ...[
+                            const SizedBox(height: 8),
+                            TextButton(
+                              key: const ValueKey('support-ticket-new'),
+                              onPressed: () =>
+                                  Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          SupportChat(initialText: _reply.text),
+                                    ),
+                                  ),
+                              child: Text(l.supportNewTicket),
+                            ),
+                          ],
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 )
               else
@@ -312,9 +493,9 @@ class _SupportTicketThreadState extends State<SupportTicketThread> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (_failed)
+                        if (_failed != null)
                           Text(
-                            l.supportReplyFailed,
+                            _failed!,
                             style: const TextStyle(color: Colors.red),
                           ),
                         Row(
@@ -340,6 +521,10 @@ class _SupportTicketThreadState extends State<SupportTicketThread> {
                             const SizedBox(width: 8),
                             FilledButton(
                               key: const ValueKey('support-ticket-reply-send'),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: _dark,
+                                foregroundColor: Colors.white,
+                              ),
                               onPressed: _sending ? null : _send,
                               child: Text(l.supportReplySend),
                             ),

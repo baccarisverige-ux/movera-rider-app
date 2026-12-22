@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:movera_rider/core/auth/limited_session.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
@@ -429,12 +430,20 @@ class BiometricSignIn {
       return const BiometricUnlock.changed();
     }
     onScanned?.call();
-    final Map<String, dynamic> answer;
+    Map<String, dynamic> answer;
     try {
-      answer = await _api.post(
-        refreshPath,
-        body: {'deviceId': await _deviceId(), 'biometricToken': token},
-      );
+      final body = {'deviceId': await _deviceId(), 'biometricToken': token};
+      try {
+        answer = await _api.post(
+          refreshPath,
+          body: {...body, ...LimitedSession.signInField},
+        );
+      } on ApiError catch (error) {
+        // A server older than the limited session reads no unknown field
+        // (400, before it looks at the token): asked again without it.
+        if (error.statusCode != 400) rethrow;
+        answer = await _api.post(refreshPath, body: body);
+      }
     } on ApiError catch (error) {
       final status = error.statusCode ?? 0;
       if (finalRefusals.contains(status)) {
