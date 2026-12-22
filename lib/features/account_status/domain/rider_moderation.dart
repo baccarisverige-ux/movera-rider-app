@@ -21,6 +21,10 @@ class RiderModeration {
   static final ValueNotifier<RiderModeration> current =
       ValueNotifier<RiderModeration>(none);
 
+  /// While blocked the server refuses every change of route, price and
+  /// payment, also on the ride that is going.
+  static bool get noRideChanges => current.value.blocksRiding;
+
   final ModerationLevel level;
   final String? reason;
   final DateTime? until;

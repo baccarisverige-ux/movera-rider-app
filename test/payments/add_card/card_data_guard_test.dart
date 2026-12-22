@@ -58,6 +58,9 @@ void main() {
       'lib/features/payments/data/platform_pay_sheet.dart',
       // W3: asks the phone whether the wallet is set up (no card data).
       'lib/features/payments/data/platform_pay_available.dart',
+      // The one place that sets Stripe up: key, merchant id and the way back
+      // from the bank app (no card data).
+      'lib/features/payments/data/stripe_settings.dart',
     };
     final importers = [
       for (final file in lib)

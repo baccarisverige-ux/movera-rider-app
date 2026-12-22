@@ -222,6 +222,10 @@ class RideRestoreCoordinator {
   Future<void> get firstRootResolved =>
       _firstRoot?.future ?? Future<void>.value();
 
+  /// Tests: the next [root] is a new app start.
+  @visibleForTesting
+  void debugNewStart() => _firstRoot = null;
+
   /// PR-3 follow-up: a reload while the rider's cancel was still on its way
   /// leaves the snapshot behind with the cancel queued in the outbox.
   ///

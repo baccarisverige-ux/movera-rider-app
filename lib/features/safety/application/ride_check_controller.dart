@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:movera_rider/core/contracts/on_trip.dart';
 import 'package:movera_rider/core/contracts/server_clock.dart';
+import 'package:movera_rider/core/notifications/push_payload.dart';
 import 'package:movera_rider/core/debug/web_qa_hooks.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
@@ -173,7 +174,16 @@ class RideCheckController extends ChangeNotifier {
     _shared = controller;
   }
 
+  /// Plan job 19: the newest Ride check push, until the blocked screen has
+  /// taken it. Every other screen reads the question from the trip.
+  static final ValueNotifier<PushPayload?> pushed = ValueNotifier(null);
+
+  /// The rider finished the card of [checkId], also before a restart.
+  Future<bool> answered(String rideId, String checkId) async =>
+      _closed.contains(checkId) || await _service.answered(rideId, checkId);
+
   static void resetShared() {
+    pushed.value = null;
     final old = _shared;
     _shared = null;
     // rider-u202: a Ride check recording stops with the rider's data.

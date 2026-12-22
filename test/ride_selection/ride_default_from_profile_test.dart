@@ -38,8 +38,9 @@ class _Server implements ProfilePaymentDefaultsRepository {
   @override
   Future<ProfilePaymentDefaults> save(
     RideProfileKind profile,
-    PaymentDefault value,
-  ) async {
+    PaymentDefault value, {
+    String? zoneId,
+  }) async {
     puts.add('${profile.name}:${value.brand}');
     return defaults;
   }

@@ -235,22 +235,26 @@ void main() {
     // (E merged with S #831 48d9a5b7: both sides, counts and hashes recomputed.)
     // 2026-12-21 (#842 pay-size): walletGiftHint and usedFirstYourMethod take
     // the owner-approved wallet text (ending full stops); en/fr/sv recomputed.
+    // 2026-12-22 (job 15): cardCheckNoMoney is the box title, its second
+    // sentence is + cardCheckOnlyCard (payment_screen).
     // Ride Check (contract 0.18.233): + rcLine* (4) and rcInfo* (3) without
     // numbers; sv rcIsEverythingOk and rcImOk say "OK" as the contract does.
     // Plan job 21 (contract 0.18.244 longRide): + longRide* (20).
     // Job 21 (long_ride area): + longRideLine (en with its @ note).
+    // (Receipt rows merged with rider train A2, 9802c0a1: counts and hashes
+    // recomputed.)
     const before = {
       'en': (
-        'ea2266cf2d8c13be517bdcbbcddb9de79131775858af6df347faa9faf5fa4030',
-        3133,
+        '1a2c96b2c2cbd02a102deee6f1882c223a19cab13f35c1bc92019dfe8584caf5',
+        3135,
       ),
       'fr': (
-        'fd9b6fa0d2eec6efd771b6469d3432bdff37f645addad3817a88aa8f20f42786',
-        2223,
+        '16761b8b0b44e000941de32bc9bf3af5cc6bec0cb27c7da3ca29b257ab09b5bd',
+        2224,
       ),
       'sv': (
-        'd5b1d34402da7f0db4ae403f8fbb2cff4e21eb3c322c9889842ba5f9fde2716b',
-        2223,
+        '1c5c97b95309d549a70c741650a9ee8d332038e0cf262b35bc0d8b8f429022ef',
+        2224,
       ),
     };
     for (final lang in _langs) {

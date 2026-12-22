@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'dart:math' as math;
-
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
@@ -16,6 +14,7 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/core/location/app_geocoding.dart';
 import 'package:movera_rider/features/pickup/presentation/set_pickup_circle.dart';
+import 'package:movera_rider/core/maps/point_under_pin.dart';
 import 'package:movera_rider/core/maps/map_owners.dart';
 import 'package:movera_rider/core/web/map_touch.dart';
 import 'package:movera_rider/core/web/web_overlay.dart';
@@ -48,6 +47,7 @@ import 'package:movera_rider/features/payments/presentation/pay_in_car_icon.dart
 import 'package:movera_rider/features/payments/presentation/ride_profile_chip.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 
+export 'package:movera_rider/core/maps/point_under_pin.dart';
 export 'package:movera_rider/features/pickup/presentation/set_pickup_hold.dart';
 
 part 'set_pickup_airport.dart';
@@ -57,43 +57,6 @@ part 'set_pickup_models.dart';
 part 'set_pickup_pin.dart';
 part 'set_pickup_sheet.dart';
 part 'set_pickup_sheet_a.dart';
-
-/// The map point [pixelsAboveCentre] above the camera [target] on screen,
-/// at [zoom] (Web Mercator). The map fills the screen like every other map
-/// screen; the pin sits a third of the way down, so the pickup is this far
-/// north of the camera centre. Works the same on phones and on the web.
-LatLng setPickupPointAbove(
-  LatLng target,
-  double zoom,
-  double pixelsAboveCentre,
-) {
-  final metersPerPixel =
-      156543.03392 *
-      math.cos(target.latitude * math.pi / 180) /
-      math.pow(2, zoom);
-  final degreesPerPixel = metersPerPixel / 111320.0;
-  return LatLng(
-    (target.latitude + pixelsAboveCentre * degreesPerPixel).clamp(-85.0, 85.0),
-    target.longitude,
-  );
-}
-
-/// The camera centre that puts [pickup] at the pin (see above).
-LatLng setPickupCameraFor(
-  LatLng pickup,
-  double zoom,
-  double pixelsAboveCentre,
-) {
-  final metersPerPixel =
-      156543.03392 *
-      math.cos(pickup.latitude * math.pi / 180) /
-      math.pow(2, zoom);
-  final degreesPerPixel = metersPerPixel / 111320.0;
-  return LatLng(
-    (pickup.latitude - pixelsAboveCentre * degreesPerPixel).clamp(-85.0, 85.0),
-    pickup.longitude,
-  );
-}
 
 /// "Current location" and other stand-ins that are not a real address.
 bool _isPlaceholder(String? label) {

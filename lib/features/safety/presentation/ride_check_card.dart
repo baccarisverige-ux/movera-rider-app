@@ -740,7 +740,7 @@ class _FollowUpStep extends StatelessWidget {
               const SizedBox(height: 12),
               _AlertBanner(session: session, controller: controller),
             ],
-            if (session.showsCallNow) ...[
+            if (session.showsCallNow || _notSent) ...[
               const SizedBox(height: 14),
               _Call112Now(onTap: controller.call112),
               if (session.callError != null) ...[
@@ -754,6 +754,10 @@ class _FollowUpStep extends StatelessWidget {
             session.alertState != RideCheckAlertState.none) ...[
           const SizedBox(height: 12),
           _AlertBanner(session: session, controller: controller),
+          if (_notSent) ...[
+            const SizedBox(height: 14),
+            _Call112Now(onTap: controller.call112),
+          ],
         ],
         if (followUp.asksForNote) ...[
           Text(context.l10n.rcWhatHappened, style: _question(first: true)),
@@ -775,6 +779,9 @@ class _FollowUpStep extends StatelessWidget {
       ],
     );
   }
+
+  /// Movera did not get the call for help: 112 is one tap away.
+  bool get _notSent => session.alertState == RideCheckAlertState.failed;
 
   TextStyle _question({required bool first}) => _text(
     first ? 21 : 18,

@@ -54,7 +54,8 @@ extension _WaitingDetails on _WaitingForDriverState {
         unawaited(_confirmCancel());
       },
       // As before: the pencil only where route changes are on.
-      onEditPickup: pencils.pickup && widget.routeChangeSupported
+      onEditPickup:
+          pencils.pickup && _pickupEditable && widget.routeChangeSupported
           ? (sheet) {
               Navigator.pop(sheet);
               unawaited(_movePickup());
@@ -78,7 +79,7 @@ extension _WaitingDetails on _WaitingForDriverState {
           : null,
       // W2 switch: the Payment row until the ride ends.
       paymentListenable: _payment.labels,
-      onChangePayment: _rideOver
+      onChangePayment: _rideOver || RiderModeration.noRideChanges
           ? null
           : (sheet) => unawaited(_changePayment(sheet)),
     );

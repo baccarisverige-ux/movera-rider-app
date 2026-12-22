@@ -1009,6 +1009,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'poweredByStripe': l.poweredByStripe,
   'cardInformation': l.cardInformation,
   'cardCheckNoMoney': l.cardCheckNoMoney,
+  'cardCheckOnlyCard': l.cardCheckOnlyCard,
   'cardStoredByStripe': l.cardStoredByStripe,
   'cardConsentFallback': l.cardConsentFallback,
   'cardAttemptsBlocked': l.cardAttemptsBlocked,
@@ -4602,6 +4603,8 @@ class _Exhaustive implements AppLocalizations {
   String get cardInformation => '';
   @override
   String get cardCheckNoMoney => '';
+  @override
+  String get cardCheckOnlyCard => '';
   @override
   String get cardStoredByStripe => '';
   @override

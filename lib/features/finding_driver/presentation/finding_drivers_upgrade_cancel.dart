@@ -66,7 +66,11 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
   /// once per trip id, also after a restart ([UpgradePopupMemory]).
   Future<void> _maybeShowUpgradePopup(UpgradeQuote? quote) async {
     final seconds = quote?.popupSeconds;
-    if (_popupShown || quote == null || quote.isRaise || seconds == null) {
+    if (_popupShown ||
+        RiderModeration.noRideChanges ||
+        quote == null ||
+        quote.isRaise ||
+        seconds == null) {
       return;
     }
     final availableAt = _upgradeAvailableAt;
@@ -163,6 +167,7 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
       publishedReasons: _zoneConfig?.cancelReasons.map((r) => r.code),
       upgradeCard:
           upgrade == null ||
+              RiderModeration.noRideChanges ||
               upgrade.isRaise ||
               upgrade.secondsLeft(DateTime.now()) == 0
           ? null
@@ -180,7 +185,9 @@ extension _FindingDriversUpgradeCancel on _FindingDriversState {
             ),
       // Owner 2026-11-30: "Pickup point is incorrect" offers the existing
       // pickup change (route screen, pickup field) instead of the cancel.
-      onAdjustPickup: _match.matchCount == 0 ? () => adjustPickup = true : null,
+      onAdjustPickup: _match.matchCount == 0 && !RiderModeration.noRideChanges
+          ? () => adjustPickup = true
+          : null,
       commit: () async {
         final result = await (request ??= _match.cancelSearch());
         return _isCommitted(result);
