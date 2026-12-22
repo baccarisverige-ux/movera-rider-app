@@ -14,6 +14,7 @@ import 'package:movera_rider/features/account_status/domain/rider_moderation.dar
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
 import 'package:movera_rider/features/finding_driver/presentation/ride_details_sheet.dart';
+import 'package:movera_rider/features/finding_driver/presentation/searching/searching_sheet_parts.dart';
 import 'package:movera_rider/features/profile/data/synced_profile_repository.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/features/ride_booking/data/active_trip_repositories.dart';
@@ -177,6 +178,35 @@ void main() {
         expect(sheet.onEditPickup, isNull);
         expect(sheet.onMovePickup, isNull);
       }
+      expect(sheet.onCancelTrip, isNotNull);
+      await _close(tester);
+    });
+  }
+
+  for (final blocked in [false, true]) {
+    testWidgets('the search for a driver, rider blocked: $blocked: '
+        'no route or payment change while blocked, cancel stays', (
+      tester,
+    ) async {
+      await _keepRide(RideStatus.findingDriver);
+      await _start(tester);
+      await _readProfile(blocked: blocked);
+      await _wait(tester);
+      expect(_blockedScreen, findsNothing);
+      final off = blocked ? isNull : isNotNull;
+      final card = tester.widget<SearchAddressCard>(
+        find.byType(SearchAddressCard),
+      );
+      expect(card.onAddStop, off);
+      card.onMenu();
+      await _wait(tester);
+      final sheet = tester.widget<RideDetailsSheet>(
+        find.byType(RideDetailsSheet),
+      );
+      expect(sheet.onEditPickup, off);
+      expect(sheet.onEditDestination, off);
+      expect(sheet.onAddStop, off);
+      expect(sheet.onChangePayment, off);
       expect(sheet.onCancelTrip, isNotNull);
       await _close(tester);
     });
