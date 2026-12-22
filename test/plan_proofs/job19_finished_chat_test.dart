@@ -156,6 +156,18 @@ void main() {
       expect(find.text(L10n.current.supportRatingThanks), findsOneWidget);
     });
 
+    testWidgets('as the picture: Solved, and no New ticket', (tester) async {
+      await thread(tester);
+      expect(find.text('Solved'), findsOneWidget);
+      final again = find.byKey(const ValueKey('support-ticket-new'));
+      expect(again, findsNothing);
+      await tester.enterText(comment, 'Great');
+      await tester.pump();
+      expect(again, findsNothing);
+      await pump(tester, const SupportMessages());
+      expect(find.text('Solved'), findsOneWidget);
+    });
+
     testWidgets('Send waits for the stars', (tester) async {
       await thread(tester);
       await tester.enterText(comment, 'Quick help');

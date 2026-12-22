@@ -237,20 +237,21 @@ void main() {
     // the owner-approved wallet text (ending full stops); en/fr/sv recomputed.
     // Plan job 19: + supportTopicClosed (en with its @ note, fr, sv).
     // Contract 0.18.231: + supportRatingTitle, supportRatingThanks,
-    // supportTicketLimit, supportMessageLimit, - supportCommentSend;
+    // supportTicketLimit, supportMessageLimit,
+    // supportStatusSolved, - supportCommentSend;
     // supportCommentHint as in the approved picture.
     const before = {
       'en': (
-        '2a1a8a2a7d619b4ca344d5bfcd8352cda7ba31ae271e6138d64a9aefebd6c606',
-        3082,
+        '0ba4dc31f59dfa539baf450c060c3a0046e4fce500d721f240888835240f03b7',
+        3083,
       ),
       'fr': (
-        'a0341a00fb8b4b3cc52aba4a1afaa2671cd991959915a626c0ac173a6db5a580',
-        2199,
+        '372c622edf395c74bba7c5f80f5ff57bbbad5214c2a6672ccf0733ce2fd93e5b',
+        2200,
       ),
       'sv': (
-        'f46b21ace82d95cabdb3ce131d635adde226702ff71e57e033411f452406b55a',
-        2199,
+        '4468180953ce1753a7404c7976abfa3815ad946896f0d1a374d4d570397cd9d9',
+        2200,
       ),
     };
     for (final lang in _langs) {

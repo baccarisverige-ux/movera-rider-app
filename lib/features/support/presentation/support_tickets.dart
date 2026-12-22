@@ -25,9 +25,12 @@ class SupportTicketList extends StatefulWidget {
 }
 
 /// v0.10.4: the contract word for the ticket status (statusWords
-/// ticketStatus); an unknown code reads as open.
+/// ticketStatus); an unknown code reads as open. Job 19: `resolved` reads
+/// "Solved", as in the approved picture.
 String supportTicketStatus(AppLocalizations l, String status) =>
-    statusWord(l, 'ticketStatus', status) ?? l.swTicketStatusOpen;
+    status == 'resolved'
+    ? l.supportStatusSolved
+    : statusWord(l, 'ticketStatus', status) ?? l.swTicketStatusOpen;
 
 /// Job 19, N6: reads the server when the page opens, when Movera answers (a
 /// push) and when the rider comes back to the app. What is shown stays until
@@ -276,6 +279,20 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
       (error == null ? null : supportLimitText(L10n.current, error)) ??
       L10n.current.supportReplyFailed;
 
+  /// Movera closed the ticket while the rider wrote: their words can go to
+  /// a new ticket.
+  bool _closedWhileWriting = false;
+
+  @override
+  void _show(SupportTicketView next) {
+    if (!next.isClosed) {
+      _closedWhileWriting = false;
+    } else if (_shown?.isClosed == false && _reply.text.trim().isNotEmpty) {
+      _closedWhileWriting = true;
+    }
+    super._show(next);
+  }
+
   /// 0: not chosen yet.
   int _stars = 0;
 
@@ -295,6 +312,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
       );
       if (!mounted) return;
       _reply.clear();
+      _closedWhileWriting = false;
       _show(next);
     } on ApiError catch (error) {
       failed = switch (error.detail) {
@@ -448,18 +466,20 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
                               _failed!,
                               style: const TextStyle(color: Colors.red),
                             ),
-                          const SizedBox(height: 8),
-                          TextButton(
-                            key: const ValueKey('support-ticket-new'),
-                            onPressed: () =>
-                                Navigator.of(context).pushReplacement(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) =>
-                                        SupportChat(initialText: _reply.text),
+                          if (_closedWhileWriting) ...[
+                            const SizedBox(height: 8),
+                            TextButton(
+                              key: const ValueKey('support-ticket-new'),
+                              onPressed: () =>
+                                  Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          SupportChat(initialText: _reply.text),
+                                    ),
                                   ),
-                                ),
-                            child: Text(l.supportNewTicket),
-                          ),
+                              child: Text(l.supportNewTicket),
+                            ),
+                          ],
                         ],
                       ),
                     ),

@@ -2144,6 +2144,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'supportMessageLimit': l.supportMessageLimit,
   'supportNewTicket': l.supportNewTicket,
   'supportCommentHint': l.supportCommentHint,
+  'supportStatusSolved': l.supportStatusSolved,
   'supportRatingTitle': l.supportRatingTitle,
   'supportCommentThanks': l.supportCommentThanks,
   'supportRatingThanks': l.supportRatingThanks,
@@ -6842,6 +6843,8 @@ class _Exhaustive implements AppLocalizations {
   String get supportNewTicket => '';
   @override
   String get supportCommentHint => '';
+  @override
+  String get supportStatusSolved => '';
   @override
   String get supportRatingTitle => '';
   @override

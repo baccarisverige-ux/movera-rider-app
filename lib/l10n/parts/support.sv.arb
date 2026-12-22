@@ -86,6 +86,7 @@
   "supportMessageLimit": "Du har nått dagens gräns för meddelanden. Försök igen i morgon.",
   "supportNewTicket": "Nytt ärende",
   "supportCommentHint": "Lämna en kommentar (valfritt)",
+  "supportStatusSolved": "Löst",
   "supportRatingTitle": "Hur var vår support?",
   "supportCommentThanks": "Tack för din kommentar.",
   "supportRatingThanks": "Tack för ditt betyg.",

@@ -2138,6 +2138,7 @@
   "supportMessageLimit": "Vous avez atteint la limite de messages pour aujourd'hui. Réessayez demain.",
   "supportNewTicket": "Nouveau ticket",
   "supportCommentHint": "Laissez un commentaire (facultatif)",
+  "supportStatusSolved": "Résolu",
   "supportRatingTitle": "Comment était notre assistance ?",
   "supportCommentThanks": "Merci pour votre commentaire.",
   "supportRatingThanks": "Merci pour votre note.",

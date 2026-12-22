@@ -5543,6 +5543,7 @@
   "supportMessageLimit": "You have reached today's limit for messages. Please try again tomorrow.",
   "supportNewTicket": "New ticket",
   "supportCommentHint": "Leave a comment (optional)",
+  "supportStatusSolved": "Solved",
   "supportRatingTitle": "How was our support?",
   "supportCommentThanks": "Thanks for your comment.",
   "supportRatingThanks": "Thank you for your rating.",

@@ -217,7 +217,7 @@ void main() {
   });
 
   testWidgets(
-    'owner "Can\'t write": a solved ticket has no box and offers New ticket',
+    'owner "Can\'t write": a solved ticket has no box; New ticket is not on it',
     (tester) async {
       final posts = <Object?>[];
       final solved = ApiClient(
@@ -271,9 +271,8 @@ void main() {
         find.byKey(const ValueKey('support-ticket-comment-done')),
         findsOneWidget,
       );
-      await tester.tap(find.byKey(const ValueKey('support-ticket-new')));
-      await tester.pumpAndSettle();
-      expect(find.byType(SupportChat), findsOneWidget);
+      // Job 19: the approved picture has no New ticket here.
+      expect(find.byKey(const ValueKey('support-ticket-new')), findsNothing);
     },
   );
 
