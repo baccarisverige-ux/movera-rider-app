@@ -96,19 +96,27 @@ extension _WaitingTerminal on _WaitingForDriverState {
     await _ride.markExternalTerminal(status);
     if (!mounted) return;
     if (again != null) {
-      final searchAgain = await showRideEndedSearchAgainSheet(
-        context,
-        status: status,
-        // v0.18.7 (Q6): a no-show says its fee (or "No fee").
-        feeLine: status == RideStatus.noShow
-            ? riderCancelFeeText(_tracking.cancellation)
-            : null,
-      );
-      if (!mounted) return;
-      await _parkMapForStageChange();
-      if (!mounted) return;
-      if (searchAgain && await _searchAgain(again)) return;
-      if (!mounted) return;
+      var next = _SearchAgain.stay;
+      while (next == _SearchAgain.stay) {
+        final searchAgain = await showRideEndedSearchAgainSheet(
+          context,
+          status: status,
+          // v0.18.7 (Q6): a no-show says its fee (or "No fee").
+          feeLine: status == RideStatus.noShow
+              ? riderCancelFeeText(_tracking.cancellation)
+              : null,
+        );
+        if (!mounted) return;
+        await _parkMapForStageChange();
+        if (!mounted) return;
+        next = searchAgain ? await _searchAgain(again) : _SearchAgain.home;
+        if (next == _SearchAgain.started || !mounted) return;
+        if (next == _SearchAgain.stay) {
+          // The ended ride is shown again, with its map.
+          _mapParked = false;
+          setState(() {});
+        }
+      }
       RideNavigator.home(context, status: status);
       return;
     }

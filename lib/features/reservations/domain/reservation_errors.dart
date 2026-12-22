@@ -1,3 +1,5 @@
+import 'package:movera_rider/features/reservations/domain/reservation.dart';
+
 /// Book for later is switched off in this build (release until the server
 /// reservation resource exists, ARCH-7 / contract C-8).
 class ReservationsUnavailableException implements Exception {
@@ -45,4 +47,21 @@ class BookLaterRefusedException implements Exception {
 
   @override
   String toString() => 'BookLaterRefusedException($reason, $limit)';
+}
+
+/// The server says an earlier try is booked but refuses to show that ride: whether it still stands cannot be told.
+class EarlierRideUnconfirmedException implements Exception {
+  const EarlierRideUnconfirmedException();
+}
+
+/// The rider changed a later ride while the last try had no answer, and that
+/// try turned out to be booked. The changed ride is not booked; [ride] is
+/// the one the server has.
+class EarlierRideBookedException implements Exception {
+  const EarlierRideBookedException(this.ride);
+
+  final Reservation ride;
+
+  @override
+  String toString() => 'EarlierRideBookedException(${ride.reservationId})';
 }

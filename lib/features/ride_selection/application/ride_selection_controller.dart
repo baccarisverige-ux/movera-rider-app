@@ -18,6 +18,7 @@ import 'package:movera_rider/core/performance/performance_budgets.dart';
 import 'package:movera_rider/features/fare/application/fare_controller.dart';
 import 'package:movera_rider/features/payments/application/saved_cards_controller.dart';
 import 'package:movera_rider/features/payments/data/default_payment_store.dart';
+import 'package:movera_rider/features/booking/domain/later_ride_methods.dart';
 import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/quote.dart';
@@ -554,6 +555,13 @@ class RideSelectionController {
           }
           final zoneMethod = zoneMethodOf(item.brand);
           if (zoneMethod != null && !zonePaymentMethods.contains(zoneMethod)) {
+            return false;
+          }
+          if (createsReservation &&
+              item.brand != bookedPayment &&
+              // A ride kept without the method itself has only its name.
+              item.name != bookedPayment &&
+              !LaterRideMethods.offers(item.brand)) {
             return false;
           }
           if (item.brand == 'cash') return _flags.enableCash;
@@ -1103,7 +1111,7 @@ class RideSelectionController {
       return;
     }
     bool named(RidePaymentItem item) =>
-        item.name.toLowerCase() == needle.toLowerCase();
+        item.brand == needle || item.name.toLowerCase() == needle.toLowerCase();
     final list = payments();
     final i = list.indexWhere(named);
     if (i >= 0) {
@@ -1159,10 +1167,26 @@ class RideSelectionController {
     unawaited(store.save(selected.brand));
   }
 
+  /// The method of the booked ride being changed: it stays listed, whatever
+  /// a new ride for later offers (the screen shows the ride as it is).
+  String? bookedPayment;
+
+  /// Now and later offer other methods ([LaterRideMethods]). A method that
+  /// drops out comes back with its mode, unless the rider chose another one
+  /// meanwhile. Never stored as the rider's choice.
+  void _setMode(BookingMode mode) {
+    final before = selectedPaymentItem()?.brand;
+    bookingMode = mode;
+    _reselect(before);
+    if (before != null && selectedPaymentItem()?.brand != before) {
+      _wanted = (item) => item.brand == before;
+    }
+  }
+
   void setBookingMode(BookingMode mode) {
     if (lockBookingMode && mode != BookingMode.scheduled) return;
     final before = _pricedAsBooked;
-    bookingMode = mode;
+    _setMode(mode);
     if (mode == BookingMode.now) {
       scheduledFor = null;
     }
@@ -1173,9 +1197,11 @@ class RideSelectionController {
     final before = _pricedAsBooked;
     scheduledFor = at;
     if (at == null) {
-      if (!lockBookingMode) bookingMode = BookingMode.now;
+      if (!lockBookingMode) {
+        _setMode(BookingMode.now);
+      }
     } else {
-      bookingMode = BookingMode.scheduled;
+      _setMode(BookingMode.scheduled);
     }
     _onPricingChanged(before);
   }

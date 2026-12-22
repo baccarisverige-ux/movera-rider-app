@@ -1198,6 +1198,7 @@
   "resErrCancelServer": "Movera har problem just nu, så din resa är fortfarande bokad. Försök avboka igen om en stund.",
   "resErrCancelRefused": "Den här resan kan inte avbokas just nu.",
   "resErrCancelUnknown": "Det gick inte att avboka. Din resa är fortfarande bokad – försök igen.",
+  "resEarlierBooked": "Din tidigare bokning gick igenom. Ändra den här om du behöver.",
   "resErrBookOffline": "Ingen anslutning, så bokningen bekräftades inte. Kontrollera Kommande resor innan du försöker igen.",
   "resErrBookRate": "För många försök, så bokningen bekräftades inte. {retry}.",
   "resErrBookServer": "Movera har problem just nu och kunde inte bekräfta bokningen. Kontrollera Kommande resor innan du försöker igen.",

@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/logging/app_log.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
@@ -103,13 +104,15 @@ Future<void> changeRidePayment(
   PaymentSwitchController? switcher,
   Future<bool> Function()? reread,
   Future<Money?> Function(String currency)? cardDebt,
+  // A ride booked for later offers fewer methods; its own always stays.
+  bool Function(String brand)? offers,
 }) async {
   final id = tripId?.trim() ?? '';
   if (id.isEmpty || (ended?.call() ?? false)) return;
   final read = reread ?? () => appRereadRidePayment(id, method);
   final debt = _cardDebt(cardDebt ?? appRideCardDebt, price?.currency);
   final readOk = await read();
-  final methods =
+  final listed =
       await (loadMethods ??
           (current) => appBookedRideMethods(
             current,
@@ -117,6 +120,15 @@ Future<void> changeRidePayment(
             pickupLng: pickupLng,
           ))(method.value);
   final owed = await debt;
+  final methods = offers == null
+      ? listed
+      : RideMethods(
+          selectable: [
+            for (final brand in listed.selectable)
+              if (brand == listed.current || offers(brand)) brand,
+          ],
+          current: listed.current,
+        );
   if (!context.mounted || (ended?.call() ?? false)) return;
   var fromServer = false;
   final brand = await RidePaymentSwitch.open(
@@ -154,6 +166,31 @@ Future<Money?> _cardDebt(
     );
     return null;
   }
+}
+
+/// "Search again" after a refused payment: the booked ride's Payment screen
+/// for the NEW ride. The ended ride is not changed on the server (nothing is
+/// sent), so Pay in car is not locked. The pick becomes [method]'s value.
+Future<void> pickMethodForNewRide(
+  BuildContext context, {
+  required RidePaymentMethod method,
+  required LatLng pickup,
+}) async {
+  final methods = await appBookedRideMethods(
+    method.value,
+    pickupLat: pickup.latitude,
+    pickupLng: pickup.longitude,
+  );
+  if (!context.mounted) return;
+  final brand = await PaymentScreenPage.open(
+    context,
+    controller: appPaymentScreenController(
+      shownBalance: () async => null,
+      ride: () => methods,
+    ),
+    confirm: ridePaymentConfirm(current: method.value, onConfirm: (_) async {}),
+  );
+  if (brand != null) method.value = brand;
 }
 
 /// The confirm mode of [PaymentScreenPage] with the animated button and the

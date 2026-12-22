@@ -239,18 +239,20 @@ void main() {
     // sentence is + cardCheckOnlyCard (payment_screen).
     // The unpaid card ride (card_debt_pay area): + tryNeedsYou, tryStopped,
     // and from contract 0.18.245 maxTries and holdShownCredit.
+    // Later ride, one key (reservations area): + resEarlierBooked
+    // (en 3077 -> 3078, fr and sv 2195 -> 2196).
     const before = {
       'en': (
-        '9e2f699eb4ed5c710839b3991fc05dbb2b238301b217df75642dc6e93ef8806c',
-        3087,
+        'e6239fa2365a9454991b49a7986a8002848a6cb5a10a4d0fcdd6f3d64e9c4f29',
+        3088,
       ),
       'fr': (
-        'ed5b42680020eb2637c1a8f8e5da74eb5c1dcb3ec7ed79f058b0bfcda0c64617',
-        2200,
+        '77c6ca803043291b02f85635a4232a2794de53592cb2e20663d214f614259645',
+        2201,
       ),
       'sv': (
-        '4aa4b1f56fd80c107ece7ed87c262553fe03f8fbeee7f002a673c578fcbc420a',
-        2200,
+        'ef60ecdba01f268ee63f65c39fb1df0759ed652b3f3f6a888204e3c7a11ae59b',
+        2201,
       ),
     };
     for (final lang in _langs) {
