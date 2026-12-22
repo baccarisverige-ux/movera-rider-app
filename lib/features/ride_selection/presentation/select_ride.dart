@@ -505,10 +505,8 @@ class _SelectRideState extends State<SelectRide>
     // shows at once and the sheet rebuilds when the answer lands.
     _selection.catalogChanges?.addListener(_onCatalogChanged);
     unawaited(_selection.refreshCatalog());
-    final paymentName =
-        widget.initialPaymentMethod ??
-        _bookedPayment;
-    _selection.bookedPaymentBrand = _bookedPayment;
+    final paymentName = widget.initialPaymentMethod ?? _bookedPayment;
+    _selection.bookedPayment = _bookedPayment;
     _selection.selectPaymentNamed(paymentName);
     unawaited(_loadSavedCards(paymentName));
     if (widget.initialScheduledFor != null) {

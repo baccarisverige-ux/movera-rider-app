@@ -558,7 +558,9 @@ class RideSelectionController {
             return false;
           }
           if (createsReservation &&
-              item.brand != bookedPaymentBrand &&
+              item.brand != bookedPayment &&
+              // A ride kept without the method itself has only its name.
+              item.name != bookedPayment &&
               !LaterRideMethods.offers(item.brand)) {
             return false;
           }
@@ -1167,7 +1169,7 @@ class RideSelectionController {
 
   /// The method of the booked ride being changed: it stays listed, whatever
   /// a new ride for later offers (the screen shows the ride as it is).
-  String? bookedPaymentBrand;
+  String? bookedPayment;
 
   /// Now and later offer other methods ([LaterRideMethods]). A method that
   /// drops out comes back with its mode, unless the rider chose another one

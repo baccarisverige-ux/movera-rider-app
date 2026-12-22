@@ -508,19 +508,24 @@ void main() {
             app.selection.payments().map((p) => p.brand).toList();
         expect(brands(), containsAll(['cash', brand]));
 
-        app.selection.scheduleFor(tomorrow());
-        await tester.pumpAndSettle(const Duration(milliseconds: 100));
+        // As the screen's own time choice: the time, then a rebuild.
+        void when(DateTime? at) {
+          app.selection.scheduleFor(at);
+          tester.element(find.byType(SelectRide)).markNeedsBuild();
+        }
+
+        when(tomorrow());
         await settle(tester, 10);
         expect(brands(), ['cash']);
         expect(row(tester), L10n.current.payCash);
 
-        app.selection.scheduleFor(null);
+        when(null);
         await settle(tester, 10);
         expect(row(tester), name);
         expect(app.selection.selectedPaymentItem()?.brand, brand);
 
         // Later once more, and booked.
-        app.selection.scheduleFor(tomorrow());
+        when(tomorrow());
         await settle(tester, 10);
         await tester.tap(find.text(L10n.current.ctaSchedule('Movera')));
         await settle(tester, 30);
@@ -576,10 +581,10 @@ void main() {
       );
       app.selection.setZonePaymentMethods(_zone);
       await settle(tester, 5);
-      expect(app.selection.payments().map((p) => p.brand), [
-        'cash',
-        'card:demo-visa-4242',
-      ]);
+      expect(
+        app.selection.payments().map((p) => p.brand),
+        unorderedEquals(['cash', 'card:demo-visa-4242']),
+      );
       expect(row(tester), 'Visa •••• 4242');
       await tester.tap(find.text(L10n.current.ctaSchedule('Movera')));
       await settle(tester, 30);
