@@ -9,6 +9,8 @@ import 'package:movera_rider/core/legal/rider_legal.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/account_status/presentation/account_status_screens.dart';
 import 'package:movera_rider/features/auth/presentation/start_error.dart';
+import 'package:movera_rider/features/support/application/support_contact.dart';
+import 'package:movera_rider/features/support/presentation/support_contact_lines.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -92,6 +94,24 @@ void main() {
     expect(find.byIcon(Icons.mail_outline_rounded), findsNothing);
     expect(find.byIcon(Icons.phone_outlined), findsNothing);
     expect(find.text('Contact support'), findsOneWidget);
+  });
+
+  testWidgets('no legal details, an address in the build: the line shows', (
+    tester,
+  ) async {
+    expect(AppScope.instance.legal.texts, isNull, reason: 'test setup');
+    await tester.pumpWidget(
+      _app(
+        home: const Scaffold(
+          body: SupportContactLines(fallback: SupportContact(email: _mail)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.phone_outlined), findsNothing);
+    await tester.tap(find.text(_mail));
+    await tester.pumpAndSettle();
+    expect(opened, ['mailto:$_mail']);
   });
 
   for (final level in ['banned', 'paused']) {

@@ -11,7 +11,14 @@ import 'package:url_launcher/url_launcher.dart';
 /// screens where a rider cannot write in the app: blocked, and the app that
 /// could not start. Nothing shows while no details are known.
 class SupportContactLines extends StatelessWidget {
-  const SupportContactLines({super.key});
+  const SupportContactLines({
+    super.key,
+    this.fallback = const SupportContact(),
+  });
+
+  /// The address this build was given; shown while no legal details are
+  /// known.
+  final SupportContact fallback;
 
   static Future<void> _call(String phone) async {
     try {
@@ -32,7 +39,10 @@ class SupportContactLines extends StatelessWidget {
         final details = SupportDetails.fromLegalCompany(
           legal.texts?.company ?? const {},
         );
-        final contact = SupportContact(email: details.email.trim());
+        final published = details.email.trim();
+        final contact = published.isEmpty
+            ? fallback
+            : SupportContact(email: published);
         final phone = details.phone.trim();
         if (!contact.available && phone.isEmpty) return const SizedBox.shrink();
         return Padding(
@@ -44,7 +54,7 @@ class SupportContactLines extends StatelessWidget {
               if (contact.available)
                 _line(
                   Icons.mail_outline_rounded,
-                  contact.email,
+                  contact.email.trim(),
                   () => unawaited(contact.openEmail()),
                 ),
               if (phone.isNotEmpty)
