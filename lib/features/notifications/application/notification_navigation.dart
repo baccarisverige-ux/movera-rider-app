@@ -10,6 +10,7 @@ import 'package:movera_rider/features/reservations/presentation/upcoming_reserva
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
+import 'package:movera_rider/features/support/application/support_updates.dart';
 import 'package:movera_rider/features/support/presentation/support_tickets.dart';
 import 'package:movera_rider/features/wallet/application/rider_refunds_repository.dart';
 import 'package:movera_rider/features/wallet/presentation/refund_choice_page.dart';
@@ -79,10 +80,24 @@ Future<bool> openSupportTicketFromNotification(String ticketId) async {
   if (await navigationBlockedBySignIn()) return true;
   final repository = SupportTicketRepository();
   if (!repository.available) return false;
-  return pushPageOnce(
-    () => SupportTicketThread(ticketId: id, repository: repository),
-    AppRoutes.supportTicket,
+  final nav = moveraNavigatorKey.currentState;
+  if (nav == null) return false;
+  // Job 19, N7: only this very ticket counts as open already, and it is read
+  // again; another ticket opens on top.
+  final top = _topRoute(nav)?.settings;
+  if (top?.name == AppRoutes.supportTicket && top?.arguments == id) {
+    SupportUpdates.ticketAnswered(id);
+    return true;
+  }
+  unawaited(
+    nav.push<void>(
+      RightToLeftTransition(
+        SupportTicketThread(ticketId: id, repository: repository),
+        settings: RouteSettings(name: AppRoutes.supportTicket, arguments: id),
+      ),
+    ),
   );
+  return true;
 }
 
 /// BQ-V39 (Q-M4): a refund notice (kind refund) opens the choice of where

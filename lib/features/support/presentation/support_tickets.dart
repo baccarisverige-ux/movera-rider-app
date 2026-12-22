@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
+import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/contracts/status_words.g.dart';
@@ -93,6 +94,11 @@ class _SupportTicketListState extends State<SupportTicketList>
   Future<void> _open(SupportTicketView ticket) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
+        // Named as a push names it, so a push for this ticket finds it open.
+        settings: RouteSettings(
+          name: AppRoutes.supportTicket,
+          arguments: ticket.id,
+        ),
         builder: (_) =>
             SupportTicketThread(ticketId: ticket.id, repository: _repo),
       ),

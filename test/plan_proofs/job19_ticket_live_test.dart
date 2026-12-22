@@ -154,4 +154,46 @@ void main() {
       expect(find.text(l.swTicketStatusOpen), findsNothing);
     });
   });
+
+  group('N7: a second push', () {
+    testWidgets('for another ticket opens that one', (tester) async {
+      server
+        ..say('tkt_1', 'Answer one')
+        ..say('tkt_2', 'Answer two');
+      await pump(tester, const Text('HOME'));
+      push.opened.add(_reply('tkt_1'));
+      await tester.pumpAndSettle();
+      expect(find.text('Answer one'), findsOneWidget);
+      push.opened.add(_reply('tkt_2'));
+      await tester.pumpAndSettle();
+      expect(find.text('Answer two'), findsOneWidget);
+    });
+
+    testWidgets('for the open ticket reads it again, one page', (tester) async {
+      await pump(tester, const Text('HOME'));
+      push.opened.add(_reply('tkt_1'));
+      await tester.pumpAndSettle();
+      server.say('tkt_1', 'One more thing');
+      push.opened.add(_reply('tkt_1'));
+      await tester.pumpAndSettle();
+      expect(find.text('One more thing'), findsOneWidget);
+      moveraNavigatorKey.currentState!.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('HOME'), findsOneWidget);
+    });
+
+    testWidgets('for the ticket opened from the list: no second page', (
+      tester,
+    ) async {
+      await pump(tester, const SupportMessages());
+      await tester.tap(find.byKey(const ValueKey('support-ticket-tkt_1')));
+      await tester.pumpAndSettle();
+      push.opened.add(_reply('tkt_1'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(SupportTicketThread, skipOffstage: false),
+        findsOneWidget,
+      );
+    });
+  });
 }
