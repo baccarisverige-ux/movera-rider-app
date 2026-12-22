@@ -255,6 +255,42 @@ List<String> _brokenWords(WidgetTester t) {
   return broken;
 }
 
+/// ANSWERS-G 22:45: the buttons the banner must never cover: Safety Kit,
+/// Call, Chat, the dots, Cancel (and the ✕ that cancels a search).
+final _buttons = find.byWidgetPredicate((w) {
+  final key = w.key;
+  if (key is ValueKey<String> &&
+      const {
+        'trip-safety-button',
+        'waiting-call',
+        'waiting-chat',
+        'search-more-menu',
+        'ride-details-cancel',
+        'late-search-cancel',
+        'late-search-keep',
+      }.contains(key.value)) {
+    return true;
+  }
+  return w is Icon &&
+      (w.icon == Icons.more_horiz_rounded || w.icon == Icons.close_rounded);
+});
+
+/// The buttons a tap reaches now (not under the sheet or off screen), with
+/// where they are.
+List<(String, Rect)> _tappable(WidgetTester t, Size size) {
+  final out = <(String, Rect)>[];
+  for (final e in _buttons.evaluate()) {
+    final box = e.renderObject;
+    if (box is! RenderBox || !box.hasSize || !box.attached) continue;
+    final rect = box.localToGlobal(Offset.zero) & box.size;
+    if (!(Offset.zero & size).contains(rect.center)) continue;
+    final path = t.hitTestOnBinding(rect.center).path;
+    if (!path.any((h) => h.target == box)) continue;
+    out.add(('${e.widget.key ?? (e.widget as Icon).icon}', rect));
+  }
+  return out;
+}
+
 Future<void> _picture(WidgetTester t, String name) async {
   final boundary =
       _shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -294,9 +330,20 @@ void main() {
           _screen(t, size, top, text);
           _skipOldOverflows();
           await open(t);
+          final before = _tappable(t, size);
           // The connection drops while the screen is open.
           AppScope.instance.realtime.markDisconnected();
           await _rest(t);
+          // ANSWERS-G 22:45, every size: the banner never covers a button
+          // (it may cover a heading while there is no connection).
+          final over = t.getRect(_banner);
+          for (final (name, rect) in before) {
+            expect(
+              over.overlaps(rect),
+              isFalse,
+              reason: 'the banner $over covers the button $name $rect',
+            );
+          }
           expect(_banner, findsOneWidget, reason: 'connection lost shown');
           final button = t.getRect(_safety);
           final banner = t.getRect(_banner);
