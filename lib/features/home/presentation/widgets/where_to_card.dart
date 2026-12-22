@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
-import 'package:movera_rider/core/constants/appassets.dart';
+import 'package:movera_rider/shared/widgets/later_calendar_icon.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/core/constants/appfontweight.dart';
 import 'package:movera_rider/features/home/presentation/widgets/short_address.dart';
@@ -140,12 +139,8 @@ class WhereToCard extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            AppIconAsset(
-                              AppAssets.solarCalendar,
-                              size: ResSize.w * 18,
-                              color: _premiumInk,
-                            ),
-                            4.width,
+                            const LaterCalendarIcon(size: 14.5),
+                            const SizedBox(width: 6),
                             TextWidget(
                               text: context.l10n.later,
                               color: _premiumInk,
