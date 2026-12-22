@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -65,29 +64,16 @@ void main() {
   }
 
   group('the compare list', () {
-    test('every part of the wait in the contract is compared, or left out on '
+    test('every part of the wait the server sends is compared, or left out on '
         'purpose', () {
-      // The schema `Waiting` in the contract copy: its property names.
-      final yaml = File('contracts/openapi.yaml').readAsStringSync();
-      final schema = RegExp(
-        r'^    Waiting:\n((?:      .*\n)+)',
-        multiLine: true,
-      ).firstMatch(yaml)![1]!;
-      final inContract = {
-        for (final m in RegExp(
-          r'^        (\w+):',
-          multiLine: true,
-        ).allMatches(schema.split('      properties:\n')[1]))
-          m[1]!,
-      };
-      expect(inContract, containsAll(['away', 'freeUntil', 'alerts']));
+      // The recorded server messages. That the two lists name every part of
+      // the contract is checked in tool/tests/test_waiting_news_contract.py.
       final parts = {
-        ...inContract,
-        // What the server really sends (recorded).
         for (final plan in ['normal', 'still', 'same_moment'])
           for (final read in (recordedWaits[plan] as Map)['reads'] as List)
             ...?((read as Map)['body']['waiting'] as Map?)?.keys,
       };
+      expect(parts, containsAll(['away', 'freeUntil', 'alerts']));
       final compared = ApiRideRealtime.waitingCompared.toSet();
       final leftOut = _leftOut.keys.toSet();
       expect(compared.intersection(leftOut), isEmpty);
@@ -515,14 +501,16 @@ void main() {
     expect(p.reads, 1);
   });
 
-  for (final lang in ['sv', 'fr', 'en']) {
+  // The contract's texts (autoArrive.stops.texts.riderStopPaused), checked
+  // against its copy in tool/tests/test_waiting_news_contract.py.
+  for (final MapEntry(key: lang, value: text) in const {
+    'sv': 'Väntetiden är pausad: din förare är inte vid stoppet.',
+    'fr': 'Temps d’attente en pause : votre chauffeur n’est plus à l’arrêt.',
+    'en': 'Waiting time paused: your driver is away from the stop.',
+  }.entries) {
     test('the middle stop has its own pause text ($lang)', () {
-      final texts =
-          ((jsonDecode(File('contracts/contract.json').readAsStringSync())
-                  as Map)['autoArrive']['stops']['texts']['riderStopPaused'])
-              as Map;
       final l10n = lookupAppLocalizations(Locale(lang));
-      expect(l10n.stopWaitingPausedDriverAway, texts[lang]);
+      expect(l10n.stopWaitingPausedDriverAway, text);
       expect(
         l10n.stopWaitingPausedDriverAway,
         isNot(l10n.waitingPausedDriverAway),
