@@ -20,6 +20,11 @@ REFUSED = "> Could not GET 'https://repo.maven.apache.org/x.pom'. Received statu
 
 SIGNING = r"secrets\.(MOVERA_RELEASE|MOVERA_UPLOAD|STORE_ANDROID)_"
 
+# L-MIRROR-GUARD-NAMES (2026-12-22): the ONLY workflows that may use the copy of Maven Central and the saved Gradle
+# downloads. None of them signs with a real key. Every other workflow counts as signed, whatever its secrets are
+# called: a new one that needs the copy is added here on purpose, in a reviewed change.
+MAVEN_COPY_ALLOWED = ("android-test-apk.yml", "batch6-phase79-inbound-push.yml", "ci.yml")
+
 # A made-up signed build: its key has a name the old guard did not know, and it uses the copy and the saved downloads.
 MADE_UP_SIGNED = """name: Play upload
 on: workflow_dispatch
@@ -50,7 +55,8 @@ jobs:
 
 
 def cache_problems(workflows):
-    """Every Android build goes through tool/download_retry.sh; a signed one never touches the saved Gradle downloads.
+    """Every Android build goes through tool/download_retry.sh; one off MAVEN_COPY_ALLOWED never touches the saved
+    Gradle downloads.
     Returns (problems, number of build lines)."""
     problems, builds = [], 0
     for path in sorted(workflows.glob("*.yml")):
@@ -63,10 +69,12 @@ def cache_problems(workflows):
                 here += 1
                 if not re.search(r"download_retry\.sh\"? ", line):
                     problems.append(f"{path.name}: {line.strip()}")
-        if here and re.search(SIGNING, text):
+        if path.name in MAVEN_COPY_ALLOWED and re.search(SIGNING, text):
+            problems.append(f"{path.name}: on the list but has a signing key")
+        if here and path.name not in MAVEN_COPY_ALLOWED:
             # Any job on main can write the saved copy: what the real key signs is always fetched fresh.
             if ".gradle/" in text:
-                problems.append(f"{path.name}: a signed build reads the saved Gradle downloads")
+                problems.append(f"{path.name}: not on MAVEN_COPY_ALLOWED but reads the saved Gradle downloads")
         elif here:
             if "actions/cache/restore@" not in text:
                 problems.append(f"{path.name}: no actions/cache/restore")
@@ -85,10 +93,14 @@ def cache_problems(workflows):
 
 def mirror_problems(workflows):
     """Every job without the real keys asks the copy of Maven Central first; a signed one never.
-    Returns (problems, number of jobs that ask the copy)."""
+    Only the workflows on MAVEN_COPY_ALLOWED may name it at all. Returns (problems, number of jobs that ask the copy)."""
     copy = "cp android/ci/maven_mirror.init.gradle ~/.gradle/init.d/"
     problems, jobs = [], 0
     for path in sorted(workflows.glob("*.yml")):
+        if path.name not in MAVEN_COPY_ALLOWED:
+            if "maven_mirror" in path.read_text():
+                problems.append(f"{path.name}: not on MAVEN_COPY_ALLOWED but uses the copy of Maven Central")
+            continue
         for job in re.split(r"\n  (?=[\w-]+:\n)", path.read_text()):
             builds = [m.start() for m in re.finditer(r"flutter build (?:apk|appbundle)|\./gradlew ", job)]
             if not builds:
