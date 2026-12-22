@@ -46,6 +46,9 @@ class _Server {
   final List<Map<String, dynamic>> tripBodies = [];
   final Map<String, int> _totals = {};
 
+  /// True: the terminal is still offered (until the price is on screen).
+  bool terminalOpen = false;
+
   /// The reason POST /trips refuses with (rideCard.ts placeCardHold).
   String? refuse;
   // One count for the file: a booked quote's id is never used again.
@@ -74,7 +77,7 @@ class _Server {
     if (request.method == 'POST' && path == '/api/v1/quotes') {
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       quoteBodies.add(body);
-      if ((body['dropoff'] as Map)['airportPointId'] != null) {
+      if (!terminalOpen && (body['dropoff'] as Map)['airportPointId'] != null) {
         return _json({
           'code': 'invalid_request',
           'message': 'This airport pickup point is not available.',
@@ -126,6 +129,13 @@ class _Server {
         }, 409);
       }
       tripBodies.add(body);
+      if (!terminalOpen && (body['dropoff'] as Map)['airportPointId'] != null) {
+        return _json({
+          'code': 'invalid_request',
+          'message': 'This airport pickup point is not available.',
+          'reason': 'airport_point_invalid',
+        }, 400);
+      }
       if (refuse case final reason?) {
         return _json({
           'code': 'invalid_request',
@@ -354,4 +364,67 @@ void main() {
       expect(price, isNotNull);
     });
   });
+
+  // The terminal is taken away between the price and the booking
+  // (movera-server trips/service.ts:182 and quotes/service.ts:154).
+  for (final later in [false, true]) {
+    testWidgets('${later ? 'a ride for later' : 'a ride now'}: gone after the '
+        'price: "Choose your terminal", nothing booked, not "could not book"; '
+        'the next price goes without it', (tester) async {
+      await _onPhone(TargetPlatform.iOS, () async {
+        AirportPlaceMemory.remember(
+          AirportPoint(
+            pointId: 'cdg_t2f',
+            label: 'Terminal 2F',
+            at: GeoPoint(_dropoff.latitude, _dropoff.longitude),
+          ),
+        );
+        final server = _Server()..terminalOpen = true;
+        final app = await _pumpSelect(
+          tester,
+          server,
+          scheduledFor: later ? tomorrow() : null,
+        );
+        app.selection.selectPaymentByBrand('cash');
+        tester.element(find.byType(SelectRide)).markNeedsBuild();
+        await settle(tester, 5);
+        List<String> texts() => [
+          for (final e in find.byType(Text).evaluate())
+            ?((e.widget as Text).data ??
+                (e.widget as Text).textSpan?.toPlainText()),
+        ];
+        debugPrint('AIR choose ($later): ${texts()}');
+        await tester.tap(
+          find.text(
+            later
+                ? L10n.current.ctaSchedule('Movera')
+                : L10n.current.ctaSelect('Movera'),
+          ),
+        );
+        await settle(tester, 30);
+        final confirm = find.byKey(const ValueKey('set-pickup-confirm'));
+        expect(confirm, findsOneWidget, reason: 'set-up');
+        server.terminalOpen = false;
+        final asked = server.quoteBodies.length;
+        await tester.tap(confirm);
+        final seen = <String>{};
+        for (var i = 0; i < 40; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+          seen.addAll(texts());
+        }
+        await close(tester);
+        expect(
+          server.quoteBodies.length + server.tripBodies.length,
+          greaterThan(asked),
+          reason: 'set-up: something was sent after Confirm',
+        );
+        expect(seen, contains(L10n.current.airportChooseTerminal));
+        expect(seen, isNot(contains(L10n.current.bookingFailed)));
+        expect(
+          AirportPlaceMemory.pointIdAt(_dropoff.latitude, _dropoff.longitude),
+          isNull,
+        );
+      });
+    });
+  }
 }
