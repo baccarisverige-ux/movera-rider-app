@@ -148,6 +148,37 @@ void main() {
       false,
       'Could not add the code. Check your connection and try again.',
     ),
+    // L-VOUCHER-WRONG-CODES: the server stops after too many wrong codes.
+    // That is no connection fault, so the text says to wait.
+    (
+      'too many wrong codes, with a wait',
+      ApiError(
+        code: 'rate_limited',
+        message: 'm',
+        statusCode: 429,
+        reason: 'any_reason',
+        retryAfter: const Duration(minutes: 15),
+      ),
+      false,
+      'Too many tries. Try again in 15 minutes.',
+    ),
+    (
+      'too many wrong codes, stopped for a day',
+      ApiError(
+        code: 'rate_limited',
+        message: 'm',
+        statusCode: 429,
+        retryAfter: const Duration(hours: 24),
+      ),
+      false,
+      'Too many wrong codes. Try again later.',
+    ),
+    (
+      'too many wrong codes, no wait given',
+      ApiError(code: 'rate_limited', message: 'm', statusCode: 429),
+      false,
+      'Too many tries. Wait a moment and try again.',
+    ),
   ]) {
     testWidgets('$name: its text under the field, nothing credited', (
       tester,
