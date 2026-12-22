@@ -8,8 +8,8 @@ import 'package:movera_rider/shared/accessibility/a11y.dart';
 /// Job 22, second screen: "Only top-rated drivers", as in the owner's
 /// approved picture (2026-12-22).
 ///
-/// NOT LINKED, on purpose. No other file in lib may name this page (a guard
-/// in test/top_rated checks it) and it has no route, because these sentences
+/// NOT LINKED, on purpose. No other file in lib may name this page (checked
+/// in test/architecture/guard_test.dart) and it has no route, because these sentences
 /// are parked, not to be shown before the owner decides:
 ///  * `topRatedParkedVerifiedBody` ("ID, licence, background and car
 ///    checked."): there is no background check today.

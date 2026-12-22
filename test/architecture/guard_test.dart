@@ -251,6 +251,20 @@ void main() {
         reason: '${norm(file.path)} has an empty catch',
       );
     }
+
+    // Job 22 (owner 2026-12-22): the top-rated drivers page may not be linked
+    // or reachable, also not by a hidden route, until its parked sentences
+    // are true or changed.
+    for (final file in dartUnder('lib')) {
+      if (file.path.endsWith('top_rated_drivers_page.dart')) continue;
+      final src = file.readAsStringSync();
+      expect(
+        src.contains('top_rated_drivers_page') ||
+            src.contains('TopRatedDriversPage'),
+        isFalse,
+        reason: '${file.path} uses the parked top-rated drivers page',
+      );
+    }
   });
 
   test('presentation does not construct API, booking, or payment clients', () {
