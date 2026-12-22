@@ -4,8 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
 import 'package:movera_rider/features/payments/application/profile_payment_default_controller.dart';
+import 'package:movera_rider/features/payments/domain/card_hold.dart';
 import 'package:movera_rider/features/payments/domain/saved_card.dart';
 import 'package:movera_rider/features/payments/domain/app_payment_methods.dart';
 import 'package:movera_rider/features/payments/domain/payment_default.dart';
@@ -105,6 +107,12 @@ class RidePaymentMethod extends ValueNotifier<String> {
   /// The same value as labels (for the Ride details Payment row).
   late final ValueListenable<String> labels = _Labels(this);
 
+  /// `TripProjection.switchCardHold.amount` of the last read (contract
+  /// 0.18.247): what would be held if the ride moved to a card, Apple Pay or
+  /// Google Pay now. Null: the server names none (an older one, or nothing
+  /// is held); the app shows no amount then and never works one out.
+  Money? switchCardHold;
+
   /// The brand of a server projection (`paymentMethod` +
   /// `paymentMethodId`), null when the answer does not say.
   static String? brandOf(Object? response) {
@@ -203,6 +211,10 @@ class RidePaymentMethod extends ValueNotifier<String> {
     try {
       final response = await api.get(api.tripPath(tripId));
       session?.observeProjection(response);
+      final ride = response['projection'] ?? response['ride'] ?? response;
+      switchCardHold = ride is Map
+          ? CardHold.fromWire(ride['switchCardHold'])
+          : null;
       observeProjection(response);
       return true;
     } catch (_) {
