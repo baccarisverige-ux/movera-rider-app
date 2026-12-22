@@ -227,19 +227,17 @@ class RideCheckMonitor {
     if (now.isAfter(_stillSince!)) _stillSince = now;
   }
 
-  /// No new position has come in (a driver app that stays quiet while the
-  /// car stands still): at [now] the car is still where it was last seen,
-  /// so a stop longer than `longStopMinutes` opens Ride check even without
-  /// another fix.
-  RideCheckDetection? checkStill(DateTime now) {
+  /// Checks the long stop again without a new position (the zone's numbers
+  /// can come late). Standing time ends at the time of the newest position:
+  /// it never grows on the clock alone, because a car whose phone lost the
+  /// network at a red light drives on unseen. The server asks when it knows.
+  RideCheckDetection? checkStill() {
     final last = _previous;
     final anchor = _stillAt;
     final since = _stillSince;
     if (last == null || anchor == null || since == null) return null;
     if (last.inTraffic || _lastMoving) return null;
-
-    if (!now.isAfter(last.at)) return null;
-    return _stoppedFor(anchor, now.difference(since));
+    return _stoppedFor(anchor, last.at.difference(since));
   }
 
   RideCheckDetection? _stoppedFor(GeoPoint anchor, Duration still) {

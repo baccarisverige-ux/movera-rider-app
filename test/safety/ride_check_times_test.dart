@@ -246,22 +246,30 @@ void main() {
       final monitor = _monitor(own)
         ..addSample(_sample(_at(), 0))
         ..addSample(_sample(_at(north: 200), 10));
-      expect(monitor.checkStill(_t0.add(const Duration(minutes: 17))), isNull);
+      expect(monitor.checkStill(), isNull);
       // 20 km/h with a position every 3 s: 17 m each time.
       final slow = _monitor(own);
       for (var i = 0; i < 20; i++) {
         slow.addSample(_sample(_at(north: i * 17), i * 3));
       }
-      expect(slow.checkStill(_t0.add(const Duration(minutes: 17))), isNull);
+      expect(slow.checkStill(), isNull);
     });
 
-    test('holds: no new position while the car stood still is a long stop', () {
+    test('standing time ends at the newest position: it never grows on the '
+        'clock alone', () {
+      // A red light, then the phone loses the network and the car drives on.
       final monitor = _monitor(own)
         ..addSample(_sample(_at(), 0))
         ..addSample(_sample(_at(north: 200), 10))
         ..addSample(_sample(_at(north: 205), 20));
+      for (var minute = 1; minute <= 30; minute++) {
+        // The same position with the same time comes again.
+        expect(monitor.addSample(_sample(_at(north: 205), 20)), isNull);
+        expect(monitor.checkStill(), isNull);
+      }
+      // A new position at the same place: it did stand there.
       expect(
-        monitor.checkStill(_t0.add(const Duration(minutes: 17)))?.trigger,
+        monitor.addSample(_sample(_at(north: 205), 31 * 60))?.trigger,
         RideCheckTrigger.longStop,
       );
     });
@@ -369,6 +377,21 @@ void main() {
       expect(rideCheck.session, isNull);
       rideCheck.serverAsked('r1', question('srv_1'));
       expect(rideCheck.session, isNull, reason: 'answered');
+    });
+
+    test('for a long stop opens the card also when the positions stopped: '
+        'the app itself asked nothing', () async {
+      RideCheckController.tripMonitoring = true;
+      for (var minute = 0; minute < 16; minute++) {
+        rideCheck
+          ..addSample('r1', _sample(_at(), 0))
+          ..checkStill('r1');
+      }
+      await pumpEventQueue();
+      expect(rideCheck.session, isNull);
+      rideCheck.serverAsked('r1', question('srv_1'));
+      expect(rideCheck.session?.checkId, 'srv_1');
+      expect(rideCheck.session?.trigger, RideCheckTrigger.longStop);
     });
 
     test('is not shown late: answered elsewhere, alerted or out of '

@@ -354,9 +354,9 @@ class RideCheckController extends ChangeNotifier {
     _monitor?.feedResumed(_clock());
   }
 
-  /// No new position for a while: checks the long stop against the clock,
-  /// with the car still where it was last seen standing. The in-trip screen
-  /// calls this on a timer while the live feed is up.
+  /// No new position for a while: checks the long stop again with the zone's
+  /// newest numbers, up to the newest position (never up to the clock). The
+  /// in-trip screen calls this on a timer while the live feed is up.
   void checkStill(String rideId) {
     if (!tripMonitoring || _trip?.rideId != rideId) return;
     final monitor = _monitor;
@@ -364,7 +364,7 @@ class RideCheckController extends ChangeNotifier {
     final policy = _service.policy();
     if (!policy.enabled) return;
     monitor.settings = _zoneTriggers(policy.triggers);
-    final hit = monitor.checkStill(_clock());
+    final hit = monitor.checkStill();
     if (hit != null) unawaited(_openDetected(rideId, hit));
   }
 

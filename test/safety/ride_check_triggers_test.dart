@@ -262,29 +262,31 @@ void main() {
       );
     });
 
-    test('fires on the clock when no new fix comes in while stopped', () {
+    test('a stop already seen is asked without a new fix once the zone '
+        'numbers come, never on the clock alone (0.18.233)', () {
       final monitor = _monitor();
-      expect(monitor.checkStill(_t0), isNull);
+      expect(monitor.checkStill(), isNull);
+      final late = _t0.add(const Duration(minutes: 2, seconds: 15));
+      final own = monitor.settings;
+      monitor.settings = const RideCheckTriggerSettings();
+      monitor.addSample(RideCheckSample(point: stopAt, at: _t0));
       expect(
-        monitor.addSample(RideCheckSample(point: stopAt, at: _t0)),
+        monitor.addSample(RideCheckSample(point: stopAt, at: late)),
         isNull,
+        reason: '15 minutes until the zone says 2',
       );
-      expect(monitor.checkStill(_t0.add(const Duration(minutes: 2))), isNull);
-      final hit = monitor.checkStill(
-        _t0.add(const Duration(minutes: 2, seconds: 15)),
-      );
+      expect(monitor.checkStill(), isNull);
+      monitor.settings = own;
+      final hit = monitor.checkStill();
       expect(hit?.trigger, RideCheckTrigger.longStop);
       expect(hit!.reason.stoppedMinutes, 2);
       // Once per trip.
-      expect(monitor.checkStill(_t0.add(const Duration(minutes: 5))), isNull);
+      expect(monitor.checkStill(), isNull);
 
-      // Not at a planned stop, not in traffic.
-      final atPickup = _monitor()
-        ..addSample(RideCheckSample(point: _pickup, at: _t0));
-      expect(atPickup.checkStill(_t0.add(const Duration(minutes: 5))), isNull);
-      final inTraffic = _monitor()
-        ..addSample(RideCheckSample(point: stopAt, at: _t0, inTraffic: true));
-      expect(inTraffic.checkStill(_t0.add(const Duration(minutes: 5))), isNull);
+      // One position is no standing time, however old it gets.
+      final alone = _monitor()
+        ..addSample(RideCheckSample(point: stopAt, at: _t0));
+      expect(alone.checkStill(), isNull);
     });
 
     test('not at a planned stop, not in traffic, not when off', () {
@@ -778,33 +780,25 @@ void main() {
       },
     );
 
-    test('a car last seen standing more than 2 min ago opens the card '
-        'without another fix', () async {
+    test('a car last seen standing more than 2 min ago asks nothing without '
+        'another fix; the next fix there does (0.18.233)', () async {
       RideCheckController.tripMonitoring = true;
       final stopAt = _north(_pickup, 2000);
-      rideCheck.attachTrip(const RideCheckTripContext(rideId: 'r5'), _plan);
-      rideCheck.setZoneRideCheck('r5', _zoneRideCheck);
-      rideCheck.addSample(
-        'r5',
-        RideCheckSample(
-          point: stopAt,
-          at: DateTime.now().subtract(const Duration(minutes: 1)),
-        ),
-      );
-      rideCheck.checkStill('r5');
+      rideCheck.attachTrip(const RideCheckTripContext(rideId: 'r6'), _plan);
+      rideCheck.setZoneRideCheck('r6', _zoneRideCheck);
+      final seen = DateTime.now().subtract(const Duration(minutes: 20));
+      rideCheck.addSample('r6', RideCheckSample(point: stopAt, at: seen));
+      rideCheck.checkStill('r6');
       await pumpEventQueue();
       expect(rideCheck.session, isNull);
 
-      rideCheck.attachTrip(const RideCheckTripContext(rideId: 'r6'), _plan);
-      rideCheck.setZoneRideCheck('r6', _zoneRideCheck);
       rideCheck.addSample(
         'r6',
         RideCheckSample(
           point: stopAt,
-          at: DateTime.now().subtract(const Duration(minutes: 2, seconds: 10)),
+          at: seen.add(const Duration(minutes: 2, seconds: 10)),
         ),
       );
-      rideCheck.checkStill('r6');
       await pumpEventQueue();
       expect(rideCheck.session?.trigger, RideCheckTrigger.longStop);
       expect(rideCheck.session?.rideId, 'r6');
