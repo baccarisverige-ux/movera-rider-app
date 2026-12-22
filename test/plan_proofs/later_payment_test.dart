@@ -8,6 +8,13 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:movera_rider/app/config/env.dart';
+import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/features/booking/domain/trip_payment_fields.dart';
+import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
+import 'package:movera_rider/features/reservations/application/reservation_error_message.dart';
+import 'package:movera_rider/features/reservations/domain/reservation.dart';
+import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/core/contracts/trip_projection_wire.dart';
 import 'package:movera_rider/app/theme/app_theme.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/features/booking/application/booking_coordinator.dart';
@@ -43,9 +50,21 @@ class _Server {
   final List<Map<String, dynamic>> quoteBodies = [];
   final List<Map<String, dynamic>> tripBodies = [];
   final Map<String, int> _totals = {};
-  int _n = 0;
+  // One count for the file: a booked quote's id is never used again.
+  static int _n = 0;
 
   final List<Map<String, dynamic>> rescheduleBodies = [];
+
+  /// The answers of POST /trips before it takes the ride: 402s of the card.
+  final List<String> refusals = [];
+
+  /// The bank checks and the wallet sheets the rider saw.
+  final List<String> checks = [];
+  final List<Money> sheets = [];
+  CardActionResult check = const CardActionSucceeded();
+
+  /// The booked ride being changed, as the server has it now.
+  Map<String, dynamic> booked = _booked('card');
 
   /// What the real server answers (movera-server b2b9b248): a card, Apple
   /// Pay or Google Pay booking without a paymentMethodId is refused
@@ -107,6 +126,16 @@ class _Server {
         }, 409);
       }
       tripBodies.add(body);
+      if (refusals.isNotEmpty) {
+        final reason = refusals.removeAt(0);
+        return _json({
+          'code': 'conflict',
+          'message': 'm',
+          'reason': reason,
+          if (reason == 'payment_action_required')
+            'details': ['paymentIntentId:pi_check1'],
+        }, 402);
+      }
       if (_refused(body)) {
         return _json({
           'code': 'invalid_request',
@@ -127,6 +156,11 @@ class _Server {
         'stops': body['stops'],
         'fare': {'amountMinor': _totals[body['quoteId']], 'currency': 'EUR'},
         'paymentMethod': body['paymentMethod'],
+        // The held card's own id, also after a bank check (rideCard.ts).
+        'paymentMethodId': switch (body['paymentMethodId']) {
+          'pi_check1' => 'demo-visa-4242',
+          final id => id,
+        },
       }, 201);
     }
     if (request.method == 'POST' && path.endsWith('/reschedule')) {
@@ -134,23 +168,23 @@ class _Server {
       rescheduleBodies.add(body);
       // The real one keeps the ride's own payment method (service.ts:593).
       return _json({
-        ..._booked('card'),
-        'version': 2,
+        ...booked,
+        'version': 5,
         'fare': {'amountMinor': _totals[body['quoteId']], 'currency': 'EUR'},
       });
     }
     if (request.method == 'GET' && path == '/api/v1/trips/trp_9') {
-      return _json(_booked('card'));
+      return _json(booked);
     }
     if (request.method == 'GET' && path == '/api/v1/rider/trips') {
       return _json({
-        'items': [_booked('card')],
+        'items': [booked],
       });
     }
     return _json({'code': 'not_found', 'message': 'no such route'}, 404);
   });
 
-  static Map<String, Object?> _booked(String method) => {
+  static Map<String, dynamic> _booked(String method) => {
     'tripId': 'trp_9',
     'kind': 'scheduled',
     'status': 'requested',
@@ -172,6 +206,32 @@ class _Server {
         status,
         headers: {'content-type': 'application/json'},
       );
+}
+
+class _Booking extends BookingController {
+  _Booking(BookingRepository store, this._server) : super(store: store);
+  final _Server _server;
+
+  @override
+  CardActionConfirmer get cardActionConfirmer => _Confirmer(_server);
+
+  @override
+  WalletSheetOpener get walletSheet =>
+      ({required Money amount, required String label}) async {
+        _server.sheets.add(amount);
+        return (paymentMethodId: 'pm_sheet', cancelled: false);
+      };
+}
+
+class _Confirmer implements CardActionConfirmer {
+  _Confirmer(this._server);
+  final _Server _server;
+
+  @override
+  Future<CardActionResult> confirm(String paymentIntentId) async {
+    _server.checks.add(paymentIntentId);
+    return _server.check;
+  }
 }
 
 const _staging = AppEnv(
@@ -215,8 +275,9 @@ Future<_App> _pumpSelect(
   final res =
       reservations ??
       ReservationController(store: ApiReservationRepository(api: api));
-  final booking = BookingController(
-    store: BookingRepository(coordinator: BookingCoordinator(api: api)),
+  final booking = _Booking(
+    BookingRepository(coordinator: BookingCoordinator(api: api)),
+    server,
   );
   phone(tester);
   await tester.pumpWidget(
@@ -317,9 +378,41 @@ Future<void> _pay(WidgetTester tester, _App app, String brand) async {
   expect(app.selection.selectedPaymentItem()?.brand, brand);
 }
 
-List<String> _texts(WidgetTester tester) => [
-  for (final t in tester.widgetList<Text>(find.byType(Text))) ?t.data,
-];
+/// A ride on the app's stand-in server, paid in the car.
+Future<String> bookOnServer() async {
+  final api = AppScope.instance.api;
+  final quoted = await api.post(
+    '/api/v1/quotes',
+    body: <String, dynamic>{
+      'rideType': 'economy',
+      'pickup': <String, dynamic>{'lat': 59.3, 'lng': 18.0},
+      'destination': <String, dynamic>{'lat': 59.4, 'lng': 18.1},
+    },
+  );
+  final quote = Map<String, dynamic>.from(quoted['quote'] as Map);
+  final created = await api.post(
+    '/api/v1/rides',
+    body: <String, dynamic>{
+      'categoryId': 'economy',
+      'paymentMethod': 'cash',
+      'pickupAddress': 'A',
+      'destinationAddress': 'B',
+      'pickupLat': 59.3,
+      'pickupLng': 18.0,
+      'destinationLat': 59.4,
+      'destinationLng': 18.1,
+      'quoteId': quote['id'],
+      'quoteSignedPayload': quote['signedPayload'],
+      'quoteExpiresAt': quote['expiresAt'],
+      'quoteTotalMinor': quote['totalMinor'],
+      'fare': <String, dynamic>{
+        'amountMinor': quote['totalMinor'],
+        'currency': quote['currency'],
+      },
+    },
+  );
+  return (created['ride'] as Map)['id'] as String;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -332,48 +425,253 @@ void main() {
     useBlankMaps();
   });
 
-  for (final (brand, method, id, platform) in [
-    ('cash', 'cash', null, TargetPlatform.iOS),
-    ('card:demo-visa-4242', 'card', 'demo-visa-4242', TargetPlatform.iOS),
-    ('card:pm_mc', 'card', 'pm_mc', TargetPlatform.iOS),
-    ('apple', 'apple_pay', 'a pm_ of the sheet', TargetPlatform.iOS),
-    ('google_pay', 'google_pay', 'a pm_ of the sheet', TargetPlatform.android),
+  tearDown(() => RideSelectionController.walletsForLater = false);
+
+  Future<(_App, _Server)> later(
+    WidgetTester tester,
+    String brand, {
+    void Function(_Server server)? before,
+  }) async {
+    final server = _Server();
+    before?.call(server);
+    final app = await _pumpSelect(tester, server, scheduledFor: tomorrow());
+    await _pay(tester, app, brand);
+    await tester.tap(find.text(L10n.current.ctaSchedule('Movera')));
+    await settle(tester, 30);
+    await tester.tap(find.text(L10n.current.confirmAndSchedule));
+    await settle(tester, 15);
+    return (app, server);
+  }
+
+  for (final (brand, method, id, platform, shown) in [
+    ('cash', 'cash', null, TargetPlatform.iOS, 'Cash'),
+    (
+      'card:demo-visa-4242',
+      'card',
+      'demo-visa-4242',
+      TargetPlatform.iOS,
+      'Visa •••• 4242',
+    ),
+    ('card:pm_mc', 'card', 'pm_mc', TargetPlatform.iOS, 'Mastercard •••• 4444'),
+    ('apple', 'apple_pay', 'pm_sheet', TargetPlatform.iOS, 'Apple Pay'),
+    (
+      'google_pay',
+      'google_pay',
+      'pm_sheet',
+      TargetPlatform.android,
+      'Google Pay',
+    ),
   ]) {
-    testWidgets('book for later with $brand', (tester) async {
+    testWidgets('book for later with $brand: the method and its id', (
+      tester,
+    ) async {
+      RideSelectionController.walletsForLater = true;
       await _onPhone(platform, () async {
-        final server = _Server();
-        final app = await _pumpSelect(tester, server, scheduledFor: tomorrow());
-        await _pay(tester, app, brand);
-        await tester.tap(find.text(L10n.current.ctaSchedule('Movera')));
-        await settle(tester, 30);
-        await tester.tap(find.text(L10n.current.confirmAndSchedule));
-        await settle(tester, 15);
-        final seen = _texts(tester);
+        final (app, server) = await later(tester, brand);
+        expect(find.text(L10n.current.confirmAndSchedule), findsNothing);
         await settle(tester, 45);
-        debugPrint(
-          'LATER $brand -> ${[
-            for (final b in server.tripBodies) {'kind': b['kind'], 'paymentMethod': b['paymentMethod'], 'paymentMethodId': b['paymentMethodId'], 'walletAgreement': b['walletAgreement'], 'cardHoldShown': b['cardHoldShown'], 'walletFirst': b['walletFirst']},
-          ]} '
-          'booked=${app.reservations.all.map((r) => r.paymentMethod).toList()} seen=$seen',
-        );
-        debugPrint('FULL $brand ${jsonEncode(server.tripBodies)}');
         await close(tester);
-        expect(server.tripBodies, hasLength(1));
         final body = server.tripBodies.single;
+        expect(body['kind'], 'scheduled');
         expect(body['paymentMethod'], method);
-        if (id == null || id.startsWith('pm_')) {
-          expect(body['paymentMethodId'], id);
-        } else {
-          expect(body['paymentMethodId'], isNotNull);
-        }
+        expect(body['paymentMethodId'], id);
+        expect(server.sheets, hasLength(id == 'pm_sheet' ? 1 : 0));
+        expect(app.reservations.all.single.paymentMethod, shown);
+        expect(app.reservations.all.single.paymentBrand, brand);
       });
     });
   }
 
+  for (final (brand, platform) in [
+    ('apple', TargetPlatform.iOS),
+    ('google_pay', TargetPlatform.android),
+  ]) {
+    testWidgets('$brand is not offered for later (until it is proven), a '
+        'saved card and Pay in car are; offered again for a ride now', (
+      tester,
+    ) async {
+      await _onPhone(platform, () async {
+        final app = await _pumpSelect(
+          tester,
+          _Server(),
+          scheduledFor: tomorrow(),
+        );
+        List<String> brands() =>
+            app.selection.payments().map((p) => p.brand).toList();
+        app.selection.setZonePaymentMethods(_zone);
+        app.selection.setPlatformPayReady(true);
+        expect(
+          brands(),
+          containsAll(['cash', 'card:demo-visa-4242', 'card:pm_mc']),
+        );
+        expect(brands(), isNot(contains(brand)));
+        app.selection.scheduleFor(null);
+        expect(brands(), contains(brand));
+        app.selection.selectPaymentByBrand(brand);
+        // Back to later: the choice goes to Pay in car, as shown.
+        app.selection.scheduleFor(tomorrow());
+        expect(app.selection.selectedPaymentItem()?.brand, 'cash');
+        await close(tester);
+      });
+    });
+  }
+
+  testWidgets('the bank wants a check: checked, sent once more with the '
+      'checked hold, booked once', (tester) async {
+    await _onPhone(TargetPlatform.iOS, () async {
+      final (app, server) = await later(
+        tester,
+        'card:demo-visa-4242',
+        before: (s) => s.refusals.add('payment_action_required'),
+      );
+      await settle(tester, 45);
+      await close(tester);
+      expect(server.checks, ['pi_check1']);
+      expect(server.tripBodies.map((b) => b['paymentMethodId']), [
+        'demo-visa-4242',
+        'pi_check1',
+      ]);
+      expect(server.tripBodies.map((b) => b['paymentMethod']).toSet(), {
+        'card',
+      });
+      expect(app.reservations.all.single.paymentMethod, 'Visa •••• 4242');
+      expect(app.reservations.all.single.paymentBrand, 'card:demo-visa-4242');
+    });
+  });
+
+  testWidgets('a second check after the repeat is a decline: no endless '
+      'loop, nothing booked', (tester) async {
+    await _onPhone(TargetPlatform.iOS, () async {
+      final (app, server) = await later(
+        tester,
+        'card:demo-visa-4242',
+        before: (s) => s.refusals.addAll([
+          'payment_action_required',
+          'payment_action_required',
+        ]),
+      );
+      await settle(tester, 30);
+      expect(find.byKey(const ValueKey('declined-sheet')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('declined-close')));
+      await settle(tester, 20);
+      expect(find.text(L10n.current.ctaSchedule('Movera')), findsOneWidget);
+      await close(tester);
+      expect(server.checks, hasLength(1));
+      expect(server.tripBodies, hasLength(2));
+      expect(app.reservations.all, isEmpty);
+    });
+  });
+
+  testWidgets('the card is declined: said so, nothing booked, the choice '
+      'stays', (tester) async {
+    await _onPhone(TargetPlatform.iOS, () async {
+      final (app, server) = await later(
+        tester,
+        'card:demo-visa-4242',
+        before: (s) => s.refusals.add('payment_declined'),
+      );
+      await settle(tester, 10);
+      expect(find.byKey(const ValueKey('declined-sheet')), findsOneWidget);
+      expect(find.textContaining('Visa •••• 4242'), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('declined-close')));
+      await settle(tester, 20);
+      expect(app.selection.selectedPaymentItem()?.brand, 'card:demo-visa-4242');
+      await close(tester);
+      expect(server.tripBodies, hasLength(1));
+      expect(app.reservations.all, isEmpty);
+    });
+  });
+
+  group('the payment fields', () {
+    test('every method with its id', () {
+      expect(tripPaymentFields(brand: 'card:pm_1'), {
+        'paymentMethod': 'card',
+        'paymentMethodId': 'pm_1',
+      });
+      expect(tripPaymentFields(brand: 'card:pm_1', cardCheck: 'pi_1'), {
+        'paymentMethod': 'card',
+        'paymentMethodId': 'pi_1',
+      });
+      expect(tripPaymentFields(brand: 'apple', methodId: 'pm_a'), {
+        'paymentMethod': 'apple_pay',
+        'paymentMethodId': 'pm_a',
+      });
+      expect(tripPaymentFields(brand: 'google_pay', methodId: 'pm_g'), {
+        'paymentMethod': 'google_pay',
+        'paymentMethodId': 'pm_g',
+      });
+      expect(tripPaymentFields(brand: 'klarna', methodId: 'pm_k'), {
+        'paymentMethod': 'klarna',
+        'paymentMethodId': 'pm_k',
+      });
+      expect(tripPaymentFields(brand: 'cash'), {'paymentMethod': 'cash'});
+      expect(tripPaymentFields(brand: 'wallet'), {'paymentMethod': 'cash'});
+    });
+
+    for (final brand in [null, '', 'visa', 'card:', 'Visa •••• 4242']) {
+      test('"$brand" is refused, never sent as cash', () {
+        expect(
+          () => tripPaymentFields(brand: brand),
+          throwsA(isA<UnknownPaymentMethodException>()),
+        );
+      });
+    }
+  });
+
+  ReservationDraft draft(String name, {String? brand}) => ReservationDraft(
+    scheduledPickupAt: tomorrow(),
+    pickup: const ReservationPlace(label: 'A', lat: 48.8566, lng: 2.3522),
+    destination: const ReservationPlace(label: 'B', lat: 49.3106, lng: 2.3522),
+    categoryId: 'economy',
+    categoryName: 'Movera',
+    categoryImage: '',
+    price: first / 100,
+    currency: 'EUR',
+    paymentMethod: name,
+    paymentBrand: brand,
+  );
+
+  test('a booking that does not know its method stops: nothing is asked or '
+      'booked, and the rider is told', () async {
+    final server = _Server();
+    final repository = ApiReservationRepository(
+      api: ApiClient(client: server.client, env: _staging),
+    );
+    Object? error;
+    try {
+      await repository.createReservation(draft('Visa •••• 4242'));
+    } catch (e) {
+      error = e;
+    }
+    expect(error, isA<UnknownPaymentMethodException>());
+    expect(server.quoteBodies, isEmpty);
+    expect(server.tripBodies, isEmpty);
+    expect(
+      reservationErrorMessage(error!, ReservationAction.book),
+      L10n.current.resErrBookUnknown,
+    );
+  });
+
+  test('the ride shows the SERVER\'s method, not the one asked for', () {
+    final trip = {..._Server._booked('cash')}..remove('paymentMethodId');
+    final kept = ApiReservationRepository.reservationOfTrip(
+      trip,
+      draft: draft('Visa •••• 4242', brand: 'card:demo-visa-4242'),
+    );
+    expect(kept.paymentBrand, 'cash');
+    expect(L10n.isCashLabel(kept.paymentMethod), isTrue);
+    final card = ApiReservationRepository.reservationOfTrip(
+      _Server._booked('card'),
+      cardName: (brand) =>
+          brand == 'card:demo-visa-4242' ? 'Visa •••• 4242' : null,
+    );
+    expect(card.paymentMethod, 'Visa •••• 4242');
+    expect(card.paymentBrand, 'card:demo-visa-4242');
+  });
+
   for (final (brand, method, id) in [
     ('cash', 'cash', null),
     ('card:demo-visa-4242', 'card', 'demo-visa-4242'),
-    ('card:pm_mc', 'card', 'pm_mc'),
   ]) {
     testWidgets('control, book now with $brand', (tester) async {
       await _onPhone(TargetPlatform.iOS, () async {
@@ -384,11 +682,7 @@ void main() {
         await settle(tester, 30);
         await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
         await settle(tester, 30);
-        debugPrint('NOW seen $brand ${_texts(tester)}');
         final body = server.tripBodies.first;
-        debugPrint(
-          'NOW $brand -> ${body['kind']} ${body['paymentMethod']} ${body['paymentMethodId']}',
-        );
         await close(tester);
         expect(body['kind'], 'live');
         expect(body['paymentMethod'], method);
@@ -397,49 +691,84 @@ void main() {
     });
   }
 
-  for (final brand in ['card:demo-visa-4242', 'cash', 'card:pm_mc']) {
-    testWidgets('a ride booked with Visa is changed; paid with $brand', (
-      tester,
-    ) async {
-      await _onPhone(TargetPlatform.iOS, () async {
-        final server = _Server();
-        final api = ApiClient(client: server.client, env: _staging);
-        final reservations = ReservationController(
-          store: ApiReservationRepository(api: api),
-        );
-        await tester.runAsync(reservations.hydrate);
-        expect(reservations.byId('trp_9'), isNotNull, reason: 'set-up');
-        final app = await _pumpSelect(
-          tester,
-          server,
-          scheduledFor: tomorrow().add(const Duration(hours: 1)),
-          reservations: reservations,
-          editingReservationId: 'trp_9',
-          pickupConfirmed: true,
-        );
-        debugPrint(
-          'EDIT opens on ${app.selection.selectedPaymentItem()?.brand}',
-        );
-        await _pay(tester, app, brand);
-        debugPrint('EDIT before ${_texts(tester)}');
-        await tester.tap(find.text(L10n.current.ctaSchedule('Movera')));
-        await settle(tester, 30);
-        final review = _texts(tester);
-        debugPrint('EDIT review $review');
-        await tester.tap(find.text(L10n.current.resConfirmChanges));
-        await settle(tester, 60);
-        final asked = [
-          for (final b in server.quoteBodies)
-            if (b.containsKey('paymentMethod')) b['paymentMethod'],
-        ];
-        debugPrint(
-          'EDIT $brand -> quotes $asked reschedule ${server.rescheduleBodies} '
-          'app then shows ${reservations.byId('trp_9')?.paymentMethod} review=$review',
-        );
-        await close(tester);
-        expect(server.rescheduleBodies, hasLength(1));
-        expect(asked, [brand == 'cash' ? 'cash' : 'card']);
-      });
+  testWidgets('changing a booked ride: opens on its card; another card is '
+      'saved at once by the payment switch, not by the other changes', (
+    tester,
+  ) async {
+    await _onPhone(TargetPlatform.iOS, () async {
+      final server = _Server()..booked = _Server._booked('cash');
+      server.booked.remove('paymentMethodId');
+      // The app's own stand-in server takes the switch of this ride.
+      final id = (await tester.runAsync(bookOnServer))!;
+      server.booked['tripId'] = id;
+      Future<Map<String, dynamic>> onServer() async => tripProjectionOf(
+        await AppScope.instance.api.get(AppScope.instance.api.tripPath(id)),
+      )!;
+      final api = ApiClient(client: server.client, env: _staging);
+      final reservations = ReservationController(
+        store: ApiReservationRepository(
+          api: api,
+          cardName: (brand) =>
+              AppScope.instance.savedCards.byMethodBrand(brand)?.displayName,
+        ),
+      );
+      await tester.runAsync(reservations.hydrate);
+      final app = await _pumpSelect(
+        tester,
+        server,
+        scheduledFor: tomorrow().add(const Duration(hours: 1)),
+        reservations: reservations,
+        editingReservationId: id,
+        pickupConfirmed: true,
+      );
+      app.selection.setZonePaymentMethods(_zone);
+      await settle(tester, 3);
+      expect(app.selection.selectedPaymentItem()?.brand, 'cash');
+      Future<void> live([int n = 20]) async {
+        for (var i = 0; i < n; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+      }
+
+      await tester.tap(find.byKey(const ValueKey('select-ride-payment')));
+      await live();
+      await tester.tap(
+        find.byKey(const ValueKey('payment-row-card:demo-visa-4242')),
+      );
+      await tester.pump();
+      // What the server answers when the list is read again.
+      server.booked = {..._Server._booked('card'), 'tripId': id, 'version': 4};
+      await tester.tap(find.byKey(const ValueKey('payment-switch-confirm')));
+      await live();
+      final trip = (await tester.runAsync(onServer))!;
+      expect(trip['paymentMethod'], 'card');
+      expect(trip['paymentMethodId'], 'demo-visa-4242');
+      expect(app.selection.selectedPaymentItem()?.brand, 'card:demo-visa-4242');
+      expect(reservations.byId(id)!.paymentMethod, 'Visa •••• 4242');
+      expect(server.rescheduleBodies, isEmpty);
+      await close(tester);
     });
-  }
+  });
+
+  test('the other changes keep the ride\'s method and never name another '
+      'one', () async {
+    final server = _Server();
+    final repository = ApiReservationRepository(
+      api: ApiClient(client: server.client, env: _staging),
+    );
+    await repository.hydrate();
+    final next = await repository.updateReservation(
+      'trp_9',
+      const ReservationPatch(paymentMethod: 'Cash', price: first / 100),
+    );
+    expect(server.quoteBodies.single['paymentMethod'], 'card');
+    expect(
+      server.rescheduleBodies.single.keys,
+      isNot(contains('paymentMethod')),
+    );
+    expect(next.paymentBrand, 'card:demo-visa-4242');
+  });
 }
