@@ -3,6 +3,7 @@ import 'package:movera_rider/features/history/application/trip_details_model.dar
 import 'package:movera_rider/features/history/application/invoice_download.dart';
 import 'package:movera_rider/features/history/presentation/expandable_ride_card.dart';
 import 'package:movera_rider/features/history/presentation/past_ride_route_map.dart';
+import 'package:movera_rider/features/history/presentation/trip_credit_note_button.dart';
 import 'package:movera_rider/features/history/presentation/trip_details_parts.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
@@ -178,8 +179,15 @@ class TripReceiptScreen extends StatelessWidget {
             tripId: model.tripId,
             save: saveInvoice,
             large: true,
+            onDownloaded: model.readReceiptAgain,
           ),
         ],
+        TripCreditNoteButtons(
+          source: model.source,
+          tripId: model.tripId,
+          notes: receipt?.creditNotes ?? const [],
+          save: saveInvoice,
+        ),
       ],
     );
   }

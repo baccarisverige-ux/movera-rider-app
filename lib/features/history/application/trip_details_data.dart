@@ -1,5 +1,6 @@
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/history/application/trip_path.dart';
 import 'package:movera_rider/features/ride_complete/application/server_receipt.dart';
 import 'package:movera_rider/features/ride_complete/data/ride_feedback_repository.dart';
@@ -31,6 +32,47 @@ class TripFacts {
   }
 }
 
+/// Job 4 (contract 0.18.245, `Receipt.creditNotes`): the paper of one
+/// refund. The server lists only notes that exist.
+class TripCreditNote {
+  const TripCreditNote({
+    required this.id,
+    required this.number,
+    required this.amount,
+    required this.refundedAt,
+  });
+
+  final String id;
+  final String number;
+  final Money amount;
+  final DateTime refundedAt;
+
+  /// Null when a part is missing: that note is left out.
+  static TripCreditNote? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final id = raw['creditNoteId'];
+    final number = raw['number'];
+    final amount = Money.fromWire(raw['amount']);
+    final at = raw['refundedAt'];
+    final time = at is String ? DateTime.tryParse(at)?.toLocal() : null;
+    if (id is! String || id.isEmpty || number is! String || number.isEmpty) {
+      return null;
+    }
+    if (amount == null || time == null) return null;
+    return TripCreditNote(
+      id: id,
+      number: number,
+      amount: amount,
+      refundedAt: time,
+    );
+  }
+
+  static List<TripCreditNote> listOf(Object? raw) => [
+    if (raw is List)
+      for (final note in raw) ?tryParse(note),
+  ];
+}
+
 /// P1b (contract 0.18.226 `finish.receipt.fields226`): the receipt's new
 /// keys beside today's [ServerReceipt]. Every new key is optional: an older
 /// server gives today's receipt and no invoice.
@@ -48,6 +90,7 @@ class TripReceipt {
     this.pickedUp,
     this.invoiceAvailable = false,
     this.myStars,
+    this.creditNotes = const [],
   });
 
   final ServerReceipt base;
@@ -68,6 +111,10 @@ class TripReceipt {
 
   /// The rider's own stars on this trip; null before he rates.
   final int? myStars;
+
+  /// Job 4: one for each refund, in the server's order; empty when the
+  /// server sends none.
+  final List<TripCreditNote> creditNotes;
 
   static TripReceipt? tryParse(Map<String, dynamic> json) {
     final base = ServerReceipt.tryParse(json);
@@ -99,6 +146,7 @@ class TripReceipt {
       pickedUp: picked is bool ? picked : null,
       invoiceAvailable: json['invoiceAvailable'] == true,
       myStars: stars is num && stars >= 1 && stars <= 5 ? stars.round() : null,
+      creditNotes: TripCreditNote.listOf(json['creditNotes']),
     );
   }
 
@@ -123,6 +171,14 @@ abstract class TripDetailsSource {
 
   /// `GET /trips/{tripId}/invoice.pdf?lang=`: the PDF; null on 404.
   Future<List<int>?> invoicePdf(String tripId, String lang);
+
+  /// Job 4: `GET /trips/{tripId}/credit-notes/{creditNoteId}.pdf?lang=`:
+  /// the PDF of one credit note; null on 404.
+  Future<List<int>?> creditNotePdf(
+    String tripId,
+    String creditNoteId,
+    String lang,
+  );
 
   /// `GET /trips/{tripId}/path` for the map.
   Future<TripPath?> path(String tripId);
@@ -180,6 +236,16 @@ class ApiTripDetailsSource implements TripDetailsSource {
   @override
   Future<List<int>?> invoicePdf(String tripId, String lang) =>
       _api.getBytes('${_api.tripPath(tripId, 'invoice.pdf')}?lang=$lang');
+
+  @override
+  Future<List<int>?> creditNotePdf(
+    String tripId,
+    String creditNoteId,
+    String lang,
+  ) => _api.getBytes(
+    '${_api.tripPath(tripId, 'credit-notes')}/'
+    '${Uri.encodeComponent(creditNoteId)}.pdf?lang=$lang',
+  );
 
   @override
   Future<TripPath?> path(String tripId) => TripPath.load(tripId, api: _api);

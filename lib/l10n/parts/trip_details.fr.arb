@@ -15,5 +15,8 @@
   "tripInvoiceDownload": "Télécharger la facture",
   "tripInvoiceNone": "Cette course n'a pas de facture.",
   "tripInvoiceNotYet": "La facture n'est pas encore disponible. Réessayez plus tard.",
-  "tripInvoiceFailed": "La facture n'a pas pu être téléchargée. Réessayez."
+  "tripInvoiceFailed": "La facture n'a pas pu être téléchargée. Réessayez.",
+  "tripCreditNoteDownload": "Télécharger l'avoir",
+  "tripCreditNoteRefund": "Remboursement {amount} · {date}",
+  "tripCreditNoteFailed": "L'avoir n'a pas pu être téléchargé. Réessayez."
 }

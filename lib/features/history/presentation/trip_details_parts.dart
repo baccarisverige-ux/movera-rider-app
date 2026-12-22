@@ -220,11 +220,15 @@ class TripInvoiceButton extends StatefulWidget {
     required this.tripId,
     this.save,
     this.large = false,
+    this.onDownloaded,
   });
 
   final TripDetailsSource source;
   final String tripId;
   final InvoiceSaver? save;
+
+  /// The server gave the invoice (job 4: its credit notes exist now).
+  final VoidCallback? onDownloaded;
   final bool large;
 
   /// The words for a refused download.
@@ -263,6 +267,7 @@ class _TripInvoiceButtonState extends State<TripInvoiceButton> {
       if (bytes == null || bytes.isEmpty) {
         message = L10n.current.tripInvoiceFailed;
       } else {
+        widget.onDownloaded?.call();
         await (widget.save ?? saveInvoicePdf)(number, bytes);
       }
     } catch (error) {

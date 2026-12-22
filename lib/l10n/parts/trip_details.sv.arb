@@ -15,5 +15,8 @@
   "tripInvoiceDownload": "Ladda ner faktura",
   "tripInvoiceNone": "Den här resan har ingen faktura.",
   "tripInvoiceNotYet": "Fakturan kan inte göras ännu. Försök igen senare.",
-  "tripInvoiceFailed": "Fakturan kunde inte hämtas. Försök igen."
+  "tripInvoiceFailed": "Fakturan kunde inte hämtas. Försök igen.",
+  "tripCreditNoteDownload": "Ladda ner kreditfaktura",
+  "tripCreditNoteRefund": "Återbetalning {amount} · {date}",
+  "tripCreditNoteFailed": "Kreditfakturan kunde inte hämtas. Försök igen."
 }

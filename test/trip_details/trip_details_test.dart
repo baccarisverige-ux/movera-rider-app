@@ -98,6 +98,26 @@ class FakeSource implements TripDetailsSource {
   @override
   Future<List<int>?> invoicePdf(String tripId, String lang) async {
     calls.add('pdf $tripId $lang');
+    if (creditNotesAfterInvoice case final notes?) {
+      receipt?['creditNotes'] = notes;
+    }
+    return pdf;
+  }
+
+  /// Job 4: the notes a server makes on the first invoice read.
+  List<Object?>? creditNotesAfterInvoice;
+  Completer<void>? creditGate;
+  Object? creditError;
+
+  @override
+  Future<List<int>?> creditNotePdf(
+    String tripId,
+    String creditNoteId,
+    String lang,
+  ) async {
+    calls.add('credit $tripId $creditNoteId $lang');
+    await creditGate?.future;
+    if (creditError case final error?) throw error;
     return pdf;
   }
 
