@@ -260,16 +260,16 @@ void main() {
     // 3123, fr and sv 2222 -> 2223.
     const before = {
       'en': (
-        '107ad63811380527936527eaf505b9b655ff80f8b862fa409a1aa670f1095135',
-        3123,
+        'd51c2c8c91036a07ab26db4fe849270e65da26e2c5c44d08a1df09095ce44beb',
+        3125,
       ),
       'fr': (
-        'ac9e0031f1bed1f6c1c8727592f85320232eacd8233c9550b8d75a4f5b31b01c',
-        2223,
+        'd2879dacc565510659fc3935e6919956754a1f871713be09252d49d9a38dbc6f',
+        2224,
       ),
       'sv': (
-        '576101aa49500f4f857a966ff4f48e13cff8a72de079ef8f41d3f437a2076e33',
-        2223,
+        'b0dc6462ca609c853e74c4b8e1137aaae3cfa4535c94de4de7c29eaff576e09e',
+        2224,
       ),
     };
     for (final lang in _langs) {

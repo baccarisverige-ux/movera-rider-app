@@ -2201,6 +2201,7 @@
   "tripInvoiceDownload": "Télécharger la facture",
   "tripInvoiceNone": "Cette course n'a pas de facture.",
   "tripInvoiceNotYet": "La facture n'est pas encore disponible. Réessayez plus tard.",
+  "tripInvoiceReceiptNotReady": "Votre reçu n'est pas encore prêt. Réessayez dans quelques minutes.",
   "tripInvoiceFailed": "La facture n'a pas pu être téléchargée. Réessayez.",
   "walletHistoryTitle": "Activité du portefeuille",
   "walletHistoryEmpty": "Aucune activité dans le portefeuille",
