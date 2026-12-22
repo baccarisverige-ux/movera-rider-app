@@ -86,7 +86,7 @@ void main() {
       t.state<PromoTabState>(find.byType(PromoTab));
 
   testWidgets('a promotion: the tab, no row on the sheet; a tap opens the '
-      'search', (t) async {
+      'card, a tap on the card opens the search', (t) async {
     await pumpHome(t, _promotion);
     expect(find.byType(PromoTab), findsOneWidget);
     expect(find.byType(PromotionTicket), findsNothing);
@@ -96,6 +96,14 @@ void main() {
     expect(tab(t).openness, 0);
     final box = t.getRect(find.byKey(const ValueKey('promo-tab')));
     await t.tapAt(Offset(16, box.center.dy));
+    for (var i = 0; i < 15; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    // Owner 2026-12-21 (replaces "a tap opens the search"): the first tap
+    // opens the card, a tap on the card opens the search.
+    expect(find.text('Plan your ride'), findsNothing);
+    expect(tab(t).openness, greaterThan(0.99));
+    await t.tapAt(t.getRect(find.byKey(const ValueKey('promo-tab'))).center);
     for (var i = 0; i < 15; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
