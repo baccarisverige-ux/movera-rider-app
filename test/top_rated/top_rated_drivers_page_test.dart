@@ -1,6 +1,6 @@
 // Job 22, second screen "Only top-rated drivers" (owner's picture approved
-// 2026-12-22). The page is built but NOT linked: two of its sentences are
-// parked by the owner because they are not true yet. The "not linked" guard
+// 2026-12-22). The page is built but NOT linked: some of its sentences are
+// parked for the owner because they are not true yet. The "not linked" guard
 // is in test/architecture/guard_test.dart.
 import 'dart:ui' as ui;
 
@@ -96,7 +96,7 @@ void main() {
       final l = lookupAppLocalizations(Locale(language));
       for (final text in [
         l.topRatedTitle,
-        l.topRatedIntro,
+        l.topRatedParkedIntro,
         l.topRatedVerifiedTitle,
         l.topRatedParkedVerifiedBody,
         l.topRatedRatedTitle,

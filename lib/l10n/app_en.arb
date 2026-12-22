@@ -5878,9 +5878,9 @@
   "@topRatedTitle": {
     "description": "Top-rated drivers page (job 22, not linked). Title"
   },
-  "topRatedIntro": "Every Movera driver is checked, rated and held to a high standard.",
-  "@topRatedIntro": {
-    "description": "Top-rated drivers page (job 22, not linked). Line under the title. The owner decides the final wording before the page is linked"
+  "topRatedParkedIntro": "Every Movera driver is checked, rated and held to a high standard.",
+  "@topRatedParkedIntro": {
+    "description": "Top-rated drivers page (job 22, not linked). PARKED (2026-12-22): \"checked\" is not fully true today, not to be shown before the owner decides. Line under the title"
   },
   "topRatedVerifiedTitle": "Verified before the first ride",
   "@topRatedVerifiedTitle": {
