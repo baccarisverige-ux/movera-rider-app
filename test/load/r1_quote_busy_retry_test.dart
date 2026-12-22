@@ -237,7 +237,23 @@ void main() {
     // Owner: at most 5 tries. Exactly 5 automatic retry rounds, then
     // nothing in the last half minute: it gave up.
     expect(bursts.length - 1, 5, reason: 'bursts at $bursts ms');
-    expect(bursts.last, lessThan(70000), reason: '$bursts');
+    // Each wait follows its own rule: 2, 4, 8, 16, then 30 s, ±20 % (at most
+    // 0.5 s more for the round itself). The sum alone can reach 72 s when
+    // every wait is long, so a limit of 70 s on it was red now and then.
+    for (final (i, seconds) in const [2, 4, 8, 16, 30].indexed) {
+      expect(
+        gaps[i],
+        lessThanOrEqualTo(seconds * 1200 + 500),
+        reason: 'wait ${i + 1}, bursts at $bursts ms',
+      );
+      if (i > 0) {
+        expect(
+          gaps[i],
+          greaterThanOrEqualTo(seconds * 800),
+          reason: 'wait ${i + 1}, bursts at $bursts ms',
+        );
+      }
+    }
     final stopped = quotes.calls;
     await tester.pump(const Duration(minutes: 2));
     expect(quotes.calls, stopped, reason: 'no retry after giving up');
