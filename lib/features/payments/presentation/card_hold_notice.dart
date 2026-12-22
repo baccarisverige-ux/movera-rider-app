@@ -23,6 +23,13 @@ class CardHoldNotice extends StatelessWidget {
   final EdgeInsets padding;
   final TextAlign textAlign;
 
+  /// The reserve line; with nothing held (Movera credit covers the whole
+  /// price, contract 0.18.245 `holdShownCredit`) what a dearer ride does.
+  static String textFor(AppLocalizations l10n, Money hold) =>
+      hold.amountMinor > 0
+      ? l10n.cardHoldShown(formatMoney(hold))
+      : l10n.cardHoldCredit;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -30,8 +37,10 @@ class CardHoldNotice extends StatelessWidget {
       child: SizedBox(
         width: double.infinity,
         child: Text(
-          context.l10n.cardHoldShown(formatMoney(hold)),
-          key: const ValueKey('card-hold-shown'),
+          textFor(context.l10n, hold),
+          key: ValueKey(
+            hold.amountMinor > 0 ? 'card-hold-shown' : 'card-hold-credit',
+          ),
           textAlign: textAlign,
           style: style,
         ),

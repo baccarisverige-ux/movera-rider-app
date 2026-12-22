@@ -398,5 +398,7 @@
   "priceUpdatedClose": "Close",
   "@priceUpdatedClose": {"description": "v0.18.174 (owner v8): screen-reader label of the ✕ that closes the price popup (does what Not now did)."},
   "payInCarCashOrCard": "Cash or card to the driver",
-  "@payInCarCashOrCard": {"description": "Payment screens D-6 / D-2 (owner pictures Bs, 1a, 3a, 2026-12-15): the line under \"Pay in car\" on the Set location pay row, the Payment sheet and the Payments tab."}
+  "@payInCarCashOrCard": {"description": "Payment screens D-6 / D-2 (owner pictures Bs, 1a, 3a, 2026-12-15): the line under \"Pay in car\" on the Set location pay row, the Payment sheet and the Payments tab."},
+  "cardHoldCredit": "If the price rises above your credit during the ride, the rest is reserved on your card.",
+  "@cardHoldCredit": {"description": "Contract 0.18.245 contract.json#cardPayments.holdShownCredit: in place of the reserve line when Movera credit covers the whole price"}
 }

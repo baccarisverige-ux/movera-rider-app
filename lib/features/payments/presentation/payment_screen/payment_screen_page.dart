@@ -39,6 +39,7 @@ class PaymentSwitchConfirm {
     required this.button,
     required this.errorText,
     this.cashLocked = false,
+    this.debtLine,
   });
 
   /// The Confirm button: enabled, the press, phase busy, error, done.
@@ -61,6 +62,10 @@ class PaymentSwitchConfirm {
   /// A card / Apple Pay / Google Pay ride cannot go back to Pay in car
   /// (contract `cardPayments.methodLocked`).
   final bool cashLocked;
+
+  /// What stands above Confirm for a picked method other than [current]: the
+  /// unpaid card rides it takes along (contract `debtWallet.nextRide`).
+  final Widget? Function(String brand)? debtLine;
 }
 
 /// Payment screens D-2 (pictures 3a / 3b / 3c / 4a / Ac / Ad): "Payment" with
@@ -166,18 +171,26 @@ class _PaymentScreenPageState extends State<PaymentScreenPage> {
 
   Widget _confirmButton(PaymentSwitchConfirm confirm) {
     final picked = _picked;
+    final changed = picked != null && picked != confirm.current;
     return SafeArea(
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-        child: confirm.button(
-          enabled: picked != null && picked != confirm.current,
-          onConfirm: () => confirm.onConfirm(picked!),
-          onBusy: (busy) => _busy = busy,
-          onError: _switchFailed,
-          onDone: () {
-            if (mounted) Navigator.of(context).pop(picked);
-          },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (changed) ?confirm.debtLine?.call(picked),
+            confirm.button(
+              enabled: changed,
+              onConfirm: () => confirm.onConfirm(picked!),
+              onBusy: (busy) => _busy = busy,
+              onError: _switchFailed,
+              onDone: () {
+                if (mounted) Navigator.of(context).pop(picked);
+              },
+            ),
+          ],
         ),
       ),
     );

@@ -36,8 +36,18 @@ abstract final class CardHold {
 
   /// The hold to show for [brand]: [hold] when the rider pays by card,
   /// else null (never for cash, never without a server hold).
-  static Money? shownFor(String brand, Money? hold) =>
-      hold != null && paysByCard(brand) ? hold : null;
+  ///
+  /// With [creditPaysAll] (Movera credit covers the whole price) the server
+  /// holds nothing (rideCard.ts placeCardHold): zero, so a booking whose
+  /// credit is gone meanwhile is asked again instead of held unseen.
+  static Money? shownFor(
+    String brand,
+    Money? hold, {
+    bool creditPaysAll = false,
+  }) {
+    if (hold == null || !paysByCard(brand)) return null;
+    return creditPaysAll ? Money(0, hold.currency) : hold;
+  }
 }
 
 /// `POST /trips` answers 409 with reason `card_hold_changed` when the real

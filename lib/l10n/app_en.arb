@@ -1084,6 +1084,35 @@
   "@cardDebtPaidShort": {
     "description": "Wave 2 Pay now (picture d-5, owner Q3=A (not in contract): green line after Pay now succeeded)"
   },
+  "cardDebtTryNeedsYou": "Your bank asks you to confirm the payment of {amount} for your ride on {date}. Open your Wallet and tap Pay now.",
+  "@cardDebtTryNeedsYou": {
+    "description": "Contract 0.18.228 contract.json#debtWallet.texts.tryNeedsYou: the reason line of a card debt the daily tries no longer take",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDebtTryStopped": "Your card •••• {last4} cannot be used for the {amount} from your ride on {date}. Please pay now in your Wallet with another method.",
+  "@cardDebtTryStopped": {
+    "description": "Contract 0.18.228 contract.json#debtWallet.texts.tryStopped: the reason line of a card debt the daily tries no longer take",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "last4": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDebtMaxTries": "We will not try again by ourselves. Pay now, or it is taken with your next ride paid by card.",
+  "@cardDebtMaxTries": {"description": "Contract 0.18.245 contract.json#debtWallet.texts.maxTries: the reason line when the daily tries are used up"},
   "driveGameFilbyteHint": "Swipe left/right · avoid cars · take coins",
   "@driveGameFilbyteHint": {
     "description": "Hint bar at the bottom of game 1."
@@ -3268,6 +3297,8 @@
   "@priceUpdatedClose": {"description": "v0.18.174 (owner v8): screen-reader label of the ✕ that closes the price popup (does what Not now did)."},
   "payInCarCashOrCard": "Cash or card to the driver",
   "@payInCarCashOrCard": {"description": "Payment screens D-6 / D-2 (owner pictures Bs, 1a, 3a, 2026-12-15): the line under \"Pay in car\" on the Set location pay row, the Payment sheet and the Payments tab."},
+  "cardHoldCredit": "If the price rises above your credit during the ride, the rest is reserved on your card.",
+  "@cardHoldCredit": {"description": "Contract 0.18.245 contract.json#cardPayments.holdShownCredit: in place of the reserve line when Movera credit covers the whole price"},
   "walletSheetLabel": "Movera ride (estimate)",
   "@walletSheetLabel": {
     "description": "W2: the line label on the Apple Pay / Google Pay sheet (contract.json#walletSheet.label.en)."

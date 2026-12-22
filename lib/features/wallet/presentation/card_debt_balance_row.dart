@@ -1,12 +1,14 @@
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:movera_rider/core/contracts/money.dart';
+import 'package:movera_rider/features/payments/domain/saved_card.dart';
 import 'package:movera_rider/features/payments/presentation/declined/declined_sheet.dart';
 import 'package:movera_rider/features/wallet/application/card_debt_method_choice.dart';
 import 'package:movera_rider/features/wallet/application/card_debt_pay_now.dart';
 import 'package:movera_rider/features/wallet/application/card_debt_wallet_pm.dart'
     deferred as wallet_pm;
 import 'package:movera_rider/features/wallet/domain/card_debt.dart';
+import 'package:movera_rider/features/wallet/presentation/card_debt_rows.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
@@ -30,6 +32,7 @@ class CardDebtBalanceRow extends StatefulWidget {
     required this.savedCardId,
     required this.onPaid,
     this.savedCardName,
+    this.savedCards = const [],
     this.walletPm,
     this.onChangePaymentMethod,
   });
@@ -42,6 +45,10 @@ class CardDebtBalanceRow extends StatefulWidget {
 
   /// The saved card Pay now uses when there is no wallet, else null.
   final String? savedCardId;
+
+  /// The rider's usable cards. Without a [savedCardId] (the default method
+  /// is Pay in car, say) Pay now uses the one card, or asks which.
+  final List<SavedCard> savedCards;
 
   /// After a paid answer: the host reads the wallet again.
   final VoidCallback onPaid;
@@ -63,6 +70,9 @@ class CardDebtBalanceRow extends StatefulWidget {
 
 class _CardDebtBalanceRowState extends State<CardDebtBalanceRow> {
   bool _running = false;
+
+  /// The rider is asked which card; nothing is sent yet.
+  bool _choosing = false;
   bool _paid = false;
 
   static const Color _red = Color(0xFFD92D20);
@@ -77,13 +87,21 @@ class _CardDebtBalanceRowState extends State<CardDebtBalanceRow> {
 
   CardDebtMethod get _method => cardDebtMethodChoice(
     walletMethod: widget.walletMethod,
-    savedCardId: widget.savedCardId,
+    savedCardId: widget.savedCardId ?? widget.savedCards.firstOrNull?.id,
   );
 
   Future<void> _payNow() async {
-    if (_running) return;
-    final method = _method;
+    if (_running || _choosing) return;
+    var method = _method;
     if (method is CardDebtNoMethod) return;
+    SavedCard? card;
+    if (method is CardDebtSavedCard && widget.savedCardId == null) {
+      _choosing = true;
+      card = await chooseCardForDebt(context, widget.savedCards);
+      _choosing = false;
+      if (!mounted || card == null) return;
+      method = CardDebtSavedCard(card.id);
+    }
     // Double-tap safe: the pill is off from the first tap.
     setState(() => _running = true);
     final l10n = context.l10n;
@@ -108,7 +126,7 @@ class _CardDebtBalanceRowState extends State<CardDebtBalanceRow> {
       case CardDebtPayCancelled():
         break;
       case CardDebtPayRefused(why: CardDebtPayRefusal.declined):
-        await _showDeclined(method);
+        await _showDeclined(method, card);
       case CardDebtPayRefused(:final why):
         messenger?.showSnackBar(
           SnackBar(content: Text(cardDebtRefusalText(why, l10n))),
@@ -125,11 +143,12 @@ class _CardDebtBalanceRowState extends State<CardDebtBalanceRow> {
   }
 
   /// d-6: the payment screens' declined sheet, reused by call only.
-  Future<void> _showDeclined(CardDebtMethod method) {
+  Future<void> _showDeclined(CardDebtMethod method, SavedCard? card) {
     final l10n = context.l10n;
     final name = switch (method) {
       CardDebtWallet(method: 'google_pay') => 'Google Pay',
       CardDebtWallet() => 'Apple Pay',
+      _ when card != null => card.displayName,
       _ => widget.savedCardName ?? l10n.paymentMethod,
     };
     return MoveraSheet.show<DeclinedChoice>(
@@ -170,6 +189,11 @@ class _CardDebtBalanceRowState extends State<CardDebtBalanceRow> {
       );
     }
     final hasMethod = _method is! CardDebtNoMethod;
+    final reason = !debt.payable
+        ? l10n.cardDebtDisputed
+        : hasMethod
+        ? cardDebtReasonText(debt, l10n)
+        : l10n.cardDebtPayNowNoCard;
     return Column(
       key: ValueKey('card-debt-balance-row-${debt.tripId}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -182,16 +206,14 @@ class _CardDebtBalanceRowState extends State<CardDebtBalanceRow> {
             weight: FontWeight.w500,
           ),
         ),
-        const SizedBox(height: 2),
-        Text(
-          !debt.payable
-              ? l10n.cardDebtDisputed
-              : hasMethod
-              ? l10n.cardDebtTryTomorrow
-              : l10n.cardDebtPayNowNoCard,
-          key: ValueKey('card-debt-balance-reason-${debt.tripId}'),
-          style: _text(13, color: _grey),
-        ),
+        if (reason != null) ...[
+          const SizedBox(height: 2),
+          Text(
+            reason,
+            key: ValueKey('card-debt-balance-reason-${debt.tripId}'),
+            style: _text(13, color: _grey),
+          ),
+        ],
         if (debt.payable && hasMethod) ...[
           const SizedBox(height: 10),
           Align(

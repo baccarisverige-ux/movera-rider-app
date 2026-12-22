@@ -237,18 +237,20 @@ void main() {
     // the owner-approved wallet text (ending full stops); en/fr/sv recomputed.
     // 2026-12-22 (job 15): cardCheckNoMoney is the box title, its second
     // sentence is + cardCheckOnlyCard (payment_screen).
+    // The unpaid card ride (card_debt_pay area): + tryNeedsYou, tryStopped,
+    // and from contract 0.18.245 maxTries and holdShownCredit.
     const before = {
       'en': (
-        'e67d8e1e0b6c39e07410b99094ca73e5b4c89ba30cc32017cfd81cf67579e123',
-        3079,
+        '9e2f699eb4ed5c710839b3991fc05dbb2b238301b217df75642dc6e93ef8806c',
+        3087,
       ),
       'fr': (
-        'a7c2698c010f03c82fa9fe526cbe7497d99e46e602dd6deb282687cac8433420',
-        2196,
+        'ed5b42680020eb2637c1a8f8e5da74eb5c1dcb3ec7ed79f058b0bfcda0c64617',
+        2200,
       ),
       'sv': (
-        '1d482d2737067e03bec3cd5f82aec0aed2f78fa69b6f4a190f91f28f900995c5',
-        2196,
+        '4aa4b1f56fd80c107ece7ed87c262553fe03f8fbeee7f002a673c578fcbc420a',
+        2200,
       ),
     };
     for (final lang in _langs) {

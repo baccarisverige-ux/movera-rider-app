@@ -266,6 +266,7 @@ class WalletHome extends StatefulWidget {
     this.debtPayer,
     this.vouchersAvailable,
     this.defaultCardId,
+    this.savedCards,
     this.onChangePaymentMethod,
     this.walletMethod,
   });
@@ -282,6 +283,9 @@ class WalletHome extends StatefulWidget {
   /// Wave 2 (e): the rider's default card (Pay now without a phone
   /// wallet); the app's personal payment default without.
   final Future<String?> Function()? defaultCardId;
+
+  /// The cards Pay now can use when the default is no card; null: the app's.
+  final Future<List<SavedCard>> Function()? savedCards;
 
   /// Wave 2 (d-6 on the Wallet tab): "Change payment method" on the
   /// declined sheet; the app's Payment methods screen without.
@@ -335,6 +339,7 @@ class _WalletHomeState extends State<WalletHome> {
   bool _walletFirst = false;
   bool _vouchers = false;
   String? _defaultCardId;
+  List<SavedCard> _savedCards = const [];
   String? _walletMethod;
   bool _loading = true;
   bool _failed = false;

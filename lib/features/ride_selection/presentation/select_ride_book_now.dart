@@ -215,7 +215,13 @@ extension _SelectRideBookNow on _SelectRideState {
           _selection.moneyOf(shown),
           Money(bookable.quote.payMinor, bookable.quote.currency),
         )) {
-      final newHold = CardHold.shownFor(payment.brand, bookable.quote.cardHold);
+      final newHold = CardHold.shownFor(
+        payment.brand,
+        bookable.quote.cardHold,
+        creditPaysAll: _selection
+            .walletSplitFor(bookable.quote.payMinor)
+            .paidByWallet,
+      );
       if (!await _acceptNewPrice(
         shown,
         _quotePay(bookable.quote),
