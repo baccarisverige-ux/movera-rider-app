@@ -524,6 +524,14 @@ class SearchingCardStackState extends State<SearchingCardStack>
   }
 
   Widget _image(SearchingCardSettings card) {
+    // An app picture (the payment card after a change of method): a car
+    // without background, shown whole on the card's colour.
+    if (card.image case final own? when own.startsWith('assets/')) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+        child: Image.asset(own, fit: BoxFit.contain),
+      );
+    }
     final builtIn = Image.asset(
       SearchingCardStack.builtInImages[card.id] ??
           SearchingCardStack.builtInImages['safety']!,

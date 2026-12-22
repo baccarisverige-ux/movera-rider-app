@@ -13,5 +13,6 @@
   "dmNow": "nu",
   "dmReplyOneTap": "Svara med ett tryck",
   "arrivedTitle": "Föraren är här",
-  "arrivedSubtitle": "{name} väntar vid upphämtningen"
+  "arrivedSubtitle": "{name} väntar vid upphämtningen",
+  "payCardInApp": "Du betalar i appen. Inget att betala i bilen."
 }

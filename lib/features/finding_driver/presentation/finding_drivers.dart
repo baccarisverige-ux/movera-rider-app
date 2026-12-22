@@ -36,6 +36,7 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/features/finding_driver/presentation/ride_cancelled_sheet.dart';
+import 'package:movera_rider/features/finding_driver/presentation/searching/pay_card_words.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching/search_payment_name.dart';
 import 'package:movera_rider/features/finding_driver/presentation/upgrade_offer.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_route_fit.dart';
@@ -274,6 +275,11 @@ class _FindingDriversState extends State<FindingDrivers>
   /// Plan job 2: the method's name on the payment line.
   late final SearchPaymentName _payName = SearchPaymentName(_payment);
 
+  /// Decided once, when the search starts: the "Pay in the car" card shows
+  /// only on a ride paid in the car. A later change of method leaves it in
+  /// its place, with other words ([rideCards]), so nothing jumps.
+  late final bool _payInCarCard;
+
   /// rider-u106: "Try again" is creating the new booking. The screen must
   /// not be left meanwhile, or the new live search has no owner.
   bool _rebooking = false;
@@ -430,6 +436,7 @@ class _FindingDriversState extends State<FindingDrivers>
   @override
   void initState() {
     super.initState();
+    _payInCarCard = _payment.value == 'cash';
     _pickupAddress = widget.pickupAddress;
     _pickupPosition = widget.pickupPosition;
     _destinationAddress = widget.destinationAddress;
@@ -1034,6 +1041,7 @@ class _FindingDriversState extends State<FindingDrivers>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _syncPulse();
+    if (_payInCarCard) preparePayCardImage(context);
   }
 
   @override

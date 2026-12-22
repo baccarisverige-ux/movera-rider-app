@@ -253,18 +253,20 @@ void main() {
     // supportStatusSolved, - supportCommentSend;
     // supportCommentHint as in the approved picture.
     // 2026-12-22 (job 16): fdAdjustPill = "Adjust location" (searching_screen).
+    // 2026-12-22 (owner: the same selected payment method): + payCardInApp
+    // (searching_sheet area): en 3119 -> 3121, fr and sv 2221 -> 2222.
     const before = {
       'en': (
-        '029b029492b217f0bb36470ca5ef5526fa4098ee4f6d4453ba1ffecd560414a0',
-        3119,
+        '9f93f60fed274c3ceeb7efa104c37359b5708726525b644543da4e885764d0c2',
+        3121,
       ),
       'fr': (
-        '7dd57d3896242a69ce8b9183d2431ab62e704d2267734f0608cbc6ba2a1f2ffc',
-        2221,
+        '59ed5d8e3c6ff0e054602f20dcf0fc56b168228b6ebb33fa85c4b879aa68f3e0',
+        2222,
       ),
       'sv': (
-        '540bac6034a8b6e2aa9f2eab3dec541cedaae866df3b31f8af1174b0d58f656b',
-        2221,
+        'eca741d7cfd7412d8821bc9c37c2eb8da6969a19a366b412341c0a82426d88b0',
+        2222,
       ),
     };
     for (final lang in _langs) {
