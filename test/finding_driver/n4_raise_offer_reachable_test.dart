@@ -39,11 +39,19 @@ void main() {
 
   const rideId = 'n4-raise';
 
-  Future<void> openFinding(WidgetTester tester) async {
+  Future<void> openFinding(
+    WidgetTester tester, {
+    int searchedSec = 50,
+    double safeBottom = 0,
+  }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.padding = FakeViewPadding(bottom: safeBottom);
+    tester.view.viewPadding = FakeViewPadding(bottom: safeBottom);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
     RideRestoreCoordinator.instance.showing = RestoredSurface.home;
     final server = InProcessMockClient();
     final api = ApiClient(client: server);
@@ -93,7 +101,9 @@ void main() {
           realtime: realtime,
           // The raise card shows after 45 s of searching (and the search
           // has not reached the 3-minute "still looking" mark).
-          searchStartedAt: DateTime.now().subtract(const Duration(seconds: 50)),
+          searchStartedAt: DateTime.now().subtract(
+            Duration(seconds: searchedSec),
+          ),
           controller: controller,
         ),
         settings: const RouteSettings(name: AppRoutes.findingDriver),
@@ -114,21 +124,40 @@ void main() {
 
   // Owner 2026-11-30 (v0.18.192 searchingSheet.raise): the raise is one
   // small row, closed by default; opened, its steps and Raise are on screen.
-  testWidgets('the raise row is closed; opened, the steps and Raise are '
-      'reachable', (tester) async {
-    await openFinding(tester);
-    final row = find.textContaining(
-      'Add money for faster pickup',
-      findRichText: true,
-    );
-    expect(row, findsOneWidget);
-    expect(find.byKey(const ValueKey('raise-bid-confirm')), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('raise-bid-toggle')));
-    await tester.pump(const Duration(milliseconds: 400));
-    final confirm = find.byKey(const ValueKey('raise-bid-confirm'));
-    expect(confirm, findsOneWidget);
-    expect(tester.getRect(confirm).bottom, lessThanOrEqualTo(844));
-  });
+  //
+  // L-N4-RANDOM (2026-12-22): the words above the row change during the
+  // search (one or two lines), and the row grows for 280 ms after the tap.
+  // Measured at rest, Raise stood up to 34 points below the screen's end; a
+  // busy test machine reached the next words and failed at random. So: every
+  // phase, at rest, with and without the phone's home bar.
+  for (final (searched, bar) in [
+    (50, 0.0),
+    (50, 34.0),
+    (62, 34.0),
+    (75, 0.0),
+    (75, 34.0),
+    (100, 34.0),
+    (170, 34.0),
+  ]) {
+    testWidgets('the raise row is closed; opened, the steps and Raise are '
+        'reachable ($searched s, bar $bar)', (tester) async {
+      await openFinding(tester, searchedSec: searched, safeBottom: bar);
+      final row = find.textContaining(
+        'Add money for faster pickup',
+        findRichText: true,
+      );
+      expect(row, findsOneWidget);
+      expect(find.byKey(const ValueKey('raise-bid-confirm')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('raise-bid-toggle')));
+      await tester.pump(const Duration(milliseconds: 400));
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      final confirm = find.byKey(const ValueKey('raise-bid-confirm'));
+      expect(confirm, findsOneWidget);
+      expect(tester.getRect(confirm).bottom, lessThanOrEqualTo(844 - bar));
+    });
+  }
 
   // Owner N6: the search map reads the route from above (no tilt with zoom).
   testWidgets('N6: the search map stays flat', (tester) async {
