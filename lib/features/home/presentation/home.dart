@@ -557,6 +557,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       return;
     }
     if (state != AppLifecycleState.resumed) return;
+    // Plan job 10: a promotion that started or ended meanwhile (also while
+    // another page lies over Home).
+    unawaited(AppScope.instance.promotion.refresh());
     // RIDE-14: a parked Home (a ride or another page above it) stays paused;
     // it resumes when the map is unparked.
     if (_mapParked.value) return;
