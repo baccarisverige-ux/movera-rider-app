@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:movera_rider/core/auth/limited_session.dart';
 import 'package:movera_rider/app/navigator_key.dart';
+import 'package:movera_rider/features/account_status/application/blocked_ride_watch.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/auth/presentation/sign_out_flow.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
@@ -79,9 +80,9 @@ class AccountStatusScreen extends StatelessWidget {
                         const SizedBox(height: 8),
                         Text(
                           l10n.accountPausedUntil(
-                            DateFormat.yMMMd(
-                              locale,
-                            ).add_Hm().format(until.toLocal()),
+                            DateFormat.yMMMd(locale)
+                                .add_Hm()
+                                .format(until.toLocal()),
                           ),
                           key: const ValueKey('account-status-until'),
                           textAlign: TextAlign.center,
@@ -240,13 +241,34 @@ class _LevelPage extends StatelessWidget {
 
 class _ModerationGateState extends State<ModerationGate> {
   RiderModeration? _closedWarning;
+  final BlockedRideWatch _ride = BlockedRideWatch();
+
+  @override
+  void initState() {
+    super.initState();
+    RiderModeration.current.addListener(_watchRide);
+    _watchRide();
+  }
+
+  @override
+  void dispose() {
+    RiderModeration.current.removeListener(_watchRide);
+    _ride.dispose();
+    super.dispose();
+  }
+
+  void _watchRide() =>
+      RiderModeration.current.value.blocksRiding ? _ride.start() : _ride.stop();
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<RiderModeration>(
-      valueListenable: RiderModeration.current,
-      builder: (context, moderation, child) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([RiderModeration.current, _ride]),
+      builder: (context, child) {
+        final moderation = RiderModeration.current.value;
         if (moderation.blocksRiding) {
+          // Job 19, safety: never over a ride that is going (or may be).
+          if (_ride.value != RideGoing.no) return child!;
           // Support opens on top of the level screen (its own route).
           return Stack(
             children: [

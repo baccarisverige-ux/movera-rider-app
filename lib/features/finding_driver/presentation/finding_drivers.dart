@@ -1,3 +1,4 @@
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:movera_rider/core/contracts/search_step.dart';
 
@@ -914,6 +915,7 @@ class _FindingDriversState extends State<FindingDrivers>
   Future<void> _openDetails() async {
     if (_pickupEditOpen || _leaving) return;
     final searching = _match.matchCount == 0;
+    final fixed = RiderModeration.noRideChanges;
     await MoveraSheet.show<void>(
       context: context,
       builder: (sheet) => RideDetailsSheet(
@@ -936,14 +938,19 @@ class _FindingDriversState extends State<FindingDrivers>
           Navigator.pop(sheet);
           unawaited(_confirmCancel());
         },
-        onEditPickup: searching
+        onEditPickup: searching && !fixed
             ? () => _changeRoute(sheet, RouteChangeEntry.pickup)
             : null,
-        onEditDestination: () =>
-            _changeRoute(sheet, RouteChangeEntry.destination),
-        onAddStop: () => _changeRoute(sheet, RouteChangeEntry.newStop),
+        onEditDestination: fixed
+            ? null
+            : () => _changeRoute(sheet, RouteChangeEntry.destination),
+        onAddStop: fixed
+            ? null
+            : () => _changeRoute(sheet, RouteChangeEntry.newStop),
         paymentListenable: _payment.labels,
-        onChangePayment: _searchEnded ? null : () => _changePayment(sheet),
+        onChangePayment: _searchEnded || fixed
+            ? null
+            : () => _changePayment(sheet),
       ),
     );
   }

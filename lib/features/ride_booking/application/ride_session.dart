@@ -70,6 +70,20 @@ class RideSession {
     if (known == null || value > known) _projectionVersions[id] = value;
   }
 
+  /// The booked rides (kind scheduled) among the trips the server named.
+  final Set<String> _booked = {};
+
+  /// Records what the server says about [trip] (`TripProjection`).
+  void observeKind(Map<dynamic, dynamic> trip) {
+    final id = trip['tripId']?.toString().trim();
+    if (id != null && trip['kind'] == 'scheduled') _booked.add(id);
+  }
+
+  /// A booked ride whose driver is not on the way yet.
+  bool isBookedAhead(String? tripId, RideStatus status) =>
+      _booked.contains(tripId?.trim()) &&
+      (status.isSearching || status == RideStatus.driverAssigned);
+
   /// Records the version of a trip projection in a server response: the
   /// bare contract projection, `{projection}` or the pre-v0.3 `{ride}`.
   void observeProjection(Object? response) {
@@ -280,6 +294,7 @@ class RideSession {
     authoritativeVersion = null;
     authoritativeUpdatedAt = null;
     _projectionVersions.clear();
+    _booked.clear();
     // rider-u44: the booked category, payment method and offer ceiling
     // belong to the ride that is gone (and to the rider who booked it).
     bookedCategoryId = null;
