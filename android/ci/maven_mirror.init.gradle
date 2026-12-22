@@ -5,6 +5,7 @@
 // 2. Central is never asked for:
 //    - androidx: only Google's own repository has it. integration_test wants "1.2+", and for a version with a plus
 //      Gradle asks every repository for its list, so one refused question made the build red;
+//    - io.flutter and com.github.davidliu: Flutter's own store and JitPack have them, Central does not;
 //    - com.stripe: flutter_stripe wants "21.6.+", the same question. The copy has the list and the files.
 import org.gradle.api.initialization.resolve.RepositoriesMode
 
@@ -21,6 +22,8 @@ def mirrorFirst = { repositories ->
         if (repository.url?.host in ['repo.maven.apache.org', 'repo1.maven.org']) {
             repository.content {
                 excludeGroupByRegex('androidx(\\..*)?')
+                excludeGroup('io.flutter')
+                excludeGroup('com.github.davidliu')
                 excludeGroup('com.stripe')
             }
         }
