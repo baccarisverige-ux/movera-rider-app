@@ -404,7 +404,12 @@ extension _HomeLowStopMap on _HomeState {
     final live = _logoFollows && _homeSheetController.hasClient
         ? _homeSheetController.metrics?.offset
         : null;
-    final stop = live ?? _logoStop;
+    final stop =
+        live ??
+        _logoStop ??
+        (_webBoxFollows && _homeSheetController.hasClient
+            ? _homeSheetController.metrics?.offset
+            : null);
     if (!Home.logoAboveSheet || stop == null || !stop.isFinite) {
       return EdgeInsets.only(top: top, bottom: bottom);
     }
@@ -420,6 +425,9 @@ extension _HomeLowStopMap on _HomeState {
     }
     return EdgeInsets.only(top: top + shift, bottom: bottom + shift);
   }
+
+  /// Plan job 18: the web map's box ends at the resting sheet.
+  bool get _webBoxFollows => kIsWeb && CustomGoogleMap.webEndsAtSheet;
 
   /// Plan job 18: the logo goes with the sheet in every frame.
   bool get _logoFollows =>

@@ -55,6 +55,7 @@ import 'package:movera_rider/features/profile/presentation/account_home.dart';
 import 'package:movera_rider/features/ride_selection/presentation/select_ride.dart';
 import 'package:movera_rider/features/ride_booking/application/home_search_interrupted.dart';
 import 'package:movera_rider/shared/design_system/movera_toast.dart';
+import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:movera_rider/shared/widgets/early_input_capture.dart';
 import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:movera_rider/features/reservations/presentation/home_reservation_chrono.dart';

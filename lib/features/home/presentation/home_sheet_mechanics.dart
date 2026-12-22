@@ -373,8 +373,31 @@ extension _HomeSheetMechanics on _HomeState {
       final settled = _homeSheetController.metrics?.offset;
       if (settled == null) return;
       _trackSettledSnap(settled);
+      _webMapEndsHere(settled);
       _syncWebOverlay(settled);
     });
+  }
+
+  /// Plan job 18, web page: the map's box ends where the sheet really
+  /// rests, also when that is not one of the measured stops.
+  void _webMapEndsHere(double settled) {
+    if (!_webBoxFollows || _sheetFingerDown) return;
+    final last = _logoStop;
+    if (last != null && (last - settled).abs() <= 0.5) return;
+    // ignore: invalid_use_of_protected_member
+    setState(() => _logoStop = settled);
+  }
+
+  /// The sheet leaves its rest: the map gets LOW's box again (the same
+  /// centre, so it does not move), or a slide down would show bare ground
+  /// under it. Once a slide; the next rest makes it end at the sheet again.
+  void _webMapUnderSlide(double offset) {
+    final rest = _logoStop;
+    final low = _sheetLowPixels;
+    if (!_webBoxFollows || rest == null || low == null) return;
+    if (rest <= low + 0.5 || (offset - rest).abs() <= 1.5) return;
+    // ignore: invalid_use_of_protected_member
+    setState(() => _logoStop = low);
   }
 
   void _syncHomeSheetState() {
@@ -384,6 +407,7 @@ extension _HomeSheetMechanics on _HomeState {
     if (offset == null) return;
 
     _scheduleSettleCheck();
+    _webMapUnderSlide(offset);
 
     // Home sheet v3e (Fable on step 1): "open" (the white wash, back
     // lowers it) is above the old stop 2, so the middle stop and full are

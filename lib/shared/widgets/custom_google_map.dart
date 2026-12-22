@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:movera_rider/core/maps/map_camera_motion.dart';
 import 'package:movera_rider/core/maps/map_camera_report.dart';
 import 'package:movera_rider/core/maps/map_pole_limit.dart';
 import 'package:movera_rider/core/maps/map_zoom_limit.dart';
+import 'package:movera_rider/core/maps/sheet_map_rule.dart';
 import 'package:movera_rider/core/web/map_touch.dart';
 import 'package:movera_rider/core/web/rider_map_bridge.dart';
 import 'package:movera_rider/core/web/web_gpu.dart';
@@ -109,6 +111,16 @@ class CustomGoogleMap extends StatefulWidget {
   /// the map when set.
   @visibleForTesting
   static WidgetBuilder? debugStandIn;
+
+  /// Plan job 18, web page: the web plugin has no map padding, so Google's
+  /// logo and its "Map data, Terms, Report" line lay under the sheet. On:
+  /// the map's own box ends where the padding begins, and Google draws its
+  /// rows inside it, unchanged. The padded map has the same centre, so the
+  /// map does not move by it. Off until it is measured in Chrome and WebKit
+  /// (`--dart-define=MOVERA_WEB_MAP_ENDS_AT_SHEET=true`).
+  static const bool webEndsAtSheet = bool.fromEnvironment(
+    'MOVERA_WEB_MAP_ENDS_AT_SHEET',
+  );
 
   /// Web: asks the page to load Maps JavaScript (owner 2026-11-03, LT-4: it
   /// is no longer loaded with the page). Tests replace it.
@@ -469,6 +481,9 @@ class _CustomGoogleMapState extends State<CustomGoogleMap> {
       rotateGesturesEnabled: widget.rotateGesturesEnabled,
       mapType: widget.mapType,
       padding: widget.padding,
+      // Google's own round camera button was under the sheet too: with its
+      // rows in sight it would stand beside ours.
+      webCameraControlEnabled: !CustomGoogleMap.webEndsAtSheet,
       cloudMapId: hasMapId ? mapId : null,
       style: hasMapId ? null : widget.customMapStyle ?? moveraReferenceMapStyle,
       onMapCreated: (GoogleMapController controller) {
@@ -527,9 +542,25 @@ class _CustomGoogleMapState extends State<CustomGoogleMap> {
           onPointerUp: kIsWeb ? null : _pointerUp,
           onPointerCancel: kIsWeb ? null : _pointerUp,
           onPointerSignal: kIsWeb ? null : (_) => _movedByHand(),
-          child: map,
+          child: kIsWeb && CustomGoogleMap.webEndsAtSheet
+              // Behind the sheet's round corners: the page's calm ground.
+              ? ColoredBox(
+                  color: const Color(0xFFEEF1E8),
+                  child: Padding(padding: _webBox(constraints), child: map),
+                )
+              : map,
         );
       },
+    );
+  }
+
+  /// The padding as the web map's box; the box keeps a little height with the
+  /// sheet all the way up ([SheetMapRule.minRoom]).
+  EdgeInsets _webBox(BoxConstraints constraints) {
+    final padding = widget.padding;
+    final most = constraints.maxHeight - padding.top - SheetMapRule.minRoom;
+    return padding.copyWith(
+      bottom: padding.bottom.clamp(0.0, math.max(0.0, most)),
     );
   }
 
