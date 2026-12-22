@@ -1,5 +1,10 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/app/screen_scale.dart';
+import 'package:movera_rider/core/maps/geo_point.dart';
+import 'package:movera_rider/features/active_ride/application/route_change_controller.dart';
+import 'package:movera_rider/features/active_ride/presentation/route_change_sheet.dart';
 import 'package:movera_rider/features/history/presentation/trip_details_parts.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
@@ -95,4 +100,52 @@ void main() {
       expect(paymentLabelFor(saved!.paymentMethod), 'Visa •••• 4242');
     });
   });
+
+  for (final (stored, name) in [('apple', 'Apple Pay'), ('Card', 'Kort')]) {
+    testWidgets('Change route, the payment step: $stored reads $name', (
+      tester,
+    ) async {
+      L10n.use('sv');
+      addTearDown(() => L10n.use('en'));
+      await tester.pumpWidget(
+        MoveraScreenUtilInit(
+          builder: (_, _) => MaterialApp(
+            locale: const Locale('sv'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => RouteChangeSheet.confirm(
+                  context,
+                  quote: RouteChangeQuote(
+                    pickupAddress: 'Pickup 1',
+                    pickupPoint: const GeoPoint(59.33, 18.06),
+                    destinationAddress: 'Destination 2',
+                    destinationPoint: const GeoPoint(59.31, 18.07),
+                    stops: const [],
+                    oldPriceKr: 300,
+                    newPriceKr: 250,
+                  ),
+                  paymentMethod: stored,
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('route-change-confirm')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('route-change-pay')), findsOneWidget);
+      expect(find.text(stored), findsNothing);
+      // The ride's row and the refund choice.
+      expect(find.text(name), findsNWidgets(2));
+      await tester.tap(find.byKey(const ValueKey('refund-to-original')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(stored), findsNothing);
+      expect(find.text(L10n.current.confirmRefundTo(name)), findsOneWidget);
+    });
+  }
 }
