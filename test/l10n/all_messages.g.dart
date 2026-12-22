@@ -2207,6 +2207,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'tripInvoiceDownload': l.tripInvoiceDownload,
   'tripInvoiceNone': l.tripInvoiceNone,
   'tripInvoiceNotYet': l.tripInvoiceNotYet,
+  'tripInvoiceReceiptNotReady': l.tripInvoiceReceiptNotReady,
   'tripInvoiceFailed': l.tripInvoiceFailed,
   'walletHistoryTitle': l.walletHistoryTitle,
   'walletHistoryEmpty': l.walletHistoryEmpty,
@@ -6999,6 +7000,8 @@ class _Exhaustive implements AppLocalizations {
   String get tripInvoiceNone => '';
   @override
   String get tripInvoiceNotYet => '';
+  @override
+  String get tripInvoiceReceiptNotReady => '';
   @override
   String get tripInvoiceFailed => '';
   @override

@@ -106,7 +106,13 @@ class SelectRidePayRow extends StatelessWidget {
     // Large text (job C1, session A 14:35 and 15:58): from text 1.6 (the
     // app's large text) the method's name wraps instead of ending in "…";
     // the line under it keeps one line. Below, as before.
-    final large = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final large = scale >= 1.6;
+    // G9 (L-RIDE-CASH-NAME-CUT) below 1.6, D17 (H's proposal, 19:28): the
+    // line under the name may take two lines at normal text (the row's 63 pt
+    // still hold, "Espèces ou carte au chauffeur" was cut at 375 pt) and all
+    // the lines it needs above 1.0; from 1.6 it stays one line as on main.
+    final sublineLines = large ? 1 : (scale > 1 ? null : 2);
     return Material(
       color: Colors.white,
       child: InkWell(
@@ -161,10 +167,13 @@ class SelectRidePayRow extends StatelessWidget {
                       Text(
                         subline,
                         key: const ValueKey('select-ride-pay-subline'),
-                        // Session A (15:58): the line under the name stays
-                        // one line; the chosen ride's price comes first.
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        // Session A (15:58): from 1.6 the line under the
+                        // name stays one line; the chosen ride's price
+                        // comes first. Below 1.6, G9 (above).
+                        maxLines: sublineLines,
+                        overflow: sublineLines == null
+                            ? null
+                            : TextOverflow.ellipsis,
                         style: sublineStyle,
                       ),
                     ],

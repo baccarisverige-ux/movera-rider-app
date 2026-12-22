@@ -258,20 +258,20 @@ void main() {
     // Row L-SUPPORT-RIDER-SMALL (session G, G4): + resBlockedCancel
     // (reservations area), supportTicketClosedNote new words: en 3121 ->
     // 3123, fr and sv 2222 -> 2223.
-    // Rider train 7 (E8): fr resPausedCancel keeps main's "programmée" next
-    // to resBlockedCancel; fr hash recomputed, counts unchanged.
+    // Rider train 7 (E8, D17): fr resPausedCancel keeps main's "programmée"
+    // next to resBlockedCancel, with G11's new words; fr hash recomputed.
     const before = {
       'en': (
-        '107ad63811380527936527eaf505b9b655ff80f8b862fa409a1aa670f1095135',
-        3123,
+        'd51c2c8c91036a07ab26db4fe849270e65da26e2c5c44d08a1df09095ce44beb',
+        3125,
       ),
       'fr': (
-        '8b11df85397d5506cbf5e689fafbf4425ef66f61db4526680d00668f74234396',
-        2223,
+        '3bfe40a4cd97addf202eda2b3abd975898497edd75319b53852f9cfa009e8f1b',
+        2224,
       ),
       'sv': (
-        '576101aa49500f4f857a966ff4f48e13cff8a72de079ef8f41d3f437a2076e33',
-        2223,
+        'b0dc6462ca609c853e74c4b8e1137aaae3cfa4535c94de4de7c29eaff576e09e',
+        2224,
       ),
     };
     for (final lang in _langs) {

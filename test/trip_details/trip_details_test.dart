@@ -392,6 +392,12 @@ void main() {
         'invoice_seller_details_missing',
         'Fakturan kan inte göras ännu. Försök igen senare.',
       ),
+      // G11: the receipt is not ready yet (a trip before its payment is
+      // taken): its own words, not the general "failed" text.
+      (
+        'receipt_not_ready',
+        'Ditt kvitto är inte klart än. Försök igen om några minuter.',
+      ),
     ]) {
       testWidgets('a 409 $reason shows the contract words', (t) async {
         final source = completedSource()
