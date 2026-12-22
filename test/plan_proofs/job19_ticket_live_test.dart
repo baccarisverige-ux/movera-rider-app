@@ -49,6 +49,7 @@ void main() {
   late _Push push;
 
   final reply = find.byKey(const ValueKey('support-ticket-reply'));
+  final send = find.byKey(const ValueKey('support-ticket-reply-send'));
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -194,6 +195,47 @@ void main() {
         find.byType(SupportTicketThread, skipOffstage: false),
         findsOneWidget,
       );
+    });
+  });
+
+  group('N8: the ticket was closed while the rider wrote', () {
+    for (final (reason, status) in [
+      ('ticket_closed', 'closed'),
+      ('ticket_solved', 'resolved'),
+    ]) {
+      testWidgets('$reason: the closed text, and the words go along', (
+        tester,
+      ) async {
+        await pump(tester, thread());
+        await tester.enterText(reply, 'It was a blue umbrella');
+        server
+          ..status = status
+          ..onPost = (_) async =>
+              SupportServer.refuse(409, 'invalid_transition', reason);
+        await tester.tap(send);
+        await tester.pumpAndSettle();
+        final l = L10n.current;
+        expect(find.text(l.supportTicketClosedNote), findsOneWidget);
+        expect(find.text(l.supportReplyFailed), findsNothing);
+        expect(find.text('It was a blue umbrella'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('support-ticket-new')));
+        await tester.pumpAndSettle();
+        expect(find.byType(SupportChat), findsOneWidget);
+        expect(find.text('It was a blue umbrella'), findsOneWidget);
+      });
+    }
+
+    testWidgets('also when the ticket cannot be read again', (tester) async {
+      await pump(tester, thread());
+      await tester.enterText(reply, 'It was a blue umbrella');
+      server
+        ..readsFail = true
+        ..onPost = (_) async =>
+            SupportServer.refuse(409, 'invalid_transition', 'ticket_closed');
+      await tester.tap(send);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+      expect(find.text(L10n.current.supportTicketClosedNote), findsOneWidget);
+      expect(find.text('It was a blue umbrella'), findsOneWidget);
     });
   });
 }

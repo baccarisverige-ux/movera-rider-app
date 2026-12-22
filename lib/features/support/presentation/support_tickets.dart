@@ -4,6 +4,7 @@ import 'package:movera_rider/shared/widgets/movera_keyboard.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/app/theme/app_font.dart';
 import 'package:flutter/material.dart';
+import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/contracts/status_words.g.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/application/support_updates.dart';
@@ -208,6 +209,8 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
         _show(next);
         _sending = false;
       });
+    } on ApiError catch (error) {
+      await _refused(error);
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -215,6 +218,26 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
         _failed = true;
       });
     }
+  }
+
+  /// Job 19, N8: Movera closed the ticket while the rider wrote. The page
+  /// shows the closed text; the words stay and go along to a new ticket.
+  Future<void> _refused(ApiError error) async {
+    final status = switch (error.detail) {
+      'ticket_closed' => 'closed',
+      'ticket_solved' => 'resolved',
+      _ => null,
+    };
+    if (status != null) await _read();
+    if (!mounted) return;
+    setState(() {
+      _sending = false;
+      _failed = status == null;
+      final shown = _shown;
+      if (status != null && shown != null && !shown.isClosed) {
+        _show(shown.withStatus(status));
+      }
+    });
   }
 
   /// Owner "Not rating only comment suggestions": no stars, an optional
@@ -319,7 +342,7 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
               ),
               // Owner 2026-11-02 "Can't write": solved and closed tickets take
               // no more messages; the rider opens a new one.
-              if (ticket.status == 'closed' || ticket.status == 'resolved')
+              if (ticket.isClosed)
                 Padding(
                   key: const ValueKey('support-ticket-closed'),
                   padding: const EdgeInsets.all(16),
@@ -365,7 +388,8 @@ class _SupportTicketThreadState extends State<SupportTicketThread>
                         key: const ValueKey('support-ticket-new'),
                         onPressed: () => Navigator.of(context).pushReplacement(
                           MaterialPageRoute<void>(
-                            builder: (_) => const SupportChat(),
+                            builder: (_) =>
+                                SupportChat(initialText: _reply.text),
                           ),
                         ),
                         child: Text(l.supportNewTicket),

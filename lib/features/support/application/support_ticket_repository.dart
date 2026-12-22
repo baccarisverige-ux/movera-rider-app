@@ -64,6 +64,20 @@ class SupportTicketView {
   /// optional comment after the ticket was solved.
   final String? feedback;
 
+  /// Owner 2026-11-02 "Can't write": takes no more messages.
+  bool get isClosed => status == 'closed' || status == 'resolved';
+
+  SupportTicketView withStatus(String status) => SupportTicketView(
+    id: id,
+    subject: subject,
+    category: category,
+    status: status,
+    updatedAt: updatedAt,
+    tripId: tripId,
+    messages: messages,
+    feedback: feedback,
+  );
+
   static SupportTicketView fromJson(Map<String, dynamic> json) =>
       SupportTicketView(
         id: json['ticketId']?.toString() ?? '',

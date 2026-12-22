@@ -649,6 +649,7 @@ class SupportChat extends StatefulWidget {
     this.send,
     this.sendHelp,
     this.sendTopic,
+    this.initialText = '',
   });
 
   final SupportRide? ride;
@@ -673,6 +674,9 @@ class SupportChat extends StatefulWidget {
   /// v0.18.15: opens the ticket on [topic]; defaults to POST /support/tickets.
   final SupportTopicSender? sendTopic;
 
+  /// Job 19, N8: words the rider already wrote on a ticket that closed.
+  final String initialText;
+
   /// The trip id a Support row stands for (History keys on-demand rides as
   /// `ondemand-<tripId>`). Null when the row has no id.
   static String? tripIdOf(SupportRide? ride) {
@@ -688,7 +692,9 @@ class SupportChat extends StatefulWidget {
 }
 
 class _SupportChatState extends State<SupportChat> {
-  final TextEditingController _detail = TextEditingController();
+  late final TextEditingController _detail = TextEditingController(
+    text: widget.initialText,
+  );
   bool _sending = false;
   bool _sent = false;
   String? _sentText;
