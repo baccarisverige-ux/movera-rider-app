@@ -1,4 +1,3 @@
-import 'package:movera_rider/features/promotions/domain/trip_discount.dart';
 import 'package:movera_rider/core/contracts/cancel_fee.dart';
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/contracts/status_words.g.dart';
@@ -23,9 +22,7 @@ abstract final class ReservationFormat {
     final beforeBoarding =
         ride.status.isUpcoming && ride.status != ReservationStatus.inProgress;
     return formatMajor(
-      beforeBoarding || TripDiscount.byCard(ride.paymentMethod)
-          ? ride.payPrice
-          : ride.price,
+      beforeBoarding || ride.paidByCard ? ride.payPrice : ride.price,
       ride.currency,
     );
   }
