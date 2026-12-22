@@ -86,9 +86,9 @@ class SelectRidePayRow extends StatelessWidget {
     // The chip shows only while the Business profile is switched on (a
     // "Personal" chip that can switch to nothing would be a dead control).
     final showChip = RideProfileChip.enabled();
-    // Large text (job C1, session A 14:35): above 1.0 the method's name and
-    // the line under it wrap instead of ending in "…". At 1.0 they keep
-    // their one line.
+    // Large text (job C1, session A 14:35 and 15:58): above 1.0 the
+    // method's name wraps instead of ending in "…"; the line under it keeps
+    // one line. At 1.0 both keep their one line.
     final large = MediaQuery.textScalerOf(context).scale(1) > 1;
     return Material(
       color: Colors.white,
@@ -144,8 +144,10 @@ class SelectRidePayRow extends StatelessWidget {
                       Text(
                         subline,
                         key: const ValueKey('select-ride-pay-subline'),
-                        maxLines: large ? null : 1,
-                        overflow: large ? null : TextOverflow.ellipsis,
+                        // Session A (15:58): the line under the name stays
+                        // one line; the chosen ride's price comes first.
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: sublineStyle,
                       ),
                     ],

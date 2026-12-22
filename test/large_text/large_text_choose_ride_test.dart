@@ -15,8 +15,9 @@ import 'large_text_audit.dart';
 import 'large_text_screens.dart';
 
 /// Large text, job C1 (2026-12-22): on "Choose your ride" the Select button
-/// is whole and free to tap, the pay row's method and line under it are
-/// whole, and every price shown stays on one line, at
+/// is whole and free to tap, the pay row's method is whole, on 320x568 the
+/// chosen ride and its price are in view with the sheet low, and every
+/// price shown stays on one line, at
 /// text 1.0, 2.0 and 3.12, on 320x568, 375x667 and 390x844, in English,
 /// Swedish and French. The same check as `1-choose-ride` in
 /// large_text_main_path_test.dart (f90ec472), plus the prices; that file's
@@ -75,14 +76,28 @@ void main() {
                 for (final f in faultsIn(tester, book)) {
                   faults.add('$where button: $f');
                 }
-                // The pay row (session A, 14:35): the method's name and
-                // the line under it are whole.
-                for (final part in const [
-                  'select-ride-pay-name',
-                  'select-ride-pay-subline',
-                ]) {
-                  for (final f in faultsIn(tester, _key(part))) {
-                    faults.add('$where $part: $f');
+                // The pay row (session A, 14:35 and 15:58): the method's
+                // name is whole; the line under it stays one line.
+                final payName = _key('select-ride-pay-name');
+                for (final f in faultsIn(tester, payName)) {
+                  faults.add('$where pay name: $f');
+                }
+                // Session A (15:58): on 320 x 568 the chosen ride and its
+                // price stay in view with the sheet low, as it opens.
+                if (phone.$1.width == 320) {
+                  for (final (what, finder) in [
+                    ('chosen ride', find.text('Movera')),
+                    ('its price', find.textContaining('259,00')),
+                  ]) {
+                    if (finder.evaluate().isEmpty) {
+                      faults.add('$where $what: not there');
+                      continue;
+                    }
+                    final fault = controlFault(tester, finder.first);
+                    if (fault != null) faults.add('$where $what: $fault');
+                    for (final f in faultsIn(tester, finder.first)) {
+                      faults.add('$where $what: $f');
+                    }
                   }
                 }
                 final prices = _prices.evaluate().length;
