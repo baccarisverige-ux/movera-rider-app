@@ -204,18 +204,27 @@ void main() {
     expect(isDiscountNotAvailable(StateError('x')), isFalse);
   });
 
-  test('the message is plain in en, sv and fr', () {
-    String text(String lang) =>
-        lookupAppLocalizations(Locale(lang)).promotionOfferEnded;
-    expect(text('en'), 'This offer just ended. Here is the new price.');
-    expect(
-      text('sv'),
-      'Erbjudandet har precis upphört. Här är det nya priset.',
-    );
-    expect(
-      text('fr'),
-      'Cette offre vient de se terminer. Voici le nouveau prix.',
-    );
+  test('the messages are plain in en, sv and fr', () {
+    (String, String) texts(String lang) {
+      final l10n = lookupAppLocalizations(Locale(lang));
+      return (l10n.promotionOfferEnded, l10n.promotionOfferMethod);
+    }
+
+    expect(texts('en'), (
+      'This offer is no longer available. Here is the new price.',
+      'This offer does not work with this payment method. '
+          'Here is the new price.',
+    ));
+    expect(texts('sv'), (
+      'Erbjudandet gäller inte längre. Här är det nya priset.',
+      'Erbjudandet gäller inte med det här betalsättet. '
+          'Här är det nya priset.',
+    ));
+    expect(texts('fr'), (
+      "Cette offre n'est plus disponible. Voici le nouveau prix.",
+      "Cette offre n'est pas valable avec ce mode de paiement. "
+          'Voici le nouveau prix.',
+    ));
   });
 
   testWidgets('409 discount_not_available: nothing is booked, the rider is '

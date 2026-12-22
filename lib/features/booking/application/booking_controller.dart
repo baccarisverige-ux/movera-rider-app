@@ -78,6 +78,7 @@ class BookingController {
     required double destinationLat,
     required double destinationLng,
     List<RouteStop> stops = const <RouteStop>[],
+    String? paymentMethod,
   }) => _store.freshQuote(
     rideType: rideType,
     pickupAddress: pickupAddress,
@@ -87,6 +88,7 @@ class BookingController {
     destinationLat: destinationLat,
     destinationLng: destinationLng,
     stops: stops,
+    paymentMethod: paymentMethod,
   );
 
   /// D-4a: the next [submitFinding] repeats the booking with this

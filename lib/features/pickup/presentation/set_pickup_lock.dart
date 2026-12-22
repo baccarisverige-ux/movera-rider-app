@@ -25,5 +25,6 @@ extension _SetPickupLock on _SetPickupPageState {
     }
     _lockFare = fare;
     _relockOnQuote = false;
+    _lockPriceDue = false;
   }
 }

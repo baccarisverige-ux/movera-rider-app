@@ -105,6 +105,13 @@ void main() {
                     detail: '',
                   ),
                   brandMark: (_) => const Icon(Icons.credit_card_rounded),
+                  // Another method; the price shown was not for it.
+                  onChangePayment: () async => const SetPickupPayment(
+                    brand: 'card:pm_visa',
+                    name: 'Visa',
+                    detail: '',
+                    newPrice: true,
+                  ),
                   onRequote: (pin) async {
                     quoteCalls.add(pin);
                     return const SetPickupFare(
@@ -285,6 +292,64 @@ void main() {
         (result!.position.latitude - _start.latitude) / _degPerMeter,
         closeTo(100, 2),
       );
+      await close(tester);
+    },
+  );
+
+  Future<void> changeMethod(WidgetTester tester) async {
+    await tester.drag(
+      find.byKey(const ValueKey('set-pickup-confirm')),
+      const Offset(0, -500),
+      warnIfMissed: false,
+    );
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.tap(find.byKey(const ValueKey('set-pickup-pay-row')));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  testWidgets(
+    'another method, the pin inside the circle: one new price, asked at the '
+    'first pickup; the circle stays and Confirm books the new price',
+    (tester) async {
+      await open(tester);
+      await movePinNorth(tester, 100);
+      await changeMethod(tester);
+      expect(quoteCalls, [_start]);
+      final circle = (map(tester).circles ?? const <Circle>{}).single;
+      expect(circle.center.latitude, closeTo(_start.latitude, 1e-9));
+      // Still free inside the circle.
+      await movePinNorth(tester, 150);
+      expect(quoteCalls, hasLength(1));
+      await tapConfirm(tester);
+      expect(result!.fareQuoteId, 'q-new');
+      expect(result!.fareTotalKr, 245);
+      expect(result!.keptQuote, isTrue);
+      await close(tester);
+    },
+  );
+
+  testWidgets(
+    'another method, the pin outside the circle: priced at the pin; back '
+    "inside the first price (the other method's) never comes back",
+    (tester) async {
+      await open(tester);
+      await movePinNorth(tester, 400);
+      expect(quoteCalls, hasLength(1));
+      await changeMethod(tester);
+      expect(quoteCalls, hasLength(2));
+      expect(
+        (quoteCalls.last.latitude - _start.latitude) / _degPerMeter,
+        closeTo(400, 2),
+      );
+      await movePinNorth(tester, 50);
+      expect(quoteCalls, hasLength(3));
+      expect(quoteCalls.last, _start);
+      await tapConfirm(tester);
+      expect(result!.fareQuoteId, 'q-new');
       await close(tester);
     },
   );

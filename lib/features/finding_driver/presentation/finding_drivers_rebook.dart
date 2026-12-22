@@ -37,6 +37,7 @@ extension _FindingDriversRebook on _FindingDriversState {
           destinationLat: ended.destinationLat,
           destinationLng: ended.destinationLng,
           stops: ended.stops,
+          paymentMethod: _payment.rebookBrand(ended.paymentMethodId),
         );
       } catch (_) {
         _showCancelNotice(L10n.current.rebookFailed);

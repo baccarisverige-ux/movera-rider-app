@@ -95,6 +95,7 @@ extension _WaitingStages on _WaitingForDriverState {
           destinationLat: trip.destination.latitude,
           destinationLng: trip.destination.longitude,
           stops: trip.stops,
+          paymentMethod: brand,
         );
         final next = Money(quote.payMinor, quote.currency);
         if (!mounted) return _SearchAgain.home;
