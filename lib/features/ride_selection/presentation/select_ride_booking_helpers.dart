@@ -49,6 +49,8 @@ extension _SelectRideBookingHelpers on _SelectRideState {
         content: Text(context.l10n.cardHoldChanged),
       ),
     );
+    // The credit may be less than this phone knew: read it again too.
+    unawaited(_loadWalletBalance());
     _selection.forgetQuoteAnswers();
     // ignore: invalid_use_of_protected_member
     setState(() {});
@@ -205,7 +207,10 @@ extension _SelectRideBookingHelpers on _SelectRideState {
         // PICKUP-CIRCLE-300: its circle, around the pickup it was priced at.
         lockMeters: quote?.pickupLockMeters ?? 0,
         // Fable research M1: the card hold of that quote (shown for card).
-        cardHold: quote?.cardHold,
+        cardHold: quote == null ? null : _selection.cardHoldFor(quote),
+        cardHoldAgain: quote == null
+            ? null
+            : () => _selection.cardHoldFor(quote),
       ),
       payment: paymentLine(),
       brandMark: _brandMark,
@@ -227,7 +232,10 @@ extension _SelectRideBookingHelpers on _SelectRideState {
         currency: fare.currency,
         quoteId: fare.quoteId,
         lockMeters: fare.lockMeters,
-        cardHold: fare.cardHold,
+        cardHold: fare.cardHoldAgain == null
+            ? fare.cardHold
+            : fare.cardHoldAgain!(),
+        cardHoldAgain: fare.cardHoldAgain,
       ),
       initialBagLevel: _notes.bagLevel,
       home: home,

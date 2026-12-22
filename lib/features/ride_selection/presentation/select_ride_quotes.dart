@@ -112,7 +112,8 @@ extension _SelectRideQuotes on _SelectRideState {
       quoteId: quote.id,
       lockMeters: quote.pickupLockMeters,
       // Fable research M1: the card hold of the pin's quote.
-      cardHold: quote.cardHold,
+      cardHold: _selection.cardHoldFor(quote),
+      cardHoldAgain: () => _selection.cardHoldFor(quote),
     );
   }
 
@@ -285,7 +286,7 @@ extension _SelectRideQuotes on _SelectRideState {
       price: exact(next),
       keyPrefix: 'select-ride',
       // Fable research M1: the card hold of the new price, for a card.
-      holdNote: hold == null
+      holdNote: hold == null || hold.amountMinor <= 0
           ? null
           : context.l10n.cardHoldShown(formatMoney(hold)),
     );

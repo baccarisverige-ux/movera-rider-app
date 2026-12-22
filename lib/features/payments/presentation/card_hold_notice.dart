@@ -25,6 +25,7 @@ class CardHoldNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (hold.amountMinor <= 0) return const SizedBox.shrink();
     return Padding(
       padding: padding,
       child: SizedBox(
