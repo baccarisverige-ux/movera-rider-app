@@ -2,6 +2,7 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/mutation_attempt.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
+import 'package:movera_rider/l10n/l10n.dart';
 
 export 'package:movera_rider/features/ride_complete/domain/ride_dispute_not_served.dart';
 
@@ -48,16 +49,16 @@ class RideDisputeRepository {
     // ticket (`POST /support/tickets`, category [topicFor]); Movera's
     // answer comes back on the ticket.
     if (_api.contractWire) {
+      // Job 19, N10: only the receipt report can be empty; it then sends its
+      // own title, never the code word.
+      final title = L10n.current.reportReceiptIssue;
       final text = (normalizedDetail == null || normalizedDetail.isEmpty)
-          ? normalizedReason
+          ? title
           : normalizedDetail;
       await _tickets.open(
         tripId: id,
         category: topicFor(normalizedReason),
-        subject: SupportTicketRepository.subjectOf(
-          text,
-          fallback: normalizedReason,
-        ),
+        subject: SupportTicketRepository.subjectOf(text, fallback: title),
         text: text,
       );
       return;
