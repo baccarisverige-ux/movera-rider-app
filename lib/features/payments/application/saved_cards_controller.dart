@@ -19,16 +19,26 @@ class SavedCardsController extends ChangeNotifier {
   List<SavedCard> _cards = const [];
   bool _loaded = false;
 
+  /// C9 privacy (session A 22:27): raised by every [clearLocal] and every
+  /// new [load]. An answer is kept only while it is unchanged, so a read
+  /// still on its way at a sign-out, or overtaken by a newer read, never
+  /// puts the cards it brings back.
+  int _reads = 0;
+
   bool get isLoaded => _loaded;
 
   Future<void> load() async {
-    _cards = await _store.read();
+    final read = ++_reads;
+    final cards = await _store.read();
+    if (read != _reads) return;
+    _cards = cards;
     _loaded = true;
     notifyListeners();
   }
 
   /// Forgets the signed-out rider's cards in memory.
   void clearLocal() {
+    _reads++;
     _cards = const [];
     _loaded = false;
     notifyListeners();
@@ -68,13 +78,17 @@ class SavedCardsController extends ChangeNotifier {
     final next = _cards.where((c) => c.id != id).toList();
     if (next.length == _cards.length) return;
     final before = _cards;
+    final read = _reads;
     _cards = next;
     try {
       await _store.write(_cards);
     } catch (_) {
-      // Payment screens D-1 (Fable): a failed removal keeps the card shown.
-      _cards = before;
-      notifyListeners();
+      // Payment screens D-1 (Fable): a failed removal keeps the card shown,
+      // unless the rider signed out meanwhile (C9 privacy).
+      if (read == _reads) {
+        _cards = before;
+        notifyListeners();
+      }
       rethrow;
     }
     notifyListeners();
