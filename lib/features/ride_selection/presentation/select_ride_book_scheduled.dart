@@ -399,6 +399,7 @@ extension _SelectRideBookScheduled on _SelectRideState {
             // ride (it can be changed there), not a second one.
             await hold?.close();
             if (!mounted) return;
+            MoveraToast.show(context, context.l10n.resEarlierBooked);
             await UpcomingReservationPage.openFromHome(
               context,
               reservationId: earlier.ride.reservationId,

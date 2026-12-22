@@ -1199,6 +1199,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'resErrCancelServer': l.resErrCancelServer,
   'resErrCancelRefused': l.resErrCancelRefused,
   'resErrCancelUnknown': l.resErrCancelUnknown,
+  'resEarlierBooked': l.resEarlierBooked,
   'resErrBookOffline': l.resErrBookOffline,
   'resErrBookRate': l.resErrBookRate('<retry>'),
   'resErrBookServer': l.resErrBookServer,
@@ -4948,6 +4949,8 @@ class _Exhaustive implements AppLocalizations {
   String get resErrCancelRefused => '';
   @override
   String get resErrCancelUnknown => '';
+  @override
+  String get resEarlierBooked => '';
   @override
   String get resErrBookOffline => '';
   @override

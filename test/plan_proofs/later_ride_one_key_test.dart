@@ -9,6 +9,7 @@ import 'package:http/testing.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
+import 'package:movera_rider/core/auth/token_store.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
 import 'package:movera_rider/features/reservations/data/api_reservation_repository.dart';
@@ -53,6 +54,12 @@ class _Server {
   /// The next reads of one ride that find no network.
   int loseReads = 0;
 
+  /// The refusal of the next read of one ride: its status.
+  int? refuseRead;
+
+  /// Runs once, right after a request found no network.
+  Future<void> Function()? afterLost;
+
   /// The refusal of the next booking that is new to the server.
   String? refuse;
 
@@ -91,6 +98,13 @@ class _Server {
       if (loseReads > 0) {
         loseReads--;
         throw http.ClientException('No network');
+      }
+      if (refuseRead case final status?) {
+        refuseRead = null;
+        return _json({
+          'code': status == 404 ? 'not_found' : 'forbidden',
+          'message': 'No (4).',
+        }, status);
       }
       return _json(_trip(path));
     }
@@ -132,6 +146,9 @@ class _Server {
     sent.add((key, request.body));
     if (loseRequests > 0 || (_answers.containsKey(key) && dropRepeats > 0)) {
       loseRequests > 0 ? loseRequests-- : dropRepeats--;
+      final then = afterLost;
+      afterLost = null;
+      await then?.call();
       throw http.ClientException('No network');
     }
     if (busy > 0) {
@@ -222,13 +239,26 @@ const _staging = AppEnv(
   apiBaseUrl: 'https://api.example.test',
 );
 
-ReservationController _app(_Server server, {DateTime Function()? now}) =>
-    ReservationController(
-      store: ApiReservationRepository(
-        api: ApiClient(client: server.client, env: _staging),
-        now: now,
-      ),
-    );
+ReservationController _app(
+  _Server server, {
+  DateTime Function()? now,
+  TokenStore? tokens,
+}) => ReservationController(
+  store: ApiReservationRepository(
+    api: ApiClient(client: server.client, env: _staging, tokens: tokens),
+    now: now,
+  ),
+);
+
+/// Signs [rider] in: a token with the server's `sub`.
+Future<void> _signIn(TokenStore tokens, String rider, {int turn = 1}) {
+  String part(Object value) =>
+      base64Url.encode(utf8.encode(jsonEncode(value))).replaceAll('=', '');
+  return tokens.save(
+    access: '${part({'alg': 'none'})}.${part({'sub': rider, 't': turn})}.x',
+    refresh: 'refresh-$rider',
+  );
+}
 
 /// The rider taps and is told it failed.
 Future<Object> _fails(Future<Object?> Function() tap) async {
@@ -362,6 +392,13 @@ void main() {
     await _settle(tester);
     await tapSchedule(tester);
     final page = find.byType(UpcomingReservationPage).evaluate().length;
+    final line = find
+        .text(
+          'Your earlier booking went through. Change it here if you need to.',
+        )
+        .hitTestable()
+        .evaluate()
+        .length;
     await tester.scrollUntilVisible(find.text('Edit reservation'), 200);
     final change = find.text('Edit reservation').evaluate().length;
     final list = find.byType(SelectRide).evaluate().length;
@@ -369,6 +406,7 @@ void main() {
     expect(server.booked, hasLength(1));
     expect(server.booked.single['scheduledAt'], first);
     expect(page, 1);
+    expect(line, 1);
     expect(change, 1);
     expect(list, 0);
   });
@@ -543,6 +581,115 @@ void main() {
     server.loseReads = 0;
     await app.create(_draft());
     expect(server.booked, hasLength(1));
+  });
+
+  for (final (name, next) in [
+    ('same', _draft()),
+    ('changed', _draft(hour: 9)),
+  ]) {
+    test('the found ride is gone (404), $name draft: a new ride is booked, '
+        'the gone one is not shown', () async {
+      final server = _Server()
+        ..loseAnswers = 1
+        ..dropRepeats = 1;
+      final app = _app(server);
+      await _fails(() => app.create(_draft()));
+      server.refuseRead = 404;
+      final ride = await app.create(next);
+      expect(ride.reservationId, 'trp_2');
+      expect(app.byId('trp_1'), isNull);
+    });
+  }
+
+  test('the read of the found ride is refused: told, no success is claimed, '
+      'nothing new is booked', () async {
+    final server = _Server()
+      ..loseAnswers = 1
+      ..dropRepeats = 1;
+    final app = _app(server);
+    await _fails(() => app.create(_draft()));
+    server.refuseRead = 403;
+    final error = await _fails(() => app.create(_draft()));
+    expect(error, isA<ApiError>());
+    expect((error as ApiError).statusCode, 403);
+    expect(server.booked, hasLength(1));
+    // The next tap asks again and finds the ride.
+    expect((await app.create(_draft())).reservationId, 'trp_1');
+    expect(server.booked, hasLength(1));
+  });
+
+  group('another account on the same phone', () {
+    final patch = ReservationPatch(
+      scheduledPickupAt: DateTime.utc(2026, 11, 5, 9),
+      price: 204,
+    );
+    late MemoryTokenStore tokens;
+    setUp(() async {
+      tokens = MemoryTokenStore();
+      await _signIn(tokens, 'rdr_a');
+    });
+
+    test('never sends the first one\'s booking', () async {
+      final server = _Server()..loseRequests = 2;
+      final app = _app(server, tokens: tokens);
+      await _fails(() => app.create(_draft()));
+      final first = server.sent.first;
+      server.sent.clear();
+      await _signIn(tokens, 'rdr_b');
+      await app.create(_draft());
+      expect(server.sent, hasLength(1));
+      expect(server.sent.single.$1, isNot(first.$1));
+      expect(server.sent.single.$2, isNot(first.$2));
+    });
+
+    test('never sends the first one\'s change', () async {
+      final server = _Server();
+      final app = _app(server, tokens: tokens);
+      final ride = await app.create(_draft());
+      server
+        ..sent.clear()
+        ..loseRequests = 2;
+      await _fails(() => app.update(ride.reservationId, patch));
+      final first = server.sent.first;
+      server.sent.clear();
+      await _signIn(tokens, 'rdr_b');
+      await app.update(ride.reservationId, patch);
+      expect(server.sent, hasLength(1));
+      expect(server.sent.single.$1, isNot(first.$1));
+      expect(server.sent.single.$2, isNot(first.$2));
+    });
+
+    test('signed in while the first request waits: it is not repeated by '
+        'itself', () async {
+      for (final edit in [false, true]) {
+        await _signIn(tokens, 'rdr_a');
+        final server = _Server();
+        final app = _app(server, tokens: tokens);
+        final ride = edit ? await app.create(_draft()) : null;
+        server
+          ..sent.clear()
+          ..loseRequests = 1
+          ..afterLost = () => _signIn(tokens, 'rdr_b');
+        await _fails(
+          () => ride == null
+              ? app.create(_draft())
+              : app.update(ride.reservationId, patch),
+        );
+        expect(server.sent, hasLength(1));
+      }
+    });
+
+    test('a renewed token of the same account still finds the '
+        'ride', () async {
+      final server = _Server()
+        ..loseAnswers = 1
+        ..dropRepeats = 1;
+      final app = _app(server, tokens: tokens);
+      await _fails(() => app.create(_draft()));
+      await _signIn(tokens, 'rdr_a', turn: 2);
+      expect((await app.create(_draft())).reservationId, 'trp_1');
+      expect(server.booked, hasLength(1));
+    });
   });
 
   test('after 23 hours nothing is resent', () async {
