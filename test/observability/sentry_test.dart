@@ -525,8 +525,44 @@ List<String> _leaks(String wire) => [
       n,
 ];
 
-/// One sent envelope as it is (L-SENTRY-TEST-RANDOM: not yet without ids).
-String _withoutSentryIds(String envelope) => envelope;
+/// The random ids Sentry makes itself, by field and exact form. Such an id can
+/// hold "75002" (a Paris postcode of the fixture) by chance: about 1 run in
+/// 200 sends 204 of them (L-SENTRY-TEST-RANDOM, 2026-12-22; the admin's
+/// c7b330f does the same).
+final Map<String, RegExp> _sentryIds = {
+  'event_id': RegExp(r'^[0-9a-f]{32}$'),
+  'trace_id': RegExp(r'^[0-9a-f]{32}$'),
+  'span_id': RegExp(r'^[0-9a-f]{16}$'),
+};
+
+/// One sent envelope without those ids: in every JSON line, a value of such a
+/// field that is exactly such an id becomes "[sentry id]". Everything else
+/// stays, and a line that is no JSON stays as it is.
+String _withoutSentryIds(String envelope) => [
+  for (final line in envelope.split('\n'))
+    () {
+      final Object? json;
+      try {
+        json = jsonDecode(line);
+      } on FormatException {
+        return line;
+      }
+      return jsonEncode(_dropSentryIds(json));
+    }(),
+].join('\n');
+
+Object? _dropSentryIds(Object? value) => switch (value) {
+  Map() => {
+    for (final e in value.entries)
+      e.key:
+          e.value is String &&
+              (_sentryIds[e.key]?.hasMatch(e.value as String) ?? false)
+          ? '[sentry id]'
+          : _dropSentryIds(e.value),
+  },
+  List() => [for (final v in value) _dropSentryIds(v)],
+  _ => value,
+};
 
 class _CaptureTransport implements Transport {
   final envelopes = <SentryEnvelope>[];
