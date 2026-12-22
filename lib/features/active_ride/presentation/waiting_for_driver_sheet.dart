@@ -229,6 +229,7 @@ extension _WaitingSheet on _WaitingForDriverState {
           // Owner 2026-11-30 (decision 1): the same 3D card stack.
           RideSheetCardStack(
             rideId: _rideId,
+            payInCar: _payment.value == 'cash',
             active: !_tracking.status.isTerminal,
           ),
         ],

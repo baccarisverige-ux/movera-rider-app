@@ -16,11 +16,17 @@ class RideSheetCardStack extends StatefulWidget {
   const RideSheetCardStack({
     super.key,
     required this.rideId,
+    required this.payInCar,
     this.driverAssigned = true,
     this.active = true,
   });
 
   final String? rideId;
+
+  /// The ride is paid in the car. Read once, when the sheet opens: only then
+  /// the "Pay in the car" card is among the cards; a later change of method
+  /// leaves the list as it is, so nothing jumps.
+  final bool payInCar;
   final bool driverAssigned;
 
   /// False once the ride ends: an open game closes.
@@ -33,7 +39,19 @@ class RideSheetCardStack extends StatefulWidget {
 class _RideSheetCardStackState extends State<RideSheetCardStack> {
   /// Owner 2026-12-03: Movera Race inside the 4th card.
   final MoveraRaceController _race = MoveraRaceController();
+  late final bool _payInCarCard;
+
+  List<SearchingCardSettings> get _cards => [
+    for (final card in SearchingSheetSettings.current.shown)
+      if (_payInCarCard || card.id != 'payment') card,
+  ];
   final GlobalKey _stackKey = GlobalKey(debugLabel: 'ride-sheet-cards');
+
+  @override
+  void initState() {
+    super.initState();
+    _payInCarCard = widget.payInCar;
+  }
 
   @override
   void didUpdateWidget(covariant RideSheetCardStack oldWidget) {
@@ -71,7 +89,7 @@ class _RideSheetCardStackState extends State<RideSheetCardStack> {
         _race.openGame(
           frontIsGame: moveraRaceFrontIsGame(
             _stackKey,
-            SearchingSheetSettings.current.shown.map((c) => c.id).toList(),
+            _cards.map((c) => c.id).toList(),
           ),
         );
     }
@@ -87,7 +105,7 @@ class _RideSheetCardStackState extends State<RideSheetCardStack> {
         stackKey: _stackKey,
         stack: SearchingCardStack(
           key: const ValueKey('ride-sheet-card-stack'),
-          cards: sheet.shown,
+          cards: _cards,
           lang: Localizations.localeOf(context).languageCode,
           autoAdvanceSeconds: sheet.autoAdvanceSeconds,
           swipeBlocked: _race.capturing,
