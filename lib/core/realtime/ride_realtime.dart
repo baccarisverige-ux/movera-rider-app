@@ -16,6 +16,10 @@ enum RideRealtimeSignal { driverArrived, riderOnTheWay }
 const String reassignedByKey = 'reassignedBy';
 const String reassignedByAdmin = 'admin';
 
+/// Payload key: the driver left the trip, but nothing says who did it (a
+/// plain read, no `driver_cancelled` event). The rider gets neutral words.
+const String driverChangeUnsureKey = 'driverChangeUnsure';
+
 /// Payload keys of the projection's `acceptedAt` (Q12) and
 /// `waiting.arrivedAt` (Q42), as wire timestamps.
 const String acceptedAtKey = 'acceptedAt';
@@ -167,6 +171,9 @@ class RideRealtimeEvent {
 
   /// Q13: an admin moved the trip back to searching (not a driver cancel).
   bool get isAdminReassign => payload[reassignedByKey] == reassignedByAdmin;
+
+  /// L-CANCELLED-BY-WHO: the driver left and nothing names who did it.
+  bool get isDriverChangeUnsure => payload[driverChangeUnsureKey] == true;
 
   /// N9: the trip's `fare` as the projection carried it with this event
   /// (the server's final fare once the trip ends). Null when absent.

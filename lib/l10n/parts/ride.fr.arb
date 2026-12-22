@@ -93,6 +93,8 @@
   "driverIsHere": "Votre chauffeur est là",
   "driverWaitingAtPickup": "Votre chauffeur vous attend au lieu de prise en charge.",
   "driverCancelledBody": "Nous vous cherchons un autre chauffeur. Votre départ, votre destination et votre prix restent les mêmes.",
+  "newDriverSearchTitle": "Nous cherchons un autre chauffeur",
+  "newDriverSearchBody": "Votre chauffeur ne peut pas venir. Nous en cherchons un autre.",
   "onTripUpper": "EN COURSE",
   "tripSafety": "Sécurité du trajet",
   "routeUpdatedDriverTold": "Itinéraire modifié · votre chauffeur a été prévenu",

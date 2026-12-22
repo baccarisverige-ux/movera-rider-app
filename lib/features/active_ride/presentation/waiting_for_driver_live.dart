@@ -99,7 +99,11 @@ extension _WaitingLive on _WaitingForDriverState {
     _arrivalAnnounced = false;
     // The next driver's arrival is news again, after a reload too.
     unawaited(_saveArrivalAnnounced(false));
-    showDriverCancelledNotice(context, driverName: lost.firstName);
+    showDriverCancelledNotice(
+      context,
+      driverName: lost.firstName,
+      unsure: _tracking.driverChangeUnsure,
+    );
   }
 
   /// rider-u49: a reload must not show the arrived sheet the rider already

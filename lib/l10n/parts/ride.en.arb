@@ -229,6 +229,8 @@
   "driverIsHere": "Your driver is here",
   "driverWaitingAtPickup": "Your driver is waiting at the pickup point.",
   "driverCancelledBody": "Finding you another driver now. Your pickup, destination and price stay the same.",
+  "newDriverSearchTitle": "Finding you a new driver",
+  "newDriverSearchBody": "Your driver can't make it. We're finding you another one.",
   "onTripUpper": "ON TRIP",
   "tripSafety": "Trip safety",
   "routeUpdatedDriverTold": "Route updated · your driver has been told",

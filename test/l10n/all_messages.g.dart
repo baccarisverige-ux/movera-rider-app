@@ -1380,6 +1380,8 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'driverIsHere': l.driverIsHere,
   'driverWaitingAtPickup': l.driverWaitingAtPickup,
   'driverCancelledBody': l.driverCancelledBody,
+  'newDriverSearchTitle': l.newDriverSearchTitle,
+  'newDriverSearchBody': l.newDriverSearchBody,
   'onTripUpper': l.onTripUpper,
   'tripSafety': l.tripSafety,
   'routeUpdatedDriverTold': l.routeUpdatedDriverTold,
@@ -5328,6 +5330,10 @@ class _Exhaustive implements AppLocalizations {
   String get driverWaitingAtPickup => '';
   @override
   String get driverCancelledBody => '';
+  @override
+  String get newDriverSearchTitle => '';
+  @override
+  String get newDriverSearchBody => '';
   @override
   String get onTripUpper => '';
   @override

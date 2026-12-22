@@ -92,6 +92,10 @@ class ReservationRideRealtime implements RideRealtime {
       driver: ride.driver == null ? null : driverOf(ride.driver!),
       signal: signal,
       message: message,
+      // The booking's status does not say who took the driver off.
+      payload: {
+        if (status == RideStatus.cancelledByDriver) driverChangeUnsureKey: true,
+      },
     );
   }
 

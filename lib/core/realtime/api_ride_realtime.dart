@@ -859,6 +859,7 @@ class ApiRideRealtime implements RideRealtime {
     final byAdmin =
         (reassigned || swapped) && _reassignedByAdmin(ride, explicitKind);
     final dropped = (reassigned || swapped) && !byAdmin;
+    final unsure = dropped && !_cancelledByDriver(ride, explicitKind);
     if (reassigned) status = RideStatus.cancelledByDriver;
     // A driver change, back to searching or a terminal status: the leg's
     // line is no longer this trip's. A new driver's own line comes after.
@@ -1016,6 +1017,7 @@ class ApiRideRealtime implements RideRealtime {
           // v0.5.1: the admin's search step (its message and keep_waiting).
           if (ride['searchStep'] is Map) searchStepKey: ride['searchStep'],
           if (dropped) 'kind': 'driver_cancelled',
+          if (unsure) driverChangeUnsureKey: true,
           if (byAdmin) reassignedByKey: reassignedByAdmin,
         },
       ),
@@ -1064,7 +1066,7 @@ class ApiRideRealtime implements RideRealtime {
   /// ended the match only while the trip still sits where that change put
   /// it (`searching`). Once dispatch has moved on (re-offered, another
   /// driver accepted) within one poll, the kind is that later step's, so
-  /// without an actor the rider is told the driver cancelled.
+  /// without an actor nobody is named ([_cancelledByDriver]).
   static bool _reassignedByAdmin(
     Map<String, dynamic> ride,
     RealtimeKind? explicitKind,
@@ -1077,6 +1079,17 @@ class ApiRideRealtime implements RideRealtime {
     }
     if (ride['status'] != TripStatus.searching.wireName) return false;
     return explicitKind != null && explicitKind != RealtimeKind.driverCancelled;
+  }
+
+  /// Whether the server itself says the driver cancelled: the event's kind
+  /// or `cancellation.actor`. A plain read has neither.
+  static bool _cancelledByDriver(
+    Map<String, dynamic> ride,
+    RealtimeKind? explicitKind,
+  ) {
+    final cancellation = ride['cancellation'];
+    return explicitKind == RealtimeKind.driverCancelled ||
+        (cancellation is Map && cancellation['actor'] == 'driver');
   }
 
   /// The event kind of a polled projection that names none. After a

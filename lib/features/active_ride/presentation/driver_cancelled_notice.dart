@@ -14,14 +14,21 @@ const Duration driverCancelledNoticeDuration = Duration(seconds: 6);
 ///
 /// Shown on the app-wide messenger, so it stays up while the app moves back
 /// to the search screen (or to the reservation) underneath it.
-void showDriverCancelledNotice(BuildContext context, {String? driverName}) {
+///
+/// [unsure]: nobody named who made the change, so the driver is not blamed
+/// (L-CANCELLED-BY-WHO).
+void showDriverCancelledNotice(
+  BuildContext context, {
+  String? driverName,
+  bool unsure = false,
+}) {
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger == null) return;
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: DriverCancelledNotice(driverName: driverName),
+        content: DriverCancelledNotice(driverName: driverName, unsure: unsure),
         behavior: SnackBarBehavior.floating,
         duration: driverCancelledNoticeDuration,
         backgroundColor: const Color(0xFF1D252C),
@@ -31,11 +38,18 @@ void showDriverCancelledNotice(BuildContext context, {String? driverName}) {
 }
 
 class DriverCancelledNotice extends StatelessWidget {
-  const DriverCancelledNotice({super.key, this.driverName});
+  const DriverCancelledNotice({
+    super.key,
+    this.driverName,
+    this.unsure = false,
+  });
 
   final String? driverName;
+  final bool unsure;
 
-  String get title => driverName == null
+  String get title => unsure
+      ? L10n.current.newDriverSearchTitle
+      : driverName == null
       ? L10n.current.driverCancelled
       : L10n.current.nameCancelled(driverName!);
 
@@ -66,7 +80,7 @@ class DriverCancelledNotice extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                body,
+                unsure ? L10n.current.newDriverSearchBody : body,
                 style: moveraFont(
                   fontSize: 13,
                   height: 1.35,

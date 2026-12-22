@@ -125,6 +125,9 @@ class DriverTrackingController {
   /// so the rider is not told their driver cancelled.
   bool reassignedByAdmin = false;
 
+  /// L-CANCELLED-BY-WHO: nothing says who made the last driver change.
+  bool driverChangeUnsure = false;
+
   /// v0.18.7 (Q4): the server's road-route ETA as the last event carried
   /// it (every 30 s on the stream, on every projection). Null until the
   /// server has computed one, and while the driver waits at the pickup.
@@ -505,6 +508,7 @@ class DriverTrackingController {
               lastSignal = event.signal;
               signalMessage = event.message;
               reassignedByAdmin = event.isAdminReassign;
+              driverChangeUnsure = event.isDriverChangeUnsure;
               _lastVersion = eventVersion;
               _lastServerTime = event.serverTime ?? _lastServerTime;
               if (event.status.isSearching ||
