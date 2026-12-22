@@ -394,32 +394,111 @@ void main() {
       }
       await Sentry.close();
       final wire = StringBuffer();
+      final checked = <String>[];
       for (final e in transport.envelopes) {
         final bytes = <int>[];
         await for (final chunk in e.envelopeStream(options)) {
           bytes.addAll(chunk);
         }
         wire.write(utf8.decode(bytes));
+        checked.add(_withoutSentryIds(utf8.decode(bytes)));
       }
       final text = wire.toString();
       expect(
         transport.envelopes.length,
         greaterThanOrEqualTo(cases.length * 2),
       );
-      for (final c in cases) {
-        for (final n in (c['needles'] as List).cast<String>()) {
-          expect(text.contains(n), isFalse, reason: 'leaked: $n');
-          expect(
-            text.contains(jsonEncode(n).substring(1, jsonEncode(n).length - 1)),
-            isFalse,
-            reason: 'leaked: $n',
-          );
-        }
-      }
+      expect(_leaks(checked.join('\n')), isEmpty, reason: 'leaked');
       expect(text.contains('[message removed]'), isTrue);
       expect(text.contains('"role":"rider"'), isTrue);
     },
   );
+
+  test('the leak check itself: a random Sentry id is no leak; 75002 anywhere '
+      'else, or in such a field that is no id, is', () {
+    // Made-up ids that hold the fixture's Paris postcode by chance.
+    const id32 = 'b26118222e444a2d89275002cccc7c73';
+    const id16 = '2d89275002cccc7c';
+    String envelope(List<Object?> lines) =>
+        [for (final l in lines) jsonEncode(l)].join('\n');
+    expect(
+      _leaks(
+        _withoutSentryIds(
+          envelope([
+            {
+              'event_id': id32,
+              'trace': {'trace_id': id32},
+            },
+            {'type': 'event', 'length': 1},
+            {
+              'event_id': id32,
+              'contexts': {
+                'trace': {'trace_id': id32, 'span_id': id16},
+              },
+            },
+          ]),
+        ),
+      ),
+      isEmpty,
+    );
+    final found = <Object?>[
+      {'message': '75002'},
+      {
+        'extra': {'note': id32},
+      },
+      {
+        'tags': {'who': id16},
+      },
+      {
+        'user': {'id': id32},
+      },
+      {
+        'breadcrumbs': [
+          {
+            'data': {'from': '75002 Paris'},
+          },
+        ],
+      },
+      {'event_id': '75002'},
+      {'event_id': '$id32 Paris'},
+      {'event_id': id16},
+      {'event_id': id32.toUpperCase()},
+      {'trace_id': '75002 Paris'},
+      {'trace_id': id16},
+      {'span_id': '75002'},
+      {'span_id': id32},
+      {
+        'event_id': {'text': '75002'},
+      },
+      {
+        'event_id': ['75002'],
+      },
+    ];
+    for (final event in found) {
+      expect(
+        _leaks(_withoutSentryIds(envelope([event]))),
+        contains('75002'),
+        reason: jsonEncode(event),
+      );
+    }
+    // A line that is no JSON is checked as it is, ids and all.
+    expect(_leaks(_withoutSentryIds('not json $id32')), contains('75002'));
+    for (final n in _needles) {
+      for (final field in ['event_id', 'trace_id', 'span_id', 'message']) {
+        expect(
+          _leaks(
+            _withoutSentryIds(
+              envelope([
+                {field: n},
+              ]),
+            ),
+          ),
+          contains(n),
+          reason: '$field: $n',
+        );
+      }
+    }
+  });
 
   test('route templates keep only known segments; others are :x', () {
     expect(
@@ -431,6 +510,23 @@ void main() {
     expect(sentryPathTemplate('/places/anna/svensson'), '/places/:x/:x');
   });
 }
+
+/// Every needle of the adversarial fixture: none may reach Sentry.
+final List<String> _needles = [
+  for (final c in (_adversarial['cases'] as List).cast<Map<String, dynamic>>())
+    ...(c['needles'] as List).cast<String>(),
+];
+
+/// The needles found in [wire], as they are or JSON-escaped.
+List<String> _leaks(String wire) => [
+  for (final n in _needles)
+    if (wire.contains(n) ||
+        wire.contains(jsonEncode(n).substring(1, jsonEncode(n).length - 1)))
+      n,
+];
+
+/// One sent envelope as it is (L-SENTRY-TEST-RANDOM: not yet without ids).
+String _withoutSentryIds(String envelope) => envelope;
 
 class _CaptureTransport implements Transport {
   final envelopes = <SentryEnvelope>[];
