@@ -1016,6 +1016,8 @@ class ApiRideRealtime implements RideRealtime {
           // v0.5.1: the admin's search step (its message and keep_waiting).
           if (ride['searchStep'] is Map) searchStepKey: ride['searchStep'],
           if (dropped) 'kind': 'driver_cancelled',
+          if (explicitKind == RealtimeKind.driverCancelled)
+            driverCancelSaidKey: true,
           if (byAdmin) reassignedByKey: reassignedByAdmin,
         },
       ),
