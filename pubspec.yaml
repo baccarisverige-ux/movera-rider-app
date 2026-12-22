@@ -76,7 +76,7 @@ dependencies:
   audioplayers: ^6.8.1
   flutter_stripe: 11.5.0
 
-# Job 15 (owner 2026-12-22): stripe_ios 11.5.0 as published, with one file
+# Job 15 (owner 2026-12-22): stripe_ios 11.5.0 as published, with two files
 # changed so that Stripe's iPhone card form asks for no postal code (it stays
 # for US, GB and CA). test/payments/add_card/stripe_ios_copy_guard_test.dart
 # fails when flutter_stripe moves or anything else in the copy differs: then

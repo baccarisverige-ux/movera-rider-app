@@ -18,6 +18,16 @@ double cardInputHeight(TargetPlatform platform) =>
     ? kCardFormFieldDefaultIOSHeight
     : kCardFormFieldDefaultAndroidHeight;
 
+/// Stripe's iPhone form, which our copy measures. Not Safari on an iPhone,
+/// which counts as iOS too.
+bool _iPhoneForm(bool web) =>
+    !web && defaultTargetPlatform == TargetPlatform.iOS;
+
+/// 20 under the card's rows; closer with the keyboard open. On iPhone most
+/// of it is Stripe's own line for an error text.
+double gapUnderCardInput(bool keyboard, {bool web = kIsWeb}) =>
+    _iPhoneForm(web) ? 20 - cardInputErrorLine : (keyboard ? 8 : 20);
+
 /// Payment screens D-3: Stripe's own native card form (number, MM/YY, CVC;
 /// Stripe draws the brand icons). The number is typed into Stripe's view and
 /// read only by Stripe's confirmSetupIntent; this app reads only
@@ -25,7 +35,11 @@ double cardInputHeight(TargetPlatform platform) =>
 /// package default). No postal code (picture v2, job 15): on Android by
 /// [CardFormField.enablePostalCode]; on iOS that setting does nothing, there
 /// our copy packages/stripe_ios asks for it only for US, GB and CA.
-Widget stripeCardInput(BuildContext context, ValueChanged<bool> onComplete) {
+Widget stripeCardInput(
+  BuildContext context,
+  ValueChanged<bool> onComplete, {
+  bool web = kIsWeb,
+}) {
   final field = CardFormField(
     key: const ValueKey('stripe-card-field'),
     enablePostalCode: false,
@@ -40,9 +54,7 @@ Widget stripeCardInput(BuildContext context, ValueChanged<bool> onComplete) {
     ),
     onCardChanged: (details) => onComplete(details?.complete ?? false),
   );
-  return defaultTargetPlatform == TargetPlatform.iOS
-      ? CardFormHeight(child: field)
-      : field;
+  return _iPhoneForm(web) ? CardFormHeight(child: field) : field;
 }
 
 /// Job 15 (owner 2026-12-22: nothing empty where the postal code was): on
