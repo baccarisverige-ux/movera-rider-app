@@ -514,13 +514,42 @@ void main() {
       final server = await again(
         tester,
         'apple',
-        // As Choose a ride leaves it after a booking that went through
-        // (select_ride_book_now.dart: cleared on a failure only).
-        before: (booking) async => booking.useWalletSheetPaymentMethod(
-          'apple_pay',
-          'pm_of_the_ended_ride',
-          const Money(_fare, 'SEK'),
-        ),
+        // The ride before: booked with its sheet, as Choose a ride does.
+        // Nothing forgets that sheet after a booking that went through
+        // (select_ride_book_now.dart clears it on a failure only).
+        before: (booking) async {
+          const fare = Money(_fare, 'SEK');
+          booking.useWalletSheetPaymentMethod(
+            'apple_pay',
+            'pm_of_the_ended_ride',
+            fare,
+          );
+          final quote = await booking.freshQuote(
+            rideType: 'economy',
+            pickupAddress: 'Sergels torg 1',
+            destinationAddress: 'Odenplan 2',
+            pickupLat: _pickup.latitude,
+            pickupLng: _pickup.longitude,
+            destinationLat: _drop.latitude,
+            destinationLng: _drop.longitude,
+          );
+          await booking.submitFinding(
+            pickupAddress: 'Sergels torg 1',
+            destinationAddress: 'Odenplan 2',
+            pickupLat: _pickup.latitude,
+            pickupLng: _pickup.longitude,
+            destinationLat: _drop.latitude,
+            destinationLng: _drop.longitude,
+            rideType: 'economy',
+            price: fare.major,
+            quoteId: quote.id,
+            quoteSignedPayload: quote.signedPayload,
+            quoteExpiresAt: quote.expiresAt,
+            quoteTotalMinor: quote.totalMinor,
+            quoteCurrency: quote.currency,
+            paymentMethod: 'apple',
+          );
+        },
       );
       expect(
         server.trips.first['paymentMethodId'],
