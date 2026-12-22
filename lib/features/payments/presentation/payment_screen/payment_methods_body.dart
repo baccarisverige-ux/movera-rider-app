@@ -206,6 +206,13 @@ class PaymentMethodsBody extends StatelessWidget {
     };
     final muted = row.comingSoon;
     final tappable = row.selectable && !locked;
+    // Large text (job C3): above 1.0 a method's name wraps instead of
+    // ending in "…", so a card keeps its last four digits. At 1.0 one line.
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final large = scale > 1;
+    // From text 1.6 (the app's large text) the logo sits above the name, so
+    // the name has the row's whole width ("Mastercard" stays one word).
+    final stacked = scale >= _stackedFrom;
     return Semantics(
       button: tappable,
       selected: selected,
@@ -226,16 +233,23 @@ class PaymentMethodsBody extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: 63),
                 child: Row(
                   children: [
-                    Opacity(opacity: muted ? 0.45 : 1, child: leading),
-                    const SizedBox(width: 16),
+                    if (!stacked) ...[
+                      Opacity(opacity: muted ? 0.45 : 1, child: leading),
+                      const SizedBox(width: 16),
+                    ],
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (stacked) ...[
+                            const SizedBox(height: 8),
+                            Opacity(opacity: muted ? 0.45 : 1, child: leading),
+                            const SizedBox(height: 4),
+                          ],
                           Text(
                             title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: large ? null : 1,
+                            overflow: large ? null : TextOverflow.ellipsis,
                             style: paymentText(15, color: muted ? _grey : _ink),
                           ),
                           if (locked && lockedReason != null)
@@ -290,6 +304,10 @@ class PaymentMethodsBody extends StatelessWidget {
       ),
     );
   }
+
+  /// Large text (job C3): from this text scale a row's logo sits above its
+  /// name (as the app's other large-text layouts, 1.6).
+  static const _stackedFrom = 1.6;
 
   /// A locked row at 50 %; other rows keep their tree as before.
   static Widget _dimmed(bool locked, Widget child) =>
