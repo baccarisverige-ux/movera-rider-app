@@ -262,7 +262,11 @@ class ApiQuoteRepository implements QuoteRepository {
             _batches.remove(key);
             // Once per request (the categories of a round share it).
             if (isAirportPointGoneError(error)) {
-              AirportPlaceMemory.forgetIn([body['pickup'], body['dropoff']]);
+              AirportPlaceMemory.forgetIn([
+                body['pickup'],
+                body['dropoff'],
+                ...body['stops'] as List,
+              ]);
             }
           }
           rethrow;

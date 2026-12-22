@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/location/geocoding_repository.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/active_ride/application/route_change_controller.dart';
@@ -13,6 +14,7 @@ import 'package:movera_rider/features/airport/domain/airport.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_session.dart';
 import 'package:movera_rider/features/ride_booking/data/api_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
+import 'package:movera_rider/features/ride_booking/domain/route_stop.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -68,7 +70,11 @@ class _Server {
       }
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       asked.add(body);
-      final places = [?body['pickup'] as Map?, ?body['dropoff'] as Map?];
+      final places = [
+        ?body['pickup'] as Map?,
+        ?body['dropoff'] as Map?,
+        ...(body['stops'] as List? ?? const []).cast<Map>(),
+      ];
       if (!terminalOpen && places.any((p) => p['airportPointId'] != null)) {
         return _json({
           'code': 'invalid_request',
@@ -226,6 +232,42 @@ void main() {
       (server.asked.last['dropoff'] as Map).containsKey('airportPointId'),
       isFalse,
     );
+  });
+
+  test('a stop at the terminal is forgotten too, on a route change and on '
+      'the first price', () async {
+    bool named(Map<String, dynamic> body) => (body['stops'] as List).any(
+      (s) => (s as Map)['airportPointId'] != null,
+    );
+    final server = _Server()..terminalOpen = false;
+    final controller = changes(server);
+    await price(controller, stops: [_t5.at]);
+    expect(named(server.asked.single), isTrue, reason: 'set-up');
+    expect(await price(controller, stops: [_t5.at]), isA<RouteChangeQuote>());
+    expect(named(server.asked.last), isFalse);
+
+    AirportPlaceMemory.remember(_t5);
+    server.asked.clear();
+    final quotes = ApiQuoteRepository(api: server.api);
+    Future<void> ask() => quotes.quote(
+      rideType: 'economy',
+      distanceMeters: 40000,
+      pickup: 'Sergels torg 1',
+      destination: 'Odenplan 2',
+      pickupPoint: const GeoPoint(59.3293, 18.0686),
+      destinationPoint: _elsewhere,
+      stops: [
+        RouteStop(
+          address: _label,
+          latitude: _t5.at.latitude,
+          longitude: _t5.at.longitude,
+        ),
+      ],
+    );
+    await expectLater(ask(), throwsA(isA<ApiError>()));
+    expect(named(server.asked.single), isTrue, reason: 'set-up');
+    await ask();
+    expect(named(server.asked.last), isFalse);
   });
 
   test('after the refusal the terminals are read again, not taken from what '

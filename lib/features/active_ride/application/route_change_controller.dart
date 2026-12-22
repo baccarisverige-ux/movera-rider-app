@@ -423,6 +423,10 @@ class RouteChangeController {
         ApiQuoteRepository.contractPlace(at.latitude, at.longitude, address);
     final from = pickup == null ? null : place(pickup.$2, pickup.$1);
     final to = place(destinationAt, destination);
+    final via = [
+      for (final stop in stops)
+        place(GeoPoint(stop.latitude, stop.longitude), stop.address),
+    ];
     final response = await _send(() async {
       try {
         return await _api.post(
@@ -431,15 +435,12 @@ class RouteChangeController {
             'expectedVersion': ?version,
             'pickup': ?from,
             'dropoff': to,
-            'stops': [
-              for (final stop in stops)
-                place(GeoPoint(stop.latitude, stop.longitude), stop.address),
-            ],
+            'stops': via,
           },
         );
       } on ApiError catch (error) {
         if (isAirportPointGoneError(error)) {
-          AirportPlaceMemory.forgetIn([from, to]);
+          AirportPlaceMemory.forgetIn([from, to, ...via]);
         }
         rethrow;
       }
