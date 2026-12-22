@@ -10,6 +10,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart'
     show GoogleMapsFlutterPlatform, CameraMoveEvent, CameraIdleEvent;
+import 'package:movera_rider/features/finding_driver/presentation/pickup_edit_card.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/in_process_mock_client.dart';
@@ -73,7 +74,28 @@ class _Editor extends SearchingPickupEditor {
 
   @override
   Future<RoutePickerMapPick?> search(BuildContext c, RideSnapshot r) async =>
-      null;
+      pick;
+
+  /// What the address search gives back.
+  RoutePickerMapPick? pick;
+}
+
+/// Writes down where the app sends the camera.
+class _Maps extends FakeMapsPlatform {
+  final sent = <Object?>[];
+  @override
+  Future<void> animateCamera(CameraUpdate update, {required int mapId}) async =>
+      sent.add(update.toJson());
+
+  @override
+  Future<void> moveCamera(CameraUpdate update, {required int mapId}) async =>
+      sent.add(update.toJson());
+
+  /// The last target asked for (a new target, with or without a zoom).
+  LatLng get target {
+    final json = sent.last! as List<Object?>;
+    return LatLng.fromJson(json[1])!;
+  }
 }
 
 const _pickup = LatLng(59.1955, 17.6165);
@@ -81,7 +103,7 @@ const _pickup = LatLng(59.1955, 17.6165);
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late GoogleMapsFlutterPlatform previous;
-  late FakeMapsPlatform maps;
+  late _Maps maps;
 
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
@@ -90,7 +112,7 @@ void main() {
     RideSnapshotStore.epoch = 0;
     FindingDriverController.active = null;
     previous = GoogleMapsFlutterPlatform.instance;
-    maps = FakeMapsPlatform();
+    maps = _Maps();
     GoogleMapsFlutterPlatform.instance = maps;
     CustomGoogleMap.debugWaitForMaps = false;
   });
@@ -210,6 +232,30 @@ void main() {
     b.latitude,
     b.longitude,
   );
+
+  testWidgets('when the app moves the map (opening, my location, search) '
+      'the pin stands on the place', (tester) async {
+    const fix = GeoPoint(59.1950, 17.6150);
+    const found = GeoPoint(59.1958, 17.6175);
+    final editor = _Editor()
+      ..pick = const RoutePickerMapPick(address: 'Storgatan 1', point: found);
+    await pumpFinding(tester, location: _Location(fix), editor: editor);
+    marker(tester, 'pickup-adjust')!.onTap!();
+    await settle(tester, 6);
+    double off(double lat, double lng) =>
+        metres(underPin(tester, maps.target, 16), GeoPoint(lat, lng));
+    expect(off(_pickup.latitude, _pickup.longitude), lessThan(3));
+    await tester.tap(find.byKey(const ValueKey('pickup-edit-my-location')));
+    await settle(tester, 2);
+    expect(off(fix.latitude, fix.longitude), lessThan(3));
+    tester.widget<PickupEditCard>(find.byType(PickupEditCard)).onSearch();
+    await settle(tester, 6);
+    expect(off(found.latitude, found.longitude), lessThan(3));
+    // Confirmed without another touch: the place that was found.
+    await tester.tap(find.byKey(const ValueKey('pickup-edit-confirm')));
+    await settle(tester, 6);
+    expect(metres(editor.applied.single.point, found), lessThan(3));
+  });
 
   const here = LatLng(59.1960, 17.6170);
   const pan = LatLng(59.1957, 17.6163);
