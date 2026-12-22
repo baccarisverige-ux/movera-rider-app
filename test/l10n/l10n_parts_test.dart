@@ -257,18 +257,20 @@ void main() {
     // en 3119 -> 3125, fr and sv 2221 -> 2224, hashes recomputed.
     // Decision 98 (owner 2026-12-22): fr whereTo is "Où allez-vous ?", one
     // line on a small phone; fr hash recomputed, counts unchanged.
+    // L-ROUTE-CHANGE-EXPIRED-WORDS: + g7RouteNotMadeAfterYes (ride): en
+    // 3125 -> 3127, fr and sv 2224 -> 2225.
     const before = {
       'en': (
-        '08f818418a2edac043586cd07f56c02baf833333fe8d3bc9485a4bd54fa4e8ae',
-        3125,
+        '997d0f9e20bb1873e4ba9d532ad6f57a2d7111ba598dea4502bbd4eb7b78e6f6',
+        3127,
       ),
       'fr': (
-        '936d5dd00b3712341457990969f22efca0e30c67fbaef9597e5c09021f8a0e12',
-        2224,
+        '378f0c62795ea45a20c1151fb66b817c7953de0e1f7e9788f53555f3d168b151',
+        2225,
       ),
       'sv': (
-        'dd64aa5ae4acd567fc9485ffe884f52ea3c68deef5ef4c4dcbc655112a3b6c53',
-        2224,
+        'b3b60a3bed24ebb21e12a280f034ca261c778a3329a81f0be86a247a4c77ad1d',
+        2225,
       ),
     };
     for (final lang in _langs) {

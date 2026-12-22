@@ -1563,6 +1563,7 @@
   "payRowTapToChange": "Touchez pour modifier",
   "payRowMoveraCredit": "Crédit Movera",
   "payRowCreditFirst": "{amount} utilisé d'abord, le reste {method}",
+  "g7RouteNotMadeAfterYes": "Votre itinéraire n'a pas changé. Vous pouvez demander un nouveau prix.",
   "rcYes": "Oui",
   "rcNo": "Non",
   "rcNotSure": "Je ne sais pas",
