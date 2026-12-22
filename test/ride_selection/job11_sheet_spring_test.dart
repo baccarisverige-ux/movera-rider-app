@@ -96,6 +96,7 @@ void main() {
       }
       expect(tops[22], closeTo(end, 0.5), reason: 'there in 22 frames');
       expect(_sheet, findsOneWidget);
+      await v38Close(t);
     });
   }
 
@@ -130,5 +131,6 @@ void main() {
     // Slow and short: back to the nearest.
     expect(await after(-0.6, 60), closeTo(middle, 1));
     expect(await after(0.6, 60), closeTo(middle, 1));
+    await v38Close(t);
   });
 }

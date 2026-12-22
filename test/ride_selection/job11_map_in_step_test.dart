@@ -197,4 +197,105 @@ void main() {
     await t.pump(const Duration(seconds: 30));
     debugDefaultTargetPlatformOverride = null;
   });
+
+  testWidgets('the rider moved the map: a drag of the sheet leaves it; the '
+      'next stop takes it back; no address and no price is asked', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final asked = <String>[];
+    final print = debugPrint;
+    debugPrint = (m, {wrapWidth}) => asked.add(m ?? '');
+    try {
+      await pumpV38(t);
+      await v38Frames(t, 120);
+      final view = mapViewOf(AppScope.instance.maps.controller!);
+      asked.clear();
+      // Another place, by hand.
+      view
+        ..pose = const CameraPosition(target: LatLng(59.4, 18.2), zoom: 14)
+        ..movedByHandAt = DateTime.now();
+      maps.sent.clear();
+      final g = await t.startGesture(Offset(200, _top(t) + 12));
+      for (var i = 0; i < 10; i++) {
+        await g.moveBy(const Offset(0, 12), timeStamp: _step * (i + 1));
+        await t.pump(_step);
+      }
+      expect(maps.sent, isEmpty, reason: 'the map is the rider\'s');
+      await g.up(timeStamp: _step * 11);
+      for (var i = 0; i < 80; i++) {
+        await t.pump(_step);
+      }
+      expect(maps.sent, isNotEmpty, reason: 'the next stop takes it back');
+      expect(view.movedByHandAt, isNull);
+      // And from here the map goes with the sheet again.
+      maps.sent.clear();
+      final h = await t.startGesture(Offset(200, _top(t) + 12));
+      for (var i = 0; i < 6; i++) {
+        await h.moveBy(const Offset(0, -12), timeStamp: _step * (i + 1));
+        await t.pump(_step);
+      }
+      expect(maps.sent.length, greaterThan(3));
+      await h.up(timeStamp: _step * 7);
+      for (var i = 0; i < 40; i++) {
+        await t.pump(_step);
+      }
+      expect(
+        asked.where((m) => m.contains('geocode') || m.contains('/quotes')),
+        isEmpty,
+      );
+    } finally {
+      debugPrint = print;
+      await t.pumpWidget(const SizedBox.shrink());
+      await t.pump(const Duration(seconds: 30));
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('a sheet that moves under a flight: softly onto its way, no '
+      'jump', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await pumpV38(t);
+    await v38Frames(t, 120);
+    final controller = AppScope.instance.maps.controller!;
+    final view = mapViewOf(controller);
+    // A flight from far away is on (as when the road line loads).
+    await placeCameraAt(
+      controller,
+      CameraPosition(
+        target: LatLng(
+          view.pose!.target.latitude + 0.02,
+          view.pose!.target.longitude,
+        ),
+        zoom: view.pose!.zoom,
+      ),
+    );
+    unawaited(
+      easeCameraTo(
+        controller,
+        const CameraPosition(target: LatLng(59.33, 18.06), zoom: 13),
+        duration: const Duration(milliseconds: 700),
+      ),
+    );
+    await t.pump(_step);
+    await t.pump(_step);
+    var last = view.pose!;
+    final start = last;
+    final g = await t.startGesture(Offset(200, _top(t) + 12));
+    var biggest = 0.0;
+    for (var i = 0; i < 40; i++) {
+      if (i < 12) {
+        await g.moveBy(const Offset(0, 10), timeStamp: _step * (i + 1));
+      }
+      if (i == 12) await g.up(timeStamp: _step * 13);
+      await t.pump(_step);
+      final step = _gap(view.pose!, last);
+      if (step > biggest) biggest = step;
+      last = view.pose!;
+    }
+    final way = _gap(start, last);
+    expect(way, greaterThan(100), reason: 'it had to go far');
+    expect(biggest, lessThan(way * 0.2), reason: 'never most of it at once');
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pump(const Duration(seconds: 30));
+    debugDefaultTargetPlatformOverride = null;
+  });
 }
