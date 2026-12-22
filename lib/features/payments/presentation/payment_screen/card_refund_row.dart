@@ -9,10 +9,18 @@ import 'package:movera_rider/shared/formatters/money.dart';
 /// arrow back, "3,00 kr refunded to your card." and grey "It can take 5–10
 /// days." Information only: no tap, no arrow, no choice (Fable C1).
 class CardRefundRow extends StatelessWidget {
-  const CardRefundRow({super.key, required this.amount});
+  const CardRefundRow({
+    super.key,
+    required this.amount,
+    this.loweredDebt = false,
+  });
 
-  /// The server's refund amount, with its currency's decimals.
+  /// What went back to the card, with its currency's decimals.
   final Money amount;
+
+  /// The rest of the refund lowered what was owed for the ride: one more
+  /// grey line says so.
+  final bool loweredDebt;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +56,13 @@ class CardRefundRow extends StatelessWidget {
                       l10n.cardRefundRowDays,
                       style: paymentText(12, color: const Color(0xFF6E6E73)),
                     ),
+                    if (loweredDebt) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.cardRefundRowRest,
+                        style: paymentText(12, color: const Color(0xFF6E6E73)),
+                      ),
+                    ],
                   ],
                 ),
               ),

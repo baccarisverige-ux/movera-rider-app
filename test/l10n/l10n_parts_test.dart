@@ -235,19 +235,20 @@ void main() {
     // (E merged with S #831 48d9a5b7: both sides, counts and hashes recomputed.)
     // 2026-12-21 (#842 pay-size): walletGiftHint and usedFirstYourMethod take
     // the owner-approved wallet text (ending full stops); en/fr/sv recomputed.
-    // 2026-12-22 (job 13, B8): + cardRefundRowTitle, cardRefundRowDays (payments).
+    // 2026-12-22 (job 13, B8): + cardRefundRowTitle, cardRefundRowDays,
+    // cardRefundRowRest (payments).
     const before = {
       'en': (
-        '21427fcb3d8f3a22b495e9bd68a866c29d45b035a8ca3b1cdf898eeadc12afaf',
-        3081,
+        '5b2be87cf313ec9a393025a96dc9dddc5c1f1d0eb70985d6738e0f0826882cbf',
+        3083,
       ),
       'fr': (
-        'caaeaa924140c3f789a3b52b7ed9fe3c9ab347e3ecf981c7c45075ab0381c3b8',
-        2197,
+        'b360f471ab709ff6cec316e66b88130fa25eacfbdaaeb15fc413bd95f55186b0',
+        2198,
       ),
       'sv': (
-        '161695e914c4b2931be496b9f714dd7f1f2b11e62595886e6e4a953e517762cb',
-        2197,
+        'a54a2dcdbe3e58b6c125705a61ba6038a68c7b44d78596c02b76d1961faa6aad',
+        2198,
       ),
     };
     for (final lang in _langs) {

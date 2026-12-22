@@ -63,7 +63,13 @@ class NotificationsRepository {
     _items.insert(
       index,
       AppNotification(
-        kind: payload.isRideEvent ? 'ride' : 'info',
+        // A refund keeps its kind: a tap opens the choice, also before the
+        // server's own row replaces this one.
+        kind: payload.isRideEvent
+            ? 'ride'
+            : payload.type == PushPayload.refundKind
+            ? PushPayload.refundKind
+            : 'info',
         title: title?.isNotEmpty == true ? title! : 'Movera',
         // rider-u128: no body means no second line; the wire type
         // ('ride.driver_arrived') is not text for the rider.

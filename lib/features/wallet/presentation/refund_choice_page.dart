@@ -486,8 +486,9 @@ class RefundsWaitingCard extends StatefulWidget {
 
   final RiderRefundsRepository? repository;
 
-  /// Job 13: given, the card refunds go to the host (its row under Movera
-  /// credit) and no box is drawn for them here. One read for both.
+  /// Job 13: given, the card refunds Stripe has sent go to the host (its row
+  /// under Movera credit) and no box is drawn for any card refund here. One
+  /// read for both.
   final ValueChanged<List<RiderRefund>>? onCardRefunds;
 
   /// A new value reads the refunds again (the Wallet's FLOW-17 token).
@@ -530,7 +531,7 @@ class _RefundsWaitingCardState extends State<RefundsWaitingCard> {
           _waiting = rows.waiting;
           _toCard = host == null ? rows.toCard : const [];
         });
-        host?.call(rows.toCard);
+        host?.call(rows.refunded);
       }
     } catch (error) {
       AppLog.warning(

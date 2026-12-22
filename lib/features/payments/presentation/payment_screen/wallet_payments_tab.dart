@@ -4,7 +4,6 @@ import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
 import 'package:movera_rider/core/contracts/money.dart';
-import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/card_refund_row.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_screen_page.dart';
@@ -113,14 +112,14 @@ class _WalletPaymentsTabState extends State<WalletPaymentsTab> {
         controller: _controller,
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 30),
         // Job 13 (owner 2026-12-22): a card refund is a row under Movera
-        // credit, only while it can still be on its way.
+        // credit, once Stripe has sent it.
         refunds: [
           for (final refund in _cardRefunds)
-            if (refund.onItsWay(ServerClock.now()))
-              CardRefundRow(
-                key: ValueKey('refund-card-${refund.refundId}'),
-                amount: refund.amount,
-              ),
+            CardRefundRow(
+              key: ValueKey('refund-card-${refund.refundId}'),
+              amount: refund.cardAmount,
+              loweredDebt: refund.loweredDebt,
+            ),
         ],
         // Wave 2 (e, picture e-payments-tab): the heading on top.
         top: Column(

@@ -35,6 +35,7 @@ void main() {
     int daysAgo = 1,
     String status = 'done',
     List<String>? choices,
+    int? sentMinor,
   }) => {
     'refundId': id,
     'tripId': 'trp_1',
@@ -48,6 +49,13 @@ void main() {
         .toUtc()
         .toIso8601String(),
     'choices': ?choices,
+    // Contract v0.18.245: Stripe has sent it.
+    if (destination == 'card')
+      'cardRefund': {
+        'state': 'sent',
+        if (sentMinor != null)
+          'amount': {'amountMinor': sentMinor, 'currency': currency},
+      },
   };
 
   var reads = 0;
@@ -210,6 +218,9 @@ void main() {
     ('shipped_en', 'en', false, [refund()]),
     ('shipped_sv', 'sv', false, [refund()]),
     ('shipped_fr', 'fr', false, [refund()]),
+    ('rest_en', 'en', false, [refund(minor: 8000, sentMinor: 5000)]),
+    ('rest_sv', 'sv', false, [refund(minor: 8000, sentMinor: 5000)]),
+    ('rest_fr', 'fr', false, [refund(minor: 8000, sentMinor: 5000)]),
   ]) {
     testWidgets('golden: card refund row $name', (tester) async {
       L10n.use(lang);

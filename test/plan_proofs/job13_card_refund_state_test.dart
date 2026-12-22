@@ -154,19 +154,33 @@ void main() {
       expect(told, findsOneWidget);
     });
 
-    testWidgets('a part lowered the debt first: the title tells what went to '
-        'the card, not the whole refund', (t) async {
-      await payments(t, [
-        refund(
-          cardRefund: {
-            'state': 'sent',
-            'sentAt': ago(1),
-            'amount': {'amountMinor': 5000, 'currency': 'SEK'},
-          },
-        ),
-      ]);
-      expect(find.textContaining('50,00'), findsOneWidget);
-      expect(find.textContaining('80,00'), findsNothing);
+    Map<String, Object?> sentPart(int minor) => refund(
+      cardRefund: {
+        'state': 'sent',
+        'sentAt': ago(1),
+        'amount': {'amountMinor': minor, 'currency': 'SEK'},
+      },
+    );
+
+    for (final (lang, rest) in [
+      ('en', 'The rest lowered what you owed for this ride.'),
+      ('sv', 'Resten minskade det du var skyldig för resan.'),
+      ('fr', 'Le reste a réduit ce que vous deviez pour cette course.'),
+    ]) {
+      testWidgets('$lang: a part lowered the debt first: the title tells what '
+          'went to the card, a second grey line the rest', (t) async {
+        L10n.use(lang);
+        await payments(t, [sentPart(5000)]);
+        expect(find.textContaining('50,00'), findsOneWidget);
+        expect(find.textContaining('80,00'), findsNothing);
+        expect(find.text(rest), findsOneWidget);
+      });
+    }
+
+    testWidgets('the whole refund went to the card: no second line', (t) async {
+      await payments(t, [sentPart(8000)]);
+      expect(find.textContaining('80,00'), findsOneWidget);
+      expect(find.textContaining('The rest lowered'), findsNothing);
     });
 
     testWidgets('three newer ones that are not sent do not push out a sent '
@@ -187,6 +201,34 @@ void main() {
       await t.tap(find.text('Refund waiting'));
       await t.pumpAndSettle();
       expect(find.byType(RefundChoicePage), findsOneWidget);
+    });
+
+    testWidgets('50 of 80 failed, 30 lowered the debt: the box offers 50, '
+        'nothing is told as refunded', (t) async {
+      await payments(t, [
+        {
+          ...failed(),
+          'amount': {'amountMinor': 5000, 'currency': 'SEK'},
+        },
+        refund(minor: 3000, cardRefund: {'state': 'not_charged'}),
+      ]);
+      expect(told, findsNothing);
+      expect(find.textContaining('30,00'), findsNothing);
+      expect(find.textContaining('50,00'), findsOneWidget);
+      await t.tap(find.text('Refund waiting'));
+      await t.pumpAndSettle();
+      final page = t.widget<RefundChoicePage>(find.byType(RefundChoicePage));
+      expect(page.refund.amount.amountMinor, 5000);
+    });
+
+    testWidgets('chosen: the row keeps "failed" and shows nothing', (t) async {
+      for (final choice in ['wallet', 'swish', 'bank']) {
+        await payments(t, [
+          refund(destination: choice, cardRefund: {'state': 'failed'}),
+        ]);
+        expect(told, findsNothing);
+        expect(find.text('Refund waiting'), findsNothing);
+      }
     });
 
     /// The server's refund notice (src/admin/trips.ts noticeRefund).

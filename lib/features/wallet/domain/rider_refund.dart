@@ -38,6 +38,9 @@ class RiderRefund {
     this.payoutTo,
     this.choices = const <RefundChoice>[],
     this.createdAt,
+    this.cardState,
+    this.sentAt,
+    this.sentAmount,
   });
 
   final String refundId;
@@ -68,19 +71,45 @@ class RiderRefund {
   final DateTime? createdAt;
 
   /// Job 13 (owner 2026-12-22): how long a card refund is told in Wallet &
-  /// Payments. The bank needs "5–10 days"; ten bank days are at most 14 days
-  /// without holidays. After that the money is on the card.
+  /// Payments, from the day it was sent. The bank needs "5–10 days"; ten bank
+  /// days are at most 14 days without holidays. After that the money is on
+  /// the card.
   static const toldFor = Duration(days: 14);
 
-  /// A card refund that may still be on its way at [now]. Only a `done` one:
-  /// one that waits for approval is not "refunded" yet. One without a date
-  /// is told (never hidden by a missing value).
-  bool onItsWay(DateTime now) {
-    final made = createdAt;
+  /// Contract v0.18.245 `cardRefund.state`: what happened to the money at
+  /// Stripe (`on_its_way`, `sent`, `failed`, `not_charged`). Null: not known
+  /// (an old refund, an older server).
+  final String? cardState;
+
+  /// `cardRefund.sentAt`: when Stripe confirmed it.
+  final DateTime? sentAt;
+
+  /// `cardRefund.amount`: what really goes back to the card; null: [amount].
+  final Money? sentAmount;
+
+  /// Whether the app may say "refunded to your card" at [now]: only when
+  /// Stripe confirmed it, for [toldFor]. One without a date is told (never
+  /// hidden by a missing value).
+  bool toldAsRefunded(DateTime now) {
+    final since = sentAt ?? createdAt;
     return toCard &&
         status == 'done' &&
-        (made == null || now.difference(made) < toldFor);
+        cardState == 'sent' &&
+        cardAmount.amountMinor > 0 &&
+        (since == null || now.difference(since) < toldFor);
   }
+
+  /// A part of the refund lowered what was owed for the ride: less than
+  /// [amount] went back to the card.
+  bool get loweredDebt {
+    final sent = sentAmount;
+    return sent != null &&
+        sent.currency == amount.currency &&
+        sent.amountMinor < amount.amountMinor;
+  }
+
+  /// What went back to the card.
+  Money get cardAmount => loweredDebt ? sentAmount! : amount;
 
   /// The refund still needs the rider's choice.
   bool get waiting => destination == null && choices.isNotEmpty;
@@ -119,6 +148,10 @@ class RiderRefund {
     };
     final payoutStatus = raw['payoutStatus'];
     final payoutTo = raw['payoutTo'];
+    final card = switch (raw['cardRefund']) {
+      final Map map => map,
+      _ => const {},
+    };
     final choices = <RefundChoice>[];
     final rawChoices = raw['choices'];
     // A card refund has no choices (C1): even if some came, none is kept.
@@ -139,6 +172,9 @@ class RiderRefund {
       payoutTo: payoutTo is String ? payoutTo : null,
       choices: choices,
       createdAt: DateTime.tryParse(raw['createdAt']?.toString() ?? ''),
+      cardState: card['state']?.toString(),
+      sentAt: DateTime.tryParse(card['sentAt']?.toString() ?? ''),
+      sentAmount: Money.fromWire(card['amount']),
     );
   }
 }

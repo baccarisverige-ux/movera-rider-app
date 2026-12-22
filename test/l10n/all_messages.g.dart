@@ -1126,6 +1126,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'refundToCard': l.refundToCard,
   'cardRefundRowTitle': l.cardRefundRowTitle('<amount>'),
   'cardRefundRowDays': l.cardRefundRowDays,
+  'cardRefundRowRest': l.cardRefundRowRest,
   'cardHoldShown': l.cardHoldShown('<amount>'),
   'cardHoldChanged': l.cardHoldChanged,
   'refundChoiceTitle': l.refundChoiceTitle,
@@ -4805,6 +4806,8 @@ class _Exhaustive implements AppLocalizations {
   String cardRefundRowTitle(String amount) => '';
   @override
   String get cardRefundRowDays => '';
+  @override
+  String get cardRefundRowRest => '';
   @override
   String cardHoldShown(String amount) => '';
   @override
