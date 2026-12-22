@@ -252,17 +252,18 @@ void main() {
     // supportTicketLimit, supportMessageLimit,
     // supportStatusSolved, - supportCommentSend;
     // supportCommentHint as in the approved picture.
+    // 2026-12-22 (job 16): fdAdjustPill = "Adjust location" (searching_screen).
     const before = {
       'en': (
-        '85c76f96dc9795b143c1112f9306433c975b06cb81e442e6dbb9b407ea041531',
+        '029b029492b217f0bb36470ca5ef5526fa4098ee4f6d4453ba1ffecd560414a0',
         3119,
       ),
       'fr': (
-        'b27fb4e9519193693ba2b5901e7b396c3183c0f9a2a40b62e1a9c9f2fa072901',
+        '7dd57d3896242a69ce8b9183d2431ab62e704d2267734f0608cbc6ba2a1f2ffc',
         2221,
       ),
       'sv': (
-        '6e37481ee47448b77f235acd0876f8e7c9a1033cdf7e999a7ed28945509e9897',
+        '540bac6034a8b6e2aa9f2eab3dec541cedaae866df3b31f8af1174b0d58f656b',
         2221,
       ),
     };

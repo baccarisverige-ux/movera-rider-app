@@ -396,8 +396,10 @@ class _FindingDriversState extends State<FindingDrivers>
   late final SearchingRiderLocation _riderLocation =
       widget.riderLocation ?? const SearchingRiderLocation();
   GeoPoint? _riderFix;
-  BitmapDescriptor? _riderKnownIcon;
-  final List<BitmapDescriptor?> _riderOffIcons = List.filled(4, null);
+
+  /// Job 16: the pin and its wave, step by step, blue (true) and grey.
+  Map<bool, List<BitmapDescriptor>> _riderPins = const {};
+  Map<bool, List<BitmapDescriptor>> _riderWaves = const {};
   int _pulseStep = 0;
   Timer? _pulseTimer;
   bool _shareSheetOpen = false;

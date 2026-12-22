@@ -2004,7 +2004,7 @@
   "scCancelWithFee": "Annuler la course · {amount}",
   "scCancelScheduledTitle": "Annuler la course programmée ?",
   "scCancelScheduledNote": "Annulation gratuite jusqu’à {window} avant la prise en charge. Ensuite, les frais sont de {amount}.",
-  "fdAdjustPill": "Ajuster",
+  "fdAdjustPill": "Ajuster la position",
   "fdAdjustSubtitle": "Déplacez la carte pour déplacer l'épingle",
   "fdSearchAddress": "Rechercher une adresse",
   "fdShareTitle": "Partagez votre position",
