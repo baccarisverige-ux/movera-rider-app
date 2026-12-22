@@ -1,11 +1,13 @@
 // Plan job 10: with no promotion the Choose a ride screen is pixel for
 // pixel what it was, but for the footer's new top edge (owner 2026-12-22,
-// job-22-approved-white-line.png). before/*.png were made with the code
+// job-22-approved-white-line.png), the new calendar in its grey button (job
+// 12) and the last 1 pt of the chosen ride's description (B14: its letters
+// were cut there). before/*.png were made with the code
 // BEFORE the promotion row (commit c2be713); never make them again.
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -16,9 +18,8 @@ import '../choose_ride_v38_step0_goldens_test.dart' show precacheShownImages;
 import '../r5/r5_harness.dart';
 import '../real_fonts.dart';
 
-/// The pixel rows of the screen that differ from [file], without the rows
-/// [skip] (first, past the last).
-Future<List<int>> _differentRows(String file, (int, int) skip) async {
+/// The pixels of the screen that differ from [file], outside [skip].
+Future<List<Offset>> _different(String file, List<Rect> skip) async {
   final codec = await ui.instantiateImageCodec(File(file).readAsBytesSync());
   final before = (await codec.getNextFrame()).image;
   final now =
@@ -30,10 +31,11 @@ Future<List<int>> _differentRows(String file, (int, int) skip) async {
   final b = (await now.toByteData())!.buffer.asUint32List();
   final w = now.width;
   return [
-    for (var y = 0; y < now.height; y++)
-      if (y < math.max(0, skip.$1) || y >= skip.$2)
-        if (Iterable<int>.generate(w).any((x) => a[y * w + x] != b[y * w + x]))
-          y,
+    for (var i = 0; i < a.length; i++)
+      if (a[i] != b[i])
+        if (Offset(i % w + 0.5, i ~/ w + 0.5) case final p
+            when !skip.any((r) => r.contains(p)))
+          p,
   ];
 }
 
@@ -70,17 +72,28 @@ void main() {
       for (final stop in ['low', 'middle', 'full']) {
         await v38JumpTo(t, stop);
         await precacheShownImages(t);
-        // At LOW the footer has no edge (nothing left out). Above it the old
-        // shadow reached at most 48 pt over the footer's top.
-        final edge = t.getRect(find.byKey(kFooterTop)).top.floor();
-        final skip = stop == 'low' ? (0, 0) : (edge - 48, edge + 2);
+        // At LOW the footer has no edge. Above it the old shadow reached at
+        // most 48 pt over the footer's top.
+        final edge = t.getRect(find.byKey(kFooterTop)).top.floorToDouble();
+        final note = find.byKey(const ValueKey('select-ride-note-economy'));
+        final skip = <Rect>[
+          if (stop != 'low') Rect.fromLTRB(0, edge - 48, size.width, edge + 2),
+          t
+              .getRect(
+                find.byKey(const ValueKey('select-ride-book-later-icon')),
+              )
+              .inflate(1),
+          for (final e in note.evaluate())
+            if (t.getRect(find.byElementPredicate((x) => x == e)) case final r)
+              Rect.fromLTRB(r.left, r.bottom - 1, r.right, r.bottom + 2),
+        ];
         final different = await t.runAsync(
-          () => _differentRows(
+          () => _different(
             'test/ride_selection/promo_row/before/no_promo_${name}_$stop.png',
             skip,
           ),
         );
-        expect(different, isEmpty, reason: '$stop: rows that differ');
+        expect(different, isEmpty, reason: '$stop: pixels that differ');
       }
       debugDisableShadows = true;
       await v38Close(t);

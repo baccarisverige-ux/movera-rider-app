@@ -259,20 +259,14 @@ extension _SelectRideFooter on _SelectRideState {
           key: const ValueKey('select-ride-book-later'),
           borderRadius: BorderRadius.circular(radius),
           onTap: _showBookingPicker,
-          child: SizedBox(
+          child: const SizedBox(
             width: 55,
             height: 55,
             child: Center(
               child: ExcludeSemantics(
-                child: SvgPicture.asset(
-                  'assets/icons/solar_calendar.svg',
-                  key: const ValueKey('select-ride-book-later-icon'),
-                  width: _v38ScheduleIcon,
-                  height: _v38ScheduleIcon,
-                  colorFilter: const ColorFilter.mode(
-                    _SelectRideState._ink,
-                    BlendMode.srcIn,
-                  ),
+                child: LaterCalendarIcon(
+                  key: ValueKey('select-ride-book-later-icon'),
+                  size: _v38ScheduleIcon,
                 ),
               ),
             ),
