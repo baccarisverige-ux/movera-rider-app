@@ -49,8 +49,7 @@ class BookLaterRefusedException implements Exception {
   String toString() => 'BookLaterRefusedException($reason, $limit)';
 }
 
-/// The server says an earlier try is booked but refuses, again, to show that
-/// ride: whether it still stands cannot be told.
+/// The server says an earlier try is booked but refuses to show that ride: whether it still stands cannot be told.
 class EarlierRideUnconfirmedException implements Exception {
   const EarlierRideUnconfirmedException();
 }

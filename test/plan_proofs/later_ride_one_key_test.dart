@@ -257,6 +257,10 @@ ReservationController _app(
   ),
 );
 
+const _trouble =
+    "Movera is having trouble right now and couldn't confirm your booking. "
+    'Check Upcoming rides before trying again.';
+
 /// A phone with one rider signed in.
 TokenStore _signedIn() {
   final tokens = MemoryTokenStore();
@@ -630,8 +634,8 @@ void main() {
     await _fails(() => app.create(_draft()));
     server.refuseRead = 403;
     final error = await _fails(() => app.create(_draft()));
-    expect(error, isA<ApiError>());
-    expect((error as ApiError).statusCode, 403);
+    // Never "couldn't book this ride": it probably is booked.
+    expect(reservationErrorMessage(error, ReservationAction.book), _trouble);
     expect(server.booked, hasLength(1));
     // The next tap asks again and finds the ride.
     expect((await app.create(_draft())).reservationId, 'trp_1');
@@ -646,17 +650,10 @@ void main() {
     final app = _app(server);
     await _fails(() => app.create(_draft()));
     server.refuseRead = 403;
-    expect(
-      ((await _fails(() => app.create(_draft()))) as ApiError).statusCode,
-      403,
-    );
+    await _fails(() => app.create(_draft()));
     server.refuseRead = 403;
     final second = await _fails(() => app.create(_draft(hour: 9)));
-    expect(
-      reservationErrorMessage(second, ReservationAction.book),
-      "Movera is having trouble right now and couldn't confirm your booking. "
-      'Check Upcoming rides before trying again.',
-    );
+    expect(reservationErrorMessage(second, ReservationAction.book), _trouble);
     expect(server.booked, hasLength(1));
     final keys = server.sent.map((s) => s.$1).toSet();
     await app.create(_draft(hour: 9));
@@ -767,6 +764,20 @@ void main() {
     final error = await _fails(() => app.create(_draft(brand: 'klarna')));
     expect(error, isA<UnknownPaymentMethodException>());
     expect(server.sent, isEmpty);
+    expect((await app.create(_draft())).reservationId, 'trp_1');
+    expect(server.booked, hasLength(1));
+  });
+
+  test('a 500 on that read never ends the kept request', () async {
+    final server = _Server()
+      ..loseAnswers = 1
+      ..dropRepeats = 1;
+    final app = _app(server);
+    await _fails(() => app.create(_draft()));
+    for (var i = 0; i < 3; i++) {
+      server.refuseRead = 500;
+      await _fails(() => app.create(_draft()));
+    }
     expect((await app.create(_draft())).reservationId, 'trp_1');
     expect(server.booked, hasLength(1));
   });

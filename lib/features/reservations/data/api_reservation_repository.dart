@@ -383,11 +383,8 @@ class ApiReservationRepository
     } on ApiError catch (error) {
       if (error.statusCode != 404) {
         if (!_refused(error)) rethrow;
-        if (!sent.readRefused) {
-          sent.readRefused = true;
-          rethrow;
-        }
-        _forget(sent);
+        if (sent.readRefused) _forget(sent);
+        sent.readRefused = true;
         throw const EarlierRideUnconfirmedException();
       }
       _byId.remove(id);
