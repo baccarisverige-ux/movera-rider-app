@@ -20,7 +20,7 @@ extension _SelectRideMapLayer on _SelectRideState {
         child: AnimatedBuilder(
           animation: _r5.mapPlace,
           builder: (context, map) => Transform.translate(
-            offset: Offset(0, -_r5.mapPlace.value.lift),
+            offset: Offset(0, -_mapBoxLift(MediaQuery.of(context))),
             child: map,
           ),
           child: RepaintBoundary(
