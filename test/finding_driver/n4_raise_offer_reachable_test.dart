@@ -17,6 +17,8 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../ride_selection/real_fonts.dart';
+
 /// Owner, live test 2026-10-26 (N4): "the app suggests adding more money but
 /// the rider cannot". Reproduced in Chromium (390 × 844): the raise card
 /// appears inside the search sheet at its minimum height; the step buttons
@@ -39,7 +41,16 @@ void main() {
 
   const rideId = 'n4-raise';
 
-  Future<void> openFinding(WidgetTester tester) async {
+  /// [late] = the seconds the machine loses while the screen opens.
+  Future<FindingDriverController> openFinding(
+    WidgetTester tester, {
+    int late = 0,
+  }) async {
+    // The test's own clock. The search reads the time of day on every tick:
+    // on a busy machine (other tests beside it) one more second passed, the
+    // screen went on to its next text and everything below it moved.
+    final start = DateTime.now();
+    DateTime now() => start.add(Duration(seconds: late));
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -67,7 +78,11 @@ void main() {
       ..authoritativeVersion = 1
       ..bookedCategoryId = 'economy'
       ..bookedPaymentMethodId = 'cash';
-    final controller = FindingDriverController(realtime: realtime, api: api);
+    final controller = FindingDriverController(
+      realtime: realtime,
+      api: api,
+      now: now,
+    );
     final nav = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       ScreenUtilInit(
@@ -93,7 +108,7 @@ void main() {
           realtime: realtime,
           // The raise card shows after 45 s of searching (and the search
           // has not reached the 3-minute "still looking" mark).
-          searchStartedAt: DateTime.now().subtract(const Duration(seconds: 50)),
+          searchStartedAt: start.subtract(const Duration(seconds: 50)),
           controller: controller,
         ),
         settings: const RouteSettings(name: AppRoutes.findingDriver),
@@ -110,6 +125,7 @@ void main() {
     }
     // Let the sheet settle where the card put it.
     await tester.pump(const Duration(milliseconds: 900));
+    return controller;
   }
 
   // Owner 2026-11-30 (v0.18.192 searchingSheet.raise): the raise is one
@@ -159,5 +175,30 @@ void main() {
     await tester.drag(row, const Offset(0, -400));
     await tester.pump(const Duration(milliseconds: 600));
     expect(tester.getRect(row).top, lessThan(down.top - 100));
+  });
+
+  // Every text the search can show between 45 s and 2 minutes, in the app's
+  // own font: "Raise" stays on screen under each of them.
+  testWidgets('the raise row stays reachable under every waiting text', (
+    tester,
+  ) async {
+    await loadRealFonts();
+    final seen = <String>{};
+    for (final late in [0, 3, 8, 20, 32, 44]) {
+      final controller = await openFinding(tester, late: late);
+      final headline = controller.copy.headline;
+      seen.add(headline);
+      expect(find.text(headline), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('raise-bid-toggle')));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        tester.getRect(find.byKey(const ValueKey('raise-bid-confirm'))).bottom,
+        lessThanOrEqualTo(844),
+        reason: headline,
+      );
+      await tester.pumpWidget(const SizedBox());
+      FindingDriverController.active = null;
+    }
+    expect(seen.length, 6);
   });
 }
