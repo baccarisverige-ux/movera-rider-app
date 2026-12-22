@@ -21,8 +21,12 @@ class AccountRefusals {
 
   static String _bare(String path) => path.split('?').first;
 
-  static bool _ofRide(String path) =>
-      path.startsWith('/api/v1/trips/') || path.startsWith('/api/v1/rides/');
+  /// Also the two reads that end the block or bring a ride back.
+  static bool _shortly(String path) =>
+      path.startsWith('/api/v1/trips/') ||
+      path.startsWith('/api/v1/rides/') ||
+      path == '/api/v1/rider/trips/active' ||
+      path == '/api/v1/rider/profile';
 
   /// The refusal this read already got, or null when it may be sent.
   ApiError? heldFor(String path) {
@@ -34,7 +38,7 @@ class AccountRefusals {
     final bare = _bare(path);
     final held = _held[bare];
     if (held == null) return null;
-    if (_ofRide(bare) && now().difference(held.at) >= rideHold) {
+    if (_shortly(bare) && now().difference(held.at) >= rideHold) {
       _held.remove(bare);
       return null;
     }
