@@ -1386,6 +1386,7 @@ class _RidePoll {
 
   /// The wait's own news last passed on (no version change either).
   String? lastWaiting;
+
   /// `rideCheck` last passed on, as JSON (no version change either).
   String? lastRideCheck;
 }
