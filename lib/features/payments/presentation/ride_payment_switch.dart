@@ -5,6 +5,7 @@ import 'package:movera_rider/features/payments/application/payment_screen_contro
 import 'package:movera_rider/features/payments/application/payment_switch_controller.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
 import 'package:movera_rider/features/payments/application/ride_payment_switch_wiring.dart';
+import 'package:movera_rider/features/payments/domain/card_hold.dart';
 import 'package:movera_rider/features/payments/presentation/confirm_change_button.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_screen_page.dart';
 
@@ -55,12 +56,14 @@ abstract final class RidePaymentSwitch {
         cashLocked: cashLocked ?? _isCardRide(current),
         live: live,
         locksCash: _isCardRide,
+        holdFor: (brand) => CardHold.shownFor(brand, live?.switchCardHold),
         onConfirm: (brand) async {
           try {
             final projection = await send.switchTo(
               tripId: tripId,
               brand: brand,
               price: price,
+              cardHoldShown: live?.switchCardHold,
             );
             onProjection?.call(projection);
           } on PaymentSwitchException catch (error) {
@@ -69,6 +72,17 @@ abstract final class RidePaymentSwitch {
             if (error.failure == PaymentSwitchFailure.stale ||
                 error.failure == PaymentSwitchFailure.network) {
               await onStale?.call();
+            }
+            // The new amount is shown and she confirms again. Not named:
+            // no amount is shown any more, the ride is read again.
+            if (error.failure == PaymentSwitchFailure.holdChanged) {
+              final shown = live?.switchCardHold;
+              final now = error.holdMinor;
+              if (shown == null || now == null || now <= 0) {
+                await onStale?.call();
+              } else {
+                live!.switchCardHold = Money(now, shown.currency);
+              }
             }
             rethrow;
           }
@@ -141,7 +155,9 @@ PaymentSwitchConfirm ridePaymentConfirm({
   bool cashLocked = false,
   ValueListenable<String>? live,
   bool Function(String brand)? locksCash,
+  Money? Function(String brand)? holdFor,
 }) => PaymentSwitchConfirm(
+  holdFor: holdFor,
   live: live,
   locksCash: locksCash,
   current: current,
