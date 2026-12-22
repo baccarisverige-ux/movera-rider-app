@@ -5394,7 +5394,7 @@
   "@swTicketStatusOpen": {"description": "Contract status word statusWords.families.ticketStatus.open (tool/gen_status_words.py)."},
   "swTicketStatusPending": "Pending",
   "@swTicketStatusPending": {"description": "Contract status word statusWords.families.ticketStatus.pending (tool/gen_status_words.py)."},
-  "swTicketStatusResolved": "Resolved",
+  "swTicketStatusResolved": "Solved",
   "@swTicketStatusResolved": {"description": "Contract status word statusWords.families.ticketStatus.resolved (tool/gen_status_words.py)."},
   "swTicketStatusClosed": "Closed",
   "@swTicketStatusClosed": {"description": "Contract status word statusWords.families.ticketStatus.closed (tool/gen_status_words.py)."},
