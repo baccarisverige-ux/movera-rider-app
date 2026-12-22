@@ -88,6 +88,7 @@ enum NoDriverChoice { tryAgain, changeRoute }
 /// "No driver found" after the server ended the search: request the same
 /// ride again, or go back to "Where to?" for another route. [message]
 /// replaces the body, e.g. to say the last try could not be confirmed.
+/// A blocked rider only gets "Back to Home" (L-BLOCKED-SEARCH-AGAIN).
 Future<NoDriverChoice> showNoDriverFoundSheet(
   BuildContext context, {
   String? message,
@@ -104,24 +105,35 @@ Future<NoDriverChoice> showNoDriverFoundSheet(
     context: context,
     swipeDismissible: false,
     barrierDismissible: false,
-    builder: (sheetContext) => RideTerminalStateSheet(
-      status: RideStatus.noDriverFound,
-      spec: message == null
-          ? retry
-          : RideTerminalStateSpec(
-              eyebrow: retry.eyebrow,
-              title: retry.title,
-              message: message,
-              reassurance: retry.reassurance,
-              primaryLabel: retry.primaryLabel,
-              icon: retry.icon,
-              iconBackground: retry.iconBackground,
-              iconColor: retry.iconColor,
-            ),
-      // One choice per sheet: a double tap never pops the screen under it.
-      onAcknowledge: () => choose(sheetContext, NoDriverChoice.tryAgain),
-      secondaryLabel: context.l10n.backToHome,
-      onSecondary: () => choose(sheetContext, NoDriverChoice.changeRoute),
+    builder: (sheetContext) => ValueListenableBuilder<RiderModeration>(
+      valueListenable: RiderModeration.current,
+      builder: (context, _, _) {
+        final blocked = RiderModeration.noRideChanges;
+        // The words of the sheet without a retry never say "Search again".
+        final words = blocked
+            ? RideTerminalStateSpec.fromStatus(RideStatus.noDriverFound)
+            : retry;
+        return RideTerminalStateSheet(
+          status: RideStatus.noDriverFound,
+          spec: RideTerminalStateSpec(
+            eyebrow: retry.eyebrow,
+            title: retry.title,
+            message: message ?? words.message,
+            reassurance: words.reassurance,
+            primaryLabel: words.primaryLabel,
+            icon: retry.icon,
+            iconBackground: retry.iconBackground,
+            iconColor: retry.iconColor,
+          ),
+          // One choice per sheet: a double tap never pops the screen under it.
+          onAcknowledge: () => choose(
+            sheetContext,
+            blocked ? NoDriverChoice.changeRoute : NoDriverChoice.tryAgain,
+          ),
+          secondaryLabel: blocked ? null : context.l10n.backToHome,
+          onSecondary: () => choose(sheetContext, NoDriverChoice.changeRoute),
+        );
+      },
     ),
   );
   return choice ?? NoDriverChoice.changeRoute;

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
+import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/core/api/api_client.dart';
@@ -470,6 +471,32 @@ void main() {
       expect(controller.stillLooking, isFalse);
       expect(AppScope.instance.ride.status, RideStatus.findingDriver);
     });
+
+    // L-BLOCKED-SEARCH-AGAIN: the server refuses a blocked rider's booking.
+    for (final before in [true, false]) {
+      testWidgets('a rider blocked ${before ? 'before' : 'after'} "No driver '
+          'found" opens: no Search again, only Back to home', (tester) async {
+        const banned = RiderModeration(level: ModerationLevel.banned);
+        addTearDown(() => RiderModeration.current.value = RiderModeration.none);
+        if (before) RiderModeration.current.value = banned;
+        await noDriverFound(tester, 'to-blocked-$before');
+        if (!before) {
+          expect(find.text('Search again'), findsOneWidget);
+          RiderModeration.current.value = banned;
+          await tester.pump();
+        }
+        expect(find.text('No driver found'), findsOneWidget);
+        expect(find.textContaining('earch again'), findsNothing);
+        await tester.tap(find.text('Back to home'));
+        await pumpUntil(
+          tester,
+          () => find.byType(FindingDrivers).evaluate().isEmpty,
+        );
+        expect(find.byType(FindingDrivers), findsNothing);
+        expect(find.text('timeout-home'), findsOneWidget);
+        expect(backend.bookingKeys, isEmpty);
+      });
+    }
 
     testWidgets('RIDE-19: Change route goes back to Home', (tester) async {
       await noDriverFound(tester, 'to-change-route');
