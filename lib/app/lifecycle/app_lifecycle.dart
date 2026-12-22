@@ -62,7 +62,7 @@ class AppLifecycleObserver with WidgetsBindingObserver {
         AppScope.instance.api.askAgain();
         // Job 19: a block that has ended opens the app, no new sign-in.
         if (RiderModeration.current.value.blocksRiding) {
-          unawaited((_levelSeam ?? AppScope.instance.profile.hydrate)());
+          unawaited((_levelSeam ?? AppScope.instance.profile.readLevel)());
         }
         RideRestoreCoordinator.instance.resumeIfNeeded();
         // v0.18.32 P21 (bookedRideSeen.pollFallback): Home polls again.
