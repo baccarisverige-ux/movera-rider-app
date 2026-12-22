@@ -338,36 +338,44 @@ void main() {
   // never breaking inside a word, and does not cover "Driver found".
   // Bigger phones are unchanged.
   for (final (screen, open) in [('searching', _searching), ('ride', _ride)]) {
-    testWidgets('$screen 320 x 568, 3.12: only "No connection", no word '
-        'broken${screen == 'ride' ? ', "Driver found" not covered' : ''}', (
-      t,
-    ) async {
-      _screen(t, const Size(320, 568), 20, 3.12);
-      _skipOldOverflows();
-      await open(t);
-      AppScope.instance.realtime.markDisconnected();
-      await _rest(t);
-      expect(_banner, findsOneWidget);
-      await _picture(t, 'short_${screen}_320x568_3.12');
-      expect(_brokenWords(t), isEmpty, reason: 'no word broken');
-      expect(
-        find.descendant(of: _banner, matching: find.text('No connection')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: _banner, matching: find.text('Connection lost')),
-        findsNothing,
-      );
-      if (screen == 'ride') {
-        final banner = t.getRect(_banner);
-        for (final e in find.text('Driver found').evaluate()) {
-          final r = t.getRect(find.byWidget(e.widget).first);
-          expect(banner.overlaps(r), isFalse, reason: '$banner over $r');
+    testWidgets(
+      '$screen 320 x 568, 3.12: only "No connection", no word '
+      'broken${screen == 'ride' ? ', only the top of "Driver found" covered' : ''}',
+      (t) async {
+        _screen(t, const Size(320, 568), 20, 3.12);
+        _skipOldOverflows();
+        await open(t);
+        AppScope.instance.realtime.markDisconnected();
+        await _rest(t);
+        expect(_banner, findsOneWidget);
+        await _picture(t, 'short_${screen}_320x568_3.12');
+        expect(_brokenWords(t), isEmpty, reason: 'no word broken');
+        expect(
+          find.descendant(of: _banner, matching: find.text('No connection')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: _banner, matching: find.text('Connection lost')),
+          findsNothing,
+        );
+        if (screen == 'ride') {
+          // ANSWERS-G 22:33 (b): at this one size (320 x 568, text 3.12) the
+          // short banner may cover the top of "Driver found"; its lower half
+          // stays free.
+          final banner = t.getRect(_banner);
+          for (final e in find.text('Driver found').evaluate()) {
+            final r = t.getRect(find.byWidget(e.widget).first);
+            expect(
+              banner.bottom,
+              lessThanOrEqualTo(r.center.dy),
+              reason: '$banner covers only the top of $r',
+            );
+          }
         }
-      }
-      await t.pumpWidget(const SizedBox());
-      await t.pump(const Duration(seconds: 30));
-    });
+        await t.pumpWidget(const SizedBox());
+        await t.pump(const Duration(seconds: 30));
+      },
+    );
   }
 
   testWidgets('ride 390 x 844, 3.12: unchanged, the whole banner', (t) async {
