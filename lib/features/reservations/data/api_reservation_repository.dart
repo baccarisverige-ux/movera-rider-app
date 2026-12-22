@@ -77,9 +77,18 @@ class ApiReservationRepository
   @override
   ReservationPolicy get policy => _policy ?? ReservationPolicyCatalog.current;
 
+  /// L-LATE-ANSWERS-ALL (session A 22:54): raised only by [clearLocal]
+  /// (a sign-out, another rider's sign-in). A request notes it when it
+  /// begins; its answer is kept only while it is unchanged, so two reads
+  /// at once of the same rider both keep theirs.
+  int _signIn = 0;
+
   @override
   Future<void> hydrate() async {
+    final signIn = _signIn;
     final page = await _api.get(listPath);
+    // A list asked before a sign-out is not the next rider's (L-LATE-ANSWERS).
+    if (signIn != _signIn) return;
     final items = page['items'];
     if (items is! List) return;
     _byId.clear();
@@ -87,12 +96,13 @@ class ApiReservationRepository
       if (raw is! Map) continue;
       final trip = Map<String, dynamic>.from(raw);
       if (trip['kind'] != 'scheduled') continue;
-      _keep(trip);
+      _keep(trip, signIn: signIn);
     }
   }
 
   @override
   void clearLocal() {
+    _signIn++;
     _byId.clear();
     _versions.clear();
     _booking = null;
@@ -201,6 +211,7 @@ class ApiReservationRepository
 
   @override
   Future<Reservation> createReservation(ReservationDraft draft) async {
+    final signIn = _signIn;
     final brand = _brandOf(draft);
     // Whatever way a draft came here: only what a later ride offers.
     if (!LaterRideMethods.offers(brand)) {
@@ -236,6 +247,7 @@ class ApiReservationRepository
       account: account,
       path: tripsPath,
       draft: draft,
+      signIn: signIn,
       body: {
         'quoteId': quoted['quoteId'],
         'categoryId': quoted['categoryId'],
@@ -397,7 +409,7 @@ class ApiReservationRepository
   }
 
   Reservation _booked(_Sent sent, Map<String, dynamic> trip) {
-    final kept = _keep(trip, draft: sent.draft);
+    final kept = _keep(trip, signIn: sent.signIn, draft: sent.draft);
     GuestNames.instance.remember(kept.reservationId, sent.draft?.guestName);
     _forget(sent);
     return kept;
@@ -409,6 +421,7 @@ class ApiReservationRepository
     ReservationPatch patch,
   ) async {
     final intent = _changeIntent(patch);
+    final signIn = _signIn;
     final account = await _account();
     final earlier = _fresh(_changes[reservationId], account);
     // The same change again: the first request, with its first version. A
@@ -418,9 +431,10 @@ class ApiReservationRepository
       _changes.remove(reservationId);
       final version = trip['version'];
       if (version is num && version < (_versions[reservationId] ?? 0)) {
-        return await getReservation(reservationId) ?? _keep(trip);
+        return await getReservation(reservationId) ??
+            _keep(trip, signIn: signIn);
       }
-      return _keep(trip);
+      return _keep(trip, signIn: signIn);
     }
     final current = _byId[reservationId] ?? await getReservation(reservationId);
     if (current == null) throw StateError('No booked ride $reservationId.');
@@ -446,6 +460,7 @@ class ApiReservationRepository
           attempt: BookingAttempt(intentKey: intent, startedAt: _now()),
           account: account,
           path: '$tripsPath/${Uri.encodeComponent(reservationId)}/reschedule',
+          signIn: signIn,
           body: {
             'quoteId': quoted['quoteId'],
             'expectedVersion': _versions[reservationId] ?? 1,
@@ -454,7 +469,7 @@ class ApiReservationRepository
         ),
       ),
     );
-    final kept = _keep(trip);
+    final kept = _keep(trip, signIn: signIn);
     _changes.remove(reservationId);
     return kept;
   }
@@ -492,6 +507,7 @@ class ApiReservationRepository
         account: sent.account,
         path: sent.path,
         body: {...sent.body, 'expectedVersion': fresh.toInt()},
+        signIn: sent.signIn,
       );
       _changes[reservationId] = again;
       return _send(again);
@@ -504,6 +520,7 @@ class ApiReservationRepository
     String? reason,
     Money? fee,
   }) async {
+    final signIn = _signIn;
     if (!_versions.containsKey(reservationId)) {
       await getReservation(reservationId);
     }
@@ -517,7 +534,7 @@ class ApiReservationRepository
         },
       ),
     );
-    return _keep(trip);
+    return _keep(trip, signIn: signIn);
   }
 
   /// The rider cancel reasons of the contract; anything else is
@@ -534,11 +551,12 @@ class ApiReservationRepository
 
   @override
   Future<Reservation?> getReservation(String reservationId) async {
+    final signIn = _signIn;
     final trip = await _api.get(
       '$tripsPath/${Uri.encodeComponent(reservationId)}',
     );
     if (trip['tripId'] is! String) return null;
-    return _keep(trip);
+    return _keep(trip, signIn: signIn);
   }
 
   @override
@@ -603,14 +621,23 @@ class ApiReservationRepository
     }
   }
 
-  Reservation _keep(Map<String, dynamic> trip, {ReservationDraft? draft}) {
-    GuestNames.instance.readTrip(trip);
+  /// [signIn]: the sign-in the request began under. When the rider signed
+  /// out meanwhile, the ride is returned to the caller but not kept (nor
+  /// its guest names): the next person on the phone never sees it.
+  Reservation _keep(
+    Map<String, dynamic> trip, {
+    ReservationDraft? draft,
+    required int signIn,
+  }) {
+    final current = signIn == _signIn;
+    if (current) GuestNames.instance.readTrip(trip);
     final reservation = reservationOfTrip(
       trip,
       draft: draft,
       categoryLabel: categoryLabel,
       cardName: cardName,
     );
+    if (!current) return reservation;
     _byId[reservation.reservationId] = reservation;
     final version = trip['version'];
     if (version is num) _versions[reservation.reservationId] = version.toInt();
@@ -736,10 +763,14 @@ class _Sent {
     required this.account,
     required this.path,
     required this.body,
+    required this.signIn,
     this.draft,
   });
 
   final BookingAttempt attempt;
+
+  /// The sign-in it was sent under: its answer is kept only in that one.
+  final int signIn;
 
   /// Whose request it is; it never goes out under another account.
   final String? account;
