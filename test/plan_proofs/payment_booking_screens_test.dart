@@ -351,25 +351,31 @@ void main() {
   // used first and not.
   for (final (brand, method, id, platform) in methods) {
     for (final credit in [false, true]) {
-      testWidgets('now, $brand, Movera credit first: $credit', (tester) async {
-        await _onPhone(platform, () async {
-          final server = _Server();
-          final app = await _pumpSelect(tester, server);
-          await _pay(tester, app, brand);
-          app.selection.useWalletFirst = credit;
-          await tester.tap(find.text(L10n.current.ctaSelect('Movera')));
-          await settle(tester, 30);
-          await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
-          await settle(tester, 30);
-          await close(tester);
-          final body = server.tripBodies.first;
-          debugPrint('ROW now $brand credit=$credit -> ${_payPart(body)}');
-          expect(body['kind'], 'live');
-          expect(body['paymentMethod'], method);
-          expect(body['paymentMethodId'], id);
-          expect(body['walletFirst'], credit);
+      // Apple Pay / Google Pay now, on the same screens with a real zone:
+      // test/booking/apple_pay_booking_flow_test.dart and google_pay_booking_flow_test.dart.
+      if (id != 'pm_sheet') {
+        testWidgets('now, $brand, Movera credit first: $credit', (
+          tester,
+        ) async {
+          await _onPhone(platform, () async {
+            final server = _Server();
+            final app = await _pumpSelect(tester, server);
+            await _pay(tester, app, brand);
+            app.selection.useWalletFirst = credit;
+            await tester.tap(find.text(L10n.current.ctaSelect('Movera')));
+            await settle(tester, 30);
+            await tester.tap(find.byKey(const ValueKey('set-pickup-confirm')));
+            await settle(tester, 30);
+            await close(tester);
+            final body = server.tripBodies.first;
+            debugPrint('ROW now $brand credit=$credit -> ${_payPart(body)}');
+            expect(body['kind'], 'live');
+            expect(body['paymentMethod'], method);
+            expect(body['paymentMethodId'], id);
+            expect(body['walletFirst'], credit);
+          });
         });
-      });
+      }
 
       testWidgets('later, $brand, Movera credit first: $credit', (
         tester,
