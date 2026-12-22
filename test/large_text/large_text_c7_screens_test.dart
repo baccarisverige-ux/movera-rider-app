@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
@@ -146,6 +148,53 @@ void main() {
             await collectFlutterErrors(() => leaveScreen(t));
             t.takeException();
           }
+        }
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+      expect(faults, isEmpty, reason: faults.join('\n'));
+    });
+  }
+
+  // The sort chips (session A 18:45 named their words "Snabbast",
+  // "Rekommenderad", "Le plus rapide"): each 36 pt chip holds its whole
+  // word at 2.0 and 3.12, never "…" and never cut; the chip may grow.
+  for (final text in const [1.0, 1.6, 2.0, 3.12]) {
+    testWidgets('1-choose-ride: sort chips whole on 320 at text $text', (
+      t,
+    ) async {
+      final faults = <String>[];
+      final phone = phones.first;
+      try {
+        for (final language in const ['en', 'sv', 'fr']) {
+          debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+          final errors = await collectFlutterErrors(() async {
+            await largeTextScreens['1-choose-ride']!(t, phone, text, language);
+            for (final sort in const ['recommended', 'fastest']) {
+              final chip = _key('select-ride-sort-$sort');
+              final where = '$language $sort';
+              final seen = await swipeUntil(t, () {
+                if (chip.evaluate().isEmpty) return false;
+                final label = find.descendant(
+                  of: chip,
+                  matching: find.byType(RichText),
+                );
+                final box = t.getRect(chip);
+                final line = t.getRect(label.first);
+                final paragraph = t.renderObject<RenderParagraph>(label.first);
+                return !paragraph.didExceedMaxLines &&
+                    line.top >= box.top - 0.5 &&
+                    line.bottom <= box.bottom + 0.5 &&
+                    line.height >= paragraph.textSize.height - 0.5;
+              });
+              if (!seen) faults.add('$where: never whole');
+            }
+          });
+          for (final e in errors) {
+            faults.add('$language: ${e.split('\n').first}');
+          }
+          await collectFlutterErrors(() => leaveScreen(t));
+          t.takeException();
         }
       } finally {
         debugDefaultTargetPlatformOverride = null;
