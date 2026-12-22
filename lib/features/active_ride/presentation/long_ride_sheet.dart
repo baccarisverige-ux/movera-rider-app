@@ -1,15 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/contracts/trip_long_ride.dart';
 import 'package:movera_rider/features/active_ride/application/long_ride_controller.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
-
-/// An amount as the approved pictures write it: "300 kr", and with its
-/// decimals when it has any ("300,50 kr"); never broken over two lines.
-String longRideAmount(Money money) =>
-    formatMoneyOnConfirmButton(money).replaceAll(' ', '\u00A0');
 
 /// "Your ride is taking longer than expected" (picture Da10) and "End the
 /// ride here?" (picture Db5) in one sheet. It only shows [controller] and
@@ -72,7 +66,7 @@ class _LongRideSheetState extends State<LongRideSheet> {
 
   List<Widget> _ask(TripLongRide question) {
     final l10n = context.l10n;
-    final max = longRideAmount(question.maxPrice);
+    final max = formatMoneyFull(question.maxPrice);
     final title = question.byDistance && !question.byTime
         ? l10n.longRideTitleKm
         : l10n.longRideTitle;
@@ -107,7 +101,7 @@ class _LongRideSheetState extends State<LongRideSheet> {
               flex: 2,
               child: _price(
                 l10n.longRideNow,
-                longRideAmount(question.agreedPrice),
+                formatMoneyFull(question.agreedPrice),
                 old: true,
               ),
             ),
@@ -215,7 +209,7 @@ class _LongRideSheetState extends State<LongRideSheet> {
           Expanded(
             child: _small(
               l10n.longRideEndContinueText(
-                longRideAmount(question.agreedPrice),
+                formatMoneyFull(question.agreedPrice),
               ),
               11,
             ),

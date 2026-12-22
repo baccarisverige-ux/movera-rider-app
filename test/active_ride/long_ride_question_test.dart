@@ -209,9 +209,9 @@ void main() {
           other == subtitle ? findsOneWidget : findsNothing,
         );
       }
-      expect(find.text('300\u00A0kr'), findsOneWidget);
-      expect(find.text('up to 420\u00A0kr'), findsOneWidget);
-      expect(find.text('Accept up to 420\u00A0kr'), findsOneWidget);
+      expect(find.text('300,00\u00A0kr'), findsOneWidget);
+      expect(find.text('up to 420,00\u00A0kr'), findsOneWidget);
+      expect(find.text('Accept up to 420,00\u00A0kr'), findsOneWidget);
       expect(find.text('This ride is longer than planned'), findsOneWidget);
       await leave(tester);
     });
@@ -237,7 +237,7 @@ void main() {
     expect(sheet, findsNothing);
     expect(
       find.text(
-        'You accepted a price up to 420\u00A0kr. '
+        'You accepted a price up to 420,00\u00A0kr. '
         'The final price shows at the end.',
       ),
       findsOneWidget,
@@ -307,7 +307,7 @@ void main() {
     expect(
       find.text(
         'Your bank did not approve the higher amount. '
-        'Your price stays 300\u00A0kr.',
+        'Your price stays 300,00\u00A0kr.',
       ),
       findsOneWidget,
     );
@@ -334,7 +334,9 @@ void main() {
       expect(key(news), findsOneWidget);
       if (news == 'long-ride-closed') {
         expect(
-          find.text('This question is closed. Your price stays 300\u00A0kr.'),
+          find.text(
+            'This question is closed. Your price stays 300,00\u00A0kr.',
+          ),
           findsOneWidget,
         );
       }
@@ -375,7 +377,7 @@ void main() {
       await tap(tester, 'long-ride-end');
       expect(find.text('End the ride here?'), findsOneWidget);
       expect(
-        find.text('Or continue at your approved price of 300\u00A0kr.'),
+        find.text('Or continue at your approved price of 300,00\u00A0kr.'),
         findsOneWidget,
       );
       await tap(tester, 'long-ride-back');

@@ -11,6 +11,7 @@ import 'package:movera_rider/features/active_ride/presentation/long_ride_sheet.d
 import 'package:movera_rider/features/safety/application/ride_check_controller.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
+import 'package:movera_rider/shared/formatters/money.dart';
 
 /// How "End the ride" from the question went.
 enum LongRideEnd {
@@ -174,7 +175,7 @@ class LongRidePrompt with WidgetsBindingObserver {
     final question = controller.question;
     if (_disposed || news == null || screen == null || question == null) return;
     final l10n = screen.l10n;
-    final agreed = longRideAmount(question.agreedPrice);
+    final agreed = formatMoneyFull(question.agreedPrice);
     ScaffoldMessenger.maybeOf(screen)
       ?..hideCurrentSnackBar()
       ..showSnackBar(
@@ -182,7 +183,7 @@ class LongRidePrompt with WidgetsBindingObserver {
           key: ValueKey('long-ride-${news.name}'),
           content: Text(switch (news) {
             LongRideNews.accepted => l10n.longRideAccepted(
-              longRideAmount(question.maxPrice),
+              formatMoneyFull(question.maxPrice),
             ),
             LongRideNews.bankSaidNo => l10n.longRideBankSaidNo(agreed),
             LongRideNews.closed => l10n.longRideClosed(agreed),
