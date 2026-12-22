@@ -19,6 +19,8 @@ import 'large_text_screens.dart';
 /// after a swipe if needed, the card's name is whole, at text 1.0, 2.0 and
 /// 3.12, on 320x568, 375x667 and 390x844, in English, Swedish and French.
 /// The cards are the stand-ins of test/payments/payment_screen_fakes.dart.
+/// Any Flutter error on the page fails it too ("Paying as" overflowed in
+/// French on 320 at 3.12 before this job).
 void main() {
   setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
@@ -70,9 +72,6 @@ void main() {
               }
             });
             for (final e in errors) {
-              // Known, outside job C3 (REPORT-C, question): "Paying as"
-              // overflows 2.2 pt in French on 320 at 3.12. Only that one.
-              if (e.contains('paying_as_card.dart:43:')) continue;
               faults.add('$where: ${e.split('\n').first}');
             }
             await collectFlutterErrors(() => leaveScreen(tester));
