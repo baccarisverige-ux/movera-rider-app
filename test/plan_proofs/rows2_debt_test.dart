@@ -152,7 +152,7 @@ void main() {
         'tomorrow', (tester) async {
       await wallet(
         tester,
-        _debt(stopReason: 'authentication_required'),
+        _debt(status: 'next_payment', stopReason: 'authentication_required'),
         defaultCard: () async => 'pm_1',
       );
       expect(find.text(L10n.current.cardDebtTryTomorrow), findsNothing);
