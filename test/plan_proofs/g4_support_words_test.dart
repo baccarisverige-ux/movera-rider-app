@@ -44,7 +44,7 @@ void main() {
     ),
     (
       'fr',
-      "Votre compte est suspendu. Pour annuler cette course réservée, "
+      "Votre compte est suspendu. Pour annuler cette course programmée, "
           "écrivez à l'assistance.",
       "Votre compte est bloqué. Pour annuler cette course programmée, "
           "écrivez à l'assistance.",
