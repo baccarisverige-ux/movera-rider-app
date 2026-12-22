@@ -530,14 +530,16 @@ class _SwitchPill extends StatelessWidget {
 }
 
 /// Mockup c: "Byt till {category}?" with the old price struck through, the
-/// new price, the difference, the pickup ETA and "Betala i bilen". True when
-/// the rider tapped "Byt till {category}".
+/// new price, the difference, the pickup ETA and "Betala i bilen" (or
+/// [paymentName], the ride's other method). True when the rider tapped
+/// "Byt till {category}".
 Future<bool> showUpgradeConfirmSheet(
   BuildContext context, {
   required UpgradeQuote quote,
   required String fromName,
   required String toName,
   required Money currentFare,
+  String? paymentName,
 }) async {
   final ok = await MoveraSheet.show<bool>(
     context: context,
@@ -546,6 +548,7 @@ Future<bool> showUpgradeConfirmSheet(
       fromName: fromName,
       toName: toName,
       currentFare: currentFare,
+      paymentName: paymentName,
     ),
   );
   return ok == true;
@@ -558,12 +561,16 @@ class UpgradeConfirmSheet extends StatelessWidget {
     required this.fromName,
     required this.toName,
     required this.currentFare,
+    this.paymentName,
   });
 
   final UpgradeQuote quote;
   final String fromName;
   final String toName;
   final Money currentFare;
+
+  /// Plan job 2: the ride's payment method; null = Pay in the car.
+  final String? paymentName;
 
   @override
   Widget build(BuildContext context) {
@@ -642,9 +649,15 @@ class UpgradeConfirmSheet extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  quote.etaMinutes == null
-                      ? l10n.scUpgradePickupLineNoEta
-                      : l10n.scUpgradePickupLine('${quote.etaMinutes}'),
+                  switch ((quote.etaMinutes, paymentName)) {
+                    (null, null) => l10n.scUpgradePickupLineNoEta,
+                    (null, final name?) => name,
+                    (final eta?, null) => l10n.scUpgradePickupLine('$eta'),
+                    (final eta?, final name?) => l10n.scUpgradePickupLineMethod(
+                      '$eta',
+                      name,
+                    ),
+                  },
                   style: moveraFont(
                     fontSize: 13,
                     color: const Color(0xFF3C4146),

@@ -410,7 +410,7 @@ extension _FindingDriversMapPanel on _FindingDriversState {
           SearchAddressCard(
             category: rideNameFor(widget.rideType),
             meetAt: l10n.meetAt(_shortPlace(_pickupAddress)),
-            payLine: l10n.searchPayInCarLine(price),
+            payLine: _payName.line(l10n, price),
             onAddStop: () =>
                 unawaited(_changeRoute(null, RouteChangeEntry.newStop)),
             onMenu: _openDetails,
