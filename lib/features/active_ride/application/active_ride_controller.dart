@@ -194,6 +194,46 @@ class ActiveRideController {
     return result.outcome;
   }
 
+  /// Ends the ride on board now, or not at all (plan job 21, "End the
+  /// ride" on the longer-ride question): [markCancelled] keeps a request
+  /// that could not be sent and sends it on reconnect; this one never does.
+  /// No answer: the trip is read, and only when the server has it as ended
+  /// is it ended here too. [RideCancelOutcome.unsent]: the ride goes on.
+  Future<RideCancelOutcome> endNow({int? drivenMeters}) async {
+    final id = _clean(AppScope.instance.ride.rideId);
+    if (id == null) return RideCancelOutcome.unsent;
+    _lastCancelFee = null;
+    final result = await _requestServerCancel(id, keepForLater: false);
+    var outcome = result.outcome;
+    var charged = result.charged;
+    if (outcome == RideCancelOutcome.unsent) {
+      final trip = await _readTrip(id);
+      if (trip?['status'] == 'cancelled_by_rider') {
+        outcome = RideCancelOutcome.confirmed;
+        charged = Money.fromWire(trip!['fare']);
+      }
+    }
+    if (outcome == RideCancelOutcome.confirmed) {
+      final endedEarly = EndedEarlyTrip(
+        rideId: id,
+        charged: charged,
+        drivenMeters: drivenMeters,
+      );
+      _endedEarly = endedEarly;
+      await _commitCancelled(id, endedEarly: endedEarly);
+    }
+    return outcome;
+  }
+
+  Future<Map<dynamic, dynamic>?> _readTrip(String id) async {
+    try {
+      final trip = _commandProjection(await api.get(api.tripPath(id)));
+      return trip is Map ? trip : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Commits a cancel the server has already applied — for example when a
   /// queued outbox request lands and realtime then reports the ride as
   /// `cancelledByRider` while Waiting is still showing it.
@@ -307,28 +347,41 @@ class ActiveRideController {
       Money? fee,
     })
   >
-  _requestServerCancel(String id, {String? reasonId}) async {
+  _requestServerCancel(
+    String id, {
+    String? reasonId,
+    bool keepForLater = true,
+  }) async {
     // Contract v0.3.0: once the rider is on board the command is
     // `end_early` (pay for the distance driven), not `cancel`. The outbox
     // keeps which one, so a retry after reconnect sends the same (RC-02).
     final onboard = tripRiderOnboardStatuses.contains(
       AppScope.instance.ride.status.tripStatus,
     );
-    final command = onboard
+    final command = onboard || !keepForLater
         ? PendingCancelCommand.endEarly
         : PendingCancelCommand.cancel;
     final session = AppScope.instance.ride;
     // R-O2: the trip version this screen last saw. The outbox keeps it, so
     // a retry sends the same request (same key, same body).
     PendingCancel entry;
-    var outboxed = true;
+    var outboxed = keepForLater;
+    PendingCancel unsaved() => PendingCancel(
+      rideId: id,
+      reasonId: reasonId,
+      idempotencyKey: newIdempotencyKey('ride-cancel'),
+      command: command,
+      expectedVersion: session.projectionVersionOf(id),
+    );
     try {
-      entry = await PendingCancelStore.enqueue(
-        rideId: id,
-        reasonId: reasonId,
-        command: command,
-        expectedVersion: session.projectionVersionOf(id),
-      );
+      entry = keepForLater
+          ? await PendingCancelStore.enqueue(
+              rideId: id,
+              reasonId: reasonId,
+              command: command,
+              expectedVersion: session.projectionVersionOf(id),
+            )
+          : unsaved();
     } catch (error) {
       // rider-r5-21 (as rider-u98 in Finding): storage refused the entry
       // (e.g. a full web localStorage). The server is still asked, with a
@@ -338,17 +391,12 @@ class ActiveRideController {
         extra: {'rideId': id, 'error': error.toString()},
       );
       outboxed = false;
-      entry = PendingCancel(
-        rideId: id,
-        reasonId: reasonId,
-        idempotencyKey: newIdempotencyKey('ride-cancel'),
-        command: command,
-        expectedVersion: session.projectionVersionOf(id),
-      );
+      entry = unsaved();
     }
     // One in-session retry, only for an unreachable server: a refusal is
-    // final and is never sent again (no automatic retry).
-    for (var attempt = 1; attempt <= 2; attempt += 1) {
+    // final and is never sent again (no automatic retry). Not for
+    // [endNow]: one tap, one request.
+    for (var attempt = 1; attempt <= (keepForLater ? 2 : 1); attempt += 1) {
       try {
         final response = await api.post(
           api.tripPath(id, entry.command.pathSegment),

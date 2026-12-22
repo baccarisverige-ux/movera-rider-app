@@ -237,18 +237,19 @@ void main() {
     // the owner-approved wallet text (ending full stops); en/fr/sv recomputed.
     // Ride Check (contract 0.18.233): + rcLine* (4) and rcInfo* (3) without
     // numbers; sv rcIsEverythingOk and rcImOk say "OK" as the contract does.
+    // Plan job 21 (contract 0.18.244 longRide): + longRide* (20).
     const before = {
       'en': (
-        'adb91098b11bf75ecdd953267b3454bdd8d85338122f1adbdd28f4d2fdd28c11',
-        3091,
+        'aee459f1091b6ca3f54505660eb2ef61a6a1f8015aae6558bbf5fe7c61d44c40',
+        3131,
       ),
       'fr': (
-        '057902ba40b08583e2f9db4b8c153e17d2b489cac4c5ed373be8a1429e0ae190',
-        2202,
+        'e89fdf9ed9a36b5eea661e7a355fa69990729255d5444e64040d715fc6bdf100',
+        2222,
       ),
       'sv': (
-        'fda6a32da688ab07f178ceb99cae317e82db66aa4d7b6fdc5c7c9e93006e30d2',
-        2202,
+        '2f7d7030585e09b114d874407a4fe58610eca1500404bcc04e63f868d2847e84',
+        2222,
       ),
     };
     for (final lang in _langs) {

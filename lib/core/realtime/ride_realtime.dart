@@ -7,6 +7,7 @@ import 'package:movera_rider/core/contracts/trip_eta.dart';
 import 'package:movera_rider/core/contracts/trip_terms.dart';
 import 'package:movera_rider/core/contracts/cancel_preview.dart';
 import 'package:movera_rider/core/contracts/on_trip.dart';
+import 'package:movera_rider/core/contracts/trip_long_ride.dart';
 import 'package:movera_rider/core/realtime/realtime_gate.dart';
 
 enum RideRealtimeSignal { driverArrived, riderOnTheWay }
@@ -246,6 +247,9 @@ class RideRealtimeEvent {
   /// v0.18.9: the rider's route change and the driver's answer, if any.
   TripRouteChange? get routeChange =>
       TripRouteChange.fromWire(payload[routeChangeKey]);
+
+  /// v0.18.236: the question about a longer ride and its answer, if any.
+  TripLongRide? get longRide => TripLongRide.fromWire(payload[longRideKey]);
 
   /// v0.18.13 `TripProjection.headingCheck.freeCancel`: a rider cancel now
   /// costs nothing because the driver is not heading to the pickup (the

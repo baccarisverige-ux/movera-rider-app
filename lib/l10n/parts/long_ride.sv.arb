@@ -1,0 +1,22 @@
+{
+  "longRideTitle": "Din resa tar längre tid än väntat",
+  "longRideSubtitle": "Den tar mer tid än planerat",
+  "longRideTitleKm": "Din resa blir längre än väntat",
+  "longRideSubtitleKm": "Vägen blir längre än planerat",
+  "longRideSubtitleBoth": "Den tar mer tid och vägen blir längre än planerat",
+  "longRideNow": "Nu",
+  "longRideNewPrice": "Nytt pris",
+  "longRideUpTo": "upp till {max}",
+  "longRideAccept": "Godkänn upp till {max}",
+  "longRideContinue": "Fortsätt resan",
+  "longRideEnd": "Avsluta resan",
+  "longRideInfo": "Resan blir längre än planerat",
+  "longRideEndTitle": "Avsluta resan här?",
+  "longRideEndText": "Föraren stannar på nästa säkra plats.",
+  "longRideGoBack": "Gå tillbaka",
+  "longRideEndContinueText": "Eller fortsätt till ditt godkända pris {agreed}.",
+  "longRideEndContinue": "Fortsätt resan",
+  "longRideBankSaidNo": "Banken godkände inte det högre beloppet. Ditt pris är fortfarande {agreed}.",
+  "longRideClosed": "Frågan är stängd. Ditt pris är fortfarande {agreed}.",
+  "longRideAccepted": "Du har godkänt ett pris upp till {max}. Slutpriset visas i slutet."
+}

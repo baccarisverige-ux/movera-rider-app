@@ -6,6 +6,7 @@ import 'package:movera_rider/core/contracts/trip_eta.dart';
 import 'package:movera_rider/core/contracts/trip_terms.dart';
 import 'package:movera_rider/core/contracts/cancel_preview.dart';
 import 'package:movera_rider/core/contracts/on_trip.dart';
+import 'package:movera_rider/core/contracts/trip_long_ride.dart';
 import 'package:movera_rider/core/maps/geo_distance.dart';
 import 'package:movera_rider/core/realtime/api_ride_realtime.dart';
 import 'package:movera_rider/core/realtime/realtime_gate.dart';
@@ -149,6 +150,9 @@ class DriverTrackingController {
 
   /// v0.18.9 (G7 decision 3): the newest route change and its answer.
   TripRouteChange? routeChange;
+
+  /// v0.18.236 (plan job 21): the question about a longer ride.
+  TripLongRide? longRide;
 
   /// v0.18.13 `headingCheck.freeCancel` (deep re-check M5): the server
   /// waives the cancel fee now; the preview must say free.
@@ -338,6 +342,7 @@ class DriverTrackingController {
     }
     rideCheck = event.rideCheck ?? rideCheck;
     routeChange = event.routeChange ?? routeChange;
+    longRide = event.longRide ?? longRide;
     headingFreeCancel = event.headingFreeCancel ?? headingFreeCancel;
     final eta = event.eta;
     if (eta != null) {

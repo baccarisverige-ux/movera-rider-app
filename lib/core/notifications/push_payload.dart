@@ -9,6 +9,7 @@ class PushPayload {
     this.body,
     this.messageId,
     this.sentAt,
+    this.moment,
   });
 
   final String type;
@@ -18,6 +19,11 @@ class PushPayload {
   final String? body;
   final String? messageId;
   final DateTime? sentAt;
+
+  /// What a trip_update push is about (`moment`), when the server says so:
+  /// v0.18.236 sends `long_ride` with the question and its reminder.
+  final String? moment;
+  static const String longRideMoment = 'long_ride';
 
   factory PushPayload.fromMap(
     Map<String, dynamic> data, {
@@ -59,6 +65,7 @@ class PushPayload {
           _clean(messageId) ??
           readString('messageId', 'message_id'),
       sentAt: sentAt,
+      moment: readString('moment', 'moment'),
     );
   }
 
