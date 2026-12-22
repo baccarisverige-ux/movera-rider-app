@@ -20,16 +20,7 @@ extension _WaitingFeed on _WaitingForDriverState {
     if (!mounted) return;
     final status = _tracking.status;
     // G6 (owner decision 6): one short message per waiting alert, no sound.
-    for (final kind in _tracking.takeNewAlerts()) {
-      ScaffoldMessenger.maybeOf(context)
-        ?..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            key: ValueKey('waiting-alert-$kind'),
-            content: Text(waitingAlertText(context.l10n, kind)),
-          ),
-        );
-    }
+    _pumpWaitingAlerts();
     _maybeFetchPin();
     _onTripG7();
     // v0.18.7 (item 4): the server moved the pickup (`pickup_moved`).
