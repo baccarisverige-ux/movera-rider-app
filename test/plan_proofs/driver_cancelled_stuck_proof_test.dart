@@ -21,6 +21,8 @@ import 'package:movera_rider/features/active_ride/presentation/waiting_for_drive
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
 import 'package:movera_rider/features/finding_driver/presentation/searching_services.dart';
+import 'package:movera_rider/features/notifications/application/notification_navigation.dart';
+import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
@@ -606,4 +608,62 @@ void main() {
     expectSearching();
     await finish(tester);
   });
+
+  /// Every way the app hears the server while "Driver found" is open. The
+  /// feed never saw the match, so each brings a plain `searching`, and only
+  /// the named way brings it.
+  final livePaths = <String, Future<void> Function()>{
+    'the stream': () async {
+      server.change('searching', kind: 'trip_projection');
+    },
+    'a normal read': () => realtime.reconnectAndResync(_ride),
+    'a push that is tapped': () => openRideFromNotification(_ride),
+    'the app opened again': () =>
+        RideRestoreCoordinator.instance.resumeIfNeeded(),
+  };
+  for (final MapEntry(key: way, value: hear) in livePaths.entries) {
+    testWidgets(
+      'FAULT live path, $way: a real searching goes back to the search',
+      (tester) async {
+        final before = AppScope.instance.rideRealtime;
+        addTearDown(() => AppScope.instance.rideRealtime = before);
+        realtime.dispose();
+        realtime = ApiRideRealtime(
+          api: api,
+          pollInterval: const Duration(hours: 1), // no read by itself
+          clock: () => now,
+        );
+        AppScope.instance.rideRealtime = realtime;
+        final stream = way == 'the stream';
+        final controller = await openFinding(tester);
+        server.accepted(_ali, tell: false);
+        await searchReadsMatch(tester, controller);
+        server._log.clear(); // the accept is not replayed to the feed
+        server.failReads = true;
+        server.refuseStreams = !stream;
+        await settle(tester, 40);
+        expect(find.byType(WaitingForDriver), findsOneWidget);
+        server.reads = 0;
+        server.opened = 0;
+
+        if (!stream) {
+          server.change('searching', kind: 'trip_projection', tell: false);
+          server.failReads = false;
+          await settle(tester, 20);
+          expect(
+            find.byType(WaitingForDriver),
+            findsOneWidget,
+            reason: 'nothing told the app yet',
+          );
+          expect(server.reads, 0);
+        }
+        unawaited(hear());
+        await settle(tester, 60);
+        expect(stream ? server.reads : server.opened, 0);
+        expectSearching();
+        expect(find.byType(DriverCancelledNotice), findsNothing);
+        await finish(tester);
+      },
+    );
+  }
 }
