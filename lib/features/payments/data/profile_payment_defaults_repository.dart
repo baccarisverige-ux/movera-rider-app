@@ -9,11 +9,13 @@ abstract class ProfilePaymentDefaultsRepository {
   /// Both profiles; null from an older server without the route (404).
   Future<ProfilePaymentDefaults?> load();
 
-  /// Sets one profile's default; answers both.
+  /// Sets one profile's default; answers both. [zoneId]: the zone whose
+  /// offer the server checks; null = the server's default zone.
   Future<ProfilePaymentDefaults> save(
     RideProfileKind profile,
-    PaymentDefault value,
-  );
+    PaymentDefault value, {
+    String? zoneId,
+  });
 }
 
 /// `GET / PUT /rider/payment-defaults`.
@@ -38,8 +40,14 @@ class ApiProfilePaymentDefaultsRepository
   @override
   Future<ProfilePaymentDefaults> save(
     RideProfileKind profile,
-    PaymentDefault value,
-  ) async => ProfilePaymentDefaults.fromJson(
-    await _api.put(path, body: {'profile': profile.name, ...value.toJson()}),
+    PaymentDefault value, {
+    String? zoneId,
+  }) async => ProfilePaymentDefaults.fromJson(
+    await _api.put(
+      zoneId == null || zoneId.isEmpty
+          ? path
+          : '$path?zoneId=${Uri.encodeQueryComponent(zoneId)}',
+      body: {'profile': profile.name, ...value.toJson()},
+    ),
   );
 }

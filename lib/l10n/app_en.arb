@@ -3268,6 +3268,40 @@
   "@walletSheetLabel": {
     "description": "W2: the line label on the Apple Pay / Google Pay sheet (contract.json#walletSheet.label.en)."
   },
+  "promoInfoRidesLeft": "{total, plural, =1{{left} of 1 ride left} other{{left} of {total} rides left}}",
+  "@promoInfoRidesLeft": {
+    "description": "Plan job 10 (owner 2026-12-22, job-10-approved-info-page.png), promotion details: over the green bar.",
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "promoInfoValidUntil": "Valid until {date}",
+  "@promoInfoValidUntil": {
+    "description": "Plan job 10 (owner 2026-12-22, job-10-approved-info-page.png), promotion details: the last day.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "promoInfoUpTo": "Up to {amount} off per ride",
+  "@promoInfoUpTo": {
+    "description": "Plan job 10 (owner 2026-12-22, job-10-approved-info-page.png), promotion details: the most one ride gets, from the server.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "promoInfoPrices": "Prices with promotion",
+  "@promoInfoPrices": {
+    "description": "Plan job 10 (owner 2026-12-22, job-10-approved-info-page.png), promotion details: heading over the ride types."
+  },
   "ridePriceNowWas": "Now {price}, was {oldPrice}",
   "@ridePriceNowWas": {"description": "PROMOTIONS wire (contract 0.18.213 Quote.appliedDiscount): what a screen reader says for the price on a Choose your ride row with a promotion discount: the price the rider pays, then the crossed-out full price. Both come formatted with their currency.", "placeholders": {"price": {"type": "String"}, "oldPrice": {"type": "String"}}},
   "promotionOfferEnded": "This offer just ended. Here is the new price.",

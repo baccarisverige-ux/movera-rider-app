@@ -34,14 +34,18 @@ extension _SelectRideFooter on _SelectRideState {
           decoration: BoxDecoration(
             border: Border(
               top: BorderSide(
-                color: _SelectRideState._line.withValues(alpha: line),
+                // Owner 2026-12-22 (plan job 10, approved footer edge): one
+                // physical pixel and a very light shadow (was 1 pt, blur
+                // 20). Still none at LOW, where the card sits on the row.
+                color: const Color(0xFFDEDEE0).withValues(alpha: line),
+                width: 1 / MediaQuery.devicePixelRatioOf(context),
               ),
             ),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF162C36).withValues(alpha: 0.07 * t),
-                blurRadius: 20,
-                offset: const Offset(0, -8),
+                color: Colors.black.withValues(alpha: 0.03 * t),
+                blurRadius: 4,
+                offset: const Offset(0, -1),
               ),
             ],
           ),
@@ -255,20 +259,14 @@ extension _SelectRideFooter on _SelectRideState {
           key: const ValueKey('select-ride-book-later'),
           borderRadius: BorderRadius.circular(radius),
           onTap: _showBookingPicker,
-          child: SizedBox(
+          child: const SizedBox(
             width: 55,
             height: 55,
             child: Center(
               child: ExcludeSemantics(
-                child: SvgPicture.asset(
-                  'assets/icons/solar_calendar.svg',
-                  key: const ValueKey('select-ride-book-later-icon'),
-                  width: _v38ScheduleIcon,
-                  height: _v38ScheduleIcon,
-                  colorFilter: const ColorFilter.mode(
-                    _SelectRideState._ink,
-                    BlendMode.srcIn,
-                  ),
+                child: LaterCalendarIcon(
+                  key: ValueKey('select-ride-book-later-icon'),
+                  size: _v38ScheduleIcon,
                 ),
               ),
             ),

@@ -43,13 +43,21 @@ void main() {
         final r = t.getRect(card);
         // The visible handle row is 22 pt; the 44 pt hit area overlaps the
         // card's top padding on purpose (owner option a).
-        final handleRowBottom = size.height - v38SheetPixels(t) + v38HandleRow;
+        final handleRowBottom =
+            size.height - v38SheetPixels(t) + v38HandleRow - (promo ? 8 : 0);
         // Owner after TestFlight 92 (sheet_close_pins_selected_on_pay_line):
         // the card's frame sits directly on the pay row, no gap and no line
         // (was 15, and 12 before that, above the footer's top). The 8 pt it
         // shares with the footer is the footer's strip, transparent at LOW.
         final payTop = t.getRect(find.byKey(kPay)).top;
-        expect(r.bottom, closeTo(payTop, 0.5), reason: 'frame on the pay row');
+        // Owner 2026-12-22 (plan job 10): under the promotion row the grab
+        // line's 8 pt are gone and the stop is the same, so the card sits
+        // 8 pt higher (approved picture and video).
+        expect(
+          r.bottom,
+          closeTo(payTop - (promo ? 8 : 0), 0.5),
+          reason: 'frame on the pay row',
+        );
         expect(v38FooterTopAlpha(t), 0, reason: 'nothing opaque over it');
         expect(find.byKey(kBook).hitTestable(), findsOneWidget);
         expect(
@@ -75,11 +83,15 @@ void main() {
           matching: find.byKey(const ValueKey('select-ride-badge-economy')),
         );
         expect(v38ShownCount(badge), 0, reason: 'no badge line at LOW');
-        expect(
-          t.getRect(v38HandleBar.first).bottom,
-          lessThanOrEqualTo(r.top + 0.5),
-          reason: 'the grey bar does not overlap the card',
-        );
+        if (promo) {
+          expect(v38HandleBar, findsNothing, reason: 'no grab line');
+        } else {
+          expect(
+            t.getRect(v38HandleBar.first).bottom,
+            lessThanOrEqualTo(r.top + 0.5),
+            reason: 'the grey bar does not overlap the card',
+          );
+        }
         expect(r.left, greaterThanOrEqualTo(0));
         expect(r.right, lessThanOrEqualTo(size.width));
         // The 2 px frame is drawn whole: LOW keeps the card's own height
@@ -147,7 +159,8 @@ void main() {
         // 108 pt lower).
         expect(
           handle.top,
-          closeTo(top - 4, 0.5),
+          // Plan job 10: 34 lower with the promotion row above it.
+          closeTo(top - 4 + (promo ? 34 : 0), 0.5),
           reason: 'sheet top 4 pt above the safe area',
         );
         // CHOOSE-RIDE-REDESIGN 4 (deliberate): the chosen ride's badge
@@ -184,7 +197,8 @@ void main() {
       });
     }
 
-    testWidgets('$name: the stops are the same with and without the promo; '
+    testWidgets('$name: the stops are the same with and without the promo '
+        '(FULL 34 pt lower, plan job 10); '
         'promo band above the sheet; no visible title', (t) async {
       final stops = <bool, List<double>>{};
       for (final promo in [false, true]) {
@@ -224,13 +238,22 @@ void main() {
         await v38Close(t);
       }
       for (var i = 0; i < stops[false]!.length; i++) {
-        expect(stops[true]![i], closeTo(stops[false]![i], 0.5));
+        // FULL as a fraction (2) and in pixels (5).
+        final lower = i == 2
+            ? 34 / size.height
+            : i == 5
+            ? 34
+            : 0;
+        expect(
+          stops[true]![i],
+          closeTo(stops[false]![i] - lower, i < 3 ? 0.001 : 0.5),
+        );
       }
     });
 
     for (final stop in ['low', 'middle', 'full']) {
-      testWidgets('$name $stop: a promo arriving late moves neither the '
-          'sheet nor the first card', (t) async {
+      testWidgets('$name $stop: a promo arriving late moves the sheet only at '
+          'FULL (34 pt down)', (t) async {
         final quotes = V38Quotes(discount: true);
         await pumpV38(t, size: size, top: top, bottom: bottom, quotes: quotes);
         await v38JumpTo(t, stop);
@@ -240,10 +263,13 @@ void main() {
         AppScope.instance.promotion.value = v38Promotion;
         await v38Frames(t, 10);
         expect(find.byKey(kPromo), findsOneWidget, reason: 'band shows');
-        expect(v38SheetPixels(t), closeTo(px, 0.5));
+        // Plan job 10 (owner 2026-12-22).
+        final down = stop == 'full' ? 34 : 0;
+        expect(v38SheetPixels(t), closeTo(px - down, 0.5));
         expect(
           t.getRect(v38Card(ids.first).first).top,
-          closeTo(first.top, 0.5),
+          // The grab line's 8 pt are gone under the promotion row.
+          closeTo(first.top + down - 8, 0.5),
         );
         await v38Close(t);
       });

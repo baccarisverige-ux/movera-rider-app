@@ -13,7 +13,7 @@ extension _SelectRideSheetLayer on _SelectRideState {
     CategoriesSplit? split,
   ) {
     return [
-      _promoBandLayer(media, split),
+      _promoRowLayer(media, split),
       Positioned.fill(
         child: categoriesSplitSheet(
           split,
@@ -44,16 +44,16 @@ extension _SelectRideSheetLayer on _SelectRideState {
                   onPointerCancel: (_) => _onSheetPointerUp(),
                   child: PointerInterceptor(
                     child: Material(
-                      elevation: 18,
+                      // Plan job 10: under the promotion row the sheet has
+                      // no round top and no shadow of its own (one sheet).
+                      elevation: _promoBandPercent == null ? 18 : 0,
                       shadowColor: const Color(
                         0xFF162C36,
                       ).withValues(alpha: 0.16),
                       color: Colors.white,
-                      // CHOOSE-RIDE-REDESIGN R-5: over the promo band the
-                      // white sheet's corners are 20 pt.
                       borderRadius: BorderRadius.vertical(
                         top: Radius.circular(
-                          _promoBandPercent == null ? 28 : _promoSheetRadius,
+                          _promoBandPercent == null ? 28 : 0,
                         ),
                       ),
                       clipBehavior: Clip.antiAlias,
@@ -97,6 +97,152 @@ extension _SelectRideSheetLayer on _SelectRideState {
     ];
   }
 
+  /// Owner 2026-12-22 (approved picture job-10-approved-one-sheet.png, plan
+  /// job 10): the promotion row is the top of the one white sheet: a round
+  /// top of 28, a green tag, "N % promotion applied" and an info sign; the
+  /// sheet under it starts with a thin line and has no round top. The
+  /// sheet's own height does not change; the row follows it through
+  /// [_sheetSlide]. A tap (44 pt) opens the promotion's details; a drag
+  /// moves the sheet as its top does.
+  Widget _promoRowLayer(MediaQueryData media, CategoriesSplit? split) {
+    final percent = _promoBandPercent;
+    // A positioned nothing: a plain child would size the screen's Stack.
+    if (percent == null) {
+      return const Positioned(left: 0, top: 0, child: SizedBox.shrink());
+    }
+    const rowHeight = _SelectRideState._promoRowHeight;
+    const tapHeight = 44.0;
+    // White under the sheet's top edge, so no seam shows between them.
+    const under = 28.0;
+    const green = Color(0xFF347F54);
+    final label = context.l10n.promotionApplied('$percent');
+    final row = SizedBox(
+      height: tapHeight + under,
+      child: Stack(
+        children: [
+          Positioned(
+            top: tapHeight - rowHeight,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Material(
+              key: const ValueKey('select-ride-promo-row'),
+              elevation: 18,
+              shadowColor: const Color(0xFF162C36).withValues(alpha: 0.16),
+              color: Colors.white,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: tapHeight,
+            child: Semantics(
+              button: true,
+              label: label,
+              onTap: _openPromotionRow,
+              excludeSemantics: true,
+              child: GestureDetector(
+                key: const ValueKey('select-ride-promotion-line'),
+                behavior: HitTestBehavior.opaque,
+                onTap: _openPromotionRow,
+                onVerticalDragUpdate: (d) => _onHeaderDragUpdate(d, media),
+                onVerticalDragEnd: (d) => _onHeaderDragEnd(d, media),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    24,
+                    tapHeight - rowHeight + 3,
+                    24,
+                    0,
+                  ),
+                  child: Center(
+                    // Large text and narrow phones: smaller, never cut.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.local_offer_rounded,
+                            size: 16,
+                            color: green,
+                          ),
+                          const SizedBox(width: 7),
+                          Text(
+                            label,
+                            key: const ValueKey('select-ride-promo-row-text'),
+                            maxLines: 1,
+                            style: _text(
+                              15.5,
+                              weight: FontWeight.w500,
+                              color: green,
+                              height: 1.2,
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          const Icon(
+                            Icons.info_outline_rounded,
+                            size: 18,
+                            color: Color(0xFF6B6B6B),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    return Positioned(
+      left: 0,
+      right: 0,
+      top: 0,
+      child: AnimatedBuilder(
+        animation: _sheetSlide,
+        builder: (context, child) {
+          final minSheet = _minSheet(media);
+          final sheet =
+              minSheet + (_maxSheet(media) - minSheet) * _sheetSlide.value;
+          return Transform.translate(
+            offset: Offset(0, media.size.height - sheet - tapHeight),
+            child: child,
+          );
+        },
+        child: categoriesSplitSheet(
+          split,
+          media,
+          const ValueKey('categories-split-promo'),
+          PointerInterceptor(child: row),
+        ),
+      ),
+    );
+  }
+
+  /// The details of the promotion; one the app has not read yet is asked
+  /// for first.
+  Future<void> _openPromotionRow() async {
+    final promotions = AppScope.instance.promotion;
+    if (promotions.active == null) await promotions.refresh();
+    final promotion = promotions.active;
+    if (promotion == null || !mounted) return;
+    await _openPromotionDetails(promotion);
+  }
+
+  /// The handle row above the first card (no grab line under the promotion
+  /// row).
+  double get _handleRow => _promoBandPercent == null
+      ? _SelectRideState._handleHeight
+      : _SelectRideState._promoHandleHeight;
+
+  /// Kept, not used (Rule 21): [_promoRowLayer] replaced it (owner
+  /// 2026-12-22, plan job 10).
+  ///
   /// Owner v38 (mockup v38, "built ready"): the black "N % promotion
   /// applied" band on the sheet top, only while a shown ride's quote
   /// carries a discount (the server sends none today, so it stays hidden;
@@ -104,6 +250,7 @@ extension _SelectRideSheetLayer on _SelectRideState {
   /// sheet's height never changes for it); it follows the sheet through
   /// [_sheetSlide] with a translate, its content built once; a 44 pt tap
   /// area opens the promotion details.
+  // ignore: unused_element
   Widget _promoBandLayer(MediaQueryData media, CategoriesSplit? split) {
     final percent = _promoBandPercent;
     // A positioned nothing: a plain child would size the screen's Stack.
@@ -225,19 +372,32 @@ extension _SelectRideSheetLayer on _SelectRideState {
     );
   }
 
-  /// How far the band shows above the sheet (0 without one).
+  /// How far the promotion row shows above the sheet (0 without one).
   double get _promoBandRise =>
-      _promoBandPercent == null ? 0 : _promoBandVisible;
+      _promoBandPercent == null ? 0 : _SelectRideState._promoRowHeight;
 
-  /// The band's percent: the rider's promotion's, while a shown ride's
-  /// quote carries a discount (as the quote line does, no price maths of
-  /// its own); null otherwise.
+  /// The percent of the promotion row: the server's own
+  /// (`appliedDiscount.percentOff`), the chosen ride's first; without one
+  /// the rider's promotion's. Null (no row): no shown ride's quote carries
+  /// a promotion discount.
   int? get _promoBandPercent {
     final quotes = _selection.authoritativeQuotes;
-    final discounted = _allRides.any(
-      (ride) => (quotes[ride.id]?.discountMinor ?? 0) > 0,
-    );
-    return discounted ? _promotion?.percentOff : null;
+    final chosen = _selectedRideOrNull;
+    for (final ride in [?chosen, ..._allRides]) {
+      final quote = quotes[ride.id];
+      if (quote == null) continue;
+      final applied = quote.appliedDiscount;
+      if (applied != null && quote.appliedOffMinor > 0) {
+        if (applied.source != DiscountSource.promotion) continue;
+        final percent = applied.percentOff ?? _promotion?.percentOff;
+        if (percent != null) return percent;
+      } else if (applied == null && quote.discountMinor > 0) {
+        // A server before 0.18.213: its own discount line.
+        final percent = _promotion?.percentOff;
+        if (percent != null) return percent;
+      }
+    }
+    return null;
   }
 }
 
