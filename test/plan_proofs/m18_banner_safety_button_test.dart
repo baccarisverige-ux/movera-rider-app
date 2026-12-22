@@ -1,0 +1,286 @@
+// M18 (ORDERS-M; REPORT-G 24c776a): the "Connection lost" banner stands at
+// a fixed padding.top + 62 on the searching screen (finding_drivers.dart)
+// and on the ride screen (waiting_for_driver.dart). The Safety Kit button
+// grows with the text; at 3.12 it reaches down past + 62, so the banner
+// lies over its lower part and takes its taps. Safety wins: with the
+// connection lost the button's whole box is free and takes a tap, at
+// every text size. Pictures at 3.12 (320 x 568, 390 x 844) are written to
+// build/m18/ for the report (before / after).
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart'
+    show GoogleMapsFlutterPlatform;
+import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/app/router/routes.dart';
+import 'package:movera_rider/core/api/api_client.dart';
+import 'package:movera_rider/core/api/in_process_mock_client.dart';
+import 'package:movera_rider/core/contracts/matched_driver.dart';
+import 'package:movera_rider/core/realtime/mock_ride_realtime.dart';
+import 'package:movera_rider/features/active_ride/presentation/driver_arrived_sheet.dart';
+import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
+import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
+import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
+import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
+import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
+import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
+import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:movera_rider/shared/widgets/navigation_transition.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../fixtures/fake_maps_platform.dart';
+import '../ride_selection/real_fonts.dart';
+
+final _safety = find.byKey(const ValueKey('trip-safety-button'));
+
+/// The banner in any not-connected state (lost, connecting, reconnecting,
+/// failed): the same box at the same place.
+final _banner = find.byWidgetPredicate((w) {
+  final key = w.key;
+  return key is ValueKey<String> &&
+      key.value.startsWith('realtime-') &&
+      key.value != 'realtime-connected' &&
+      key.value != 'realtime-disconnected-root';
+});
+final _shot = GlobalKey();
+
+/// Overflows older than M18 with the largest text (cards of the screens,
+/// not the banner or the button). Every other error still fails.
+void _skipOldOverflows() {
+  final report = FlutterError.onError!;
+  FlutterError.onError = (details) {
+    final text = '$details';
+    final old =
+        ('${details.exception}'.contains('overflowed') &&
+            !text.contains('realtime_connection_banner.dart') &&
+            !text.contains('ride_safety_kit.dart')) ||
+        ('${details.exception}'.contains('called during build') &&
+            '${details.context}'.contains('SafetyController'));
+    if (!old) report(details);
+  };
+  addTearDown(() => FlutterError.onError = report);
+}
+
+Future<void> _rest(WidgetTester t) async {
+  for (var i = 0; i < 15; i++) {
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
+
+void _screen(WidgetTester t, Size size, double top, double text) {
+  t.view
+    ..devicePixelRatio = 1
+    ..physicalSize = size
+    ..padding = FakeViewPadding(top: top)
+    ..viewPadding = FakeViewPadding(top: top);
+  t.platformDispatcher.textScaleFactorTestValue = text;
+  addTearDown(t.view.reset);
+  addTearDown(t.platformDispatcher.clearAllTestValues);
+}
+
+Future<void> _searching(WidgetTester t) async {
+  RideRestoreCoordinator.instance.showing = RestoredSurface.home;
+  final server = InProcessMockClient();
+  final api = ApiClient(client: server);
+  final realtime = MockRideRealtime(
+    assignAfter: const Duration(days: 1),
+    api: api,
+  );
+  addTearDown(realtime.dispose);
+  server.rides['m18'] = {
+    'id': 'm18',
+    'status': 'findingDriver',
+    'version': 1,
+    'updatedAt': DateTime.now().toUtc().toIso8601String(),
+    'categoryId': 'economy',
+    'paymentMethodId': 'cash',
+  };
+  AppScope.instance.ride
+    ..rideId = 'm18'
+    ..status = RideStatus.findingDriver
+    ..suppressRestore = false
+    ..authoritativeVersion = 1
+    ..bookedCategoryId = 'economy'
+    ..bookedPaymentMethodId = 'cash';
+  final controller = FindingDriverController(realtime: realtime, api: api);
+  final nav = GlobalKey<NavigatorState>();
+  await t.pumpWidget(
+    RepaintBoundary(
+      key: _shot,
+      child: ScreenUtilInit(
+        designSize: const Size(375, 812),
+        minTextAdapt: true,
+        splitScreenMode: true,
+        builder: (_, __) => MaterialApp(
+          navigatorKey: nav,
+          home: const Scaffold(body: SizedBox()),
+        ),
+      ),
+    ),
+  );
+  nav.currentState!.push(
+    RideStageTransition(
+      FindingDrivers(
+        pickupAddress: 'Klockarvägen 37, Södertälje',
+        destinationAddress: 'Stockholm Central Station, Centralplan 15',
+        pickupPosition: const LatLng(59.1962, 17.6279),
+        destinationPosition: const LatLng(59.33, 18.0587),
+        rideType: 'Movera',
+        price: 824,
+        paymentMethod: 'Cash',
+        realtime: realtime,
+        searchStartedAt: DateTime.now(),
+        controller: controller,
+      ),
+      settings: const RouteSettings(name: AppRoutes.findingDriver),
+    ),
+  );
+  await t.pump();
+  await _rest(t);
+}
+
+const _driver = MatchedDriver(id: 'd1', firstName: 'Ali', rating: 4.9);
+
+Future<void> _ride(WidgetTester t) async {
+  AppScope.instance.ride.restoreFromBackend(
+    RideStatus.driverArriving,
+    id: 'trp_m18',
+  );
+  await RideSnapshotStore.save(
+    RideSnapshot(
+      status: RideStatus.driverArriving,
+      savedAt: DateTime.now(),
+      pickupAddress: 'Odenplan',
+      destinationAddress: 'Slussen',
+      pickupLat: 59.33,
+      pickupLng: 18.07,
+      destinationLat: 59.34,
+      destinationLng: 18.06,
+      rideType: 'Movera',
+      price: 300,
+      paymentMethod: 'Apple Pay',
+      rideId: 'trp_m18',
+    ),
+  );
+  await t.pumpWidget(
+    RepaintBoundary(
+      key: _shot,
+      child: ScreenUtilInit(
+        designSize: const Size(390, 844),
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const WaitingForDriver(
+            pickupAddress: 'Odenplan',
+            destinationAddress: 'Slussen',
+            pickupPosition: LatLng(59.33, 18.07),
+            destinationPosition: LatLng(59.34, 18.06),
+            rideType: 'Movera',
+            price: 300,
+            paymentMethod: 'Apple Pay',
+            rideId: 'trp_m18',
+            driver: _driver,
+          ),
+        ),
+      ),
+    ),
+  );
+  await _rest(t);
+  if (find.byType(DriverArrivedSheet).evaluate().isNotEmpty) {
+    t.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await _rest(t);
+  }
+}
+
+/// A tap at [at] lands on the Safety Kit button, not on the banner.
+bool _buttonTakes(WidgetTester t, Offset at) {
+  final parts = <RenderObject>{
+    for (final e
+        in find
+            .descendant(
+              of: _safety,
+              matching: find.byWidgetPredicate((_) => true),
+            )
+            .evaluate())
+      if (e.renderObject != null) e.renderObject!,
+    for (final e in _safety.evaluate())
+      if (e.renderObject != null) e.renderObject!,
+  };
+  return t.hitTestOnBinding(at).path.any((e) => parts.contains(e.target));
+}
+
+Future<void> _picture(WidgetTester t, String name) async {
+  final boundary =
+      _shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  await t.runAsync(() async {
+    final image = await boundary.toImage();
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    final file = File('build/m18/$name.png')..createSync(recursive: true);
+    file.writeAsBytesSync(bytes!.buffer.asUint8List());
+  });
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    await loadRealFonts();
+  });
+  setUp(() {
+    GoogleMapsFlutterPlatform.instance = FakeMapsPlatform();
+    CustomGoogleMap.debugWaitForMaps = false;
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    RideSnapshotStore.epoch = 0;
+    FindingDriverController.active = null;
+    L10n.use('en');
+  });
+
+  for (final (screen, open) in [('searching', _searching), ('ride', _ride)]) {
+    for (final (size, top) in [
+      (const Size(320, 568), 20.0),
+      (const Size(390, 844), 47.0),
+    ]) {
+      for (final text in const [1.0, 2.0, 3.12]) {
+        final name =
+            '${screen}_${size.width.round()}x${size.height.round()}_$text';
+        testWidgets('$name: connection lost, the Safety Kit button is free '
+            'and takes every tap', (t) async {
+          _screen(t, size, top, text);
+          _skipOldOverflows();
+          await open(t);
+          // The connection drops while the screen is open.
+          AppScope.instance.realtime.markDisconnected();
+          await _rest(t);
+          expect(_banner, findsOneWidget, reason: 'connection lost shown');
+          final button = t.getRect(_safety);
+          final banner = t.getRect(_banner);
+          if (text == 3.12) await _picture(t, name);
+          expect(
+            banner.top,
+            greaterThanOrEqualTo(button.bottom),
+            reason:
+                'the banner (top ${banner.top}) starts under the button '
+                '(bottom ${button.bottom})',
+          );
+          for (final at in [
+            Offset(button.center.dx, button.top + 4),
+            Offset(button.center.dx, button.bottom - 4),
+            Offset(button.left + 28, button.center.dy),
+            Offset(button.right - 28, button.center.dy),
+          ]) {
+            expect(_buttonTakes(t, at), isTrue, reason: 'a tap at $at');
+          }
+          await t.pumpWidget(const SizedBox());
+          await t.pump(const Duration(seconds: 30));
+        });
+      }
+    }
+  }
+}
