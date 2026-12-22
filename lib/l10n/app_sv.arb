@@ -2158,7 +2158,7 @@
   "rideHelpSent": "Skickat till Moveras support. Du hittar det under Supportmeddelanden.",
   "rideHelpOpenMessages": "Öppna supportmeddelanden",
   "topRatedTitle": "Bara förare med toppbetyg",
-  "topRatedIntro": "Varje Movera-förare kontrolleras, får betyg och håller hög standard.",
+  "topRatedParkedIntro": "Varje Movera-förare kontrolleras, får betyg och håller hög standard.",
   "topRatedVerifiedTitle": "Kontrollerad före första resan",
   "topRatedParkedVerifiedBody": "ID, körkort, bakgrund och bil kontrolleras.",
   "topRatedRatedTitle": "Betyg efter varje resa",

@@ -9,8 +9,10 @@ import 'package:movera_rider/shared/accessibility/a11y.dart';
 /// approved picture (2026-12-22).
 ///
 /// NOT LINKED, on purpose. No other file in lib may name this page (checked
-/// in test/architecture/guard_test.dart) and it has no route, because these sentences
-/// are parked, not to be shown before the owner decides:
+/// in test/architecture/guard_test.dart) and it has no route, because these
+/// sentences are parked, not to be shown before the owner decides:
+///  * `topRatedParkedIntro` ("Every Movera driver is checked, rated and held
+///    to a high standard."): the same "checked" claim as the next one.
 ///  * `topRatedParkedVerifiedBody` ("ID, licence, background and car
 ///    checked."): there is no background check today.
 ///  * `topRatedParkedBestStayBody` ("Drivers below our standard are
@@ -87,8 +89,9 @@ class TopRatedDriversPage extends StatelessWidget {
                         ),
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 9, 16, 25),
+                          // Parked, not to be shown before the owner decides.
                           child: Text(
-                            l.topRatedIntro,
+                            l.topRatedParkedIntro,
                             style: moveraFont(
                               fontSize: 14.75,
                               letterSpacing: 0,

@@ -2164,7 +2164,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rideHelpSent': l.rideHelpSent,
   'rideHelpOpenMessages': l.rideHelpOpenMessages,
   'topRatedTitle': l.topRatedTitle,
-  'topRatedIntro': l.topRatedIntro,
+  'topRatedParkedIntro': l.topRatedParkedIntro,
   'topRatedVerifiedTitle': l.topRatedVerifiedTitle,
   'topRatedParkedVerifiedBody': l.topRatedParkedVerifiedBody,
   'topRatedRatedTitle': l.topRatedRatedTitle,
@@ -6889,7 +6889,7 @@ class _Exhaustive implements AppLocalizations {
   @override
   String get topRatedTitle => '';
   @override
-  String get topRatedIntro => '';
+  String get topRatedParkedIntro => '';
   @override
   String get topRatedVerifiedTitle => '';
   @override
