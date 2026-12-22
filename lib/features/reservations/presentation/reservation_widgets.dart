@@ -444,9 +444,12 @@ class ReservationEditButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 54,
+    // D15: 54 is the smallest height; a bigger text makes the button taller.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minWidth: double.infinity,
+        minHeight: 54,
+      ),
       child: ElevatedButton(
         onPressed: onTap,
         style: ElevatedButton.styleFrom(
@@ -459,6 +462,7 @@ class ReservationEditButton extends StatelessWidget {
         ),
         child: Text(
           context.l10n.resEdit,
+          textAlign: TextAlign.center,
           style: reservationText(
             14.5,
             weight: FontWeight.w600,
@@ -483,9 +487,12 @@ class ReservationFillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PointerInterceptor(
-      child: SizedBox(
-        width: double.infinity,
-        height: 54,
+      // D15: 54 is the smallest height; a bigger text makes the button taller.
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minWidth: double.infinity,
+          minHeight: 54,
+        ),
         child: Material(
           color: kReservationCta,
           borderRadius: BorderRadius.circular(18),
@@ -493,12 +500,19 @@ class ReservationFillButton extends StatelessWidget {
             onTap: onTap,
             borderRadius: BorderRadius.circular(18),
             child: Center(
-              child: Text(
-                label,
-                style: reservationText(
-                  15,
-                  weight: FontWeight.w600,
-                  color: Colors.white,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: reservationText(
+                    15,
+                    weight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),
@@ -522,9 +536,12 @@ class ReservationGhostButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PointerInterceptor(
-      child: SizedBox(
-        width: double.infinity,
-        height: 54,
+      // D15: 54 is the smallest height; a bigger text makes the button taller.
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minWidth: double.infinity,
+          minHeight: 54,
+        ),
         child: Material(
           color: kReservationSoft,
           borderRadius: BorderRadius.circular(18),
@@ -532,9 +549,16 @@ class ReservationGhostButton extends StatelessWidget {
             onTap: onTap,
             borderRadius: BorderRadius.circular(18),
             child: Center(
-              child: Text(
-                label,
-                style: reservationText(15, weight: FontWeight.w600),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: reservationText(15, weight: FontWeight.w600),
+                ),
               ),
             ),
           ),
