@@ -360,10 +360,111 @@ extension _SetPickupSheetA on _SetPickupPageState {
     );
   }
 
+  /// The bags row at large text: the title, then the choices in a track
+  /// that wraps to a new line when they do not fit side by side.
+  Widget _bagsRowLargeA(List<String> labels) {
+    return KeyedSubtree(
+      key: const ValueKey('set-pickup-bags-row'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: _aRowPad),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const SizedBox(
+                  width: _aIconColumn,
+                  child: Center(
+                    child: Icon(Icons.luggage_outlined, size: 21, color: _aInk),
+                  ),
+                ),
+                const SizedBox(width: _aIconGap),
+                Expanded(child: Text(context.l10n.notesBags, style: _a(15.5))),
+              ],
+            ),
+            const SizedBox(height: 6),
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 2.0,
+              child: Container(
+                key: const ValueKey('set-pickup-bags-track'),
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                decoration: BoxDecoration(
+                  color: _aWash,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Wrap(
+                  children: [
+                    for (var i = 0; i < labels.length; i++)
+                      Semantics(
+                        selected: _bags == i,
+                        button: true,
+                        label: context.l10n.bagsLabel(labels[i]),
+                        excludeSemantics: true,
+                        child: GestureDetector(
+                          key: ValueKey('set-pickup-bags-$i'),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            // ignore: invalid_use_of_protected_member
+                            setState(() => _bags = i);
+                          },
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 44),
+                            child: Center(
+                              widthFactor: 1,
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                curve: Curves.easeOutCubic,
+                                constraints: const BoxConstraints(
+                                  minWidth: 46,
+                                  minHeight: 26,
+                                ),
+                                alignment: Alignment.center,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: _bags == i
+                                      ? Colors.white
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(13),
+                                  border: Border.all(
+                                    color: _bags == i
+                                        ? _aInk
+                                        : Colors.transparent,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: Text(
+                                  labels[i],
+                                  style: _a(13.5, strong: _bags == i),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// Bags: a small segmented control; the choice is a white pill. D-6
   /// (picture Bs): the pill has an ink outline instead of a shadow.
   Widget _bagsRowA() {
     final labels = _bagLabels;
+    // Large text (job C7 (b)): from text 1.6 the choices go under the title
+    // and grow with their text (held at 2.0, as in a button); below 1.6 the
+    // row is exactly as before.
+    if (MediaQuery.textScalerOf(context).scale(1) >= _largeTextFromA) {
+      return _bagsRowLargeA(labels);
+    }
     return _rowA(
       key: const ValueKey('set-pickup-bags-row'),
       leading: const Icon(Icons.luggage_outlined, size: 21, color: _aInk),

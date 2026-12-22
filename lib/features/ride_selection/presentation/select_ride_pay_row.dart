@@ -77,6 +77,23 @@ class SelectRidePayRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Large text (job C7 (e)): the pay row is a control, so above 2.0 its
+    // text is held at 2.0. At 3.12 on 320 x 568 it otherwise took two
+    // thirds of the screen and covered the chosen ride's minutes. Up to 2.0
+    // nothing changes.
+    if (MediaQuery.textScalerOf(context).scale(1) > _maxTextScale) {
+      return MediaQuery.withClampedTextScaling(
+        maxScaleFactor: _maxTextScale,
+        child: Builder(builder: _row),
+      );
+    }
+    return _row(context);
+  }
+
+  /// Never under 2.0 (the rule for text held inside a control).
+  static const _maxTextScale = 2.0;
+
+  Widget _row(BuildContext context) {
     // A narrow phone, or text so large that the width left in text points
     // is small (390 pt at 200 %), shows the compact chip: it never clips.
     final width = MediaQuery.sizeOf(context).width;
