@@ -627,53 +627,60 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                 ),
               ),
             ),
+            // M18: the banners stand 8 under the top row (the Safety Kit
+            // button grows with the text), never over the button.
             Positioned(
               top: media.padding.top + 8,
               left: 12,
               right: 12,
-              child: PointerInterceptor(
-                child: Row(
-                  children: [
-                    // Owner 2026-11-23: no top-left ✕ on screens 2 and 3;
-                    // cancelling / ending is the last red row of the ⋯ menu
-                    // (always reachable, tested in every state).
-                    // As on the searching screen (UI-10): the button gets
-                    // the row and never pushes past the screen edge.
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: SafetyKitMapButton(rideId: _rideId),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  PointerInterceptor(
+                    child: Row(
+                      children: [
+                        // Owner 2026-11-23: no top-left ✕ on screens 2 and 3;
+                        // cancelling / ending is the last red row of the ⋯ menu
+                        // (always reachable, tested in every state).
+                        // As on the searching screen (UI-10): the button gets
+                        // the row and never pushes past the screen edge.
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: SafetyKitMapButton(rideId: _rideId),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (widget.realtime == null ||
+                      _tracking.connectionDegraded) ...[
+                    const SizedBox(height: 8),
+                    PointerInterceptor(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // N10: a trip that is over has no live feed to lose;
+                          // no "connection lost" over its end sheet.
+                          if (widget.realtime == null && !_leaving)
+                            RealtimeConnectionBanner(
+                              connection: AppScope.instance.realtime,
+                            ),
+                          // D-015: a dead ride feed used to look exactly like a
+                          // stationary driver. Say so, and offer to reconnect.
+                          if (_tracking.connectionDegraded && !_leaving) ...[
+                            if (widget.realtime == null)
+                              const SizedBox(height: 8),
+                            LiveFeedDegradedBanner(onRetry: _retryLiveFeed),
+                          ],
+                        ],
                       ),
                     ),
                   ],
-                ),
+                ],
               ),
             ),
-            if (widget.realtime == null || _tracking.connectionDegraded)
-              Positioned(
-                top: media.padding.top + 62,
-                left: 12,
-                right: 12,
-                child: PointerInterceptor(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // N10: a trip that is over has no live feed to lose;
-                      // no "connection lost" over its end sheet.
-                      if (widget.realtime == null && !_leaving)
-                        RealtimeConnectionBanner(
-                          connection: AppScope.instance.realtime,
-                        ),
-                      // D-015: a dead ride feed used to look exactly like a
-                      // stationary driver. Say so, and offer to reconnect.
-                      if (_tracking.connectionDegraded && !_leaving) ...[
-                        if (widget.realtime == null) const SizedBox(height: 8),
-                        LiveFeedDegradedBanner(onRetry: _retryLiveFeed),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
             // v0.18.9: the confirmed route change waits for the driver.
             if (_tracking.routeChange case final change?
                 when change.pending && !_leaving)
