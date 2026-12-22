@@ -587,58 +587,78 @@ extension _SetPickupSheetA on _SetPickupPageState {
   /// button, "Confirm and pay · 231 kr" (owner 2026-12-13, design A).
   Widget _confirmButtonA() {
     final label = widget.confirmLabel ?? context.l10n.confirmSheetPickup;
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
-      child: FilledButton(
-        key: const ValueKey('set-pickup-confirm'),
-        // Review 2026-12-12: not while the price is being updated or could
-        // not be updated (the rider would book a price not shown).
-        // Owner 2026-12-14: a tap continues while calculating and while the
-        // price shows; only a failed update waits (Try again).
-        onPressed: _usable && !_requoteFailed
-            ? () => unawaited(_confirm())
-            : null,
-        style: FilledButton.styleFrom(
-          backgroundColor: _aInk,
-          // Review 2026-12-13: a readable disabled state (updating, failed).
-          disabledBackgroundColor: _aDisabled,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+    // Large text (job C2): above 1.0 the text inside Confirm is held at
+    // 2.0 (never under), the words may take two lines and the button grows
+    // from 56 to fit. At 1.0 it is the 56 pt one-line button as before.
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1;
+    final button = _confirmFilledA(label, large);
+    if (!large) {
+      return SizedBox(width: double.infinity, height: 56, child: button);
+    }
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: _confirmMaxTextScaleA,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minWidth: double.infinity,
+          minHeight: 56,
         ),
-        child: _confirmWaiting
-            ? const SizedBox(
-                key: ValueKey('set-pickup-confirm-waiting'),
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.4,
-                  color: Colors.white,
-                ),
-              )
-            : _requoting
-            ? SetPickupCalculating(
-                key: const ValueKey('set-pickup-confirm-calculating'),
-                label: context.l10n.confirmSheetCalculating,
-                style: _a(16.5, strong: true, color: Colors.white),
-              )
-            : _flashPrice && !_requoteFailed
-            ? _labelWithPriceA(label)
-            : Text(
-                label,
-                key: const ValueKey('set-pickup-confirm-label'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: _a(
-                  16.5,
-                  strong: true,
-                  color: _requoteFailed ? _aDisabledInk : Colors.white,
-                ),
-              ),
+        child: button,
       ),
+    );
+  }
+
+  /// Large text (job C2): the text inside Confirm is never held under 2.0.
+  static const _confirmMaxTextScaleA = 2.0;
+
+  Widget _confirmFilledA(String label, bool large) {
+    return FilledButton(
+      key: const ValueKey('set-pickup-confirm'),
+      // Review 2026-12-12: not while the price is being updated or could
+      // not be updated (the rider would book a price not shown).
+      // Owner 2026-12-14: a tap continues while calculating and while the
+      // price shows; only a failed update waits (Try again).
+      onPressed: _usable && !_requoteFailed
+          ? () => unawaited(_confirm())
+          : null,
+      style: FilledButton.styleFrom(
+        backgroundColor: _aInk,
+        // Review 2026-12-13: a readable disabled state (updating, failed).
+        disabledBackgroundColor: _aDisabled,
+        padding: large
+            ? const EdgeInsets.symmetric(horizontal: 20, vertical: 10)
+            : const EdgeInsets.symmetric(horizontal: 20),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      child: _confirmWaiting
+          ? const SizedBox(
+              key: ValueKey('set-pickup-confirm-waiting'),
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.4,
+                color: Colors.white,
+              ),
+            )
+          : _requoting
+          ? SetPickupCalculating(
+              key: const ValueKey('set-pickup-confirm-calculating'),
+              label: context.l10n.confirmSheetCalculating,
+              style: _a(16.5, strong: true, color: Colors.white),
+            )
+          : _flashPrice && !_requoteFailed
+          ? _labelWithPriceA(label, large)
+          : Text(
+              label,
+              key: const ValueKey('set-pickup-confirm-label'),
+              maxLines: large ? 2 : 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: _a(
+                16.5,
+                strong: true,
+                color: _requoteFailed ? _aDisabledInk : Colors.white,
+              ),
+            ),
     );
   }
 
@@ -647,20 +667,35 @@ extension _SetPickupSheetA on _SetPickupPageState {
   /// long price, large text, a narrow phone), the shorter word is used,
   /// "Confirm · 1 234,50 kr"; if even that does not fit, the line is
   /// scaled down to the button, never ellipsized.
-  Widget _labelWithPriceA(String label) {
+  Widget _labelWithPriceA(String label, bool large) {
     final style = _a(16.5, strong: true, color: Colors.white);
     final price = ' · ${_buttonPriceA(_fare)}';
     return LayoutBuilder(
       builder: (context, constraints) {
-        final painter = TextPainter(
-          text: TextSpan(text: '$label$price', style: style),
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
-          maxLines: 1,
-        )..layout();
-        final fits = painter.width <= constraints.maxWidth;
-        painter.dispose();
+        double width(String text) {
+          final painter = TextPainter(
+            text: TextSpan(text: text, style: style),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+            maxLines: 1,
+          )..layout();
+          final width = painter.width;
+          painter.dispose();
+          return width;
+        }
+
+        final fits = width('$label$price') <= constraints.maxWidth;
         final words = fits ? label : context.l10n.confirmSheetShort;
+        // Large text (job C2): at 2.0 and up, when even the shorter word
+        // and the price do not fit on one line, the words go on top and the
+        // amount has a line of its own, whole and never cut.
+        if (large &&
+            !fits &&
+            MediaQuery.textScalerOf(context).scale(1) >=
+                _confirmMaxTextScaleA &&
+            width('$words$price') > constraints.maxWidth) {
+          return _labelOverPriceA(label, style);
+        }
         return FittedBox(
           key: const ValueKey('set-pickup-confirm-label'),
           fit: BoxFit.scaleDown,
@@ -685,6 +720,35 @@ extension _SetPickupSheetA on _SetPickupPageState {
           ),
         );
       },
+    );
+  }
+
+  /// Large text (job C2): "Confirm and pay" (two lines at most) over the
+  /// amount, which keeps one line; only an amount wider than the button is
+  /// scaled down, never cut.
+  Widget _labelOverPriceA(String label, TextStyle style) {
+    return Column(
+      key: const ValueKey('set-pickup-confirm-label'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          key: const ValueKey('set-pickup-confirm-words'),
+          maxLines: 2,
+          textAlign: TextAlign.center,
+          style: style,
+        ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            _buttonPriceA(_fare),
+            key: const ValueKey('set-pickup-confirm-price'),
+            maxLines: 1,
+            softWrap: false,
+            style: style,
+          ),
+        ),
+      ],
     );
   }
 }
