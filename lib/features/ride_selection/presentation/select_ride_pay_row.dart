@@ -86,6 +86,7 @@ class SelectRidePayRow extends StatelessWidget {
     // The chip shows only while the Business profile is switched on (a
     // "Personal" chip that can switch to nothing would be a dead control).
     final showChip = RideProfileChip.enabled();
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1;
     return Material(
       color: Colors.white,
       child: InkWell(
@@ -137,11 +138,18 @@ class SelectRidePayRow extends StatelessWidget {
                           ),
                         ],
                       ),
+                      // G9 (L-RIDE-CASH-NAME-CUT): the line wraps instead
+                      // of ending in "…" ("Espèces ou carte au chauffeur"
+                      // was cut at 375 pt, every language at large text).
+                      // At normal text two lines still fit the row's 63 pt
+                      // (the footer's 142 the sheet stops count on); larger
+                      // text, up to 3.12, takes the lines it needs and the
+                      // measured footer grows with it.
                       Text(
                         subline,
                         key: const ValueKey('select-ride-pay-subline'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        maxLines: largeText ? null : 2,
+                        overflow: largeText ? null : TextOverflow.ellipsis,
                         style: sublineStyle,
                       ),
                     ],
