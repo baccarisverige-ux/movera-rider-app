@@ -167,7 +167,11 @@ void main() {
       'visible',
       payload: moment('driver_arrived', 'Votre chauffeur est arrivé'),
     );
-    expect(arriving['shown'], [containsPair('tag', 'movera-ride-t7')]);
-    expect(arrived['shown'], [containsPair('tag', 'movera-ride-t7')]);
+    expect(arriving['shown'], [
+      containsPair('tag', 'movera-ride-t7-trip_moment'),
+    ]);
+    expect(arrived['shown'], [
+      containsPair('tag', 'movera-ride-t7-trip_moment'),
+    ]);
   }, skip: _hasNode() ? false : 'node is not installed');
 }

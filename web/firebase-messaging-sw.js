@@ -83,10 +83,15 @@ self.addEventListener('push', function(event) {
       }
     }).catch(function() {}).then(function() {
       // Always, whatever happened above (a rejected promise is silent too).
-      // One notice per trip: a newer push (moment) for the same trip
-      // replaces it. tripId is the trip; rideId is only its legacy alias
-      // (contract 0.18.48, "Ids").
-      var tag = trip ? 'movera-ride-' + trip : (data.notificationId || undefined);
+      // One notice per trip AND kind (L-WEB-ONE-NOTICE, safety): a chat
+      // message or a trip moment never takes the place of a Ride Check that
+      // waits for an answer, or of a ringing call; a newer push of the same
+      // kind for the same trip replaces it. tripId is the trip; rideId is
+      // only its legacy alias (contract 0.18.48, "Ids"). As the driver app.
+      var kind = data.kind;
+      var tag = trip
+        ? 'movera-ride-' + trip + (kind ? '-' + kind : '')
+        : (data.notificationId || undefined);
       return self.registration.showNotification(String(shown.title || 'Movera'), {
         body: shown.body ? String(shown.body) : '',
         icon: 'icons/Icon-192.png',
