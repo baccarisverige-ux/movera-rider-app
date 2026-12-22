@@ -2729,9 +2729,13 @@
   "@cardInformation": {
     "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): label above Stripe's card field on Add card."
   },
-  "cardCheckNoMoney": "No money is taken (0 kr). We only check your card.",
+  "cardCheckNoMoney": "No money is taken (0 kr)",
   "@cardCheckNoMoney": {
-    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the green-check line under the card field (0 kr card check)."
+    "description": "Payment screens D-3 (Add card v2 / Add Payment Method 1n 1c 1d 1j 2c / Cc / Aa / Ab): the title of the grey box under the card field (0 kr card check; job 15, owner 2026-12-22)."
+  },
+  "cardCheckOnlyCard": "We only check your card.",
+  "@cardCheckOnlyCard": {
+    "description": "Job 15 (owner 2026-12-22): the grey line under cardCheckNoMoney, in the same box."
   },
   "cardStoredByStripe": "Your card details are stored by Stripe, a certified payment provider (PCI DSS Level 1). Movera never sees or stores your full card number.",
   "@cardStoredByStripe": {

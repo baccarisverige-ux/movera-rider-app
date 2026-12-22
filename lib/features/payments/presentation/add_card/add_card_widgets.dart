@@ -1,13 +1,68 @@
 import 'package:flutter/material.dart';
+import 'package:movera_rider/core/constants/appassets.dart';
 import 'package:movera_rider/features/payments/presentation/brand_marks/brand_mark.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_methods_body.dart';
 import 'package:movera_rider/l10n/l10n.dart';
+import 'package:movera_rider/shared/widgets/app_icon_asset.dart';
 
 const Color addInk = Color(0xFF111111);
 const Color addGrey = Color(0xFF6E6E73);
 const Color addLine = Color(0xFFE5E5EA);
 const Color addRed = Color(0xFFD92D20);
-const Color addGreen = Color(0xFF12A150);
+
+/// Job 15 (owner 2026-12-22, picture job-15-approved.png): "No money is taken
+/// (0 kr)" / "We only check your card." in a light grey box with a small
+/// shield, under the card field of Add card.
+class NoMoneyTakenBox extends StatelessWidget {
+  const NoMoneyTakenBox({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF5F5F6),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: const AppIconAsset(
+              AppAssets.solarShieldCheck,
+              size: 20,
+              color: addInk,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.cardCheckNoMoney,
+                  style: paymentText(15.5, weight: FontWeight.w500),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  l10n.cardCheckOnlyCard,
+                  style: paymentText(13.5, color: addGrey),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// Payment screens D-3: the back arrow and the centred title of Add Payment
 /// Method and Add card (pictures 1n / v2).

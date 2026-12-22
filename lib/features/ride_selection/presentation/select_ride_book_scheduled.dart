@@ -137,6 +137,11 @@ extension _SelectRideBookScheduled on _SelectRideState {
             stack,
             operation: 'reservation.${action.name}',
           );
+          // As Book now: a blocked rider gets the level screen.
+          if (error is ApiError && error.detail == 'account_suspended') {
+            final level = RiderModeration.fromRider(error.projection);
+            if (level.blocksRiding) RiderModeration.current.value = level;
+          }
           if (mounted) {
             MoveraToast.show(context, reservationErrorMessage(error, action));
           }

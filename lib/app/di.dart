@@ -286,6 +286,7 @@ class AppScope {
       activeTrips = ApiActiveTripRepository(
         api: api,
         categoryLabel: (id) => catalog.labelOf(id),
+        onTrip: (trip) => ride.observeKind(trip),
       );
     } else {
       payments = LocalPaymentRepository();
@@ -541,6 +542,16 @@ class AppScope {
         : config.current();
   }
 
+  /// Plan job 6: the zone the per-profile default was last checked in.
+  String? _defaultsZoneId;
+
+  String? servedZoneOf(RiderAppConfig config) {
+    final repository = riderConfig;
+    return repository is ApiRiderConfigRepository
+        ? repository.servedZoneIdOf(config)
+        : null;
+  }
+
   /// RiderAppConfig (contract §6): on the contract wire the server's
   /// (`GET /rider/config`, refreshed on `config_published`, last good kept,
   /// built-in seed when never reached); the demo keeps the local seed.
@@ -621,11 +632,15 @@ class AppScope {
         legacy: defaultPayment,
         offer: (method) async {
           try {
-            return methodOfferIn(await _servedConfig(), method);
+            final config = await _servedConfig();
+            _defaultsZoneId = servedZoneOf(config);
+            return methodOfferIn(config, method);
           } catch (_) {
+            _defaultsZoneId = null;
             return MethodOffer.unknown;
           }
         },
+        offerZoneId: () => _defaultsZoneId,
         cards: () => cardsForDefaults(savedCards, savedCardsStore),
       );
 
