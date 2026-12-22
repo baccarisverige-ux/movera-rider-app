@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,6 +25,7 @@ import 'package:movera_rider/features/safety/application/ride_check_controller.d
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../contracts/contract_fixtures.dart';
 import 'long_ride_harness.dart';
 
 /// Plan job 21, rider: the ride gets much longer than booked and the rider
@@ -132,38 +132,73 @@ void main() {
     });
   });
 
-  test('every text of the contract is the text of the app', () {
-    final texts =
-        ((jsonDecode(File('contracts/contract.json').readAsStringSync())
-                    as Map)['longRide']
-                as Map)['texts']
-            as Map;
-    for (final code in ['en', 'sv', 'fr']) {
-      final l10n = lookupAppLocalizations(Locale(code));
-      final shown = {
-        'title': l10n.longRideTitle,
-        'subtitle': l10n.longRideSubtitle,
-        'titleKm': l10n.longRideTitleKm,
-        'subtitleKm': l10n.longRideSubtitleKm,
-        'subtitleBoth': l10n.longRideSubtitleBoth,
-        'now': l10n.longRideNow,
-        'newPrice': l10n.longRideNewPrice,
-        'upTo': l10n.longRideUpTo('{max}'),
-        'accept': l10n.longRideAccept('{max}'),
-        'continue': l10n.longRideContinue,
-        'end': l10n.longRideEnd,
-        'info': l10n.longRideInfo,
-        'endTitle': l10n.longRideEndTitle,
-        'endText': l10n.longRideEndText,
-        'goBack': l10n.longRideGoBack,
-        'endContinueText': l10n.longRideEndContinueText('{agreed}'),
-        'endContinue': l10n.longRideEndContinue,
-      };
-      shown.forEach((name, text) {
-        expect(text, (texts[name] as Map)[code], reason: '$code $name');
-      });
-    }
-  });
+  /// What the screen shows, amounts taken out: the contract's own words.
+  String wordsOf(String text) => text
+      .replaceAll('420,00\u00A0kr', '{max}')
+      .replaceAll('300,00\u00A0kr', '{agreed}');
+
+  for (final code in ['en', 'sv', 'fr']) {
+    testWidgets("the rider reads the contract's words, $code", (tester) async {
+      final texts = (contract['longRide'] as Map)['texts'] as Map;
+      L10n.use(code);
+      addTearDown(() => L10n.use('en'));
+      Future<void> shows(List<String> reasons, List<String> names) async {
+        final controller = LongRideController(
+          api: ApiClient(client: server, env: liveEnv),
+          tripId: tripId,
+        )..take(TripLongRide.fromWire(longRide(reasons: reasons)));
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              key: UniqueKey(),
+              body: LongRideSheet(controller: controller, onChoice: (_) {}),
+            ),
+          ),
+        );
+        if (names.contains('endTitle')) {
+          await tester.tap(key('long-ride-end'));
+          await tester.pump();
+        }
+        final shown = [
+          for (final text in tester.widgetList<Text>(find.byType(Text)))
+            wordsOf(text.data!),
+        ];
+        expect(
+          shown,
+          containsAll([for (final name in names) (texts[name] as Map)[code]]),
+        );
+      }
+
+      await shows(
+        ['minutes'],
+        [
+          'title',
+          'subtitle',
+          'now',
+          'newPrice',
+          'upTo',
+          'accept',
+          'continue',
+          'end',
+          'info',
+        ],
+      );
+      await shows(['km'], ['titleKm', 'subtitleKm']);
+      await shows(['percent', 'km'], ['title', 'subtitleBoth']);
+      await shows(
+        ['minutes'],
+        [
+          'endTitle',
+          'endText',
+          'end',
+          'goBack',
+          'endContinueText',
+          'endContinue',
+        ],
+      );
+    });
+  }
 
   testWidgets('switched off (no longRide from the server): nothing', (
     tester,
