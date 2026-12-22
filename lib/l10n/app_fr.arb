@@ -1877,7 +1877,7 @@
   "spOtherPlacesHeader": "AUTRES LIEUX",
   "spSavePlace": "Enregistrer le lieu",
   "savedPlacesLimit": "Vous avez atteint la limite de lieux enregistrés. Supprimez-en un pour en ajouter un autre.",
-  "whereTo": "Où souhaitez-vous aller ?",
+  "whereTo": "Où allez-vous ?",
   "currentLocation": "Ma position actuelle",
   "homeSearchInterrupted": "La recherche d’un chauffeur a été interrompue. Vous pouvez relancer votre demande quand vous le souhaitez.",
   "homeFindingLocation": "Localisation en cours…",
