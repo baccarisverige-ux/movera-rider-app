@@ -68,14 +68,12 @@ class TripMoneyLine extends StatelessWidget {
   }
 }
 
-/// Plan job 3: a card ride with a promotion and a wallet part. Under the
-/// total: what the wallet paid and what the card paid.
+/// A card ride with a wallet part. Under the total: what the wallet paid and
+/// what the card paid, when the server says it ([ServerReceipt.cardPaid]).
 List<Widget> tripCardSplit(AppLocalizations l10n, ServerReceipt? receipt) {
   final wallet = receipt?.walletPaid;
   final card = receipt?.cardPaid;
-  if (receipt?.moveraCredit == null || card == null || wallet == null) {
-    return const [];
-  }
+  if (card == null || wallet == null) return const [];
   if (wallet.amountMinor <= 0) return const [];
   return [
     TripMoneyLine(

@@ -20,6 +20,7 @@ class ServerReceipt {
     this.paymentMethod,
     this.walletPaid,
     this.moveraCredit,
+    this.cardPaid,
     this.receiptNumber,
     this.longerRide,
   });
@@ -59,14 +60,10 @@ class ServerReceipt {
     _ => total,
   };
 
-  /// What the card paid: [riderTotal] less the wallet part. Null when the
-  /// ride was not paid by card.
-  Money? get cardPaid {
-    final pays = riderTotal;
-    if (pays == null || !paidByCard) return null;
-    final wallet = walletPaid;
-    return wallet == null ? pays : pays - wallet;
-  }
+  /// What the card paid: the server's `cardPart`, only when it, the wallet
+  /// part and [moveraCredit] add up to [total]. Null otherwise and on a
+  /// ride not paid by card.
+  final Money? cardPaid;
 
   /// G33 (contract v0.18.78 `finish.payInCarLine`): the receipt's
   /// `cashPaid`, what the rider paid the driver in the car; after a reload
@@ -96,6 +93,7 @@ class ServerReceipt {
     final by = json['endedBy'];
     final method = json['paymentMethod'];
     final refunded = Money.fromWire(json['refunded']);
+    final credit = _moveraCredit(json);
     return ServerReceipt(
       endedEarly: json['endedEarly'] == true,
       endedBy: by is String ? by : null,
@@ -106,10 +104,27 @@ class ServerReceipt {
       cashPaid: Money.fromWire(json['cashPaid']),
       paymentMethod: method is String ? method : null,
       walletPaid: Money.fromWire(json['walletPaid']),
-      moveraCredit: _moveraCredit(json),
+      moveraCredit: credit,
+      cardPaid: _cardPaid(json, credit),
       receiptNumber: receiptNumberOf(json['receiptNumber']),
       longerRide: _longerRide(json),
     );
+  }
+
+  static Money? _cardPaid(Map<String, dynamic> json, Money? credit) {
+    final total = Money.fromWire(json['total']);
+    final card = Money.fromWire(json['cardPart']);
+    final wallet = Money.fromWire(json['walletPaid']);
+    if (total == null || card == null || !TripDiscount.cardTrip(json)) {
+      return null;
+    }
+    if (card.currency != total.currency || card.amountMinor < 0) return null;
+    if (wallet != null && wallet.currency != total.currency) return null;
+    final parts =
+        card.amountMinor +
+        (wallet?.amountMinor ?? 0) +
+        (credit?.amountMinor ?? 0);
+    return parts == total.amountMinor ? card : null;
   }
 
   static Money? _longerRide(Map<String, dynamic> json) {
