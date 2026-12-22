@@ -2137,6 +2137,7 @@
   "supportReplyFailed": "Le message n'a pas été envoyé. Réessayez.",
   "supportTicketLimit": "Vous avez déjà des conversations ouvertes avec le support. Écrivez dans l'une d'elles.",
   "supportMessageLimit": "Vous avez atteint la limite de messages pour aujourd'hui. Réessayez demain.",
+  "supportMessageTooLong": "Votre message est trop long. Raccourcissez-le à 5000 caractères maximum.",
   "supportNewTicket": "Nouveau ticket",
   "supportCommentHint": "Laissez un commentaire (facultatif)",
   "supportStatusSolved": "Résolu",

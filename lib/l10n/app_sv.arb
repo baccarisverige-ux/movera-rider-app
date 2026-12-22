@@ -2137,6 +2137,7 @@
   "supportReplyFailed": "Meddelandet skickades inte. Försök igen.",
   "supportTicketLimit": "Du har redan öppna konversationer med supporten. Skriv i en av dem.",
   "supportMessageLimit": "Du har nått dagens gräns för meddelanden. Försök igen i morgon.",
+  "supportMessageTooLong": "Ditt meddelande är för långt. Korta det till högst 5000 tecken.",
   "supportNewTicket": "Nytt ärende",
   "supportCommentHint": "Lämna en kommentar (valfritt)",
   "supportStatusSolved": "Löst",

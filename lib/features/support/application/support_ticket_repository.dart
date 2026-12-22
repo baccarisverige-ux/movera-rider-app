@@ -151,6 +151,12 @@ class SupportTicketRepository {
     return line.length <= 200 ? line : line.substring(0, 200);
   }
 
+  /// Contract `TicketRequest.text`: the most the server takes.
+  static const maxText = 5000;
+
+  /// This phone's answer to a longer first message; nothing is sent.
+  static const tooLong = 'support_text_too_long';
+
   /// Opens a ticket. [category] is from `contract.json#support.categories`.
   Future<SupportTicketView> open({
     String? tripId,
@@ -161,6 +167,10 @@ class SupportTicketRepository {
     final body = text.trim();
     if (body.isEmpty) throw ArgumentError.value(text, 'text');
     if (!available) throw const RideDisputeNotServed();
+    // Counted as the server does: an emoji is one character.
+    if (body.runes.length > maxText) {
+      throw const ApiError(code: tooLong, message: 'Over 5000 characters');
+    }
     final intent = '${tripId ?? ''}|$category|$body';
     final ticket = await _post(intent, '/api/v1/support/tickets', {
       if (tripId != null && tripId.trim().isNotEmpty) 'tripId': tripId,

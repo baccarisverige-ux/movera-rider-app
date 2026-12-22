@@ -5542,6 +5542,7 @@
   "supportReplyFailed": "The message was not sent. Try again.",
   "supportTicketLimit": "You already have open conversations with support. Please write in one of them.",
   "supportMessageLimit": "You have reached today's limit for messages. Please try again tomorrow.",
+  "supportMessageTooLong": "Your message is too long. Please shorten it to at most 5000 characters.",
   "supportNewTicket": "New ticket",
   "supportCommentHint": "Leave a comment (optional)",
   "supportStatusSolved": "Solved",
