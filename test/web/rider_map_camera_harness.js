@@ -171,5 +171,38 @@ const steps = moves => {
   fire('touchend', []);
   out.pinch = {zoom: map.zoom};
 
+  // L-WEB-ADJUST-TAP: a finger that starts on a pin the rider can tap. The
+  // browser makes its click only when neither the start nor the end is
+  // prevented; Google must never see the touch.
+  const onPin = {closest: q => (/role="button"/.test(q) ? {} : null)};
+  const byFinger = (target, steps) => {
+    place({...start, zoom: 13});
+    const seen = {prevented: [], stopped: 0, events: 0};
+    const at = (type, ...points) => listeners[type].forEach(l => {
+      seen.events++;
+      l({type, target, touches: points.map(([x, y]) => ({clientX: x, clientY: y})),
+        preventDefault() { seen.prevented.push(type); },
+        stopImmediatePropagation() { seen.stopped++; }});
+    });
+    const moves = map.moves.length;
+    steps(at);
+    return {...seen, moved: map.moves.length - moves, zoom: map.zoom};
+  };
+  const tap = at => { at('touchstart', [50, 50]); at('touchmove', [51, 51]); at('touchend'); };
+  out.pinTap = byFinger(onPin, tap);
+  out.pinTwoTaps = byFinger(onPin, at => { tap(at); tap(at); });
+  out.mapTap = byFinger({}, tap);
+  out.pinDrag = byFinger(onPin, at => {
+    at('touchstart', [50, 50]);
+    for (let i = 1; i <= 5; i++) at('touchmove', [50 + 10 * i, 50]);
+    at('touchend');
+  });
+  out.pinTwoFingers = byFinger(onPin, at => {
+    at('touchstart', [50, 50]);
+    at('touchstart', [50, 50], [90, 50]);
+    at('touchend', [50, 50]);
+    at('touchend');
+  });
+
   process.stdout.write(JSON.stringify(out));
 })();
