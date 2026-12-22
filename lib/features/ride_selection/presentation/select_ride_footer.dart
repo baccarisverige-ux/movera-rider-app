@@ -143,13 +143,14 @@ extension _SelectRideFooter on _SelectRideState {
         : _selection.bookingMode.ctaLabel(rideNameFor(selected.name));
     // Exact-v2 mockup: 19 pt Medium.
     final style = _v38RowText(19, weight: FontWeight.w500, color: Colors.white);
-    // Large text (job C1): the label is held at 2.0 inside the button and
-    // may take two lines; the button grows to keep it whole. At 1.0 it is
-    // the one-line 55 pt button as before.
+    // Large text (job C1): from text 1.6 (the app's large text) the label
+    // is held at 2.0 inside the button and may take two lines; the button
+    // grows to keep it whole. Below, the one-line 55 pt button as before
+    // (the stored pictures at 1.3 stay).
     final scaler = MediaQuery.textScalerOf(
       context,
     ).clamp(maxScaleFactor: _bookMaxTextScale);
-    final large = scaler.scale(1) > 1;
+    final large = scaler.scale(1) >= _bookLargeFrom;
     final text = Text(
       key: ValueKey('select-ride-book-text-${selected?.id ?? ''}'),
       label,
@@ -242,6 +243,9 @@ extension _SelectRideFooter on _SelectRideState {
       ),
     );
   }
+
+  /// Large text (job C1): from this text scale the button may grow.
+  static const _bookLargeFrom = 1.6;
 
   /// Large text (job C1): the button's label is never held under 2.0.
   static const _bookMaxTextScale = 2.0;

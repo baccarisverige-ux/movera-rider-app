@@ -86,10 +86,10 @@ class SelectRidePayRow extends StatelessWidget {
     // The chip shows only while the Business profile is switched on (a
     // "Personal" chip that can switch to nothing would be a dead control).
     final showChip = RideProfileChip.enabled();
-    // Large text (job C1, session A 14:35 and 15:58): above 1.0 the
-    // method's name wraps instead of ending in "…"; the line under it keeps
-    // one line. At 1.0 both keep their one line.
-    final large = MediaQuery.textScalerOf(context).scale(1) > 1;
+    // Large text (job C1, session A 14:35 and 15:58): from text 1.6 (the
+    // app's large text) the method's name wraps instead of ending in "…";
+    // the line under it keeps one line. Below, as before.
+    final large = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
     return Material(
       color: Colors.white,
       child: InkWell(
