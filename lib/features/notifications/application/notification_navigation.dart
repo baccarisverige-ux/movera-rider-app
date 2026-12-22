@@ -5,6 +5,8 @@ import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/router/routes.dart';
+import 'package:movera_rider/core/auth/limited_session.dart';
+import 'package:movera_rider/features/account_status/presentation/account_status_screens.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/reservations/presentation/upcoming_reservation.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
@@ -80,7 +82,10 @@ Future<bool> openSupportTicketFromNotification(String ticketId) async {
   if (await navigationBlockedBySignIn()) return true;
   final repository = SupportTicketRepository();
   if (!repository.available) return false;
-  final nav = moveraNavigatorKey.currentState;
+  // Job 19, F2: a blocked rider's pages stand above the blocked screen.
+  final nav =
+      (LimitedSession.enabled ? ModerationGate.pages : null) ??
+      moveraNavigatorKey.currentState;
   if (nav == null) return false;
   // Job 19, N7: only this very ticket counts as open already, and it is read
   // again; another ticket opens on top.

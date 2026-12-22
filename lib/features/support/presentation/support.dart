@@ -534,7 +534,11 @@ class HelpArticle extends StatelessWidget {
 }
 
 class SupportMessages extends StatelessWidget {
-  const SupportMessages({super.key});
+  const SupportMessages({super.key, this.canWrite = false});
+
+  /// Job 19, F2: the topics to write about below the tickets. For a blocked
+  /// rider, who has no other way to a new ticket.
+  final bool canWrite;
 
   @override
   Widget build(BuildContext context) {
@@ -546,9 +550,13 @@ class SupportMessages extends StatelessWidget {
           // Contract v0.9.0: the rider's tickets and Movera's answers come
           // from movera-server. The demo transport has none (rider-u229: it
           // never says "No active cases" to a rider who just sent one).
-          if (SupportTicketRepository().available)
-            const SupportTicketList()
-          else
+          if (SupportTicketRepository().available) ...[
+            const SupportTicketList(),
+            if (canWrite) ...[
+              const SizedBox(height: 16),
+              const SupportTopicLines(all: true),
+            ],
+          ] else
             _EmptyCard(
               icon: Icons.forum_outlined,
               title: context.l10n.supportCasesNotListed,
@@ -600,6 +608,7 @@ class SupportTopicLines extends StatefulWidget {
     this.ride,
     this.load,
     this.otherWhenFailed = false,
+    this.all = false,
   });
 
   final SupportRide? ride;
@@ -607,6 +616,9 @@ class SupportTopicLines extends StatefulWidget {
   /// When the topics cannot be read: "other" and Try again. False on a page
   /// that has its own "Something else" line, where only Try again is added.
   final bool otherWhenFailed;
+
+  /// "other" too, on a page without its own "Something else".
+  final bool all;
   final Future<List<String>> Function()? load;
 
   @override
@@ -626,8 +638,8 @@ class _SupportTopicLinesState extends State<SupportTopicLines> {
       final failed = snapshot.hasError;
       final topics = [
         for (final code in snapshot.data ?? const <String>[])
-          if (code != 'other') code,
-        if (failed && widget.otherWhenFailed) 'other',
+          if (widget.all || code != 'other') code,
+        if (failed && (widget.all || widget.otherWhenFailed)) 'other',
       ];
       return Column(
         key: const ValueKey('support-topic-lines'),

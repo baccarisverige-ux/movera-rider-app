@@ -3,6 +3,7 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/api/mutation_attempt.dart';
+import 'package:movera_rider/features/support/application/support_updates.dart';
 import 'package:movera_rider/features/ride_complete/domain/ride_dispute_not_served.dart';
 
 /// One message on a support ticket (contract v0.9.0 `TicketMessage`).
@@ -144,13 +145,19 @@ class SupportTicketRepository {
     if (body.isEmpty) throw ArgumentError.value(text, 'text');
     if (!available) throw const RideDisputeNotServed();
     final intent = '${tripId ?? ''}|$category|$body';
-    return _post(intent, '/api/v1/support/tickets', {
+    final ticket = await _post(intent, '/api/v1/support/tickets', {
       if (tripId != null && tripId.trim().isNotEmpty) 'tripId': tripId,
       'category': category,
       'subject': subject,
       'text': body,
     });
+    // A list below the page shows the new ticket.
+    SupportUpdates.ticketAnswered(ticket.id);
+    return ticket;
   }
+
+  /// The 409 answers after which the same key would never get through.
+  static const _refusedFor = {'idempotency_key_reused', 'support_ticket_limit'};
 
   /// Job 19, N3: one key per written message. A retry after a lost answer
   /// replays it; a request the server refused changed nothing, so the next
@@ -173,7 +180,7 @@ class SupportTicketRepository {
       final status = error.statusCode ?? 0;
       if (status >= 400 &&
           status < 500 &&
-          (status != 409 || error.detail == 'idempotency_key_reused') &&
+          (status != 409 || _refusedFor.contains(error.detail)) &&
           !error.isRetryable) {
         _mutation.reset();
       }

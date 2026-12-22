@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:movera_rider/core/auth/limited_session.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/features/account_status/domain/rider_moderation.dart';
 import 'package:movera_rider/features/auth/presentation/sign_out_flow.dart';
@@ -202,19 +203,43 @@ class ModerationWarningBanner extends StatelessWidget {
 class ModerationGate extends StatefulWidget {
   const ModerationGate({super.key, required this.child});
 
+  /// The pages above the paused / blocked screen; null when it is not shown.
+  static NavigatorState? get pages => _pages.currentState;
+  static final _pages = GlobalKey<NavigatorState>();
+
   final Widget child;
 
   @override
   State<ModerationGate> createState() => _ModerationGateState();
 }
 
-class _ModerationGateState extends State<ModerationGate> {
-  RiderModeration? _closedWarning;
+/// The paused / blocked screen with the level as it is now.
+class _LevelPage extends StatelessWidget {
+  const _LevelPage();
 
   Future<void> _signOut() async {
     RiderModeration.current.value = RiderModeration.none;
     await signOutAndShowSignIn(navigator: moveraNavigatorKey.currentState);
   }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<RiderModeration>(
+    valueListenable: RiderModeration.current,
+    builder: (context, moderation, _) => AccountStatusScreen(
+      moderation: moderation,
+      onContactSupport: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          // Job 19, F2 (owner "Yes, he can do that"): he may write too.
+          builder: (_) => SupportMessages(canWrite: LimitedSession.enabled),
+        ),
+      ),
+      onSignOut: _signOut,
+    ),
+  );
+}
+
+class _ModerationGateState extends State<ModerationGate> {
+  RiderModeration? _closedWarning;
 
   @override
   Widget build(BuildContext context) {
@@ -231,17 +256,11 @@ class _ModerationGateState extends State<ModerationGate> {
                 child: HeroControllerScope.none(
                   // Own navigator under MaterialApp's: no shared HeroController.
                   child: Navigator(
-                    key: ValueKey(moderation),
+                    // Kept when the level changes: a message half written to
+                    // support stays (job 19, F2).
+                    key: ModerationGate._pages,
                     onGenerateRoute: (_) => MaterialPageRoute<void>(
-                      builder: (inner) => AccountStatusScreen(
-                        moderation: moderation,
-                        onContactSupport: () => Navigator.of(inner).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const SupportMessages(),
-                          ),
-                        ),
-                        onSignOut: () => _signOut(),
-                      ),
+                      builder: (_) => const _LevelPage(),
                     ),
                   ),
                 ),
