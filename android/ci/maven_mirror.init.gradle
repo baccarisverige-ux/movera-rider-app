@@ -35,6 +35,9 @@ gradle.beforeSettings { settings ->
     mirrorFirst(settings.dependencyResolutionManagement.repositories)
 }
 gradle.settingsEvaluated { settings ->
+    // Gradle uses its own plugin portal only while a build names no plugin repository (Flutter's own build names none).
+    def forPlugins = settings.pluginManagement.repositories
+    if (forPlugins.size() == 1) forPlugins.gradlePluginPortal()
     projectsMayAdd = settings.dependencyResolutionManagement.repositoriesMode.get() == RepositoriesMode.PREFER_PROJECT
 }
 // Before any build file is read: the root file gives every project its repositories before the project's own turn.

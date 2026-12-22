@@ -116,7 +116,7 @@ jobs:
           SAVED: ${{ steps.gradle.outputs.cache-hit }}
         run: |
           log="$RUNNER_TEMP/android-unit.log"
-          unit() { ./gradlew --no-daemon --info "$@" :app:testDebugUnitTest > "$log" 2>&1; local c=$?; grep -E "^(BUILD|FAILURE|> Could not)|status code|went wrong" "$log"; echo "WHERE THE FILES CAME FROM:"; grep -oE "(Downloading|Resource missing[.] .HTTP [A-Z]+:|Could not (GET|HEAD)) .?https://[^/]+" "$log" | sort | uniq -c; echo "ASKED AT CENTRAL:"; grep -oE "https://repo.maven.apache.org[^ ']*" "$log" | sort -u | head -40; return $c; }
+          unit() { ./gradlew --no-daemon --info "$@" :app:testDebugUnitTest > "$log" 2>&1; local c=$?; grep -E "^(BUILD|FAILURE|> Could not)|status code|went wrong" "$log"; grep -A25 "went wrong" "$log" || true; echo "WHERE THE FILES CAME FROM:"; grep -oE "(Downloading|Resource missing[.] .HTTP [A-Z]+:|Could not (GET|HEAD)) .?https://[^/]+" "$log" | sort | uniq -c; echo "ASKED AT CENTRAL:"; grep -oE "https://repo.maven.apache.org[^ ']*" "$log" | sort -u | head -40; return $c; }
           results() { { find ../build/app/test-results/testDebugUnitTest app/build/test-results/testDebugUnitTest -name 'TEST-*.xml' 2>/dev/null || true; } | wc -l; }
           # With the exact saved copy the first try asks nobody: the Stripe package wants version "21.6.+", so Gradle asks Maven
           # for a newer one every 24 hours even when every file is saved, and a refused question (429) made the run red.
