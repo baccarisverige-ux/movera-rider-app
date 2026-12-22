@@ -81,6 +81,9 @@ void main() {
       final source = withNotes([note('1')]);
       await page.pumpPage(t, page.testRide(), source);
       expect(words(t, '1'), '$title|$line');
+      // The date never breaks over two lines (as the amount).
+      final date = line.split(' · ').last.replaceAll(' ', '\u00A0');
+      expect(find.textContaining(date), findsOneWidget);
       final invoice = t.getRect(
         find.byKey(const ValueKey('trip-invoice-button')),
       );
