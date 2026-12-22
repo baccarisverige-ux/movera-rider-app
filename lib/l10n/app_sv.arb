@@ -2132,6 +2132,7 @@
   "supportReplyHint": "Skriv ett meddelande",
   "supportReplySend": "Skicka",
   "supportTicketClosedNote": "Det här ärendet är löst. Öppna ett nytt ärende om du behöver mer hjälp.",
+  "supportTopicClosed": "Det här ämnet är stängt. Välj ett annat. Ditt meddelande finns kvar här.",
   "supportReplyFailed": "Meddelandet skickades inte. Försök igen.",
   "supportNewTicket": "Nytt ärende",
   "supportCommentHint": "Har du en kommentar eller idé till oss? (valfritt)",

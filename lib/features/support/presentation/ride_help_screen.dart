@@ -6,6 +6,7 @@ import 'package:movera_rider/features/reservations/presentation/reservation_form
 import 'package:movera_rider/features/reservations/presentation/reservation_widgets.dart';
 import 'package:movera_rider/features/ride_complete/domain/ride_dispute_not_served.dart';
 import 'package:movera_rider/features/ride_selection/presentation/ride_labels.dart';
+import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/presentation/support.dart';
 import 'package:movera_rider/l10n/l10n.dart';
@@ -149,6 +150,8 @@ class _RideHelpScreenState extends State<RideHelpScreen> {
         _sending = false;
         _error = error is RideDisputeNotServed
             ? l10n.reportNotOnServer
+            : SupportDraft.isTopicClosed(error)
+            ? l10n.supportTopicClosed
             : l10n.supportSendFailed;
       });
     }

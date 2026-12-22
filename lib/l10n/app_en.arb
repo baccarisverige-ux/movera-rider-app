@@ -5536,6 +5536,8 @@
   "supportReplyHint": "Write a message",
   "supportReplySend": "Send",
   "supportTicketClosedNote": "This conversation is solved. Open a new ticket if you need more help.",
+  "supportTopicClosed": "This topic is closed. Please choose another one. Your message is still here.",
+  "@supportTopicClosed": {"description": "Job 19 (owner approved 2026-12-22): the picked support topic is switched off (400 topic_off)."},
   "supportReplyFailed": "The message was not sent. Try again.",
   "supportNewTicket": "New ticket",
   "supportCommentHint": "Any comment or idea for us? (optional)",

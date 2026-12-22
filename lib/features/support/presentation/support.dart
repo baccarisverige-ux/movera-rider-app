@@ -5,6 +5,7 @@ import 'package:movera_rider/features/ride_complete/domain/ride_dispute_not_serv
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/features/support/application/support_contact.dart';
+import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/features/support/application/support_ticket_repository.dart';
 import 'package:movera_rider/features/support/domain/support.dart';
 import 'package:movera_rider/features/support/presentation/support_tickets.dart';
@@ -693,10 +694,13 @@ class SupportChat extends StatefulWidget {
 
 class _SupportChatState extends State<SupportChat> {
   late final TextEditingController _detail = TextEditingController(
-    text: widget.initialText,
+    text: widget.initialText.isEmpty ? SupportDraft.take() : widget.initialText,
   );
   bool _sending = false;
   bool _sent = false;
+
+  /// The last try was refused because the topic is closed.
+  bool _topicClosed = false;
   String? _sentText;
   String? _error;
 
@@ -733,7 +737,21 @@ class _SupportChatState extends State<SupportChat> {
     super.dispose();
   }
 
+  /// Why a message was not sent. A closed topic keeps the words for the
+  /// next topic the rider picks.
+  String _errorText(Object error) {
+    _topicClosed = SupportDraft.isTopicClosed(error);
+    if (_topicClosed) {
+      SupportDraft.keep(_detail.text);
+      return context.l10n.supportTopicClosed;
+    }
+    return error is RideDisputeNotServed
+        ? context.l10n.reportNotOnServer
+        : context.l10n.supportSendFailed;
+  }
+
   void _onDetailChanged() {
+    if (_topicClosed) SupportDraft.keep(_detail.text);
     if (mounted) setState(() {});
   }
 
@@ -796,9 +814,7 @@ class _SupportChatState extends State<SupportChat> {
       if (!mounted) return;
       setState(() {
         _sending = false;
-        _error = error is RideDisputeNotServed
-            ? context.l10n.reportNotOnServer
-            : context.l10n.supportSendFailed;
+        _error = _errorText(error);
       });
     }
   }
@@ -835,9 +851,7 @@ class _SupportChatState extends State<SupportChat> {
       if (!mounted) return;
       setState(() {
         _sending = false;
-        _error = error is RideDisputeNotServed
-            ? context.l10n.reportNotOnServer
-            : context.l10n.supportSendFailed;
+        _error = _errorText(error);
       });
     }
   }

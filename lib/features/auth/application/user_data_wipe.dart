@@ -24,6 +24,7 @@ import 'package:movera_rider/features/ride_complete/data/last_completed_ride.dar
 import 'package:movera_rider/features/safety/application/safety_controller.dart';
 import 'package:movera_rider/features/safety/application/safety_recorder.dart';
 import 'package:movera_rider/features/safety/data/secure_ride_pin_store.dart';
+import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/features/driver_arriving/application/driver_photo.dart';
 
 /// Removes everything a rider left on this device (FLOW-1, ARCH-15).
@@ -232,6 +233,7 @@ abstract final class UserDataWipe {
     // v0.18.5 G2-D3: no driver photo stays after sign-out.
     DriverPhotos.clear();
     LastCompletedRide.clear();
+    SupportDraft.clear();
     // Follow-up 2026-11-26: no trip line of the last rider stays.
     QuotedRoutes.clear();
     // v0.18.171 (contract.json#googleRoadLines.rider): nor a leg's road line.

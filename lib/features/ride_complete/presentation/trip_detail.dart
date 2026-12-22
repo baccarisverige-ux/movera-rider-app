@@ -12,6 +12,7 @@ import 'package:movera_rider/core/constants/appfontweight.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/features/ride_complete/application/ride_complete_controller.dart';
 import 'package:movera_rider/features/safety/presentation/ride_check_trip_entry.dart';
+import 'package:movera_rider/features/support/application/support_draft.dart';
 import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
 import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 import 'package:movera_rider/shared/widgets/custom_text_widget.dart';
@@ -268,6 +269,8 @@ class _RideCompletedTripDetailState extends State<RideCompletedTripDetail> {
                   submitting = false;
                   error = failure is RideDisputeNotServed
                       ? context.l10n.reportNotOnServer
+                      : SupportDraft.isTopicClosed(failure)
+                      ? context.l10n.supportTopicClosed
                       : context.l10n.issueSubmitFailed;
                 });
               }
