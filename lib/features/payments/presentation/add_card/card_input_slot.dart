@@ -17,8 +17,9 @@ double cardInputHeight(TargetPlatform platform) =>
 /// Stripe draws the brand icons). The number is typed into Stripe's view and
 /// read only by Stripe's confirmSetupIntent; this app reads only
 /// `details.complete` (dangerouslyGetFullCardDetails stays false, the
-/// package default). No postal code (picture v2; Android only, iOS has its
-/// own form).
+/// package default). No postal code (picture v2, job 15): on Android by
+/// [CardFormField.enablePostalCode]; on iOS that setting does nothing, there
+/// our copy packages/stripe_ios asks for it only for US, GB and CA.
 Widget stripeCardInput(BuildContext context, ValueChanged<bool> onComplete) {
   return CardFormField(
     key: const ValueKey('stripe-card-field'),
