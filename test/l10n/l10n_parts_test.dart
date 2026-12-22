@@ -241,7 +241,7 @@ void main() {
     // + walletNoHigherPrice (en 3078 -> 3080, fr and sv 2196 -> 2197).
     const before = {
       'en': (
-        'e1d59d44560b2f8138c0587cd426f35e416d5cd382237f311ffc7526f5ea8f16',
+        'b30fd42a4f023697e7a09071eab4c7223a686f27d50336149737411a8ae315d4',
         3080,
       ),
       'fr': (
@@ -249,7 +249,7 @@ void main() {
         2197,
       ),
       'sv': (
-        '934c9ddef170301bd57ab7bc6ccb07000579818220c863c2df4d578497ed2aa7',
+        '989f7e650389e11f7eb8e2c505485ceecc4db72cc3c3faa0f067f925d0b50d95',
         2197,
       ),
     };

@@ -4505,7 +4505,7 @@
   },
   "walletNoHigherPrice": "This {wallet} ride cannot take a higher price. Choose another payment method first.",
   "@walletNoHigherPrice": {
-    "description": "402 wallet_no_higher_price (contract 0.18.245): a raised offer or a dearer route on an Apple Pay / Google Pay ride without a saved agreement. sv and fr are drafts until the contract's texts come.",
+    "description": "402 wallet_no_higher_price (contract 0.18.245): a raised offer or a dearer route on an Apple Pay / Google Pay ride without a saved agreement.",
     "placeholders": {
       "wallet": {
         "type": "String"
