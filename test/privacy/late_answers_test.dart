@@ -303,6 +303,34 @@ void main() {
       expect((await HomeAddressRepository().load()).home, isNull);
     });
 
+    test('L 3b: the first upload does not start after the sign-out', () async {
+      SharedPreferences.setMockInitialValues({}); // never uploaded
+      final sent = <String>[];
+      final api = ApiClient(
+        env: const AppEnv(
+          flavor: AppFlavor.staging,
+          apiBaseUrl: 'https://x.invalid',
+        ),
+        client: MockClient((request) {
+          if (request.url.path != '/healthz') {
+            sent.add('${request.method} ${request.url.path}');
+          }
+          return Future.value(_HeldServer._json({'items': []}));
+        }),
+      );
+      final store = _GatedStore();
+      await store.save(HomeAddressSnapshot(home: 'Rider 1 street 1'));
+      final sync = ServerSavedPlaces(api: api, store: store);
+      store.gateAfterRead = Completer<void>();
+      final pull = sync.sync();
+      await store.waiting; // rider 1's places are read
+      sync.reset(); // the sign-out (the next rider may sign in now)
+      store.gateAfterRead!.complete();
+      store.gateAfterRead = null;
+      await pull;
+      expect(sent, isEmpty);
+    });
+
     test('a push under way stops at the sign-out', () async {
       final sent = <String>[];
       final held = <Completer<http.Response>>[];
@@ -471,6 +499,9 @@ class _GatedStore extends HomeAddressRepository {
   /// Completes when a load waits at the gate.
   Future<void> get waiting => _waiting.future;
 
+  /// Like [gate], but the load waits after it has read the phone.
+  Completer<void>? gateAfterRead;
+
   @override
   Future<HomeAddressSnapshot> load() async {
     final gate = this.gate;
@@ -478,6 +509,12 @@ class _GatedStore extends HomeAddressRepository {
       if (!_waiting.isCompleted) _waiting.complete();
       await gate.future;
     }
-    return super.load();
+    final read = await super.load();
+    final after = gateAfterRead;
+    if (after != null) {
+      if (!_waiting.isCompleted) _waiting.complete();
+      await after.future;
+    }
+    return read;
   }
 }
