@@ -13,6 +13,23 @@ extension _WaitingTripChat on _WaitingForDriverState {
     unawaited(chat.loadOptions());
   }
 
+  /// A tapped chat notice of this ride. An open Ride check has to be
+  /// answered first: the chat never covers it, and does not come later.
+  void _openAskedChat() {
+    if (!mounted || !ChatOpenRequest.instance.take(_rideId)) return;
+    if (RideCheckController.shared.blocks(_rideId)) return;
+    final driver = _tracking.driver ?? widget.driver;
+    unawaited(
+      Navigator.of(context).push(
+        chatRoute(
+          driverName: driver?.displayFirstName,
+          rideId: _rideId,
+          driver: driver,
+        ),
+      ),
+    );
+  }
+
   void _onTripChatChanged() {
     final chat = _messages;
     if (chat == null || !mounted) return;

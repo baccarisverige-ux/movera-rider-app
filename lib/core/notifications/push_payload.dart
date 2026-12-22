@@ -86,9 +86,16 @@ class PushPayload {
   static const String callRingingKind = 'call_ringing';
   static const String _callSegment = 'call';
 
+  /// L-CHAT-PUSH: "New message from {name}", sent while the app is away.
+  static const String chatMessageKind = 'trip_message';
+
   /// A service push that is never a row of the Notifications list (the
   /// contract: not stored in GET /notifications).
   bool get isIncomingCall => type == callRingingKind;
+
+  /// A chat notice: its tap opens the ride with the chat. Never kept
+  /// (contract chat.appStorage: no line for a message).
+  bool get isChatMessage => type == chatMessageKind;
 
   /// Links that name a ride: movera://ride/{id} (older pushes),
   /// movera://trip/{tripId} (riderTripPush) and

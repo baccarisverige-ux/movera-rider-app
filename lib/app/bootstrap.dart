@@ -326,6 +326,7 @@ void _showFirstScreen() {
     _pushCoordinator ??= PushCoordinator(
       push: AppScope.instance.push,
       openRide: openRideFromNotification,
+      openChat: openChatFromNotification,
       openSupport: openSupportTicketFromNotification,
       openRefund: openRefundFromNotification,
       // v0.18.228 (debtWallet.notices): card debt notices open the Wallet.

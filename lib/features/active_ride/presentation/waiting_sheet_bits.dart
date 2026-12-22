@@ -15,7 +15,6 @@ import 'package:movera_rider/shared/accessibility/a11y.dart';
 import 'package:movera_rider/shared/design_system/movera_empty_state.dart';
 import 'package:movera_rider/shared/design_system/tokens.dart';
 import 'package:movera_rider/features/wallet/domain/wallet_split.dart';
-import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:movera_rider/features/payments/presentation/payment_labels.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/features/driver_arriving/presentation/driver_photo_avatar.dart';
@@ -298,9 +297,7 @@ class _WaitingDriverCardState extends State<WaitingDriverCard> {
     try {
       await Navigator.push(
         context,
-        BottomToTopTransition(
-          chatScreen(driverName: driverName, rideId: rideId),
-        ),
+        chatRoute(driverName: driverName, rideId: rideId),
       );
     } finally {
       _openingChat = false;

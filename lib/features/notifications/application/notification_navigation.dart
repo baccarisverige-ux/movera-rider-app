@@ -6,6 +6,7 @@ import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/app/navigator_key.dart';
 import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
+import 'package:movera_rider/features/messages/application/chat_open_request.dart';
 import 'package:movera_rider/features/reservations/presentation/upcoming_reservation.dart';
 import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
@@ -116,7 +117,14 @@ Future<bool> openRefundFromNotification(
 
 /// Opens what a ride notification points at. Returns false when there is
 /// nothing to open (the ride has ended or is not this rider's current ride).
-Future<bool> openRideFromNotification(String rideId) async {
+Future<bool> openRideFromNotification(String rideId) =>
+    _openRideOnce(rideId, chat: false);
+
+/// L-CHAT-PUSH: a tapped chat notice opens its ride, and there the chat.
+Future<bool> openChatFromNotification(String rideId) =>
+    _openRideOnce(rideId, chat: true);
+
+Future<bool> _openRideOnce(String rideId, {required bool chat}) async {
   final expected = rideId.trim();
   if (expected.isEmpty) return false;
   // NAV-15: on a cold start from a push, let the gate's first restore land
@@ -130,13 +138,21 @@ Future<bool> openRideFromNotification(String rideId) async {
   if (_rideOpenBusy) return true;
   _rideOpenBusy = true;
   try {
-    return await _openRide(expected);
+    return await _openRide(expected, chat: chat);
   } finally {
     _rideOpenBusy = false;
   }
 }
 
-Future<bool> _openRide(String expected) async {
+Future<bool> _openRide(String expected, {required bool chat}) async {
+  final top = moveraNavigatorKey.currentState;
+  if (chat && top != null) {
+    // This chat is on screen: it stays, with what the rider was writing.
+    final open = _topRoute(top)?.settings;
+    if (open?.name == AppRoutes.rideChat && open?.arguments == expected) {
+      return true;
+    }
+  }
   await AppScope.instance.rideRealtime.reconnectAndResync(expected);
 
   // ARCH-12: a push for a ride this device never saved (second device,
@@ -152,6 +168,8 @@ Future<bool> _openRide(String expected) async {
 
   final surface = RideRestoreCoordinator.instance.surfaceFor(snapshot);
   if (surface == RestoredSurface.home) return false;
+  // Only the trip screen has a chat: not the search, not the receipt.
+  final withChat = chat && surface == RestoredSurface.waiting;
 
   // Another ride owns the visible search: do not tear it down.
   final owner = FindingDriverController.active?.ownedRideId;
@@ -168,11 +186,15 @@ Future<bool> _openRide(String expected) async {
       if (stop) kept = route;
       return stop;
     });
-    if (kept != null && !kept!.isFirst) return true;
+    if (kept != null && !kept!.isFirst) {
+      if (withChat) ChatOpenRequest.instance.ask(expected);
+      return true;
+    }
     await WidgetsBinding.instance.endOfFrame;
   }
 
   await RideRestoreCoordinator.instance.resumeIfNeeded();
+  if (withChat) ChatOpenRequest.instance.ask(expected);
   return true;
 }
 

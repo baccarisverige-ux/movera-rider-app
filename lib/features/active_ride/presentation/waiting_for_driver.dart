@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
+import 'package:movera_rider/app/deferred_screens.dart';
 import 'package:movera_rider/core/app_update/ride_live_signal.dart';
 import 'package:movera_rider/features/fee_payment/presentation/pay_fee_button.dart';
 import 'package:movera_rider/core/config/live_data_only.dart';
@@ -69,6 +70,7 @@ import 'package:movera_rider/core/contracts/trip_terms.dart';
 import 'package:movera_rider/core/api/rider_error_kind.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
 import 'package:movera_rider/features/messages/application/messages_controller.dart';
+import 'package:movera_rider/features/messages/application/chat_open_request.dart';
 import 'package:movera_rider/features/messages/domain/trip_messages_transport.dart';
 import 'package:movera_rider/features/active_ride/presentation/rider_in_trip_panel.dart';
 import 'package:movera_rider/features/driver_arriving/application/driver_tracking_controller.dart';
@@ -304,6 +306,8 @@ class _WaitingForDriverState extends State<WaitingForDriver>
         if (stale != null) _showQueuedCancelNotice(stale: stale);
       });
     }
+    ChatOpenRequest.instance.addListener(_openAskedChat);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openAskedChat());
     if (rideId != null && rideId.trim().isNotEmpty) {
       _tracking.start(
         rideId: rideId,
@@ -422,6 +426,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     _compactOn.dispose();
     _compactTappable.dispose();
     _rideCheckStillTimer?.cancel();
+    ChatOpenRequest.instance.removeListener(_openAskedChat);
     _messages?.removeListener(_onTripChatChanged);
     _messages?.dispose();
     _sheetController.dispose();

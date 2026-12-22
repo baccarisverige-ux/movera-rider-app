@@ -170,4 +170,22 @@ void main() {
     expect(arriving['shown'], [containsPair('tag', 'movera-ride-t7')]);
     expect(arrived['shown'], [containsPair('tag', 'movera-ride-t7')]);
   }, skip: _hasNode() ? false : 'node is not installed');
+
+  test('a chat notice never replaces the ride notice of its trip', () async {
+    final run = await _push(
+      'hidden',
+      payload: {
+        'from': '1234',
+        'data': {
+          'notificationId': 'ntf_2',
+          'kind': 'trip_message',
+          'tripId': 't7',
+          'deepLink': 'movera://trips/t7',
+          'title': 'New message from Anna',
+          'body': 'Open Movera to read it.',
+        },
+      },
+    );
+    expect(run['shown'], [containsPair('tag', 'movera-chat-t7')]);
+  }, skip: _hasNode() ? false : 'node is not installed');
 }

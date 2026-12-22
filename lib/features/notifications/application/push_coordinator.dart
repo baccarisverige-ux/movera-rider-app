@@ -23,6 +23,7 @@ class PushCoordinator {
     required PushService push,
     required RidePushOpener openRide,
     required NotificationsPushOpener openNotifications,
+    RidePushOpener? openChat,
     SupportPushOpener? openSupport,
     RefundPushOpener? openRefund,
     Future<bool> Function()? openWallet,
@@ -31,6 +32,7 @@ class PushCoordinator {
   }) : _push = push,
        _openFaceId = openFaceId,
        _openRide = openRide,
+       _openChat = openChat,
        _openSupport = openSupport,
        _openRefund = openRefund,
        _openWallet = openWallet,
@@ -39,6 +41,9 @@ class PushCoordinator {
 
   final PushService _push;
   final RidePushOpener _openRide;
+
+  /// L-CHAT-PUSH: opens a ride with its chat (kind trip_message).
+  final RidePushOpener? _openChat;
   final SupportPushOpener? _openSupport;
   final RefundPushOpener? _openRefund;
 
@@ -127,7 +132,8 @@ class PushCoordinator {
     final rideId = payload.routedRideId;
     if (payload.destination == PushDestination.ride && rideId != null) {
       try {
-        final handled = await _openRide(rideId);
+        final open = payload.isChatMessage ? _openChat ?? _openRide : _openRide;
+        final handled = await open(rideId);
         if (handled) return;
       } catch (error, stack) {
         AppLog.error(
@@ -138,6 +144,9 @@ class PushCoordinator {
         );
       }
     }
+
+    // The ride is over, so is its chat: the list has no line of it to show.
+    if (payload.isChatMessage) return;
 
     final ticketId = payload.routedTicketId;
     final openSupport = _openSupport;

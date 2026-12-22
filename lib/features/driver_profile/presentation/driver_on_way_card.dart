@@ -10,7 +10,6 @@ import 'package:movera_rider/features/driver_profile/presentation/driver_profile
 import 'package:movera_rider/features/messages/application/messages_controller.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:movera_rider/l10n/l10n.dart';
-import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 
 /// v0.18.155 "driver on the way" card (owner 2026-11-20 "Now build all";
 /// our own design in Movera colours): photo with a rating badge, first
@@ -121,13 +120,7 @@ class _DriverOnWayCardState extends State<DriverOnWayCard> {
   Future<void> _openChat(String name) async {
     await Navigator.push(
       context,
-      BottomToTopTransition(
-        chatScreen(
-          driverName: name,
-          rideId: widget.rideId,
-          driver: widget.driver,
-        ),
-      ),
+      chatRoute(driverName: name, rideId: widget.rideId, driver: widget.driver),
     );
   }
 

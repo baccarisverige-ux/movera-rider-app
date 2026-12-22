@@ -86,7 +86,11 @@ self.addEventListener('push', function(event) {
       // One notice per trip: a newer push (moment) for the same trip
       // replaces it. tripId is the trip; rideId is only its legacy alias
       // (contract 0.18.48, "Ids").
-      var tag = trip ? 'movera-ride-' + trip : (data.notificationId || undefined);
+      // A chat notice has its own: it never replaces "Driver arrived".
+      var chat = (data.kind || data.type) === 'trip_message';
+      var tag = trip
+        ? (chat ? 'movera-chat-' : 'movera-ride-') + trip
+        : (data.notificationId || undefined);
       return self.registration.showNotification(String(shown.title || 'Movera'), {
         body: shown.body ? String(shown.body) : '',
         icon: 'icons/Icon-192.png',

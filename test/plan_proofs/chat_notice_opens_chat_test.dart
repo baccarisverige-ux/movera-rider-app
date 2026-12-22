@@ -19,6 +19,7 @@ import 'package:movera_rider/features/notifications/application/notification_nav
 import 'package:movera_rider/features/notifications/application/notifications_controller.dart';
 import 'package:movera_rider/features/notifications/application/push_coordinator.dart';
 import 'package:movera_rider/features/notifications/data/notifications_repository.dart';
+import 'package:movera_rider/features/ride_booking/application/ride_restore_coordinator.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
 import 'package:movera_rider/features/ride_booking/domain/entities/matched_driver.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
@@ -87,6 +88,9 @@ void main() {
       ..authoritativeVersion = null
       ..authoritativeUpdatedAt = null
       ..restoreFromBackend(RideStatus.idle);
+    final live = AppScope.instance.rideRealtime;
+    AppScope.instance.rideRealtime = _Feed();
+    addTearDown(() => AppScope.instance.rideRealtime = live);
     push = _Push();
     list = NotificationsRepository();
     listOpened = 0;
@@ -114,6 +118,7 @@ void main() {
     final coordinator = PushCoordinator(
       push: push,
       openRide: openRideFromNotification,
+      openChat: openChatFromNotification,
       openNotifications: () => listOpened++,
       notifications: NotificationsController(store: list),
     );
@@ -132,24 +137,28 @@ void main() {
     await tester.pump();
   }
 
+  Future<void> keepRide({RideStatus status = RideStatus.driverArriving}) =>
+      RideSnapshotStore.save(
+        RideSnapshot(
+          rideId: _ride,
+          status: status,
+          savedAt: DateTime.now(),
+          pickupAddress: 'Vasagatan 1',
+          destinationAddress: 'Kungsgatan 2',
+          pickupLat: 59.3293,
+          pickupLng: 18.0686,
+          destinationLat: 59.3326,
+          destinationLng: 18.0649,
+          rideType: 'Movera',
+          price: 86,
+          paymentMethod: 'Cash',
+          driver: const MatchedDriver(id: 'd1', firstName: 'Anna'),
+        ),
+      );
+
   /// The ride kept on this phone, with its screen up.
   Future<void> rideOnScreen(WidgetTester tester) async {
-    await RideSnapshotStore.save(
-      RideSnapshot(
-        rideId: _ride,
-        status: RideStatus.driverArriving,
-        savedAt: DateTime.now(),
-        pickupAddress: 'Vasagatan 1',
-        destinationAddress: 'Kungsgatan 2',
-        pickupLat: 59.3293,
-        pickupLng: 18.0686,
-        destinationLat: 59.3326,
-        destinationLng: 18.0649,
-        rideType: 'Movera',
-        price: 86,
-        paymentMethod: 'Cash',
-      ),
-    );
+    await keepRide();
     unawaited(
       moveraNavigatorKey.currentState!.push<void>(
         MaterialPageRoute<void>(
@@ -198,6 +207,46 @@ void main() {
     await settle(tester);
     expect(chat, findsNothing);
     expect(find.byType(WaitingForDriver), findsOneWidget);
+  });
+
+  testWidgets('the ride is not on screen yet: the ride, then its chat', (
+    tester,
+  ) async {
+    await start(tester);
+    await keepRide();
+    final restore = RideRestoreCoordinator.instance;
+    final before = restore.onReplaceRoot;
+    addTearDown(() {
+      restore.onReplaceRoot = before;
+      restore.showing = RestoredSurface.home;
+    });
+    restore.onReplaceRoot = (page) => unawaited(
+      moveraNavigatorKey.currentState!.pushReplacement<void, void>(
+        MaterialPageRoute<void>(builder: (_) => page),
+      ),
+    );
+    await tap(tester, notice());
+    expect(chat, findsOneWidget);
+    expect(tester.widget<Chat>(chat).rideId, _ride);
+    moveraNavigatorKey.currentState!.pop();
+    await settle(tester);
+    expect(find.byType(WaitingForDriver), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 1));
+  });
+
+  testWidgets('the driver is gone and the app searches: no chat, also not '
+      'later', (tester) async {
+    await start(tester);
+    await keepRide(status: RideStatus.findingDriver);
+    RideRestoreCoordinator.instance.showing = RestoredSurface.finding;
+    addTearDown(
+      () => RideRestoreCoordinator.instance.showing = RestoredSurface.home,
+    );
+    await tap(tester, notice());
+    await rideOnScreen(tester);
+    expect(find.byType(WaitingForDriver), findsOneWidget);
+    expect(chat, findsNothing);
   });
 
   testWidgets('the chat is open already: what the rider was writing stays', (
