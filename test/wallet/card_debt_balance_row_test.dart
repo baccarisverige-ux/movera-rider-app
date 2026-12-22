@@ -55,6 +55,7 @@ void main() {
   late List<http.Request> calls;
   late int paidCalls;
   var declineNext = false;
+  var notOpenNext = false;
 
   CardDebtPayer payer() => CardDebtPayer(
     api: ApiClient(
@@ -65,6 +66,20 @@ void main() {
       client: MockClient((r) async {
         calls.add(r);
         await Future<void>.delayed(const Duration(milliseconds: 50));
+        if (notOpenNext) {
+          // C6 (row L-DEBT-ROW-STAYS): paid or waived elsewhere already.
+          return http.Response(
+            jsonEncode({
+              'code': 'conflict',
+              'message': 'card_debt_not_open',
+              'requestId': 'r1',
+              'retryable': false,
+              'reason': 'card_debt_not_open',
+            }),
+            409,
+            headers: {'content-type': 'application/json'},
+          );
+        }
         if (declineNext) {
           return http.Response(
             jsonEncode({
@@ -97,6 +112,7 @@ void main() {
     calls = [];
     paidCalls = 0;
     declineNext = false;
+    notOpenNext = false;
   });
 
   Future<void> pump(
@@ -340,6 +356,26 @@ void main() {
     expect(sheet.calls.single.label, 'Movera');
     expect(jsonDecode(calls.single.body), {'paymentMethodId': 'pm_wallet_9'});
     expect(find.text('Paid. Receipt sent.'), findsOneWidget);
+  });
+
+  testWidgets('card_debt_not_open: the wallet is read again, so the row '
+      'goes; one call only, nothing sent again', (tester) async {
+    notOpenNext = true;
+    await pump(tester, CardDebtStatus.open);
+    await tester.tap(pay);
+    await tester.tap(pay, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(calls, hasLength(1), reason: 'never sent twice');
+    expect(calls.single.url.path, '/api/v1/rider/card-debts/trp_1/pay');
+    expect(paidCalls, 1, reason: 'the host reads the wallet again');
+    expect(find.text(L10n.current.cardDebtNotOpen), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('card-debt-balance-paid-trp_1')),
+      findsNothing,
+      reason: 'not shown as paid by this tap',
+    );
+    await tester.pump(const Duration(seconds: 5));
+    expect(calls, hasLength(1), reason: 'no call later either');
   });
 
   testWidgets('wallet sheet closed: no call, Pay now again', (tester) async {
