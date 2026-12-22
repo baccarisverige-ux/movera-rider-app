@@ -437,7 +437,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.byType(PaymentScreenPage), findsOneWidget);
-    await tester.tap(find.text('Movera credit: 50,00 kr'));
+    await tester.tap(find.text('Movera credit: 50,00\u00A0kr'));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('movera-balance-switch')));
     for (var i = 0; i < 10; i++) {
