@@ -263,6 +263,8 @@ void main() {
       'total': _money(21700),
       'cashPaid': _money(0),
       'walletPaid': _money(0),
+      // Without this field the full price is shown (decided 2026-12-22).
+      'cardPart': _money(19730),
       'fareLines': [
         {'code': 'distance', 'amount': _money(21700)},
         {'code': 'discount', 'amount': _money(-1970), 'paidBy': 'movera'},
