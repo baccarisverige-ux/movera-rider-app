@@ -20,6 +20,7 @@ import 'package:movera_rider/features/booking/application/booking_coordinator.da
 import 'package:movera_rider/features/booking/data/booking_repository.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
+import 'package:movera_rider/features/payments/application/card_checked_send.dart';
 import 'package:movera_rider/features/payments/data/card_action_confirmer.dart';
 import 'package:movera_rider/features/payments/presentation/payment_screen/payment_screen_page.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
@@ -243,14 +244,51 @@ void main() {
     FindingDriverController.active = null;
   });
 
+  /// The ride that ended, booked in this same app run.
+  Future<void> bookEnded(BookingController booking, String brand) async {
+    final quote = await booking.freshQuote(
+      rideType: 'economy',
+      pickupAddress: 'Sergels torg 1',
+      destinationAddress: 'Odenplan 2',
+      pickupLat: _pickup.latitude,
+      pickupLng: _pickup.longitude,
+      destinationLat: _drop.latitude,
+      destinationLng: _drop.longitude,
+    );
+    Future<String> send() => booking.submitFinding(
+      pickupAddress: 'Sergels torg 1',
+      destinationAddress: 'Odenplan 2',
+      pickupLat: _pickup.latitude,
+      pickupLng: _pickup.longitude,
+      destinationLat: _drop.latitude,
+      destinationLng: _drop.longitude,
+      rideType: 'economy',
+      price: _fare / 100,
+      quoteId: quote.id,
+      quoteSignedPayload: quote.signedPayload,
+      quoteExpiresAt: quote.expiresAt,
+      quoteTotalMinor: quote.totalMinor,
+      quoteCurrency: quote.currency,
+      paymentMethod: brand,
+    );
+    await CardCheckedSend(booking.cardActionConfirmer).send(
+      send,
+      repeat: (id) {
+        booking.useCardCheck(id);
+        return send();
+      },
+    );
+  }
+
   Future<_Server> open(
     WidgetTester tester,
     String place,
     String brand, {
     Future<void> Function(BookingController booking)? before,
+    List<String> refusalsBefore = const [],
   }) async {
     phone(tester);
-    final server = _Server();
+    final server = _Server()..refusals.addAll(refusalsBefore);
     final booking = _Booking(server);
     await before?.call(booking);
     final realtime = MockRideRealtime(assignAfter: const Duration(days: 1));
@@ -563,31 +601,7 @@ void main() {
           before: (booking) async {
             const fare = Money(_fare, 'SEK');
             booking.useWalletSheetPaymentMethod('apple_pay', 'pm_old', fare);
-            final quote = await booking.freshQuote(
-              rideType: 'economy',
-              pickupAddress: 'Sergels torg 1',
-              destinationAddress: 'Odenplan 2',
-              pickupLat: _pickup.latitude,
-              pickupLng: _pickup.longitude,
-              destinationLat: _drop.latitude,
-              destinationLng: _drop.longitude,
-            );
-            await booking.submitFinding(
-              pickupAddress: 'Sergels torg 1',
-              destinationAddress: 'Odenplan 2',
-              pickupLat: _pickup.latitude,
-              pickupLng: _pickup.longitude,
-              destinationLat: _drop.latitude,
-              destinationLng: _drop.longitude,
-              rideType: 'economy',
-              price: fare.major,
-              quoteId: quote.id,
-              quoteSignedPayload: quote.signedPayload,
-              quoteExpiresAt: quote.expiresAt,
-              quoteTotalMinor: quote.totalMinor,
-              quoteCurrency: quote.currency,
-              paymentMethod: 'apple',
-            );
+            await bookEnded(booking, 'apple');
             expect(
               booking.walletPaymentMethodFits('apple_pay', fare),
               isFalse,
@@ -599,6 +613,31 @@ void main() {
         expect(server.log, ['sheet 25900', 'POST apple_pay pm_sheet_1']);
         await close(tester);
       });
+
+      // One ride per hold on the server (trips_payment_intent_once).
+      for (final (brand, id) in [
+        ('card:pm_visa', 'pm_visa'),
+        ('apple', 'pm_sheet_1'),
+      ]) {
+        testWidgets('$brand: the hold of the ended ride is never sent', (
+          tester,
+        ) async {
+          final server = await open(
+            tester,
+            place,
+            brand,
+            refusalsBefore: ['payment_action_required'],
+            // The ended ride was booked with its checked hold, pi_check1.
+            before: (booking) => bookEnded(booking, brand),
+          );
+          expect(server.checks, ['pi_check1'], reason: 'set-up');
+          await tapAgain(tester);
+          expect(server.trips.single['paymentMethodId'], id);
+          expect(jsonEncode(server.trips.single), isNot(contains('pi_')));
+          searches(tester);
+          await close(tester);
+        });
+      }
     });
   }
 
