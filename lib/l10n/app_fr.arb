@@ -1961,6 +1961,7 @@
   "scUpgradeConfirmBody": "Plus de chauffeurs peuvent prendre votre course. Vous gardez votre place dans la file.",
   "scUpgradeDifference": "Différence",
   "scUpgradePickupLine": "Prise en charge dans env. {minutes} min · Payer à bord",
+  "scUpgradePickupLineMethod": "Prise en charge dans env. {minutes} min · {method}",
   "scUpgradePickupLineNoEta": "Payer à bord",
   "scUpgradeConfirmButton": "Passer à {category}",
   "scUpgradeKeep": "Garder",

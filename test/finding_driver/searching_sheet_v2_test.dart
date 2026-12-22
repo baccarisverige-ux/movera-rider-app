@@ -118,7 +118,8 @@ void main() {
         ),
       ),
     );
-    expect(find.text('+ Stopp'), findsOneWidget);
+    // Owner 2026-12-22 (job 2): the plus is drawn, the word stands alone.
+    expect(find.text('Stopp'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('search-add-stop-chip')));
     await tester.tap(find.byKey(const ValueKey('search-more-menu')));
     expect((stop, menu), (1, 1));

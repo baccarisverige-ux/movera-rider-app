@@ -11,6 +11,7 @@
   "scUpgradeConfirmBody": "Fler förare kan ta din resa. Du behåller din plats i kön.",
   "scUpgradeDifference": "Skillnad",
   "scUpgradePickupLine": "Upphämtning om ca {minutes} min · Betala i bilen",
+  "scUpgradePickupLineMethod": "Upphämtning om ca {minutes} min · {method}",
   "scUpgradePickupLineNoEta": "Betala i bilen",
   "scUpgradeConfirmButton": "Byt till {category}",
   "scUpgradeKeep": "Behåll",
