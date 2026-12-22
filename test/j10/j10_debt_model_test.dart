@@ -105,10 +105,10 @@ void main() {
       destinationPoint: const GeoPoint(59.3157, 18.034),
     );
     final version = sent.single.headers['X-Contract-Version'];
-    // P2 K5a (Fable ruling): the copy is 0.18.230; the app claims 0.18.228
+    // P2 K5a (Fable ruling): the copy is 0.18.232; the app claims 0.18.228
     // (main's P3 claim) until K5b, when it can list AND book Klarna,
     // Revolut Pay and Link.
-    expect(_contract['version'], '0.18.230');
+    expect(_contract['version'], '0.18.232');
     expect(version, '0.18.228');
     final parts = version!.split('.').map(int.parse).toList();
     expect(parts[1] > 18 || (parts[1] == 18 && parts[2] >= 84), isTrue);
