@@ -179,6 +179,13 @@ class ApiRiderConfigRepository extends ChangeNotifier
   bool isServerDocument(RiderAppConfig config) =>
       _documents.values.any((known) => identical(known, config));
 
+  /// The zone [config] was sent for by the server; null when it is the
+  /// built-in stand-in, or a document that names another zone.
+  String? servedZoneIdOf(RiderAppConfig config) {
+    final id = config.zoneId;
+    return id.isNotEmpty && identical(_documents[id], config) ? id : null;
+  }
+
   /// L-a R1/R3 (owner Q5 A): [current], but on a live build
   /// ([LiveDataOnly]) only a document the server sent: the built-in seed
   /// (sample prices and fees) throws a [StateError] instead. The demo gets

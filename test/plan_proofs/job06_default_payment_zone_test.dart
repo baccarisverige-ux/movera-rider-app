@@ -8,6 +8,9 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/app/screen_scale.dart';
+import 'package:movera_rider/core/config/rider_app_config.dart';
+import 'package:movera_rider/core/config/api_rider_config_repository.dart';
+import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/config/trip_zone_config.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
@@ -22,6 +25,15 @@ import 'package:movera_rider/features/ride_selection/presentation/select_ride.da
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../payments/payment_screen_fakes.dart' show visa;
+
+/// The server's stored default is a card that is gone.
+class _CardDefault extends ApiProfilePaymentDefaultsRepository {
+  _CardDefault(ApiClient api) : super(api: api);
+  @override
+  Future<ProfilePaymentDefaults?> load() async => const ProfilePaymentDefaults(
+    personal: PaymentDefault(method: 'card', paymentMethodId: 'pm_gone'),
+  );
+}
 
 /// Plan job 6, second part: "Couldn't save that change" after choosing a
 /// card. The server checks the method in `?zoneId=`, else in its own
@@ -138,41 +150,126 @@ void main() {
     }
   });
 
-  test('the app\'s own Payment screen sends the zone of its list; a ride\'s '
-      'sheet sends the trip\'s zone', () async {
+  /// The app's own wiring on a config repository whose server knows only
+  /// the zones [known]; answers the PUTs made by one tap on Pay in car.
+  Future<List<Uri>> appPuts(
+    Set<String> known, {
+    RideMethods Function()? ride,
+    String? rideZone,
+  }) async {
+    final scope = AppScope.instance;
+    final before = scope.riderConfig;
+    final config = ApiRiderConfigRepository(
+      cache: MemoryRiderConfigCache(),
+      api: ApiClient(
+        env: const AppEnv(
+          flavor: AppFlavor.staging,
+          apiBaseUrl: 'https://api.example.test',
+        ),
+        client: MockClient((r) async {
+          final zone = r.url.queryParameters['zoneId'];
+          if (!known.contains(zone)) {
+            return http.Response('{"code":"not_found","message":"zone"}', 404);
+          }
+          return http.Response(
+            jsonEncode({
+              ...SeedRiderConfigRepository.seedDocument,
+              'zoneId': zone,
+              'version': 40,
+            }),
+            200,
+          );
+        }),
+      ),
+    );
+    scope.riderConfig = config;
+    addTearDown(() {
+      scope.riderConfig = before;
+      config.dispose();
+    });
     final sent = <String>[];
     final print = debugPrint;
     debugPrint = (m, {wrapWidth}) => sent.add(m ?? '');
     addTearDown(() => debugPrint = print);
-    Future<List<String>> pick(PaymentScreenController c) async {
-      sent.clear();
-      await c.load();
-      final row = c.rows.firstWhere((r) => r.selectable && !c.isSelected(r));
-      await c.select(row);
-      c.dispose();
-      return [
-        for (final l in sent)
-          if (l.contains('api.PUT') && l.contains('/rider/payment-defaults')) l,
-      ];
+    final rideConfig = rideZone == null ? null : await config.forZone(rideZone);
+    final c = appPaymentScreenController(
+      shownBalance: () async => null,
+      ride: ride,
+      rideZoneId: () => servedZoneIdOf(rideConfig),
+    );
+    await c.load();
+    final cash = c.rows.firstWhere((r) => r.kind == PaymentRowKind.cash);
+    // Another method first, when there is one, so the tap is a change.
+    for (final r in c.rows) {
+      if (r.selectable && r.kind != PaymentRowKind.cash) {
+        await c.select(r);
+        break;
+      }
     }
-
-    final zone = (await currentRiderZone()).id;
-    final own = await pick(
-      appPaymentScreenController(shownBalance: () async => null),
-    );
-    final ride = await pick(
-      appPaymentScreenController(
-        shownBalance: () async => null,
-        ride: () => const RideMethods(
-          selectable: ['cash', 'card:demo-visa-4242'],
-          current: 'cash',
-        ),
-        rideZoneId: () => 'TRIP-ZONE',
-      ),
-    );
+    sent.clear();
+    await c.select(cash);
+    c.dispose();
     debugPrint = print;
-    expect(own.single, contains('payment-defaults?zoneId=$zone,'));
-    expect(ride.single, contains('payment-defaults?zoneId=TRIP-ZONE,'));
+    final path = RegExp(r'path: (\S*/rider/payment-defaults[^,]*),');
+    return [
+      for (final l in sent)
+        if (l.contains('api.PUT'))
+          if (path.firstMatch(l) case final m?) Uri.parse(m.group(1)!),
+    ];
+  }
+
+  test('a removed card: the fallback is written back with the zone it was '
+      'checked in; none when that zone is not known', () async {
+    for (final zone in ['FR-PC', null]) {
+      puts = [];
+      final c = ProfilePaymentDefaultController(
+        repository: _CardDefault(server(defaultZone: 'Z001')),
+        legacy: MemoryDefaultPaymentStore('cash'),
+        offer: (_) async => MethodOffer.available,
+        offerZoneId: () => zone,
+        cards: () async => const [],
+        platform: () => TargetPlatform.android,
+      );
+      await c.defaultFor(RideProfileKind.personal);
+      expect(puts.single.queryParameters, {'zoneId': ?zone});
+    }
+  });
+
+  RideMethods rideMethods() => const RideMethods(
+    selectable: ['cash', 'card:demo-visa-4242'],
+    current: 'cash',
+  );
+
+  test('the app\'s own Payment screen sends the zone its server list is '
+      'for', () async {
+    final zone = (await currentRiderZone()).id;
+    final puts = await appPuts({zone});
+    expect(puts.single.queryParameters, {'zoneId': zone});
+  });
+
+  test('a zone the server does not know (the stand-in list): Pay in car is '
+      'saved with no zone, as before', () async {
+    SharedPreferences.setMockInitialValues({
+      PrefsDefaultPaymentStore.key: 'apple',
+    });
+    final puts = await appPuts(const {});
+    expect(puts.single.hasQuery, isFalse, reason: '${puts.single}');
+  });
+
+  test('a ride\'s sheet: the trip zone of a server list, none for a '
+      'stand-in', () async {
+    final served = await appPuts(
+      {'FR-PC'},
+      ride: rideMethods,
+      rideZone: 'FR-PC',
+    );
+    expect(served.single.queryParameters, {'zoneId': 'FR-PC'});
+    final standIn = await appPuts(
+      const {},
+      ride: rideMethods,
+      rideZone: 'TN-TC',
+    );
+    expect(standIn.single.hasQuery, isFalse, reason: '${standIn.single}');
   });
 
   testWidgets('Choose a ride, opened as Home and Rebook open it (no payment '

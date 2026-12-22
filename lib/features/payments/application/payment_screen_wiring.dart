@@ -28,6 +28,14 @@ Money shownBalanceOf({
   return Money.fromLegacyMajor(balance, currency);
 }
 
+/// Plan job 6: the zone to send with a saved default. Only the zone of a
+/// document the server sent for that very zone; null for the stand-in list
+/// (a zone the server does not know, or no answer): none is sent then, and
+/// the server checks its default zone, as before.
+String? servedZoneIdOf(RiderAppConfig? config) {
+  return config == null ? null : AppScope.instance.servedZoneOf(config);
+}
+
 /// The app's [PaymentScreenController]: the rider's zone config decides the
 /// methods, the shared Personal / Business choice, the per-profile default.
 /// [rideZoneId]: the trip zone a [ride]'s methods come from.
@@ -48,7 +56,7 @@ PaymentScreenController appPaymentScreenController({
       try {
         final zone = await currentRiderZone();
         final config = await scope.riderConfig.forZone(zone.id);
-        listZoneId = zone.id;
+        listZoneId = servedZoneIdOf(config);
         return methodOfferIn(config, method);
       } catch (_) {
         listZoneId = null;

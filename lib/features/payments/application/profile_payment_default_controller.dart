@@ -32,9 +32,11 @@ class ProfilePaymentDefaultController {
     required DefaultPaymentStore legacy,
     required Future<MethodOffer> Function(String method) offer,
     required Future<List<SavedCard>?> Function() cards,
+    String? Function()? offerZoneId,
     TargetPlatform Function()? platform,
     DateTime Function()? clock,
-  }) : _repository = repository,
+  }) : _offerZoneId = offerZoneId,
+       _repository = repository,
        _legacy = legacy,
        _offer = offer,
        _cards = cards,
@@ -44,6 +46,10 @@ class ProfilePaymentDefaultController {
   final ProfilePaymentDefaultsRepository _repository;
   final DefaultPaymentStore _legacy;
   final Future<MethodOffer> Function(String method) _offer;
+
+  /// The zone [_offer] last answered for (plan job 6), sent with a fallback
+  /// that is written back; null: none is sent.
+  final String? Function()? _offerZoneId;
 
   /// The rider's saved cards; null when they could not be read.
   final Future<List<SavedCard>?> Function() _cards;
@@ -116,7 +122,7 @@ class ProfilePaymentDefaultController {
     final fallback = await _fallback();
     if (mayWriteBack && verdict == _Verdict.cardGone) {
       try {
-        await _repository.save(profile, fallback);
+        await _repository.save(profile, fallback, zoneId: _offerZoneId?.call());
       } catch (error) {
         AppLog.warning(
           'payments.profile_default_write_back_failed',
