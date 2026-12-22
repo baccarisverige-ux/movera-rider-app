@@ -55,6 +55,16 @@ class RideMethods {
   /// D-3: a card can be added for this ride (its trip zone takes card now,
   /// and not on the web).
   final bool cardAddable;
+
+  /// The same methods with [brand] as the ride's method now.
+  RideMethods withCurrent(String brand) => RideMethods(
+    selectable: selectable.contains(brand)
+        ? selectable
+        : [brand, ...selectable],
+    comingSoon: comingSoon,
+    current: brand,
+    cardAddable: cardAddable,
+  );
 }
 
 /// Payment screens D-2 (pictures 1a/1b/1i/2i/1l/2l, 3a/3b/3c/4a/Ac/Ad): the

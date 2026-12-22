@@ -18,6 +18,7 @@ class RideSheetCardStack extends StatefulWidget {
     required this.rideId,
     this.driverAssigned = true,
     this.active = true,
+    this.payInCar = true,
   });
 
   final String? rideId;
@@ -25,6 +26,9 @@ class RideSheetCardStack extends StatefulWidget {
 
   /// False once the ride ends: an open game closes.
   final bool active;
+
+  /// False: the "Pay in the car" card is not true for this ride.
+  final bool payInCar;
 
   @override
   State<RideSheetCardStack> createState() => _RideSheetCardStackState();
@@ -71,7 +75,10 @@ class _RideSheetCardStackState extends State<RideSheetCardStack> {
         _race.openGame(
           frontIsGame: moveraRaceFrontIsGame(
             _stackKey,
-            SearchingSheetSettings.current.shown.map((c) => c.id).toList(),
+            SearchingSheetSettings.current
+                .shownFor(payInCar: widget.payInCar)
+                .map((c) => c.id)
+                .toList(),
           ),
         );
     }
@@ -87,7 +94,7 @@ class _RideSheetCardStackState extends State<RideSheetCardStack> {
         stackKey: _stackKey,
         stack: SearchingCardStack(
           key: const ValueKey('ride-sheet-card-stack'),
-          cards: sheet.shown,
+          cards: sheet.shownFor(payInCar: widget.payInCar),
           lang: Localizations.localeOf(context).languageCode,
           autoAdvanceSeconds: sheet.autoAdvanceSeconds,
           swipeBlocked: _race.capturing,

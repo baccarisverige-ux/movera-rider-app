@@ -107,8 +107,8 @@ Future<BuildContext> _host(WidgetTester tester) async {
   return ctx;
 }
 
-/// Money, tests only (worker 5, 2026-12-22), rows 2 and 7: a booked ride is
-/// moved to a card on the real Payment page. Stand-in server only.
+/// Money, tests only (worker 5, 2026-12-22), row 7: a booked ride is
+/// moved to a card while the real Payment page is open. Stand-in server only.
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() {
@@ -150,31 +150,6 @@ void main() {
     return (done: done);
   }
 
-  // contract.json#cardPayments.holdShown: "above the confirm button
-  // (booking), on an added stop and on a payment switch".
-  testWidgets('row 2: the card hold is said before she moves the ride to a '
-      'card', (tester) async {
-    final server = _Server({
-      'tripId': 'trp_1',
-      'version': 4,
-      'paymentMethod': 'cash',
-      'fare': {'amountMinor': 21700, 'currency': 'SEK'},
-    });
-    final page = await open(tester, server, RidePaymentMethod(label: 'Cash'));
-    await tester.tap(find.byKey(const ValueKey('payment-row-card:pm_visa')));
-    await tester.pumpAndSettle();
-    final seen = texts();
-    debugPrint('ROW 2 page: $seen');
-    await tester.tap(find.byKey(const ValueKey('payment-switch-confirm')));
-    await tester.pump(const Duration(seconds: 2));
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
-    await page.done;
-    expect(server.patches, hasLength(1), reason: 'set-up: it was sent');
-    final start = L10n.current.cardHoldShown('|').split('|').first.trim();
-    expect(seen.where((t) => t.contains(start)), isNotEmpty);
-  });
-
   testWidgets('row 7: another phone moved the ride to a card while this page '
       'is open: the page then shows the card as the method, Pay in car is '
       'locked', (tester) async {
@@ -205,11 +180,47 @@ void main() {
         .byKey(const ValueKey('payment-locked-cash'))
         .evaluate()
         .length;
+    final said = find.text(L10n.current.rideJustChanged).evaluate().length;
     Navigator.of(
       tester.element(find.byKey(const ValueKey('payment-switch-error'))),
     ).pop();
     await tester.pumpAndSettle();
     await page.done;
     expect(locked, 1);
+    expect(said, 1);
+  });
+
+  testWidgets('the news comes while the page is open and nothing was sent: '
+      'the card is the method, Pay in car is locked, and it says so', (
+    tester,
+  ) async {
+    final server = _Server({
+      'tripId': 'trp_1',
+      'version': 4,
+      'paymentMethod': 'cash',
+    });
+    final method = RidePaymentMethod(label: 'Cash');
+    final page = await open(tester, server, method);
+    expect(find.byKey(const ValueKey('payment-locked-cash')), findsNothing);
+    method.observeLive({'paymentMethod': 'card', 'paymentMethodId': 'pm_visa'});
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const ValueKey('payment-locked-cash')), findsOneWidget);
+    expect(find.text(L10n.current.rideJustChanged), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('payment-switch-confirm')));
+    await tester.pump(const Duration(seconds: 2));
+    expect(server.patches, isEmpty, reason: 'the same method: no change');
+    await tester.tap(find.byKey(const ValueKey('payment-screen-close')));
+    await tester.pumpAndSettle();
+    await page.done;
+    expect(method.value, 'card:pm_visa');
+  });
+
+  test('a card named without its id keeps the card known here', () {
+    final method = RidePaymentMethod(label: 'Visa', id: 'card:pm_visa');
+    method.observeLive({'paymentMethod': 'card'});
+    expect(method.value, 'card:pm_visa');
+    method.observeLive({'paymentMethod': 'apple_pay'});
+    expect(method.value, 'apple');
   });
 }

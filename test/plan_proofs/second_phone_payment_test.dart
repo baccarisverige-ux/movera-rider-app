@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -12,7 +13,10 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/config/rider_app_config.dart';
 import 'package:movera_rider/core/contracts/matched_driver.dart';
 import 'package:movera_rider/core/realtime/api_ride_realtime.dart';
+import 'package:movera_rider/core/realtime/realtime_gate.dart';
 import 'package:movera_rider/core/realtime/ride_realtime.dart';
+import 'package:movera_rider/features/driver_arriving/application/driver_tracking_controller.dart';
+import 'package:movera_rider/features/payments/application/ride_payment_method.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_for_driver.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/ride_booking/data/ride_snapshot_store.dart';
@@ -171,4 +175,83 @@ void main() {
       isEmpty,
     );
   });
+
+  /// One projection on the live feed.
+  RideRealtimeEvent news(String method, int version, RideStatus status) =>
+      RideRealtimeEvent(
+        tripId: rideId,
+        status: status,
+        sequence: version,
+        version: version,
+        kind: RealtimeKind.tripProjection,
+        payload: {
+          wholeProjectionKey: true,
+          ridePaymentKey: {
+            'paymentMethod': method,
+            if (method == 'card') 'paymentMethodId': 'pm_visa',
+          },
+        },
+      );
+
+  test('waiting and searching: the news gives the new method; an older '
+      'answer never brings the old one back', () async {
+    for (final searching in [false, true]) {
+      final feed = _Feed();
+      final session = AppScope.instance.ride
+        ..restoreFromBackend(
+          searching ? RideStatus.findingDriver : RideStatus.driverArriving,
+          id: rideId,
+        )
+        ..authoritativeVersion = 4;
+      final method = RidePaymentMethod(label: 'Cash', id: 'cash');
+      final status = session.status;
+      if (searching) {
+        final match = FindingDriverController(realtime: feed);
+        match.onPayment = method.observeLive;
+        match.start(snapshot: snapshot(), onTick: (_) {}, onMatched: () {});
+        addTearDown(match.dispose);
+      } else {
+        final tracking = DriverTrackingController(
+          realtime: feed,
+          pickupLat: 59.33,
+          pickupLng: 18.06,
+        )..onPayment = method.observeLive;
+        tracking.start(rideId: rideId);
+        addTearDown(tracking.dispose);
+      }
+      final base = searching ? 200 : 100;
+      session.observeProjectionVersion(rideId, base + 5);
+      feed.events.add(news('card', base + 5, status));
+      await pumpEventQueue();
+      expect(method.value, 'card:pm_visa', reason: 'searching: $searching');
+      feed.events.add(news('cash', base + 4, status));
+      await pumpEventQueue();
+      expect(method.value, 'card:pm_visa', reason: 'searching: $searching');
+      method.dispose();
+    }
+  });
+}
+
+class _Feed implements RideRealtime {
+  final events = StreamController<RideRealtimeEvent>.broadcast();
+  @override
+  bool get supportsRiderSignals => false;
+  @override
+  Stream<RideRealtimeEvent> subscribe(String rideId) => events.stream;
+  @override
+  Future<void> reconnectAndResync(String rideId) async {}
+  @override
+  Future<void> sendSignal({
+    required String rideId,
+    required RideRealtimeSignal signal,
+    String? message,
+  }) async {}
+  @override
+  void unsubscribe() {}
+  @override
+  void cancelRide() {}
+  @override
+  void researchAfterDriverCancel() {}
+  @override
+  void dispose() => unawaited(events.close());
 }

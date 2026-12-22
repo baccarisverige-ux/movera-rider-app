@@ -70,6 +70,8 @@ import 'package:movera_rider/core/api/rider_error_kind.dart';
 import 'package:movera_rider/features/active_ride/presentation/waiting_sheet_bits.dart';
 import 'package:movera_rider/features/messages/application/messages_controller.dart';
 import 'package:movera_rider/features/messages/domain/trip_messages_transport.dart';
+import 'package:movera_rider/features/active_ride/presentation/route_change_sheet.dart'
+    show isCashPayment;
 import 'package:movera_rider/features/active_ride/presentation/rider_in_trip_panel.dart';
 import 'package:movera_rider/features/driver_arriving/application/driver_tracking_controller.dart';
 import 'package:movera_rider/features/driver_arriving/presentation/driver_profile_page.dart';
@@ -293,6 +295,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     moveraNavigationEpoch.addListener(_onNavigationChanged);
     setWebOverlayOpen(false);
     _tracking.driver = widget.driver;
+    _tracking.onPayment = _payment.observeLive;
     SafetyController.shared.load();
     final realtime = _realtime;
     if (realtime is MockRideRealtime) {
@@ -438,6 +441,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     _messages?.dispose();
     _sheetController.dispose();
     _tracking.dispose();
+    _tracking.onPayment = null;
     _payment.dispose();
     final rideId = _rideId?.trim();
     if (rideId != null && rideId.isNotEmpty) {

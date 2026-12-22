@@ -230,6 +230,7 @@ extension _WaitingSheet on _WaitingForDriverState {
           RideSheetCardStack(
             rideId: _rideId,
             active: !_tracking.status.isTerminal,
+            payInCar: isCashPayment(_payment.label),
           ),
         ],
       ),
