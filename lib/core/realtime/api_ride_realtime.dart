@@ -1058,31 +1058,10 @@ class ApiRideRealtime implements RideRealtime {
 
   /// The parts of `waiting` the server changes without a new trip version: a
   /// change in one of them is news. The open stop's `away` counts too
-  /// ([_openStopAway]).
+  /// ([_openStopAway]). The other parts are left out on purpose: each is
+  /// named, with the reason, in test/active_ride/waiting_news_test.dart.
   @visibleForTesting
   static const waitingCompared = ['away', 'freeUntil', 'noShowAt', 'alerts'];
-
-  /// The other parts of `waiting`, left out of the comparison on purpose.
-  /// A new part of the contract must be put in one of the two lists
-  /// (test/active_ride/waiting_news_test.dart).
-  @visibleForTesting
-  static const waitingLeftOut = {
-    'chargedSecondsNow': 'grows at every read; the app counts it itself',
-    'chargedSoFar': 'grows at every read; the app counts it itself',
-    'paidMinutes': 'grows at every read',
-    'chargedSeconds': 'set at boarding, with a new version',
-    'pausedSeconds': 'changes only together with away and freeUntil',
-    'pauseCount': 'changes only together with away and freeUntil',
-    'arrivedAt': 'set at arrival, with a new version',
-    'arrivedBy': 'set at arrival, with a new version',
-    'waitFrom': 'set at arrival, with a new version',
-    'rules': 'set at arrival, with a new version',
-    'freeWaitMin': 'set at arrival, with a new version',
-    'perMin': 'set at arrival, with a new version',
-    'noShowAfterMin': 'set at arrival, with a new version',
-    'noShowFee': 'set at arrival, with a new version',
-    'noShowDriverShare': 'set at arrival, with a new version',
-  };
 
   static String _waitingContent(Map<String, dynamic> ride) => jsonEncode([
     for (final field in waitingCompared) _waitingField(ride, field),

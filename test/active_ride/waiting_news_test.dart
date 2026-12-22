@@ -19,6 +19,26 @@ import 'package:movera_rider/shared/widgets/safety_notice.dart';
 
 import '../proof/waiting_play.dart';
 
+/// The parts of `waiting` that alone are no news, each with the reason. A new
+/// part of the contract goes here or in [ApiRideRealtime.waitingCompared].
+const _leftOut = {
+  'chargedSecondsNow': 'grows at every read; the app counts it itself',
+  'chargedSoFar': 'grows at every read; the app counts it itself',
+  'paidMinutes': 'grows at every read',
+  'chargedSeconds': 'set at boarding, with a new version',
+  'pausedSeconds': 'changes only together with away and freeUntil',
+  'pauseCount': 'changes only together with away and freeUntil',
+  'arrivedAt': 'set at arrival, with a new version',
+  'arrivedBy': 'set at arrival, with a new version',
+  'waitFrom': 'set at arrival, with a new version',
+  'rules': 'set at arrival, with a new version',
+  'freeWaitMin': 'set at arrival, with a new version',
+  'perMin': 'set at arrival, with a new version',
+  'noShowAfterMin': 'set at arrival, with a new version',
+  'noShowFee': 'set at arrival, with a new version',
+  'noShowDriverShare': 'set at arrival, with a new version',
+};
+
 /// Waiting news without a new trip version (the pause, its end, the two
 /// messages), on the real screen with recorded server messages. The basic
 /// cases are in test/proof/waiting_news_same_version_test.dart.
@@ -69,12 +89,12 @@ void main() {
             ...?((read as Map)['body']['waiting'] as Map?)?.keys,
       };
       final compared = ApiRideRealtime.waitingCompared.toSet();
-      final leftOut = ApiRideRealtime.waitingLeftOut.keys.toSet();
+      final leftOut = _leftOut.keys.toSet();
       expect(compared.intersection(leftOut), isEmpty);
       expect(
         parts.difference(compared).difference(leftOut),
         isEmpty,
-        reason: 'name the new part in waitingCompared or waitingLeftOut',
+        reason: 'name the new part in waitingCompared or _leftOut',
       );
       expect(compared, {'away', 'freeUntil', 'noShowAt', 'alerts'});
     });
@@ -164,9 +184,13 @@ void main() {
         );
         await p.run();
         final line = waitingClock().single;
+        final passed = p.realSeconds;
         await p.close();
         // Server: free until 400 s.
-        expect(line, matches(RegExp(r'^Free waiting 0:(4[5-9]|50|51)$')));
+        final left = int.parse(
+          RegExp(r'^Free waiting 0:(\d\d)$').firstMatch(line)![1]!,
+        );
+        expect(left + passed, inInclusiveRange(49, 51));
       });
     }
 
@@ -175,11 +199,12 @@ void main() {
       final p = WaitingPlay(t, 'normal', stream: true, until: 624);
       await p.run();
       final line = waitingClock().single;
+      final passed = p.realSeconds;
       await p.close();
       final server = waitingAt('normal', 624)['chargedSecondsNow']! as int;
       final m = RegExp(r'^Waiting \+(\d+):(\d\d) ').firstMatch(line)!;
       final shown = int.parse(m[1]!) * 60 + int.parse(m[2]!);
-      expect(shown, inInclusiveRange(server - 1, server + 1));
+      expect(shown - passed, inInclusiveRange(server - 1, server + 1));
     });
   });
 

@@ -72,6 +72,10 @@ class WaitingPlay {
   final bool closeArrived;
   late final Duration _shift;
   int second = 0;
+  final _real = Stopwatch()..start();
+
+  /// Real seconds the play itself took: the screen's clock runs on them.
+  int get realSeconds => _real.elapsed.inSeconds;
   int reads = 0;
   final lines = StreamController<List<int>>();
   late final StreamSubscription<RideRealtimeEvent> _ear;
