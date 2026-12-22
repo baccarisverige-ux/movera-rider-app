@@ -269,6 +269,7 @@ extension _WaitingDetails on _WaitingForDriverState {
     final rideId = _rideId?.trim();
     if (rideId == null || rideId.isEmpty) return;
     RideCheckController.shared.serverAsked(rideId, _tracking.rideCheck);
+    _onLongRide(rideId);
     // The pending card follows the projection (a change from another
     // device, an answer): rebuild when its state moved.
     final shownKey =

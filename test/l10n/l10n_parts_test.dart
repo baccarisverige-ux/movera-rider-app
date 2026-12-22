@@ -278,18 +278,21 @@ void main() {
     // files.
     // + rtNoConnection (M18 short banner 65fff9a1): en +2, fr and sv +1;
     // hashes recomputed on the merged files (train 10).
+    // Plan job 21 (contract 0.18.244 longRide): + longRide* (20). Receipt
+    // train on #902: en 3139 -> 3179, fr and sv 2231 -> 2251; hashes
+    // recomputed on the merged files.
     const before = {
       'en': (
-        'e0cf7e56e87c60c8b4dca962bd4bb282ba23fb2ad44bb555704084296d5aef64',
-        3139,
+        'acdd39ed3900091750d8d4598f16bbb602d7972cc4db464a77060a2333048905',
+        3179,
       ),
       'fr': (
-        '9bc9813f74c22c558b20ebfee52b95e45bf87f0e9c263e4ea417869ea18e4c5c',
-        2231,
+        '979f53aedf7aaff2ddcbe311c9d891f84605b648344b49088025bd08c6d6304c',
+        2251,
       ),
       'sv': (
-        'e4aadb625d0a88018b4ca1e5b86f13568c28467c41c9682e5cf7868e0776a6ec',
-        2231,
+        '77335943de07ca2f1393a48d0e4d84176017d403800a217f1a60173aa4888675',
+        2251,
       ),
     };
     for (final lang in _langs) {

@@ -17,6 +17,7 @@ import 'package:movera_rider/core/realtime/sse_event_parser.dart';
 import 'package:movera_rider/core/realtime/stream_connected_rule.dart';
 import 'package:movera_rider/core/contracts/matched_driver.dart';
 import 'package:movera_rider/core/contracts/ride_status.dart';
+import 'package:movera_rider/core/contracts/trip_long_ride.dart';
 import 'package:movera_rider/core/contracts/trip_projection_wire.dart';
 import 'package:movera_rider/core/contracts/trip_status.dart';
 import 'package:movera_rider/core/contracts/wire_time.dart';
@@ -930,6 +931,7 @@ class ApiRideRealtime implements RideRealtime {
     final headingFree = heading is Map ? heading['freeCancel'] : null;
     final waiting = _waitingContent(ride);
     final rideCheck = jsonEncode(ride['rideCheck']);
+    final longRide = jsonEncode(ride[longRideKey]);
     if (poll.version == version &&
         // v0.5.1: a search step fires without a version change.
         poll.lastSearchStepId == stepId &&
@@ -947,7 +949,9 @@ class ApiRideRealtime implements RideRealtime {
         poll.lastWaiting == waiting &&
         // v0.18.233: the server asks "Is everything OK?" (and stores the
         // answers) without a new version or updatedAt.
-        poll.lastRideCheck == rideCheck) {
+        poll.lastRideCheck == rideCheck &&
+        // v0.18.236: the longer-ride question and its answer, the same.
+        poll.lastLongRide == longRide) {
       connection.markConnected();
       return;
     }
@@ -966,6 +970,7 @@ class ApiRideRealtime implements RideRealtime {
     poll.lastHeadingFree = headingFree;
     poll.lastWaiting = waiting;
     poll.lastRideCheck = rideCheck;
+    poll.lastLongRide = longRide;
     _shown[poll.id] = (
       status: status,
       // A matched projection without a driver keeps the one shown.
@@ -1076,6 +1081,8 @@ class ApiRideRealtime implements RideRealtime {
           // v0.18.9: the server's ride check and the route change.
           if (ride['rideCheck'] is Map) rideCheckKey: ride['rideCheck'],
           if (ride['routeChange'] is Map) routeChangeKey: ride['routeChange'],
+          // v0.18.236: the ride gets much longer than booked.
+          if (ride[longRideKey] is Map) longRideKey: ride[longRideKey],
           // v0.18.13: the smart late rule (a free cancel the server grants).
           if (ride['headingCheck'] is Map)
             headingCheckKey: ride['headingCheck'],
@@ -1440,6 +1447,9 @@ class _RidePoll {
 
   /// `rideCheck` last passed on, as JSON (no version change either).
   String? lastRideCheck;
+
+  /// `longRide` last passed on, as JSON (no version change either).
+  String? lastLongRide;
 }
 
 /// The trip stream went silent past its heartbeat.
