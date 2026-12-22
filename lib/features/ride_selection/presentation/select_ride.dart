@@ -55,6 +55,7 @@ import 'package:movera_rider/features/ride_selection/application/ride_selection_
 import 'package:movera_rider/features/ride_selection/application/payment_refusal.dart';
 import 'package:movera_rider/features/ride_selection/application/platform_pay_check.dart';
 import 'package:movera_rider/features/booking/application/booking_controller.dart';
+import 'package:movera_rider/features/booking/application/booking_payment.dart';
 import 'package:movera_rider/features/finding_driver/application/finding_driver_controller.dart';
 import 'package:movera_rider/features/finding_driver/presentation/finding_drivers.dart';
 import 'package:movera_rider/features/pickup/application/pickup_address.dart';

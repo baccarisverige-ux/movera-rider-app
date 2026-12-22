@@ -15,8 +15,10 @@ import 'package:movera_rider/features/finding_driver/presentation/searching_serv
 import 'package:movera_rider/features/finding_driver/presentation/searching_map_marks.dart';
 import 'package:movera_rider/features/finding_driver/presentation/share_location_sheet.dart';
 import 'package:movera_rider/features/finding_driver/presentation/pickup_edit_card.dart';
+import 'package:movera_rider/features/pickup/application/pickup_address.dart';
 import 'package:movera_rider/features/saved_places/presentation/saved_places.dart';
 import 'package:movera_rider/core/location/location_repository.dart';
+import 'package:movera_rider/core/maps/point_under_pin.dart';
 import 'package:movera_rider/core/maps/geo_distance.dart';
 import 'package:movera_rider/core/constants/appcolors.dart';
 import 'package:movera_rider/shared/formatters/money.dart';
@@ -43,6 +45,8 @@ import 'package:movera_rider/app/router/routes.dart';
 import 'package:movera_rider/app/router/home_history_observer.dart';
 import 'package:movera_rider/app/router/ride_navigator.dart';
 import 'package:movera_rider/features/booking/application/booking_controller.dart';
+import 'package:movera_rider/features/booking/application/booking_payment.dart';
+import 'package:movera_rider/features/booking/presentation/search_again_payment.dart';
 import 'package:movera_rider/core/maps/car_motion.dart';
 import 'package:movera_rider/core/maps/car_fleet.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
@@ -230,7 +234,9 @@ enum _Rebook {
   /// No answer (timeout, dropped connection): the ride may exist (RC-09).
   uncertain,
 
-  /// rider-u107: the price changed and the rider chose not to book it.
+  /// Nothing was booked and the rider decides again: they said no to the
+  /// new price (rider-u107), closed the payment sheet or the bank's check,
+  /// or the card was refused.
   declined,
 }
 
@@ -273,6 +279,10 @@ class _FindingDriversState extends State<FindingDrivers>
 
   /// v0.18.174: the rider said yes to [_rebookQuote]'s higher price.
   bool _rebookPriceAccepted = false;
+
+  /// The price of [_rebookQuote] the rider last saw: the amount of the
+  /// Apple Pay / Google Pay sheet.
+  Money? _rebookPrice;
   bool _cancelSheetOpen = false;
   bool _pickupEditOpen = false;
   final bool _detailsSheetOpen = false;
@@ -393,6 +403,18 @@ class _FindingDriversState extends State<FindingDrivers>
   BitmapDescriptor? _adjustIcon;
   bool _editingPickup = false;
   LatLng _editTarget = const LatLng(0, 0);
+
+  /// The map's zoom while the pickup is changed (the ground under the pin
+  /// depends on it).
+  double _editZoom = 16;
+
+  /// The map moved and the address of where it rests is not there yet:
+  /// Confirm waits, so point and address are always of the same place.
+  bool _editSettling = false;
+
+  /// Where [_editAddress] was read, and the height the pin was placed for.
+  LatLng _editAddressAt = const LatLng(0, 0);
+  double? _editHeight;
   String _editAddress = '';
   RouteChangeQuote? _editQuote;
   bool _editBusy = false;
@@ -675,7 +697,8 @@ class _FindingDriversState extends State<FindingDrivers>
       if (outcome == _Rebook.started) return;
       if (!mounted) break;
       if (outcome == _Rebook.declined) {
-        // rider-u107: "Not now" on the new price; the rider decides again.
+        // rider-u107: "Not now" on the new price, or no payment; the rider
+        // decides again.
         choice = await showNoDriverFoundSheet(context);
         continue;
       }
@@ -1143,7 +1166,7 @@ class _FindingDriversState extends State<FindingDrivers>
                 bottom: mapReserve + 24,
                 child: const ApproximateRouteBadge(),
               ),
-            if (_editingPickup) ..._editLayers(media, mapReserve),
+            if (_editingPickup) ..._editLayers(media),
             if (!_editingPickup)
               Positioned(
                 top: media.padding.top + 8,

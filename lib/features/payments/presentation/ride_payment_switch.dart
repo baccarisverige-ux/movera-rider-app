@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
 import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/features/payments/application/payment_screen_controller.dart';
 import 'package:movera_rider/features/payments/application/payment_switch_controller.dart';
@@ -137,6 +138,31 @@ Future<void> changeRidePayment(
   );
   // The projection's method wins; an answer without one: the chosen brand.
   if (brand != null && !fromServer) method.value = brand;
+}
+
+/// "Search again" after a refused payment: the booked ride's Payment screen
+/// for the NEW ride. The ended ride is not changed on the server (nothing is
+/// sent), so Pay in car is not locked. The pick becomes [method]'s value.
+Future<void> pickMethodForNewRide(
+  BuildContext context, {
+  required RidePaymentMethod method,
+  required LatLng pickup,
+}) async {
+  final methods = await appBookedRideMethods(
+    method.value,
+    pickupLat: pickup.latitude,
+    pickupLng: pickup.longitude,
+  );
+  if (!context.mounted) return;
+  final brand = await PaymentScreenPage.open(
+    context,
+    controller: appPaymentScreenController(
+      shownBalance: () async => null,
+      ride: () => methods,
+    ),
+    confirm: ridePaymentConfirm(current: method.value, onConfirm: (_) async {}),
+  );
+  if (brand != null) method.value = brand;
 }
 
 /// The confirm mode of [PaymentScreenPage] with the animated button and the
