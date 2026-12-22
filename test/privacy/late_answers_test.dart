@@ -7,6 +7,9 @@ import 'package:http/testing.dart';
 import 'package:movera_rider/app/config/env.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/features/home/data/home_repository.dart';
+import 'package:movera_rider/features/notifications/application/notifications_controller.dart';
+import 'package:movera_rider/features/notifications/data/notifications_repository.dart';
+import 'package:movera_rider/features/payments/data/api_payment_method_repository.dart';
 import 'package:movera_rider/features/promotions/application/rider_promotion_controller.dart';
 import 'package:movera_rider/features/reservations/data/api_reservation_repository.dart';
 import 'package:movera_rider/features/saved_places/application/saved_places_controller.dart';
@@ -19,6 +22,100 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// of the same rider must keep working.
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  group('payment default', () {
+    test('a default that lands after the sign-out is not the next '
+        'rider\'s', () async {
+      final server = _HeldServer();
+      final methods = ApiPaymentMethodRepository(api: server.api());
+      final read = methods.read();
+      await server.asked(1);
+      methods.clearLocal(); // the sign-out
+      server.answer(0, {'defaultMethodId': 'card:pm_rider1'});
+      await read;
+      // Rider 2's own read fails: the last known default is shown.
+      final next = methods.read();
+      await server.asked(2);
+      server.fail(1);
+      expect(await next, isNull);
+    });
+
+    test('a methods list that lands after the sign-out is not the next '
+        'rider\'s', () async {
+      final server = _HeldServer();
+      final methods = ApiPaymentMethodRepository(api: server.api());
+      final list = methods.listMethods();
+      await server.asked(1);
+      methods.clearLocal(); // the sign-out
+      server.answer(0, {'defaultMethodId': 'card:pm_rider1', 'items': []});
+      await list;
+      final next = methods.read();
+      await server.asked(2);
+      server.fail(1);
+      expect(await next, isNull);
+    });
+
+    test('two reads at once, no sign-out: the default shows', () async {
+      final server = _HeldServer();
+      final methods = ApiPaymentMethodRepository(api: server.api());
+      final first = methods.read();
+      final second = methods.read();
+      await server.asked(2);
+      server.answer(0, {'defaultMethodId': 'card:pm_rider1'});
+      expect(await first, 'card:pm_rider1');
+      server.answer(1, {'defaultMethodId': 'card:pm_rider1'});
+      expect(await second, 'card:pm_rider1');
+    });
+  });
+
+  group('notifications', () {
+    Map<String, dynamic> page() => {
+      'items': [
+        {
+          'notificationId': 'ntf_rider1',
+          'kind': 'refund',
+          'title': 'Rider 1: your refund',
+          'body': '50,00 kr',
+          'at': '2026-12-22T20:00:00Z',
+        },
+      ],
+    };
+
+    test('a list that lands after the sign-out is dropped', () async {
+      final store = NotificationsRepository();
+      final answer = Completer<Map<String, dynamic>>();
+      final feed = NotificationsController(
+        store: store,
+        fetch: (_) => answer.future,
+      );
+      final read = feed.refreshFromServer();
+      store.clear(); // the sign-out
+      answer.complete(page());
+      await read;
+      expect(feed.feed(), isEmpty);
+    });
+
+    test('two reads at once, no sign-out: the list shows', () async {
+      final store = NotificationsRepository();
+      final answers = [
+        Completer<Map<String, dynamic>>(),
+        Completer<Map<String, dynamic>>(),
+      ];
+      var asked = 0;
+      final feed = NotificationsController(
+        store: store,
+        fetch: (_) => answers[asked++].future,
+      );
+      final first = feed.refreshFromServer();
+      final second = feed.refreshFromServer();
+      answers[0].complete(page());
+      await first;
+      expect(feed.feed().map((n) => n.messageId), ['ntf_rider1']);
+      answers[1].complete(page());
+      await second;
+      expect(feed.feed().map((n) => n.messageId), ['ntf_rider1']);
+    });
+  });
 
   group('promotions', () {
     final promotion = {
@@ -218,6 +315,9 @@ class _HeldServer {
       await _asked.stream.first.timeout(const Duration(seconds: 5));
     }
   }
+
+  void fail(int i) =>
+      _held[i].complete(http.Response('{"code":"server_error"}', 500));
 
   void answer(int i, Map<String, Object?> body) =>
       _held[i].complete(_json(body));

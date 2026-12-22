@@ -20,8 +20,10 @@ class NotificationsController {
   Future<void> refreshFromServer() async {
     final fetch = _fetch;
     if (fetch == null) return;
+    // A list asked before a sign-out is not the next rider's.
+    final signIn = _store.signIn;
     try {
-      _store.syncServer(await fetch(serverPath));
+      _store.syncServer(await fetch(serverPath), signIn: signIn);
     } catch (_) {
       // Saved / kept as it is: the next read shows the server's state.
     }
