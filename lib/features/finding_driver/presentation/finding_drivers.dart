@@ -924,6 +924,8 @@ class _FindingDriversState extends State<FindingDrivers>
   void _showEditFeedback({required bool success, required String fallback}) {
     if (!mounted) return;
     final message = _match.editFeedback ?? fallback;
+    // The rider closed the bank's check: nothing is said.
+    if (message.isEmpty) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(

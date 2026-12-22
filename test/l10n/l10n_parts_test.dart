@@ -241,18 +241,20 @@ void main() {
     // and from contract 0.18.245 maxTries and holdShownCredit.
     // Later ride, one key (reservations area): + resEarlierBooked
     // (en 3077 -> 3078, fr and sv 2195 -> 2196).
+    // Bank check of a raise / route change (ride_details area):
+    // + walletNoHigherPrice (en 3078 -> 3080, fr and sv 2196 -> 2197).
     const before = {
       'en': (
-        'e6239fa2365a9454991b49a7986a8002848a6cb5a10a4d0fcdd6f3d64e9c4f29',
-        3088,
+        '35b49c2730a8bc68b98da8126c3fe63dcb81c89b75b4c0179bcb857fc9b27a41',
+        3090,
       ),
       'fr': (
-        '77c6ca803043291b02f85635a4232a2794de53592cb2e20663d214f614259645',
-        2201,
+        'a6a14098c4347de25c60552e8765f5cca619dde8a20cf602fa5ff23338ac43d1',
+        2202,
       ),
       'sv': (
-        'ef60ecdba01f268ee63f65c39fb1df0759ed652b3f3f6a888204e3c7a11ae59b',
-        2201,
+        'd51e205a21134a6da14911cf33920b0c8674af61b4249b764bb5c2a199d5a1b8',
+        2202,
       ),
     };
     for (final lang in _langs) {
