@@ -317,7 +317,9 @@ void main() {
     );
     await wait(tester);
     final keep = find.byKey(
-      const ValueKey('search-step-wait'),
+      // Decision 96: "Keep waiting" is the plain word Keep searching
+      // beside the late heading; it sends the same answer, once.
+      const ValueKey('late-search-keep'),
       skipOffstage: false,
     );
     await tester.ensureVisible(keep);

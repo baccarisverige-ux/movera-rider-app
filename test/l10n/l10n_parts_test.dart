@@ -268,18 +268,26 @@ void main() {
     // Rider train 8 (D, 2026-12-22): train 7 and main 79424e46 (#897) both
     // add words: en 3125 + 6 = 3131, fr and sv 2224 + 3 = 2227; hashes
     // recomputed on the merged files.
+    // Decision 96 (late-search words): + lateSearchHeading, lateSearchKeep
+    // (search): en 3125 -> 3129, fr and sv 2224 -> 2226; merged with
+    // decision 98, fr hash recomputed. ANSWERS-G 21:12: + lateSearchShort:
+    // en 3129 -> 3131, fr and sv 2226 -> 2227. ANSWERS-G 21:26: sv
+    // lateSearchKeep "Fortsätt" (as fr "Continuer"); sv hash recomputed.
+    // Rider train 8: + decision 96 (9992a6f2) on train 7 and #897: en 3131
+    // + 6 = 3137, fr and sv 2227 + 3 = 2230; hashes recomputed on the merged
+    // files.
     const before = {
       'en': (
-        '835b65233095a2a0047ce671b911e7f5b8f2420e2dff63fe42c9d66b901ef72d',
-        3131,
+        '3d8d5a7cda0554b33b1b5f1ef49c3f37b49ee9a70c9d4ef34f04328dc87fe904',
+        3137,
       ),
       'fr': (
-        '69669ffb471341673053af77c8165df2a9c2873e217f341df5c165d9584eedcf',
-        2227,
+        '411f07b2736e3d8c258b423f323c7b23ccbb30f434830e1dc3b3fb23ecb4c64f',
+        2230,
       ),
       'sv': (
-        '6b6af35444c18efea739eeb33dc068a6ff02fe756b4579554537b2e76ba5b3f0',
-        2227,
+        'b47e04b83554b9cfe7acb96158a4b84906845e82e94b83aa50a5299bf4c6a905',
+        2230,
       ),
     };
     for (final lang in _langs) {
