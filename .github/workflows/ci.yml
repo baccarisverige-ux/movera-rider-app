@@ -44,10 +44,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      contents: read
       pull-requests: read
+      actions: read
     outputs:
       code: ${{ steps.diff.outputs.code }}
+      # L-CI-DOUBLE-RUNS choice 2: on a push to main, the id of the green full pull request run that tested this very
+      # tree (tool/main_proof.py); empty = run everything. Only the jobs in tool/main_proof.py HEAVY skip for it.
+      proof: ${{ steps.proof.outputs.proof }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2  # the merge and both its parents
       - id: diff
         env:
           GH_TOKEN: ${{ github.token }}
@@ -62,6 +70,24 @@ jobs:
             echo "code=false" >> "$GITHUB_OUTPUT"
           fi
           echo "$files"
+      # A pull request run hands over what it tests; main may lean on it only if this run ends green and full.
+      - name: Write the tested commit and tree
+        if: github.event_name == 'pull_request'
+        run: python3 tool/main_proof.py record
+      - name: Hand over the tested commit and tree
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tested-tree
+          path: tested-tree.txt
+          retention-days: 7
+          overwrite: true
+      - name: Did a full green pull request run test this very tree? (push to main only)
+        id: proof
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tool/main_proof.py find
 
   static:
     name: Lockfile, format, analyze, repo gates
@@ -207,7 +233,7 @@ jobs:
   test-parts:
     name: Unit and widget tests, part ${{ matrix.part }} of 4
     needs: [changes]
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.proof == ''
     runs-on: ubuntu-latest
     timeout-minutes: 50
     strategy:
@@ -262,7 +288,7 @@ jobs:
     name: Unit and widget tests (once) + coverage
     needs: [changes, test-parts]
     # Also after a red part, so the coverage is there as before; the run stays red.
-    if: "!cancelled() && needs.changes.outputs.code == 'true'"
+    if: "!cancelled() && needs.changes.outputs.code == 'true' && needs.changes.outputs.proof == ''"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -307,7 +333,7 @@ jobs:
   integration:
     name: Linux integration tests
     needs: [changes]
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.proof == ''
     runs-on: ubuntu-24.04  # ubuntu-latest is 26.04: no Playwright Chromium, json.hpp fails to compile
     timeout-minutes: 40
     steps:
@@ -460,7 +486,7 @@ jobs:
   web-build:
     name: Web release builds (production + staging)
     needs: [changes]
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.proof == ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -503,7 +529,7 @@ jobs:
     # CI all-tests job (2026-12-02, coordinator): runs on every pull request,
     # drafts included (needs no secret). Was: pushes to main + manual only.
     needs: [changes]
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.proof == ''
     runs-on: ubuntu-24.04  # ubuntu-latest is 26.04: no Playwright Chromium, json.hpp fails to compile
     timeout-minutes: 30
     steps:
@@ -574,21 +600,31 @@ jobs:
         # docs-only change (CI cost cut, owner 2026-11-06). changes and
         # secret-scan must always pass. Docs-only = the job changes answered
         # exactly "false" (no code changed); an empty or other answer is red.
+        # On a push to main, the heavy jobs may also be skipped when tool/main_proof.py found a proof (a run id).
         env:
           RESULTS: ${{ toJSON(needs) }}
           CODE: ${{ needs.changes.outputs.code }}
+          PROOF: ${{ needs.changes.outputs.proof }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
         run: |
           echo "$RESULTS"
           echo "$RESULTS" | python3 -c '
-          import json, os, sys
+          import json, os, re, sys
           needs = {k: v["result"] for k, v in json.load(sys.stdin).items()}
           code = os.environ["CODE"]
           ok = bool(needs) and code in ("true", "false")
           print("code changed:", repr(code))
+          proof = os.environ.get("PROOF", "")
+          proven = (code == "true" and re.fullmatch(r"[1-9][0-9]*", proof) is not None
+                    and os.environ.get("EVENT") == "push" and os.environ.get("REF") == "refs/heads/main")
+          heavy = ("test-parts", "test", "integration", "web-build", "web-memory")  # = tool/main_proof.py HEAVY
+          print("proof:", repr(proof), "accepted" if proven else "none")
           for job, result in needs.items():
               if result == "success":
                   continue
               planned = result == "skipped" and job not in ("changes", "secret-scan") and code == "false"
+              planned = planned or (result == "skipped" and proven and job in heavy)
               print(job, result, "planned skip" if planned else "FAIL")
               ok = ok and planned
           sys.exit(0 if ok else 1)

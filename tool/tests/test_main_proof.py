@@ -8,6 +8,7 @@ Every way the proof could wrongly pass has a test here; each must give NO proof 
 import datetime
 import io
 import json
+import re
 import sys
 import unittest
 import zipfile
@@ -18,8 +19,8 @@ sys.path.insert(0, str(ROOT / 'tool'))
 import main_proof as mp  # noqa: E402
 
 REPO = 'owner/app'
-MERGE, MAIN_BEFORE, HEAD = 'm' * 40, 'a' * 40, 'h' * 40
-TESTED = 't' * 40  # the pull request's merge ref commit that the run checked out
+MERGE, MAIN_BEFORE, HEAD = 'a1' * 20, 'b' * 40, 'c' * 40
+TESTED = 'd' * 40  # the pull request's merge ref commit that the run checked out
 TREE = '1' * 40
 NOW = datetime.datetime(2026, 12, 22, 15, 0, tzinfo=datetime.timezone.utc)
 
@@ -120,7 +121,7 @@ class Proof(unittest.TestCase):
 
     def test_three_parents(self):
         w = World()
-        w.parents = [MAIN_BEFORE, HEAD, 'c' * 40]
+        w.parents = [MAIN_BEFORE, HEAD, '9' * 40]
         self.none(w)
 
     def test_the_merge_tree_is_not_the_tree_of_the_second_parent(self):
@@ -268,8 +269,8 @@ class Workflow(unittest.TestCase):
 
     def job(self, name):
         start = self.text.index(f'\n  {name}:\n')
-        end = self.text.find('\n\n  ', start + 1)
-        return self.text[start:end if end > 0 else None]
+        end = re.search(r'\n  (?:[\w-]+:\n|#)', self.text[start + 1:])
+        return self.text[start:start + 1 + end.start() if end else None]
 
     def test_the_heavy_jobs_skip_only_with_a_proof(self):
         for name in mp.HEAVY:

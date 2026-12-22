@@ -10,6 +10,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import textwrap
 import unittest
 from pathlib import Path
@@ -84,6 +85,10 @@ PROVEN = all_jobs('success') | {job: 'skipped' for job in HEAVY}
 class MainWithProof(unittest.TestCase):
     def test_the_heavy_jobs_were_planned_in_the_workflow(self):
         self.assertTrue(set(HEAVY) < set(JOBS))
+        self.assertIn(f'heavy = {HEAVY!r}'.replace("'", '"'), SCRIPT)
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tool'))
+        import main_proof
+        self.assertEqual(main_proof.HEAVY, HEAVY)
 
     def test_a_proven_merge_may_skip_the_heavy_jobs(self):
         self.assertTrue(gate(PROVEN, 'true', '77', **MAIN))
