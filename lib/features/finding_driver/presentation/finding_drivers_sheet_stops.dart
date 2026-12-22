@@ -121,10 +121,20 @@ extension _FindingDriversSheetStops on _FindingDriversState {
   }
 
   /// rider-u110: the sheet never rises over the top bar (Cancel and Safety
-  /// Kit sit at padding.top + 8, 48 px tall) or past the screen top; on a
-  /// short viewport the panel body scrolls instead.
+  /// Kit sit at padding.top + 8) or past the screen top; on a short
+  /// viewport the panel body scrolls instead. M3 (L-RIDER-LARGE-TEXT): the
+  /// highest stop ends 8 points under the Safety Kit button at every text
+  /// size, as on the ride screen (L-SAFETY-SMALL-SCREEN); with normal text
+  /// the button is 48 points and the ceiling is as before.
   double _sheetCeiling(MediaQueryData media) =>
-      media.size.height - media.padding.top - 64;
+      media.size.height - _safetyBottom(media) - 8;
+
+  /// The lower edge of the Safety Kit button: 48 points tall, taller only
+  /// with very large text (the same measure as the ride screen's).
+  double _safetyBottom(MediaQueryData media) =>
+      media.padding.top +
+      8 +
+      math.max(48.0, media.textScaler.scale(13) * 1.5 + 16);
 
   double _minSheet(MediaQueryData media) {
     return math.min(332.0 + media.padding.bottom, _sheetCeiling(media));
