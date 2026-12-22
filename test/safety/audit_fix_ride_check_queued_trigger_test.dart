@@ -59,6 +59,10 @@ void main() {
   test('dropped far at trip end while the long-stop card is unanswered opens '
       'once the rider answers', () async {
     rideCheck.attachTrip(const RideCheckTripContext(rideId: 'r1'), _plan);
+    rideCheck.setZoneRideCheck('r1', const {
+      'stopMinutes': 2,
+      'endFarMeters': 3000,
+    });
     final stopAt = _north(_pickup, 2000);
     for (var s = 0; s <= 130; s += 5) {
       rideCheck.addSample(

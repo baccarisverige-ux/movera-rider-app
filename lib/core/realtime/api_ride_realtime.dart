@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:movera_rider/core/realtime/leg_route_hub.dart';
 import 'package:movera_rider/core/realtime/live_location_frames.dart';
@@ -15,6 +16,7 @@ import 'package:movera_rider/core/realtime/sse_event_parser.dart';
 import 'package:movera_rider/core/realtime/stream_connected_rule.dart';
 import 'package:movera_rider/core/contracts/matched_driver.dart';
 import 'package:movera_rider/core/contracts/ride_status.dart';
+import 'package:movera_rider/core/contracts/trip_long_ride.dart';
 import 'package:movera_rider/core/contracts/trip_projection_wire.dart';
 import 'package:movera_rider/core/contracts/trip_status.dart';
 import 'package:movera_rider/core/contracts/wire_time.dart';
@@ -123,6 +125,11 @@ class ApiRideRealtime implements RideRealtime {
   /// by the poll's own last status was missed when the new poll's first
   /// read already said `searching`.
   final Map<String, ({RideStatus status, String? driverId})> _shown = {};
+
+  /// The newest position of each ride: the server's time and the time it got
+  /// on this phone. The same position read again keeps its phone time (see
+  /// [_fixOnDevice]); kept across subscriptions like [_shown].
+  final Map<String, ({DateTime server, DateTime device})> _fixes = {};
   bool _disposed = false;
 
   /// Whether this transport speaks the contract wire (`/trips/{tripId}`,
@@ -527,7 +534,9 @@ class ApiRideRealtime implements RideRealtime {
         latitude: lat,
         longitude: lng,
         etaSeconds: etaSeconds,
-        locationAt: _onDeviceClock(locationAt, serverNow: serverTime),
+        locationAt: lat == null || lng == null
+            ? _onDeviceClock(locationAt, serverNow: serverTime)
+            : _fixOnDevice(poll.id, locationAt, serverTime),
         payload: {
           if (locationAt != null)
             'serverLocationAt': WireTime.format(locationAt),
@@ -880,6 +889,8 @@ class ApiRideRealtime implements RideRealtime {
         : null;
     final heading = ride['headingCheck'];
     final headingFree = heading is Map ? heading['freeCancel'] : null;
+    final rideCheck = jsonEncode(ride['rideCheck']);
+    final longRide = jsonEncode(ride[longRideKey]);
     if (poll.version == version &&
         // v0.5.1: a search step fires without a version change.
         poll.lastSearchStepId == stepId &&
@@ -892,7 +903,12 @@ class ApiRideRealtime implements RideRealtime {
         // fix time with the same coordinates is news, not a repeat.
         poll.lastLocationAt == location.at &&
         // v0.18.7: the ETA tick changes `eta.at` without a version change.
-        poll.lastEtaAt == etaAt) {
+        poll.lastEtaAt == etaAt &&
+        // v0.18.233: the server asks "Is everything OK?" (and stores the
+        // answers) without a new version or updatedAt.
+        poll.lastRideCheck == rideCheck &&
+        // v0.18.236: the longer-ride question and its answer, the same.
+        poll.lastLongRide == longRide) {
       connection.markConnected();
       return;
     }
@@ -909,6 +925,8 @@ class ApiRideRealtime implements RideRealtime {
     poll.lastEtaAt = etaAt;
     poll.lastSearchStepId = stepId;
     poll.lastHeadingFree = headingFree;
+    poll.lastRideCheck = rideCheck;
+    poll.lastLongRide = longRide;
     _shown[poll.id] = (
       status: status,
       // A matched projection without a driver keeps the one shown.
@@ -940,7 +958,7 @@ class ApiRideRealtime implements RideRealtime {
             (eta is Map ? _seconds(eta['etaSeconds']) : null),
         // rider-r4-9: the contract's bare TripProjection has no
         // serverTime; its own updatedAt is the newest server stamp then.
-        locationAt: _onDeviceClock(serverLocationAt, serverNow: serverNow),
+        locationAt: _fixOnDevice(poll.id, serverLocationAt, serverNow),
         payload: {
           if (serverLocationAt != null)
             'serverLocationAt': WireTime.format(serverLocationAt),
@@ -1010,6 +1028,8 @@ class ApiRideRealtime implements RideRealtime {
           // v0.18.9: the server's ride check and the route change.
           if (ride['rideCheck'] is Map) rideCheckKey: ride['rideCheck'],
           if (ride['routeChange'] is Map) routeChangeKey: ride['routeChange'],
+          // v0.18.236: the ride gets much longer than booked.
+          if (ride[longRideKey] is Map) longRideKey: ride[longRideKey],
           // v0.18.13: the smart late rule (a free cancel the server grants).
           if (ride['headingCheck'] is Map)
             headingCheckKey: ride['headingCheck'],
@@ -1130,6 +1150,23 @@ class ApiRideRealtime implements RideRealtime {
     _stopFollowing(poll);
     AppLog.warning('realtime.ride_not_found', extra: {'rideId': poll.id});
     connection.markFailed();
+  }
+
+  /// [_onDeviceClock] for a position of ride [rideId]. The same position read
+  /// again never gets newer: without a `serverTime` its age is measured
+  /// against an `updatedAt` that stands still, so each read made it look
+  /// fresh, and a car last seen at a red light looked like it still stood
+  /// there (contract 0.18.233, `long_stop`).
+  DateTime? _fixOnDevice(String rideId, DateTime? at, DateTime? serverNow) {
+    final device = _onDeviceClock(at, serverNow: serverNow);
+    if (at == null || device == null) return device;
+    final known = _fixes[rideId];
+    final kept =
+        known != null && known.server == at && known.device.isBefore(device)
+        ? known.device
+        : device;
+    _fixes[rideId] = (server: at, device: kept);
+    return kept;
   }
 
   /// ARCH-13: [locationAt] is server time; staleness is judged against the
@@ -1325,6 +1362,12 @@ class _RidePoll {
 
   /// `headingCheck.freeCancel` last passed on (no version change either).
   Object? lastHeadingFree;
+
+  /// `rideCheck` last passed on, as JSON (no version change either).
+  String? lastRideCheck;
+
+  /// `longRide` last passed on, as JSON (no version change either).
+  String? lastLongRide;
 }
 
 /// The trip stream went silent past its heartbeat.

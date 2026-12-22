@@ -52,7 +52,9 @@ import 'package:movera_rider/core/realtime/mock_ride_realtime.dart';
 import 'package:movera_rider/core/realtime/realtime_connection.dart';
 import 'package:movera_rider/core/web/web_overlay.dart';
 import 'package:movera_rider/features/active_ride/application/active_ride_controller.dart';
+import 'package:movera_rider/features/active_ride/application/long_ride_controller.dart';
 import 'package:movera_rider/features/active_ride/application/pickup_move_controller.dart';
+import 'package:movera_rider/features/active_ride/presentation/long_ride_prompt.dart';
 import 'package:movera_rider/features/active_ride/application/live_location_share.dart'
     show liveLocationSenders;
 import 'package:movera_rider/features/active_ride/application/adjust_pickup.dart';
@@ -116,7 +118,6 @@ import 'package:smooth_sheets/smooth_sheets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/core/contracts/on_trip.dart';
 import 'package:movera_rider/features/active_ride/presentation/route_change_pending_card.dart';
-import 'package:movera_rider/features/safety/domain/ride_check_trigger.dart';
 import 'package:movera_rider/features/profile/domain/rider_outstanding.dart';
 import 'package:movera_rider/features/wallet/domain/rider_debt.dart';
 
@@ -130,6 +131,7 @@ part 'waiting_for_driver_feed.dart';
 part 'waiting_for_driver_layout.dart';
 part 'waiting_for_driver_live.dart';
 part 'waiting_for_driver_location.dart';
+part 'waiting_for_driver_long_ride.dart';
 part 'waiting_for_driver_map.dart';
 part 'waiting_for_driver_research.dart';
 part 'waiting_for_driver_screen.dart';
@@ -203,6 +205,9 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   /// v0.18.9: a withdraw of the pending route change is on its way.
   bool _routeWithdrawing = false;
   String? _routeChangeShown;
+
+  /// Plan job 21: the longer-ride question, once the server asked it.
+  LongRidePrompt? _longRide;
 
   /// Natural height of the sheet's content; the full stop ends there.
   double? _contentHeight;
@@ -421,6 +426,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
     _compactOn.dispose();
     _compactTappable.dispose();
     _rideCheckStillTimer?.cancel();
+    _longRide?.dispose();
     _messages?.removeListener(_onTripChatChanged);
     _messages?.dispose();
     _sheetController.dispose();
