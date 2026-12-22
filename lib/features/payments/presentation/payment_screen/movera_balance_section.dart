@@ -211,6 +211,13 @@ class MoveraBalanceSection extends StatelessWidget {
       return Text(title, key: key, style: style);
     }
     final words = title.substring(0, title.length - shown.length);
+    // Flutter already scales a WidgetSpan's child by the text size (H,
+    // 19:28): the amount is laid out unscaled, and its width limit is in
+    // those unscaled points, so on the screen it is the size of its words
+    // and never wider than the line.
+    final scaler = MediaQuery.textScalerOf(context);
+    final fontSize = style.fontSize ?? 14;
+    final factor = scaler.scale(fontSize) / fontSize;
     return LayoutBuilder(
       builder: (context, box) => Text.rich(
         key: key,
@@ -220,10 +227,15 @@ class MoveraBalanceSection extends StatelessWidget {
             WidgetSpan(
               alignment: PlaceholderAlignment.middle,
               child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: box.maxWidth),
+                constraints: BoxConstraints(maxWidth: box.maxWidth / factor),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(shown, maxLines: 1, style: style),
+                  child: Text(
+                    shown,
+                    maxLines: 1,
+                    style: style,
+                    textScaler: TextScaler.noScaling,
+                  ),
                 ),
               ),
             ),

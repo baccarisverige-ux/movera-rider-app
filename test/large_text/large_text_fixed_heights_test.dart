@@ -194,6 +194,89 @@ void main() {
     });
   }
 
+  // (d) H's NO (19:28): from text 1.6 the amount sat in a WidgetSpan, and
+  // Flutter scales a WidgetSpan's child by the text size too: "50,00 kr"
+  // stood about 1.6 (2.0) times bigger than "Movera credit:". The amount is
+  // never taller than its words; where it fits, it is as tall as they are.
+  for (final text in const [1.6, 2.0, 2.4, 3.12]) {
+    for (final width in const [320.0, 390.0]) {
+      testWidgets('(d) the amount is the size of its words, text $text, '
+          '$width', (tester) async {
+        final faults = <String>[];
+        for (final language in const ['en', 'sv', 'fr']) {
+          for (final walletTab in const [true, false]) {
+            final section = MoveraBalanceSection(
+              walletTab: walletTab,
+              showHeading: !walletTab,
+              balance: const Money(5000, 'SEK'),
+              walletFirst: true,
+              onWalletFirstChanged: (_) {},
+              paidWith: 'Visa •••• 4242',
+              onAddVoucher: () {},
+            );
+            await _pump(
+              tester,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: walletTab ? WalletTabCard(child: section) : section,
+              ),
+              language: language,
+              text: text,
+              width: width,
+            );
+            final line = find.byKey(const ValueKey('movera-credit-line'));
+            final paragraph = tester.renderObject<RenderParagraph>(
+              find.descendant(of: line, matching: find.byType(RichText)).first,
+            );
+            final all = paragraph.text.toPlainText();
+            final amount = find.descendant(
+              of: line,
+              matching: find.byWidgetPredicate(
+                (w) => w is RichText && _amount.hasMatch(w.text.toPlainText()),
+              ),
+            );
+            if (amount.evaluate().isEmpty) {
+              faults.add(
+                '$language ${walletTab ? 'wallet' : 'payment'}: '
+                'no amount of its own in "$all"',
+              );
+              continue;
+            }
+            final words = paragraph
+                .getBoxesForSelection(
+                  TextSelection(
+                    baseOffset: 0,
+                    extentOffset: !all.contains('\uFFFC')
+                        ? all.length
+                        : all.indexOf('\uFFFC'),
+                  ),
+                )
+                .map((b) => b.toRect().height)
+                .reduce((a, b) => a > b ? a : b);
+            // Drawn size on the screen (after every scaling).
+            final drawn = tester.getRect(amount.last).height;
+            final where = '$language ${walletTab ? 'wallet' : 'payment'}';
+            if (drawn > words * 1.1) {
+              faults.add(
+                '$where: amount ${drawn.toStringAsFixed(1)} pt '
+                'high, its words ${words.toStringAsFixed(1)} pt',
+              );
+            }
+            final fits = width == 390 && text <= 2.0;
+            if (fits && drawn < words * 0.9) {
+              faults.add(
+                '$where: amount made smaller though it fits '
+                '(${drawn.toStringAsFixed(1)} < '
+                '${words.toStringAsFixed(1)})',
+              );
+            }
+          }
+        }
+        expect(faults, isEmpty, reason: faults.join('\n'));
+      });
+    }
+  }
+
   // The ride badge (session A 18:45): the chosen ride's word is whole
   // inside its pill at 2.0 and 3.12; the pill may grow, never "…"; made
   // smaller only when it is wider than the card. The card's inside on 320
