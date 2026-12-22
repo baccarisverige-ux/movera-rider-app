@@ -152,6 +152,13 @@ class _ServerReceiptLinesState extends State<ServerReceiptLines> {
               key: const ValueKey('receipt-total'),
             ),
         ],
+        // Job 21: the part above the agreed price, in the total.
+        if (receipt.longerRide case final longer?)
+          _line(
+            l10n.longRideLine,
+            formatMoney(longer),
+            key: const ValueKey('receipt-longer-ride'),
+          ),
         // v0.18.209 (contract.json#moveraCredit.receiptNumber): printed on
         // the receipt when the server sent one (absent on older trips).
         if (receipt.receiptNumber case final number?)
