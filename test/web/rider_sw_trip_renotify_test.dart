@@ -33,7 +33,7 @@ void main() {
       final shown =
           ((jsonDecode(run.stdout as String) as Map)['shown'] as List).single
               as Map;
-      expect(shown['tag'], 'movera-ride-t7');
+      expect(shown['tag'], 'movera-ride-t7-trip_update');
       expect(shown['renotify'], isTrue, reason: 'options: $shown');
     },
   );
