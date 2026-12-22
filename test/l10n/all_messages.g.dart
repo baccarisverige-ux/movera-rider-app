@@ -1192,6 +1192,10 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'cardRenewalConfirmLine': l.cardRenewalConfirmLine('<time>'),
   'cardRenewalConfirmButton': l.cardRenewalConfirmButton,
   'walletSheetLabel': l.walletSheetLabel,
+  'promoInfoRidesLeft': l.promoInfoRidesLeft('<left>', 37),
+  'promoInfoValidUntil': l.promoInfoValidUntil('<date>'),
+  'promoInfoUpTo': l.promoInfoUpTo('<amount>'),
+  'promoInfoPrices': l.promoInfoPrices,
   'ridePriceNowWas': l.ridePriceNowWas('<price>', '<oldPrice>'),
   'promotionOfferEnded': l.promotionOfferEnded,
   'promotionOfferMethod': l.promotionOfferMethod,
@@ -2285,6 +2289,7 @@ Map<String, String> allMessagesWithOne(AppLocalizations l) => {
   'retrySeconds': l.retrySeconds(1),
   'retryMinutes': l.retryMinutes(1),
   'promoTabRidesLeft': l.promoTabRidesLeft(1),
+  'promoInfoRidesLeft': l.promoInfoRidesLeft('<left>', 1),
   'resSeatsPayment': l.resSeatsPayment(1, '<payment>'),
   'resErrTooSoon': l.resErrTooSoon(1),
   'resErrTooFar': l.resErrTooFar(1),
@@ -2477,6 +2482,9 @@ const messagePlaceholders = <String, List<String>>{
   'bookCategoryForPrice': ['category', 'price'],
   'cardRenewalRefusedBody': ['time'],
   'cardRenewalConfirmLine': ['time'],
+  'promoInfoRidesLeft': ['left'],
+  'promoInfoValidUntil': ['date'],
+  'promoInfoUpTo': ['amount'],
   'ridePriceNowWas': ['price', 'oldPrice'],
   'bookForPrice': ['price'],
   'resCancelledFee': ['amount'],
@@ -2627,6 +2635,7 @@ const messageCounts = <String, List<String>>{
   'retrySeconds': ['count'],
   'retryMinutes': ['count'],
   'promoTabRidesLeft': ['count'],
+  'promoInfoRidesLeft': ['total'],
   'resSeatsPayment': ['count'],
   'resErrTooSoon': ['minutes'],
   'resErrTooFar': ['days'],
@@ -5026,6 +5035,14 @@ class _Exhaustive implements AppLocalizations {
   String get cardRenewalConfirmButton => '';
   @override
   String get walletSheetLabel => '';
+  @override
+  String promoInfoRidesLeft(String left, int total) => '';
+  @override
+  String promoInfoValidUntil(String date) => '';
+  @override
+  String promoInfoUpTo(String amount) => '';
+  @override
+  String get promoInfoPrices => '';
   @override
   String ridePriceNowWas(String price, String oldPrice) => '';
   @override

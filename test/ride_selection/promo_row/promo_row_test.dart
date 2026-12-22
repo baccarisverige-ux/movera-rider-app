@@ -12,6 +12,7 @@ import 'package:movera_rider/core/contracts/money.dart';
 import 'package:movera_rider/core/contracts/server_clock.dart';
 import 'package:movera_rider/core/maps/geo_point.dart';
 import 'package:movera_rider/features/promotions/domain/applied_discount.dart';
+import 'package:movera_rider/features/promotions/domain/rider_promotion.dart';
 import 'package:movera_rider/features/promotions/presentation/promotion_details_sheet.dart';
 import 'package:movera_rider/features/ride_booking/data/catalog_quote_repository.dart';
 import 'package:movera_rider/features/ride_booking/data/mock_quote_repository.dart';
@@ -313,4 +314,65 @@ void main() {
     debugDisableShadows = true;
     await v38Close(t);
   });
+
+  for (final (name, size, top, bottom, scale, language) in const [
+    ('402x874-en', Size(402, 874), 62.0, 34.0, 1.0, 'en'),
+    ('402x874-sv', Size(402, 874), 62.0, 34.0, 1.0, 'sv'),
+    ('402x874-fr', Size(402, 874), 62.0, 34.0, 1.0, 'fr'),
+    ('320x568-text2-fr', Size(320, 568), 20.0, 0.0, 2.0, 'fr'),
+  ]) {
+    testWidgets('the info page, $name: opens from the row, scrolls to Got it, '
+        'closes', (t) async {
+      debugDisableShadows = false;
+      await pumpV38(
+        t,
+        size: size,
+        top: top,
+        bottom: bottom,
+        textScale: scale,
+        language: language,
+        ids: const ['economy', 'comfort', 'xl', 'premium'],
+        names: const {
+          'economy': 'Movera',
+          'comfort': 'Comfort',
+          'xl': 'Movera XL',
+          'premium': 'Premium',
+        },
+        quotes: _Quotes(),
+      );
+      AppScope.instance.promotion.value = RiderPromotion.fromJson({
+        'id': 'p-10',
+        'title': switch (language) {
+          'sv' => '10 % rabatt på dina resor',
+          'fr' => '10 % de réduction sur vos courses',
+          _ => '10 % off your rides',
+        },
+        'percentOff': 10,
+        'ridesLeft': 3,
+        'ridesTotal': 5,
+        'endsAt': '2099-12-31T22:00:00Z',
+        'maxDiscountMinor': 5000,
+        'currency': 'SEK',
+        'rideTypes': <String>[],
+        'rules': <String>[],
+      });
+      await v38Frames(t, 5);
+      await t.tap(find.byKey(_line));
+      await v38Frames(t, 10);
+      expect(find.byType(PromotionDetailsSheet), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await _shot(t, 'info-page-$name');
+      final close = find.byKey(const ValueKey('promotion-details-close'));
+      await t.ensureVisible(close);
+      await v38Frames(t, 5);
+      expect(t.getRect(close).bottom, lessThanOrEqualTo(size.height));
+      expect(t.takeException(), isNull);
+      if (scale > 1) await _shot(t, 'info-page-$name-scrolled');
+      await t.tap(close);
+      await v38Frames(t, 10);
+      expect(find.byType(PromotionDetailsSheet), findsNothing);
+      debugDisableShadows = true;
+      await v38Close(t);
+    });
+  }
 }
