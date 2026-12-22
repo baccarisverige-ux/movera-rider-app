@@ -8,7 +8,7 @@ import 'package:movera_rider/l10n/l10n.dart';
 
 /// Payment screens D-3 (owner option C, picture D1-final-add-card-v2): the
 /// full-screen Add card page. Card information (Stripe's own field), the
-/// 0 kr line, the consent text the server stores (Fable Q1), the black Add
+/// 0 kr box, the consent text the server stores (Fable Q1), the black Add
 /// card button with the lock, the PCI line and the Stripe badge. No scan
 /// card, no Link button, no "Save my info" box.
 ///
@@ -130,29 +130,13 @@ class _CardSetupPageState extends State<CardSetupPage> {
                                         _c.cardChanged(complete: complete),
                                   ),
                                 ),
-                                const SizedBox(height: 14),
-                                Row(
-                                  key: const ValueKey('add-card-zero'),
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Padding(
-                                      padding: EdgeInsets.only(top: 1),
-                                      child: Icon(
-                                        Icons.check_rounded,
-                                        size: 20,
-                                        color: addGreen,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        l10n.cardCheckNoMoney,
-                                        style: paymentText(15),
-                                      ),
-                                    ),
-                                  ],
+                                // Keyboard open: closer together, so the
+                                // button never cuts a line in half (FIX 2).
+                                SizedBox(height: keyboard ? 8 : 20),
+                                const NoMoneyTakenBox(
+                                  key: ValueKey('add-card-zero'),
                                 ),
-                                const SizedBox(height: 8),
+                                SizedBox(height: keyboard ? 8 : 16),
                                 Text(
                                   // Shown = stored: the server's own text (Q1).
                                   _c.consentText ?? l10n.cardConsentFallback,
