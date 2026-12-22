@@ -125,6 +125,8 @@ import 'package:movera_rider/features/active_ride/presentation/route_change_pend
 import 'package:movera_rider/features/profile/domain/rider_outstanding.dart';
 import 'package:movera_rider/features/wallet/domain/rider_debt.dart';
 
+import 'top_row_height_probe.dart';
+
 part 'waiting_for_driver_alerts.dart';
 part 'waiting_for_driver_camera.dart';
 part 'waiting_for_driver_cancel.dart';
@@ -225,6 +227,9 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   /// job-rider-sheet-drag (owner 2026-12-03) - only the map listens, so the
   /// settle reframes the map once without rebuilding the screen.
   final ValueNotifier<double?> _settledSheet = ValueNotifier<double?>(null);
+
+  /// M18: the top row's height (48 until it reports), for the banners.
+  final ValueNotifier<double> _topRowHeight = ValueNotifier<double>(48);
   Timer? _settleTimer;
 
   /// job-rider-sheet-drag: true from a drag start until the sheet lands; no
@@ -435,6 +440,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
 
   @override
   void dispose() {
+    _topRowHeight.dispose();
     unawaited(_outboxSub?.cancel());
     _alertTimer?.cancel();
     _alertResume.dispose();
@@ -628,57 +634,31 @@ class _WaitingForDriverState extends State<WaitingForDriver>
               ),
             ),
             // M18: the banners stand 8 under the top row (the Safety Kit
-            // button grows with the text), never over the button.
+            // button grows with the text), never over the button; the row
+            // reports its height for them.
             Positioned(
               top: media.padding.top + 8,
               left: 12,
               right: 12,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  PointerInterceptor(
-                    child: Row(
-                      children: [
-                        // Owner 2026-11-23: no top-left ✕ on screens 2 and 3;
-                        // cancelling / ending is the last red row of the ⋯ menu
-                        // (always reachable, tested in every state).
-                        // As on the searching screen (UI-10): the button gets
-                        // the row and never pushes past the screen edge.
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: SafetyKitMapButton(rideId: _rideId),
-                          ),
+              child: TopRowHeightProbe(
+                onHeight: (h) => _topRowHeight.value = h,
+                child: PointerInterceptor(
+                  child: Row(
+                    children: [
+                      // Owner 2026-11-23: no top-left ✕ on screens 2 and 3;
+                      // cancelling / ending is the last red row of the ⋯ menu
+                      // (always reachable, tested in every state).
+                      // As on the searching screen (UI-10): the button gets
+                      // the row and never pushes past the screen edge.
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: SafetyKitMapButton(rideId: _rideId),
                         ),
-                      ],
-                    ),
-                  ),
-                  if (widget.realtime == null ||
-                      _tracking.connectionDegraded) ...[
-                    const SizedBox(height: 8),
-                    PointerInterceptor(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // N10: a trip that is over has no live feed to lose;
-                          // no "connection lost" over its end sheet.
-                          if (widget.realtime == null && !_leaving)
-                            RealtimeConnectionBanner(
-                              connection: AppScope.instance.realtime,
-                            ),
-                          // D-015: a dead ride feed used to look exactly like a
-                          // stationary driver. Say so, and offer to reconnect.
-                          if (_tracking.connectionDegraded && !_leaving) ...[
-                            if (widget.realtime == null)
-                              const SizedBox(height: 8),
-                            LiveFeedDegradedBanner(onRetry: _retryLiveFeed),
-                          ],
-                        ],
                       ),
-                    ),
-                  ],
-                ],
+                    ],
+                  ),
+                ),
               ),
             ),
             // v0.18.9: the confirmed route change waits for the driver.
@@ -862,6 +842,37 @@ class _WaitingForDriverState extends State<WaitingForDriver>
                 ),
               ),
             ),
+            // M18 / ANSWERS-G 21:44: the banners are drawn over the sheet
+            // (on a small phone the sheet reaches them), 8 under the top row.
+            if (widget.realtime == null || _tracking.connectionDegraded)
+              ValueListenableBuilder<double>(
+                valueListenable: _topRowHeight,
+                builder: (context, rowHeight, child) => Positioned(
+                  top: media.padding.top + 8 + rowHeight + 8,
+                  left: 12,
+                  right: 12,
+                  child: child!,
+                ),
+                child: PointerInterceptor(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // N10: a trip that is over has no live feed to lose;
+                      // no "connection lost" over its end sheet.
+                      if (widget.realtime == null && !_leaving)
+                        RealtimeConnectionBanner(
+                          connection: AppScope.instance.realtime,
+                        ),
+                      // D-015: a dead ride feed used to look exactly like a
+                      // stationary driver. Say so, and offer to reconnect.
+                      if (_tracking.connectionDegraded && !_leaving) ...[
+                        if (widget.realtime == null) const SizedBox(height: 8),
+                        LiveFeedDegradedBanner(onRetry: _retryLiveFeed),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
             if (_cancelling)
               Positioned.fill(
                 child: PointerInterceptor(
