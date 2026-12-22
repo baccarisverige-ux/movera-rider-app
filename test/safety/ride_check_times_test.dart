@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:movera_rider/core/realtime/api_ride_realtime.dart';
 import 'package:movera_rider/core/realtime/realtime_connection.dart';
+import 'package:movera_rider/core/realtime/ride_realtime.dart';
 import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/features/ride_complete/presentation/ride_completed.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -439,6 +440,80 @@ void main() {
         expect(rideCheck.session?.checkId, 'srv_now');
       });
     }
+  });
+
+  group('the trip read without a stream', () {
+    final start = DateTime.utc(2026, 12, 22, 9);
+    late Map<String, Object?> trip;
+    late DateTime now;
+    late ApiRideRealtime realtime;
+    late List<RideRealtimeEvent> events;
+
+    setUp(() {
+      now = start;
+      trip = {
+        'tripId': 'trp_1',
+        'status': 'in_trip',
+        'version': 5,
+        'updatedAt': start.toIso8601String(),
+        'driverLocation': {
+          'lat': 59.33,
+          'lng': 18.06,
+          'measuredAt': start.toIso8601String(),
+        },
+      };
+      realtime = ApiRideRealtime(
+        api: ApiClient(
+          client: MockClient((_) async => http.Response(jsonEncode(trip), 200)),
+          env: _live,
+        ),
+        connection: RealtimeConnection(),
+        clock: () => now,
+        followStream: false,
+        pollInterval: const Duration(days: 1),
+      );
+      addTearDown(realtime.dispose);
+      events = [];
+    });
+
+    test('a position read again keeps its time: only the time left changed '
+        '(contract 0.18.233: an old position is no standing time)', () async {
+      final sub = realtime.subscribe('trp_1').listen(events.add);
+      addTearDown(sub.cancel);
+      await pumpEventQueue();
+      expect(events.single.locationAt, start);
+      for (var minute = 1; minute <= 16; minute++) {
+        now = start.add(Duration(minutes: minute));
+        trip['eta'] = {'etaSeconds': 900, 'at': now.toIso8601String()};
+        await realtime.reconnectAndResync('trp_1');
+        await pumpEventQueue();
+      }
+      expect(events, hasLength(17));
+      expect(events.last.locationAt, start);
+      // A new position of the car has its own time.
+      final later = now.toIso8601String();
+      trip['updatedAt'] = later;
+      (trip['driverLocation']! as Map)['measuredAt'] = later;
+      await realtime.reconnectAndResync('trp_1');
+      await pumpEventQueue();
+      expect(events.last.locationAt, now);
+    });
+
+    test('a question is news also when nothing else of the trip changed (the '
+        'server asks without a new version)', () async {
+      final sub = realtime.subscribe('trp_1').listen(events.add);
+      addTearDown(sub.cancel);
+      await pumpEventQueue();
+      trip['rideCheck'] = {'checkId': 'srv_1', 'trigger': 'long_stop'};
+      await realtime.reconnectAndResync('trp_1');
+      await pumpEventQueue();
+      expect(events, hasLength(2));
+      expect(events.last.payload['rideCheck'], trip['rideCheck']);
+      // The same again is a repeat.
+      await realtime.reconnectAndResync('trp_1');
+      await pumpEventQueue();
+      expect(events, hasLength(2));
+    });
   });
 
   testWidgets("the server's question opens over the ride summary, also when "
