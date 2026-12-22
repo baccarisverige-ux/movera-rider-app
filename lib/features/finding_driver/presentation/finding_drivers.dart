@@ -1202,74 +1202,85 @@ class _FindingDriversState extends State<FindingDrivers>
                 child: const ApproximateRouteBadge(),
               ),
             if (_editingPickup) ..._editLayers(media),
-            if (!_editingPickup)
-              Positioned(
-                top: media.padding.top + 8,
-                left: 12,
-                right: 12,
-                child: PointerInterceptor(
-                  child: Row(
-                    children: [
-                      // AUD-3: cancelling has its own labelled control; the
-                      // chevron only ever collapses the sheet.
-                      MoveraIconButton.round(
-                        icon: Icons.close_rounded,
-                        onPressed: _confirmCancel,
-                        label: context.l10n.cancelRequest,
-                      ),
-                      ValueListenableBuilder<bool>(
-                        valueListenable: _sheetExpanded,
-                        builder: (context, expanded, _) {
-                          if (!expanded) return const SizedBox.shrink();
-                          return Padding(
-                            padding: const EdgeInsets.only(left: 8),
-                            child: MoveraIconButton.round(
-                              icon: Icons.keyboard_arrow_down_rounded,
-                              onPressed: () {
-                                if (!_sheetController.hasClient) return;
-                                _sheetController.animateTo(
-                                  SheetOffset.absolute(_smallSheet(media)),
-                                  duration: MoveraDurations.large,
-                                  curve: MoveraCurves.close,
-                                );
-                              },
-                              label: context.l10n.collapse,
-                            ),
-                          );
-                        },
-                      ),
-                      // UI-10: the Safety Kit button gets the rest of the row
-                      // (right-aligned) and never pushes past the screen edge.
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: SafetyKitMapButton(
-                            rideId: _match.ride.rideId,
-                            // G14: no driver yet, no trip: Call 112 only.
-                            driverAssigned: false,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            // M18: the banner stands 8 under the top row (the Safety Kit
+            // button grows with the text), never over the button.
             // The banner follows the trip's live connection; once the
             // search is over (a committed cancel on its way Home) the
             // transport lets go of the trip, which is not a lost
             // connection to tell the rider about.
-            if (!_leaving)
+            if (!_editingPickup || !_leaving)
               Positioned(
-                top: media.padding.top + 62,
+                top: media.padding.top + 8,
                 left: 12,
                 right: 12,
-                child: PointerInterceptor(
-                  child: RealtimeConnectionBanner(
-                    connection: AppScope.instance.realtime,
-                    // proof5: the cancel commits under the sheet, before
-                    // _leaving; the transport's release is no lost link.
-                    hidden: () => _leaving || _match.cancelled,
-                  ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (!_editingPickup)
+                      PointerInterceptor(
+                        child: Row(
+                          children: [
+                            // AUD-3: cancelling has its own labelled control; the
+                            // chevron only ever collapses the sheet.
+                            MoveraIconButton.round(
+                              icon: Icons.close_rounded,
+                              onPressed: _confirmCancel,
+                              label: context.l10n.cancelRequest,
+                            ),
+                            ValueListenableBuilder<bool>(
+                              valueListenable: _sheetExpanded,
+                              builder: (context, expanded, _) {
+                                if (!expanded) return const SizedBox.shrink();
+                                return Padding(
+                                  padding: const EdgeInsets.only(left: 8),
+                                  child: MoveraIconButton.round(
+                                    icon: Icons.keyboard_arrow_down_rounded,
+                                    onPressed: () {
+                                      if (!_sheetController.hasClient) return;
+                                      _sheetController.animateTo(
+                                        SheetOffset.absolute(
+                                          _smallSheet(media),
+                                        ),
+                                        duration: MoveraDurations.large,
+                                        curve: MoveraCurves.close,
+                                      );
+                                    },
+                                    label: context.l10n.collapse,
+                                  ),
+                                );
+                              },
+                            ),
+                            // UI-10: the Safety Kit button gets the rest of the row
+                            // (right-aligned) and never pushes past the screen edge.
+                            Expanded(
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: SafetyKitMapButton(
+                                  rideId: _match.ride.rideId,
+                                  // G14: no driver yet, no trip: Call 112 only.
+                                  driverAssigned: false,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      const SizedBox(height: 48),
+                    if (!_leaving) ...[
+                      const SizedBox(height: 8),
+                      PointerInterceptor(
+                        child: RealtimeConnectionBanner(
+                          connection: AppScope.instance.realtime,
+                          // proof5: the cancel commits under the sheet,
+                          // before _leaving; the transport's release is no
+                          // lost link.
+                          hidden: () => _leaving || _match.cancelled,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             if (!_editingPickup)
