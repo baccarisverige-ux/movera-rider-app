@@ -235,18 +235,20 @@ void main() {
     // (E merged with S #831 48d9a5b7: both sides, counts and hashes recomputed.)
     // 2026-12-21 (#842 pay-size): walletGiftHint and usedFirstYourMethod take
     // the owner-approved wallet text (ending full stops); en/fr/sv recomputed.
+    // Later ride, one key (reservations area): + resEarlierBooked
+    // (en 3077 -> 3078, fr and sv 2195 -> 2196).
     const before = {
       'en': (
-        'a3ddcaf852b26139795d3cfaee739feb22669b3f61afd61c7890243002d60511',
-        3077,
+        '59f68e5b85fbdb6d9fc5faa183e40abd016cabca14c5c35b6f6ced40182ac342',
+        3078,
       ),
       'fr': (
-        '059f6403207c6d08624f5a45d57653fcbd086f79b1777242e29616dcabe36d52',
-        2195,
+        '718f724f879736caaa3f4dfcb03db6c5d02695c16618317ef270421ba2b7c77e',
+        2196,
       ),
       'sv': (
-        'dda28186839418aaefd43be6b2c7d25eda69d9d0826b1fab5a2d5b8dc5dbcb4c',
-        2195,
+        'c7640d814e4a7ee53814275b8910962fc4293990e5f3d3862f219b8241ed69f3',
+        2196,
       ),
     };
     for (final lang in _langs) {
