@@ -91,6 +91,7 @@ Future<void> _pump(
             onChangePaymentMethod: onChange,
             vouchersAvailable: () async => vouchers,
             defaultCardId: () async => defaultCard,
+            savedCards: () async => const [],
             walletMethod: () async => walletMethod,
           ),
         ),
@@ -350,7 +351,8 @@ void main() {
       cardDebt: {
         'total': {'amountMinor': 17900, 'currency': 'SEK'},
         'debts': [
-          _debt('trp_a', 17900, 'next_payment', '2026-12-10T08:00:00Z'),
+          // The picture's "try again tomorrow": the daily tries still run.
+          _debt('trp_a', 17900, 'open', '2026-12-10T08:00:00Z'),
         ],
       },
     ),

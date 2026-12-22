@@ -53,6 +53,8 @@ extension _SelectRideBookingHelpers on _SelectRideState {
     // ignore: invalid_use_of_protected_member
     setState(() {});
     unawaited(_loadQuotes());
+    // The credit may have covered less than this phone thought.
+    unawaited(_loadWalletBalance());
   }
 
   String? _driverNote(String? extra) {

@@ -6,9 +6,13 @@ part of 'set_pickup_page.dart';
 /// shown fare's quote carries the server's cardHold; it follows the fare
 /// (a new price at a moved pin) and the payment chosen on this screen.
 extension _SetPickupCardHold on _SetPickupPageState {
-  /// The hold shown above Confirm now, or null when none is.
-  Money? get _cardHoldShown =>
-      CardHold.shownFor(_payment.brand, _fare.cardHold);
+  /// The hold shown above Confirm now: null when none is, zero when Movera
+  /// credit covers the whole price.
+  Money? get _cardHoldShown => CardHold.shownFor(
+    _payment.brand,
+    _fare.cardHold,
+    creditPaysAll: _fare.split.paidByWallet,
+  );
 
   /// The line, or nothing at all (the sheet's tree is unchanged without it).
   List<Widget> _cardHoldLine() {

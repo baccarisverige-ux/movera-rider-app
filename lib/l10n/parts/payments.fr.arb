@@ -136,5 +136,6 @@
   "priceUpdatedRecalculated": "Mis à jour selon votre point de prise en charge et le trafic actuel.",
   "bookCategoryForPrice": "Réserver {category} · {price}",
   "priceUpdatedClose": "Fermer",
-  "payInCarCashOrCard": "Espèces ou carte au chauffeur"
+  "payInCarCashOrCard": "Espèces ou carte au chauffeur",
+  "cardHoldCredit": "Si le prix dépasse votre crédit Movera pendant la course, le reste est réservé sur votre carte."
 }

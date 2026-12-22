@@ -57,6 +57,16 @@ class CardDebt {
   bool get payable =>
       status == CardDebtStatus.open || status == CardDebtStatus.nextPayment;
 
+  /// The server still tries the card by the day: open, not stopped, tries
+  /// left (contract `debtWallet.dailyRetry`; an admin can lower maxTries).
+  /// `nextRetryAt` is never filled by the server, so it says nothing.
+  bool get triedDaily {
+    final (done, max) = (tries, maxTries);
+    return status == CardDebtStatus.open &&
+        stopReason == null &&
+        (done == null || max == null || done < max);
+  }
+
   static CardDebt? fromWire(Object? raw) {
     if (raw is! Map) return null;
     final tripId = raw['tripId'];
@@ -156,6 +166,8 @@ Money? cardDebtForMethod(String? brand, Money? debt) {
       brand == 'card' ||
       brand.startsWith('card:') ||
       brand == 'apple' ||
-      brand == 'google';
+      brand == 'apple_pay' ||
+      brand == 'google' ||
+      brand == 'google_pay';
   return byCard ? debt : null;
 }
