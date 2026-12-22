@@ -12,6 +12,7 @@ class RiderPromotion {
     required this.ridesTotal,
     this.endsAt,
     this.maxDiscountMinor,
+    this.currency,
     this.rideTypes = const [],
     this.rules = const [],
     this.textColour = defaultTextColour,
@@ -34,6 +35,9 @@ class RiderPromotion {
   final int ridesTotal;
   final DateTime? endsAt;
   final int? maxDiscountMinor;
+
+  /// ISO-4217 code of [maxDiscountMinor]; null: an answer without it.
+  final String? currency;
 
   /// Ride category ids the promotion applies to. Empty means every category.
   final List<String> rideTypes;
@@ -95,6 +99,7 @@ class RiderPromotion {
       ridesTotal: total is num ? total.toInt() : left.toInt(),
       endsAt: ends is String ? DateTime.tryParse(ends) : null,
       maxDiscountMinor: max is num ? max.toInt() : null,
+      currency: json['currency'] is String ? json['currency'] as String : null,
       rideTypes: rideTypes is List
           ? rideTypes.whereType<String>().toList()
           : const [],

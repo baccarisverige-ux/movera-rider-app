@@ -644,7 +644,12 @@ extension _SelectRideTiles on _SelectRideState {
       promotion,
       categories: [
         for (final ride in _allRides)
-          PromotionCategory(id: ride.id, name: ride.name),
+          PromotionCategory(
+            id: ride.id,
+            name: ride.name,
+            imageKey: ride.image,
+            glyph: ride.glyphKey,
+          ),
       ],
       prices: _promotionPrices(),
       currency: _selection.currency,
