@@ -21,14 +21,14 @@ extension _WaitingFeed on _WaitingForDriverState {
     final status = _tracking.status;
     // G6 (owner decision 6): one short message per waiting alert, no sound.
     for (final kind in _tracking.takeNewAlerts()) {
-      ScaffoldMessenger.maybeOf(context)
-        ?..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            key: ValueKey('waiting-alert-$kind'),
-            content: Text(waitingAlertText(context.l10n, kind)),
-          ),
-        );
+      // Both come in the same second (free wait = no-show wait): one after
+      // the other, so the first is not wiped away unread.
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          key: ValueKey('waiting-alert-$kind'),
+          content: Text(waitingAlertText(context.l10n, kind)),
+        ),
+      );
     }
     _maybeFetchPin();
     _onTripG7();

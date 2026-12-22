@@ -889,6 +889,7 @@ class ApiRideRealtime implements RideRealtime {
     final heading = ride['headingCheck'];
     final headingFree = heading is Map ? heading['freeCancel'] : null;
     final rideCheck = jsonEncode(ride['rideCheck']);
+    final waiting = _waitingContent(ride);
     if (poll.version == version &&
         // v0.5.1: a search step fires without a version change.
         poll.lastSearchStepId == stepId &&
@@ -904,7 +905,9 @@ class ApiRideRealtime implements RideRealtime {
         poll.lastEtaAt == etaAt &&
         // v0.18.233: the server asks "Is everything OK?" (and stores the
         // answers) without a new version or updatedAt.
-        poll.lastRideCheck == rideCheck) {
+        poll.lastRideCheck == rideCheck &&
+        // The wait paused, went on or sent an alert: no new version either.
+        poll.lastWaiting == waiting) {
       connection.markConnected();
       return;
     }
@@ -922,6 +925,7 @@ class ApiRideRealtime implements RideRealtime {
     poll.lastSearchStepId = stepId;
     poll.lastHeadingFree = headingFree;
     poll.lastRideCheck = rideCheck;
+    poll.lastWaiting = waiting;
     _shown[poll.id] = (
       status: status,
       // A matched projection without a driver keeps the one shown.
@@ -1062,6 +1066,15 @@ class ApiRideRealtime implements RideRealtime {
     }
     return false;
   }
+
+  /// What the server changes on a wait without a new version: the pause, its
+  /// moved ends and the alerts, at the pickup and at the open stop. Never the
+  /// running seconds or the cost so far (they differ on every read).
+  static String _waitingContent(Map<String, dynamic> ride) => jsonEncode([
+    for (final field in ['away', 'freeUntil', 'noShowAt', 'alerts'])
+      _waitingField(ride, field),
+    _openStopAway(ride),
+  ]);
 
   static Object? _waitingField(Map<String, dynamic> ride, String field) {
     final waiting = ride['waiting'];
@@ -1358,6 +1371,9 @@ class _RidePoll {
 
   /// `rideCheck` last passed on, as JSON (no version change either).
   String? lastRideCheck;
+
+  /// The wait's own news last passed on (no version change either).
+  String? lastWaiting;
 }
 
 /// The trip stream went silent past its heartbeat.

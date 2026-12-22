@@ -83,7 +83,10 @@ extension _WaitingLive on _WaitingForDriverState {
     // the signature too (else the sheet keeps the first arrival time).
     final arriveBy = _tripHeadline(eta, status) ?? '';
     return '${status.name}|$headline|$subtitle|${driver?.id ?? ''}'
-        '|${_tracking.connectionDegraded}|$arriveBy';
+        '|${_tracking.connectionDegraded}|$arriveBy'
+        // The wait paused or went on: the clock's line must be drawn again.
+        '|${_tracking.waitingAwaySince}|${_tracking.waitingFreeUntil}'
+        '|${_tracking.stopAway}';
   }
 
   /// rider-u23: the feed went straight from the dropped driver to the next
