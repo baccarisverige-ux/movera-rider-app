@@ -260,7 +260,8 @@ void main() {
     // Decision 96 (late-search words): + lateSearchHeading, lateSearchKeep
     // (search): en 3125 -> 3129, fr and sv 2224 -> 2226; merged with
     // decision 98, fr hash recomputed. ANSWERS-G 21:12: + lateSearchShort:
-    // en 3129 -> 3131, fr and sv 2226 -> 2227.
+    // en 3129 -> 3131, fr and sv 2226 -> 2227. ANSWERS-G 21:26: sv
+    // lateSearchKeep "Fortsätt" (as fr "Continuer"); sv hash recomputed.
     const before = {
       'en': (
         '95daacfcd3c702481a55382a598a3ab6e30f4aa7302bdb835928188f4a9965c7',
@@ -271,7 +272,7 @@ void main() {
         2227,
       ),
       'sv': (
-        'c30b78e61361383ace4f649d910166e69eb8fa923bbb9959e1990f9f5f0fc6dc',
+        '5b3d56d903cd70c4a02b0a186b654b958e6c9237c4de1598028b8faab01d7d0f',
         2227,
       ),
     };

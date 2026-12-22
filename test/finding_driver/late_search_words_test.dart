@@ -85,7 +85,7 @@ class _Server extends http.BaseClient {
 
 const _words = {
   'en': ('Still looking', 'Cancel', 'Keep searching'),
-  'sv': ('Letar fortfarande', 'Avbryt', 'Fortsätt leta'),
+  'sv': ('Letar fortfarande', 'Avbryt', 'Fortsätt'),
   'fr': ('Toujours en recherche', 'Annuler', 'Continuer'),
 };
 
