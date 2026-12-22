@@ -1,6 +1,6 @@
 // Plan job 10: with no promotion the Choose a ride screen is pixel for
 // pixel what it was, but for the footer's new top edge (owner 2026-12-22,
-// job-22-approved-white-line.png). before/*.png were made with the code
+// approved with job 10). before/*.png were made with the code
 // BEFORE the promotion row (commit c2be713); never make them again.
 import 'dart:io';
 import 'dart:math' as math;
