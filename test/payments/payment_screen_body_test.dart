@@ -171,7 +171,7 @@ void main() {
         tester,
         _body(h.controller, walletFirst: true, onWalletFirst: changes.add),
       );
-      expect(find.text('Movera credit: 120,00 kr'), findsOneWidget);
+      expect(find.text('Movera credit: 120,00\u00A0kr'), findsOneWidget);
       expect(
         find.text('Used first, the rest is paid with Pay in car'),
         findsOneWidget,
@@ -190,7 +190,7 @@ void main() {
         tester,
         _body(h.controller, walletFirst: true, onWalletFirst: (_) {}),
       );
-      expect(find.text('Movera credit: 0,00 kr'), findsOneWidget);
+      expect(find.text('Movera credit: 0,00\u00A0kr'), findsOneWidget);
       final sw = tester.widget<Switch>(
         find.byKey(const ValueKey('movera-balance-switch')),
       );
@@ -209,7 +209,7 @@ void main() {
         tester,
         _body(h.controller, walletFirst: true, onWalletFirst: (_) {}),
       );
-      expect(find.text('You owe 35,00 kr'), findsOneWidget);
+      expect(find.text('You owe 35,00\u00A0kr'), findsOneWidget);
       final sw = tester.widget<Switch>(
         find.byKey(const ValueKey('movera-balance-switch')),
       );
@@ -226,7 +226,7 @@ void main() {
       await h.controller.load();
       await _pump(tester, _body(h.controller, walletFirst: true));
       expect(find.byKey(const ValueKey('movera-balance-switch')), findsNothing);
-      expect(find.text('Movera credit: 120,00 kr'), findsOneWidget);
+      expect(find.text('Movera credit: 120,00\u00A0kr'), findsOneWidget);
       expect(find.byKey(const ValueKey('movera-used-first')), findsNothing);
     },
   );
@@ -359,7 +359,7 @@ void main() {
           onWalletFirstChanged: (v) => selection.useWalletFirst = v,
         ),
       );
-      expect(find.text('You owe 35,00 kr'), findsOneWidget);
+      expect(find.text('You owe 35,00\u00A0kr'), findsOneWidget);
       final sw = tester.widget<Switch>(
         find.byKey(const ValueKey('movera-balance-switch')),
       );

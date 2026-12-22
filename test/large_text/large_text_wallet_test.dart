@@ -38,6 +38,9 @@ List<String> _amountFaults(WidgetTester tester) {
     if (box is! RenderParagraph || !box.hasSize) continue;
     final text = box.text.toPlainText(includePlaceholders: false);
     for (final match in _amount.allMatches(text)) {
+      if (match[0]!.contains(' ')) {
+        faults.add('a space that can break in "${match[0]}" in "$text"');
+      }
       if (box.didExceedMaxLines) {
         faults.add('dots "${match[0]}" in "$text"');
         continue;
@@ -108,12 +111,10 @@ void main() {
               }
               final size = phone.$1;
               for (var step = 0; step < 14; step++) {
-                // At 1.0 the amount stays as before (REPORT-C, C4: the
-                // 1.0 change needs existing tests changed; asked).
-                if (text > 1) {
-                  for (final f in _amountFaults(tester)) {
-                    faults.add('$where $f');
-                  }
+                // The amount never breaks before "kr", at every size
+                // (session A 21:05).
+                for (final f in _amountFaults(tester)) {
+                  faults.add('$where $f');
                 }
                 for (var i = 0; i < _buttons.evaluate().length; i++) {
                   for (final f in faultsIn(tester, _buttons.at(i))) {

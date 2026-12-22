@@ -89,9 +89,9 @@ void main() {
     // Payment screens D-2 (pictures 3a / 4a): the Payment screen; the
     // wallet is the Movera balance section, never a method to select.
     expect(find.byType(PaymentScreenPage), findsOneWidget);
-    expect(find.text('Movera credit: 50,00 kr'), findsOneWidget);
+    expect(find.text('Movera credit: 50,00\u00A0kr'), findsOneWidget);
     expect(find.byKey(const ValueKey('payment-row-wallet')), findsNothing);
-    await tester.tap(find.text('Movera credit: 50,00 kr'));
+    await tester.tap(find.text('Movera credit: 50,00\u00A0kr'));
     final balanceSwitch = find.byKey(const ValueKey('movera-balance-switch'));
     await tester.tap(balanceSwitch);
     await tester.tap(balanceSwitch);

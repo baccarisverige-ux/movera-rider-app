@@ -66,11 +66,9 @@ class MoveraBalanceSection extends StatelessWidget {
     final owes = money.amountMinor < 0;
     final positive = money.amountMinor > 0;
     final on = positive && walletFirst;
-    // Large text (job C4): above 1.0 the amount never breaks before "kr"
-    // (non-breaking spaces). At 1.0 the text is as before.
-    final amount = MediaQuery.textScalerOf(context).scale(1) > 1
-        ? formatMoneyFull
-        : formatMoney;
+    // Large text (job C4, session A 21:05): the amount never breaks before
+    // "kr" (non-breaking spaces), at every text size.
+    const amount = formatMoneyFull;
     final title = owes
         ? l10n.walletYouOwe(amount(Money(-money.amountMinor, money.currency)))
         : l10n.moveraCreditAmount(amount(money));
