@@ -60,7 +60,7 @@ class SearchingCardStack extends StatefulWidget {
     'safety': 'assets/images/searching/card_safety.jpg',
     'payment': 'assets/images/searching/card_payment.jpg',
     'places': 'assets/images/searching/card_places.jpg',
-    'game': 'assets/images/searching/card_game.jpg',
+    'game': 'assets/images/searching/card_game_race.jpg',
   };
 
   @override

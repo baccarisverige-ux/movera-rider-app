@@ -78,7 +78,7 @@ const _assets = [
   'assets/images/searching/card_safety.jpg',
   'assets/images/searching/card_payment.jpg',
   'assets/images/searching/card_places.jpg',
-  'assets/images/searching/card_game.jpg',
+  'assets/images/searching/card_game_race.jpg',
   'assets/images/searching/popup_clock.jpg',
 ];
 
