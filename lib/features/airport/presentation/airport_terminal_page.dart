@@ -168,6 +168,11 @@ class AirportTerminalPageState extends State<AirportTerminalPage>
     return Offset(_size.width / 2 + dx, _mapCentreY + dy);
   }
 
+  /// Tests: the camera the page works with.
+  @visibleForTesting
+  CameraPosition get cameraForTest =>
+      CameraPosition(target: _target, zoom: _zoom);
+
   /// The ground point under the pin's tip.
   GeoPoint get pinGround {
     final dy = _pinTipY - _mapCentreY;
