@@ -11,6 +11,8 @@ extension _SelectRidePreferred on _SelectRideState {
   void _openPreferredOnce() {
     final id = widget.preferredCategoryId;
     if (id == null || _preferredTried || !mounted) return;
+    // Its price waits for the default method: tried again when it shows.
+    if (_selection.isQuoting(id)) return;
     _preferredTried = true;
     final ride = _selection.rideByIdOrNull(id);
     if (ride == null || !_selection.quoteIsAvailable(id)) {
