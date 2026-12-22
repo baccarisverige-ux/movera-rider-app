@@ -1672,6 +1672,13 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'rcRecordingUnsupported': l.rcRecordingUnsupported,
   'rcAllowMicrophone': l.rcAllowMicrophone,
   'rcRecordingStartFailed': l.rcRecordingStartFailed,
+  'rcLineLongStop': l.rcLineLongStop,
+  'rcLineOffRoute': l.rcLineOffRoute,
+  'rcLineDroppedFar': l.rcLineDroppedFar,
+  'rcLineLonger': l.rcLineLonger,
+  'rcInfoFinishedFar': l.rcInfoFinishedFar,
+  'rcInfoLongStop': l.rcInfoLongStop,
+  'rcInfoOffRoute': l.rcInfoOffRoute,
   'rideDetailsEdit': l.rideDetailsEdit,
   'rideDetailsPrice': l.rideDetailsPrice,
   'rideDetailsFasterPickup': l.rideDetailsFasterPickup,
@@ -5904,6 +5911,20 @@ class _Exhaustive implements AppLocalizations {
   String get rcAllowMicrophone => '';
   @override
   String get rcRecordingStartFailed => '';
+  @override
+  String get rcLineLongStop => '';
+  @override
+  String get rcLineOffRoute => '';
+  @override
+  String get rcLineDroppedFar => '';
+  @override
+  String get rcLineLonger => '';
+  @override
+  String get rcInfoFinishedFar => '';
+  @override
+  String get rcInfoLongStop => '';
+  @override
+  String get rcInfoOffRoute => '';
   @override
   String get rideDetailsEdit => '';
   @override

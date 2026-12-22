@@ -142,11 +142,11 @@ void main() {
     tester,
   ) async {
     const rideId = 'rc-offline-no-stop';
-    await pumpInTrip(tester, rideId);
+    final realtime = await pumpInTrip(tester, rideId);
 
     // The phone loses network: no more fixes, the shared connection fails.
     AppScope.instance.realtime.markFailed();
-    now = now.add(const Duration(minutes: 3));
+    now = now.add(const Duration(minutes: 16));
     await tester.pump(const Duration(seconds: 16));
     expect(rideCheck.session, isNull, reason: 'offline is not a stop');
 
@@ -156,9 +156,17 @@ void main() {
     await tester.pump(const Duration(seconds: 16));
     expect(rideCheck.session, isNull);
 
-    // A real stop after that still opens Ride check.
-    now = now.add(const Duration(minutes: 3));
+    // The clock alone is no stop: no new position has come (0.18.233).
+    now = now.add(const Duration(minutes: 16));
     await tester.pump(const Duration(seconds: 16));
+    expect(rideCheck.session, isNull);
+
+    // A real stop after that still opens Ride check: a new position there.
+    realtime
+      ..lastLocationAt = now.add(const Duration(minutes: 1))
+      ..emit(RideStatus.tripInProgress);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
     expect(rideCheck.session?.trigger, RideCheckTrigger.longStop);
     await tester.pumpWidget(const SizedBox());
   });

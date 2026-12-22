@@ -120,7 +120,6 @@ import 'package:smooth_sheets/smooth_sheets.dart';
 import 'package:movera_rider/l10n/l10n.dart';
 import 'package:movera_rider/core/contracts/on_trip.dart';
 import 'package:movera_rider/features/active_ride/presentation/route_change_pending_card.dart';
-import 'package:movera_rider/features/safety/domain/ride_check_trigger.dart';
 import 'package:movera_rider/features/profile/domain/rider_outstanding.dart';
 import 'package:movera_rider/features/wallet/domain/rider_debt.dart';
 

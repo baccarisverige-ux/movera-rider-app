@@ -243,18 +243,20 @@ void main() {
     // (en 3077 -> 3078, fr and sv 2195 -> 2196).
     // Bank check of a raise / route change (ride_details area):
     // + walletNoHigherPrice (en 3078 -> 3080, fr and sv 2196 -> 2197).
+    // Ride Check (contract 0.18.233): + rcLine* (4) and rcInfo* (3) without
+    // numbers; sv rcIsEverythingOk and rcImOk say "OK" as the contract does.
     const before = {
       'en': (
-        '62e3b48fbe635d2d89a5172085b8c827176ce06c72f8d05d6726dcc372e4159e',
-        3090,
+        '11dfba4be54518068468a4e5285fe416712a7de8f8c0077d3d78f7a771cf38ed',
+        3104,
       ),
       'fr': (
-        'a6a14098c4347de25c60552e8765f5cca619dde8a20cf602fa5ff23338ac43d1',
-        2202,
+        'f4cac31e4694b4fda1682014a671b7aed6162727d81faaa488baac99e58077dc',
+        2209,
       ),
       'sv': (
-        'd51e205a21134a6da14911cf33920b0c8674af61b4249b764bb5c2a199d5a1b8',
-        2202,
+        'c69144610669ed9068f2e0673ea7fc719b554a44125e92d1f1d656e15fcd9995',
+        2209,
       ),
     };
     for (final lang in _langs) {

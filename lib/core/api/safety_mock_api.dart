@@ -131,11 +131,16 @@ class SafetyMockApi {
   static Map<String, dynamic> defaultRideCheckTriggers() => {
     // Admin's "Finished far from drop-off" (X km) and "Unexpected long
     // stop" (Y min).
-    'finishFarFromDropoffKm': 3,
-    'longStopMinutes': 2,
-    'droppedFar': {'enabled': true, 'km': 3},
-    'longStop': {'enabled': true, 'minutes': 5},
-    'offRoute': {'enabled': true, 'km': 2, 'longerPercent': 50},
+    'finishFarFromDropoffKm': 5,
+    'longStopMinutes': 15,
+    'droppedFar': {'enabled': true, 'km': 5},
+    'longStop': {'enabled': true, 'minutes': 15},
+    'offRoute': {
+      'enabled': true,
+      'km': 2,
+      'longerPercent': 50,
+      'longerEnabled': false,
+    },
     'possibleCrash': {'enabled': true},
   };
 

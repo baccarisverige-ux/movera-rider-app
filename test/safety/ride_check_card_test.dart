@@ -254,7 +254,7 @@ void main() {
       expect(find.text('Is everything OK?'), findsOneWidget);
       expect(
         find.text(
-          'Your trip ended 1.2 km from Solna centrum',
+          'The ride ended far from the destination.',
           findRichText: true,
         ),
         findsOneWidget,
@@ -352,10 +352,7 @@ void main() {
       reason: const RideCheckReason(stoppedMinutes: 4, place: 'Odenplan'),
     );
     expect(
-      find.text(
-        'Your car has stopped for 4 min · Odenplan',
-        findRichText: true,
-      ),
+      find.text('The car has stopped for a long time.', findRichText: true),
       findsOneWidget,
     );
 
@@ -564,7 +561,7 @@ void main() {
       reason: const RideCheckReason(distanceMeters: 2400),
     );
     expect(
-      find.text('Your car is 2.4 km off the route', findRichText: true),
+      find.text('The car has left the route.', findRichText: true),
       findsOneWidget,
     );
     expect(_dialer.calls, isEmpty);
