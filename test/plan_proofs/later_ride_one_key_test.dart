@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -11,7 +12,9 @@ import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/api_error.dart';
 import 'package:movera_rider/core/auth/token_store.dart';
 import 'package:movera_rider/core/feature_flags/feature_flags.dart';
+import 'package:movera_rider/features/booking/domain/trip_payment_fields.dart';
 import 'package:movera_rider/features/reservations/application/reservation_controller.dart';
+import 'package:movera_rider/features/reservations/application/reservation_error_message.dart';
 import 'package:movera_rider/features/reservations/data/api_reservation_repository.dart';
 import 'package:movera_rider/features/reservations/domain/reservation.dart';
 import 'package:movera_rider/features/reservations/domain/reservation_errors.dart';
@@ -245,10 +248,25 @@ ReservationController _app(
   TokenStore? tokens,
 }) => ReservationController(
   store: ApiReservationRepository(
-    api: ApiClient(client: server.client, env: _staging, tokens: tokens),
+    api: ApiClient(
+      client: server.client,
+      env: _staging,
+      tokens: tokens ?? _signedIn(),
+    ),
     now: now,
   ),
 );
+
+const _trouble =
+    "Movera is having trouble right now and couldn't confirm your booking. "
+    'Check Upcoming rides before trying again.';
+
+/// A phone with one rider signed in.
+TokenStore _signedIn() {
+  final tokens = MemoryTokenStore();
+  unawaited(_signIn(tokens, 'rdr_a'));
+  return tokens;
+}
 
 /// Signs [rider] in: a token with the server's `sub`.
 Future<void> _signIn(TokenStore tokens, String rider, {int turn = 1}) {
@@ -275,6 +293,7 @@ ReservationDraft _draft({
   double price = 204,
   String to = 'B',
   String? quote,
+  String? brand,
 }) => ReservationDraft(
   scheduledPickupAt: DateTime.utc(2026, 11, 5, hour),
   pickup: const ReservationPlace(label: 'A', lat: 59.3326, lng: 18.0649),
@@ -285,6 +304,7 @@ ReservationDraft _draft({
   price: price,
   agreedQuoteId: quote,
   paymentMethod: 'Cash',
+  paymentBrand: brand,
 );
 
 Future<void> _settle(WidgetTester tester, [int steps = 40]) async {
@@ -308,7 +328,11 @@ void main() {
     WidgetTester tester,
     _Server server,
   ) async {
-    final api = ApiClient(client: server.client, env: _staging);
+    final api = ApiClient(
+      client: server.client,
+      env: _staging,
+      tokens: _signedIn(),
+    );
     final selection = RideSelectionController(
       catalog: RideCatalogController(api: api, cache: MemoryRideCatalogCache()),
       quotes: ApiQuoteRepository(api: api),
@@ -610,12 +634,31 @@ void main() {
     await _fails(() => app.create(_draft()));
     server.refuseRead = 403;
     final error = await _fails(() => app.create(_draft()));
-    expect(error, isA<ApiError>());
-    expect((error as ApiError).statusCode, 403);
+    // Never "couldn't book this ride": it probably is booked.
+    expect(reservationErrorMessage(error, ReservationAction.book), _trouble);
     expect(server.booked, hasLength(1));
     // The next tap asks again and finds the ride.
     expect((await app.create(_draft())).reservationId, 'trp_1');
     expect(server.booked, hasLength(1));
+  });
+
+  test('the read is refused again: the second one ends it with the server '
+      'text, the next tap books normally', () async {
+    final server = _Server()
+      ..loseAnswers = 1
+      ..dropRepeats = 1;
+    final app = _app(server);
+    await _fails(() => app.create(_draft()));
+    server.refuseRead = 403;
+    await _fails(() => app.create(_draft()));
+    server.refuseRead = 403;
+    final second = await _fails(() => app.create(_draft(hour: 9)));
+    expect(reservationErrorMessage(second, ReservationAction.book), _trouble);
+    expect(server.booked, hasLength(1));
+    final keys = server.sent.map((s) => s.$1).toSet();
+    await app.create(_draft(hour: 9));
+    expect(server.booked, hasLength(2));
+    expect(keys, isNot(contains(server.sent.last.$1)));
   });
 
   group('another account on the same phone', () {
@@ -679,6 +722,24 @@ void main() {
       }
     });
 
+    test('an unknown account never matches: nothing is repeated', () async {
+      final server = _Server()..loseRequests = 1;
+      // A token that does not say whose it is.
+      await tokens.save(access: 'opaque', refresh: 'opaque');
+      final app = _app(server, tokens: tokens);
+      await _fails(() => app.create(_draft()));
+      expect(server.sent, hasLength(1));
+      await app.create(_draft());
+      expect(server.sent.map((s) => s.$1).toSet(), hasLength(2));
+      server
+        ..sent.clear()
+        ..loseRequests = 1;
+      await _fails(() => app.update('trp_1', patch));
+      expect(server.sent, hasLength(1));
+      await app.update('trp_1', patch);
+      expect(server.sent.map((s) => s.$1).toSet(), hasLength(2));
+    });
+
     test('a renewed token of the same account still finds the '
         'ride', () async {
       final server = _Server()
@@ -690,6 +751,35 @@ void main() {
       expect((await app.create(_draft())).reservationId, 'trp_1');
       expect(server.booked, hasLength(1));
     });
+  });
+
+  test('a draft with a method a later ride does not offer is refused before '
+      'anything is sent; the kept request stays', () async {
+    final server = _Server()
+      ..loseAnswers = 1
+      ..dropRepeats = 1;
+    final app = _app(server);
+    await _fails(() => app.create(_draft()));
+    server.sent.clear();
+    final error = await _fails(() => app.create(_draft(brand: 'klarna')));
+    expect(error, isA<UnknownPaymentMethodException>());
+    expect(server.sent, isEmpty);
+    expect((await app.create(_draft())).reservationId, 'trp_1');
+    expect(server.booked, hasLength(1));
+  });
+
+  test('a 500 on that read never ends the kept request', () async {
+    final server = _Server()
+      ..loseAnswers = 1
+      ..dropRepeats = 1;
+    final app = _app(server);
+    await _fails(() => app.create(_draft()));
+    for (var i = 0; i < 3; i++) {
+      server.refuseRead = 500;
+      await _fails(() => app.create(_draft()));
+    }
+    expect((await app.create(_draft())).reservationId, 'trp_1');
+    expect(server.booked, hasLength(1));
   });
 
   test('after 23 hours nothing is resent', () async {

@@ -34,6 +34,9 @@ String reservationErrorMessage(Object error, ReservationAction action) {
   if (error is ReservationsUnavailableException) {
     return L10n.current.resErrUnavailable;
   }
+  if (error is EarlierRideUnconfirmedException) {
+    return L10n.current.resErrBookServer;
+  }
   // J10 (contract v0.18.84 `debtModel.maxRiderDebt`): a booked ride paid
   // in the car while the rider owes at or above the max; nothing booked.
   if (RiderDebtRefusal.messageOf(error) case final text?) return text;

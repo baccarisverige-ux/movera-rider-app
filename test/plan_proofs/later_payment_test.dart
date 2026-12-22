@@ -684,13 +684,51 @@ void main() {
         'paymentMethod': 'google_pay',
         'paymentMethodId': 'pm_g',
       });
-      expect(tripPaymentFields(brand: 'klarna', methodId: 'pm_k'), {
-        'paymentMethod': 'klarna',
-        'paymentMethodId': 'pm_k',
-      });
+      // Klarna, Revolut Pay and Link carry no id, also on a repeat.
+      for (final app in ['klarna', 'revolut_pay', 'link']) {
+        expect(
+          tripPaymentFields(brand: app, methodId: 'pm_k', cardCheck: 'pi_1'),
+          {'paymentMethod': app},
+        );
+      }
       expect(tripPaymentFields(brand: 'cash'), {'paymentMethod': 'cash'});
       expect(tripPaymentFields(brand: 'wallet'), {'paymentMethod': 'cash'});
     });
+
+    // Control: what a ride NOW sends, first and as a repeat after the bank's
+    // check, is what main sent (c2be713c booking_coordinator.dart:331-343).
+    for (final (brand, method, id, repeat) in [
+      ('cash', 'cash', null, null),
+      ('card:pm_1', 'card', 'pm_1', 'pi_1'),
+      ('apple', 'apple_pay', 'pm_s', 'pi_1'),
+      ('google_pay', 'google_pay', 'pm_s', 'pi_1'),
+      ('klarna', 'klarna', null, null),
+      ('revolut_pay', 'revolut_pay', null, null),
+      ('link', 'link', null, null),
+    ]) {
+      test('control, ride now with $brand, first and repeat', () {
+        Map<String, dynamic> body(String? cardCheck) =>
+            BookingCoordinator.contractTripBody(
+              quoteId: 'qte_x',
+              categoryId: 'economy',
+              paymentMethod: brand,
+              cardCheck: cardCheck,
+              walletPaymentMethodId: 'pm_s',
+              pickupLat: 59.3,
+              pickupLng: 18,
+              destinationLat: 59.4,
+              destinationLng: 18.1,
+            );
+        for (final (sent, expected) in [
+          (body(null), id),
+          (body('pi_1'), repeat),
+        ]) {
+          expect(sent['paymentMethod'], method);
+          expect(sent.containsKey('paymentMethodId'), expected != null);
+          expect(sent['paymentMethodId'], expected);
+        }
+      });
+    }
 
     for (final brand in [null, '', 'visa', 'card:', 'Visa •••• 4242']) {
       test('"$brand" is refused, never sent as cash', () {
@@ -734,6 +772,47 @@ void main() {
       reservationErrorMessage(error!, ReservationAction.book),
       L10n.current.resErrBookUnknown,
     );
+  });
+
+  for (final brand in ['card:demo-visa-4242', 'apple', 'google_pay']) {
+    test('a draft with $brand that comes past the list is refused: nothing '
+        'is asked or booked', () async {
+      final server = _Server();
+      final repository = ApiReservationRepository(
+        api: ApiClient(client: server.client, env: _staging),
+      );
+      await expectLater(
+        repository.createReservation(draft('Visa •••• 4242', brand: brand)),
+        throwsA(isA<UnknownPaymentMethodException>()),
+      );
+      expect(server.quoteBodies, isEmpty);
+      expect(server.tripBodies, isEmpty);
+    });
+  }
+
+  testWidgets('a zone without Pay in car: for later the rider reads that no '
+      'method is available, and nothing is sent', (tester) async {
+    await _onPhone(TargetPlatform.iOS, () async {
+      final server = _Server();
+      final app = await _pumpSelect(tester, server, scheduledFor: tomorrow());
+      app.selection.setZonePaymentMethods(const ['card']);
+      tester.element(find.byType(SelectRide)).markNeedsBuild();
+      await settle(tester, 5);
+      expect(app.selection.payments(), isEmpty);
+      await tester.tap(find.text(L10n.current.ctaSchedule('Movera')));
+      await settle(tester, 20);
+      final confirm = find.text(L10n.current.confirmAndSchedule);
+      if (confirm.evaluate().isNotEmpty) {
+        await tester.tap(confirm);
+        await settle(tester, 20);
+      }
+      // The row still reads "Pay in car" (the screen's stand-in when nothing
+      // is offered, as on main); the words come after Confirm.
+      expect(find.text(L10n.current.noPaymentMethod), findsWidgets);
+      expect(server.tripBodies, isEmpty);
+      expect(app.reservations.all, isEmpty);
+      await close(tester);
+    });
   });
 
   test('the ride shows the SERVER\'s method, not the one asked for', () {
