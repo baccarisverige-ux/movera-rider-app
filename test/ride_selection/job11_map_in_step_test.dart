@@ -1,0 +1,200 @@
+// Plan job 11 (owner 2026-12-22: "when you move the sheet, the map move
+// with the sheet", "nice and clean move, not like suddenly move"): at every
+// frame the map is as far as the sheet, the logo sits on the sheet's edge,
+// and nothing moves after the sheet has stopped. The map is a stand-in that
+// writes down what the app sends; how fast Google draws it is not measured.
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
+import 'package:movera_rider/app/di.dart';
+import 'package:movera_rider/core/maps/map_camera_motion.dart';
+import 'package:movera_rider/core/maps/sheet_camera_link.dart';
+import 'package:movera_rider/shared/widgets/custom_google_map.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../fixtures/fake_maps_platform.dart';
+import 'choose_ride_v38_harness.dart';
+
+const _step = Duration(microseconds: 16667);
+
+class _Maps extends FakeMapsPlatform {
+  final List<CameraPosition> sent = [];
+
+  CameraPosition? _pose(CameraUpdate update) {
+    final json = update.toJson();
+    if (json is! List || json.first != 'newCameraPosition') return null;
+    return CameraPosition.fromMap(json[1] as Object);
+  }
+
+  @override
+  Future<void> moveCamera(CameraUpdate update, {required int mapId}) async {
+    final pose = _pose(update);
+    if (pose != null) sent.add(pose);
+  }
+
+  @override
+  Future<void> animateCamera(CameraUpdate update, {required int mapId}) =>
+      moveCamera(update, mapId: mapId);
+}
+
+double _height(WidgetTester t) =>
+    t.view.physicalSize.height / t.view.devicePixelRatio;
+double _top(WidgetTester t) => _height(t) - v38SheetPixels(t);
+
+/// Screen points between two cameras (a zoom level is 300 at the edge).
+double _gap(CameraPosition a, CameraPosition b) {
+  final world = 256 * 1.0 * _pow2((a.zoom + b.zoom) / 2);
+  final dx = (a.target.longitude - b.target.longitude) / 360 * world;
+  final dy = (a.target.latitude - b.target.latitude) / 180 * world;
+  return Offset(dx, dy).distance + (a.zoom - b.zoom).abs() * 300;
+}
+
+double _pow2(double z) {
+  var r = 1.0;
+  for (var i = 0; i < z.floor(); i++) {
+    r *= 2;
+  }
+  return r * (1 + (z - z.floor()));
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  late GoogleMapsFlutterPlatform previous;
+  late _Maps maps;
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    v38PinClock();
+    previous = GoogleMapsFlutterPlatform.instance;
+    maps = _Maps();
+    GoogleMapsFlutterPlatform.instance = maps;
+    CustomGoogleMap.debugWaitForMaps = false;
+  });
+  tearDown(() {
+    v38UnpinClock();
+    GoogleMapsFlutterPlatform.instance = previous;
+    CustomGoogleMap.debugWaitForMaps = null;
+  });
+
+  group('the newest place only', () {
+    CameraPosition at(double zoom) =>
+        CameraPosition(target: const LatLng(59, 18), zoom: zoom);
+
+    test('a slow map: old places are dropped, the last one lands last', () {
+      final asked = <double>[];
+      final answers = <Completer<void>>[];
+      final link = SheetCameraLink(
+        place: (p) {
+          asked.add(p.zoom);
+          final done = Completer<void>();
+          answers.add(done);
+          return done.future;
+        },
+      );
+      fakeStep() async {
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      return () async {
+        for (var i = 1; i <= 10; i++) {
+          link.show(at(i.toDouble()));
+        }
+        expect(asked, [1]);
+        answers.last.complete();
+        await fakeStep();
+        expect(asked, [1, 10], reason: '2 to 9 are never sent');
+        link.show(at(10));
+        answers.last.complete();
+        await fakeStep();
+        expect(asked, [1, 10], reason: 'the same place is not sent again');
+      }();
+    });
+
+    test('in between: the share of the way', () {
+      const low = CameraPosition(target: LatLng(59.30, 18.00), zoom: 13);
+      const mid = CameraPosition(target: LatLng(59.32, 18.04), zoom: 12);
+      final half = SheetCameraLink.between(low, mid, 0.5);
+      expect(half.zoom, closeTo(12.5, 1e-9));
+      expect(half.target.longitude, closeTo(18.02, 1e-9));
+      expect(half.target.latitude, closeTo(59.31, 1e-4));
+      expect(SheetCameraLink.between(low, mid, -1), low);
+      expect(SheetCameraLink.between(low, mid, 2), mid);
+    });
+  });
+
+  testWidgets('the map is as far as the sheet in every frame, the logo on '
+      'its edge, nothing after the rest', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await pumpV38(t);
+    await v38Frames(t, 120);
+    final map = AppScope.instance.maps.controller;
+    expect(map, isNotNull, reason: 'the stand-in map is there');
+
+    CameraPosition now() => mapViewOf(map!).pose!;
+    Future<double> rest(String stop) async {
+      await v38JumpTo(t, stop);
+      await v38Frames(t, 40);
+      return v38SheetPixels(t);
+    }
+
+    final lowPx = await rest('low');
+    final lowPose = now();
+    final midPx = await rest('middle');
+    final midPose = now();
+    expect(_gap(lowPose, midPose), greaterThan(20), reason: 'the map moves');
+
+    void inStep(String when) {
+      final share = ((v38SheetPixels(t) - lowPx) / (midPx - lowPx)).clamp(
+        0.0,
+        1.0,
+      );
+      final want = SheetCameraLink.between(lowPose, midPose, share);
+      expect(_gap(now(), want), lessThan(1.5), reason: 'map in step, $when');
+      final box = t.getRect(find.byKey(const ValueKey('select-ride-map')));
+      final pad = t
+          .widget<CustomGoogleMap>(
+            find.byKey(const ValueKey('select-ride-map')),
+          )
+          .padding;
+      expect(pad.top, pad.bottom);
+      expect(
+        box.bottom - pad.bottom,
+        closeTo(_top(t), 1),
+        reason: 'logo on the edge, $when',
+      );
+    }
+
+    Future<void> slide(String name, double by, int frames) async {
+      final g = await t.startGesture(Offset(200, _top(t) + 12));
+      for (var i = 0; i < frames; i++) {
+        await g.moveBy(Offset(0, by), timeStamp: _step * (i + 1));
+        await t.pump(_step);
+        inStep('$name, finger $i');
+      }
+      await g.up(timeStamp: _step * (frames + 1));
+      for (var i = 0; i < 45; i++) {
+        await t.pump(_step);
+        inStep('$name, free $i');
+      }
+      maps.sent.clear();
+      for (var i = 0; i < 60; i++) {
+        await t.pump(_step);
+      }
+      expect(maps.sent, isEmpty, reason: '$name: nothing after the rest');
+    }
+
+    await slide('MIDDLE to LOW', 10, 10);
+    expect(v38SheetPixels(t), closeTo(lowPx, 1));
+    await slide('LOW to MIDDLE', -10, 10);
+    expect(v38SheetPixels(t), closeTo(midPx, 1));
+    await slide('MIDDLE to FULL', -10, 10);
+    await slide('FULL to MIDDLE', 10, 10);
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pump(const Duration(seconds: 30));
+    debugDefaultTargetPlatformOverride = null;
+  });
+}

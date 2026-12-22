@@ -43,6 +43,10 @@ class GoogleMapProvider implements MapProvider {
   @visibleForTesting
   Curve? debugLastFitCurve;
 
+  /// Tests: every place asked for by [placePose].
+  @visibleForTesting
+  void Function(CameraPosition pose)? debugOnPlacePose;
+
   GoogleMapController? get controller =>
       _owners.isEmpty ? null : _owners.last.controller;
 
@@ -136,6 +140,36 @@ class GoogleMapProvider implements MapProvider {
       _pose(target, zoom, bearing),
       duration: follow ? cameraEaseDuration : cameraFlightDuration,
     );
+  }
+
+  /// Plan job 11: the pose [fitBounds] would fly to for this frame of the
+  /// route (padding 0), without moving anything; null: no map, or its size
+  /// is not known yet.
+  CameraPosition? fitPose(GeoPoint southwest, GeoPoint northeast) {
+    final map = controller;
+    if (map == null) return null;
+    final view = mapViewOf(map);
+    final size = view.size;
+    if (size == null) return null;
+    return tiltedFitCamera(
+      southwest: LatLng(southwest.latitude, southwest.longitude),
+      northeast: LatLng(northeast.latitude, northeast.longitude),
+      width: size.width,
+      height: size.height,
+      padding: 0,
+      maxZoom: routeFitMaxZoom,
+      tilted: view.supportsTilt && view.tiltWithZoom,
+    );
+  }
+
+  /// Plan job 11: the camera at [pose] at once, for a map that goes with a
+  /// sheet. A finger on the map wins.
+  Future<void> placePose(CameraPosition pose) async {
+    debugOnPlacePose?.call(pose);
+    final map = controller;
+    if (map == null || mapViewOf(map).touching) return;
+    mapViewOf(map).movedByHandAt = null;
+    await placeCameraAt(map, pose);
   }
 
   /// Frames both points. When the map's viewport is known the fit is one

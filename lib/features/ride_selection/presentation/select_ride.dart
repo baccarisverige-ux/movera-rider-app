@@ -44,6 +44,9 @@ import 'package:movera_rider/features/active_ride/presentation/route_change_flow
 import 'package:movera_rider/core/maps/map_camera_motion.dart';
 import 'package:movera_rider/core/maps/map_owners.dart';
 import 'package:movera_rider/core/maps/route_polyline.dart';
+import 'package:movera_rider/core/maps/sheet_camera_link.dart';
+import 'package:movera_rider/core/maps/sheet_map_rule.dart';
+import 'package:movera_rider/core/motion/sheet_spring.dart';
 import 'package:movera_rider/features/ride_booking/application/trip_route_line.dart';
 import 'package:movera_rider/core/performance/route_transition_metrics.dart';
 import 'package:movera_rider/core/web/web_overlay.dart';
@@ -120,6 +123,7 @@ part 'select_ride_footer.dart';
 part 'select_ride_header.dart';
 part 'select_ride_list.dart';
 part 'select_ride_loaders.dart';
+part 'select_ride_map_follow.dart';
 part 'select_ride_map_layer.dart';
 part 'select_ride_options.dart';
 part 'select_ride_pickers.dart';
@@ -791,6 +795,7 @@ class _SelectRideState extends State<SelectRide>
     final mid = _midValue(media);
     final reveal = mid <= 0 ? 1.0 : (_sheetSlide.value / mid).clamp(0.0, 1.0);
     _r5.foot.value = (3.3 * (1 - reveal) * 100).roundToDouble() / 100;
+    _mapFollowsTheSheet();
     _r5GlideSelected();
   }
 
