@@ -85,6 +85,28 @@ class DownloadRetry(unittest.TestCase):
             builds += here
         self.assertGreater(builds, 0)
 
+    def test_every_job_without_the_real_keys_asks_the_copy_of_maven_central_first(self):
+        copy = "cp android/ci/maven_mirror.init.gradle ~/.gradle/init.d/"
+        jobs = 0
+        for path in sorted(WORKFLOWS.glob("*.yml")):
+            for job in re.split(r"\n  (?=[\w-]+:\n)", path.read_text()):
+                builds = [m.start() for m in re.finditer(r"flutter build (?:apk|appbundle)|\./gradlew ", job)]
+                if not builds:
+                    continue
+                if re.search(r"secrets\.(MOVERA_RELEASE|MOVERA_UPLOAD|STORE_ANDROID)_", job):
+                    self.assertNotIn("maven_mirror", job, path.name)
+                    continue
+                jobs += 1
+                self.assertIn(copy, job, path.name)
+                self.assertLess(job.index(copy), builds[0], f"{path.name}: copied after the build")
+        self.assertGreaterEqual(jobs, 4)
+
+    def test_maven_central_is_never_asked_for_a_list_of_versions_with_a_plus(self):
+        script = (ROOT / "android/ci/maven_mirror.init.gradle").read_text()
+        behind = script[script.index("repo.maven.apache.org"):]
+        self.assertIn("excludeGroupByRegex('androidx(\\\\..*)?')", behind)
+        self.assertIn("excludeGroup('com.stripe')", behind)
+
 
 if __name__ == "__main__":
     unittest.main()

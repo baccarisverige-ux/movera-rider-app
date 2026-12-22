@@ -112,6 +112,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # Maven Central refuses GitHub's machines (429): a copy of it is asked first (L-GRADLE-429).
+      - name: Ask a copy of Maven Central first
+        run: mkdir -p ~/.gradle/init.d && cp android/ci/maven_mirror.init.gradle ~/.gradle/init.d/
       # Read only: the downloads that the job "Android unit tests" saves on main (L-GRADLE-429).
       - name: Fetch the saved Gradle downloads
         uses: actions/cache/restore@v4
@@ -366,6 +369,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # Maven Central refuses GitHub's machines (429): a copy of it is asked first (L-GRADLE-429).
+      - name: Ask a copy of Maven Central first
+        if: steps.peers.outputs.ready == 'true'
+        run: mkdir -p ~/.gradle/init.d && cp android/ci/maven_mirror.init.gradle ~/.gradle/init.d/
       # Read only: the downloads that the job "Android unit tests" saves on main (L-GRADLE-429).
       - name: Fetch the saved Gradle downloads
         if: steps.peers.outputs.ready == 'true'

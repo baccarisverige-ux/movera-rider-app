@@ -1,0 +1,46 @@
+// GitHub's jobs only (L-GRADLE-429, 2026-12-22): Maven Central refuses GitHub's machines with 429 "too many requests".
+// A job copies this file to ~/.gradle/init.d. Nobody else reads it; builds signed with the real keys do not use it.
+//
+// 1. A public copy of Maven Central, kept by Google, is asked first. Central stays behind it for what the copy lacks.
+// 2. Central is never asked for:
+//    - androidx: only Google's own repository has it. integration_test wants "1.2+", and for a version with a plus
+//      Gradle asks every repository for its list, so one refused question made the build red;
+//    - com.stripe: flutter_stripe wants "21.6.+", the same question. The copy has the list and the files.
+import org.gradle.api.initialization.resolve.RepositoriesMode
+
+def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+def mirrorFirst = { repositories ->
+    // Added while the list is still empty, so it comes first.
+    repositories.maven {
+        name = 'MavenCentralMirror'
+        url = uri(mirror)
+        content { excludeGroupByRegex('androidx(\\..*)?') }
+    }
+    repositories.withType(MavenArtifactRepository).configureEach { repository ->
+        if (repository.url?.host in ['repo.maven.apache.org', 'repo1.maven.org']) {
+            repository.content {
+                excludeGroupByRegex('androidx(\\..*)?')
+                excludeGroup('com.stripe')
+            }
+        }
+    }
+}
+
+// Flutter's own Gradle build forbids repositories in its projects; there the settings' list is the one in use.
+def projectsMayAdd = true
+
+gradle.beforeSettings { settings ->
+    mirrorFirst(settings.pluginManagement.repositories)
+    mirrorFirst(settings.dependencyResolutionManagement.repositories)
+}
+gradle.settingsEvaluated { settings ->
+    projectsMayAdd = settings.dependencyResolutionManagement.repositoriesMode.get() == RepositoriesMode.PREFER_PROJECT
+}
+// Before any build file is read: the root file gives every project its repositories before the project's own turn.
+gradle.projectsLoaded { build ->
+    build.rootProject.allprojects { project ->
+        mirrorFirst(project.buildscript.repositories)
+        if (projectsMayAdd) mirrorFirst(project.repositories)
+    }
+}
