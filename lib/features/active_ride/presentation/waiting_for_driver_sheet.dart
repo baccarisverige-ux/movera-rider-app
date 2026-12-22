@@ -173,6 +173,7 @@ extension _WaitingSheet on _WaitingForDriverState {
         moveraCredit: _tracking.moveraCredit,
         payInCar: _tracking.payInCar,
         paidInCar: _payment.paidInCar,
+        longRide: _longRide?.controller,
         onCancel: _confirmCancel,
       );
     }

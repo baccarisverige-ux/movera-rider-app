@@ -102,6 +102,22 @@ void main() {
     expect(amount('589,00 kr'), findsNWidgets(2));
   });
 
+  testWidgets('View receipt: more than what is left to pay = as today, never '
+      'a negative ride', (t) async {
+    // Movera's promotion pays 500,00 of 589,00: the total shown is 89,00.
+    final json = receipt([
+      line('base', 48900),
+      line('delay', 10000),
+      {...line('discount', -50000), 'paidBy': 'movera'},
+    ]);
+    json['paymentMethod'] = 'cash';
+    json['cashPaid'] = {'amountMinor': 8900, 'currency': 'SEK'};
+    await openReceipt(t, json);
+    expect(row, findsNothing);
+    expect(amount('589,00 kr'), findsOneWidget);
+    expect(amount('89,00 kr'), findsNWidgets(2));
+  });
+
   testWidgets('the ride summary and the sheet in Activity say it', (t) async {
     await lines(t, receipt(), total: false);
     expect(text(t, row), 'Längre resa|100,00 kr');
@@ -121,6 +137,7 @@ void main() {
     ('no delay line', [line('base', 58900)]),
     ('a delay of 0', [line('base', 58900), line('delay', 0)]),
     ('another currency', [line('delay', 10000, cur: 'EUR')]),
+    ('more than the total', [line('base', 100), line('delay', 58901)]),
     ('not readable', ['x', line('delay', 'much')]),
   ]) {
     testWidgets('$name: every screen as today', (t) async {

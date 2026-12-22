@@ -271,9 +271,12 @@ void main() {
     await settle(tester);
     expect(sheet, findsNothing);
     expect(
-      find.text(
-        'You accepted a price up to 420,00\u00A0kr. '
-        'The final price shows at the end.',
+      find.descendant(
+        of: find.byType(SnackBar),
+        matching: find.text(
+          'You accepted a price up to 420,00\u00A0kr. '
+          'The final price shows at the end.',
+        ),
       ),
       findsOneWidget,
     );
@@ -283,6 +286,68 @@ void main() {
     expect(sheet, findsNothing);
     expect(server.posts, hasLength(1));
     await leave(tester);
+  });
+
+  group('after Accept the ride screen keeps saying it (B)', () {
+    final line = key('trip-long-ride-accepted');
+    String said(WidgetTester t) => t.widget<Text>(line).data!;
+
+    testWidgets('from the tap on, and with the newest price', (tester) async {
+      await asked(tester);
+      expect(line, findsNothing);
+      await tap(tester, 'long-ride-accept');
+      expect(
+        said(tester),
+        'You accepted a price up to 420,00\u00A0kr. '
+        'The final price shows at the end.',
+      );
+      final price = find.byKey(const ValueKey('trip-summary-line'));
+      expect(
+        tester.getTopLeft(line).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(price).dy),
+      );
+      // A route change after the answer moves the highest price.
+      feed.send(ask: longRide(state: 'accepted', max: 45050));
+      await settle(tester);
+      expect(said(tester), contains('450,50\u00A0kr'));
+      // An event without the question takes nothing away.
+      feed.send();
+      await settle(tester);
+      expect(line, findsOneWidget);
+      await leave(tester);
+    });
+
+    testWidgets('the app was closed: the first read says it, no sheet', (
+      tester,
+    ) async {
+      await pumpRide(tester, server, feed);
+      feed.send(ask: longRide(state: 'accepted'));
+      await settle(tester);
+      expect(line, findsOneWidget);
+      expect(sheet, findsNothing);
+      await leave(tester);
+    });
+
+    for (final state in ['open', 'continued', 'declined', 'ended', 'closed']) {
+      testWidgets('$state: nothing', (tester) async {
+        await pumpRide(tester, server, feed);
+        feed.send(ask: longRide(state: state));
+        await settle(tester);
+        expect(line, findsNothing);
+        await leave(tester);
+      });
+    }
+
+    testWidgets('accepted, then ended: it goes', (tester) async {
+      await pumpRide(tester, server, feed);
+      feed.send(ask: longRide(state: 'accepted'));
+      await settle(tester);
+      expect(line, findsOneWidget);
+      feed.send(ask: longRide(state: 'ended'));
+      await settle(tester);
+      expect(line, findsNothing);
+      await leave(tester);
+    });
   });
 
   testWidgets('continue: the agreed price, nothing more to read', (
