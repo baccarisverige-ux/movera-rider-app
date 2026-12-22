@@ -26,6 +26,7 @@ class NotificationScreen extends StatelessWidget {
     this.openRide,
     this.openHistory,
     this.openRefund,
+    this.openSupport,
   });
 
   final NotificationsController? controller;
@@ -34,6 +35,10 @@ class NotificationScreen extends StatelessWidget {
   /// BQ-V39: opens a trip's waiting refund (kind refund); the app's
   /// [openRefundFromNotification] without.
   final NotificationRideOpener? openRefund;
+
+  /// Job 19, N2: opens a support answer's ticket; the app's
+  /// [openSupportTicketFromNotification] without.
+  final NotificationRideOpener? openSupport;
 
   /// Where a tap on an ended ride goes (FLOW-18); defaults to Ride History.
   final void Function(BuildContext context)? openHistory;
@@ -125,6 +130,16 @@ class NotificationScreen extends StatelessWidget {
                                 return;
                               }
                               if (!context.mounted) return;
+                            }
+                            // Job 19, N2: a support answer opens its ticket.
+                            final ticketId = PushPayload(
+                              type: notification.kind,
+                              deepLink: notification.deepLink,
+                            ).routedTicketId;
+                            if (ticketId != null) {
+                              await (openSupport ??
+                                  openSupportTicketFromNotification)(ticketId);
+                              return;
                             }
                             // v0.18.228 (debtWallet.notices): a card debt
                             // notice opens the Wallet.

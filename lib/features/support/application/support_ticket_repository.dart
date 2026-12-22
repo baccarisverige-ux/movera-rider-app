@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:movera_rider/app/di.dart';
 import 'package:movera_rider/core/api/api_client.dart';
 import 'package:movera_rider/core/api/mutation_attempt.dart';
@@ -98,7 +99,11 @@ const supportTopics = <String>[
 /// on the ticket (`GET /support/tickets/{ticketId}`).
 class SupportTicketRepository {
   SupportTicketRepository({ApiClient? api})
-    : _api = api ?? AppScope.instance.api;
+    : _api = api ?? debugApi ?? AppScope.instance.api;
+
+  /// Tests: the server behind every screen that brings no repository.
+  @visibleForTesting
+  static ApiClient? debugApi;
 
   final ApiClient _api;
   final MutationAttempt _mutation = MutationAttempt('support-ticket');
