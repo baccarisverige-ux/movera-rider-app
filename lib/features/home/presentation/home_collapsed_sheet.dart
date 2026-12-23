@@ -466,15 +466,21 @@ extension _HomeDownStop on _HomeState {
         .localToGlobal(Offset(0, card.size.height), ancestor: column)
         .dy;
     final bottom = Home.debugDownMeasure?.call(laidOut) ?? laidOut;
-    // STEP 1: a measure taller than the screen is bogus (3675 pt seen on
-    // 393x852 as the Schedule flow closed): rejected.
-    if (_downUncappedPixels(bottom) > MediaQuery.sizeOf(context).height) {
-      return;
-    }
     final saved = _fitSavedKey.currentContext?.findRenderObject();
     final chipsBottom = saved is RenderBox && saved.hasSize
         ? saved.localToGlobal(Offset(0, saved.size.height), ancestor: column).dy
         : bottom;
+    // STEP 1: a measure taller than the screen is bogus (3675 pt seen on
+    // 393x852 as the Schedule flow closed): rejected. Row
+    // L-WHERE-TO-LARGE-TEXT: at large text (from 1.6, where the "Where to?"
+    // box grows) the whole content can really be taller than the screen;
+    // then the short stop is what the sheet uses, so that one is checked.
+    final largeText =
+        MediaQuery.textScalerOf(context).scale(1) >= WhereToCard.largeTextFrom;
+    final checked = largeText ? math.min(bottom, chipsBottom) : bottom;
+    if (_downUncappedPixels(checked) > MediaQuery.sizeOf(context).height) {
+      return;
+    }
     // The shape (Fable fix 1 + owner "Hide card on small phones", one rule
     // by fit): the whole card when it fits under the 65 % cap; else the
     // picture gives up the difference (down to its floor, on 812 pt screens

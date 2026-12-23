@@ -92,7 +92,11 @@ class NotificationsRepository {
   /// gives each notice's title and body in the account's current language
   /// (also a `refund` notice and the trip moments). A notice already here
   /// from its push takes the server's words; one not here is added.
-  void syncServer(Map<String, dynamic> page) {
+  ///
+  /// [signIn]: the [signIn] noted when the read began; a page of an older
+  /// sign-in is dropped (L-LATE-ANSWERS-ALL).
+  void syncServer(Map<String, dynamic> page, {int? signIn}) {
+    if (signIn != null && signIn != _signIn) return;
     final items = page['items'];
     if (items is! List) return;
     for (final raw in items) {
@@ -136,8 +140,13 @@ class NotificationsRepository {
     _emit();
   }
 
+  /// Raised only by [clear] (a sign-out). A read notes it when it begins.
+  int get signIn => _signIn;
+  int _signIn = 0;
+
   /// Empties the feed at the end of a rider's session.
   void clear() {
+    _signIn++;
     _items.clear();
     _emit();
   }

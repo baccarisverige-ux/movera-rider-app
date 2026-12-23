@@ -25,10 +25,31 @@ class RiderPromotionController extends ValueNotifier<RiderPromotion?> {
   /// A failed lookup keeps the promotion last read (rider-r5-22); the
   /// quoted prices stay the server's either way.
   Future<void> refresh() async {
+    final signIn = _signIn;
     try {
-      value = await _repository.fetchActive();
+      final next = await _repository.fetchActive();
+      // A promotion asked before a sign-out is not the next rider's
+      // (L-LATE-ANSWERS-ALL); two reads of the same rider both show it.
+      if (signIn != _signIn) return;
+      _own = true;
+      try {
+        value = next;
+      } finally {
+        _own = false;
+      }
     } catch (_) {
       // Unreachable or refused: keep what the rider was already shown.
     }
+  }
+
+  /// Raised by every write that is not a [refresh] answer: the sign-out
+  /// sets `value = null` (UserDataWipe.resetInMemory).
+  int _signIn = 0;
+  bool _own = false;
+
+  @override
+  set value(RiderPromotion? next) {
+    if (!_own) _signIn++;
+    super.value = next;
   }
 }
