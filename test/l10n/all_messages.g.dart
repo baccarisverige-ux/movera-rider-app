@@ -338,6 +338,17 @@ Map<String, String> allMessages(AppLocalizations l) => {
   'cardDebtTryNeedsYou': l.cardDebtTryNeedsYou('<amount>', '<date>'),
   'cardDebtTryStopped': l.cardDebtTryStopped('<amount>', '<date>', '<last4>'),
   'cardDebtMaxTries': l.cardDebtMaxTries,
+  'cleaningFeeTitle': l.cleaningFeeTitle,
+  'cleaningFeeDaysLeft': l.cleaningFeeDaysLeft(37),
+  'cleaningFeeBodyToday': l.cleaningFeeBodyToday('<time>', '<driver>'),
+  'cleaningFeeBodyOn': l.cleaningFeeBodyOn('<date>', '<time>', '<driver>'),
+  'cleaningFeePhotos': l.cleaningFeePhotos,
+  'cleaningFeeChecked': l.cleaningFeeChecked,
+  'cleaningFeeYourAnswer': l.cleaningFeeYourAnswer,
+  'cleaningFeeUntil': l.cleaningFeeUntil('<date>'),
+  'cleaningFeePay': l.cleaningFeePay('<amount>'),
+  'cleaningFeeDisagree': l.cleaningFeeDisagree,
+  'cleaningFeeSendFailed': l.cleaningFeeSendFailed,
   'driveGameFilbyteHint': l.driveGameFilbyteHint,
   'driveGameStart': l.driveGameStart,
   'driveGameWin': l.driveGameWin,
@@ -2281,6 +2292,7 @@ Map<String, String> allMessages(AppLocalizations l) => {
 /// a plural's `=1` branch is checked too.
 Map<String, String> allMessagesWithOne(AppLocalizations l) => {
   'freeRuleHours': l.freeRuleHours(1),
+  'cleaningFeeDaysLeft': l.cleaningFeeDaysLeft(1),
   'validUntilDays': l.validUntilDays('<date>', 1),
   'retrySeconds': l.retrySeconds(1),
   'retryMinutes': l.retryMinutes(1),
@@ -2366,6 +2378,11 @@ const messagePlaceholders = <String, List<String>>{
   'cardDebtUnpaidAmount': ['amount'],
   'cardDebtTryNeedsYou': ['amount', 'date'],
   'cardDebtTryStopped': ['amount', 'date', 'last4'],
+  'cleaningFeeDaysLeft': [],
+  'cleaningFeeBodyToday': ['time', 'driver'],
+  'cleaningFeeBodyOn': ['date', 'time', 'driver'],
+  'cleaningFeeUntil': ['date'],
+  'cleaningFeePay': ['amount'],
   'driveGameBest': ['score'],
   'driveGameCoins': ['coins'],
   'dpTripsSince': ['trips', 'year'],
@@ -2623,6 +2640,7 @@ const messagePlaceholders = <String, List<String>>{
 /// The count placeholders (rendered as 37) of each message, by key.
 const messageCounts = <String, List<String>>{
   'freeRuleHours': ['count'],
+  'cleaningFeeDaysLeft': ['days'],
   'validUntilDays': ['days'],
   'retrySeconds': ['count'],
   'retryMinutes': ['count'],
@@ -3318,6 +3336,28 @@ class _Exhaustive implements AppLocalizations {
   String cardDebtTryStopped(String amount, String date, String last4) => '';
   @override
   String get cardDebtMaxTries => '';
+  @override
+  String get cleaningFeeTitle => '';
+  @override
+  String cleaningFeeDaysLeft(int days) => '';
+  @override
+  String cleaningFeeBodyToday(String time, String driver) => '';
+  @override
+  String cleaningFeeBodyOn(String date, String time, String driver) => '';
+  @override
+  String get cleaningFeePhotos => '';
+  @override
+  String get cleaningFeeChecked => '';
+  @override
+  String get cleaningFeeYourAnswer => '';
+  @override
+  String cleaningFeeUntil(String date) => '';
+  @override
+  String cleaningFeePay(String amount) => '';
+  @override
+  String get cleaningFeeDisagree => '';
+  @override
+  String get cleaningFeeSendFailed => '';
   @override
   String get driveGameFilbyteHint => '';
   @override

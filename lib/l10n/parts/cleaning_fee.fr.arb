@@ -1,0 +1,13 @@
+{
+  "cleaningFeeTitle": "Frais de nettoyage",
+  "cleaningFeeDaysLeft": "{days, plural, =1{1 jour restant} other{{days} jours restants}}",
+  "cleaningFeeBodyToday": "La voiture a dû être nettoyée après votre course aujourd’hui à {time} avec {driver}.",
+  "cleaningFeeBodyOn": "La voiture a dû être nettoyée après votre course du {date} à {time} avec {driver}.",
+  "cleaningFeePhotos": "Photos du chauffeur",
+  "cleaningFeeChecked": "Vérifié par notre support",
+  "cleaningFeeYourAnswer": "Votre réponse",
+  "cleaningFeeUntil": "Jusqu’au {date}",
+  "cleaningFeePay": "Payer {amount}",
+  "cleaningFeeDisagree": "Je ne suis pas d’accord",
+  "cleaningFeeSendFailed": "Envoi impossible. Réessayez."
+}
