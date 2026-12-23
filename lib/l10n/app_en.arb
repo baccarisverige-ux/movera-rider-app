@@ -4688,7 +4688,7 @@
   "@paymentSwitchDeclined": {
     "description": "Method switch refused, 402 payment_declined (contract errorTexts.payment_declined)"
   },
-  "paymentSwitchLocked": "A ride paid by card, Apple Pay or Google Pay is always paid that way.",
+  "paymentSwitchLocked": "A ride that is paid in the app is always paid that way.",
   "@paymentSwitchLocked": {
     "description": "Method switch refused, 400 payment_method_locked (contract errorTexts.payment_method_locked)"
   },

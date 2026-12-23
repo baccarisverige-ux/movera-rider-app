@@ -297,17 +297,19 @@ void main() {
     // + promotionOfferMethod and the new promotionOfferEnded words (J3
     // 83a02722 on main 29341040): en 3191 -> 3193, fr and sv 2257 -> 2258;
     // hashes recomputed.
+    // 0.18.253 (4): the payment_method_locked words name every method
+    // paid in the app (paymentSwitchLocked); counts unchanged, hashes new.
     const before = {
       'en': (
-        '4130ac84049937edde2995c0e4e567c743aee4decc327127cfb89d772467abe3',
+        'cc53f50eb1f3e84209a02990f92d1724ef2fcd6099e708abaa7dcdd9260a7a12',
         3193,
       ),
       'fr': (
-        '13e61e1e0b658427b170376b9ee5a30c77559bde67852e8d6ed3b847dcd6ca1c',
+        '13df46d3c5ecc2f1e6fbe356c1ef0865d68f152721148abf792d963c5099041b',
         2258,
       ),
       'sv': (
-        '32eb0fc02a3e20bebc0d0c3ccb847311fd33a0c6c17786124c5f5f90a3b38f17',
+        '6e510b4f2d335bf49f6a373565c386761a9f86ddf016fb1cd7ae4301ed26a492',
         2258,
       ),
     };
