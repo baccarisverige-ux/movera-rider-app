@@ -23,6 +23,8 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../fixtures/open_cancel_via_menu.dart';
+
 /// Wraps the in-process backend so a test can refuse, hold or drop the
 /// cancel request.
 class _Backend extends http.BaseClient {
@@ -144,8 +146,7 @@ void main() {
   }
 
   Future<void> tapCancelControl(WidgetTester tester) async {
-    expect(find.bySemanticsLabel('Cancel request'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await openCancelViaMenu(tester);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Cancel ride?'), findsOneWidget);

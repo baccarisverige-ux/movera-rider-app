@@ -41,6 +41,7 @@ class RiderRefund {
     this.cardState,
     this.sentAt,
     this.sentAmount,
+    this.paymentMethod,
   });
 
   final String refundId;
@@ -53,6 +54,18 @@ class RiderRefund {
   /// server, Fable security C1), or a value this app does not know; null
   /// until the rider chooses.
   final String? destination;
+
+  /// Contract v0.18.258 `RiderRefund.paymentMethod` (L-REFUND-SAME-METHOD,
+  /// owner decision 117): how the ride was paid; null from an older server.
+  final String? paymentMethod;
+
+  /// The name a card refund row gives (`walletNames`): Apple Pay or Google
+  /// Pay; null for a card, no field or any other value (today's words).
+  String? get paidWithName => switch (paymentMethod) {
+    'apple_pay' => 'Apple Pay',
+    'google_pay' => 'Google Pay',
+    _ => null,
+  };
 
   /// The wire value of a card refund (openapi `RiderRefundDestination`).
   static const cardDestination = 'card';
@@ -175,6 +188,9 @@ class RiderRefund {
       cardState: card['state']?.toString(),
       sentAt: DateTime.tryParse(card['sentAt']?.toString() ?? ''),
       sentAmount: Money.fromWire(card['amount']),
+      paymentMethod: raw['paymentMethod'] is String
+          ? raw['paymentMethod'] as String
+          : null,
     );
   }
 }

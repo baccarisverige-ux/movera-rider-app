@@ -320,18 +320,23 @@ void main() {
     // 3268, fr and sv stay 2294; hashes recomputed.
     // The pay in the car story (searching_sheet): + 6 texts: en 3268 -> 3280,
     // fr and sv 2294 -> 2300; hashes recomputed.
+    // Decisions 301 to 303 (the cancel sheets): en 3280 -> 3290, fr and sv
+    // 2300 -> 2305. Joined with rider main 8c5d47df (L-REFUND-SAME-METHOD H4,
+    // + cardRefundRowTitleMethod) and decision 295 (searchPayInCarLine became
+    // searchPaymentLine): en 3292, fr and sv 2306; hashes recomputed on the
+    // merged files.
     const before = {
       'en': (
-        'c41e498ede81d1a742d91467546686844577e3e9e0ad41d9d06974c675b6be7e',
-        3290,
+        'adc9ca76f3e9381da8bbf087f6fdbd0315ba7520f1ccfeaf99124222ec8e73e2',
+        3292,
       ),
       'fr': (
-        'e74fbf8e2650cdac21b1b11a4fa97f66adcf661dee6c737e74abe177bc319d1b',
-        2305,
+        'cdfb97d5d0b546c9060590d3c86ed7b114f8f6f1ced4b548d782758d7509d358',
+        2306,
       ),
       'sv': (
-        '348a9b2972ffab3eb85acf7a622223c75a8cbdfed2fd1ff8b5ebe7c74079e4b3',
-        2305,
+        '1f0a15e6682f2bdfb9aeb5e4b5a23bed9972e1d5a5569aceff17354cdf87c0b8',
+        2306,
       ),
     };
     for (final lang in _langs) {

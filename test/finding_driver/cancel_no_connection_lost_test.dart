@@ -16,6 +16,8 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/widgets/navigation_transition.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../fixtures/open_cancel_via_menu.dart';
+
 /// The server transport lets go of the trip on a committed cancel and
 /// marks the shared connection disconnected (ApiRideRealtime.cancelRide,
 /// lib/core/realtime/api_ride_realtime.dart: connection.markDisconnected()).
@@ -93,7 +95,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(FindingDrivers), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await openCancelViaMenu(tester);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.byKey(const ValueKey('cancel-ride-confirm')));

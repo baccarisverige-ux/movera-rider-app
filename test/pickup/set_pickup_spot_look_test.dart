@@ -474,8 +474,13 @@ void main() {
                 width: SmallGlobe.earthDiameter,
                 height: SmallGlobe.earthDiameter,
               );
-              expect(globe.width, closeTo(24.2, .01));
-              expect(size.width - globe.right, closeTo(16, .01));
+              expect(globe.width, closeTo(26.62, .01));
+              // One straight line through the globe and the location button
+              // (the button is rounded to whole pixels, here 44 for 44.67).
+              expect(
+                globe.center.dx,
+                closeTo(tester.getRect(_key('my-location')).center.dx, .34),
+              );
               expect(
                 globe.center.dy,
                 closeTo(tester.getRect(_key('back')).center.dy, .01),

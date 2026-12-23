@@ -745,12 +745,15 @@ class CancelMainButton extends StatelessWidget {
               Icon(icon, size: 20, color: Colors.white),
               const SizedBox(width: 8),
             ],
-            Text(
-              label,
-              style: moveraFont(
-                fontSize: 15.5,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
+            Flexible(
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: moveraFont(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
               ),
             ),
           ],

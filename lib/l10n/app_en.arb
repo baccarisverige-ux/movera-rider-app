@@ -3472,6 +3472,8 @@
   "@cardRenewalConfirmLine": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: the ride screen line when the bank wants the rider to confirm the card (confirm_needed); {time} as in cardRenewalRefusedBody", "placeholders": {"time": {"type": "String"}}},
   "cardRenewalConfirmButton": "Confirm card",
   "@cardRenewalConfirmButton": {"description": "Decision 122, contract 0.18.252 cardPayments.renewalRefused.texts: the button under cardRenewalConfirmLine: the same card is confirmed again (cardPayments.holdReconfirm)"},
+  "cardRefundRowTitleMethod": "{amount} refunded to {method}.",
+  "@cardRefundRowTitleMethod": {"description": "Contract v0.18.258 cardPayments.refundDestinationCardRow.method.title (L-REFUND-SAME-METHOD, H4): the card refund row when the ride was paid with Apple Pay or Google Pay; {method} is that name (walletNames).", "placeholders": {"amount": {"type": "String"}, "method": {"type": "String"}}},
   "pickupLabelAt": "Pickup at {place}",
   "@pickupLabelAt": {
     "description": "Set pickup: the black label over the pin once it has dropped (owner 2026-12-23).",
@@ -5646,11 +5648,11 @@
   "@searchAddStopChip": {
     "description": "Small + chip next to the category on the address card (opens add stop)."
   },
-  "searchPayInCarLine": "Pay in the car · {price}",
-  "@searchPayInCarLine": {
-    "description": "Address card line while searching; price = the current fare.",
+  "searchPaymentLine": "Payment: {method}",
+  "@searchPaymentLine": {
+    "description": "The blue line of the ride card while searching: how the ride is paid, no price.",
     "placeholders": {
-      "price": {
+      "method": {
         "type": "String"
       }
     }

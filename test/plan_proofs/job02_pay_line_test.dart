@@ -170,7 +170,7 @@ void main() {
 
   testWidgets('a Google Pay ride says Google Pay', (tester) async {
     await open(tester, label: 'Google Pay', brand: 'google_pay');
-    expect(payLine(tester), startsWith('Google Pay · 3,00'));
+    expect(payLine(tester), 'Payment: Google Pay');
   });
 
   // The picture card "Pay in the car" under the address card is left as it
@@ -194,9 +194,9 @@ void main() {
     expect(texts, isEmpty);
   });
 
-  for (final (lang, cash) in [
-    ('sv', 'Betala i bilen · 3,00'),
-    ('fr', 'Payer à bord · 3,00'),
+  for (final (lang, word, cash) in [
+    ('sv', 'Betalning: ', 'Betala i bilen'),
+    ('fr', 'Paiement\u00a0: ', 'Payer à bord'),
   ]) {
     testWidgets('$lang: the real method, and the same words for cash', (
       tester,
@@ -204,10 +204,10 @@ void main() {
       L10n.use(lang);
       addTearDown(() => L10n.use('en'));
       await open(tester, label: 'Apple Pay', brand: 'apple');
-      expect(payLine(tester), startsWith('Apple Pay · 3,00'));
+      expect(payLine(tester), '${word}Apple Pay');
       await tester.pumpWidget(const SizedBox());
       await open(tester, label: 'Cash', brand: 'cash');
-      expect(payLine(tester), startsWith(cash));
+      expect(payLine(tester), '$word$cash');
     });
   }
 
@@ -260,7 +260,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('payment-switch-confirm')));
     await settle();
     await settle();
-    expect(payLine(tester), startsWith('Visa •••• 4242 · 3,00'));
+    expect(payLine(tester), 'Payment: Visa •••• 4242');
   });
 
   testWidgets('the "+ Stop" button, design A: soft grey, no line, 26 high', (

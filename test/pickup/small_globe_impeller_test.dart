@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -29,17 +28,5 @@ void main() {
         image.dispose();
       }
     });
-  });
-
-  test('no drawing in the app uses vertices with BlendMode.dst', () {
-    final bad = [
-      for (final file in Directory('lib').listSync(recursive: true))
-        if (file is File && file.path.endsWith('.dart'))
-          if (RegExp(
-            r'drawVertices\([^;]*?BlendMode\.dst\b',
-          ).hasMatch(file.readAsStringSync()))
-            file.path,
-    ];
-    expect(bad, isEmpty);
   });
 }

@@ -21,9 +21,8 @@ class SmallGlobe extends StatefulWidget {
 
   /// The Earth, and the whole picture around it (its shadow on the ground
   /// included): 766 of 1024 in the owner's picture, in its middle.
-  static const double earthDiameter = 24.2;
+  static const double earthDiameter = 24.2 * 1.1; // decision 288
   static const double pictureSize = earthDiameter * 1024 / 766;
-  static const double earthLeft = (pictureSize - earthDiameter) / 2;
 
   /// Slow enough that a step is less than half a screen pixel.
   static const int framesPerSecond = 20;

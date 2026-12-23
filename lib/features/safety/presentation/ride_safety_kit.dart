@@ -53,11 +53,21 @@ class SafetyKitMapButton extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 13.6,
+                vertical: 8,
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.shield_outlined, size: 18, color: _icon),
+                  // The owner's own shield (2026-12-23, decision 292).
+                  const ExcludeSemantics(
+                    child: Image(
+                      image: AssetImage('assets/images/safety_kit_shield.png'),
+                      width: 20,
+                      height: 24,
+                    ),
+                  ),
                   const SizedBox(width: 8),
                   // L-SEARCH-LARGE-CUTS: the pill keeps its one line; a name
                   // too long for it is written just small enough, no "…".
@@ -68,8 +78,9 @@ class SafetyKitMapButton extends StatelessWidget {
                         context.l10n.safetyKit,
                         maxLines: 1,
                         style: moveraFont(
-                          fontSize: 13,
+                          fontSize: 13.8,
                           fontWeight: FontWeight.w600,
+                          letterSpacing: -.15,
                           color: _ink,
                         ),
                       ),

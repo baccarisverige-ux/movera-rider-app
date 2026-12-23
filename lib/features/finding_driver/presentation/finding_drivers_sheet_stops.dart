@@ -207,7 +207,7 @@ extension _FindingDriversSheetStops on _FindingDriversState {
     );
   }
 
-  /// rider-u110: the sheet never rises over the top bar (Cancel and Safety
+  /// rider-u110: the sheet never rises over the top bar (the arrow and Safety
   /// Kit sit at padding.top + 8) or past the screen top; on a short
   /// viewport the panel body scrolls instead. M3 (L-RIDER-LARGE-TEXT): the
   /// highest stop ends 8 points under the Safety Kit button at every text
@@ -221,7 +221,7 @@ extension _FindingDriversSheetStops on _FindingDriversState {
   double _safetyBottom(MediaQueryData media) =>
       media.padding.top +
       8 +
-      math.max(48.0, media.textScaler.scale(13) * 1.5 + 16);
+      math.max(48.0, media.textScaler.scale(13.8) * 1.5 + 16);
 
   double _minSheet(MediaQueryData media) {
     return math.min(332.0 + media.padding.bottom, _sheetCeiling(media));

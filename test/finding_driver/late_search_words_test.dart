@@ -819,7 +819,10 @@ void main() {
     if (raise.evaluate().isNotEmpty) {
       expect(
         t.getRect(raise).bottom,
-        lessThanOrEqualTo(844 - 34),
+        // The words end 13 over the box's end: the box is whole at 844 - 12,
+        // as ride_details_add_money_test measures it. (Before decision 296
+        // the address took two lines, and the sheet rose for it.)
+        lessThanOrEqualTo(844 - 12 - 12),
         reason: 'the add money box whole on the first look',
       );
     }

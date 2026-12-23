@@ -53,6 +53,9 @@ void main() {
   late int eta;
   late DateTime etaAt;
   Map<String, Object?>? question;
+
+  /// The rider's own phone has no connection: every read fails.
+  var offline = false;
   late RideCheckController rideCheck;
   late ApiRideRealtime live;
   late RideRealtime savedRealtime;
@@ -67,6 +70,7 @@ void main() {
     version = sequence = 5;
     eta = 900;
     question = null;
+    offline = false;
     resetSafetyMockForProcess();
     SafetyStore.resetShared();
     SafetyRepository.resetShared();
@@ -93,6 +97,7 @@ void main() {
     live = ApiRideRealtime(
       api: ApiClient(
         client: MockClient((request) async {
+          if (offline) throw http.ClientException('no connection');
           if (!request.url.path.endsWith('/trips/$_ride')) {
             return http.Response('{"code":"not_found","message":"no"}', 404);
           }
@@ -239,6 +244,48 @@ void main() {
     }
     expect(rideCheck.session?.checkId, 'srv_1');
     expect(find.byType(RideCheckCard), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  // L-RIDECHECK-WEB-OFFLINE, the rider app (session G proved: offline the
+  // app asks nothing by itself; the server asks when online). Open was: does
+  // the server's question reach the rider when her connection comes back?
+  testWidgets('a question the server asked while the rider had no '
+      'connection shows its card when the connection is back', (tester) async {
+    await pumpTrip(tester);
+    await pass(tester, const Duration(seconds: 15));
+    offline = true;
+    await pass(tester, const Duration(seconds: 20));
+    sequence++;
+    question = {
+      'checkId': 'srv_off',
+      'trigger': 'long_stop',
+      'askedAt': DateTime.now().toUtc().toIso8601String(),
+      'answerBy': DateTime.now()
+          .toUtc()
+          .add(const Duration(minutes: 3))
+          .toIso8601String(),
+      'answers': <String, String>{},
+    };
+    await pass(tester, const Duration(seconds: 30));
+    expect(rideCheck.session, isNull, reason: 'nothing reaches her offline');
+
+    offline = false;
+    var waited = Duration.zero;
+    while (rideCheck.session == null && waited < const Duration(seconds: 90)) {
+      await pass(tester, const Duration(seconds: 5));
+      waited += const Duration(seconds: 5);
+    }
+    expect(rideCheck.session?.checkId, 'srv_off');
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+    expect(find.byType(RideCheckCard), findsOneWidget);
+    expect(
+      waited,
+      lessThanOrEqualTo(const Duration(seconds: 60)),
+      reason: 'it shows within a minute of the connection coming back',
+    );
     await tester.pumpWidget(const SizedBox());
   });
 }

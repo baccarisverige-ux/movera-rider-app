@@ -30,6 +30,7 @@ import 'package:movera_rider/features/ride_booking/domain/ride_status.dart';
 import 'package:movera_rider/shared/widgets/custom_google_map.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../fixtures/open_cancel_via_menu.dart';
 import '../fixtures/fake_maps_platform.dart';
 
 const _banned = RiderModeration(level: ModerationLevel.banned);
@@ -243,7 +244,7 @@ void main() {
       if (blocked) RiderModeration.current.value = _banned;
       await search(tester);
       await wait(tester, 270);
-      await tester.tap(find.byIcon(Icons.close_rounded).first);
+      await openCancelViaMenu(tester);
       await wait(tester);
       expect(
         find.text('Faster pickup with Priority'),
@@ -268,7 +269,7 @@ void main() {
     ) async {
       await search(tester);
       await wait(tester, 270);
-      await tester.tap(find.byIcon(Icons.close_rounded).first);
+      await openCancelViaMenu(tester);
       await wait(tester);
       final confirm = find.byKey(const ValueKey('cancel-ride-confirm'));
       final reason = find.byWidgetPredicate(

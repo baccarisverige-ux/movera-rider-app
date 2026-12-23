@@ -180,12 +180,12 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 800));
     expect(tester.getRect(handle.first).top, greaterThanOrEqualTo(56));
-    final close = find.byIcon(Icons.close_rounded).first;
-    final hits = tester.hitTestOnBinding(tester.getCenter(close));
+    // Owner 2026-12-23 (decision 293): no Cancel (X) up there any more; the
+    // Safety Kit button of the same row stays free.
     expect(
-      hits.path.any((entry) => entry.target == tester.renderObject(close)),
-      isTrue,
-      reason: 'the sheet paints over the Cancel button',
+      find.byKey(const ValueKey('trip-safety-button')).hitTestable(),
+      findsOneWidget,
+      reason: 'the sheet paints over the top row',
     );
 
     realtime.dispose();

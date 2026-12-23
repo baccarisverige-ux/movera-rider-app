@@ -11,6 +11,37 @@ import 'package:movera_rider/shared/design_system/movera_sheet.dart';
 /// Owner 2026-12-21 (pickup-card-font-approved.png): Movera blue.
 const searchGreen = Color(0xFF2F4FE0);
 
+/// The search screen's text style (owner 2026-12-23, decision 298): no wide
+/// letters. A text without its own spacing took .1 to .5 from the Material
+/// theme; here every text names its own, a hair tight.
+TextStyle searchText({
+  required double size,
+  FontWeight weight = FontWeight.w400,
+  double? spacing,
+  Color? color,
+  double? height,
+}) => moveraFont(
+  fontSize: size,
+  fontWeight: weight,
+  letterSpacing: spacing ?? moveraTightSpacing(size, weight) ?? -.1,
+  color: color,
+  height: height,
+);
+
+/// Takes the theme's wide letters from every text below that names no
+/// spacing itself (the banner, the offer card, a game).
+class SearchTextScope extends StatelessWidget {
+  const SearchTextScope({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DefaultTextStyle.merge(
+    style: const TextStyle(letterSpacing: 0),
+    child: child,
+  );
+}
+
 class SearchProgressLine extends StatelessWidget {
   const SearchProgressLine({super.key, required this.value});
 
@@ -32,8 +63,8 @@ class SearchProgressLine extends StatelessWidget {
 /// "Add money for faster pickup" (owner text + pencil icon 2026-12-03, box
 /// 2026-12-22 add-money-box-en.png; contract.json#searchingSheet.raise): one
 /// white box under the address card, closed by default; a tap opens the
-/// zone's steps as chips and a black "Raise". The price stands in the
-/// address card's blue line, not here.
+/// zone's steps as chips and a black "Raise". The price stands in
+/// Ride details, not here (decision 295).
 class RaiseBidRow extends StatefulWidget {
   const RaiseBidRow({
     super.key,
@@ -155,9 +186,9 @@ class RaiseBidRowState extends State<RaiseBidRow> {
                 Expanded(
                   child: _WholeWords(
                     l10n.searchRaiseBid,
-                    style: moveraFont(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                    style: searchText(
+                      size: 14,
+                      weight: FontWeight.w600,
                       color: const Color(0xFF1F2A30),
                     ),
                   ),
@@ -258,9 +289,9 @@ class RaiseBidRowState extends State<RaiseBidRow> {
           child: Text(
             l10n.searchRaiseButton,
             maxLines: 1,
-            style: moveraFont(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
+            style: searchText(
+              size: 13,
+              weight: FontWeight.w600,
               color: Colors.white,
             ),
           ),
@@ -284,9 +315,9 @@ class _Chip extends StatelessWidget {
   final bool enabled;
   final VoidCallback onTap;
 
-  static TextStyle _style() => moveraFont(
-    fontSize: 13,
-    fontWeight: FontWeight.w600,
+  static TextStyle _style() => searchText(
+    size: 13,
+    weight: FontWeight.w600,
     color: const Color(0xFF111111),
   );
 
@@ -368,8 +399,8 @@ class _WholeWords extends StatelessWidget {
 }
 
 /// The address card (contract.json#searchingSheet.addressCard): category
-/// label + small "+ Stopp" chip, "Möt vid pickup", "Betala i bilen ·
-/// price", round ••• (the ride menu, which holds Cancel).
+/// label + small "+ Stopp" chip, "Möt vid pickup", "Betalning: Betala i
+/// bilen" (no price, decision 295), round ••• (the ride menu, which holds Cancel).
 class SearchAddressCard extends StatelessWidget {
   const SearchAddressCard({
     super.key,
@@ -410,9 +441,9 @@ class SearchAddressCard extends StatelessWidget {
                   children: [
                     Text(
                       category,
-                      style: moveraFont(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400,
+                      style: searchText(
+                        size: 13,
+                        weight: FontWeight.w500,
                         color: const Color(0xFF111111),
                       ),
                     ),
@@ -420,6 +451,7 @@ class SearchAddressCard extends StatelessWidget {
                       Semantics(
                         button: true,
                         label: l10n.addStop,
+                        onTap: onAddStop,
                         excludeSemantics: true,
                         child: InkWell(
                           key: const ValueKey('search-add-stop-chip'),
@@ -436,18 +468,18 @@ class SearchAddressCard extends StatelessWidget {
                 // words, at every text size (no "…" after two lines).
                 _WholeWords(
                   meetAt,
-                  style: moveraFont(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.4,
+                  style: searchText(
+                    size: 16,
+                    weight: FontWeight.w700,
+                    spacing: -.45,
                     color: const Color(0xFF111111),
                   ),
                 ),
                 Text(
                   payLine,
-                  style: moveraFont(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
+                  style: searchText(
+                    size: 13,
+                    weight: FontWeight.w500,
                     color: const Color(0xFF2F4FE0),
                   ),
                 ),
@@ -458,6 +490,8 @@ class SearchAddressCard extends StatelessWidget {
           Semantics(
             button: true,
             label: l10n.searchMoreMenu,
+            // The way to Cancel: a screen reader can press it too.
+            onTap: onMenu,
             excludeSemantics: true,
             child: InkWell(
               key: const ValueKey('search-more-menu'),
@@ -505,9 +539,9 @@ class _AddStopChip extends StatelessWidget {
         const SizedBox(width: 5),
         Text(
           context.l10n.searchAddStopChip,
-          style: moveraFont(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
+          style: searchText(
+            size: 12.8,
+            weight: FontWeight.w600,
             color: const Color(0xFF111111),
           ),
         ),
@@ -550,13 +584,13 @@ Future<void> showPayInCarInfo(BuildContext context) {
           children: [
             Text(
               l10n.payInCarInfoTitle,
-              style: moveraFont(fontSize: 20, fontWeight: FontWeight.w700),
+              style: searchText(size: 20, weight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             Text(
               l10n.payInCarInfoBody,
-              style: moveraFont(
-                fontSize: 14,
+              style: searchText(
+                size: 14,
                 color: const Color(0xFF444444),
                 height: 1.45,
               ),
@@ -571,7 +605,10 @@ Future<void> showPayInCarInfo(BuildContext context) {
                   shape: const StadiumBorder(),
                 ),
                 onPressed: () => Navigator.of(context).pop(),
-                child: Text(l10n.payInCarInfoOk),
+                child: Text(
+                  l10n.payInCarInfoOk,
+                  style: searchText(size: 14, weight: FontWeight.w500),
+                ),
               ),
             ),
           ],
