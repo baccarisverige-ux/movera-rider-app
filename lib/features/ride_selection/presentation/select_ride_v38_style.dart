@@ -122,6 +122,11 @@ const double _v38ListTop = 10;
 /// pay row.
 const double _v38FooterTopGap = 8;
 
+/// The payment line at LOW: how far under the chosen card's frame it is, and
+/// how high its shadow is.
+const double _v38PayLineGap = 8;
+const double _v38PayLineShadow = 5;
+
 /// Exact-v2: one row with a description, top to top (rows carry no
 /// dividers).
 const double _v38RowPitch = 101;
