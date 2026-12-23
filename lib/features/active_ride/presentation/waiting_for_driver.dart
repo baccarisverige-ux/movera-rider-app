@@ -312,6 +312,7 @@ class _WaitingForDriverState extends State<WaitingForDriver>
   @override
   void initState() {
     super.initState();
+    TripCallsOn.changes.addListener(_onCallsOn);
     _alertResume = AppLifecycleListener(onResume: _pumpWaitingAlerts);
     _initialPosition = CameraPosition(target: widget.pickupPosition, zoom: 14);
     _sheetController.addListener(_syncSheetOverlay);
@@ -447,8 +448,17 @@ class _WaitingForDriverState extends State<WaitingForDriver>
 
   // ---- Contract v0.18.9 (driver group 7): on trip. ----
 
+  /// L-CALLS-ON-REDRAW: callsOn changed with nothing else of the ride: the
+  /// sheet is drawn again (the signature holds callsOn).
+  void _onCallsOn() {
+    if (!mounted) return;
+    _sheetSignature = '';
+    setState(() {});
+  }
+
   @override
   void dispose() {
+    TripCallsOn.changes.removeListener(_onCallsOn);
     _topRowHeight.dispose();
     unawaited(_outboxSub?.cancel());
     _alertTimer?.cancel();
