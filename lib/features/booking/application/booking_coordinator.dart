@@ -475,8 +475,12 @@ class BookingCoordinator {
     required double destinationLat,
     required double destinationLng,
     List<RouteStop> stops = const <RouteStop>[],
+    // The app's brand the ride is booked with: the price is that method's.
+    String? paymentMethod,
   }) async {
-    final quote = await ApiQuoteRepository(api: _client).quote(
+    final quotes = ApiQuoteRepository(api: _client)
+      ..paymentMethod = quotePaymentMethodOf(paymentMethod);
+    final quote = await quotes.quote(
       rideType: rideType,
       distanceMeters: _approxDistanceMeters(
         pickupLat,
@@ -733,6 +737,7 @@ class BookingCoordinator {
           destinationLng: destinationLng,
           rideType: rideType,
           requestedPrice: requestedPrice,
+          paymentMethod: paymentMethod,
           quoteId: quoteId,
           quoteSignedPayload: quoteSignedPayload,
           quoteExpiresAt: quoteExpiresAt,
@@ -897,6 +902,7 @@ class BookingCoordinator {
     required double destinationLng,
     required String rideType,
     required double requestedPrice,
+    required String paymentMethod,
     String? quoteId,
     String? quoteSignedPayload,
     DateTime? quoteExpiresAt,
@@ -937,7 +943,9 @@ class BookingCoordinator {
       return cached;
     }
 
-    final quote = await ApiQuoteRepository(api: _client).quote(
+    final quotes = ApiQuoteRepository(api: _client)
+      ..paymentMethod = quotePaymentMethodOf(paymentMethod);
+    final quote = await quotes.quote(
       rideType: rideType,
       distanceMeters: _approxDistanceMeters(
         pickupLat,

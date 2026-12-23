@@ -116,6 +116,7 @@ class BookingRepository {
     required double destinationLat,
     required double destinationLng,
     List<RouteStop> stops = const <RouteStop>[],
+    String? paymentMethod,
   }) => _coordinator.freshQuote(
     rideType: rideType,
     pickupAddress: pickupAddress,
@@ -125,6 +126,7 @@ class BookingRepository {
     destinationLat: destinationLat,
     destinationLng: destinationLng,
     stops: stops,
+    paymentMethod: paymentMethod,
   );
 
   Future<String> reconcileCreatedFinding(String createdRideId) {
